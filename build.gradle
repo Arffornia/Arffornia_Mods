@@ -114,6 +114,7 @@ neoForge {
             gameDirectory = project.file('run/screens')
             systemProperty 'arffornia.screens.test', project.file('build/screens').absolutePath
             systemProperty 'arffornia.screens.testClock', '2500'
+            systemProperty 'arffornia.screens.scales', providers.gradleProperty('screenScales').getOrElse('2,4')
             programArgument('--username=ScreenTest')
         }
 

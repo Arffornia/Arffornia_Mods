@@ -45,6 +45,11 @@ public class ArfTitleScreen extends Screen {
     private static final int DESIGN_W = 1920, DESIGN_H = 1080;
     private static final float HEX_W = 250, HEX_H = 216.5f, CX = 1440, CY = 560;
     private static final int INK = 0xffffff, MUTED = 0xb3a7c2, TEAL = 0x4fd1c5, GREEN = 0x42d392, HOT = 0xff7300, T1 = 0xffb36b, T2 = 0xe0703c;
+    /**
+     * The splash's free area in design pixels: right of the wordmark, left of the Solo hex's left corner (1315, 343),
+     * above the News hex (top 344) and the wordmark's lower edge, below the top margin.
+     */
+    private static final float SPLASH_GAP = 14, SPLASH_RIGHT = 1300, SPLASH_TOP = 60, SPLASH_ABOVE_TITLE_BOTTOM = 14;
     private static final float SUBTITLE_MAX_W = 150, SUBTITLE_LINE = 19, BAR_W = 96, BAR_H = 4, BAR_GAP = 6;
 
     record Tile(String id, int q, int r, float x, float y) {}
@@ -467,23 +472,21 @@ public class ArfTitleScreen extends Screen {
     private void drawSplash(GuiGraphics g, float wordRight, float wordBottom, float t) {
         String splash = splash();
         if (splash.isEmpty()) return;
-        var layout = SplashLayout.layout(splash, font::width, clock());
+        float left = wordRight + SPLASH_GAP, right = SPLASH_RIGHT, bottom = wordBottom - SPLASH_ABOVE_TITLE_BOTTOM;
+        var layout = SplashLayout.layout(splash, font::width, clock(), right - left, bottom - SPLASH_TOP);
         float scale = layout.scale();
-        int widest = layout.lines().stream().mapToInt(font::width).max().orElse(0);
-        float half = widest * scale / 2f;
-        double rad = Math.toRadians(20);
-        float ax = wordRight - 6 + half * (float) Math.cos(rad), ay = wordBottom - 24 - half * (float) Math.sin(rad);
+        float ax = left + layout.width() / 2f, ay = bottom - layout.height() / 2f;
         int alpha = Math.round(clamp((t - 0.9f) / 0.3f) * 255);
         if (alpha < 4) return;
         var pose = g.pose();
         pose.pushPose();
         pose.translate(ax, ay, 0);
-        pose.mulPose(Axis.ZP.rotationDegrees(-20));
+        pose.mulPose(Axis.ZP.rotationDegrees(-SplashLayout.ANGLE_DEGREES));
         pose.scale(scale, scale, 1);
-        float lineY = -layout.lines().size() * 9 / 2f;
+        float lineY = -(SplashLayout.GLYPH_HEIGHT + SplashLayout.LINE_HEIGHT * (layout.lines().size() - 1)) / 2f;
         for (String line : layout.lines()) {
             g.drawString(font, line, -font.width(line) / 2, Math.round(lineY), alpha << 24 | 0xffff00, true);
-            lineY += 9.5f;
+            lineY += SplashLayout.LINE_HEIGHT;
         }
         pose.popPose();
     }

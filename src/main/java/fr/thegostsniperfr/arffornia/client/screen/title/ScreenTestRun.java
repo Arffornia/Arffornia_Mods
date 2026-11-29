@@ -28,7 +28,9 @@ public final class ScreenTestRun {
     static final String PROPERTY = "arffornia.screens.test";
     private static final int FRAMES = 60;
     private static final long SETTLE_MS = 4000;
-    private static final List<Integer> GUI_SCALES = List.of(2, 4);
+    /** {@code -Darffornia.screens.scales=2,3,4,0} overrides the scales (0 is Minecraft's auto). */
+    private static final List<Integer> GUI_SCALES = java.util.Arrays.stream(System.getProperty("arffornia.screens.scales", "2,4").split(","))
+            .map(String::strip).map(Integer::valueOf).toList();
     private static int next;
     private static int frames;
     private static long shownAt;

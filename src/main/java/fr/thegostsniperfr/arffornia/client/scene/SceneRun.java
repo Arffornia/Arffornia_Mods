@@ -1,0 +1,212 @@
+package fr.thegostsniperfr.arffornia.client.scene;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
+import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.scene.SceneBuilder;
+import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Dev screenshot harness ({@code make scene SCENE=<name>}), inert unless {@code -Darffornia.scene=<name>} is set (the
+ * {@code clientScene} run): creates a flat creative world, has {@link SceneBuilder} build the scene on the integrated
+ * server, then for each shot moves the camera, waits until the chunks are compiled and the server condition holds,
+ * screenshots to {@code -Darffornia.scene.out} and halts. Halting skips the WebGUI font teardown that crashes on quit
+ * (see {@code ScreenTestRun}).
+ */
+@EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
+public final class SceneRun {
+    static final String PROPERTY = "arffornia.scene";
+    private static final String WORLD = "arffornia-scene";
+    private static final int SETTLE_TICKS = 40;
+    private static final int MIN_SHOT_TICKS = 30;
+    private static final int MAX_SHOT_TICKS = 20 * 60;
+    private static final long TIMEOUT_MS = 8 * 60 * 1000;
+
+    private enum Phase { TITLE, LOADING, SHOOTING }
+
+    private static Phase phase = Phase.TITLE;
+    private static long startedAt;
+    private static int ticks;
+    private static List<Shot> shots = List.of();
+    private static int next;
+    private static boolean captureArmed;
+    private static final List<String> written = new ArrayList<>();
+
+    private SceneRun() {
+    }
+
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post event) {
+        String scene = System.getProperty(PROPERTY);
+        if (scene == null) {
+            return;
+        }
+        try {
+            tick(Minecraft.getInstance(), scene);
+        } catch (Exception e) {
+            Arffornia.LOGGER.error("Scene run failed", e);
+            Runtime.getRuntime().halt(1);
+        }
+    }
+
+    private static void tick(Minecraft mc, String scene) throws Exception {
+        if (startedAt == 0) {
+            startedAt = Util.getMillis();
+        }
+        if (Util.getMillis() - startedAt > TIMEOUT_MS) {
+            throw new IllegalStateException("Scene run timed out in phase " + phase + " at shot " + next);
+        }
+        switch (phase) {
+            case TITLE -> {
+                if (mc.getOverlay() == null && (mc.screen instanceof TitleScreen || mc.screen instanceof ArfTitleScreen)) {
+                    createWorld(mc);
+                    phase = Phase.LOADING;
+                    ticks = 0;
+                }
+            }
+            case LOADING -> {
+                IntegratedServer server = mc.getSingleplayerServer();
+                if (mc.player == null || mc.level == null || server == null || server.getPlayerList().getPlayers().isEmpty()) {
+                    return;
+                }
+                if (++ticks < SETTLE_TICKS) {
+                    return;
+                }
+                mc.options.hideGui = true;
+                shots = server.submit(() -> SceneBuilder.build(server, scene)).join();
+                Arffornia.LOGGER.info("Scene {}: {} shots", scene, shots.size());
+                phase = Phase.SHOOTING;
+                startShot(mc, server);
+            }
+            case SHOOTING -> {
+                IntegratedServer server = mc.getSingleplayerServer();
+                Shot shot = shots.get(next);
+                aim(mc, shot);
+                ticks++;
+                if (captureArmed || ticks < MIN_SHOT_TICKS || !mc.levelRenderer.hasRenderedAllSections()) {
+                    return;
+                }
+                if (shot.openMenu().isPresent() && !(mc.screen instanceof AbstractContainerScreen<?>)) {
+                    return;
+                }
+                boolean ready = server.submit(() -> shot.ready().test(server)).join();
+                if (!ready && ticks < MAX_SHOT_TICKS) {
+                    return;
+                }
+                if (!ready) {
+                    Arffornia.LOGGER.warn("Scene shot {}: condition never held, shooting anyway", shot.name());
+                }
+                captureArmed = true;
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFrame(RenderFrameEvent.Post event) {
+        if (!captureArmed || System.getProperty(PROPERTY) == null) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            Path dir = Path.of(System.getProperty("arffornia.scene.out", "build/scenes"));
+            Files.createDirectories(dir);
+            Shot shot = shots.get(next);
+            Path file = dir.resolve(shot.name() + ".png");
+            try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                image.writeToFile(file);
+            }
+            written.add(file.getFileName().toString());
+            Arffornia.LOGGER.info("Scene shot wrote {}", file);
+            captureArmed = false;
+            if (mc.screen instanceof AbstractContainerScreen<?>) {
+                mc.player.closeContainer();
+            }
+            if (++next >= shots.size()) {
+                Files.writeString(dir.resolve("shots.txt"), String.join("\n", written) + "\n", StandardCharsets.UTF_8);
+                Arffornia.LOGGER.info("Scene run done: {} shots in {}", written.size(), dir);
+                Runtime.getRuntime().halt(0);
+            }
+            startShot(mc, mc.getSingleplayerServer());
+        } catch (Exception e) {
+            Arffornia.LOGGER.error("Scene shot failed", e);
+            Runtime.getRuntime().halt(1);
+        }
+    }
+
+    private static void createWorld(Minecraft mc) {
+        LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
+                new GameRules(), WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(0L, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                mc.screen);
+    }
+
+    private static void startShot(Minecraft mc, IntegratedServer server) {
+        Shot shot = shots.get(next);
+        ticks = 0;
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            float[] rotation = rotation(shot);
+            player.teleportTo(server.overworld(), shot.eye().x, shot.eye().y - player.getEyeHeight(), shot.eye().z, rotation[0], rotation[1]);
+            shot.openMenu().ifPresent(pos -> {
+                if (server.overworld().getBlockEntity(pos) instanceof MachineBlockEntity machine) {
+                    machine.openMenu(player);
+                }
+            });
+        });
+        aim(mc, shot);
+    }
+
+    /** Pins the client camera every tick, so nothing (mouse, interpolation) drifts it between frames. */
+    private static void aim(Minecraft mc, Shot shot) {
+        if (mc.player == null) {
+            return;
+        }
+        float[] rotation = rotation(shot);
+        Vec3 feet = shot.eye().subtract(0, mc.player.getEyeHeight(), 0);
+        mc.player.setPos(feet);
+        mc.player.setOldPosAndRot();
+        mc.player.setDeltaMovement(Vec3.ZERO);
+        mc.player.setYRot(rotation[0]);
+        mc.player.setXRot(rotation[1]);
+        mc.player.yRotO = rotation[0];
+        mc.player.xRotO = rotation[1];
+        mc.player.setYHeadRot(rotation[0]);
+    }
+
+    private static float[] rotation(Shot shot) {
+        Vec3 d = shot.target().subtract(shot.eye());
+        float yaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
+        float pitch = (float) (-Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
+        return new float[] {yaw, pitch};
+    }
+}

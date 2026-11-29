@@ -1,0 +1,273 @@
+package fr.thegostsniperfr.arffornia.scene;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.MachineTypes;
+import fr.thegostsniperfr.arffornia.machine.SideMode;
+import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
+import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.items.IItemHandler;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/**
+ * Builds the named scenes of the dev screenshot harness ({@code make scene}) in a flat world, the way a player would:
+ * place the trigger blocks, fill in what the structure's own {@code missing()} asks for, then use the Wrench. Never
+ * reached in normal play: only {@code SceneRun} calls it, and only under {@code -Darffornia.scene}.
+ */
+public final class SceneBuilder {
+    /** The milestone the scene progression has completed; the recipe pack fixture gates its alloys on it. */
+    public static final String SCENE_MILESTONE = "alloy_furnace";
+    private static final long PROGRESSION_ID = 990_001L;
+    private static final int SPACING = 24;
+
+    /**
+     * One screenshot: the camera eye, the point it looks at, an optional menu to open first and a condition the
+     * server must meet before the shot is taken.
+     */
+    public record Shot(String name, Vec3 eye, Vec3 target, Optional<BlockPos> openMenu, Predicate<MinecraftServer> ready) {
+    }
+
+    private SceneBuilder() {
+    }
+
+    public static List<String> names() {
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "all");
+    }
+
+    public static List<Shot> build(MinecraftServer server, String scene) {
+        ServerLevel level = server.overworld();
+        ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+        prepareWorld(server, level, player);
+        BlockPos origin = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, BlockPos.ZERO);
+        List<Shot> shots = new ArrayList<>();
+        int slot = 0;
+        if (scene.equals("smelter") || scene.equals("all")) {
+            registerSmelterRecipe(server);
+            shots.addAll(smelter(level, player, origin.offset(SPACING * slot++, 0, 0), "smelter_idle", false));
+            shots.addAll(smelter(level, player, origin.offset(SPACING * slot++, 0, 0), "smelter_working", true));
+        }
+        if (scene.equals("alloy_furnace") || scene.equals("all")) {
+            shots.addAll(alloyFurnace(level, player, origin.offset(SPACING * slot++, 0, 0), "alloy2_idle", 2, false));
+            shots.addAll(alloyFurnace(level, player, origin.offset(SPACING * slot++, 0, 0), "alloy2_working", 2, true));
+            shots.addAll(alloyFurnace(level, player, origin.offset(SPACING * slot++, 0, 0), "alloy3_idle", 3, false));
+            shots.addAll(alloyFurnace(level, player, origin.offset(SPACING * slot++, 0, 0), "alloy3_working", 3, true));
+            shots.addAll(hologram(level, player, origin.offset(SPACING * slot++, 0, 0)));
+        }
+        if (scene.equals("alloy_craft") || scene.equals("all")) {
+            shots.addAll(alloyCraft(level, player, origin.offset(SPACING * slot, 0, 0)));
+        }
+        if (shots.isEmpty()) {
+            throw new IllegalArgumentException("Unknown scene " + scene + "; known: " + names());
+        }
+        return shots;
+    }
+
+    private static void prepareWorld(MinecraftServer server, ServerLevel level, ServerPlayer player) {
+        level.setDayTime(6000);
+        level.setWeatherParameters(1_000_000, 0, false, false);
+        GameRules rules = level.getGameRules();
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
+        ProgressionBackends.fake().createProgression(PROGRESSION_ID);
+        Progressions.store(server, new ProgressionSnapshot(PROGRESSION_ID, Set.of(), null, false, Set.of(SCENE_MILESTONE), 2));
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, PROGRESSION_ID);
+        player.getAbilities().mayfly = true;
+        player.getAbilities().flying = true;
+        player.onUpdateAbilities();
+    }
+
+    // ---- Smelter ---------------------------------------------------------------------------------------------------
+
+    /** The Smelter has no shipped recipes yet; a scene-only one makes it work. */
+    private static void registerSmelterRecipe(MinecraftServer server) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "scene/smelter_iron");
+        MachineRecipe recipe = new MachineRecipe(MachineTypes.SMELTER.id(), Optional.empty(),
+                List.of(SizedIngredient.of(Items.RAW_IRON, 1)), List.of(new ItemStack(Items.IRON_INGOT)), 400, 200);
+        RecipeManager manager = server.getRecipeManager();
+        List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
+        recipes.removeIf(holder -> holder.id().equals(id));
+        recipes.add(new RecipeHolder<>(id, recipe));
+        manager.replaceRecipes(recipes);
+    }
+
+    private static List<Shot> smelter(ServerLevel level, ServerPlayer player, BlockPos ground, String name, boolean working) {
+        BlockPos controller = ground.above();
+        place(level, controller, ModBlocks.SMELTER_CONTROLLER.get(), Direction.SOUTH);
+        fill(level, controller, Direction.SOUTH);
+        MachineBlockEntity machine = form(level, player, controller);
+        if (working) {
+            feed(machine, new ItemStack(Items.RAW_IRON, 64));
+        }
+        Vec3 centre = Vec3.atCenterOf(controller).add(0, 0, -1);
+        return orbit(name, centre, 7, working ? isWorking(level, controller) : server -> true);
+    }
+
+    // ---- Alloy Furnace ---------------------------------------------------------------------------------------------
+
+    /** Kiln sides around the crucible, in the order kilns are added; each kiln's controller faces the crucible. */
+    private static final List<Direction> KILN_SIDES = List.of(Direction.WEST, Direction.EAST, Direction.NORTH);
+
+    private static BlockPos crucibleAt(BlockPos ground) {
+        return ground.above();
+    }
+
+    /** Crucible, one channel and one kiln controller per kiln, stone-brick footings under the floating parts. */
+    private static void placeAlloyTriggers(ServerLevel level, BlockPos crucible, int kilns) {
+        level.setBlock(crucible, ModBlocks.ALLOY_CRUCIBLE.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(crucible.below(), Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_ALL);
+        for (Direction side : KILN_SIDES.subList(0, kilns)) {
+            BlockPos channel = crucible.relative(side);
+            level.setBlock(channel, ModBlocks.MOLTEN_CHANNEL.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(channel.below(), Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_ALL);
+            place(level, channel.relative(side), ModBlocks.SMELTER_CONTROLLER.get(), side.getOpposite());
+        }
+    }
+
+    private static List<Shot> alloyFurnace(ServerLevel level, ServerPlayer player, BlockPos ground, String name, int kilns, boolean working) {
+        BlockPos crucible = crucibleAt(ground);
+        placeAlloyTriggers(level, crucible, kilns);
+        fill(level, crucible, Direction.SOUTH);
+        MachineBlockEntity furnace = form(level, player, crucible);
+        if (working) {
+            feed(furnace, new ItemStack(Items.COPPER_INGOT, 64));
+            feed(furnace, new ItemStack(item("mekanism:ingot_tin"), 32));
+        }
+        Vec3 centre = Vec3.atCenterOf(crucible).add(0, 0, kilns == 3 ? -1.5 : 0);
+        Predicate<MinecraftServer> ready = working ? isWorking(level, crucible) : server -> true;
+        List<Shot> shots = new ArrayList<>(orbit(name, centre, kilns == 3 ? 11 : 9, ready));
+        Vec3 crucibleCentre = Vec3.atCenterOf(crucible);
+        shots.add(new Shot(name + "_channels", crucibleCentre.add(0, 3.5, 2.5), crucibleCentre, Optional.empty(), ready));
+        return shots;
+    }
+
+    /** An unformed furnace with one brick missing, seen with the Wrench in hand: the hologram should show it. */
+    private static List<Shot> hologram(ServerLevel level, ServerPlayer player, BlockPos ground) {
+        BlockPos crucible = crucibleAt(ground);
+        placeAlloyTriggers(level, crucible, 2);
+        fill(level, crucible, Direction.SOUTH);
+        BlockPos eastKilnCentre = crucible.relative(Direction.EAST, 3);
+        level.setBlock(eastKilnCentre.above().south(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(eastKilnCentre.above().north().east(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+        Vec3 target = Vec3.atCenterOf(crucible);
+        // Within the creative reach (5 blocks), or the crosshair does not hit the crucible and no hologram shows.
+        return List.of(new Shot("hologram_missing_bricks", target.add(1, 2.5, 3.5), target, Optional.empty(), server -> true));
+    }
+
+    /** Exactly one bronze craft through the recipe pack: 3 copper + 1 tin, then the furnace screen with the output. */
+    private static List<Shot> alloyCraft(ServerLevel level, ServerPlayer player, BlockPos ground) {
+        BlockPos crucible = crucibleAt(ground);
+        placeAlloyTriggers(level, crucible, 2);
+        fill(level, crucible, Direction.SOUTH);
+        MachineBlockEntity furnace = form(level, player, crucible);
+        Item bronze = item("mekanism:ingot_bronze");
+        feed(furnace, new ItemStack(Items.COPPER_INGOT, 3));
+        feed(furnace, new ItemStack(item("mekanism:ingot_tin"), 1));
+        Predicate<MinecraftServer> crafted = server -> server.overworld().getBlockEntity(crucible) instanceof MachineBlockEntity machine
+                && machine.items().getStackInSlot(MachineTypes.ALLOY_FURNACE.layout().outputSlot(0)).is(bronze);
+        Vec3 target = Vec3.atCenterOf(crucible);
+        return List.of(
+                new Shot("alloy_craft_world", target.add(0, 3, 7), target, Optional.empty(), crafted),
+                new Shot("alloy_craft_screen", target.add(0, 3, 7), target, Optional.of(crucible), crafted));
+    }
+
+    // ---- helpers ---------------------------------------------------------------------------------------------------
+
+    private static Item item(String id) {
+        ResourceLocation key = ResourceLocation.parse(id);
+        if (!BuiltInRegistries.ITEM.containsKey(key)) {
+            throw new IllegalStateException(id + " is not registered: the scene run needs its mod in run/scene/mods");
+        }
+        return BuiltInRegistries.ITEM.get(key);
+    }
+
+    private static void place(ServerLevel level, BlockPos pos, Block block, Direction facing) {
+        level.setBlock(pos, block.defaultBlockState().setValue(ControllerBlock.FACING, facing), Block.UPDATE_ALL);
+    }
+
+    /** Places what the structure's hologram would ask for, until nothing is missing. */
+    private static void fill(ServerLevel level, BlockPos trigger, Direction facing) {
+        var shape = MultiblockDefinitions.forTrigger(level, level.getBlockState(trigger).getBlock()).orElseThrow().shape();
+        for (int pass = 0; pass < 4; pass++) {
+            List<BlockPlacement> missing = shape.missing(level, trigger, facing);
+            if (missing.isEmpty()) {
+                return;
+            }
+            missing.forEach(placement -> level.setBlock(placement.pos(), placement.state(), Block.UPDATE_ALL));
+        }
+        throw new IllegalStateException("The structure at " + trigger + " still misses blocks after filling");
+    }
+
+    private static MachineBlockEntity form(ServerLevel level, ServerPlayer player, BlockPos trigger) {
+        Multiblocks.Result result = Multiblocks.tryForm(level, trigger, player).orElseThrow();
+        if (result != Multiblocks.Result.FORMED || !(level.getBlockEntity(trigger) instanceof MachineBlockEntity machine)) {
+            throw new IllegalStateException("The structure at " + trigger + " did not form: " + result);
+        }
+        return machine;
+    }
+
+    private static void feed(MachineBlockEntity machine, ItemStack stack) {
+        IItemHandler inputs = machine.itemView(SideMode.INPUT);
+        ItemStack rest = stack;
+        for (int slot = 0; slot < inputs.getSlots() && !rest.isEmpty(); slot++) {
+            rest = inputs.insertItem(slot, rest, false);
+        }
+        if (!rest.isEmpty()) {
+            throw new IllegalStateException("The machine refused " + rest);
+        }
+        IEnergyStorage energy = machine.energyView(SideMode.INPUT);
+        int received;
+        do {
+            received = energy.receiveEnergy(Integer.MAX_VALUE, false);
+        } while (received > 0);
+    }
+
+    private static Predicate<MinecraftServer> isWorking(ServerLevel level, BlockPos master) {
+        return server -> level.getBlockEntity(master) instanceof MultiblockMachineBlockEntity machine
+                && machine.working();
+    }
+
+    /** Three fixed angles: front three-quarter, side and high three-quarter from behind. */
+    private static List<Shot> orbit(String name, Vec3 centre, double distance, Predicate<MinecraftServer> ready) {
+        return List.of(
+                new Shot(name + "_front", centre.add(distance * 0.6, distance * 0.45, distance * 0.8), centre, Optional.empty(), ready),
+                new Shot(name + "_side", centre.add(distance, distance * 0.15, 0), centre, Optional.empty(), ready),
+                new Shot(name + "_back_high", centre.add(-distance * 0.55, distance * 0.9, -distance * 0.65), centre, Optional.empty(), ready));
+    }
+}

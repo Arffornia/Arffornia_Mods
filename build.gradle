@@ -125,6 +125,16 @@ neoForge {
             programArgument('--username=ScreenTest')
         }
 
+        // Dev screenshot harness (make scene): builds a named scene in a flat world, screenshots it and quits.
+        clientScene {
+            client()
+            gameDirectory = project.file('run/scene')
+            systemProperty 'arffornia.scene', providers.gradleProperty('scene').getOrElse('all')
+            systemProperty 'arffornia.scene.out', providers.gradleProperty('sceneOut').getOrElse(project.file('build/scenes').absolutePath)
+            systemProperty 'arffornia.backend', 'fake'
+            programArgument('--username=SceneTest')
+        }
+
         server {
             server()
             programArgument '--nogui'

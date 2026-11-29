@@ -67,6 +67,17 @@ public final class EarlyStrings {
         }
     }
 
+    /** The season number, from {@code arffornia_season} in gradle.properties (expanded at build time). */
+    public static String season() {
+        try (InputStream in = EarlyStrings.class.getResourceAsStream("/arffornia_earlywindow/brand.properties")) {
+            Properties props = new Properties();
+            props.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+            return props.getProperty("season");
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     public String language() {
         return language;
     }

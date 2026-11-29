@@ -7,7 +7,6 @@ import fr.thegostsniperfr.arffornia.config.ApiConfig;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
@@ -33,7 +32,7 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Arffornia's title screen (spec 007 D1b): the honeycomb menu in the launcher's colours over the baked
- * night factory, the banner wordmark, the MOTD as vanilla's splash and keyboard navigation. Laid out in
+ * night factory, the banner wordmark, a playful line as vanilla's splash and keyboard navigation. Laid out in
  * the mock-up's 1920x1080 design pixels and scaled to fit.
  */
 public class ArfTitleScreen extends Screen {
@@ -51,6 +50,7 @@ public class ArfTitleScreen extends Screen {
     private final List<Tile> tiles = new ArrayList<>();
     private final List<float[]> ghosts = new ArrayList<>();
     private final long openedAt = Util.getMillis();
+    private final int splashRoll = System.getProperty(TEST_CLOCK) == null ? java.util.concurrent.ThreadLocalRandom.current().nextInt(1 << 16) : 0;
     private final TitleFactory factory = new TitleFactory();
     private final MotdStore motdStore = new MotdStore(FMLPaths.GAMEDIR.get());
     private final NewsStore newsStore = new NewsStore(FMLPaths.GAMEDIR.get());
@@ -423,7 +423,7 @@ public class ArfTitleScreen extends Screen {
         var pose = g.pose();
         pose.pushPose();
         pose.translate(0, lift, 0);
-        text(g, tr("gui.arffornia.brand.eyebrow", SharedConstants.getCurrentVersion().getName()), UI_FONT, 20, 120, 196, TitlePainter.alpha(a, T1), 3, Align.LEFT);
+        text(g, tr("gui.arffornia.brand.eyebrow", TitleBrand.SEASON), UI_FONT, 20, 120, 196, TitlePainter.alpha(a, T1), 3, Align.LEFT);
         g.setColor(1, 1, 1, a);
         g.blit(LOGO, 120, 236, 104, 104, 0, 0, 208, 208, 208, 208);
         g.setColor(1, 1, 1, 1);
@@ -449,8 +449,11 @@ public class ArfTitleScreen extends Screen {
     }
 
     private void drawSplash(GuiGraphics g, float wordRight, float wordBottom, float t) {
-        String motd = motdStore.read().orElseGet(() -> tr("gui.arffornia.title.tagline"));
-        var layout = SplashLayout.layout(motd, font::width, clock());
+        Language language = Language.getInstance();
+        List<String> pool = SplashPool.lines(key -> language.has(key) ? language.getOrDefault(key) : null);
+        String splash = SplashPool.pick(pool, tr("gui.arffornia.title.tagline"), splashRoll);
+        if (splash.isEmpty()) return;
+        var layout = SplashLayout.layout(splash, font::width, clock());
         float scale = layout.scale();
         int widest = layout.lines().stream().mapToInt(font::width).max().orElse(0);
         float half = widest * scale / 2f;

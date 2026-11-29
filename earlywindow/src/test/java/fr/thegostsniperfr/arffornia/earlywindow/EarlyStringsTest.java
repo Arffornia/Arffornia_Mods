@@ -39,13 +39,14 @@ class EarlyStringsTest {
 
         for (String key : new String[] { "gui.arffornia.loading.stage.boot", "gui.arffornia.loading.stage.discovery",
                 "gui.arffornia.loading.stage.registries", "gui.arffornia.loading.stage.resources",
-                "gui.arffornia.loading.stage.ready", "gui.arffornia.title.tagline", "gui.arffornia.brand.eyebrow" }) {
-            org.junit.jupiter.api.Assertions.assertNotEquals(en.get(key, "1.21.1"), fr.get(key, "1.21.1"), key);
+                "gui.arffornia.loading.stage.ready", "gui.arffornia.title.tagline", "gui.arffornia.brand.eyebrow",
+                "gui.arffornia.brand.disclaimer" }) {
+            org.junit.jupiter.api.Assertions.assertNotEquals(en.get(key, "5"), fr.get(key, "5"), key);
         }
     }
 
     @Test
-    void formatsTheEyebrowWithTheMinecraftVersion() {
-        assertEquals("MODDED MINECRAFT · NEOFORGE 1.21.1", EarlyStrings.forLanguage("en_us").get("gui.arffornia.brand.eyebrow", "1.21.1"));
+    void formatsTheEyebrowWithTheBuildSeason() {
+        assertEquals("MODDED MINECRAFT · SEASON 5", EarlyStrings.forLanguage("en_us").get("gui.arffornia.brand.eyebrow", EarlyStrings.season()));
     }
 }

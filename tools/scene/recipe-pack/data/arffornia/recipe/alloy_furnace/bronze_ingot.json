@@ -1,0 +1,27 @@
+{
+    "type": "arffornia:machine",
+    "machine": "arffornia:alloy_furnace",
+    "stage": "arffornia:milestone/alloy_furnace",
+    "ingredients": [
+        {
+            "ingredient": {
+                "tag": "c:ingots/copper"
+            },
+            "count": 3
+        },
+        {
+            "ingredient": {
+                "tag": "c:ingots/tin"
+            },
+            "count": 1
+        }
+    ],
+    "results": [
+        {
+            "id": "mekanism:ingot_bronze",
+            "count": 4
+        }
+    ],
+    "energy": 2000,
+    "time": 200
+}

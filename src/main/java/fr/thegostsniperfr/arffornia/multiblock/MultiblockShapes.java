@@ -14,8 +14,10 @@ import java.util.Map;
  */
 public final class MultiblockShapes {
     public static final ResourceLocation CUBOID = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "cuboid");
+    public static final ResourceLocation LINKED_UNITS = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "linked_units");
 
-    private static final Map<ResourceLocation, MapCodec<? extends MultiblockShape>> TYPES = Map.of(CUBOID, CuboidShape.CODEC);
+    private static final Map<ResourceLocation, MapCodec<? extends MultiblockShape>> TYPES = Map.of(
+            CUBOID, CuboidShape.CODEC, LINKED_UNITS, LinkedUnitsShape.CODEC);
 
     public static final Codec<MultiblockShape> CODEC = ResourceLocation.CODEC
             .validate(type -> TYPES.containsKey(type) ? DataResult.success(type) : DataResult.error(() -> "unknown shape type " + type))
@@ -27,6 +29,9 @@ public final class MultiblockShapes {
     private static ResourceLocation typeOf(MultiblockShape shape) {
         if (shape instanceof CuboidShape) {
             return CUBOID;
+        }
+        if (shape instanceof LinkedUnitsShape) {
+            return LINKED_UNITS;
         }
         throw new IllegalArgumentException("no data type for " + shape.getClass().getSimpleName());
     }

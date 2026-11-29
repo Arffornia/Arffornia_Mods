@@ -84,14 +84,19 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   the title screen by registry id (`client/icon/ItemIconExport`), writes `manifest.json` and quits. Run it through
   Arffornia_Website `scripts/icons/export.sh`; renders that need a level or player are listed as `failed`.
 - Multiblock definitions declare either `structure` (a fixed NBT template) or a rule-based `shape` dispatched by `type`
-  (`MultiblockShapes`; today `arffornia:cuboid`: a box of frame blocks between min and max width x height x depth, hollow
-  or solid, with port counts per `PortKind`; see `CuboidShape`). Rule failures reach the player through
-  `MultiblockShape.problem`; the hologram shows the smallest valid box and the ports still needed. GameTests:
-  `CuboidMultiblockGameTests`.
+  (`MultiblockShapes`: `arffornia:cuboid`, a box of frame blocks between min and max width x height x depth, hollow
+  or solid, with port counts per `PortKind`, see `CuboidShape`; `arffornia:linked_units`, 2..n copies of a fixed unit
+  whose trigger touches link blocks running level from the hub, see `LinkedUnitsShape`, used by the Alloy Furnace).
+  Rule failures reach the player through `MultiblockShape.problem`; the hologram shows the smallest valid box and the
+  ports still needed, or what each linked unit lacks. `Formation.units` is stored on the master (`units()`), and
+  `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
+  `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).
 - Formed multiblocks are drawn by GeckoLib (`MultiblockMachineRenderer`, required dependency, shipped by the pack): the
   master block's id names `geo/block/<id>.geo.json`, `animations/block/<id>.animation.json` and `textures/block/<id>.png`
   (+ `_glowmask`). They are exported by Arffornia_Assets `node tools/pix/geckolib.mjs <model> --name <id>` and copied in;
   never edit them by hand. The master plays `working` while its status is RUNNING (synced in the update tag) and `idle` otherwise.
+  A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
+  it was built from (channels molten while working).
 - Mod-owned recipes, block loot tables and block tags are generated (`make data`, `datagen/`) into `src/generated/resources`; `space_elevator` is conditional on SophisticatedStorage. Crate loot tables and crate definitions stay hand-written. `make data` needs the WebGUI jar in `run/mods/`. FTB Teams/SophisticatedStorage are not declared in `mods.toml`.
 - The early window extends FML 4.0.x `DisplayWindow` and replaces private fields by reflection (no theming API on 1.21.1).
   `ArfforniaEarlyWindowTest` fails when those fields move; after any NeoForge bump run

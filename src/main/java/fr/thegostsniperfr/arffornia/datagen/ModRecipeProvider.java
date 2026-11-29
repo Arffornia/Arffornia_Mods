@@ -39,6 +39,16 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('B', Items.BRICKS).define('F', Items.BLAST_FURNACE).define('R', Items.REDSTONE)
                 .unlockedBy("has_blast_furnace", has(Items.BLAST_FURNACE))
                 .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.ALLOY_CRUCIBLE.get())
+                .pattern("B B").pattern("BCB").pattern("BRB")
+                .define('B', Items.BRICKS).define('C', Items.CAULDRON).define('R', Items.REDSTONE)
+                .unlockedBy("has_smelter_controller", has(ModBlocks.SMELTER_CONTROLLER.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.MOLTEN_CHANNEL.get(), 6)
+                .pattern("B B").pattern("BBB")
+                .define('B', Items.BRICK)
+                .unlockedBy("has_smelter_controller", has(ModBlocks.SMELTER_CONTROLLER.get()))
+                .save(output);
         port(output, ModBlocks.ITEM_INPUT_PORT.get(), Items.HOPPER);
         port(output, ModBlocks.ITEM_OUTPUT_PORT.get(), Items.DROPPER);
         port(output, ModBlocks.ENERGY_INPUT_PORT.get(), Items.REDSTONE_BLOCK);

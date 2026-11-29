@@ -42,6 +42,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     private BlockState original = Blocks.AIR.defaultBlockState();
     private List<BlockPos> parts = List.of();
     private boolean mirrored;
+    private int units = 1;
     private boolean disassembling;
     private boolean working;
     private int ticksSinceRunning = IDLE_AFTER_TICKS;
@@ -55,6 +56,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         this.original = trigger;
         this.parts = formation.positions().stream().filter(pos -> !pos.equals(worldPosition)).toList();
         this.mirrored = formation.mirrored();
+        this.units = formation.units();
         linkToProgression(progressionId);
     }
 
@@ -124,6 +126,11 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return mirrored;
     }
 
+    /** How many units the structure links, such as the kilns of an Alloy Furnace; 1 for a single structure. */
+    public int units() {
+        return units;
+    }
+
     public AABB bounds() {
         AABB box = new AABB(worldPosition);
         for (BlockPos pos : parts) {
@@ -140,6 +147,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         parts.forEach(pos -> list.add(NbtUtils.writeBlockPos(pos)));
         tag.put("parts", list);
         tag.putBoolean("mirrored", mirrored);
+        tag.putInt("units", units);
     }
 
     @Override
@@ -152,6 +160,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         }
         parts = List.copyOf(loaded);
         mirrored = tag.getBoolean("mirrored");
+        units = Math.max(1, tag.getInt("units"));
         working = tag.getBoolean("working");
     }
 
@@ -169,6 +178,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         parts.forEach(pos -> list.add(NbtUtils.writeBlockPos(pos)));
         tag.put("parts", list);
         tag.putBoolean("mirrored", mirrored);
+        tag.putInt("units", units);
         tag.putBoolean("working", working);
         return tag;
     }

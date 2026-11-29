@@ -10,6 +10,9 @@
     "arffornia:item_output_port",
     "arffornia:energy_input_port",
     "arffornia:smelter_controller",
-    "arffornia:smelter"
+    "arffornia:smelter",
+    "arffornia:alloy_crucible",
+    "arffornia:molten_channel",
+    "arffornia:alloy_furnace"
   ]
 }

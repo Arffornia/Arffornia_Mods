@@ -1,0 +1,44 @@
+{
+  "master": "arffornia:alloy_furnace",
+  "shape": {
+    "type": "arffornia:linked_units",
+    "link": [
+      "arffornia:molten_channel"
+    ],
+    "max_links": 16,
+    "unit": {
+      "key": {
+        "#": "minecraft:magma_block",
+        "B": "minecraft:bricks",
+        "C": "arffornia:machine_casing",
+        "E": "arffornia:energy_input_port",
+        "I": "arffornia:item_input_port",
+        "K": "arffornia:smelter_controller",
+        "O": "arffornia:item_output_port"
+      },
+      "layers": [
+        [
+          "CCC",
+          "CCC",
+          "CCC"
+        ],
+        [
+          "BKB",
+          "O#I",
+          "BEB"
+        ],
+        [
+          "BBB",
+          "BBB",
+          "BBB"
+        ]
+      ]
+    },
+    "unit_trigger": "arffornia:smelter_controller",
+    "units": {
+      "max": 3,
+      "min": 2
+    }
+  },
+  "trigger": "arffornia:alloy_crucible"
+}

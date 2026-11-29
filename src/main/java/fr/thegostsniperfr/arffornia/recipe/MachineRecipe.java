@@ -61,6 +61,17 @@ public record MachineRecipe(ResourceLocation machine, Optional<String> stage, Li
         results = results.stream().map(ItemStack::copy).toList();
     }
 
+    /** This recipe run {@code batch} times at once: every count and the energy multiplied, the time unchanged. */
+    public MachineRecipe times(int batch) {
+        if (batch == 1) {
+            return this;
+        }
+        return new MachineRecipe(machine, stage,
+                ingredients.stream().map(ingredient -> new SizedIngredient(ingredient.ingredient(), ingredient.count() * batch)).toList(),
+                results.stream().map(result -> result.copyWithCount(result.getCount() * batch)).toList(),
+                energy * batch, time);
+    }
+
     /**
      * How many items to take from each slot to satisfy every ingredient, or empty when the slots fall short.
      * A slot's items are never counted twice. Ingredients matching the fewest slots are served first, so a tag

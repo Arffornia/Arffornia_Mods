@@ -80,7 +80,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         super(blockEntityType, pos, state);
         this.type = type;
         this.sides = sides;
-        this.processor = new RecipeProcessor(type, this::craftTicks);
+        this.processor = new RecipeProcessor(type, this::maxBatch);
         this.energy = new MachineEnergyStorage(type.energyCapacity(), type.maxReceive(), this::setChanged);
         this.items = new ItemStackHandler(type.layout().size()) {
             @Override
@@ -98,9 +98,9 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         }
     }
 
-    /** How many ticks one craft of {@code recipe} takes on this machine. */
-    protected int craftTicks(MachineRecipe recipe) {
-        return recipe.time();
+    /** How many crafts of {@code recipe} this machine may run at once, in the recipe's time; 0 when it cannot run it. */
+    protected int maxBatch(MachineRecipe recipe) {
+        return 1;
     }
 
     /** False while the machine cannot work at all, for example a multiblock that is not formed. */

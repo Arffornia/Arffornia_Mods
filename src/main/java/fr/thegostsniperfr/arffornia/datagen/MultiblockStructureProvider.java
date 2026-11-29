@@ -92,7 +92,7 @@ public final class MultiblockStructureProvider implements DataProvider {
         shape.add("link", link);
         JsonObject units = new JsonObject();
         units.addProperty("min", 2);
-        units.addProperty("max", 3);
+        units.addProperty("max", 4);
         shape.add("units", units);
         shape.addProperty("max_links", 16);
         JsonObject json = new JsonObject();

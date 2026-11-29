@@ -135,6 +135,7 @@
   "gui.arffornia.machine.status.locked": "Locked",
   "gui.arffornia.machine.status.stopped": "Stopped",
   "gui.arffornia.machine.status.not_formed": "Not formed",
+  "gui.arffornia.machine.status.too_small": "Too small for this recipe",
   "block.arffornia.multiblock_part": "Machine Part",
   "chat.arffornia.multiblock.formed": "%s formed.",
   "chat.arffornia.multiblock.incomplete": "%s incomplete: %s blocks missing or wrong. Look at the controller with the Wrench to see them.",

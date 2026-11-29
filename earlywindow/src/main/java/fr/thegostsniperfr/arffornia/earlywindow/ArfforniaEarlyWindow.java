@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -41,7 +42,8 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
     public Runnable initialize(String[] arguments) {
         Path gameDir = FMLPaths.GAMEDIR.get();
         EarlyStrings strings = EarlyStrings.forGameDir(gameDir);
-        String motd = MotdCache.read(gameDir).orElseGet(() -> strings.get("gui.arffornia.title.tagline"));
+        String motd = MotdCache.read(gameDir, strings.language(), Clock.systemDefaultZone())
+                .orElseGet(() -> strings.get("gui.arffornia.title.tagline"));
         scene = new EarlyScene(strings, motd);
         Runnable tick = super.initialize(arguments);
         // initRender was queued on the single render thread just before; a task queued now runs

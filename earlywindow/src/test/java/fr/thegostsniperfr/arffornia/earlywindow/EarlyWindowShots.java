@@ -11,7 +11,8 @@ import net.neoforged.fml.loading.progress.StartupNotificationManager;
 /**
  * Layer 1 of the spec 007 screen tests: the real provider, outside Minecraft, with a frozen clock and
  * a scripted progress feed. Writes {@code loading.<locale>.<t>.png} for each scripted moment.
- * usage: EarlyWindowShots <outDir> <locale>
+ * usage: EarlyWindowShots <outDir> <locale> [motdDir], where motdDir holds {@code motd.<en|fr>.txt} as the title screen
+ * caches them.
  */
 public final class EarlyWindowShots {
     private static final float[] TIMES = { 0.5f, 6f, 13.5f };
@@ -21,6 +22,13 @@ public final class EarlyWindowShots {
         String locale = args[1];
         Path game = Files.createTempDirectory("arffornia-early-");
         Files.writeString(game.resolve("options.txt"), "lang:" + locale + "\n");
+        if (args.length > 2) {
+            Path cache = Files.createDirectories(game.resolve(MotdCache.DIRECTORY));
+            for (String language : new String[] { "en", "fr" }) {
+                Path line = Path.of(args[2]).resolve("motd." + language + ".txt");
+                if (Files.exists(line)) Files.copy(line, cache.resolve(line.getFileName()));
+            }
+        }
         FMLPaths.loadAbsolutePaths(game);
         FMLConfig.load();
         FMLConfig.updateConfig(FMLConfig.ConfigValue.EARLY_WINDOW_FBSCALE, 2);

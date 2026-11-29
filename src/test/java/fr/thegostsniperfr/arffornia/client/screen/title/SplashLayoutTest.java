@@ -56,9 +56,21 @@ class SplashLayoutTest {
 
     @Test
     void neverGetsWiderThan380DesignPixels() {
-        var layout = SplashLayout.layout("Hi", SplashLayoutTest::sixPixelGlyphs, 0, 2000, 2000);
+        var layout = SplashLayout.layout("Season 2 is live", SplashLayoutTest::sixPixelGlyphs, 0, 2000, 2000);
 
-        assertTrue(12 * layout.scale() <= SplashLayout.MAX_WIDTH + 0.01f, () -> "width " + 12 * layout.scale());
+        assertTrue(96 * layout.scale() <= SplashLayout.MAX_WIDTH + 0.01f, () -> "width " + 96 * layout.scale());
+    }
+
+    @Test
+    void cutsAWordTooLongToWrap() {
+        var layout = SplashLayout.layout("x".repeat(90), SplashLayoutTest::sixPixelGlyphs, 0, FREE_W, FREE_H);
+
+        assertTrue(SplashLayout.GLYPH_HEIGHT * layout.scale() >= 13, () -> layout.lines() + " glyphs " + SplashLayout.GLYPH_HEIGHT * layout.scale());
+    }
+
+    @Test
+    void ignoresRepeatedSpaces() {
+        assertEquals(List.of("a", "b"), SplashLayout.words("  a   b "));
     }
 
     @Test

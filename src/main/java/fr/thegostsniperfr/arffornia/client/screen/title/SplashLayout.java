@@ -12,6 +12,7 @@ import java.util.function.ToIntFunction;
 public final class SplashLayout {
     static final int MAX_WIDTH = 380;
     static final int MAX_LINES = 3;
+    static final int MAX_WORD = 16;
     static final float ANGLE_DEGREES = 20;
     static final float LINE_HEIGHT = 9.5f, GLYPH_HEIGHT = 9;
     /** Design pixels of glyph height under which a longer line is wrapped once more. */
@@ -32,8 +33,8 @@ public final class SplashLayout {
 
     /** {@code motd} cut at the spaces that make {@code count} lines with the narrowest widest line. */
     static List<String> lines(String motd, int count, ToIntFunction<String> fontWidth) {
-        List<String> words = List.of(motd.split(" "));
-        if (count <= 1 || words.size() < count) return List.of(motd);
+        List<String> words = words(motd);
+        if (count <= 1 || words.size() < count) return List.of(String.join(" ", words));
         List<String> best = null;
         int bestWidth = Integer.MAX_VALUE;
         int n = words.size();
@@ -52,6 +53,15 @@ public final class SplashLayout {
             }
         }
         return best == null ? List.of(motd) : best;
+    }
+
+    /** Words split on plain spaces (a no-break space keeps French punctuation attached); words too long to wrap are cut. */
+    static List<String> words(String motd) {
+        List<String> out = new java.util.ArrayList<>();
+        for (String word : motd.strip().split(" +")) {
+            for (int i = 0; i < word.length(); i += MAX_WORD) out.add(word.substring(i, Math.min(word.length(), i + MAX_WORD)));
+        }
+        return out;
     }
 
     private static String join(List<String> words, int from, int to) {

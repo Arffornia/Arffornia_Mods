@@ -63,6 +63,8 @@ public class ArfTitleScreen extends Screen {
     private final NewsStore newsStore = new NewsStore(FMLPaths.GAMEDIR.get());
     private final Map<String, String> cachedMotd = new HashMap<>();
     @Nullable private Map<String, String> splashMotd;
+    @Nullable private String splashLayoutKey;
+    @Nullable private SplashLayout.Layout splashLayout;
     private TitleStatus status;
     private String current = "play", previous = "play";
     private long movedAt = -10_000, pressedAt = -10_000;
@@ -473,8 +475,14 @@ public class ArfTitleScreen extends Screen {
         String splash = splash();
         if (splash.isEmpty()) return;
         float left = wordRight + SPLASH_GAP, right = SPLASH_RIGHT, bottom = wordBottom - SPLASH_ABOVE_TITLE_BOTTOM;
-        var layout = SplashLayout.layout(splash, font::width, clock(), right - left, bottom - SPLASH_TOP);
-        float scale = layout.scale();
+        if (right - left <= 0) return;
+        String key = splash + '|' + left + '|' + bottom;
+        if (!key.equals(splashLayoutKey)) {
+            splashLayoutKey = key;
+            splashLayout = SplashLayout.layout(splash, font::width, 0, right - left, bottom - SPLASH_TOP);
+        }
+        var layout = splashLayout;
+        float scale = layout.scale() * SplashLayout.pulse(clock()) / SplashLayout.pulse(0);
         float ax = left + layout.width() / 2f, ay = bottom - layout.height() / 2f;
         int alpha = Math.round(clamp((t - 0.9f) / 0.3f) * 255);
         if (alpha < 4) return;

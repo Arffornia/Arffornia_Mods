@@ -245,5 +245,22 @@
   "chat.arffornia.multiblock.too_many_links": "%s : %s blocs de rigole au maximum.",
   "chat.arffornia.multiblock.shared_link": "%s : les rigoles touchent un autre creuset ; chaque four à alliage a les siennes.",
   "chat.arffornia.multiblock.unit_count": "%s demande de %s à %s fours sur ses rigoles, trouvé %s.",
-  "chat.arffornia.multiblock.unit_incomplete": "%s : %s four(s) sur les rigoles sont incomplets. Regardez le creuset avec la clé pour voir ce qui manque."
+  "chat.arffornia.multiblock.unit_incomplete": "%s : %s four(s) sur les rigoles sont incomplets. Regardez le creuset avec la clé pour voir ce qui manque.",
+
+  "item.arffornia.drive_core": "Noyau d'entraînement",
+  "item.arffornia.osmium_lattice": "Treillis d'osmium",
+  "item.arffornia.charged_lens": "Lentille chargée",
+  "item.arffornia.seed_core": "Noyau germe",
+  "item.arffornia.polymer_plate": "Plaque de polymère",
+  "item.arffornia.energy_lattice": "Treillis énergétique",
+  "item.arffornia.machine_core_pack": "Pack de cœurs machine",
+  "item.arffornia.growth_matrix": "Matrice de croissance",
+  "item.arffornia.relay_core": "Noyau relais",
+  "item.arffornia.pressure_frame": "Châssis pressurisé",
+  "item.arffornia.logic_module": "Module logique",
+  "item.arffornia.power_pack": "Bloc d'alimentation",
+  "item.arffornia.mob_matrix": "Matrice de créatures",
+  "item.arffornia.control_frame": "Châssis de contrôle",
+  "item.arffornia.living_core": "Noyau vivant",
+  "item.arffornia.matrix_core": "Noyau matrice"
 }

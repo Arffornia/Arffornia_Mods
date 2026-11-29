@@ -53,6 +53,10 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 ## Testing strategy
 - GameTests (`@GameTestHolder(Arffornia.MODID)`) run by `runGameTestServer` against an in-memory progression backend
   (see #25, #26). Target behaviours: Crafter crafting/energy, payload rejection, elevator rules.
+  The GameTest server also loads the pack mods the Arffornia components consume (Create, Mekanism, AE2, Oritech,
+  IF, PneumaticCraft, Mystical Agriculture, Just Dire Things, IE and their libraries): `gameTestPackMods` in
+  `build.gradle`, synced into `run/gametest/mods` by `syncGameTestPackMods`, same files as Provisioning's server lock.
+  `ComponentRecipeGameTests` crafts every component from those real items.
 - JUnit unit tests for pure logic (energy maths, allow-lists, DTO parsing).
 - No client GameTest framework in 1.21.1. The spec 007 screens (early window, title screen) have screenshot tests:
   `xvfb-run -a -s "-screen 0 1920x1080x24" make screens` compares them with `src/test/screens/baselines`
@@ -97,7 +101,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   never edit them by hand. The master plays `working` while its status is RUNNING (synced in the update tag) and `idle` otherwise.
   A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
   it was built from (channels molten while working).
-- Mod-owned recipes, block loot tables and block tags are generated (`make data`, `datagen/`) into `src/generated/resources`; `space_elevator` is conditional on SophisticatedStorage. Crate loot tables and crate definitions stay hand-written. `make data` needs the WebGUI jar in `run/mods/`. FTB Teams/SophisticatedStorage are not declared in `mods.toml`.
+- Mod-owned recipes, block loot tables and block tags are generated (`make data`, `datagen/`) into `src/generated/resources`; `space_elevator` is conditional on SophisticatedStorage. The Arffornia component recipes (`ComponentRecipeProvider`, `recipe/component/`) are JSON with a `neoforge:mod_loaded` condition per input mod; their textures come from Arffornia_Assets `npm run items:components`. Component inputs from other mods must stay ungated in the generated progression (docs `make progression-generate DUMP=<dump> GEN_ARGS="--basics <file>"`, verdict `clean`). Crate loot tables and crate definitions stay hand-written. `make data` needs the WebGUI jar in `run/mods/`. FTB Teams/SophisticatedStorage are not declared in `mods.toml`.
 - The early window extends FML 4.0.x `DisplayWindow` and replaces private fields by reflection (no theming API on 1.21.1).
   `ArfforniaEarlyWindowTest` fails when those fields move; after any NeoForge bump run
   `xvfb-run -a ./gradlew :earlywindow:visualTest` and look at `earlywindow/build/screens/`.

@@ -166,8 +166,37 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
+// Mods whose items the Arffornia components consume. The GameTest server loads them from its mods folder so the
+// component recipes are crafted with the real items; same files as Provisioning's server modList.lock.json.
+configurations {
+    gameTestPackMods {
+        transitive = false
+    }
+}
+dependencies {
+    gameTestPackMods "curse.maven:create-328085:6641610"
+    gameTestPackMods "curse.maven:mekanism-268560:6486993"
+    gameTestPackMods "curse.maven:ae2-223794:6488853"
+    gameTestPackMods "curse.maven:oritech-1030830:6807350"
+    gameTestPackMods "curse.maven:owo-lib-532610:6785734"
+    gameTestPackMods "curse.maven:athena-841890:5629395"
+    gameTestPackMods "curse.maven:resourcefullib-570073:5973188"
+    gameTestPackMods "curse.maven:industrial-foregoing-266515:6502376"
+    gameTestPackMods "curse.maven:titanium-287342:6443608"
+    gameTestPackMods "curse.maven:pneumaticcraft-281849:6288626"
+    gameTestPackMods "curse.maven:mystical-agriculture-246640:7180808"
+    gameTestPackMods "curse.maven:cucumber-272335:6481512"
+    gameTestPackMods "curse.maven:just-dire-things-1002348:6369120"
+    gameTestPackMods "curse.maven:immersive-engineering-231951:6733669"
+}
+def syncGameTestPackMods = tasks.register('syncGameTestPackMods', Sync) {
+    from configurations.gameTestPackMods
+    into file('run/gametest/mods')
+}
+
 def gameTestWorld = file('run/gametest/world')
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    dependsOn syncGameTestPackMods
     doFirst {
         gameTestWorld.deleteDir()
     }

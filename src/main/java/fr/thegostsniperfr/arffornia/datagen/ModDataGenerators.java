@@ -23,6 +23,7 @@ public final class ModDataGenerators {
         generator.addProvider(event.includeServer() || event.includeClient(), new MultiblockStructureProvider(output));
         generator.addProvider(event.includeServer(), new ModRecipeProvider(output, registries));
         generator.addProvider(event.includeServer(), new ModRecipeProvider.SpaceElevatorRecipe(output));
+        generator.addProvider(event.includeServer(), new ComponentRecipeProvider(output));
         generator.addProvider(event.includeServer(), new LootTableProvider(output, Set.of(), List.of(
                 new LootTableProvider.SubProviderEntry(ModBlockLootProvider::new, LootContextParamSets.BLOCK)), registries));
         generator.addProvider(event.includeServer(), new ModBlockTagProvider(output, registries, event.getExistingFileHelper()));

@@ -1,0 +1,37 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "c:ingots/osmium"
+    },
+    {
+      "tag": "c:ingots/osmium"
+    },
+    {
+      "tag": "c:dusts/redstone"
+    },
+    [
+      {
+        "item": "create:iron_sheet"
+      },
+      {
+        "tag": "c:plates/iron"
+      }
+    ]
+  ],
+  "result": {
+    "count": 1,
+    "id": "arffornia:osmium_lattice"
+  }
+}

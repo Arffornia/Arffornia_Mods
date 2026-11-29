@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "arffornia:control_frame"
+    },
+    {
+      "item": "arffornia:living_core"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "arffornia:matrix_core"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oritech"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "justdirethings"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "arffornia:energy_lattice"
+    },
+    {
+      "item": "arffornia:energy_lattice"
+    },
+    {
+      "item": "oritech:advanced_battery"
+    },
+    {
+      "item": "justdirethings:ferricore_ingot"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "arffornia:power_pack"
+  }
+}

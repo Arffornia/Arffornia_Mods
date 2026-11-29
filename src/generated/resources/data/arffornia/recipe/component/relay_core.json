@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "arffornia:polymer_plate"
+    },
+    {
+      "item": "arffornia:polymer_plate"
+    },
+    {
+      "item": "arffornia:energy_lattice"
+    },
+    {
+      "item": "arffornia:energy_lattice"
+    },
+    {
+      "item": "arffornia:machine_core_pack"
+    },
+    {
+      "item": "arffornia:machine_core_pack"
+    },
+    {
+      "item": "arffornia:growth_matrix"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "arffornia:relay_core"
+  }
+}

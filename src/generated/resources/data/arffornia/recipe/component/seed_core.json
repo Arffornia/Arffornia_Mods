@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "arffornia:drive_core"
+    },
+    {
+      "item": "arffornia:drive_core"
+    },
+    {
+      "item": "arffornia:osmium_lattice"
+    },
+    {
+      "item": "arffornia:osmium_lattice"
+    },
+    {
+      "item": "arffornia:charged_lens"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "arffornia:seed_core"
+  }
+}

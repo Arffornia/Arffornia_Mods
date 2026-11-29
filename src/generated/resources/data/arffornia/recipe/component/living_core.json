@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "arffornia:power_pack"
+    },
+    {
+      "item": "arffornia:mob_matrix"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "arffornia:living_core"
+  }
+}

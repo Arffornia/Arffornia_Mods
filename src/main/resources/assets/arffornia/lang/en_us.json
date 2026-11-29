@@ -245,5 +245,22 @@
   "chat.arffornia.multiblock.too_many_links": "%s: at most %s channel blocks.",
   "chat.arffornia.multiblock.shared_link": "%s: the channels reach another crucible; each furnace needs its own.",
   "chat.arffornia.multiblock.unit_count": "%s needs %s to %s kilns on its channels, found %s.",
-  "chat.arffornia.multiblock.unit_incomplete": "%s: %s kiln(s) on the channels are incomplete. Look at the crucible with the Wrench to see what is missing."
+  "chat.arffornia.multiblock.unit_incomplete": "%s: %s kiln(s) on the channels are incomplete. Look at the crucible with the Wrench to see what is missing.",
+
+  "item.arffornia.drive_core": "Drive Core",
+  "item.arffornia.osmium_lattice": "Osmium Lattice",
+  "item.arffornia.charged_lens": "Charged Lens",
+  "item.arffornia.seed_core": "Seed Core",
+  "item.arffornia.polymer_plate": "Polymer Plate",
+  "item.arffornia.energy_lattice": "Energy Lattice",
+  "item.arffornia.machine_core_pack": "Machine Core Pack",
+  "item.arffornia.growth_matrix": "Growth Matrix",
+  "item.arffornia.relay_core": "Relay Core",
+  "item.arffornia.pressure_frame": "Pressure Frame",
+  "item.arffornia.logic_module": "Logic Module",
+  "item.arffornia.power_pack": "Power Pack",
+  "item.arffornia.mob_matrix": "Mob Matrix",
+  "item.arffornia.control_frame": "Control Frame",
+  "item.arffornia.living_core": "Living Core",
+  "item.arffornia.matrix_core": "Matrix Core"
 }

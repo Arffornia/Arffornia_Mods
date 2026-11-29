@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "industrialforegoing"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "industrialforegoing:plastic"
+    },
+    {
+      "item": "industrialforegoing:plastic"
+    },
+    [
+      {
+        "item": "create:iron_sheet"
+      },
+      {
+        "tag": "c:plates/iron"
+      }
+    ]
+  ],
+  "result": {
+    "count": 1,
+    "id": "arffornia:polymer_plate"
+  }
+}

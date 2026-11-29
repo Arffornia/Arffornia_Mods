@@ -31,6 +31,7 @@ public class ModCreativeTabs {
                         output.accept(ModBlocks.ITEM_OUTPUT_PORT.get());
                         output.accept(ModBlocks.ENERGY_INPUT_PORT.get());
                         output.accept(ModBlocks.CRATE.get());
+                        ModItems.COMPONENTS.forEach(component -> output.accept(component.get()));
                     })
                     .build());
 

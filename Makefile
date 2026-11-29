@@ -52,7 +52,8 @@ screens:
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
 	printf 'earlyWindowProvider = "arffornia"\nearlyWindowFBScale = 2\nearlyWindowWidth = 1920\nearlyWindowHeight = 1080\n' > run/screens/config/fml.toml
 	mkdir -p run/screens/arffornia
-	printf '{"id":1,"title":"Season 2 opens Friday","date":"2026-11-20","url":"http://127.0.0.1:8000/news/1"}' > run/screens/arffornia/news.json
+	printf '{"id":1,"title":"Season 2 opens Friday","date":"2026-11-20","url":"http://127.0.0.1:8000/news/1"}' > run/screens/arffornia/news.en.json
+	printf '{"id":1,"title":"La saison 2 ouvre vendredi","date":"2026-11-20","url":"http://127.0.0.1:8000/news/1"}' > run/screens/arffornia/news.fr.json
 	for lang in en_us fr_fr; do \
 		printf 'onboardAccessibility:false\nlang:%s\n' $$lang > run/screens/options.txt && \
 		$(GRADLE) $(GRADLE_ARGS) runClientScreens || exit 1; \

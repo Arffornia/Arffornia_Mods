@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.api.service;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import fr.thegostsniperfr.arffornia.api.ApiText;
 import fr.thegostsniperfr.arffornia.metrics.ArfforniaMetrics;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -62,6 +63,19 @@ public final class ApiHttp {
                 .header("Accept", "application/json");
     }
 
+    /**
+     * {@link #request} for text in a game language: {@code ?locale=} (what the website reads first) and
+     * {@code Accept-Language}. Both are left out when the language is null or malformed.
+     */
+    public HttpRequest.Builder localizedRequest(String path, @Nullable String minecraftLanguage) {
+        HttpRequest.Builder builder = request(ApiText.withLocale(path, minecraftLanguage));
+        String tag = ApiText.toLanguageTag(minecraftLanguage);
+        if (tag != null) {
+            builder.header(ApiText.ACCEPT_LANGUAGE, tag);
+        }
+        return builder;
+    }
+
     public CompletableFuture<HttpResponse<String>> send(HttpRequest request) {
         return client.sendAsync(request, HttpResponse.BodyHandlers.ofString())
                 .whenComplete((response, error) -> countError(response, error));
@@ -90,16 +104,12 @@ public final class ApiHttp {
     }
 
     /**
-     * Same as {@link #getJson(String, Type, String)}, with an {@code Accept-Language} header when
-     * {@code acceptLanguage} is not null (BCP 47 tag, e.g. {@code fr-FR}).
+     * Same as {@link #getJson(String, Type, String)}, asking for text in {@code minecraftLanguage} (a game language code
+     * such as {@code fr_fr}, see {@link #localizedRequest}); null asks for the API default (English).
      */
     @SuppressWarnings("unchecked")
-    public <T> CompletableFuture<T> getJson(String path, Type type, String what, String acceptLanguage) {
-        HttpRequest.Builder builder = request(path);
-        if (acceptLanguage != null) {
-            builder.header("Accept-Language", acceptLanguage);
-        }
-        return send(builder.GET().build())
+    public <T> CompletableFuture<T> getJson(String path, Type type, String what, @Nullable String minecraftLanguage) {
+        return send(localizedRequest(path, minecraftLanguage).GET().build())
                 .thenApply(response -> {
                     if (!isSuccess(response.statusCode())) {
                         logger.error("API GET {} for {} failed with status {}", path, what, response.statusCode());
@@ -123,18 +133,15 @@ public final class ApiHttp {
      * server is allowed to read it. Without a token it falls back to the public GET.
      */
     @SuppressWarnings("unchecked")
-    public <T> CompletableFuture<T> getJsonAsService(String path, Type type, String what, String acceptLanguage) {
-        Function<String, HttpRequest> builder = bearer -> {
-            HttpRequest.Builder request = request(path).header("Authorization", "Bearer " + bearer);
-            if (acceptLanguage != null) {
-                request.header("Accept-Language", acceptLanguage);
-            }
-            return request.GET().build();
-        };
+    public <T> CompletableFuture<T> getJsonAsService(String path, Type type, String what, @Nullable String minecraftLanguage) {
+        Function<String, HttpRequest> builder = bearer -> localizedRequest(path, minecraftLanguage)
+                .header("Authorization", "Bearer " + bearer)
+                .GET()
+                .build();
         return sendAuthenticated(builder)
                 .thenCompose(response -> {
                     if (response == null) {
-                        return this.<T>getJson(path, type, what, acceptLanguage);
+                        return this.<T>getJson(path, type, what, minecraftLanguage);
                     }
                     if (!isSuccess(response.statusCode())) {
                         logger.error("API GET {} for {} failed with status {}", path, what, response.statusCode());

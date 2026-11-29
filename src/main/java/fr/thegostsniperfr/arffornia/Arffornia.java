@@ -14,9 +14,9 @@ import fr.thegostsniperfr.arffornia.graph.RecipeGraphDump;
 import fr.thegostsniperfr.arffornia.creative.ModCreativeTabs;
 import fr.thegostsniperfr.arffornia.item.ModDataComponents;
 import fr.thegostsniperfr.arffornia.item.ModItems;
-import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.progression.TargetNameSync;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import fr.thegostsniperfr.arffornia.recipe.pack.RecipePack;
 import fr.thegostsniperfr.arffornia.recipe.pack.RecipePackUpdater;
@@ -39,7 +39,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -159,8 +158,7 @@ public class Arffornia {
                             });
                             this.rewardHandler.onPlayerJoined(player);
 
-                            // Fetch and send the current milestone target to the player
-                            updateAndSendPlayerTarget(player);
+                            TargetNameSync.send(player);
 
                         } else {
                             player.getServer().execute(() -> {
@@ -171,39 +169,4 @@ public class Arffornia {
                     });
         }
     }
-
-    /**
-     * Fetches the player's graph data, finds the name of their target milestone,
-     * and sends it to the client.
-     *
-     * @param player The player to update.
-     */
-    private void updateAndSendPlayerTarget(ServerPlayer player) {
-        String playerUuid = player.getUUID().toString().replace("-", "");
-
-        String language = player.clientInformation().language();
-
-        ArfforniaApiService.getInstance().fetchPlayerGraphData(playerUuid, language).thenAccept(graphData -> {
-            if (graphData != null && graphData.playerProgress() != null && graphData.playerProgress().currentTargetId() != null) {
-                int targetId = graphData.playerProgress().currentTargetId();
-                ArfforniaApiService.getInstance().fetchMilestoneDetails(targetId, language).thenAccept(details -> {
-                    if (details != null) {
-                        PacketDistributor.sendToPlayer(player, new ClientboundUpdateTargetNamePacket(Component.literal(details.name())));
-                    } else {
-                        PacketDistributor.sendToPlayer(player, new ClientboundUpdateTargetNamePacket(Component.translatable("hud.arffornia.target.unknown")));
-                        LOGGER.warn("Could not fetch details for target milestone ID {} for player {}", targetId, player.getName().getString());
-                    }
-                });
-            } else {
-                PacketDistributor.sendToPlayer(player, new ClientboundUpdateTargetNamePacket(Component.translatable("hud.arffornia.target.none")));
-            }
-        }).exceptionally(ex -> {
-            LOGGER.error("Failed to fetch graph data on player join for {}: {}", player.getName().getString(), ex.getMessage());
-            player.getServer().execute(() -> {
-                PacketDistributor.sendToPlayer(player, new ClientboundUpdateTargetNamePacket(Component.translatable("hud.arffornia.target.error")));
-            });
-            return null;
-        });
-    }
-
 }

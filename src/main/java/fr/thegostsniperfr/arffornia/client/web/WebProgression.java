@@ -25,6 +25,7 @@ import java.lang.reflect.Method;
  * loaded off-screen once the server sent the page URL and kept at {@link #HIDDEN_FPS} while the screen is closed
  * (the bundled JCEF has no "was hidden"; 1 fps already brings it under 1 % of a core). Closed on leaving the server.
  * WebGUI is a required client dependency; when its runtime fails the screen shows an error instead.
+ * The page is loaded in the game language; picking another one reloads it on the next open.
  * <p>
  * The page talks to the game through {@code window.arfforniaQuery}, a CEF message router of its own (WebGUI's
  * {@code cefQuery} can run commands for trusted origins; this one cannot), answered only for the page's origin.
@@ -33,6 +34,7 @@ public final class WebProgression {
     static final int HIDDEN_FPS = 1;
 
     @Nullable private static WebBrowser browser;
+    @Nullable private static String loadedUrl;
     @Nullable private static CefMessageRouter router;
     private static boolean bridgeInstalled;
     @Nullable private static Method offscreenOf;
@@ -77,6 +79,7 @@ public final class WebProgression {
         if (browser != null) {
             browser.close();
             browser = null;
+            loadedUrl = null;
         }
     }
 
@@ -89,6 +92,9 @@ public final class WebProgression {
     static void shown(int pixelWidth, int pixelHeight) {
         if (ProgressionWebSession.INSTANCE.url() == null) {
             prewarm();
+        }
+        if (browser != null && !currentPageUrl().equals(loadedUrl)) {
+            release();
         }
         WebBrowser current = browser();
         if (current == null) {
@@ -173,9 +179,15 @@ public final class WebProgression {
             return;
         }
         var window = Minecraft.getInstance().getWindow();
-        browser = WebBrowser.create(url + (url.contains("?") ? "&" : "?") + "locale=" + ProgressionWebSession.pageLocale(), false);
+        loadedUrl = currentPageUrl();
+        browser = WebBrowser.create(loadedUrl, false);
         browser.resize(Math.max(1, window.getWidth()), Math.max(1, window.getHeight()));
         browser.setWindowlessFrameRate(HIDDEN_FPS);
+    }
+
+    private static String currentPageUrl() {
+        String url = ProgressionWebSession.INSTANCE.url();
+        return url == null ? "" : ProgressionWebSession.pageUrl(url, Minecraft.getInstance().getLanguageManager().getSelected());
     }
 
     private static final class Bridge extends CefMessageRouterHandlerAdapter {

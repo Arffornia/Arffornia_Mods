@@ -30,7 +30,8 @@ public class AddMilestoneCommand {
                                     source.sendSystemMessage(Component.translatable("commands.arffornia.add.adding", milestoneId, target.getDisplayName()));
 
                                     MinecraftServer server = target.server;
-                                    ProgressionBackends.get().fetchMilestoneDetails(milestoneId, null)
+                                    String language = source.getPlayer() != null ? source.getPlayer().clientInformation().language() : "en_us";
+                                    ProgressionBackends.get().fetchMilestoneDetails(milestoneId, language)
                                             .thenAcceptAsync(details -> {
                                                 if (details == null || details.key() == null) {
                                                     source.sendSystemMessage(ServerLang.translatable("commands.arffornia.add.not_found", milestoneId)
@@ -43,7 +44,6 @@ public class AddMilestoneCommand {
                                                     Progressions.recordCompleted(server, progressionId, details.id());
                                                 }
                                                 ProgressionModel model = ProgressionModels.current(server);
-                                                String language = source.getPlayer() != null ? source.getPlayer().clientInformation().language() : "en_us";
                                                 source.sendSystemMessage(result.message(details.name(), key -> model.titleOf(key, language)));
                                             }, server);
                                     return 1;

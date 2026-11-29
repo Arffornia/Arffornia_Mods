@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.screen.title;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -38,6 +39,16 @@ class MotdStoreTest {
     }
 
     @Test
+    void dropsTheLineOfALanguageThePingNoLongerHas(@TempDir Path dir) {
+        MotdStore store = new MotdStore(dir);
+        store.write(Map.of("en", "Old", "fr", "Ancien"));
+
+        store.write(Map.of("en", "New"));
+
+        assertEquals(false, Files.exists(store.fileFor("fr")));
+    }
+
+    @Test
     void sharesItsFilesWithTheEarlyWindow(@TempDir Path dir) {
         assertEquals(dir.resolve("arffornia/motd.fr.txt"), new MotdStore(dir).fileFor("fr"));
     }
@@ -46,7 +57,7 @@ class MotdStoreTest {
         try {
             Files.setLastModifiedTime(file, FileTime.from(Instant.parse(instant)));
         } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
+            throw new UncheckedIOException(e);
         }
     }
 }

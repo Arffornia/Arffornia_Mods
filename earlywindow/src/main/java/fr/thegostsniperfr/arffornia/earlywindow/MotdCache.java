@@ -19,7 +19,7 @@ public final class MotdCache {
 
     private MotdCache() {}
 
-    /** {@code earlyLanguage} is {@link EarlyStrings#language()}: French for {@code fr_fr}, English otherwise. */
+    /** {@code earlyLanguage} is {@link EarlyStrings#language()}: French for {@code fr_*}, English otherwise. */
     public static Optional<String> read(Path gameDir, String earlyLanguage, Clock clock) {
         Path file = file(gameDir, earlyLanguage);
         try {

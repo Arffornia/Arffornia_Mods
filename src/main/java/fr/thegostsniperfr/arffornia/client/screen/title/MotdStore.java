@@ -13,7 +13,7 @@ import org.slf4j.Logger;
 
 /**
  * Disk cache of the splash MOTD per language, read by the title screen at once and by the early window before Minecraft
- * starts. The MOTD changes with the day (events), so a line cached on another day is not shown. Same files and rule as
+ * starts. The MOTD changes with the day (events), so a line cached on another day (client time zone) is not shown. Same files and rule as
  * {@code fr.thegostsniperfr.arffornia.earlywindow.MotdCache}.
  */
 public final class MotdStore {
@@ -50,15 +50,21 @@ public final class MotdStore {
         }
     }
 
+    /** A language missing from {@code byLanguage} loses its file, so an older line from today is not shown. */
     public void write(Map<String, String> byLanguage) {
-        byLanguage.forEach((language, line) -> {
+        for (String language : MotdText.LANGUAGES) {
             Path file = fileFor(language);
+            String line = byLanguage.get(language);
             try {
-                Files.createDirectories(file.getParent());
-                Files.writeString(file, line + "\n", StandardCharsets.UTF_8);
+                if (line == null) {
+                    Files.deleteIfExists(file);
+                } else {
+                    Files.createDirectories(file.getParent());
+                    Files.writeString(file, line + "\n", StandardCharsets.UTF_8);
+                }
             } catch (IOException e) {
                 LOGGER.warn("Cannot cache the MOTD in {}: {}", file, e.toString());
             }
-        });
+        }
     }
 }

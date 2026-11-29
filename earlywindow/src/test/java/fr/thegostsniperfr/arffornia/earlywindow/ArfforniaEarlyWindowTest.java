@@ -64,7 +64,7 @@ class ArfforniaEarlyWindowTest {
     void readsTheEnglishLineForAnyOtherLanguage(@TempDir Path dir) throws IOException {
         cache(dir, "en_us", "Your factory is not big enough. Yet.", "2026-11-29T08:00:00Z");
 
-        assertEquals("Your factory is not big enough. Yet.", MotdCache.read(dir, "en_us", NOV_29).orElseThrow());
+        assertEquals("Your factory is not big enough. Yet.", MotdCache.read(dir, "de_de", NOV_29).orElseThrow());
     }
 
     @Test

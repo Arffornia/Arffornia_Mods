@@ -458,8 +458,8 @@ public class ArfTitleScreen extends Screen {
     private String splash() {
         if (splashMotd == null) splashMotd = SplashSource.decide(status.serverState(), status.motd(), cachedMotd);
         if (splashMotd == null) return "";
-        if (!splashMotd.isEmpty()) return SplashSource.lineFor(splashMotd, MotdText.language(tr(MotdText.PICK_KEY)));
         Language language = Language.getInstance();
+        if (!splashMotd.isEmpty()) return SplashSource.lineFor(splashMotd, MotdText.language(language.getOrDefault(MotdText.PICK_KEY)));
         List<String> pool = SplashPool.lines(key -> language.has(key) ? language.getOrDefault(key) : null);
         return SplashPool.pick(pool, tr("gui.arffornia.title.tagline"), splashRoll);
     }

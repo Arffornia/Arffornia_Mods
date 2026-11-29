@@ -4,9 +4,10 @@ import java.util.Map;
 import javax.annotation.Nullable;
 
 /**
- * Where the yellow title splash comes from (spec 007 D13): the server's MOTD of the day, from this screen's ping or
- * else cached today, and the playful pool only when no MOTD is known (server offline, unreachable or not set up). The
- * screen keeps the first answer, so a later ping drawing another quote does not swap the line under the player's eyes.
+ * Where the yellow title splash comes from (spec 007 D13): the server's MOTD of the day, the line cached today when
+ * there is one (the same line the loading screen just showed), else this screen's ping, and the playful pool only when
+ * no MOTD is known (server offline, unreachable or not set up). The screen keeps the first answer, so a later ping
+ * drawing another quote does not swap the line under the player's eyes; a fresh ping refreshes the cache for next time.
  */
 final class SplashSource {
     private SplashSource() {}

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.web;
 
+import fr.thegostsniperfr.arffornia.api.ApiText;
 import fr.thegostsniperfr.arffornia.network.ServerboundEmbedSessionPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTargetMilestoneKeyPacket;
 import fr.thegostsniperfr.arffornia.progression.web.ProgressionWebHooks;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -31,6 +33,8 @@ public final class ProgressionWebSession implements ProgressionWebHooks.Client {
 
     private static final long TIMEOUT_MS = 15_000;
     private static final long MIN_REMAINING_SECONDS = 60;
+
+    private static final Set<String> PAGE_LOCALES = Set.of("en", "fr");
 
     @Nullable private String url;
     @Nullable private Session session;
@@ -155,9 +159,12 @@ public final class ProgressionWebSession implements ProgressionWebHooks.Client {
         }
     }
 
-    /** The page language: the game's when the website has it. */
-    public static String pageLocale() {
-        String language = Minecraft.getInstance().getLanguageManager().getSelected();
-        return language.startsWith("fr") ? "fr" : "en";
+    /**
+     * The page URL with {@code ?locale=} in the game language. The website pages default to French, so a language
+     * they do not serve asks for English, like the API does.
+     */
+    public static String pageUrl(String url, String minecraftLanguage) {
+        boolean served = PAGE_LOCALES.contains(ApiText.toApiLocale(minecraftLanguage));
+        return ApiText.withLocale(url, served ? minecraftLanguage : "en_us");
     }
 }

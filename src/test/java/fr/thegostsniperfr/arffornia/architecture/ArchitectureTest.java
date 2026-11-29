@@ -43,7 +43,9 @@ class ArchitectureTest {
      * places that show raw data (ids, numbers, player names) to operators. Everything a player reads goes
      * through lang keys.
      */
-    static final Set<String> LITERAL_ALLOW_LIST = Set.of();
+    static final Set<String> LITERAL_ALLOW_LIST = Set.of(
+            // Website text the API already translated into the reader's language (ADR 0009).
+            BASE + ".api.WebsiteText");
 
     static final JavaClasses CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)

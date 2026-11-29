@@ -18,9 +18,9 @@ import org.slf4j.Logger;
 /**
  * The title screen's live data (spec 007 item 7): the first server of the player's list (the launcher
  * writes it, so it follows the chosen environment), pinged like the server list, and the player's
- * progression and the latest news headline from the website (the headline cached on disk for offline
- * starts). Nothing blocks the render thread; anything slower than 3 s counts as
- * unavailable.
+ * progression and the latest news headline from the website, in the game language (the headline cached on disk
+ * per language for offline starts, fetched again when the player picks another language). Nothing blocks the render
+ * thread; anything slower than 3 s counts as unavailable.
  */
 final class TitleStatus {
     enum Server { CHECKING, ONLINE, OFFLINE, NONE }
@@ -35,11 +35,13 @@ final class TitleStatus {
     // Fetched once per game session: reopening the title screen must not hit the website again.
     private static CompletableFuture<ArfforniaApiDtos.ProgressionState> progression;
     private static CompletableFuture<ArfforniaApiDtos.NewsHeadline> news;
+    @Nullable private static String newsLanguage;
 
     private final ServerStatusPinger pinger = new ServerStatusPinger();
     private final MotdStore motdStore;
     private final NewsStore newsStore;
-    @Nullable private final ArfforniaApiDtos.NewsHeadline cachedNews;
+    @Nullable private ArfforniaApiDtos.NewsHeadline cachedNews;
+    @Nullable private String cachedNewsLanguage;
     @Nullable private final ServerData server;
     private final long startedAt = Util.getMillis();
     private volatile boolean pinged;
@@ -48,7 +50,6 @@ final class TitleStatus {
     TitleStatus(Minecraft minecraft, MotdStore motdStore, NewsStore newsStore) {
         this.motdStore = motdStore;
         this.newsStore = newsStore;
-        this.cachedNews = newsStore.read().orElse(null);
         ServerList list = new ServerList(minecraft);
         list.load();
         this.server = list.size() > 0 ? list.get(0) : null;
@@ -70,17 +71,27 @@ final class TitleStatus {
                     .orTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
                     .exceptionally(e -> null);
         }
-        if (news == null) {
-            news = ArfforniaApiService.getInstance().http()
-                    .<ArfforniaApiDtos.NewsFeed>getJson("/news/latest", ArfforniaApiDtos.NewsFeed.class, "title screen news")
-                    .orTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                    .thenApply(feed -> feed == null || feed.news() == null ? null
-                            : feed.news().stream().filter(NewsStore::isValid).findFirst().orElse(null))
-                    .exceptionally(e -> null);
-            news.thenAccept(headline -> {
-                if (headline != null) newsStore.write(headline);
-            });
+        refreshNews(minecraft.getLanguageManager().getSelected());
+    }
+
+    /** Render thread only, like the static futures it replaces. */
+    private void refreshNews(String language) {
+        if (!language.equals(cachedNewsLanguage)) {
+            cachedNewsLanguage = language;
+            cachedNews = newsStore.read(language).orElse(null);
         }
+        if (news != null && language.equals(newsLanguage)) {
+            return;
+        }
+        newsLanguage = language;
+        news = ArfforniaApiService.getInstance().fetchLatestNews(language)
+                .orTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .thenApply(feed -> feed == null || feed.news() == null ? null
+                        : feed.news().stream().filter(NewsStore::isValid).findFirst().orElse(null))
+                .exceptionally(e -> null);
+        news.thenAccept(headline -> {
+            if (headline != null) newsStore.write(language, headline);
+        });
     }
 
     private void onPinged() {
@@ -122,6 +133,7 @@ final class TitleStatus {
 
     @Nullable
     ArfforniaApiDtos.NewsHeadline news() {
+        refreshNews(Minecraft.getInstance().getLanguageManager().getSelected());
         ArfforniaApiDtos.NewsHeadline fresh = news != null && news.isDone() ? news.getNow(null) : null;
         return fresh != null ? fresh : cachedNews;
     }

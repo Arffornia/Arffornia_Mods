@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 import fr.thegostsniperfr.arffornia.Arffornia;
-import fr.thegostsniperfr.arffornia.api.ApiText;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.config.ServerSecretsConfig;
 import org.jetbrains.annotations.Nullable;
@@ -23,10 +22,16 @@ import static fr.thegostsniperfr.arffornia.config.ApiConfig.*;
 public class ArfforniaApiService {
     private static final ArfforniaApiService INSTANCE = new ArfforniaApiService();
 
-    private final ApiHttp http = new ApiHttp(Arffornia.LOGGER, API_BASE_URL::get, ServerSecretsConfig::apiClientId, ServerSecretsConfig::apiClientSecret);
-    private final Gson gson = http.gson();
+    private final ApiHttp http;
+    private final Gson gson;
 
     private ArfforniaApiService() {
+        this(new ApiHttp(Arffornia.LOGGER, () -> API_BASE_URL.get(), ServerSecretsConfig::apiClientId, ServerSecretsConfig::apiClientSecret));
+    }
+
+    ArfforniaApiService(ApiHttp http) {
+        this.http = http;
+        this.gson = http.gson();
     }
 
     public static ArfforniaApiService getInstance() {
@@ -139,7 +144,12 @@ public class ArfforniaApiService {
      */
     public CompletableFuture<ArfforniaApiDtos.GraphData> fetchPlayerGraphData(String playerUuid, @Nullable String minecraftLanguage) {
         return http.getJsonAsService("/stages/player/get/" + playerUuid, ArfforniaApiDtos.GraphData.class, "player graph " + playerUuid,
-                ApiText.toLanguageTag(minecraftLanguage));
+                minecraftLanguage);
+    }
+
+    /** {@code GET /news/latest}: the newest headlines, titled in {@code minecraftLanguage} (e.g. {@code fr_fr}). */
+    public CompletableFuture<ArfforniaApiDtos.NewsFeed> fetchLatestNews(@Nullable String minecraftLanguage) {
+        return http.getJson("/news/latest", ArfforniaApiDtos.NewsFeed.class, "news", minecraftLanguage);
     }
 
     /**
@@ -159,7 +169,7 @@ public class ArfforniaApiService {
      */
     public CompletableFuture<ArfforniaApiDtos.MilestoneDetails> fetchMilestoneDetails(int nodeId, @Nullable String minecraftLanguage) {
         return http.getJson("/milestone/get/" + nodeId, ArfforniaApiDtos.MilestoneDetails.class, "milestone " + nodeId,
-                ApiText.toLanguageTag(minecraftLanguage));
+                minecraftLanguage);
     }
 
     /**

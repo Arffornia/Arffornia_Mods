@@ -26,4 +26,27 @@ class ApiTextTest {
         // A malformed region is dropped, the language is kept.
         assertEquals("fr", ApiText.toLanguageTag("fr_!!"));
     }
+
+    @Test
+    void mapsMinecraftLanguageCodesToTheWebsiteLocale() {
+        assertEquals("fr", ApiText.toApiLocale("fr_fr"));
+        assertEquals("fr", ApiText.toApiLocale("fr_ca"));
+        assertEquals("en", ApiText.toApiLocale("en_gb"));
+        assertEquals("de", ApiText.toApiLocale("DE_DE"));
+        assertNull(ApiText.toApiLocale(null));
+        assertNull(ApiText.toApiLocale("fr fr&locale=x"));
+    }
+
+    @Test
+    void addsTheLocaleToAPathOrUrlQuery() {
+        assertEquals("/news/latest?locale=fr", ApiText.withLocale("/news/latest", "fr_fr"));
+        assertEquals("/news/latest?size=1&locale=en", ApiText.withLocale("/news/latest?size=1", "en_us"));
+        assertEquals("https://arffornia.fr/embed?locale=fr#graph", ApiText.withLocale("https://arffornia.fr/embed#graph", "fr_fr"));
+    }
+
+    @Test
+    void leavesThePathUnchangedWhenTheLanguageIsUnknown() {
+        assertEquals("/news/latest", ApiText.withLocale("/news/latest", null));
+        assertEquals("/news/latest", ApiText.withLocale("/news/latest", "?"));
+    }
 }

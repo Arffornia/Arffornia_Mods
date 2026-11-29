@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.block.entity;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
+import fr.thegostsniperfr.arffornia.progression.MilestoneAnnouncement;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventSender;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
@@ -12,7 +13,6 @@ import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.server.MinecraftServer;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -186,10 +186,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         Progressions.recordCompleted(server, progressionId, details.id());
         setChanged();
 
-        Component message = Component.translatable("chat.arffornia.milestone.completed",
-                player.getDisplayName(),
-                Component.literal(details.name()).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        server.getPlayerList().broadcastSystemMessage(message, false);
+        MilestoneAnnouncement.broadcast(server, player.getDisplayName(), milestoneKey, details.name());
 
         int stageNumber = details.stageNumber() != null ? details.stageNumber() : 1;
         for (int i = 0; i < stageNumber; i++) {

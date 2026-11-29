@@ -87,6 +87,8 @@ tasks.withType(JavaCompile).configureEach {
         workingDir = layout.buildDirectory.dir('visual-test').get().asFile
         doFirst { workingDir.mkdirs() }
         args out.get().asFile.absolutePath, locale
+        // -Pmotd=<dir>: start with that dir's motd.<en|fr>.txt as the title screen's MOTD cache
+        if (project.hasProperty('motd')) args project.property('motd').toString()
         outputs.dir out
         outputs.upToDateWhen { false }
     }

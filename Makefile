@@ -44,7 +44,7 @@ WEBGUI_SHA1 = 415479a12c8a541f3cb7604bc29d9aefc811fd22
 
 ## screens: spec 007 screen tests (needs a display: xvfb-run -a -s "-screen 0 1920x1080x24" make screens)
 screens:
-	rm -rf $(SCREENS_DIRS) build/screens-report
+	rm -rf $(SCREENS_DIRS) build/screens-report run/screens/arffornia/motd.*.txt
 	$(GRADLE) $(GRADLE_ARGS) :earlywindow:jar :earlywindow:visualTest
 	mkdir -p run/screens/mods run/screens/config
 	cp earlywindow/build/libs/arffornia-earlywindow.jar run/screens/mods/

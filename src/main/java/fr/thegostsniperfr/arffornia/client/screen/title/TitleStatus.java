@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.screen.title;
 import com.mojang.logging.LogUtils;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -19,8 +20,9 @@ import org.slf4j.Logger;
  * The title screen's live data (spec 007 item 7): the first server of the player's list (the launcher
  * writes it, so it follows the chosen environment), pinged like the server list, and the player's
  * progression and the latest news headline from the website, in the game language (the headline cached on disk
- * per language for offline starts, fetched again when the player picks another language). Nothing blocks the render
- * thread; anything slower than 3 s counts as unavailable.
+ * per language for offline starts, fetched again when the player picks another language). The ping's MOTD gives the
+ * splash line, cached on disk per language for the next start. Nothing blocks the render thread; anything slower than
+ * 3 s counts as unavailable.
  */
 final class TitleStatus {
     enum Server { CHECKING, ONLINE, OFFLINE, NONE }
@@ -46,6 +48,7 @@ final class TitleStatus {
     private final long startedAt = Util.getMillis();
     private volatile boolean pinged;
     private volatile boolean failed;
+    private volatile Map<String, String> motd = Map.of();
 
     TitleStatus(Minecraft minecraft, MotdStore motdStore, NewsStore newsStore) {
         this.motdStore = motdStore;
@@ -95,10 +98,12 @@ final class TitleStatus {
     }
 
     private void onPinged() {
-        pinged = true;
         if (server != null && server.motd != null) {
-            MotdText.splash(server.motd.getString()).ifPresent(motdStore::write);
+            Map<String, String> lines = MotdText.splashes(server.motd);
+            motd = lines;
+            motdStore.write(lines);
         }
+        pinged = true;
     }
 
     void tick() {
@@ -120,6 +125,11 @@ final class TitleStatus {
         if (pinged) return Server.ONLINE;
         if (failed || Util.getMillis() - startedAt > TIMEOUT_MS) return Server.OFFLINE;
         return Server.CHECKING;
+    }
+
+    /** The splash line per language from this screen's ping, empty until it answered. */
+    Map<String, String> motd() {
+        return motd;
     }
 
     int onlinePlayers() {

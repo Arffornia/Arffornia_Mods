@@ -38,11 +38,6 @@ class ArfforniaEarlyWindowTest {
     }
 
     @Test
-    void readsTheMinecraftVersionFromTheLaunchArguments() {
-        assertEquals("1.21.1", ArfforniaEarlyWindow.argument(new String[] { "--fml.mcVersion", "1.21.1" }, "--fml.mcVersion", "?"));
-    }
-
-    @Test
     void usesTheCachedMotdWhenTheTitleScreenSavedOne(@TempDir Path dir) throws IOException {
         Files.createDirectories(dir.resolve("arffornia"));
         Files.writeString(dir.resolve(MotdCache.RELATIVE_PATH), "  Your factory is not big enough. Yet.\n");

@@ -46,10 +46,10 @@ final class EarlyScene {
     private EarlyFont small, legal, motdFont, motdFontSmall;
     private boolean firstFrameAnnounced;
 
-    EarlyScene(EarlyStrings strings, String motd, String mcVersion) {
+    EarlyScene(EarlyStrings strings, String motd) {
         this.strings = strings;
         this.motd = motd;
-        this.eyebrow = strings.get("gui.arffornia.brand.eyebrow", mcVersion);
+        this.eyebrow = strings.get("gui.arffornia.brand.eyebrow", EarlyStrings.season());
     }
 
     /** Test hook: the next painted frame is written to {@code file} as PNG. */

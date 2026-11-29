@@ -49,6 +49,12 @@ dependencies {
     }
 }
 
+tasks.named('processResources', ProcessResources).configure {
+    var season = rootProject.property('arffornia_season')
+    inputs.property 'arffornia_season', season
+    filesMatching('arffornia_earlywindow/brand.properties') { expand arffornia_season: season }
+}
+
 tasks.named('jar', Jar).configure {
     archiveFileName.set('arffornia-earlywindow.jar')
     manifest {

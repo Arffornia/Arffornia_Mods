@@ -42,7 +42,7 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         Path gameDir = FMLPaths.GAMEDIR.get();
         EarlyStrings strings = EarlyStrings.forGameDir(gameDir);
         String motd = MotdCache.read(gameDir).orElseGet(() -> strings.get("gui.arffornia.title.tagline"));
-        scene = new EarlyScene(strings, motd, argument(arguments, "--fml.mcVersion", "1.21.1"));
+        scene = new EarlyScene(strings, motd);
         Runnable tick = super.initialize(arguments);
         // initRender was queued on the single render thread just before; a task queued now runs
         // after it and before the first 50 ms paint.
@@ -131,15 +131,6 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("FML DisplayWindow." + m.getName() + " failed", e);
         }
-    }
-
-    static String argument(String[] arguments, String name, String fallback) {
-        for (int i = 0; i < arguments.length - 1; i++) {
-            if (arguments[i].equals(name)) {
-                return arguments[i + 1];
-            }
-        }
-        return fallback;
     }
 
     @SuppressWarnings("unchecked")

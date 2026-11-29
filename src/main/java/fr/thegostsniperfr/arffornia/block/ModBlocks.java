@@ -7,6 +7,8 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.crate.CrateBlock;
 import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.machine.alloy.AlloyFurnaceBlock;
+import fr.thegostsniperfr.arffornia.machine.alloy.MoltenChannelBlock;
 import fr.thegostsniperfr.arffornia.machine.smelter.SmelterBlock;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlock;
@@ -46,6 +48,14 @@ public class ModBlocks {
     public static final DeferredBlock<CrateBlock> CRATE = registerBlock("crate", () -> new CrateBlock());
 
     public static final DeferredBlock<SmelterBlock> SMELTER = BLOCKS.register("smelter", () -> new SmelterBlock());
+
+    public static final DeferredBlock<ControllerBlock> ALLOY_CRUCIBLE = registerBlock("alloy_crucible",
+            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops().lightLevel(state -> 3)));
+    public static final DeferredBlock<MoltenChannelBlock> MOLTEN_CHANNEL = registerBlock("molten_channel",
+            () -> new MoltenChannelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_ORANGE).strength(2.0F, 6.0F).sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops().noOcclusion()));
+    public static final DeferredBlock<AlloyFurnaceBlock> ALLOY_FURNACE = BLOCKS.register("alloy_furnace", () -> new AlloyFurnaceBlock());
 
     private static PortBlock port(PortKind kind) {
         return new PortBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());

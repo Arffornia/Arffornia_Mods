@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia;
 
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
+import fr.thegostsniperfr.arffornia.client.multiblock.BuiltBlocksRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockMachineRenderer;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
 import fr.thegostsniperfr.arffornia.client.web.ProgressionWebSession;
@@ -74,6 +75,7 @@ public class ArfforniaClient {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.SMELTER_BE.get(), context -> new MultiblockMachineRenderer(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "smelter")));
+        event.registerBlockEntityRenderer(ModBlockEntities.ALLOY_FURNACE_BE.get(), context -> new BuiltBlocksRenderer<>());
         event.registerBlockEntityRenderer(ModBlockEntities.CRATE_BE.get(), CrateRenderer::new);
     }
 

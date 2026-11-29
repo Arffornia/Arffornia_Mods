@@ -25,6 +25,7 @@ public final class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get(),
                 ModBlocks.MULTIBLOCK_PART.get(), ModBlocks.MACHINE_CASING.get(),
                 ModBlocks.ITEM_INPUT_PORT.get(), ModBlocks.ITEM_OUTPUT_PORT.get(), ModBlocks.ENERGY_INPUT_PORT.get(),
-                ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.SMELTER.get());
+                ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.SMELTER.get(),
+                ModBlocks.ALLOY_CRUCIBLE.get(), ModBlocks.MOLTEN_CHANNEL.get(), ModBlocks.ALLOY_FURNACE.get());
     }
 }

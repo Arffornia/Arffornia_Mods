@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.machine;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -79,7 +80,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         super(blockEntityType, pos, state);
         this.type = type;
         this.sides = sides;
-        this.processor = new RecipeProcessor(type);
+        this.processor = new RecipeProcessor(type, this::craftTicks);
         this.energy = new MachineEnergyStorage(type.energyCapacity(), type.maxReceive(), this::setChanged);
         this.items = new ItemStackHandler(type.layout().size()) {
             @Override
@@ -95,6 +96,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         if (changed) {
             setChanged();
         }
+    }
+
+    /** How many ticks one craft of {@code recipe} takes on this machine. */
+    protected int craftTicks(MachineRecipe recipe) {
+        return recipe.time();
     }
 
     /** False while the machine cannot work at all, for example a multiblock that is not formed. */

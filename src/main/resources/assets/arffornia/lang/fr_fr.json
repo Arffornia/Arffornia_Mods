@@ -237,5 +237,13 @@
   "gui.arffornia.title.keys.select": "Choisir",
   "gui.arffornia.title.version": "Arffornia %s, NeoForge %s",
   "gui.arffornia.title.narration": "Écran titre d’Arffornia",
-  "guide.arffornia.name": "Guide d'Arffornia"
+  "guide.arffornia.name": "Guide d'Arffornia",
+  "block.arffornia.alloy_crucible": "Creuset d'alliage",
+  "block.arffornia.molten_channel": "Rigole de métal fondu",
+  "block.arffornia.alloy_furnace": "Four à alliage",
+  "chat.arffornia.multiblock.no_link": "%s : posez des rigoles de métal fondu du creuset jusqu'à l'avant de chaque four.",
+  "chat.arffornia.multiblock.too_many_links": "%s : %s blocs de rigole au maximum.",
+  "chat.arffornia.multiblock.shared_link": "%s : les rigoles touchent un autre creuset ; chaque four à alliage a les siennes.",
+  "chat.arffornia.multiblock.unit_count": "%s demande de %s à %s fours sur ses rigoles, trouvé %s.",
+  "chat.arffornia.multiblock.unit_incomplete": "%s : %s four(s) sur les rigoles sont incomplets. Regardez le creuset avec la clé pour voir ce qui manque."
 }

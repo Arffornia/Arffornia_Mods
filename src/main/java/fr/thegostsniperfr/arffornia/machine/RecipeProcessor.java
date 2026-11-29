@@ -18,6 +18,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
 
 /**
  * Runs the {@code arffornia:machine} recipes of one machine: find a recipe the inputs satisfy, the machine's own
@@ -34,6 +35,7 @@ public final class RecipeProcessor {
     private final ResourceLocation machine;
     private final SlotLayout layout;
     private final boolean selectionRequired;
+    private final ToIntFunction<MachineRecipe> craftTicks;
     @Nullable
     private ResourceLocation selected;
     @Nullable
@@ -45,10 +47,12 @@ public final class RecipeProcessor {
     private int maxProgress;
     private MachineStatus status = MachineStatus.IDLE;
 
-    public RecipeProcessor(MachineType type) {
+    /** {@code craftTicks} is how long one craft of a recipe takes on this machine; its energy is spread over that time. */
+    public RecipeProcessor(MachineType type, ToIntFunction<MachineRecipe> craftTicks) {
         this.machine = type.id();
         this.layout = type.layout();
         this.selectionRequired = type.selection() == MachineType.RecipeSelection.SELECTED;
+        this.craftTicks = craftTicks;
     }
 
     /** Returns true when the selection changed; the craft in progress, if any, starts over. */
@@ -107,8 +111,8 @@ public final class RecipeProcessor {
             current = null;
             return halt(MachineStatus.LOCKED);
         }
-        maxProgress = recipe.time();
-        if (!energy.consume(MachineEnergyStorage.perTick(recipe.energy(), recipe.time()))) {
+        maxProgress = Math.max(1, craftTicks.applyAsInt(recipe));
+        if (!energy.consume(MachineEnergyStorage.perTick(recipe.energy(), maxProgress))) {
             status = MachineStatus.NO_ENERGY;
             return false;
         }

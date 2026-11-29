@@ -1,0 +1,366 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import com.mojang.authlib.GameProfile;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.machine.MachineTypes;
+import fr.thegostsniperfr.arffornia.machine.alloy.AlloyFurnaceBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.LinkedUnitsShape;
+import fr.thegostsniperfr.arffornia.multiblock.LinkedUnitsShape.Problem;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.network.connection.ConnectionType;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * The Alloy Furnace (spec 022) at its two sizes: a crucible in the middle of a 13x5x13 platform, with Smelter kilns
+ * west and east (two kilns) and south (third kiln), each joined to it by one Molten Channel. Kilns are built from the
+ * Smelter's blocks, unformed, their controller facing the channel.
+ */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class AlloyFurnaceGameTests {
+    private static final String PLATFORM = "platform_wide";
+    private static final AtomicInteger IDS = new AtomicInteger(60_000);
+
+    private static final String[][] KILN = {
+            {"CCC", "CCC", "CCC"},
+            {"BKB", "O#I", "BEB"},
+            {"BBB", "BBB", "BBB"},
+    };
+    private static final BlockPos CRUCIBLE = new BlockPos(6, 2, 6);
+
+    /** One kiln: the channel joining it, its centre and how it is turned so its controller faces the channel. */
+    private record Kiln(BlockPos channel, BlockPos centre, Rotation rotation) {
+        BlockPos at(BlockPos relativeToCentre) {
+            return centre.offset(StructureTemplate.transform(relativeToCentre, Mirror.NONE, rotation, BlockPos.ZERO));
+        }
+
+        BlockPos inputPort() {
+            return at(new BlockPos(1, 0, 0));
+        }
+
+        BlockPos outputPort() {
+            return at(new BlockPos(-1, 0, 0));
+        }
+
+        BlockPos energyPort() {
+            return at(new BlockPos(0, 0, 1));
+        }
+
+        BlockPos brick() {
+            return at(new BlockPos(1, 1, 1));
+        }
+    }
+
+    private static final Kiln WEST = new Kiln(new BlockPos(5, 2, 6), new BlockPos(3, 2, 6), Rotation.CLOCKWISE_90);
+    private static final Kiln EAST = new Kiln(new BlockPos(7, 2, 6), new BlockPos(9, 2, 6), Rotation.COUNTERCLOCKWISE_90);
+    private static final Kiln SOUTH = new Kiln(new BlockPos(6, 2, 7), new BlockPos(6, 2, 9), Rotation.NONE);
+
+    private AlloyFurnaceGameTests() {
+    }
+
+    private static Block blockOf(char key) {
+        return switch (key) {
+            case 'C' -> ModBlocks.MACHINE_CASING.get();
+            case 'B' -> Blocks.BRICKS;
+            case '#' -> Blocks.MAGMA_BLOCK;
+            case 'K' -> ModBlocks.SMELTER_CONTROLLER.get();
+            case 'I' -> ModBlocks.ITEM_INPUT_PORT.get();
+            case 'O' -> ModBlocks.ITEM_OUTPUT_PORT.get();
+            case 'E' -> ModBlocks.ENERGY_INPUT_PORT.get();
+            default -> throw new IllegalArgumentException("unknown key " + key);
+        };
+    }
+
+    /** Builds the crucible and the kilns with their channels; returns every block placed, by relative position. */
+    private static Map<BlockPos, Block> build(GameTestHelper helper, Kiln... kilns) {
+        Map<BlockPos, Block> built = new HashMap<>();
+        helper.setBlock(CRUCIBLE, ModBlocks.ALLOY_CRUCIBLE.get());
+        built.put(CRUCIBLE, ModBlocks.ALLOY_CRUCIBLE.get());
+        for (Kiln kiln : kilns) {
+            helper.setBlock(kiln.channel(), ModBlocks.MOLTEN_CHANNEL.get());
+            built.put(kiln.channel(), ModBlocks.MOLTEN_CHANNEL.get());
+            for (int y = 0; y < KILN.length; y++) {
+                for (int z = 0; z < KILN[y].length; z++) {
+                    for (int x = 0; x < KILN[y][z].length(); x++) {
+                        BlockPos pos = kiln.at(new BlockPos(x - 1, y - 1, z - 1));
+                        Block block = blockOf(KILN[y][z].charAt(x));
+                        helper.setBlock(pos, block);
+                        built.put(pos, block);
+                    }
+                }
+            }
+        }
+        return built;
+    }
+
+    private static FakePlayer player(GameTestHelper helper, int id) {
+        ProgressionBackends.fake().createProgression(id);
+        Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(), null, false));
+        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "alloy" + id));
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) id);
+        return player;
+    }
+
+    private static Multiblocks.Result wrench(GameTestHelper helper, int id) {
+        return Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(CRUCIBLE), player(helper, id)).orElseThrow();
+    }
+
+    private static AlloyFurnaceBlockEntity formed(GameTestHelper helper, Kiln... kilns) {
+        build(helper, kilns);
+        Multiblocks.Result result = wrench(helper, IDS.getAndIncrement());
+        helper.assertTrue(result == Multiblocks.Result.FORMED, "The Alloy Furnace should form, got " + result);
+        return (AlloyFurnaceBlockEntity) helper.getBlockEntity(CRUCIBLE);
+    }
+
+    private static LinkedUnitsShape shape(GameTestHelper helper) {
+        MultiblockDefinition definition = MultiblockDefinitions.forTrigger(helper.getLevel(), ModBlocks.ALLOY_CRUCIBLE.get()).orElseThrow();
+        return (LinkedUnitsShape) definition.shape();
+    }
+
+    private static void assertProblem(GameTestHelper helper, Problem.Kind expected) {
+        LinkedUnitsShape.Evaluation result = shape(helper).evaluate(helper.getLevel(), helper.absolutePos(CRUCIBLE));
+        helper.assertTrue(result.formation().isEmpty(), "The Alloy Furnace must not form");
+        helper.assertTrue(result.problem().map(Problem::kind).equals(Optional.of(expected)), "Expected " + expected + ", got " + result.problem());
+    }
+
+    /** Copper and gold into a test-only result, so the recipe collides with no other suite's. */
+    private static void registerRecipe(GameTestHelper helper, int id, Item input, int ticks) {
+        ResourceLocation recipeId = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/alloy_" + id);
+        MachineRecipe recipe = new MachineRecipe(MachineTypes.ALLOY_FURNACE.id(), Optional.empty(),
+                List.of(SizedIngredient.of(input, 3), SizedIngredient.of(Items.GOLD_INGOT, 1)),
+                List.of(new ItemStack(Items.GOLD_BLOCK)), 600, ticks);
+        RecipeManager manager = helper.getLevel().getServer().getRecipeManager();
+        List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
+        recipes.removeIf(holder -> holder.id().equals(recipeId));
+        recipes.add(new RecipeHolder<>(recipeId, recipe));
+        manager.replaceRecipes(recipes);
+    }
+
+    /** Feeds the furnace the way a factory would: one metal per kiln through its input port, power through a port. */
+    private static void feed(GameTestHelper helper, Item metal, Kiln metalKiln, Kiln goldKiln) {
+        IItemHandler copper = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(metalKiln.inputPort()), Direction.UP);
+        IItemHandler gold = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(goldKiln.inputPort()), Direction.UP);
+        IEnergyStorage energy = helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, helper.absolutePos(metalKiln.energyPort()), Direction.UP);
+        helper.assertTrue(copper != null && gold != null && energy != null, "Every kiln's ports should reach the furnace");
+        helper.assertTrue(insertAnywhere(copper, new ItemStack(metal, 3)).isEmpty(), "The first kiln should take its metal");
+        helper.assertTrue(insertAnywhere(gold, new ItemStack(Items.GOLD_INGOT, 1)).isEmpty(), "The second kiln should take the gold");
+        energy.receiveEnergy(2_000, false);
+    }
+
+    private static ItemStack insertAnywhere(IItemHandler handler, ItemStack stack) {
+        ItemStack rest = stack;
+        for (int slot = 0; slot < handler.getSlots() && !rest.isEmpty(); slot++) {
+            rest = handler.insertItem(slot, rest, false);
+        }
+        return rest;
+    }
+
+    private static ItemStack output(AlloyFurnaceBlockEntity furnace) {
+        return furnace.items().getStackInSlot(MachineTypes.ALLOY_FURNACE.layout().outputSlot(0));
+    }
+
+    // ---- formation ----------------------------------------------------------------------------------------------
+
+    @GameTest(template = PLATFORM)
+    public static void twoKilnsJoinedByChannelsFormAnAlloyFurnace(GameTestHelper helper) {
+        AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST);
+
+        helper.assertTrue(furnace.units() == 2, "Two kilns expected, got " + furnace.units());
+        helper.assertTrue(furnace.parts().size() == 2 * 27 + 2, "Two kilns and two channels expected, got " + furnace.parts().size());
+        helper.assertBlockPresent(ModBlocks.MULTIBLOCK_PART.get(), WEST.channel());
+        helper.assertBlockPresent(ModBlocks.MULTIBLOCK_PART.get(), EAST.brick());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void threeKilnsFormALargerAlloyFurnace(GameTestHelper helper) {
+        AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST, SOUTH);
+
+        helper.assertTrue(furnace.units() == 3, "Three kilns expected, got " + furnace.units());
+        helper.assertTrue(furnace.parts().size() == 3 * 27 + 3, "Three kilns and three channels expected, got " + furnace.parts().size());
+        helper.assertBlockPresent(ModBlocks.MULTIBLOCK_PART.get(), SOUTH.brick());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void oneKilnIsNotAnAlloyFurnace(GameTestHelper helper) {
+        build(helper, WEST);
+
+        assertProblem(helper, Problem.Kind.UNIT_COUNT);
+        Multiblocks.Result result = wrench(helper, IDS.getAndIncrement());
+
+        helper.assertTrue(result == Multiblocks.Result.INCOMPLETE, "One kiln must not form, got " + result);
+        helper.assertBlockPresent(ModBlocks.ALLOY_CRUCIBLE.get(), CRUCIBLE);
+        helper.assertBlockPresent(Blocks.BRICKS, WEST.brick());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void kilnWithAMissingBrickStopsTheFurnaceForming(GameTestHelper helper) {
+        build(helper, WEST, EAST);
+        helper.setBlock(EAST.brick(), Blocks.AIR);
+
+        assertProblem(helper, Problem.Kind.UNIT_INCOMPLETE);
+        helper.assertTrue(shape(helper).missing(helper.getLevel(), helper.absolutePos(CRUCIBLE), Direction.NORTH).size() == 1,
+                "The hologram should show the one missing brick");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void crucibleWithoutChannelsAsksForThem(GameTestHelper helper) {
+        helper.setBlock(CRUCIBLE, ModBlocks.ALLOY_CRUCIBLE.get());
+
+        assertProblem(helper, Problem.Kind.NO_LINK);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void channelsMayNotReachASecondCrucible(GameTestHelper helper) {
+        build(helper, WEST, EAST);
+        helper.setBlock(new BlockPos(6, 2, 8), ModBlocks.MOLTEN_CHANNEL.get());
+        helper.setBlock(new BlockPos(6, 2, 7), ModBlocks.MOLTEN_CHANNEL.get());
+        helper.setBlock(new BlockPos(6, 2, 9), ModBlocks.ALLOY_CRUCIBLE.get());
+
+        assertProblem(helper, Problem.Kind.SHARED_LINK);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void alloyFurnaceRulesSurviveTheClientPacket(GameTestHelper helper) {
+        LinkedUnitsShape loaded = shape(helper);
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+
+        LinkedUnitsShape.STREAM_CODEC.encode(buf, loaded);
+        LinkedUnitsShape decoded = LinkedUnitsShape.STREAM_CODEC.decode(buf);
+
+        helper.assertTrue(decoded.unit().equals(loaded.unit()) && decoded.units().equals(loaded.units())
+                        && decoded.links().equals(loaded.links()) && decoded.maxLinks() == loaded.maxLinks()
+                        && decoded.unitTrigger() == loaded.unitTrigger(),
+                "The client should get the same rules as the server");
+        helper.assertTrue(loaded.units().min() == 2 && loaded.units().max() == 3, "The shipped definition allows 2 to 3 kilns");
+        helper.succeed();
+    }
+
+    // ---- processing ----------------------------------------------------------------------------------------------
+
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void twoKilnFurnaceMakesAnAlloyFromItsPorts(GameTestHelper helper) {
+        int id = IDS.getAndIncrement();
+        registerRecipe(helper, id, Items.COPPER_INGOT, 40);
+        AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST);
+
+        feed(helper, Items.COPPER_INGOT, WEST, EAST);
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(output(furnace).is(Items.GOLD_BLOCK), "The furnace should make the alloy");
+            helper.assertTrue(furnace.items().getStackInSlot(0).isEmpty() && furnace.items().getStackInSlot(1).isEmpty()
+                    && furnace.items().getStackInSlot(2).isEmpty(), "The metals should be used up");
+            IItemHandler out = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(EAST.outputPort()), Direction.UP);
+            helper.assertTrue(out != null && out.extractItem(0, 1, true)
+                    .is(Items.GOLD_BLOCK), "Any kiln's output port should give the alloy");
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 120)
+    public static void twoKilnFurnaceTakesTheRecipeTime(GameTestHelper helper) {
+        int id = IDS.getAndIncrement();
+        registerRecipe(helper, id, Items.EXPOSED_COPPER, 60);
+        AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST);
+        feed(helper, Items.EXPOSED_COPPER, WEST, EAST);
+
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(output(furnace).isEmpty(), "Two kilns must not finish a 60-tick recipe in 50 ticks");
+            helper.succeedWhen(() -> helper.assertTrue(output(furnace).is(Items.GOLD_BLOCK), "The craft should finish"));
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 120)
+    public static void thirdKilnMakesTheFurnaceFaster(GameTestHelper helper) {
+        int id = IDS.getAndIncrement();
+        registerRecipe(helper, id, Items.WEATHERED_COPPER, 60);
+        AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST, SOUTH);
+        feed(helper, Items.WEATHERED_COPPER, WEST, SOUTH);
+
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(output(furnace).is(Items.GOLD_BLOCK), "Three kilns should finish a 60-tick recipe in 40 ticks");
+            helper.succeed();
+        });
+    }
+
+    // ---- disassembly ---------------------------------------------------------------------------------------------
+
+    @GameTest(template = PLATFORM)
+    public static void breakingAChannelRestoresEveryOtherBlock(GameTestHelper helper) {
+        Map<BlockPos, Block> built = build(helper, WEST, EAST);
+        wrench(helper, IDS.getAndIncrement());
+
+        helper.destroyBlock(WEST.channel());
+
+        helper.assertBlockPresent(Blocks.AIR, WEST.channel());
+        built.forEach((pos, block) -> {
+            if (!pos.equals(WEST.channel())) {
+                helper.assertBlockPresent(block, pos);
+            }
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void breakingAKilnOfTheLargeFurnaceRestoresItAndDropsTheContents(GameTestHelper helper) {
+        Map<BlockPos, Block> built = build(helper, WEST, EAST, SOUTH);
+        wrench(helper, IDS.getAndIncrement());
+        AlloyFurnaceBlockEntity furnace = (AlloyFurnaceBlockEntity) helper.getBlockEntity(CRUCIBLE);
+        furnace.items().setStackInSlot(0, new ItemStack(Items.COPPER_INGOT, 5));
+
+        helper.destroyBlock(SOUTH.brick());
+
+        built.forEach((pos, block) -> {
+            if (!pos.equals(SOUTH.brick())) {
+                helper.assertBlockPresent(block, pos);
+            }
+        });
+        helper.assertItemEntityPresent(Items.COPPER_INGOT, CRUCIBLE, 2.0);
+        helper.succeed();
+    }
+}

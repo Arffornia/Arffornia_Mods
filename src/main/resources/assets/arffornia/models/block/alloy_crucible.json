@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "arffornia:block/alloy_crucible_front",
+    "side": "arffornia:block/alloy_crucible_side",
+    "top": "arffornia:block/alloy_crucible_top"
+  }
+}

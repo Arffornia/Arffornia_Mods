@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "molten=false": {
+      "model": "arffornia:block/molten_channel"
+    },
+    "molten=true": {
+      "model": "arffornia:block/molten_channel_molten"
+    }
+  }
+}

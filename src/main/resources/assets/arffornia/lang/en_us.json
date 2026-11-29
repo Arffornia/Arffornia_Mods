@@ -237,5 +237,13 @@
   "gui.arffornia.title.keys.select": "Select",
   "gui.arffornia.title.version": "Arffornia %s, NeoForge %s",
   "gui.arffornia.title.narration": "Arffornia title screen",
-  "guide.arffornia.name": "Arffornia Guide"
+  "guide.arffornia.name": "Arffornia Guide",
+  "block.arffornia.alloy_crucible": "Alloy Crucible",
+  "block.arffornia.molten_channel": "Molten Channel",
+  "block.arffornia.alloy_furnace": "Alloy Furnace",
+  "chat.arffornia.multiblock.no_link": "%s: run Molten Channels from the crucible to the front of each kiln.",
+  "chat.arffornia.multiblock.too_many_links": "%s: at most %s channel blocks.",
+  "chat.arffornia.multiblock.shared_link": "%s: the channels reach another crucible; each furnace needs its own.",
+  "chat.arffornia.multiblock.unit_count": "%s needs %s to %s kilns on its channels, found %s.",
+  "chat.arffornia.multiblock.unit_incomplete": "%s: %s kiln(s) on the channels are incomplete. Look at the crucible with the Wrench to see what is missing."
 }

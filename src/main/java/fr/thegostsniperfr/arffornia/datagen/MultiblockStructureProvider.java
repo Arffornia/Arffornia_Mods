@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.datagen;
 
 import com.google.common.hash.Hashing;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -45,21 +46,60 @@ public final class MultiblockStructureProvider implements DataProvider {
         this.output = output;
     }
 
+    private static final String[][] SMELTER_LAYERS = {
+            {"CCC", "CCC", "CCC"},
+            {"BKB", "O#I", "BEB"},
+            {"BBB", "BBB", "BBB"},
+    };
+
+    private static Map<Character, BlockState> smelterKeys() {
+        return Map.of(
+                'C', ModBlocks.MACHINE_CASING.get().defaultBlockState(),
+                'B', Blocks.BRICKS.defaultBlockState(),
+                '#', Blocks.MAGMA_BLOCK.defaultBlockState(),
+                'K', ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState(),
+                'I', ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState(),
+                'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
+                'E', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState());
+    }
+
     private static List<Multiblock> multiblocks() {
-        return List.of(new Multiblock("smelter", "arffornia:smelter_controller", "arffornia:smelter",
-                new String[][]{
-                        {"CCC", "CCC", "CCC"},
-                        {"BKB", "O#I", "BEB"},
-                        {"BBB", "BBB", "BBB"},
-                },
-                Map.of(
-                        'C', ModBlocks.MACHINE_CASING.get().defaultBlockState(),
-                        'B', Blocks.BRICKS.defaultBlockState(),
-                        '#', Blocks.MAGMA_BLOCK.defaultBlockState(),
-                        'K', ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState(),
-                        'I', ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState(),
-                        'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
-                        'E', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState())));
+        return List.of(new Multiblock("smelter", "arffornia:smelter_controller", "arffornia:smelter", SMELTER_LAYERS, smelterKeys()));
+    }
+
+    /** The Alloy Furnace (spec 022): two or three unformed Smelters whose fronts open onto channels to its crucible. */
+    private static JsonObject alloyFurnace() {
+        JsonObject unit = new JsonObject();
+        JsonArray layers = new JsonArray();
+        for (String[] layer : SMELTER_LAYERS) {
+            JsonArray rows = new JsonArray();
+            for (String row : layer) {
+                rows.add(row);
+            }
+            layers.add(rows);
+        }
+        unit.add("layers", layers);
+        JsonObject key = new JsonObject();
+        smelterKeys().entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .forEach(entry -> key.addProperty(entry.getKey().toString(), BuiltInRegistries.BLOCK.getKey(entry.getValue().getBlock()).toString()));
+        unit.add("key", key);
+        JsonObject shape = new JsonObject();
+        shape.addProperty("type", "arffornia:linked_units");
+        shape.add("unit", unit);
+        shape.addProperty("unit_trigger", "arffornia:smelter_controller");
+        JsonArray link = new JsonArray();
+        link.add("arffornia:molten_channel");
+        shape.add("link", link);
+        JsonObject units = new JsonObject();
+        units.addProperty("min", 2);
+        units.addProperty("max", 3);
+        shape.add("units", units);
+        shape.addProperty("max_links", 16);
+        JsonObject json = new JsonObject();
+        json.add("shape", shape);
+        json.addProperty("trigger", "arffornia:alloy_crucible");
+        json.addProperty("master", "arffornia:alloy_furnace");
+        return json;
     }
 
     @Override
@@ -67,6 +107,7 @@ public final class MultiblockStructureProvider implements DataProvider {
         List<CompletableFuture<?>> writes = new ArrayList<>();
         Path data = output.getOutputFolder(PackOutput.Target.DATA_PACK).resolve(Arffornia.MODID);
         Path assets = output.getOutputFolder(PackOutput.Target.RESOURCE_PACK).resolve(Arffornia.MODID);
+        writes.add(DataProvider.saveStable(cache, alloyFurnace(), data.resolve("multiblock/alloy_furnace.json")));
         for (Multiblock multiblock : multiblocks()) {
             writes.add(CompletableFuture.runAsync(() -> writeNbt(cache, data.resolve("structure/multiblock/" + multiblock.id() + ".nbt"), template(multiblock))));
             writes.add(DataProvider.saveStable(cache, definition(multiblock), data.resolve("multiblock/" + multiblock.id() + ".json")));

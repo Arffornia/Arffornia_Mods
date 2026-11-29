@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
+      "item": "minecraft:bricks"
+    },
+    "C": {
+      "item": "minecraft:cauldron"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "pattern": [
+    "B B",
+    "BCB",
+    "BRB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "arffornia:alloy_crucible"
+  }
+}

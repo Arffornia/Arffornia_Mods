@@ -42,4 +42,13 @@ class LanguageWatchTest {
 
         assertFalse(watch.changed("steve", "fr_fr"));
     }
+
+    @Test
+    void treatsAnAnswerInTheOldLanguageAsStale() {
+        LanguageWatch<String> watch = new LanguageWatch<>();
+        watch.remember("steve", "en_us");
+        watch.changed("steve", "fr_fr");
+
+        assertFalse(watch.isCurrent("steve", "en_us"));
+    }
 }

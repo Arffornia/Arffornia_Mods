@@ -34,6 +34,9 @@ public final class TargetNameSync {
             if (graphData != null && graphData.playerProgress() != null && graphData.playerProgress().currentTargetId() != null) {
                 int targetId = graphData.playerProgress().currentTargetId();
                 ArfforniaApiService.getInstance().fetchMilestoneDetails(targetId, language).thenAccept(details -> {
+                    if (!LANGUAGES.isCurrent(player.getUUID(), language)) {
+                        return;
+                    }
                     if (details != null) {
                         PacketDistributor.sendToPlayer(player, new ClientboundUpdateTargetNamePacket(WebsiteText.of(details.name())));
                     } else {

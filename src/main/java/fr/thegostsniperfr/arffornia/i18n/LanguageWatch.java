@@ -24,6 +24,11 @@ public final class LanguageWatch<K> {
         return true;
     }
 
+    /** False once a newer language was remembered: an answer fetched in {@code language} is stale. */
+    public boolean isCurrent(K player, String language) {
+        return language.equals(fetchedIn.get(player));
+    }
+
     public void forget(K player) {
         fetchedIn.remove(player);
     }

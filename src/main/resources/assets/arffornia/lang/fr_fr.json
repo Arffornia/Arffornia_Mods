@@ -135,6 +135,7 @@
   "gui.arffornia.machine.status.locked": "Verrouillé",
   "gui.arffornia.machine.status.stopped": "Arrêtée",
   "gui.arffornia.machine.status.not_formed": "Non assemblée",
+  "gui.arffornia.machine.status.too_small": "Trop petite pour cette recette",
   "block.arffornia.multiblock_part": "Pièce de machine",
   "chat.arffornia.multiblock.formed": "%s assemblée.",
   "chat.arffornia.multiblock.incomplete": "%s incomplète : %s blocs manquants ou incorrects. Regardez le contrôleur avec la clé pour les voir.",

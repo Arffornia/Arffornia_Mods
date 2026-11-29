@@ -36,7 +36,7 @@
     },
     "unit_trigger": "arffornia:smelter_controller",
     "units": {
-      "max": 3,
+      "max": 4,
       "min": 2
     }
   },

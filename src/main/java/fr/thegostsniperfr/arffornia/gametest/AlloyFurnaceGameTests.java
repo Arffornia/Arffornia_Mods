@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.alloy.AlloyFurnaceBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.LinkedUnitsShape;
@@ -52,8 +53,8 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The Alloy Furnace (spec 022) at its two sizes: a crucible in the middle of a 13x5x13 platform, with Smelter kilns
- * west and east (two kilns) and south (third kiln), each joined to it by one Molten Channel. Kilns are built from the
+ * The Alloy Furnace (spec 022) at its three sizes: a crucible in the middle of a 13x5x13 platform, with Smelter kilns
+ * west and east (two kilns), south (third kiln) and north (fourth kiln), each joined to it by one Molten Channel. Kilns are built from the
  * Smelter's blocks, unformed, their controller facing the channel.
  */
 @GameTestHolder(Arffornia.MODID)
@@ -95,6 +96,7 @@ public final class AlloyFurnaceGameTests {
     private static final Kiln WEST = new Kiln(new BlockPos(5, 2, 6), new BlockPos(3, 2, 6), Rotation.CLOCKWISE_90);
     private static final Kiln EAST = new Kiln(new BlockPos(7, 2, 6), new BlockPos(9, 2, 6), Rotation.COUNTERCLOCKWISE_90);
     private static final Kiln SOUTH = new Kiln(new BlockPos(6, 2, 7), new BlockPos(6, 2, 9), Rotation.NONE);
+    private static final Kiln NORTH = new Kiln(new BlockPos(6, 2, 5), new BlockPos(6, 2, 3), Rotation.CLOCKWISE_180);
 
     private AlloyFurnaceGameTests() {
     }
@@ -164,11 +166,10 @@ public final class AlloyFurnaceGameTests {
         helper.assertTrue(result.problem().map(Problem::kind).equals(Optional.of(expected)), "Expected " + expected + ", got " + result.problem());
     }
 
-    /** Copper and gold into a test-only result, so the recipe collides with no other suite's. */
-    private static void registerRecipe(GameTestHelper helper, int id, Item input, int ticks) {
+    /** A test-only recipe making one gold block, so it collides with no other suite's. */
+    private static void registerRecipe(GameTestHelper helper, int id, int ticks, SizedIngredient... ingredients) {
         ResourceLocation recipeId = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/alloy_" + id);
-        MachineRecipe recipe = new MachineRecipe(MachineTypes.ALLOY_FURNACE.id(), Optional.empty(),
-                List.of(SizedIngredient.of(input, 3), SizedIngredient.of(Items.GOLD_INGOT, 1)),
+        MachineRecipe recipe = new MachineRecipe(MachineTypes.ALLOY_FURNACE.id(), Optional.empty(), List.of(ingredients),
                 List.of(new ItemStack(Items.GOLD_BLOCK)), 600, ticks);
         RecipeManager manager = helper.getLevel().getServer().getRecipeManager();
         List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
@@ -177,15 +178,28 @@ public final class AlloyFurnaceGameTests {
         manager.replaceRecipes(recipes);
     }
 
+    /** Three of {@code metal} and one gold ingot: a two-metal alloy. */
+    private static void registerTwoMetalRecipe(GameTestHelper helper, int id, Item metal, int ticks) {
+        registerRecipe(helper, id, ticks, SizedIngredient.of(metal, 3), SizedIngredient.of(Items.GOLD_INGOT, 1));
+    }
+
     /** Feeds the furnace the way a factory would: one metal per kiln through its input port, power through a port. */
     private static void feed(GameTestHelper helper, Item metal, Kiln metalKiln, Kiln goldKiln) {
-        IItemHandler copper = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(metalKiln.inputPort()), Direction.UP);
-        IItemHandler gold = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(goldKiln.inputPort()), Direction.UP);
-        IEnergyStorage energy = helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, helper.absolutePos(metalKiln.energyPort()), Direction.UP);
-        helper.assertTrue(copper != null && gold != null && energy != null, "Every kiln's ports should reach the furnace");
-        helper.assertTrue(insertAnywhere(copper, new ItemStack(metal, 3)).isEmpty(), "The first kiln should take its metal");
-        helper.assertTrue(insertAnywhere(gold, new ItemStack(Items.GOLD_INGOT, 1)).isEmpty(), "The second kiln should take the gold");
-        energy.receiveEnergy(2_000, false);
+        feed(helper, metalKiln, new ItemStack(metal, 3));
+        feed(helper, goldKiln, new ItemStack(Items.GOLD_INGOT, 1));
+        power(helper, metalKiln);
+    }
+
+    private static void feed(GameTestHelper helper, Kiln kiln, ItemStack stack) {
+        IItemHandler input = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(kiln.inputPort()), Direction.UP);
+        helper.assertTrue(input != null, "Every kiln's input port should reach the furnace");
+        helper.assertTrue(insertAnywhere(input, stack).isEmpty(), "The kiln should take " + stack);
+    }
+
+    private static void power(GameTestHelper helper, Kiln kiln) {
+        IEnergyStorage energy = helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, helper.absolutePos(kiln.energyPort()), Direction.UP);
+        helper.assertTrue(energy != null, "Every kiln's energy port should reach the furnace");
+        energy.receiveEnergy(4_000, false);
     }
 
     private static ItemStack insertAnywhere(IItemHandler handler, ItemStack stack) {
@@ -220,6 +234,14 @@ public final class AlloyFurnaceGameTests {
         helper.assertTrue(furnace.units() == 3, "Three kilns expected, got " + furnace.units());
         helper.assertTrue(furnace.parts().size() == 3 * 27 + 3, "Three kilns and three channels expected, got " + furnace.parts().size());
         helper.assertBlockPresent(ModBlocks.MULTIBLOCK_PART.get(), SOUTH.brick());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void fourKilnsFormTheLargestAlloyFurnace(GameTestHelper helper) {
+        AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST, SOUTH, NORTH);
+
+        helper.assertTrue(furnace.units() == 4, "Four kilns expected, got " + furnace.units());
         helper.succeed();
     }
 
@@ -278,7 +300,7 @@ public final class AlloyFurnaceGameTests {
                         && decoded.links().equals(loaded.links()) && decoded.maxLinks() == loaded.maxLinks()
                         && decoded.unitTrigger() == loaded.unitTrigger(),
                 "The client should get the same rules as the server");
-        helper.assertTrue(loaded.units().min() == 2 && loaded.units().max() == 3, "The shipped definition allows 2 to 3 kilns");
+        helper.assertTrue(loaded.units().min() == 2 && loaded.units().max() == 4, "The shipped definition allows 2 to 4 kilns");
         helper.succeed();
     }
 
@@ -287,7 +309,7 @@ public final class AlloyFurnaceGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void twoKilnFurnaceMakesAnAlloyFromItsPorts(GameTestHelper helper) {
         int id = IDS.getAndIncrement();
-        registerRecipe(helper, id, Items.COPPER_INGOT, 40);
+        registerTwoMetalRecipe(helper, id, Items.COPPER_INGOT, 40);
         AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST);
 
         feed(helper, Items.COPPER_INGOT, WEST, EAST);
@@ -305,7 +327,7 @@ public final class AlloyFurnaceGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 120)
     public static void twoKilnFurnaceTakesTheRecipeTime(GameTestHelper helper) {
         int id = IDS.getAndIncrement();
-        registerRecipe(helper, id, Items.EXPOSED_COPPER, 60);
+        registerTwoMetalRecipe(helper, id, Items.EXPOSED_COPPER, 60);
         AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST);
         feed(helper, Items.EXPOSED_COPPER, WEST, EAST);
 
@@ -316,16 +338,83 @@ public final class AlloyFurnaceGameTests {
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 120)
-    public static void thirdKilnMakesTheFurnaceFaster(GameTestHelper helper) {
+    public static void thirdKilnDoesNotChangeTheCraftTimeOfATwoMetalAlloy(GameTestHelper helper) {
         int id = IDS.getAndIncrement();
-        registerRecipe(helper, id, Items.WEATHERED_COPPER, 60);
+        registerTwoMetalRecipe(helper, id, Items.WEATHERED_COPPER, 60);
         AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST, SOUTH);
         feed(helper, Items.WEATHERED_COPPER, WEST, SOUTH);
+        feed(helper, WEST, new ItemStack(Items.WEATHERED_COPPER, 3));
+        feed(helper, EAST, new ItemStack(Items.GOLD_INGOT, 1));
 
         helper.runAfterDelay(50, () -> {
-            helper.assertTrue(output(furnace).is(Items.GOLD_BLOCK), "Three kilns should finish a 60-tick recipe in 40 ticks");
+            helper.assertTrue(output(furnace).isEmpty(), "Three kilns must not finish a 60-tick recipe in 50 ticks");
+            helper.runAfterDelay(20, () -> {
+                helper.assertTrue(output(furnace).getCount() == 1, "Three kilns make one two-metal craft at a time, got " + output(furnace));
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 120)
+    public static void fourKilnsMakeTwiceTheAlloyInTheSameTime(GameTestHelper helper) {
+        int id = IDS.getAndIncrement();
+        registerTwoMetalRecipe(helper, id, Items.OXIDIZED_COPPER, 60);
+        AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST, SOUTH, NORTH);
+        feed(helper, WEST, new ItemStack(Items.OXIDIZED_COPPER, 6));
+        feed(helper, EAST, new ItemStack(Items.GOLD_INGOT, 2));
+        power(helper, WEST);
+
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(output(furnace).isEmpty(), "Four kilns must not finish a 60-tick recipe in 50 ticks");
+            helper.runAfterDelay(20, () -> {
+                helper.assertTrue(output(furnace).getCount() == 2, "Four kilns should make two crafts at once, got " + output(furnace));
+                helper.assertTrue(furnace.items().getStackInSlot(0).isEmpty() && furnace.items().getStackInSlot(1).isEmpty()
+                        && furnace.items().getStackInSlot(2).isEmpty(), "Both sets of metals should be used up");
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 120)
+    public static void fourKilnsWithOneSetOfMetalsStillMakeOneCraft(GameTestHelper helper) {
+        int id = IDS.getAndIncrement();
+        registerTwoMetalRecipe(helper, id, Items.CUT_COPPER, 40);
+        AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST, SOUTH, NORTH);
+        feed(helper, Items.CUT_COPPER, WEST, EAST);
+
+        helper.succeedWhen(() -> helper.assertTrue(output(furnace).getCount() == 1, "One set of metals should make one craft"));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void twoKilnsCannotMakeAThreeMetalAlloy(GameTestHelper helper) {
+        int id = IDS.getAndIncrement();
+        registerRecipe(helper, id, 20, SizedIngredient.of(Items.EXPOSED_CUT_COPPER, 1), SizedIngredient.of(Items.GOLD_INGOT, 1),
+                SizedIngredient.of(Items.AMETHYST_SHARD, 1));
+        AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST);
+        feed(helper, WEST, new ItemStack(Items.EXPOSED_CUT_COPPER, 1));
+        feed(helper, EAST, new ItemStack(Items.GOLD_INGOT, 1));
+        feed(helper, WEST, new ItemStack(Items.AMETHYST_SHARD, 1));
+        power(helper, WEST);
+
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(output(furnace).isEmpty(), "Two kilns must not make a three-metal alloy");
+            helper.assertTrue(furnace.status() == MachineStatus.TOO_SMALL, "The screen should say the furnace is too small, got " + furnace.status());
             helper.succeed();
         });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void threeKilnsMakeAThreeMetalAlloy(GameTestHelper helper) {
+        int id = IDS.getAndIncrement();
+        registerRecipe(helper, id, 20, SizedIngredient.of(Items.WEATHERED_CUT_COPPER, 1), SizedIngredient.of(Items.GOLD_INGOT, 1),
+                SizedIngredient.of(Items.ECHO_SHARD, 1));
+        AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST, SOUTH);
+        feed(helper, WEST, new ItemStack(Items.WEATHERED_CUT_COPPER, 1));
+        feed(helper, EAST, new ItemStack(Items.GOLD_INGOT, 1));
+        feed(helper, SOUTH, new ItemStack(Items.ECHO_SHARD, 1));
+        power(helper, WEST);
+
+        helper.succeedWhen(() -> helper.assertTrue(output(furnace).getCount() == 1, "Three kilns should make the three-metal alloy"));
     }
 
     // ---- disassembly ---------------------------------------------------------------------------------------------

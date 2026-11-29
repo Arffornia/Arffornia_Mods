@@ -27,6 +27,10 @@ import java.util.function.ToIntFunction;
  * <p>
  * The search runs again after the inventory changed, and every second while idle; the last recipe is tried first.
  * A machine with {@link MachineType.RecipeSelection#SELECTED} only ever considers the recipe the player selected.
+ * <p>
+ * A machine may run a batch of several crafts at once, in the recipe's time: inputs, results and energy scale with the
+ * batch. The batch is the largest the inputs and outputs allow, up to the machine's limit for that recipe; a craft in
+ * progress keeps its batch while it still fits, so items arriving mid-craft do not restart it.
  */
 public final class RecipeProcessor {
     /** An idle machine looks again this often, so a milestone completed meanwhile starts it without an inventory change. */
@@ -35,7 +39,7 @@ public final class RecipeProcessor {
     private final ResourceLocation machine;
     private final SlotLayout layout;
     private final boolean selectionRequired;
-    private final ToIntFunction<MachineRecipe> craftTicks;
+    private final ToIntFunction<MachineRecipe> maxBatch;
     @Nullable
     private ResourceLocation selected;
     @Nullable
@@ -45,14 +49,16 @@ public final class RecipeProcessor {
     private boolean inventoryChanged = true;
     private int progress;
     private int maxProgress;
+    private int batch = 1;
+    private int foundBatch = 1;
     private MachineStatus status = MachineStatus.IDLE;
 
-    /** {@code craftTicks} is how long one craft of a recipe takes on this machine; its energy is spread over that time. */
-    public RecipeProcessor(MachineType type, ToIntFunction<MachineRecipe> craftTicks) {
+    /** {@code maxBatch} is how many crafts of a recipe this machine may run at once; 0 means it cannot run the recipe. */
+    public RecipeProcessor(MachineType type, ToIntFunction<MachineRecipe> maxBatch) {
         this.machine = type.id();
         this.layout = type.layout();
         this.selectionRequired = type.selection() == MachineType.RecipeSelection.SELECTED;
-        this.craftTicks = craftTicks;
+        this.maxBatch = maxBatch;
     }
 
     /** Returns true when the selection changed; the craft in progress, if any, starts over. */
@@ -95,10 +101,11 @@ public final class RecipeProcessor {
             inventoryChanged = false;
             ResourceLocation previous = current != null ? current.id() : savedRecipeId;
             RecipeHolder<MachineRecipe> found = find(level, items, progressionId);
-            if (found == null || !found.id().equals(previous)) {
+            if (found == null || !found.id().equals(previous) || foundBatch != batch) {
                 progress = 0;
             }
             current = found;
+            batch = found != null ? foundBatch : 1;
             if (found != null) {
                 savedRecipeId = null;
             }
@@ -111,8 +118,8 @@ public final class RecipeProcessor {
             current = null;
             return halt(MachineStatus.LOCKED);
         }
-        maxProgress = Math.max(1, craftTicks.applyAsInt(recipe));
-        if (!energy.consume(MachineEnergyStorage.perTick(recipe.energy(), maxProgress))) {
+        maxProgress = recipe.time();
+        if (!energy.consume(MachineEnergyStorage.perTick(recipe.energy() * batch, maxProgress))) {
             status = MachineStatus.NO_ENERGY;
             return false;
         }
@@ -120,7 +127,7 @@ public final class RecipeProcessor {
         progress++;
         if (progress >= maxProgress) {
             progress = 0;
-            commit(items, recipe);
+            commit(items, recipe.times(batch));
         }
         return true;
     }
@@ -147,14 +154,38 @@ public final class RecipeProcessor {
                 best = MachineStatus.LOCKED;
                 continue;
             }
-            if (!resultsFit(items, recipe)) {
-                best = best == MachineStatus.LOCKED ? best : MachineStatus.OUTPUT_FULL;
+            int limit = maxBatch.applyAsInt(recipe);
+            if (limit < 1) {
+                best = best == MachineStatus.LOCKED ? best : MachineStatus.TOO_SMALL;
                 continue;
             }
+            int fitting = largestBatch(items, inputs, recipe, limit, isPreferred(holder) && progress > 0 ? batch : 0);
+            if (fitting == 0) {
+                best = best == MachineStatus.LOCKED || best == MachineStatus.TOO_SMALL ? best : MachineStatus.OUTPUT_FULL;
+                continue;
+            }
+            foundBatch = fitting;
             return holder;
         }
         status = best;
         return null;
+    }
+
+    /** The batch to run: {@code keep} first when it still fits, else the largest that fits; 0 when none does. */
+    private int largestBatch(IItemHandlerModifiable items, List<ItemStack> inputs, MachineRecipe recipe, int limit, int keep) {
+        if (keep >= 1 && keep <= limit && batchFits(items, inputs, recipe.times(keep))) {
+            return keep;
+        }
+        for (int size = limit; size >= 1; size--) {
+            if (batchFits(items, inputs, recipe.times(size))) {
+                return size;
+            }
+        }
+        return 0;
+    }
+
+    private boolean batchFits(IItemHandlerModifiable items, List<ItemStack> inputs, MachineRecipe scaled) {
+        return scaled.allocate(inputs).isPresent() && resultsFit(items, scaled);
     }
 
     private boolean isPreferred(RecipeHolder<MachineRecipe> holder) {
@@ -217,6 +248,7 @@ public final class RecipeProcessor {
         CompoundTag tag = new CompoundTag();
         tag.putInt("progress", progress);
         tag.putInt("maxProgress", maxProgress);
+        tag.putInt("batch", batch);
         ResourceLocation recipeId = current != null ? current.id() : savedRecipeId;
         if (recipeId != null) {
             tag.putString("recipe", recipeId.toString());
@@ -230,6 +262,7 @@ public final class RecipeProcessor {
     public void load(CompoundTag tag) {
         progress = Math.max(0, tag.getInt("progress"));
         maxProgress = Math.max(0, tag.getInt("maxProgress"));
+        batch = Math.max(1, tag.getInt("batch"));
         savedRecipeId = tag.contains("recipe") ? ResourceLocation.tryParse(tag.getString("recipe")) : null;
         selected = tag.contains("selected") ? ResourceLocation.tryParse(tag.getString("selected")) : null;
         current = null;

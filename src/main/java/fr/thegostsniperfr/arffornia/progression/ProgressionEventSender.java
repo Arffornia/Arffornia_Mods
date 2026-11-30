@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.progression;
 
+import fr.thegostsniperfr.arffornia.achievement.Achievements;
+import fr.thegostsniperfr.arffornia.achievement.TriggerEvent;
+
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
@@ -69,6 +72,10 @@ public final class ProgressionEventSender {
         Progressions.recordCompletedKey(server, progressionId, milestoneKey);
         ArfforniaMetrics.increment(ArfforniaMetrics.MILESTONES_COMPLETED);
         send(server, progressionId);
+        ServerPlayer actorPlayer = server.getPlayerList().getPlayer(actor);
+        if (actorPlayer != null) {
+            Achievements.fire(actorPlayer, TriggerEvent.of("milestone_delivered", Map.of("milestone", milestoneKey)));
+        }
         return MilestoneResult.COMPLETED;
     }
 

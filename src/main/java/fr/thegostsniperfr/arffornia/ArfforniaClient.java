@@ -40,6 +40,10 @@ public class ArfforniaClient {
 
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         CrateClientHooks.set(CratePreviewScreen::open);
+        fr.thegostsniperfr.arffornia.achievement.AchievementClientHooks.set(
+                fr.thegostsniperfr.arffornia.client.achievement.AchievementToasts::offer,
+                fr.thegostsniperfr.arffornia.client.achievement.AchievementFireworks::burst,
+                fr.thegostsniperfr.arffornia.client.achievement.AchievementsScreen::open);
         ProgressionWebHooks.set(ProgressionWebSession.INSTANCE);
         WebProgression.init();
 

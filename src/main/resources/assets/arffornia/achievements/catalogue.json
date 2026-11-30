@@ -1,0 +1,777 @@
+{
+  "format": "arffornia.achievement-catalogue/1",
+  "achievements": [
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:liftoff",
+      "version": 1,
+      "category": "tutorial",
+      "source": "game",
+      "name": {
+        "en": "Liftoff!",
+        "fr": "Décollage !"
+      },
+      "description": {
+        "en": "Finish the base tutorial",
+        "fr": "Termine le tutoriel de base"
+      },
+      "icon": {
+        "item": "minecraft:firework_rocket"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "tutorial_completed",
+        "tutorial": "arffornia:new_player"
+      },
+      "tier": "bronze",
+      "rewards": [
+        {
+          "type": "key",
+          "crate": "arffornia:streak",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:going_up",
+      "version": 1,
+      "category": "progression",
+      "source": "game",
+      "name": {
+        "en": "Going Up",
+        "fr": "Ça monte !"
+      },
+      "description": {
+        "en": "Craft your first Space Elevator",
+        "fr": "Fabrique ton premier ascenseur spatial"
+      },
+      "icon": {
+        "item": "arffornia:space_elevator"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "item_crafted",
+        "item": "arffornia:space_elevator"
+      },
+      "tier": "bronze"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:signed_delivered",
+      "version": 1,
+      "category": "progression",
+      "source": "game",
+      "name": {
+        "en": "Signed, Sealed, Delivered",
+        "fr": "Colis livré"
+      },
+      "description": {
+        "en": "Deliver your first milestone",
+        "fr": "Livre ton premier jalon"
+      },
+      "icon": {
+        "item": "minecraft:bundle"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "milestone_delivered"
+      },
+      "tier": "bronze"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:goal_getter",
+      "version": 1,
+      "category": "progression",
+      "source": "game",
+      "name": {
+        "en": "Goal Getter",
+        "fr": "Chasseur d'objectifs"
+      },
+      "description": {
+        "en": "Your team delivers %target% milestones while you are in it",
+        "fr": "Ton équipe livre %target% jalons pendant que tu en fais partie"
+      },
+      "icon": {
+        "item": "minecraft:target"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "milestone_delivered",
+        "count": true
+      },
+      "levels": [
+        {
+          "level": 1,
+          "tier": "bronze",
+          "target": 10
+        },
+        {
+          "level": 2,
+          "tier": "silver",
+          "target": 50
+        },
+        {
+          "level": 3,
+          "tier": "gold",
+          "target": 150,
+          "announce": "server",
+          "rewards": [
+            {
+              "type": "key",
+              "crate": "arffornia:vote",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:core_business",
+      "version": 1,
+      "category": "progression",
+      "source": "game",
+      "name": {
+        "en": "Core Business",
+        "fr": "Au cœur du sujet"
+      },
+      "description": {
+        "en": "Your team opens stage 2",
+        "fr": "Ton équipe ouvre l'étape 2"
+      },
+      "icon": {
+        "item": "arffornia:machine_core_pack"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "scope": "team",
+      "criteria": {
+        "trigger": "stage_opened",
+        "stage": 2
+      },
+      "tier": "silver",
+      "rewards": [
+        {
+          "type": "key",
+          "crate": "arffornia:streak",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:sky_high",
+      "version": 1,
+      "category": "progression",
+      "source": "game",
+      "name": {
+        "en": "Sky's Not the Limit",
+        "fr": "Plus haut que le ciel"
+      },
+      "description": {
+        "en": "Your team opens the last stage",
+        "fr": "Ton équipe ouvre la dernière étape"
+      },
+      "icon": {
+        "item": "minecraft:elytra"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "scope": "team",
+      "criteria": {
+        "trigger": "stage_opened",
+        "last": true
+      },
+      "tier": "diamond",
+      "rewards": [
+        {
+          "type": "key",
+          "crate": "arffornia:legendary",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:trailblazer",
+      "version": 1,
+      "category": "progression",
+      "source": "game",
+      "name": {
+        "en": "Trailblazer",
+        "fr": "Pionnier"
+      },
+      "description": {
+        "en": "Your team is the first on the server to open a stage",
+        "fr": "Ton équipe est la première du serveur à ouvrir une étape"
+      },
+      "icon": {
+        "item": "minecraft:compass"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "scope": "team",
+      "criteria": {
+        "trigger": "stage_opened",
+        "conditions": [
+          {
+            "type": "first_on_server"
+          }
+        ]
+      },
+      "tier": "gold",
+      "rewards": [
+        {
+          "type": "permission",
+          "node": "arffornia.title.pionnier"
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:some_assembly",
+      "version": 1,
+      "category": "factory",
+      "source": "game",
+      "name": {
+        "en": "Some Assembly Required",
+        "fr": "Kit à monter soi-même"
+      },
+      "description": {
+        "en": "Form your first Arffornia multiblock",
+        "fr": "Forme ton premier multibloc Arffornia"
+      },
+      "icon": {
+        "item": "arffornia:machine_casing"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "multiblock_formed"
+      },
+      "tier": "bronze"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:atom_smasher",
+      "version": 1,
+      "category": "factory",
+      "source": "game",
+      "name": {
+        "en": "Atom Smasher",
+        "fr": "Casseur d'atomes"
+      },
+      "description": {
+        "en": "Form the Particle Accelerator",
+        "fr": "Forme l'accélérateur de particules"
+      },
+      "icon": {
+        "item": "arffornia:charged_lens"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "multiblock_formed",
+        "multiblock": "arffornia:particle_accelerator"
+      },
+      "tier": "gold"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:never_sleeps",
+      "version": 1,
+      "category": "factory",
+      "source": "game",
+      "name": {
+        "en": "The Factory Never Sleeps",
+        "fr": "L'usine ne dort jamais"
+      },
+      "description": {
+        "en": "Your machines finish %target% recipes",
+        "fr": "Tes machines terminent %target% recettes"
+      },
+      "icon": {
+        "item": "arffornia:crafter_block"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "machine_output",
+        "count": true
+      },
+      "levels": [
+        {
+          "level": 1,
+          "tier": "bronze",
+          "target": 1000
+        },
+        {
+          "level": 2,
+          "tier": "silver",
+          "target": 10000
+        },
+        {
+          "level": 3,
+          "tier": "gold",
+          "target": 100000,
+          "announce": "server"
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:better_together",
+      "version": 1,
+      "category": "team",
+      "source": "game",
+      "name": {
+        "en": "Better Together",
+        "fr": "Plus on est de fous"
+      },
+      "description": {
+        "en": "Join a team",
+        "fr": "Rejoins une équipe"
+      },
+      "icon": {
+        "item": "minecraft:white_banner"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "team_joined"
+      },
+      "tier": "bronze"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:field_trip",
+      "version": 1,
+      "category": "tutorial",
+      "source": "game",
+      "name": {
+        "en": "Field Trip",
+        "fr": "Sortie scolaire"
+      },
+      "description": {
+        "en": "Finish the tour with a friend in the same plot",
+        "fr": "Termine la visite avec un ami dans la même parcelle"
+      },
+      "icon": {
+        "item": "minecraft:map"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "tutorial_completed",
+        "tutorial": "arffornia:new_player",
+        "min_party": 2
+      },
+      "tier": "bronze"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:home_sweet_home",
+      "version": 1,
+      "category": "team",
+      "source": "game",
+      "name": {
+        "en": "Home Sweet Home",
+        "fr": "On est bien chez soi"
+      },
+      "description": {
+        "en": "Claim your first chunk",
+        "fr": "Revendique ton premier chunk"
+      },
+      "icon": {
+        "item": "minecraft:red_bed"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "claim_entered",
+        "own": true
+      },
+      "tier": "bronze"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:creature_of_habit",
+      "version": 1,
+      "category": "community",
+      "source": "web",
+      "name": {
+        "en": "Creature of Habit",
+        "fr": "Fidèle au poste"
+      },
+      "description": {
+        "en": "Reach a 7-day streak",
+        "fr": "Atteins une série de 7 jours"
+      },
+      "icon": {
+        "item": "minecraft:clock"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "streak_reached"
+      },
+      "tier": "bronze",
+      "target": 7
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:clockwork",
+      "version": 1,
+      "category": "community",
+      "source": "web",
+      "name": {
+        "en": "Clockwork",
+        "fr": "Réglé comme une horloge"
+      },
+      "description": {
+        "en": "Reach a 28-day streak",
+        "fr": "Atteins une série de 28 jours"
+      },
+      "icon": {
+        "item": "minecraft:repeater"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "streak_reached"
+      },
+      "tier": "silver",
+      "target": 28
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:civic_duty",
+      "version": 1,
+      "category": "community",
+      "source": "web",
+      "name": {
+        "en": "Civic Duty",
+        "fr": "Devoir citoyen"
+      },
+      "description": {
+        "en": "Vote for the server for the first time",
+        "fr": "Vote pour le serveur pour la première fois"
+      },
+      "icon": {
+        "item": "minecraft:writable_book"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "vote_cast",
+        "count": true
+      },
+      "tier": "bronze",
+      "target": 1
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:unboxing",
+      "version": 1,
+      "category": "fun",
+      "source": "game",
+      "name": {
+        "en": "Unboxing Day",
+        "fr": "Jour de déballage"
+      },
+      "description": {
+        "en": "Open your first crate at spawn",
+        "fr": "Ouvre ta première caisse au spawn"
+      },
+      "icon": {
+        "item": "arffornia:crate"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "crate_opened"
+      },
+      "tier": "bronze"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:regular",
+      "version": 1,
+      "category": "community",
+      "source": "game",
+      "name": {
+        "en": "One of the Regulars",
+        "fr": "Un habitué"
+      },
+      "description": {
+        "en": "Play 100 hours on the server",
+        "fr": "Joue 100 heures sur le serveur"
+      },
+      "icon": {
+        "item": "minecraft:campfire"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "stat_reached",
+        "stat": "minecraft:custom:minecraft.play_time"
+      },
+      "tier": "silver",
+      "target": 7200000
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:night_shift",
+      "version": 1,
+      "category": "fun",
+      "source": "game",
+      "name": {
+        "en": "Night Shift",
+        "fr": "Équipe de nuit"
+      },
+      "description": {
+        "en": "Deliver a milestone in the middle of the night",
+        "fr": "Livre un jalon en pleine nuit"
+      },
+      "icon": {
+        "item": "minecraft:lantern"
+      },
+      "visibility": "hidden",
+      "announce": "team",
+      "hint": {
+        "en": "Some deliveries happen after dark",
+        "fr": "Certaines livraisons se font à la nuit tombée"
+      },
+      "criteria": {
+        "trigger": "milestone_delivered",
+        "conditions": [
+          {
+            "type": "time_of_day",
+            "from": 18000,
+            "to": 23000
+          }
+        ]
+      },
+      "tier": "bronze"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:access_denied",
+      "version": 1,
+      "category": "fun",
+      "source": "game",
+      "name": {
+        "en": "Access Denied",
+        "fr": "Accès refusé"
+      },
+      "description": {
+        "en": "Get refused by %target% locked recipes",
+        "fr": "Fais-toi refuser %target% recettes verrouillées"
+      },
+      "icon": {
+        "item": "minecraft:barrier"
+      },
+      "visibility": "hidden",
+      "announce": "team",
+      "hint": {
+        "en": "Patience is also a skill",
+        "fr": "La patience aussi, ça s'apprend"
+      },
+      "criteria": {
+        "trigger": "recipe_locked",
+        "count": true
+      },
+      "tier": "bronze",
+      "target": 25
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:eat_cake",
+      "version": 1,
+      "category": "fun",
+      "source": "game",
+      "name": {
+        "en": "Let Them Eat Cake",
+        "fr": "Qu'ils mangent de la brioche"
+      },
+      "description": {
+        "en": "Put a cake on top of a Space Elevator",
+        "fr": "Pose un gâteau sur un ascenseur spatial"
+      },
+      "icon": {
+        "item": "minecraft:cake"
+      },
+      "visibility": "secret",
+      "announce": "team",
+      "criteria": {
+        "trigger": "place_block",
+        "block": "minecraft:cake",
+        "conditions": [
+          {
+            "type": "block_nearby",
+            "block": "arffornia:space_elevator",
+            "radius": 1,
+            "below": true
+          }
+        ]
+      },
+      "tier": "bronze"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:took_stairs",
+      "version": 1,
+      "category": "fun",
+      "source": "game",
+      "name": {
+        "en": "Should Have Taken the Stairs",
+        "fr": "J'aurais dû prendre l'escalier"
+      },
+      "description": {
+        "en": "Die from a fall next to a Space Elevator",
+        "fr": "Meurs d'une chute près d'un ascenseur spatial"
+      },
+      "icon": {
+        "item": "minecraft:feather"
+      },
+      "visibility": "secret",
+      "announce": "team",
+      "criteria": {
+        "trigger": "player_died",
+        "damage_type": "minecraft:fall",
+        "conditions": [
+          {
+            "type": "block_nearby",
+            "block": "arffornia:space_elevator",
+            "radius": 8
+          }
+        ]
+      },
+      "tier": "bronze"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:architects_choice",
+      "version": 1,
+      "category": "community",
+      "source": "admin",
+      "name": {
+        "en": "Architect's Choice",
+        "fr": "Coup de cœur des architectes"
+      },
+      "description": {
+        "en": "Staff features your build on the website",
+        "fr": "L'équipe met ta construction en avant sur le site"
+      },
+      "icon": {
+        "item": "minecraft:bricks"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "admin_grant"
+      },
+      "tier": "gold",
+      "rewards": [
+        {
+          "type": "permission",
+          "node": "arffornia.title.architecte"
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:pumpkin_patrol_2026",
+      "version": 1,
+      "category": "event",
+      "source": "game",
+      "name": {
+        "en": "Pumpkin Patrol 2026",
+        "fr": "Patrouille citrouille 2026"
+      },
+      "description": {
+        "en": "Carve %target% pumpkins between 31 October and 2 November 2026",
+        "fr": "Sculpte %target% citrouilles entre le 31 octobre et le 2 novembre 2026"
+      },
+      "icon": {
+        "item": "minecraft:carved_pumpkin"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "item_obtained",
+        "item": "minecraft:carved_pumpkin",
+        "count": true
+      },
+      "tier": "bronze",
+      "target": 20,
+      "available": {
+        "from": "2026-10-31T00:00:00+01:00",
+        "until": "2026-11-02T23:59:59+01:00"
+      }
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:champion",
+      "version": 1,
+      "category": "event",
+      "source": "admin",
+      "name": {
+        "en": "Champion",
+        "fr": "Champion"
+      },
+      "description": {
+        "en": "Win an official server event",
+        "fr": "Gagne un événement officiel du serveur"
+      },
+      "icon": {
+        "item": "minecraft:totem_of_undying"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "event_result",
+        "role": "winner"
+      },
+      "tier": "diamond",
+      "rewards": [
+        {
+          "type": "key",
+          "crate": "arffornia:legendary",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:day_one",
+      "version": 1,
+      "category": "community",
+      "source": "web",
+      "name": {
+        "en": "Day One",
+        "fr": "Présent dès le premier jour"
+      },
+      "description": {
+        "en": "Create your account before the public opening",
+        "fr": "Crée ton compte avant l'ouverture publique"
+      },
+      "icon": {
+        "item": "minecraft:nether_star"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "account_created_before",
+        "before": "2027-01-01T00:00:00+01:00"
+      },
+      "tier": "silver"
+    }
+  ]
+}

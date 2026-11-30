@@ -118,6 +118,14 @@ neoForge {
             programArgument('--username=ScreenTest')
         }
 
+        // Spec 024 screenshots (AchievementScreenTestRun): the Achievements screen and the toasts over the title screen.
+        clientAchievements {
+            client()
+            gameDirectory = project.file('run/screens')
+            systemProperty 'arffornia.achievements.screens', providers.gradleProperty('achievementsOut').getOrElse(project.file('build/achievements').absolutePath)
+            programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
+        }
+
         // The title screen in motion (ScreenMotionRun): frame timings and frames to look at in build/motion.
         clientMotion {
             client()

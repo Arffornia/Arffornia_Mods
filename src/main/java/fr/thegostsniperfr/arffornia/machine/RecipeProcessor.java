@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.machine;
 
+import fr.thegostsniperfr.arffornia.achievement.Achievements;
+import fr.thegostsniperfr.arffornia.achievement.TriggerEvent;
+
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.Stages;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
@@ -16,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.ToIntFunction;
@@ -116,7 +120,13 @@ public final class RecipeProcessor {
         MachineRecipe recipe = current.value();
         if (!Stages.isUnlocked(server, progressionId, recipe.stage())) {
             current = null;
-            return halt(MachineStatus.LOCKED);
+            boolean newlyLocked = status != MachineStatus.LOCKED;
+            boolean changed = halt(MachineStatus.LOCKED);
+            if (newlyLocked) {
+                // Once per refusal, not on every retry: a joke badge for meeting many locks (spec 024 access_denied).
+                Achievements.fireForProgression(server, progressionId, TriggerEvent.of("recipe_locked", Map.of("machine", machine.toString())));
+            }
+            return changed;
         }
         maxProgress = recipe.time();
         if (!energy.consume(MachineEnergyStorage.perTick(recipe.energy() * batch, maxProgress))) {
@@ -127,7 +137,10 @@ public final class RecipeProcessor {
         progress++;
         if (progress >= maxProgress) {
             progress = 0;
-            commit(items, recipe.times(batch));
+            if (commit(items, recipe.times(batch))) {
+                Achievements.fireForProgression(server, progressionId,
+                        TriggerEvent.of("machine_output", Map.of("machine", machine.toString())).withAmount(batch));
+            }
         }
         return true;
     }
@@ -215,11 +228,11 @@ public final class RecipeProcessor {
         return true;
     }
 
-    private void commit(IItemHandlerModifiable items, MachineRecipe recipe) {
+    private boolean commit(IItemHandlerModifiable items, MachineRecipe recipe) {
         Optional<int[]> allocation = recipe.allocate(inputs(items));
         if (allocation.isEmpty() || !resultsFit(items, recipe)) {
             current = null;
-            return;
+            return false;
         }
         int[] taken = allocation.get();
         for (int slot = 0; slot < layout.inputs(); slot++) {
@@ -230,6 +243,7 @@ public final class RecipeProcessor {
         for (int i = 0; i < recipe.results().size(); i++) {
             items.insertItem(layout.outputSlot(i), recipe.results().get(i).copy(), false);
         }
+        return true;
     }
 
     public int progress() {

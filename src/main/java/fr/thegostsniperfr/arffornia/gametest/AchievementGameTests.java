@@ -1,0 +1,100 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import com.mojang.authlib.GameProfile;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.achievement.AchievementCatalogue;
+import fr.thegostsniperfr.arffornia.achievement.AchievementDef;
+import fr.thegostsniperfr.arffornia.achievement.AchievementState;
+import fr.thegostsniperfr.arffornia.achievement.Achievements;
+import fr.thegostsniperfr.arffornia.achievement.InMemoryAchievementsClient;
+import fr.thegostsniperfr.arffornia.achievement.TriggerEvent;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Spec 024 engine on a real server: unlock once, counters, game mode, catalogue updates without a restart. */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class AchievementGameTests {
+    private AchievementGameTests() {
+    }
+
+    private static FakePlayer player(GameTestHelper helper) {
+        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "achiever"));
+        player.setGameMode(GameType.SURVIVAL);
+        Achievements.useCatalogue(AchievementCatalogue.bundled());
+        return player;
+    }
+
+    private static long sentFor(UUID player, String id) {
+        return ((InMemoryAchievementsClient) Achievements.client()).received().stream()
+                .filter(u -> u.player().equals(player) && u.achievementId().equals(id)).count();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 60)
+    public static void aMultiblockFormedUnlocksOnceAndReachesTheOutbox(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+        TriggerEvent formed = TriggerEvent.of("multiblock_formed", Map.of("multiblock", "arffornia:smelter_controller")).at("0,0,0");
+
+        Achievements.fire(player, formed);
+        Achievements.fire(player, formed);
+
+        AchievementState state = player.getData(ModAttachments.ACHIEVEMENTS);
+        helper.assertTrue(state.has("arffornia:some_assembly", 1), "some_assembly unlocked");
+        helper.assertTrue(!state.has("arffornia:atom_smasher", 1), "atom_smasher needs the particle accelerator");
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(sentFor(player.getUUID(), "arffornia:some_assembly") == 1, "sent once, got " + sentFor(player.getUUID(), "arffornia:some_assembly"));
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "platform")
+    public static void aCounterClimbsItsLevels(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+
+        Achievements.fire(player, TriggerEvent.of("machine_output", Map.of("machine", "arffornia:smelter")).withAmount(999));
+        helper.assertTrue(player.getData(ModAttachments.ACHIEVEMENTS).levelsOf("arffornia:never_sleeps").isEmpty(), "999 is under the first target");
+        Achievements.fire(player, TriggerEvent.of("machine_output", Map.of("machine", "arffornia:smelter")).withAmount(9_001));
+
+        AchievementState state = player.getData(ModAttachments.ACHIEVEMENTS);
+        helper.assertTrue(state.levelsOf("arffornia:never_sleeps").equals(java.util.Set.of(1, 2)), "levels I and II, got " + state.levelsOf("arffornia:never_sleeps"));
+        helper.assertTrue(state.progressOf("arffornia:never_sleeps") == 10_000, "counter at 10000");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void creativePlayersEarnNothing(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+        player.setGameMode(GameType.CREATIVE);
+
+        Achievements.fire(player, TriggerEvent.of("team_joined"));
+
+        helper.assertTrue(player.getData(ModAttachments.ACHIEVEMENTS).unlocked().isEmpty(), "nothing unlocked in creative");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void aRetiredAchievementStopsAtOnce(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+        AchievementCatalogue bundled = AchievementCatalogue.bundled();
+        List<AchievementDef> retired = bundled.achievements().stream()
+                .map(a -> a.id().equals("arffornia:better_together") ? new AchievementDef(a.id(), a.category(), a.source(), "retired", a.name(), a.description(),
+                        a.hint(), a.iconItem(), a.visibility(), a.scope(), a.criteria(), a.levels(), a.from(), a.until(), a.showToast(), a.rarity()) : a)
+                .toList();
+        Achievements.useCatalogue(new AchievementCatalogue(bundled.version() + 1, retired, bundled.points()));
+
+        Achievements.fire(player, TriggerEvent.of("team_joined"));
+
+        helper.assertTrue(player.getData(ModAttachments.ACHIEVEMENTS).unlocked().isEmpty(), "a retired achievement is not earned");
+        Achievements.useCatalogue(bundled);
+        helper.succeed();
+    }
+}

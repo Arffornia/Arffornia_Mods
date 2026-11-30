@@ -21,8 +21,22 @@ public class Permissions {
             (player, uuid, context) -> player.hasPermissions(2) // Default to op level 2
     );
 
+    /** Opens the Achievements screen (spec 024). */
+    public static final PermissionNode<Boolean> ACHIEVEMENTS_VIEW = new PermissionNode<>(
+            ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "achievements.view"),
+            PermissionTypes.BOOLEAN,
+            (player, uuid, context) -> true
+    );
+
+    /** {@code /achievements admin ...}: status, grant, revoke, reload, test. */
+    public static final PermissionNode<Boolean> ACHIEVEMENTS_ADMIN = new PermissionNode<>(
+            ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "achievements.admin"),
+            PermissionTypes.BOOLEAN,
+            (player, uuid, context) -> player.hasPermissions(2)
+    );
+
     @SubscribeEvent
     public static void onGatherPermissions(PermissionGatherEvent.Nodes event) {
-        event.addNodes(CLAIM_REWARD_OTHERS, MANAGE_PROGRESSION);
+        event.addNodes(CLAIM_REWARD_OTHERS, MANAGE_PROGRESSION, ACHIEVEMENTS_VIEW, ACHIEVEMENTS_ADMIN);
     }
 }

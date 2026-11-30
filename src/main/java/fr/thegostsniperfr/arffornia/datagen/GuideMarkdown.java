@@ -13,7 +13,7 @@ public final class GuideMarkdown {
         EN("Blocks needed", "Block", "Count", "Whole structure", "Layer by layer", "Layer %d of %d",
                 "Build the structure, then use the Wrench on %s to form it."),
         FR("Blocs nécessaires", "Bloc", "Quantité", "Structure complète", "Couche par couche", "Couche %d sur %d",
-                "Construisez la structure, puis utilisez la clé sur %s pour la former.");
+                "Construis la structure, puis utilise la clé sur %s pour la former.");
 
         final String blocks;
         final String blockColumn;

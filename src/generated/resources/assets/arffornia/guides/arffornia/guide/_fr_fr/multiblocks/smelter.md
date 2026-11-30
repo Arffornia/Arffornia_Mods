@@ -9,7 +9,7 @@ item_ids:
 
 # Fonderie
 
-Construisez la structure, puis utilisez la clé sur <ItemLink id="arffornia:smelter_controller" optional /> pour la former.
+Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:smelter_controller" optional /> pour la former.
 
 ## Blocs nécessaires
 

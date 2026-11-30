@@ -23,10 +23,10 @@ Le <ItemLink id="arffornia:crafter_block" optional /> transforme des objets en d
 | Emplacements de sortie | 2 |
 | Tampon d'énergie | 12 000 FE |
 
-1. Sélectionnez une recette débloquée. La machine affiche sa durée et son coût en énergie.
-2. Placez les ingrédients dans les emplacements d'entrée.
-3. Alimentez-la en énergie. Chaque face peut être réglée sur entrée, sortie ou désactivée.
-4. Récupérez le résultat dans les emplacements de sortie.
+1. Sélectionne une recette débloquée. La machine affiche sa durée et son coût en énergie.
+2. Place les ingrédients dans les emplacements d'entrée.
+3. Alimente-la en énergie. Chaque face peut être réglée sur entrée, sortie ou désactivée.
+4. Récupère le résultat dans les emplacements de sortie.
 
 ## Débloquer des recettes
 

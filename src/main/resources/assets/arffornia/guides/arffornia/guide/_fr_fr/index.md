@@ -5,7 +5,7 @@ navigation:
 
 # Guide d'Arffornia
 
-Tout pour construire votre usine : machines, multiblocs et leurs recettes.
+Tout pour construire ton usine : machines, multiblocs et leurs recettes.
 
 ## Composants
 

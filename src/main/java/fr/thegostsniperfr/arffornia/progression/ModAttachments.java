@@ -35,6 +35,11 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Long>> PLAYTIME_COUNTED_UNTIL = ATTACHMENT_TYPES.register("playtime_counted_until",
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build());
 
+    /** Spec 024: the player's unlocks, counters and toasted notices, a copy of the website record. */
+    public static final Supplier<AttachmentType<fr.thegostsniperfr.arffornia.achievement.AchievementState>> ACHIEVEMENTS = ATTACHMENT_TYPES.register("achievements",
+            () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.achievement.AchievementState.EMPTY)
+                    .serialize(fr.thegostsniperfr.arffornia.achievement.AchievementState.CODEC).copyOnDeath().build());
+
     private ModAttachments() {
     }
 

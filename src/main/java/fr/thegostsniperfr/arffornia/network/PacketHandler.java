@@ -14,7 +14,7 @@ public final class PacketHandler {
     // 1.4: crate definitions, opening sequence and preview (spec 020).
     // 1.5: in-game progression page: session token and targeting by milestone key (spec 018 D2 a);
     //      set_target_milestone (by id) removed with the native graph screen.
-    private static final String PROTOCOL_VERSION = "1.5";
+    private static final String PROTOCOL_VERSION = "1.6";
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {
@@ -98,5 +98,10 @@ public final class PacketHandler {
                 ServerboundPlaceRecipePacket.STREAM_CODEC,
                 ServerboundPlaceRecipePacket::handle
         );
+
+        registrar.playToClient(ClientboundAchievementToastPacket.TYPE, ClientboundAchievementToastPacket.STREAM_CODEC, ClientboundAchievementToastPacket::handle);
+        registrar.playToClient(ClientboundAchievementFireworkPacket.TYPE, ClientboundAchievementFireworkPacket.STREAM_CODEC, ClientboundAchievementFireworkPacket::handle);
+        registrar.playToClient(ClientboundAchievementsScreenPacket.TYPE, ClientboundAchievementsScreenPacket.STREAM_CODEC, ClientboundAchievementsScreenPacket::handle);
+        registrar.playToServer(ServerboundOpenAchievementsPacket.TYPE, ServerboundOpenAchievementsPacket.STREAM_CODEC, ServerboundOpenAchievementsPacket::handle);
     }
 }

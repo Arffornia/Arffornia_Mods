@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene
+.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -59,6 +59,17 @@ screens:
 		$(GRADLE) $(GRADLE_ARGS) runClientScreens || exit 1; \
 	done
 	python3 tools/screens/screens.py compare build/screens-report $(SCREENS_DIRS)
+
+## achievement-screens: spec 024 Achievements screen and toasts, EN and FR, into build/achievements (needs a display)
+achievement-screens:
+	rm -rf build/achievements
+	mkdir -p run/screens/mods
+	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
+	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
+	for lang in en_us fr_fr; do \
+		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\n' $$lang > run/screens/options.txt && \
+		$(GRADLE) $(GRADLE_ARGS) runClientAchievements || exit 1; \
+	done
 
 ## screens-approve: copy the last screens run into src/test/screens/baselines
 screens-approve:

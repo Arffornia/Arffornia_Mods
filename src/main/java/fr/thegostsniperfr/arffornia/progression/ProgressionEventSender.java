@@ -74,9 +74,16 @@ public final class ProgressionEventSender {
         send(server, progressionId);
         ServerPlayer actorPlayer = server.getPlayerList().getPlayer(actor);
         if (actorPlayer != null) {
-            Achievements.fire(actorPlayer, TriggerEvent.of("milestone_delivered", Map.of("milestone", milestoneKey)));
+            Achievements.fire(actorPlayer, TriggerEvent.of("milestone_delivered", Map.of("milestone", milestoneKey,
+                    "all", deliveredEveryMilestone(server, progressionId))));
         }
         return MilestoneResult.COMPLETED;
+    }
+
+    /** Spec 024 {@code completionist}: the progression now holds every milestone of the published model. */
+    private static boolean deliveredEveryMilestone(MinecraftServer server, long progressionId) {
+        Set<String> all = ProgressionModels.current(server).milestones().keySet();
+        return !all.isEmpty() && Progressions.find(server, progressionId).map(snapshot -> snapshot.completedKeys().containsAll(all)).orElse(false);
     }
 
     /**

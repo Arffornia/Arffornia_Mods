@@ -31,6 +31,7 @@ public class AchievementsScreen extends Screen {
     private static final int CARD_H = 52;
     private static final int GAP = 4;
     private static final int TAB_H = 14;
+    private static final int TAB_GAP = 3;
 
     private final ClientboundAchievementsScreenPacket data;
     private final List<String> categories;
@@ -41,7 +42,7 @@ public class AchievementsScreen extends Screen {
         super(Component.translatable("gui.arffornia.achievements.title"));
         this.data = data;
         Set<String> present = new LinkedHashSet<>();
-        for (String known : List.of("tutorial", "progression", "factory", "team", "community", "fun", "event")) {
+        for (String known : List.of("tutorial", "progression", "factory", "adventure", "team", "community", "fun", "event")) {
             if (data.entries().stream().anyMatch(e -> e.category().equals(known))) {
                 present.add(known);
             }
@@ -82,21 +83,74 @@ public class AchievementsScreen extends Screen {
         return data.entries().stream().filter(e -> category.isEmpty() || e.category().equals(category)).toList();
     }
 
+    /**
+     * Tab boxes {x, y, width}: one row when the labels fit with tighter padding, else rows stretched to the panel
+     * width so a wrapped bar still reads as one block (French labels are longer). Wrapped rows share the tabs evenly.
+     */
     private List<int[]> tabBoxes() {
-        List<int[]> boxes = new ArrayList<>();
-        int x = left() + 8;
-        int y = top() + 36;
-        int right = left() + panelWidth() - 8;
-        for (int i = 0; i <= categories.size(); i++) {
-            int w = font.width(tabLabel(i)) + 12;
-            if (x + w > right) {
-                x = left() + 8;
-                y += TAB_H + 3;
+        int left = left() + 8;
+        int available = panelWidth() - 16;
+        int count = categories.size() + 1;
+        int labels = 0;
+        for (int i = 0; i < count; i++) {
+            labels += font.width(tabLabel(i));
+        }
+        int pad = labels + count * 12 + (count - 1) * TAB_GAP <= available ? 12 : 8;
+        List<List<Integer>> rows = new ArrayList<>();
+        List<Integer> row = new ArrayList<>();
+        int used = 0;
+        for (int i = 0; i < count; i++) {
+            int w = font.width(tabLabel(i)) + pad;
+            if (!row.isEmpty() && used + TAB_GAP + w > available) {
+                rows.add(row);
+                row = new ArrayList<>();
+                used = 0;
             }
-            boxes.add(new int[] {x, y, w});
-            x += w + 3;
+            used += (row.isEmpty() ? 0 : TAB_GAP) + w;
+            row.add(i);
+        }
+        rows.add(row);
+        if (rows.size() > 1) {
+            rows = balanced(rows.size(), count, pad, available).orElse(rows);
+        }
+        List<int[]> boxes = new ArrayList<>();
+        int y = top() + 36;
+        for (List<Integer> r : rows) {
+            int natural = 0;
+            for (int i : r) {
+                natural += font.width(tabLabel(i)) + pad;
+            }
+            int spare = rows.size() > 1 ? available - natural - (r.size() - 1) * TAB_GAP : 0;
+            int x = left;
+            for (int k = 0; k < r.size(); k++) {
+                int extra = spare / r.size() + (k < spare % r.size() ? 1 : 0);
+                int w = font.width(tabLabel(r.get(k))) + pad + extra;
+                boxes.add(new int[] {x, y, w});
+                x += w + TAB_GAP;
+            }
+            y += TAB_H + 3;
         }
         return boxes;
+    }
+
+    /** The tabs split into {@code rowCount} rows of near-equal counts, if every row fits. */
+    private java.util.Optional<List<List<Integer>>> balanced(int rowCount, int count, int pad, int available) {
+        List<List<Integer>> rows = new ArrayList<>();
+        int next = 0;
+        for (int r = 0; r < rowCount; r++) {
+            int size = count / rowCount + (r < count % rowCount ? 1 : 0);
+            List<Integer> row = new ArrayList<>();
+            int used = 0;
+            for (int k = 0; k < size; k++, next++) {
+                used += font.width(tabLabel(next)) + pad + (k == 0 ? 0 : TAB_GAP);
+                row.add(next);
+            }
+            if (used > available) {
+                return java.util.Optional.empty();
+            }
+            rows.add(row);
+        }
+        return java.util.Optional.of(rows);
     }
 
     private int tabRows() {
@@ -142,7 +196,7 @@ public class AchievementsScreen extends Screen {
             boolean on = i == 0 ? category.isEmpty() : categories.get(i - 1).equals(category);
             boolean hover = mouseX >= b[0] && mouseX < b[0] + b[2] && mouseY >= b[1] && mouseY < b[1] + TAB_H;
             graphics.fill(b[0], b[1], b[0] + b[2], b[1] + TAB_H, on ? 0xFFFF8C2E : hover ? 0xFF3A2C3E : 0xFF2A1F2D);
-            graphics.drawString(font, tabLabel(i), b[0] + 6, b[1] + 3, on ? 0xFF1A0900 : 0xFFD8CCD6, false);
+            graphics.drawString(font, tabLabel(i), b[0] + (b[2] - font.width(tabLabel(i))) / 2, b[1] + 3, on ? 0xFF1A0900 : 0xFFD8CCD6, false);
         }
 
         int listTop = listTop();

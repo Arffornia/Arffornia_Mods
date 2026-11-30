@@ -134,7 +134,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:core_business",
-      "version": 1,
+      "version": 2,
       "category": "progression",
       "source": "game",
       "name": {
@@ -143,7 +143,7 @@
       },
       "description": {
         "en": "Your team opens stage 2",
-        "fr": "Ton équipe ouvre l'étape 2"
+        "fr": "Ton équipe ouvre le palier 2"
       },
       "icon": {
         "item": "arffornia:machine_core_pack"
@@ -167,7 +167,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:sky_high",
-      "version": 1,
+      "version": 2,
       "category": "progression",
       "source": "game",
       "name": {
@@ -176,7 +176,7 @@
       },
       "description": {
         "en": "Your team opens the last stage",
-        "fr": "Ton équipe ouvre la dernière étape"
+        "fr": "Ton équipe ouvre le dernier palier"
       },
       "icon": {
         "item": "minecraft:elytra"
@@ -200,7 +200,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:trailblazer",
-      "version": 1,
+      "version": 2,
       "category": "progression",
       "source": "game",
       "name": {
@@ -209,7 +209,7 @@
       },
       "description": {
         "en": "Your team is the first on the server to open a stage",
-        "fr": "Ton équipe est la première du serveur à ouvrir une étape"
+        "fr": "Ton équipe est la première du serveur à ouvrir un palier"
       },
       "icon": {
         "item": "minecraft:compass"
@@ -228,15 +228,16 @@
       "tier": "gold",
       "rewards": [
         {
-          "type": "permission",
-          "node": "arffornia.title.pionnier"
+          "type": "key",
+          "crate": "arffornia:vote",
+          "count": 1
         }
       ]
     },
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:some_assembly",
-      "version": 1,
+      "version": 2,
       "category": "factory",
       "source": "game",
       "name": {
@@ -244,8 +245,8 @@
         "fr": "Kit à monter soi-même"
       },
       "description": {
-        "en": "Form your first Arffornia multiblock",
-        "fr": "Forme ton premier multibloc Arffornia"
+        "en": "Build your first multiblock from the Arffornia mod",
+        "fr": "Construis ton premier multibloc du mod Arffornia"
       },
       "icon": {
         "item": "arffornia:machine_casing"
@@ -285,7 +286,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:never_sleeps",
-      "version": 1,
+      "version": 2,
       "category": "factory",
       "source": "game",
       "name": {
@@ -320,7 +321,14 @@
           "level": 3,
           "tier": "gold",
           "target": 100000,
-          "announce": "server"
+          "announce": "server",
+          "rewards": [
+            {
+              "type": "key",
+              "crate": "arffornia:vote",
+              "count": 1
+            }
+          ]
         }
       ]
     },
@@ -719,7 +727,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:champion",
-      "version": 1,
+      "version": 2,
       "category": "event",
       "source": "admin",
       "name": {
@@ -745,13 +753,17 @@
           "type": "key",
           "crate": "arffornia:legendary",
           "count": 1
+        },
+        {
+          "type": "permission",
+          "node": "arffornia.title.champion"
         }
       ]
     },
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:day_one",
-      "version": 1,
+      "version": 2,
       "category": "community",
       "source": "web",
       "name": {
@@ -769,7 +781,547 @@
       "announce": "team",
       "criteria": {
         "trigger": "account_created_before",
-        "before": "2027-01-01T00:00:00+01:00"
+        "before": "2027-02-01T00:00:00+01:00"
+      },
+      "tier": "silver",
+      "available": {
+        "from": "2026-01-01T00:00:00+01:00",
+        "until": "2027-01-31T23:59:59+01:00"
+      }
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:old_timer",
+      "version": 1,
+      "category": "community",
+      "source": "game",
+      "name": {
+        "en": "Part of the Furniture",
+        "fr": "Tu fais partie des meubles"
+      },
+      "description": {
+        "en": "Play 500 hours on the server",
+        "fr": "Joue 500 heures sur le serveur"
+      },
+      "icon": {
+        "item": "minecraft:oak_stairs"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "stat_reached",
+        "stat": "minecraft:custom:minecraft.play_time"
+      },
+      "tier": "gold",
+      "rewards": [
+        {
+          "type": "key",
+          "crate": "arffornia:legendary",
+          "count": 1
+        }
+      ],
+      "target": 36000000
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:living_legend",
+      "version": 1,
+      "category": "community",
+      "source": "game",
+      "name": {
+        "en": "Living Legend",
+        "fr": "Légende vivante"
+      },
+      "description": {
+        "en": "Play 1,000 hours on the server",
+        "fr": "Joue 1 000 heures sur le serveur"
+      },
+      "icon": {
+        "item": "minecraft:dragon_head"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "stat_reached",
+        "stat": "minecraft:custom:minecraft.play_time"
+      },
+      "tier": "diamond",
+      "rewards": [
+        {
+          "type": "permission",
+          "node": "arffornia.title.legende"
+        }
+      ],
+      "target": 72000000
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:completionist",
+      "version": 1,
+      "category": "progression",
+      "source": "game",
+      "name": {
+        "en": "Every Last One",
+        "fr": "Jusqu'au dernier"
+      },
+      "description": {
+        "en": "Your team delivers every milestone of the progression",
+        "fr": "Ton équipe livre tous les jalons de la progression"
+      },
+      "icon": {
+        "item": "minecraft:conduit"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "scope": "team",
+      "criteria": {
+        "trigger": "milestone_delivered",
+        "all": true
+      },
+      "tier": "diamond",
+      "rewards": [
+        {
+          "type": "permission",
+          "node": "arffornia.title.maitre_usine"
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:halfway_there",
+      "version": 1,
+      "category": "progression",
+      "source": "game",
+      "name": {
+        "en": "Halfway There",
+        "fr": "À mi-chemin"
+      },
+      "description": {
+        "en": "Your team opens stage 6",
+        "fr": "Ton équipe ouvre le palier 6"
+      },
+      "icon": {
+        "item": "minecraft:recovery_compass"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "scope": "team",
+      "criteria": {
+        "trigger": "stage_opened",
+        "min_stage": 6
+      },
+      "tier": "gold",
+      "rewards": [
+        {
+          "type": "key",
+          "crate": "arffornia:vote",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:hot_feet",
+      "version": 1,
+      "category": "adventure",
+      "source": "game",
+      "name": {
+        "en": "Hot Feet",
+        "fr": "Les pieds au chaud"
+      },
+      "description": {
+        "en": "Enter the Nether",
+        "fr": "Entre dans le Nether"
+      },
+      "icon": {
+        "item": "minecraft:netherrack"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "advancement_earned",
+        "advancement": "minecraft:story/enter_the_nether"
+      },
+      "tier": "bronze",
+      "show_toast": false
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:beyond_the_portal",
+      "version": 1,
+      "category": "adventure",
+      "source": "game",
+      "name": {
+        "en": "Beyond the Portal",
+        "fr": "Au-delà du portail"
+      },
+      "description": {
+        "en": "Enter the End",
+        "fr": "Entre dans l'End"
+      },
+      "icon": {
+        "item": "minecraft:end_portal_frame"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "advancement_earned",
+        "advancement": "minecraft:story/enter_the_end"
+      },
+      "tier": "silver",
+      "show_toast": false
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:dragon_slayer",
+      "version": 1,
+      "category": "adventure",
+      "source": "game",
+      "name": {
+        "en": "Dragon Slayer",
+        "fr": "Tueur de dragon"
+      },
+      "description": {
+        "en": "Defeat the Ender Dragon",
+        "fr": "Vaincs l'Ender Dragon"
+      },
+      "icon": {
+        "item": "minecraft:dragon_egg"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "advancement_earned",
+        "advancement": "minecraft:end/kill_dragon"
+      },
+      "tier": "gold",
+      "rewards": [
+        {
+          "type": "key",
+          "crate": "arffornia:vote",
+          "count": 1
+        }
+      ],
+      "show_toast": false
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:wither_hunter",
+      "version": 1,
+      "category": "adventure",
+      "source": "game",
+      "name": {
+        "en": "Wither Hunter",
+        "fr": "Chasseur de Wither"
+      },
+      "description": {
+        "en": "Defeat the Wither",
+        "fr": "Vaincs le Wither"
+      },
+      "icon": {
+        "item": "minecraft:wither_skeleton_skull"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "entity_killed",
+        "entity": "minecraft:wither"
+      },
+      "tier": "gold",
+      "rewards": [
+        {
+          "type": "key",
+          "crate": "arffornia:vote",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:globetrotter",
+      "version": 1,
+      "category": "adventure",
+      "source": "game",
+      "name": {
+        "en": "Globetrotter",
+        "fr": "Globe-trotteur"
+      },
+      "description": {
+        "en": "Discover %target% different biomes",
+        "fr": "Découvre %target% biomes différents"
+      },
+      "icon": {
+        "item": "minecraft:filled_map"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "biomes_explored"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "tier": "bronze",
+          "target": 10
+        },
+        {
+          "level": 2,
+          "tier": "silver",
+          "target": 25
+        },
+        {
+          "level": 3,
+          "tier": "gold",
+          "target": 40,
+          "announce": "server",
+          "rewards": [
+            {
+              "type": "key",
+              "crate": "arffornia:vote",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:full_power",
+      "version": 1,
+      "category": "adventure",
+      "source": "game",
+      "name": {
+        "en": "Full Power",
+        "fr": "Pleine puissance"
+      },
+      "description": {
+        "en": "Build a full-power beacon",
+        "fr": "Construis une balise à pleine puissance"
+      },
+      "icon": {
+        "item": "minecraft:beacon"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "advancement_earned",
+        "advancement": "minecraft:nether/create_full_beacon"
+      },
+      "tier": "gold",
+      "show_toast": false
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:suited_up",
+      "version": 1,
+      "category": "adventure",
+      "source": "game",
+      "name": {
+        "en": "Suited Up",
+        "fr": "Tiré à quatre épingles"
+      },
+      "description": {
+        "en": "Wear a full set of netherite armor",
+        "fr": "Porte une armure complète en netherite"
+      },
+      "icon": {
+        "item": "minecraft:netherite_chestplate"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "advancement_earned",
+        "advancement": "minecraft:nether/netherite_armor"
+      },
+      "tier": "gold",
+      "show_toast": false
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:unbreakable",
+      "version": 1,
+      "category": "community",
+      "source": "web",
+      "name": {
+        "en": "Unbreakable",
+        "fr": "Inarrêtable"
+      },
+      "description": {
+        "en": "Reach a 100-day streak",
+        "fr": "Atteins une série de 100 jours"
+      },
+      "icon": {
+        "item": "minecraft:netherite_ingot"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "streak_reached"
+      },
+      "tier": "gold",
+      "rewards": [
+        {
+          "type": "key",
+          "crate": "arffornia:legendary",
+          "count": 1
+        }
+      ],
+      "target": 100
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:voice_of_the_people",
+      "version": 1,
+      "category": "community",
+      "source": "web",
+      "name": {
+        "en": "Voice of the People",
+        "fr": "La voix du peuple"
+      },
+      "description": {
+        "en": "Vote for the server %target% times",
+        "fr": "Vote %target% fois pour le serveur"
+      },
+      "icon": {
+        "item": "minecraft:bell"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "vote_cast",
+        "count": true
+      },
+      "levels": [
+        {
+          "level": 1,
+          "tier": "bronze",
+          "target": 10
+        },
+        {
+          "level": 2,
+          "tier": "silver",
+          "target": 50
+        },
+        {
+          "level": 3,
+          "tier": "gold",
+          "target": 150,
+          "announce": "server",
+          "rewards": [
+            {
+              "type": "key",
+              "crate": "arffornia:vote",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:beta_tester",
+      "version": 1,
+      "category": "community",
+      "source": "admin",
+      "name": {
+        "en": "Beta Tester",
+        "fr": "Bêta-testeur"
+      },
+      "description": {
+        "en": "Test the server before its public opening",
+        "fr": "Teste le serveur avant son ouverture publique"
+      },
+      "icon": {
+        "item": "minecraft:spyglass"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "admin_grant"
+      },
+      "tier": "silver",
+      "available": {
+        "from": "2026-01-01T00:00:00+01:00",
+        "until": "2027-01-31T23:59:59+01:00"
+      }
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:staff",
+      "version": 1,
+      "category": "community",
+      "source": "web",
+      "name": {
+        "en": "Staff",
+        "fr": "Équipe d'Arffornia"
+      },
+      "description": {
+        "en": "Be part of the Arffornia staff",
+        "fr": "Fais partie de l'équipe d'Arffornia"
+      },
+      "icon": {
+        "item": "minecraft:command_block"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "role_held",
+        "roles": [
+          "admin",
+          "progression_editor",
+          "team_editor",
+          "user_editor"
+        ]
+      },
+      "tier": "silver"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:event_goer",
+      "version": 1,
+      "category": "event",
+      "source": "admin",
+      "name": {
+        "en": "Party Animal",
+        "fr": "Toujours partant"
+      },
+      "description": {
+        "en": "Take part in an official server event",
+        "fr": "Participe à un événement officiel du serveur"
+      },
+      "icon": {
+        "item": "minecraft:note_block"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "event_result",
+        "role": "participant"
+      },
+      "tier": "bronze"
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:jackpot",
+      "version": 1,
+      "category": "fun",
+      "source": "game",
+      "name": {
+        "en": "Jackpot!",
+        "fr": "Jackpot !"
+      },
+      "description": {
+        "en": "Win a legendary reward from a crate",
+        "fr": "Gagne une récompense légendaire dans une caisse"
+      },
+      "icon": {
+        "item": "minecraft:gold_block"
+      },
+      "visibility": "visible",
+      "announce": "team",
+      "criteria": {
+        "trigger": "crate_opened",
+        "rarity": "legendary"
       },
       "tier": "silver"
     }

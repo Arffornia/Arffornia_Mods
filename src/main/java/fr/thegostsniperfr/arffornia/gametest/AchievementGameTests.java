@@ -11,6 +11,8 @@ import fr.thegostsniperfr.arffornia.achievement.TriggerEvent;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -116,6 +118,41 @@ public final class AchievementGameTests {
         outbox.settle(List.of(new fr.thegostsniperfr.arffornia.achievement.AchievementsClient.UnlockResult(paused, "arffornia:going_up", 1, "refused", "paused")),
                 now + 15L * 24 * 3600 * 1000);
         helper.assertTrue(outbox.pendingKeys(paused).isEmpty(), "dropped after two weeks");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 60)
+    public static void killingTheWitherUnlocksWitherHunter(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+        WitherBoss wither = helper.spawn(EntityType.WITHER, 1, 2, 1);
+
+        wither.hurt(player.damageSources().playerAttack(player), Float.MAX_VALUE);
+
+        helper.assertTrue(player.getData(ModAttachments.ACHIEVEMENTS).has("arffornia:wither_hunter", 1), "wither_hunter unlocked by the kill");
+        wither.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void discoveredBiomesClimbTheGlobetrotterLevels(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+
+        Achievements.fire(player, TriggerEvent.of("biomes_explored", Map.of("value", 25)));
+
+        AchievementState state = player.getData(ModAttachments.ACHIEVEMENTS);
+        helper.assertTrue(state.levelsOf("arffornia:globetrotter").equals(java.util.Set.of(1, 2)), "levels I and II, got " + state.levelsOf("arffornia:globetrotter"));
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void onlyTheLastMissingMilestoneUnlocksCompletionist(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+
+        Achievements.fire(player, TriggerEvent.of("milestone_delivered", Map.of("milestone", "a", "all", false)));
+        helper.assertTrue(!player.getData(ModAttachments.ACHIEVEMENTS).has("arffornia:completionist", 1), "not every milestone yet");
+        Achievements.fire(player, TriggerEvent.of("milestone_delivered", Map.of("milestone", "b", "all", true)));
+
+        helper.assertTrue(player.getData(ModAttachments.ACHIEVEMENTS).has("arffornia:completionist", 1), "completionist unlocked");
         helper.succeed();
     }
 }

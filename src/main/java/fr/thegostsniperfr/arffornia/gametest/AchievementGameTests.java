@@ -97,4 +97,25 @@ public final class AchievementGameTests {
         Achievements.useCatalogue(bundled);
         helper.succeed();
     }
+
+    @GameTest(template = "platform")
+    public static void theOutboxRetriesStuckUnlocksAtTheBackAndDropsSettledOnes(GameTestHelper helper) {
+        fr.thegostsniperfr.arffornia.achievement.AchievementOutbox outbox = fr.thegostsniperfr.arffornia.achievement.AchievementOutbox.get(helper.getLevel().getServer());
+        UUID paused = UUID.randomUUID();
+        UUID fine = UUID.randomUUID();
+        long now = System.currentTimeMillis();
+        outbox.addUnlock(paused, "arffornia:going_up", 1, now, java.util.Optional.empty(), true);
+        outbox.addUnlock(fine, "arffornia:going_up", 1, now, java.util.Optional.empty(), true);
+
+        outbox.settle(List.of(
+                new fr.thegostsniperfr.arffornia.achievement.AchievementsClient.UnlockResult(paused, "arffornia:going_up", 1, "refused", "paused"),
+                new fr.thegostsniperfr.arffornia.achievement.AchievementsClient.UnlockResult(fine, "arffornia:going_up", 1, "recorded", "")), now);
+
+        helper.assertTrue(outbox.pendingKeys(fine).isEmpty(), "a recorded unlock leaves");
+        helper.assertTrue(outbox.pendingKeys(paused).contains("arffornia:going_up#1"), "a paused unlock stays");
+        outbox.settle(List.of(new fr.thegostsniperfr.arffornia.achievement.AchievementsClient.UnlockResult(paused, "arffornia:going_up", 1, "refused", "paused")),
+                now + 15L * 24 * 3600 * 1000);
+        helper.assertTrue(outbox.pendingKeys(paused).isEmpty(), "dropped after two weeks");
+        helper.succeed();
+    }
 }

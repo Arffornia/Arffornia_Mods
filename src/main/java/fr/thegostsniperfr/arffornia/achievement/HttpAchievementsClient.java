@@ -39,9 +39,10 @@ public final class HttpAchievementsClient implements AchievementsClient {
         return UUID.fromString(compact.replaceFirst("(\\p{XDigit}{8})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}+)", "$1-$2-$3-$4-$5"));
     }
 
-    private CompletableFuture<Optional<JsonObject>> call(Function<String, HttpRequest> request, String what) {
+    /** Sends, maps the answer and never completes exceptionally: a transport, status or shape error is an empty result. */
+    private <T> CompletableFuture<Optional<T>> call(Function<String, HttpRequest> request, String what, Function<JsonObject, T> mapper) {
         return http.sendAuthenticated(request)
-                .thenApply(response -> body(response, what))
+                .thenApply(response -> body(response, what).map(mapper))
                 .exceptionally(ex -> {
                     logger.warn("Achievements: {} failed: {}", what, ex.getMessage());
                     return Optional.empty();
@@ -49,6 +50,13 @@ public final class HttpAchievementsClient implements AchievementsClient {
     }
 
     private Optional<JsonObject> body(@Nullable HttpResponse<String> response, String what) {
+        if (response != null && response.statusCode() == 422 && "unlocks".equals(what)) {
+            // A batch the website refuses as invalid would be refused forever: answer it as settled so it is dropped.
+            logger.error("Achievements: the website refused an unlock batch as invalid, dropping it: {}", response.body());
+            JsonObject invalid = new JsonObject();
+            invalid.addProperty("invalid", true);
+            return Optional.of(invalid);
+        }
         if (response == null || !ApiHttp.isSuccess(response.statusCode())) {
             logger.warn("Achievements: {} answered {}", what, response == null ? "no token" : response.statusCode());
             return Optional.empty();
@@ -72,11 +80,11 @@ public final class HttpAchievementsClient implements AchievementsClient {
     @Override
     public CompletableFuture<Optional<CatalogueAnswer>> catalogue(int since) {
         String path = since >= 0 ? "/achievements/catalogue?since=" + since : "/achievements/catalogue";
-        return call(http.authGet(path), "catalogue").thenApply(body -> body.map(json -> {
+        return call(http.authGet(path), "catalogue", json -> {
             int version = json.get("version").getAsInt();
             boolean unchanged = json.has("unchanged") && json.get("unchanged").getAsBoolean();
             return new CatalogueAnswer(version, unchanged ? null : json.toString());
-        }));
+        });
     }
 
     @Override
@@ -87,22 +95,27 @@ public final class HttpAchievementsClient implements AchievementsClient {
             item.addProperty("player_uuid", compact(unlock.player()));
             item.addProperty("achievement_id", unlock.achievementId());
             item.addProperty("level", unlock.level());
-            item.addProperty("occurred_at", Instant.ofEpochMilli(unlock.occurredAt()).toString());
+            // Never ahead of now: the website refuses event times in the future (clock skew).
+            item.addProperty("occurred_at", Instant.ofEpochMilli(Math.min(unlock.occurredAt(), System.currentTimeMillis())).toString());
             unlock.teamId().ifPresent(team -> item.addProperty("team_id", team));
             item.addProperty("toasted", unlock.toasted());
             list.add(item);
         }
         JsonObject body = new JsonObject();
         body.add("unlocks", list);
-        return call(post("/achievements/unlocks", body), "unlocks").thenApply(answer -> answer.map(json -> {
+        return call(post("/achievements/unlocks", body), "unlocks", json -> {
             List<UnlockResult> results = new ArrayList<>();
+            if (json.has("invalid")) {
+                unlocks.forEach(u -> results.add(new UnlockResult(u.player(), u.achievementId(), u.level(), "refused", "invalid")));
+                return results;
+            }
             for (JsonElement element : json.getAsJsonArray("results")) {
                 JsonObject r = element.getAsJsonObject();
                 results.add(new UnlockResult(uuid(r.get("player_uuid").getAsString()), r.get("achievement_id").getAsString(), r.get("level").getAsInt(),
                         r.get("status").getAsString(), r.has("reason") ? r.get("reason").getAsString() : ""));
             }
             return results;
-        }));
+        });
     }
 
     @Override
@@ -117,12 +130,12 @@ public final class HttpAchievementsClient implements AchievementsClient {
         }
         JsonObject body = new JsonObject();
         body.add("progress", list);
-        return call(post("/achievements/progress", body), "progress").thenApply(Optional::isPresent);
+        return call(post("/achievements/progress", body), "progress", json -> true).thenApply(Optional::isPresent);
     }
 
     @Override
     public CompletableFuture<Optional<List<Notice>>> notices(UUID player) {
-        return call(http.authGet("/achievements/notices/" + compact(player)), "notices").thenApply(answer -> answer.map(json -> {
+        return call(http.authGet("/achievements/notices/" + compact(player)), "notices", json -> {
             List<Notice> notices = new ArrayList<>();
             for (JsonElement element : json.getAsJsonArray("notices")) {
                 JsonObject n = element.getAsJsonObject();
@@ -136,7 +149,7 @@ public final class HttpAchievementsClient implements AchievementsClient {
                         n.has("announce") ? n.get("announce").getAsString() : "none"));
             }
             return notices;
-        }));
+        });
     }
 
     @Override
@@ -145,12 +158,12 @@ public final class HttpAchievementsClient implements AchievementsClient {
         JsonArray list = new JsonArray();
         ids.forEach(list::add);
         body.add("ids", list);
-        return call(post("/achievements/notices/" + compact(player) + "/ack", body), "acknowledge").thenApply(Optional::isPresent);
+        return call(post("/achievements/notices/" + compact(player) + "/ack", body), "acknowledge", json -> true).thenApply(Optional::isPresent);
     }
 
     @Override
     public CompletableFuture<Optional<PlayerRecord>> record(UUID player) {
-        return call(http.authGet("/achievements/players/" + compact(player)), "record").thenApply(answer -> answer.map(json -> {
+        return call(http.authGet("/achievements/players/" + compact(player)), "record", json -> {
             Map<String, Long> unlocks = new HashMap<>();
             for (JsonElement element : json.getAsJsonArray("unlocks")) {
                 JsonObject u = element.getAsJsonObject();
@@ -162,7 +175,7 @@ public final class HttpAchievementsClient implements AchievementsClient {
             }
             return new PlayerRecord(Map.copyOf(unlocks), Map.copyOf(progress), json.get("score").getAsInt(),
                     !json.has("show_badges") || json.get("show_badges").getAsBoolean());
-        }));
+        });
     }
 
     @Override
@@ -174,9 +187,9 @@ public final class HttpAchievementsClient implements AchievementsClient {
         body.addProperty("actor", actor);
         body.addProperty("reason", reason);
         String path = grant ? "/achievements/admin/grant" : "/achievements/admin/revoke";
-        return call(post(path, body), grant ? "grant" : "revoke").thenApply(answer -> answer.map(json -> grant
+        return call(post(path, body), grant ? "grant" : "revoke", json -> grant
                 ? json.get("granted").getAsInt()
-                : json.get("revoked").getAsBoolean() ? 1 : 0));
+                : json.get("revoked").getAsBoolean() ? 1 : 0);
     }
 
     static long epochMillis(String iso) {

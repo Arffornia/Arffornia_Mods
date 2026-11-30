@@ -84,10 +84,17 @@ public record AchievementState(Map<String, Long> unlocked, Map<String, Long> pro
         return new AchievementState(unlocked, progress, positions, Set.copyOf(next));
     }
 
-    /** The website record wins for unlocks; local progress is kept when higher (it is sent at most once a minute). */
-    public AchievementState mergedWithRecord(Map<String, Long> recordUnlocks, Map<String, Long> recordProgress) {
-        Map<String, Long> unlockedNext = new HashMap<>(unlocked);
-        unlockedNext.putAll(recordUnlocks);
+    /**
+     * The website record wins for unlocks (a revoked level leaves), except those still waiting in the outbox; local
+     * progress is kept when higher (it is sent at most once a minute).
+     */
+    public AchievementState mergedWithRecord(Map<String, Long> recordUnlocks, Map<String, Long> recordProgress, Set<String> pending) {
+        Map<String, Long> unlockedNext = new HashMap<>(recordUnlocks);
+        unlocked.forEach((key, at) -> {
+            if (pending.contains(key)) {
+                unlockedNext.putIfAbsent(key, at);
+            }
+        });
         Map<String, Long> progressNext = new HashMap<>(progress);
         recordProgress.forEach((id, value) -> progressNext.merge(id, value, Math::max));
         return new AchievementState(Map.copyOf(unlockedNext), Map.copyOf(progressNext), positions, seen);

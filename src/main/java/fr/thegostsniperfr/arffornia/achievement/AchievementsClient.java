@@ -17,9 +17,12 @@ public interface AchievementsClient {
 
     /** {@code status}: {@code recorded}, {@code duplicate} or {@code refused} (with a reason). */
     record UnlockResult(UUID player, String achievementId, int level, String status, String reason) {
+        static final java.util.Set<String> RETRIED = java.util.Set.of("paused", "unknown_player", "level_order");
+
         public boolean settled() {
             // A refusal for good (wrong source, unknown level...) is settled too: sending it again changes nothing.
-            return !"refused".equals(status) || !"paused".equals(reason) && !"unknown_player".equals(reason);
+            // Paused players, accounts not created yet and a level waiting for the one before are retried later.
+            return !"refused".equals(status) || !RETRIED.contains(reason);
         }
     }
 

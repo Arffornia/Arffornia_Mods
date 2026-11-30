@@ -52,6 +52,8 @@ public final class Achievements {
     private static final int BATCH = 100;
 
     private static volatile AchievementCatalogue catalogue = AchievementCatalogue.EMPTY;
+    /** The catalogue's game achievements by trigger, so a machine craft nobody listens to costs a map lookup. */
+    private static volatile Map<String, List<AchievementDef>> listeners = Map.of();
     private static AchievementsClient client = new InMemoryAchievementsClient();
     private static final Map<UUID, Boolean> SHOW_BADGES = new ConcurrentHashMap<>();
     private static final Set<UUID> NOTICES_IN_FLIGHT = ConcurrentHashMap.newKeySet();
@@ -79,7 +81,7 @@ public final class Achievements {
     public static void start(MinecraftServer server, AchievementsClient websiteClient) {
         client = websiteClient;
         ticks = 0;
-        catalogue = AchievementCatalogue.readCache(cacheFile()).orElseGet(AchievementCatalogue::bundled);
+        setCatalogue(AchievementCatalogue.readCache(cacheFile()).orElseGet(AchievementCatalogue::bundled));
         Arffornia.LOGGER.info("Achievements: catalogue version {} with {} entries", catalogue.version(), catalogue.achievements().size());
         refreshCatalogue(server, false);
     }
@@ -92,14 +94,19 @@ public final class Achievements {
             }
             AchievementCatalogue parsed = AchievementCatalogue.parse(fresh.json());
             AchievementCatalogue.writeCache(cacheFile(), fresh.json());
-            catalogue = parsed;
+            setCatalogue(parsed);
             Arffornia.LOGGER.info("Achievements: catalogue version {} loaded ({} entries)", parsed.version(), parsed.achievements().size());
         }), server);
     }
 
     /** For GameTests: evaluate a given catalogue. */
     public static void useCatalogue(AchievementCatalogue testCatalogue) {
-        catalogue = testCatalogue;
+        setCatalogue(testCatalogue);
+    }
+
+    private static void setCatalogue(AchievementCatalogue next) {
+        listeners = Map.copyOf(next.listeners());
+        catalogue = next;
     }
 
     public static void tick(MinecraftServer server) {
@@ -124,14 +131,19 @@ public final class Achievements {
     /** Copies the website record into the attachment, then shows the web unlocks the player has not seen. */
     public static void onJoin(ServerPlayer player) {
         MinecraftServer server = player.server;
-        client.record(player.getUUID()).thenAcceptAsync(record -> {
+        UUID uuid = player.getUUID();
+        client.record(uuid).thenAcceptAsync(record -> {
+            ServerPlayer online = server.getPlayerList().getPlayer(uuid);
+            if (online == null) {
+                return;
+            }
             record.ifPresent(r -> {
-                SHOW_BADGES.put(player.getUUID(), r.showBadges());
-                AchievementState state = player.getData(ModAttachments.ACHIEVEMENTS);
-                player.setData(ModAttachments.ACHIEVEMENTS, state.mergedWithRecord(r.unlocks(), r.progress()));
+                SHOW_BADGES.put(uuid, r.showBadges());
+                AchievementState state = online.getData(ModAttachments.ACHIEVEMENTS);
+                online.setData(ModAttachments.ACHIEVEMENTS, state.mergedWithRecord(r.unlocks(), r.progress(), AchievementOutbox.get(server).pendingKeys(uuid)));
             });
-            fetchNotices(player);
-            checkStats(player);
+            fetchNotices(online);
+            checkStats(online);
         }, server);
     }
 
@@ -148,16 +160,15 @@ public final class Achievements {
 
     /** {@code anyGameMode}: {@code /achievements admin test}, run by an admin who is usually in creative. */
     public static void fire(ServerPlayer player, TriggerEvent event, boolean anyGameMode) {
-        if (catalogue.achievements().isEmpty() || !anyGameMode && (player.isCreative() || player.isSpectator())) {
+        List<AchievementDef> candidates = listeners.getOrDefault(event.trigger(), List.of());
+        if (candidates.isEmpty() || !anyGameMode && (player.isCreative() || player.isSpectator())) {
             return;
         }
         Instant now = Instant.now();
-        AchievementState state = player.getData(ModAttachments.ACHIEVEMENTS);
+        AchievementState original = player.getData(ModAttachments.ACHIEVEMENTS);
+        AchievementState state = original;
         List<Pending> unlocks = new ArrayList<>();
-        for (AchievementDef def : catalogue.achievements()) {
-            if (!def.isPublished() || !AchievementDef.GAME.equals(def.source()) || !def.trigger().equals(event.trigger())) {
-                continue;
-            }
+        for (AchievementDef def : candidates) {
             Set<Integer> held = state.levelsOf(def.id());
             if (held.size() >= def.levels().size() || !def.inWindow(now) || !Criteria.matches(def, event)
                     || !Conditions.all(def.conditions(), def, context(player, event))) {
@@ -175,6 +186,7 @@ public final class Achievements {
                 long before = state.progressOf(def.id());
                 long after = before + Math.max(0, Criteria.increment(def, event));
                 state = state.withProgress(def.id(), after);
+                AchievementOutbox.get(player.server).setProgress(player.getUUID(), def.id(), after);
                 reached = Ladder.reached(def.levels(), after, held);
                 if (reached.isEmpty()) {
                     Optional<AchievementDef.Level> half = Ladder.halfWayCrossed(def.levels(), before, after, held);
@@ -189,7 +201,9 @@ public final class Achievements {
                 unlocks.add(new Pending(def, level));
             }
         }
-        player.setData(ModAttachments.ACHIEVEMENTS, state);
+        if (state != original) {
+            player.setData(ModAttachments.ACHIEVEMENTS, state);
+        }
         for (Pending pending : unlocks) {
             unlocked(player, pending.def(), pending.level(), event, now.toEpochMilli());
         }
@@ -314,8 +328,8 @@ public final class Achievements {
 
     /** {@code stat_reached}: vanilla statistics, checked on join and every 5 minutes. */
     private static void checkStats(ServerPlayer player) {
-        for (AchievementDef def : catalogue.achievements()) {
-            if (!"stat_reached".equals(def.trigger()) || !def.criteria().has("stat")) {
+        for (AchievementDef def : listeners.getOrDefault("stat_reached", List.of())) {
+            if (!def.criteria().has("stat")) {
                 continue;
             }
             statValue(player, def.criteria().get("stat").getAsString()).ifPresent(value ->
@@ -463,8 +477,10 @@ public final class Achievements {
             return;
         }
         flushing = true;
-        client.unlocks(batch).whenComplete((r, e) -> server.execute(() -> flushing = false))
-                .thenAcceptAsync(results -> results.ifPresent(outbox::settle), server);
+        client.unlocks(batch).thenAcceptAsync(results -> {
+            flushing = false;
+            results.ifPresent(r -> outbox.settle(r, System.currentTimeMillis()));
+        }, server);
     }
 
     private static void sendProgress(MinecraftServer server) {

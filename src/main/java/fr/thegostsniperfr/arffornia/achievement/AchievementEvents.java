@@ -84,7 +84,8 @@ public final class AchievementEvents {
         }
     }
 
-    @SubscribeEvent
+    /** Last, so a death another mod cancelled (a totem, a revive) never counts. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             String damageType = event.getSource().typeHolder().unwrapKey().map(key -> key.location().toString()).orElse("");

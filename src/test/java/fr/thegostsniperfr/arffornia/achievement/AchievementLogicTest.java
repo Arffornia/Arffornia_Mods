@@ -39,6 +39,14 @@ class AchievementLogicTest {
     };
 
     @Test
+    void an_entry_without_levels_is_skipped_not_fatal() {
+        String json = "{\"version\":3,\"achievements\":[{\"id\":\"a:bad\",\"levels\":[]},"
+                + "{\"id\":\"a:ok\",\"name\":{\"en\":\"x\"},\"description\":{\"en\":\"x\"},\"criteria\":{\"trigger\":\"team_joined\"},\"tier\":\"bronze\"}]}";
+
+        assertEquals(List.of("a:ok"), AchievementCatalogue.parse(json).achievements().stream().map(AchievementDef::id).toList());
+    }
+
+    @Test
     void the_bundled_catalogue_parses_all_26_entries() throws Exception {
         String json = Files.readString(Path.of("src/main/resources/assets/arffornia/achievements/catalogue.json"), StandardCharsets.UTF_8);
         JsonObject file = JsonParser.parseString(json).getAsJsonObject();
@@ -107,22 +115,25 @@ class AchievementLogicTest {
     }
 
     @Test
-    void the_state_merges_the_website_record_and_keeps_the_higher_progress() {
-        AchievementState local = AchievementState.EMPTY.withProgress("a:x", 12).withUnlock("a:y", 1, 5);
+    void the_record_replaces_unlocks_but_keeps_the_ones_still_in_the_outbox() {
+        AchievementState local = AchievementState.EMPTY.withProgress("a:x", 12).withUnlock("a:revoked", 1, 5).withUnlock("a:pending", 1, 6);
 
-        AchievementState merged = local.mergedWithRecord(Map.of("a:z#2", 9L), Map.of("a:x", 7L));
+        AchievementState merged = local.mergedWithRecord(Map.of("a:z#2", 9L), Map.of("a:x", 7L), Set.of("a:pending#1"));
 
-        assertEquals(Set.of(1), merged.levelsOf("a:y"));
+        assertEquals(Set.of(), merged.levelsOf("a:revoked"));
+        assertEquals(Set.of(1), merged.levelsOf("a:pending"));
         assertEquals(Set.of(2), merged.levelsOf("a:z"));
         assertEquals(12, merged.progressOf("a:x"));
     }
 
     @Test
-    void a_paused_refusal_stays_in_the_outbox_and_a_wrong_source_leaves_it() {
+    void paused_and_out_of_order_refusals_stay_in_the_outbox_and_a_wrong_source_leaves_it() {
         var paused = new AchievementsClient.UnlockResult(java.util.UUID.randomUUID(), "a:x", 1, "refused", "paused");
+        var order = new AchievementsClient.UnlockResult(java.util.UUID.randomUUID(), "a:x", 2, "refused", "level_order");
         var wrong = new AchievementsClient.UnlockResult(java.util.UUID.randomUUID(), "a:x", 1, "refused", "wrong_source");
 
         assertFalse(paused.settled());
+        assertFalse(order.settled());
         assertTrue(wrong.settled());
     }
 }

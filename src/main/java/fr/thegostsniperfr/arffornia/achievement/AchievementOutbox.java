@@ -84,13 +84,37 @@ public final class AchievementOutbox extends SavedData {
         return unlocks.size();
     }
 
-    /** Drops the unlocks the website settled (recorded, duplicate or refused for good). */
-    public void settle(List<AchievementsClient.UnlockResult> results) {
-        boolean changed = unlocks.removeIf(u -> results.stream().anyMatch(r -> r.settled() && r.player().equals(u.player())
-                && r.achievementId().equals(u.achievementId()) && r.level() == u.level()));
-        if (changed) {
-            setDirty();
-        }
+    /** An unlock the website kept refusing this long (a pause never lifted, an account never made) is dropped. */
+    static final long MAX_AGE_MS = 14L * 24 * 3600 * 1000;
+
+    /**
+     * Drops the unlocks the website settled (recorded, duplicate or refused for good) and moves the ones it will want
+     * again to the back, so a few stuck entries never hold up the rest. Entries older than {@link #MAX_AGE_MS} go.
+     */
+    public void settle(List<AchievementsClient.UnlockResult> results, long now) {
+        List<AchievementsClient.Unlock> retry = new ArrayList<>();
+        unlocks.removeIf(u -> {
+            for (AchievementsClient.UnlockResult r : results) {
+                if (r.player().equals(u.player()) && r.achievementId().equals(u.achievementId()) && r.level() == u.level()) {
+                    if (!r.settled() && now - u.occurredAt() < MAX_AGE_MS) {
+                        retry.add(u);
+                    } else if (!r.settled()) {
+                        Arffornia.LOGGER.warn("Achievements: dropping {} level {} for {} after two weeks of {}", u.achievementId(), u.level(), u.player(), r.reason());
+                    }
+                    return true;
+                }
+            }
+            return false;
+        });
+        retry.sort(java.util.Comparator.comparingInt(AchievementsClient.Unlock::level));
+        unlocks.addAll(retry);
+        setDirty();
+    }
+
+    /** Keys {@code id#level} of a player's unlocks the website has not settled yet. */
+    public java.util.Set<String> pendingKeys(UUID player) {
+        return unlocks.stream().filter(u -> u.player().equals(player)).map(u -> AchievementState.key(u.achievementId(), u.level()))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
     /** Drops progress values that were sent, unless a newer value arrived meanwhile. */

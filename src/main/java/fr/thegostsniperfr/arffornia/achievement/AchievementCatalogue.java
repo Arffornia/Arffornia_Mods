@@ -27,6 +27,12 @@ public record AchievementCatalogue(int version, List<AchievementDef> achievement
     public static final AchievementCatalogue EMPTY = new AchievementCatalogue(-1, List.of(), Map.of());
     private static final String BUNDLED = "/assets/arffornia/achievements/catalogue.json";
 
+    /** Published game achievements by trigger. */
+    public Map<String, List<AchievementDef>> listeners() {
+        return achievements.stream().filter(a -> a.isPublished() && AchievementDef.GAME.equals(a.source()))
+                .collect(Collectors.groupingBy(AchievementDef::trigger));
+    }
+
     public Optional<AchievementDef> find(String id) {
         return achievements.stream().filter(a -> a.id().equals(id)).findFirst();
     }

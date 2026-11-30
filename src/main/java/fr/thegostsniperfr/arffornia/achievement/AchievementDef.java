@@ -124,6 +124,9 @@ public record AchievementDef(String id, String category, String source, String s
         } else {
             levels.add(new Level(1, Tier.of(string(json, "tier", "bronze")), json.has("target") ? json.get("target").getAsLong() : 1, announce));
         }
+        if (levels.isEmpty()) {
+            throw new IllegalArgumentException("no level");
+        }
         levels.sort(Comparator.comparingInt(Level::level));
 
         Instant from = null;

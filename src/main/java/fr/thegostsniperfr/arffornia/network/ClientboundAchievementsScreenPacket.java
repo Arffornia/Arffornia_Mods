@@ -59,7 +59,7 @@ public record ClientboundAchievementsScreenPacket(int score, int earnedLevels, i
             ByteBufCodecs.VAR_INT, ClientboundAchievementsScreenPacket::score,
             ByteBufCodecs.VAR_INT, ClientboundAchievementsScreenPacket::earnedLevels,
             ByteBufCodecs.VAR_INT, ClientboundAchievementsScreenPacket::secretsLeft,
-            Entry.STREAM_CODEC.apply(ByteBufCodecs.list(512)), ClientboundAchievementsScreenPacket::entries,
+            Entry.STREAM_CODEC.apply(ByteBufCodecs.list(4096)), ClientboundAchievementsScreenPacket::entries,
             ClientboundAchievementsScreenPacket::new);
 
     public static void handle(ClientboundAchievementsScreenPacket packet, IPayloadContext context) {

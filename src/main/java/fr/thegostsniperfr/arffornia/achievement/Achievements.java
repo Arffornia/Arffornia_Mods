@@ -343,7 +343,7 @@ public final class Achievements {
     }
 
     /** {@code minecraft:custom:minecraft.play_time}: only custom statistics are read. */
-    static Optional<Integer> statValue(ServerPlayer player, String stat) {
+    public static Optional<Integer> statValue(ServerPlayer player, String stat) {
         String[] parts = stat.split(":", 3);
         if (parts.length != 3 || !"minecraft:custom".equals(parts[0] + ":" + parts[1])) {
             return Optional.empty();
@@ -352,7 +352,8 @@ public final class Achievements {
         if (id == null || !BuiltInRegistries.CUSTOM_STAT.containsKey(id)) {
             return Optional.empty();
         }
-        return Optional.of(player.getStats().getValue(Stats.CUSTOM.get(id)));
+        // StatType.get looks the value up by identity: pass the registered instance, never a parsed copy.
+        return Optional.of(player.getStats().getValue(Stats.CUSTOM.get(BuiltInRegistries.CUSTOM_STAT.get(id))));
     }
 
     // ------------------------------------------------------------------ the moment: toast, firework, chat

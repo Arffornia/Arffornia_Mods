@@ -153,6 +153,11 @@ public final class Achievements {
 
     // ------------------------------------------------------------------ evaluation
 
+    /** Whether a published achievement listens to this trigger, so busy events (every mob death) skip building one. */
+    public static boolean listens(String trigger) {
+        return listeners.containsKey(trigger);
+    }
+
     /** Fires a game trigger for a player. Call on the server thread. */
     public static void fire(ServerPlayer player, TriggerEvent event) {
         fire(player, event, false);

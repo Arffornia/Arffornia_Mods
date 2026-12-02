@@ -12,14 +12,14 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * What the player chose on a tutorial card, the menu, the chip, a key or the pause screen. {@code arg} is a welcome
- * choice, a tutorial id or a tip category; {@link TutorialUi#request} checks it against the player's state.
+ * choice, a tutorial id, a tip category or a player UUID; {@link TutorialUi#request} checks it against the player's state.
  */
 public record ServerboundTutorialRequestPacket(Request request, String arg) implements CustomPacketPayload {
     public static final Type<ServerboundTutorialRequestPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial_request"));
     private static final int MAX_ARG = 128;
 
     public enum Request {
-        WELCOME, OPEN_MENU, BEGIN, SKIP_TUTORIAL, LEAVE, SKIP_STEP, TIPS_ON, TIPS_OFF, QUEUE_GO, QUEUE_LATER, RESUME, CHIP_CLOSE;
+        WELCOME, OPEN_MENU, BEGIN, SKIP_TUTORIAL, LEAVE, SKIP_STEP, TIPS_ON, TIPS_OFF, QUEUE_GO, QUEUE_LATER, RESUME, CHIP_CLOSE, FRIEND, FRIEND_ACCEPT, FRIEND_DECLINE, TELEPORT;
 
         static final StreamCodec<ByteBuf, Request> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(i -> values()[Math.floorMod(i, values().length)], Request::ordinal);
     }

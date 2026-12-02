@@ -21,7 +21,7 @@ import java.util.List;
  * waits on it. {@code Esc} is the second button.
  */
 public class TutorialCardScreen extends Screen {
-    public enum Kind { ROOM_READY, RESUME, CONFIRM }
+    public enum Kind { ROOM_READY, RESUME, CONFIRM, FRIEND_REQUEST, TELEPORT }
 
     private static final int W = 260;
     private static final int H = 112;
@@ -61,6 +61,8 @@ public class TutorialCardScreen extends Screen {
             case ROOM_READY -> Component.translatable("gui.arffornia.tutorial.card.room_ready.line", name);
             case RESUME -> Component.translatable("gui.arffornia.tutorial.card.resume.line", name, step);
             case CONFIRM -> KeyText.expand(name);
+            case FRIEND_REQUEST -> Component.translatable("gui.arffornia.tutorial.card.friend_request.line", name);
+            case TELEPORT -> Component.translatable("gui.arffornia.tutorial.card.teleport.line", name);
         };
     }
 
@@ -69,6 +71,8 @@ public class TutorialCardScreen extends Screen {
             case ROOM_READY -> Component.translatable("gui.arffornia.tutorial.card.go");
             case RESUME -> Component.translatable("gui.arffornia.tutorial.card.resume_at", step);
             case CONFIRM -> Component.translatable("gui.arffornia.tutorial.card.continue");
+            case FRIEND_REQUEST -> Component.translatable("gui.arffornia.tutorial.card.accept");
+            case TELEPORT -> Component.translatable("gui.arffornia.tutorial.card.teleport_go");
         };
     }
 
@@ -77,6 +81,8 @@ public class TutorialCardScreen extends Screen {
             case ROOM_READY -> Component.translatable("gui.arffornia.tutorial.card.later");
             case RESUME -> Component.translatable("gui.arffornia.tutorial.card.not_now");
             case CONFIRM -> Component.translatable("gui.arffornia.tutorial.menu.skip_step");
+            case FRIEND_REQUEST -> Component.translatable("gui.arffornia.tutorial.card.decline");
+            case TELEPORT -> Component.translatable("gui.arffornia.tutorial.card.not_now");
         };
     }
 
@@ -89,7 +95,7 @@ public class TutorialCardScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         float t = (Util.getMillis() - openedAt) / 1000f;
-        if (kind == Kind.ROOM_READY && t > seconds && seconds > 0) {
+        if ((kind == Kind.ROOM_READY || kind == Kind.FRIEND_REQUEST) && t > seconds && seconds > 0) {
             onClose();
             return;
         }
@@ -159,9 +165,13 @@ public class TutorialCardScreen extends Screen {
                 case ROOM_READY -> TutorialClient.request(Request.QUEUE_GO, "");
                 case RESUME -> TutorialClient.request(Request.RESUME, tutorial);
                 case CONFIRM -> TutorialClient.report("confirm", "");
+                case FRIEND_REQUEST -> TutorialClient.request(Request.FRIEND_ACCEPT, tutorial);
+                case TELEPORT -> TutorialClient.request(Request.TELEPORT, tutorial);
             }
         } else if (kind == Kind.ROOM_READY) {
             TutorialClient.request(Request.QUEUE_LATER, "");
+        } else if (kind == Kind.FRIEND_REQUEST) {
+            TutorialClient.request(Request.FRIEND_DECLINE, tutorial);
         } else if (kind == Kind.CONFIRM) {
             TutorialClient.request(Request.SKIP_STEP, "");
         }

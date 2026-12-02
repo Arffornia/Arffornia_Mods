@@ -258,6 +258,8 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
                 offer(new TutorialCardScreen(TutorialCardScreen.Kind.ROOM_READY, packet.tutorial(), packet.title(), 0, packet.seconds()));
             }
             case RESUME -> offer(new TutorialCardScreen(TutorialCardScreen.Kind.RESUME, packet.tutorial(), packet.title(), packet.number(), 0));
+            case FRIEND_REQUEST -> offer(new TutorialCardScreen(TutorialCardScreen.Kind.FRIEND_REQUEST, packet.tutorial(), packet.title(), 0, packet.seconds()));
+            case TELEPORT -> offer(new TutorialCardScreen(TutorialCardScreen.Kind.TELEPORT, packet.tutorial(), packet.title(), 0, 0));
             case NOTICE -> Minecraft.getInstance().getToasts().addToast(new TipToast(ItemStack.EMPTY, packet.title(), true));
         }
     }

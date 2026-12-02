@@ -51,7 +51,7 @@ import java.util.Optional;
 public final class TutorialScreenTestRun {
     static final String PROPERTY = "arffornia.tutorial.screens";
     private static final List<String> SHOTS = List.of("welcome", "tracker", "tracker-compact", "highlight", "chip", "queue", "tip",
-            "notice", "menu-tutorials", "menu-rules", "menu-tips", "menu-settings", "card-room", "card-resume", "card-confirm", "camera",
+            "notice", "menu-tutorials", "menu-rules", "menu-tips", "menu-settings", "card-room", "card-resume", "card-confirm", "friend-list", "card-friend", "card-teleport", "camera",
             "pause", "guide", "guide-tutorials", "guide-rules");
     private static final long SETTLE_MS = 1800;
     private static final long WORLD_MS = 6000;
@@ -234,6 +234,11 @@ public final class TutorialScreenTestRun {
             case "card-confirm" -> mc.setScreen(new TutorialCardScreen(TutorialCardScreen.Kind.CONFIRM, "arffornia:new_player",
                     say("A goal (milestone) is what your team works toward. Ready to pick one?",
                             "Un objectif (jalon), c'est ce que ton équipe vise. Prêt à en choisir un ?"), 0, 0));
+            case "friend-list" -> mc.setScreen(new FriendScreen());
+            case "card-friend" -> mc.setScreen(new TutorialCardScreen(TutorialCardScreen.Kind.FRIEND_REQUEST, "00000000-0000-0000-0000-000000000001",
+                    say("Alex", "Alex"), 0, 120));
+            case "card-teleport" -> mc.setScreen(new TutorialCardScreen(TutorialCardScreen.Kind.TELEPORT, "00000000-0000-0000-0000-000000000001",
+                    say("Alex", "Alex"), 0, 0));
             case "camera" -> {
                 client.showForTests(new ClientboundTutorialStepPacket("arffornia:new_player", say("The tour", "La visite"), 1, 7,
                         say("Welcome to your factory", "Bienvenue dans ton usine"), Optional.empty(), ItemStack.EMPTY, "cinematic_done", true), 0, 0, 0);

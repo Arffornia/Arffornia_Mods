@@ -31,6 +31,8 @@ public class WelcomeScreen extends Screen {
             new Path("tour", () -> new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "tour", true, () -> Minecraft.getInstance().setScreen(null)),
             new Path("rules", () -> new ItemStack(Items.TARGET), "rules", false,
                     () -> Minecraft.getInstance().setScreen(new TutorialMenuScreen(null, "rules"))),
+            new Path("friend", () -> new ItemStack(Items.PLAYER_HEAD), "friend", false,
+                    () -> Minecraft.getInstance().setScreen(new FriendScreen())),
             new Path("build", () -> new ItemStack(Items.BRICKS), "build", false, () -> {
                 Minecraft.getInstance().setScreen(null);
                 TutorialGuide.open("getting-started/building.md");

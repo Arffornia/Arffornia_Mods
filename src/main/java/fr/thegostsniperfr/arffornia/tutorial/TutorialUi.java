@@ -45,7 +45,7 @@ public final class TutorialUi implements TutorialHooks {
     public static final long CHIP_TICKS = 30L * 60 * 20;
     /** {@code welcome_choice} once the card was sent and not answered yet. */
     public static final String WELCOME_SHOWN = "shown";
-    public static final Set<String> WELCOME_CHOICES = Set.of("tour", "rules", "build", "closed");
+    public static final Set<String> WELCOME_CHOICES = Set.of("tour", "rules", "friend", "build", "closed");
     public static final Set<String> MENU_TABS = Set.of("", "tutorials", "rules", "tips", "settings");
     /** About how long one tour holds a room, reset included, for the queue estimate. */
     private static final int TOUR_SECONDS = 250;
@@ -318,6 +318,9 @@ public final class TutorialUi implements TutorialHooks {
                             && player.getData(ModAttachments.TUTORIALS).progress(def.key()).status() == TutorialStatus.PAUSED)
                     .ifPresent(def -> notice(player, Tutorials.begin(player, def.id(), "resume")));
             case CHIP_CLOSE -> player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withChipUntil(0));
+            case FRIEND -> TutorialFriends.ask(player, arg);
+            case FRIEND_ACCEPT, FRIEND_DECLINE -> TutorialFriends.answer(player, arg, request == Request.FRIEND_ACCEPT);
+            case TELEPORT -> TutorialFriends.teleport(player, arg);
         }
     }
 

@@ -81,6 +81,7 @@ public final class TutorialEvents {
             PlotAllocator.current().ifPresent(plots -> plots.leaveQueue(player.getUUID()));
             TutorialCommand.forget(player.getUUID());
             TutorialUi.onLogout(player.getUUID());
+            TutorialFriends.forget(player.getUUID());
             Tutorials.onLogout(player);
         }
     }

@@ -59,6 +59,15 @@ public final class AchievementGameTests {
     }
 
     @GameTest(template = "platform")
+    public static void aPlayTimeStatIsReadWithoutCrashingTheServerTick(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+        java.util.Optional<Integer> value = Achievements.statValue(player, "minecraft:custom:minecraft.play_time");
+
+        helper.assertTrue(value.isPresent(), "play_time is read, got " + value);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
     public static void aCounterClimbsItsLevels(GameTestHelper helper) {
         FakePlayer player = player(helper);
 

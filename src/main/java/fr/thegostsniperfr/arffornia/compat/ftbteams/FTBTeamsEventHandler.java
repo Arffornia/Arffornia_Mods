@@ -1,7 +1,7 @@
 package fr.thegostsniperfr.arffornia.compat.ftbteams;
 
-import fr.thegostsniperfr.arffornia.achievement.Achievements;
-import fr.thegostsniperfr.arffornia.achievement.TriggerEvent;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.api.Team;
@@ -36,7 +36,7 @@ public class FTBTeamsEventHandler {
         UUID playerUuid = event.getPlayer().getUUID();
         Team team = event.getTeam();
         Arffornia.LOGGER.info("Player {} joined party team {}", playerUuid, team.getId());
-        Achievements.fire(event.getPlayer(), TriggerEvent.of("team_joined"));
+        TriggerBus.fire(event.getPlayer(), TriggerEvent.of("team_joined"));
         refreshAfter(event.getPlayer(), ArfforniaApiService.getInstance().syncPlayerTeam(playerUuid, team.getId(), team.getName().getString(), System.currentTimeMillis()));
     }
 

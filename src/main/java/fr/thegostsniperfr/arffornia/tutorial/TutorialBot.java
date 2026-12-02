@@ -1,0 +1,194 @@
+package fr.thegostsniperfr.arffornia.tutorial;
+
+import com.google.gson.JsonElement;
+import fr.thegostsniperfr.arffornia.progression.ProgressionEventSender;
+import fr.thegostsniperfr.arffornia.progression.web.TargetMilestones;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
+
+/**
+ * The solution bot (spec 023 Authoring and testing): plays a tutorial by running each step's {@code solution} through
+ * the real game paths (placing, breaking, targeting, delivering) and reports the first step that does not complete.
+ */
+public final class TutorialBot {
+    /** Ticks a step may take after its solution ran before the bot gives up on it. */
+    static final int STEP_TIMEOUT_TICKS = 100;
+
+    public record Result(boolean passed, String step, String reason) {
+    }
+
+    private static final List<Run> RUNS = new ArrayList<>();
+
+    private static final class Run {
+        final ServerPlayer player;
+        final ResourceLocation id;
+        final Consumer<Result> done;
+        int stepIndex = -1;
+        int actionIndex;
+        long resumeAt;
+        long deadline;
+        long now;
+
+        Run(ServerPlayer player, ResourceLocation id, Consumer<Result> done) {
+            this.player = player;
+            this.id = id;
+            this.done = done;
+        }
+    }
+
+    private TutorialBot() {
+    }
+
+    public static void start(ServerPlayer player, ResourceLocation id, Consumer<Result> done) {
+        Tutorials.Begin begin = Tutorials.begin(player, id, "bot");
+        if (begin.outcome() != Tutorials.Outcome.STARTED && begin.outcome() != Tutorials.Outcome.RESUMED) {
+            done.accept(new Result(false, "", "could not start: " + begin.outcome() + " " + begin.detail()));
+            return;
+        }
+        RUNS.add(new Run(player, id, done));
+    }
+
+    static void tick(MinecraftServer server) {
+        if (RUNS.isEmpty()) {
+            return;
+        }
+        for (Run run : List.copyOf(RUNS)) {
+            Optional<Result> result = step(run);
+            if (result.isPresent()) {
+                RUNS.remove(run);
+                run.done.accept(result.get());
+            }
+        }
+    }
+
+    private static Optional<Result> step(Run run) {
+        run.now++;
+        Optional<TutorialSession> found = Tutorials.sessionOf(run.player.getUUID());
+        if (found.isEmpty() || !found.get().def().id().equals(run.id)) {
+            TutorialStatus status = Tutorials.progress(run.player, run.id).status();
+            return Optional.of(status == TutorialStatus.COMPLETED
+                    ? new Result(true, "", "")
+                    : new Result(false, "", "the session ended as " + status.getSerializedName()));
+        }
+        TutorialSession session = found.get();
+        if (session.stepIndex() != run.stepIndex) {
+            run.stepIndex = session.stepIndex();
+            run.actionIndex = 0;
+            run.resumeAt = run.now;
+            run.deadline = Long.MAX_VALUE;
+        }
+        List<TutorialAction> solution = session.step().solution();
+        while (run.actionIndex < solution.size() && run.now >= run.resumeAt) {
+            TutorialAction action = solution.get(run.actionIndex++);
+            if ("wait".equals(action.type())) {
+                run.resumeAt = run.now + Math.round(action.args().get("seconds").getAsDouble() * 20);
+            } else {
+                try {
+                    perform(run.player, session, action);
+                } catch (RuntimeException e) {
+                    return Optional.of(new Result(false, session.step().id(), action.type() + " failed: " + e));
+                }
+                if (Tutorials.sessionOf(run.player.getUUID()).map(s -> s != session || s.stepIndex() != run.stepIndex).orElse(true)) {
+                    return Optional.empty();
+                }
+            }
+        }
+        if (run.actionIndex >= solution.size() && run.deadline == Long.MAX_VALUE) {
+            run.deadline = Math.max(run.now, run.resumeAt) + STEP_TIMEOUT_TICKS;
+        }
+        if (run.now > run.deadline) {
+            String step = session.step().id();
+            Tutorials.leave(run.player, TutorialHooks.LeaveReason.LEAVE);
+            return Optional.of(new Result(false, step, "the step did not complete after its solution"));
+        }
+        return Optional.empty();
+    }
+
+    private static void perform(ServerPlayer player, TutorialSession session, TutorialAction action) {
+        ServerLevel level = session.plot() != null ? session.plot().level() : player.serverLevel();
+        switch (action.type()) {
+            case "target_milestone" -> TargetMilestones.request(player, action.string("milestone"));
+            case "deliver_milestone" -> ProgressionEventSender.milestoneCompleted(player, action.string("milestone"));
+            case "place_block" -> {
+                BlockPos pos = pos(session, action);
+                Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(action.string("block")));
+                level.setBlockAndUpdate(pos, block.defaultBlockState());
+                if (EventHooks.onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, pos), Direction.UP)) {
+                    level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                }
+            }
+            case "break_block" -> player.gameMode.destroyBlock(pos(session, action));
+            case "interact_block" -> {
+                BlockPos pos = pos(session, action);
+                player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+            }
+            case "craft_item" -> {
+                ItemStack crafted = stack(action);
+                EventHooks.firePlayerCraftingEvent(player, crafted.copy(), new SimpleContainer(9));
+                player.getInventory().placeItemBackInInventory(crafted);
+            }
+            case "obtain_item" -> {
+                ItemEntity item = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), stack(action));
+                item.setNoPickUpDelay();
+                level.addFreshEntity(item);
+                item.playerTouch(player);
+            }
+            case "move_to" -> {
+                BlockPos pos = pos(session, action);
+                player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), player.getXRot());
+                if (player.level() == level) {
+                    // A fake player's connection ignores teleports.
+                    player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                }
+            }
+            case "client_report" -> {
+                Map<String, Object> args = new HashMap<>();
+                for (Map.Entry<String, JsonElement> entry : action.args().entrySet()) {
+                    if (!entry.getKey().equals("trigger")) {
+                        args.put(entry.getKey(), entry.getValue().getAsString());
+                    }
+                }
+                Tutorials.clientReport(player, TriggerEvent.of(action.string("trigger"), args));
+            }
+            default -> throw new IllegalStateException("no bot for " + action.type());
+        }
+    }
+
+    private static BlockPos pos(TutorialSession session, TutorialAction action) {
+        BlockPos origin = session.origin() == null ? BlockPos.ZERO : session.origin();
+        return TutorialActions.at(origin, action.args().getAsJsonArray("pos"));
+    }
+
+    private static ItemStack stack(TutorialAction action) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(action.string("item"))), action.integer("count", 1));
+    }
+
+    /** For GameTests: drops runs left by a failed test. */
+    public static void resetForTests() {
+        RUNS.clear();
+    }
+}

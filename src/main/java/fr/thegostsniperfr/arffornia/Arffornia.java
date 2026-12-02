@@ -26,6 +26,9 @@ import fr.thegostsniperfr.arffornia.shop.HttpRewardsClient;
 import fr.thegostsniperfr.arffornia.util.Permissions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import fr.thegostsniperfr.arffornia.achievement.Achievements;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -79,6 +82,8 @@ public class Arffornia {
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.register(Permissions.class);
         NeoForge.EVENT_BUS.register(RecipePackUpdater.class);
+        TriggerBus.subscribe(Achievements.LISTENER);
+        TriggerBus.subscribe(Tutorials.LISTENER);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC, "arffornia-common.toml");
         modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC, "arffornia-client.toml");

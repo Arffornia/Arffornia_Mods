@@ -2,6 +2,8 @@ package fr.thegostsniperfr.arffornia.achievement;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import fr.thegostsniperfr.arffornia.trigger.Conditions;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -99,8 +101,8 @@ class AchievementLogicTest {
                  "criteria":{"trigger":"place_block","block":"minecraft:cake","conditions":[
                    {"type":"time_of_day","from":18000,"to":23000},{"type":"block_nearby","block":"arffornia:space_elevator","radius":1,"below":true}]}}""");
 
-        assertTrue(Conditions.all(cake.conditions(), cake, NIGHT_NEAR_ELEVATOR));
-        assertFalse(Conditions.holds(JsonParser.parseString("{\"type\":\"moon_phase\"}").getAsJsonObject(), cake, NIGHT_NEAR_ELEVATOR));
+        assertTrue(Conditions.all(cake.conditions(), cake.id(), NIGHT_NEAR_ELEVATOR));
+        assertFalse(Conditions.holds(JsonParser.parseString("{\"type\":\"moon_phase\"}").getAsJsonObject(), cake.id(), NIGHT_NEAR_ELEVATOR));
         assertTrue(Conditions.inRange(500, 22000, 2000));
     }
 

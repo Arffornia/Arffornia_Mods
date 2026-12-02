@@ -98,14 +98,23 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 - Achievements (spec 024, `achievement/`): the website is the record and the catalogue's source
   (`GET /api/achievements/catalogue`, cached in `<game>/arffornia/achievements.json`; the jar ships the starting set in
   `assets/arffornia/achievements/catalogue.json`, a copy of Arffornia_Website `resources/achievements/catalogue.json`).
-  `Achievements.fire(player, TriggerEvent)` evaluates game triggers (hooks in `Multiblocks`, `ProgressionEventSender`,
-  `Progressions.store` for `stage_opened`, `RecipeProcessor`, `CrateOpening`, FTB Teams, `AchievementEvents` for vanilla
-  events); creative and spectator players earn nothing. Unlocks go to the `arffornia:achievements` attachment and the
+  `Achievements.fire(player, TriggerEvent)` evaluates the game triggers of the `TriggerBus` (hooks in `Multiblocks`,
+  `ProgressionEventSender`, `TargetMilestones`, `Progressions.store` for `stage_opened`, `RecipeProcessor`, `CrateOpening`,
+  FTB Teams, `trigger/TriggerEvents` for vanilla events); creative and spectator players earn nothing. Unlocks go to the `arffornia:achievements` attachment and the
   `AchievementOutbox` (SavedData, flushed every 20 s, idempotent per player, id and level); a team achievement credits
   every FTB party member at fire time. Web, admin and backfilled unlocks come back as notices every 60 s (one summary
   toast for backfills). Toast and firework are client-only (`client/achievement`), one toast at a time; the screen is
   ours (`/achievements`, pause-menu button). Screenshots: `xvfb-run -a -s "-screen 0 1920x1080x24" make achievement-screens`
   writes the screen and the toasts in EN and FR to `build/achievements`.
+- Tutorials (spec 023, `tutorial/`): files are `data/<ns>/arffornia_tutorial/<id>.json` (schema in docs
+  `specs/023-tutorials/tutorial.schema.json`), validated by `TutorialParser` against `TutorialFormat` (typed triggers,
+  actions, solution actions); a refused file is logged with its path and its previous version stays (`TutorialRegistry`).
+  Game events go through the `trigger/TriggerBus` (hooks publish there; `Tutorials` and `Achievements` subscribe), so a
+  new trigger is published once. `Tutorials` runs the sessions on the server thread and keeps the `arffornia:tutorials`
+  attachment; client UI and telemetry plug in through `TutorialHooks` (client actions arrive in `clientAction`), plots
+  through `TutorialSpaces`. Client reports (`screen_opened`, `cinematic_done`, `confirm`) only pace: they never complete
+  a server-trigger step, and a file cannot end a rewarded tutorial or give items on one. `TutorialBot` plays a file by
+  its `solution` steps through the real game paths (GameTests, `/tutorial admin test`).
 - Item icons for the website come from the client itself: `-Darffornia.exportItemIcons=<dir>` renders every item at
   the title screen by registry id (`client/icon/ItemIconExport`), writes `manifest.json` and quits. Run it through
   Arffornia_Website `scripts/icons/export.sh`; renders that need a level or player are listed as `failed`.

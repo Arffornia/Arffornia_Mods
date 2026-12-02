@@ -1,0 +1,108 @@
+package fr.thegostsniperfr.arffornia.trigger;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+
+import java.util.Map;
+
+/** Vanilla events published on the {@link TriggerBus} (spec 023 and 024 triggers). */
+@EventBusSubscriber(modid = Arffornia.MODID)
+public final class TriggerEvents {
+    private static final ResourceLocation ADVENTURING_TIME = ResourceLocation.withDefaultNamespace("adventure/adventuring_time");
+
+    private TriggerEvents() {
+    }
+
+    private static String block(net.minecraft.world.level.block.state.BlockState state) {
+        return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (!event.isCanceled() && event.getEntity() instanceof ServerPlayer player) {
+            TriggerBus.fire(player, TriggerEvent.of("place_block", Map.of("block", block(event.getPlacedBlock()))).at(event.getPos()));
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        if (!event.isCanceled() && event.getPlayer() instanceof ServerPlayer player && TriggerBus.listens("break_block")) {
+            TriggerBus.fire(player, TriggerEvent.of("break_block", Map.of("block", block(event.getState()))).at(event.getPos()));
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onInteract(PlayerInteractEvent.RightClickBlock event) {
+        if (!event.isCanceled() && event.getHand() == InteractionHand.MAIN_HAND && event.getEntity() instanceof ServerPlayer player
+                && TriggerBus.listens("interact_block")) {
+            TriggerBus.fire(player, TriggerEvent.of("interact_block", Map.of("block", block(player.level().getBlockState(event.getPos())))).at(event.getPos()));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onCraft(PlayerEvent.ItemCraftedEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !event.getCrafting().isEmpty()) {
+            TriggerBus.fire(player, TriggerEvent.of("item_crafted",
+                    Map.of("item", BuiltInRegistries.ITEM.getKey(event.getCrafting().getItem()).toString())).withAmount(event.getCrafting().getCount()));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPickup(ItemEntityPickupEvent.Post event) {
+        if (event.getPlayer() instanceof ServerPlayer player && !event.getOriginalStack().isEmpty()) {
+            int picked = event.getOriginalStack().getCount() - event.getCurrentStack().getCount();
+            if (picked > 0) {
+                TriggerBus.fire(player, TriggerEvent.of("item_obtained",
+                        Map.of("item", BuiltInRegistries.ITEM.getKey(event.getOriginalStack().getItem()).toString())).withAmount(picked));
+            }
+        }
+    }
+
+    /** Last, so a death another mod cancelled (a totem, a revive) never counts. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            String damageType = event.getSource().typeHolder().unwrapKey().map(key -> key.location().toString()).orElse("");
+            TriggerBus.fire(player, TriggerEvent.of("player_died", Map.of("damage_type", damageType)).at(player.blockPosition()));
+        } else if (event.getSource().getEntity() instanceof ServerPlayer killer && TriggerBus.listens("entity_killed")) {
+            TriggerBus.fire(killer, TriggerEvent.of("entity_killed",
+                    Map.of("entity", BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntity().getType()).toString())));
+        }
+    }
+
+    /**
+     * {@code biomes_explored}: vanilla already tracks each overworld biome a player enters in the Adventuring Time
+     * advancement, so its criteria count is the number of biomes discovered, with no scanning of ours.
+     */
+    @SubscribeEvent
+    public static void onAdvancementProgress(AdvancementEvent.AdvancementProgressEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && event.getProgressType() == AdvancementEvent.AdvancementProgressEvent.ProgressType.GRANT
+                && ADVENTURING_TIME.equals(event.getAdvancement().id()) && TriggerBus.listens("biomes_explored")) {
+            int discovered = 0;
+            for (String ignored : event.getAdvancementProgress().getCompletedCriteria()) {
+                discovered++;
+            }
+            TriggerBus.fire(player, TriggerEvent.of("biomes_explored", Map.of("value", discovered)));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onAdvancement(AdvancementEvent.AdvancementEarnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            TriggerBus.fire(player, TriggerEvent.of("advancement_earned", Map.of("advancement", event.getAdvancement().id().toString())));
+        }
+    }
+}

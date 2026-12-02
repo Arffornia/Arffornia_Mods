@@ -1,0 +1,72 @@
+package fr.thegostsniperfr.arffornia.tutorial;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The player attachment {@code arffornia:tutorials} (spec 023 State per player), saved with the player data.
+ *
+ * @param tutorials     progress by tutorial id
+ * @param tipsSeen      {@code <tutorial>/<step>} of the tips already shown
+ * @param tipsLog       the last {@link #TIPS_LOG_SIZE} tips shown, newest last, for the tips log
+ * @param tipCategories categories switched on or off; a category not listed is on
+ * @param lastTipAt     when the last tip was shown, epoch millis, for the pace of normal tips
+ */
+public record TutorialState(Map<String, TutorialProgress> tutorials, List<String> tipsSeen, List<String> tipsLog,
+                            Map<String, Boolean> tipCategories, String welcomeChoice, long chipUntil, long lastTipAt) {
+    public static final int TIPS_LOG_SIZE = 20;
+    public static final TutorialState EMPTY = new TutorialState(Map.of(), List.of(), List.of(), Map.of(), "", 0, 0);
+
+    public static final Codec<TutorialState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.unboundedMap(Codec.STRING, TutorialProgress.CODEC).optionalFieldOf("tutorials", Map.of()).forGetter(TutorialState::tutorials),
+            Codec.STRING.listOf().optionalFieldOf("tips_seen", List.of()).forGetter(TutorialState::tipsSeen),
+            Codec.STRING.listOf().optionalFieldOf("tips_log", List.of()).forGetter(TutorialState::tipsLog),
+            Codec.unboundedMap(Codec.STRING, Codec.BOOL).optionalFieldOf("tip_categories", Map.of()).forGetter(TutorialState::tipCategories),
+            Codec.STRING.optionalFieldOf("welcome_choice", "").forGetter(TutorialState::welcomeChoice),
+            Codec.LONG.optionalFieldOf("chip_until", 0L).forGetter(TutorialState::chipUntil),
+            Codec.LONG.optionalFieldOf("last_tip_at", 0L).forGetter(TutorialState::lastTipAt)
+    ).apply(instance, TutorialState::new));
+
+    public TutorialProgress progress(String tutorialId) {
+        return tutorials.getOrDefault(tutorialId, TutorialProgress.NOT_STARTED);
+    }
+
+    public TutorialState with(String tutorialId, TutorialProgress progress) {
+        Map<String, TutorialProgress> next = new HashMap<>(tutorials);
+        next.put(tutorialId, progress);
+        return new TutorialState(Map.copyOf(next), tipsSeen, tipsLog, tipCategories, welcomeChoice, chipUntil, lastTipAt);
+    }
+
+    public boolean tipSeen(String tipKey) {
+        return tipsSeen.contains(tipKey);
+    }
+
+    public boolean categoryOn(String category) {
+        return tipCategories.getOrDefault(category, true);
+    }
+
+    public TutorialState withTipShown(String tipKey, long now) {
+        List<String> seen = new ArrayList<>(tipsSeen);
+        if (!seen.contains(tipKey)) {
+            seen.add(tipKey);
+        }
+        List<String> log = new ArrayList<>(tipsLog);
+        log.remove(tipKey);
+        log.add(tipKey);
+        while (log.size() > TIPS_LOG_SIZE) {
+            log.removeFirst();
+        }
+        return new TutorialState(tutorials, List.copyOf(seen), List.copyOf(log), tipCategories, welcomeChoice, chipUntil, now);
+    }
+
+    public TutorialState withCategory(String category, boolean on) {
+        Map<String, Boolean> next = new HashMap<>(tipCategories);
+        next.put(category, on);
+        return new TutorialState(tutorials, tipsSeen, tipsLog, Map.copyOf(next), welcomeChoice, chipUntil, lastTipAt);
+    }
+}

@@ -40,6 +40,11 @@ public final class ModAttachments {
             () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.achievement.AchievementState.EMPTY)
                     .serialize(fr.thegostsniperfr.arffornia.achievement.AchievementState.CODEC).copyOnDeath().build());
 
+    /** Spec 023: the player's tutorials, tips and welcome choice. */
+    public static final Supplier<AttachmentType<fr.thegostsniperfr.arffornia.tutorial.TutorialState>> TUTORIALS = ATTACHMENT_TYPES.register("tutorials",
+            () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.tutorial.TutorialState.EMPTY)
+                    .serialize(fr.thegostsniperfr.arffornia.tutorial.TutorialState.CODEC).copyOnDeath().build());
+
     private ModAttachments() {
     }
 

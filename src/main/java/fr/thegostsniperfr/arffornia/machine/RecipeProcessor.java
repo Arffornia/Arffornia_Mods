@@ -1,7 +1,7 @@
 package fr.thegostsniperfr.arffornia.machine;
 
-import fr.thegostsniperfr.arffornia.achievement.Achievements;
-import fr.thegostsniperfr.arffornia.achievement.TriggerEvent;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.Stages;
@@ -124,7 +124,7 @@ public final class RecipeProcessor {
             boolean changed = halt(MachineStatus.LOCKED);
             if (newlyLocked) {
                 // Once per refusal, not on every retry: a joke badge for meeting many locks (spec 024 access_denied).
-                Achievements.fireForProgression(server, progressionId, TriggerEvent.of("recipe_locked", Map.of("machine", machine.toString())));
+                TriggerBus.fireForProgression(server, progressionId, TriggerEvent.of("recipe_locked", Map.of("machine", machine.toString())));
             }
             return changed;
         }
@@ -138,7 +138,7 @@ public final class RecipeProcessor {
         if (progress >= maxProgress) {
             progress = 0;
             if (commit(items, recipe.times(batch))) {
-                Achievements.fireForProgression(server, progressionId,
+                TriggerBus.fireForProgression(server, progressionId,
                         TriggerEvent.of("machine_output", Map.of("machine", machine.toString())).withAmount(batch));
             }
         }

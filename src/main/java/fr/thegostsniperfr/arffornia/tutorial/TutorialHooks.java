@@ -1,0 +1,40 @@
+package fr.thegostsniperfr.arffornia.tutorial;
+
+import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * What the engine tells the rest of the mod: the client UI (tracker, highlights, toasts, cards), telemetry and
+ * metrics (spec 023 work items 5 and 11) plug in here with {@link Tutorials#addHooks}. Called on the server thread.
+ */
+public interface TutorialHooks {
+    enum LeaveReason {
+        LEAVE,
+        DISCONNECT,
+        SERVER_STOP,
+        SKIP_TUTORIAL,
+        REPLACED
+    }
+
+    default void started(TutorialSession session, ServerPlayer player, boolean resumed) {
+    }
+
+    default void stepEntered(TutorialSession session, ServerPlayer player, TutorialStep step) {
+    }
+
+    default void stepDone(TutorialSession session, TutorialStep step, boolean skipped, long millis) {
+    }
+
+    default void left(TutorialDef def, ServerPlayer player, String stepId, LeaveReason reason) {
+    }
+
+    default void completed(TutorialSession session, ServerPlayer player, long millis) {
+    }
+
+    default void tipShown(ServerPlayer player, TutorialDef def, TutorialStep tip) {
+    }
+
+    /** A {@link TutorialFormat.Action#client() client} action to draw; {@code session} is null for a tip. */
+    default void clientAction(ServerPlayer player, @Nullable TutorialSession session, TutorialAction action) {
+    }
+}

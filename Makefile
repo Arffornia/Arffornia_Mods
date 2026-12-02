@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens
+.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -69,6 +69,17 @@ achievement-screens:
 	for lang in en_us fr_fr; do \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\n' $$lang > run/screens/options.txt && \
 		$(GRADLE) $(GRADLE_ARGS) runClientAchievements || exit 1; \
+	done
+
+## tutorial-screens: spec 023 welcome card, HUD, menu and cards, EN and FR, into build/tutorials (needs a display)
+tutorial-screens:
+	rm -rf build/tutorials run/screens/saves/arffornia-tutorial-screens*
+	mkdir -p run/screens/mods
+	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
+	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
+	for lang in en_us fr_fr; do \
+		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\ntutorialStep:none\npauseOnLostFocus:false\n' $$lang > run/screens/options.txt && \
+		$(GRADLE) $(GRADLE_ARGS) runClientTutorials || exit 1; \
 	done
 
 ## screens-approve: copy the last screens run into src/test/screens/baselines

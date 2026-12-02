@@ -126,6 +126,14 @@ neoForge {
             programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
         }
 
+        // Spec 023 screenshots (TutorialScreenTestRun): the welcome card, the HUD, the menu and the cards in a flat world.
+        clientTutorials {
+            client()
+            gameDirectory = project.file('run/screens')
+            systemProperty 'arffornia.tutorial.screens', providers.gradleProperty('tutorialsOut').getOrElse(project.file('build/tutorials').absolutePath)
+            programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
+        }
+
         // The title screen in motion (ScreenMotionRun): frame timings and frames to look at in build/motion.
         clientMotion {
             client()

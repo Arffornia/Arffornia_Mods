@@ -15,12 +15,10 @@ import fr.thegostsniperfr.arffornia.tutorial.PlotAllocator;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialBot;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDef;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
-import fr.thegostsniperfr.arffornia.tutorial.TutorialProgress;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialRegistry;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSpace;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialState;
-import fr.thegostsniperfr.arffornia.tutorial.TutorialStatus;
 import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import fr.thegostsniperfr.arffornia.tutorial.gate.TutorialGateBlockEntity;
 import fr.thegostsniperfr.arffornia.util.Permissions;
@@ -83,9 +81,6 @@ public final class TutorialCommand {
                         .then(Commands.argument("category", StringArgumentType.word()).suggests(TutorialCommand::suggestCategories)
                                 .then(Commands.literal("on").executes(ctx -> tips(ctx, true)))
                                 .then(Commands.literal("off").executes(ctx -> tips(ctx, false)))))
-                .then(Commands.literal("queue")
-                        .then(Commands.literal("go").executes(ctx -> queueGo(ctx.getSource().getPlayerOrException())))
-                        .then(Commands.literal("later").executes(ctx -> queueLater(ctx.getSource().getPlayerOrException()))))
                 .then(admin())
                 .then(Commands.argument("id", ResourceLocationArgument.id()).suggests(TutorialCommand::suggestTutorials)
                         .executes(ctx -> begin(ctx.getSource().getPlayerOrException(), id(ctx), "command")));
@@ -165,34 +160,14 @@ public final class TutorialCommand {
 
     // ------------------------------------------------------------------ player commands
 
-    /** The menu is drawn by the client UI when one is installed; otherwise a chat list with the same buttons. */
+    /** The menu is the client screen ({@code TutorialUi}). */
     static int menu(ServerPlayer player) {
         for (TutorialHooks hooks : Tutorials.hooks()) {
             if (hooks.openMenu(player)) {
                 return 1;
             }
         }
-        player.sendSystemMessage(ServerLang.translatable("chat.arffornia.tutorial.menu.title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        TutorialState state = player.getData(ModAttachments.TUTORIALS);
-        for (TutorialDef def : TutorialRegistry.all()) {
-            if (def.space().type() == TutorialSpace.Type.TIPS) {
-                continue;
-            }
-            TutorialProgress progress = state.progress(def.key());
-            String action = switch (progress.status()) {
-                case PAUSED, IN_PROGRESS -> "resume";
-                case COMPLETED -> "replay";
-                default -> "start";
-            };
-            MutableComponent line = ServerLang.translatable("chat.arffornia.tutorial.menu.line", title(def, player), (int) Math.ceil(def.minutes()),
-                    ServerLang.translatable("chat.arffornia.tutorial.status." + progress.status().getSerializedName()));
-            if (progress.status() == TutorialStatus.COMPLETED && progress.version() < def.version()) {
-                line.append(" ").append(ServerLang.translatable("chat.arffornia.tutorial.menu.new").withStyle(ChatFormatting.YELLOW));
-            }
-            line.append(" ").append(button("chat.arffornia.tutorial.menu." + action, "/tutorial begin " + def.id()));
-            player.sendSystemMessage(line.withStyle(ChatFormatting.GRAY));
-        }
-        return 1;
+        return 0;
     }
 
     /** Starts a tutorial and says what happened, for the command, the gate and admin starts. */
@@ -279,20 +254,6 @@ public final class TutorialCommand {
         player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withCategory(category, on));
         player.sendSystemMessage(ServerLang.translatable(on ? "chat.arffornia.tutorial.tips.on" : "chat.arffornia.tutorial.tips.off", category)
                 .withStyle(ChatFormatting.GRAY));
-        return 1;
-    }
-
-    private static int queueGo(ServerPlayer player) {
-        if (PlotAllocator.current().map(plots -> plots.accept(player)).orElse(false)) {
-            return 1;
-        }
-        player.sendSystemMessage(ServerLang.translatable("chat.arffornia.tutorial.room_gone").withStyle(ChatFormatting.RED));
-        return 0;
-    }
-
-    private static int queueLater(ServerPlayer player) {
-        PlotAllocator.current().ifPresent(plots -> plots.leaveQueue(player.getUUID()));
-        player.sendSystemMessage(ServerLang.translatable("chat.arffornia.tutorial.queue_left").withStyle(ChatFormatting.GRAY));
         return 1;
     }
 

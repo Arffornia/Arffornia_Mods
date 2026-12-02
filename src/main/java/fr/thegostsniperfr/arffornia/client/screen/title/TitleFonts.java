@@ -11,8 +11,8 @@ import net.minecraft.resources.ResourceLocation;
  * without filtering, so text is only sharp when its glyphs are rasterised near the size they cover on screen:
  * the screen picks the tier closest to the text's size in physical pixels.
  */
-final class TitleFonts {
-    static final float EM = 12f;
+public final class TitleFonts {
+    public static final float EM = 12f;
     static final List<Float> TIERS = List.of(0.5f, 0.625f, 0.8f, 1f, 1.25f, 1.6f, 2f, 2.5f, 3.2f, 4f, 5f, 6.4f, 8f, 10f, 12.5f, 16f, 20f);
     static final List<String> FAMILIES = List.of("display", "ui", "label", "body", "strong");
 
@@ -27,7 +27,7 @@ final class TitleFonts {
         return best;
     }
 
-    static ResourceLocation font(String family, float pixelsPerEm) {
+    public static ResourceLocation font(String family, float pixelsPerEm) {
         return ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, family + "/" + tierName(tier(pixelsPerEm)));
     }
 

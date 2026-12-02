@@ -44,8 +44,15 @@ public final class MultiblockHologram {
     private static BlockPos cachedTrigger;
     private static long cachedAt = Long.MIN_VALUE;
     private static List<BlockPlacement> cachedMissing = List.of();
+    /** A trigger a tutorial step points at (spec 023 {@code hologram}): its ghosts show without the Wrench. */
+    @org.jetbrains.annotations.Nullable
+    private static BlockPos pinned;
 
     private MultiblockHologram() {
+    }
+
+    public static void pin(@org.jetbrains.annotations.Nullable BlockPos trigger) {
+        pinned = trigger;
     }
 
     @SubscribeEvent
@@ -56,6 +63,13 @@ public final class MultiblockHologram {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         ClientLevel level = minecraft.level;
+        if (pinned != null && player != null && level != null && level.isLoaded(pinned)) {
+            List<BlockPlacement> missing = missing(level, pinned, player);
+            if (!missing.isEmpty()) {
+                render(event.getPoseStack(), event.getCamera().getPosition(), minecraft, level, missing);
+                return;
+            }
+        }
         if (player == null || level == null || !(player.getMainHandItem().is(ModItems.WRENCH.get()) || player.getOffhandItem().is(ModItems.WRENCH.get()))) {
             return;
         }

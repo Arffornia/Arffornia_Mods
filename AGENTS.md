@@ -125,11 +125,21 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   the `arffornia:tutorial_editable` tag. Targeting and delivering in the dimension go to the session's sandbox
   (`TutorialSandbox`), never to the website; achievements ignore the dimension except `tutorial_completed`. The
   GameTest server has no data pack dimensions: `arffornia.tutorialDimension=minecraft:the_end` runs the plots in the End.
-- `/tutorial` (`command/tutorial/TutorialCommand`): begin/leave/skip/invite+join/tips/queue for players
+- `/tutorial` (`command/tutorial/TutorialCommand`): begin/leave/skip/invite+join/tips for players
   (`arffornia.tutorial.play`, `.invite`, everyone), `admin start|reset|status|plots|gate` (`.admin`, op 2) and
-  `admin goto|template save|test` (`.author`, op 2). Without a client menu the menu and the queue offer are chat lines
-  (`TutorialChatHooks`, to remove when the client cards exist). The tutorial gate (`tutorial/gate/`) is unbreakable,
+  `admin goto|template save|test` (`.author`, op 2); `/tutorial` alone opens the client menu. The tutorial gate (`tutorial/gate/`) is unbreakable,
   starts its tutorial after 3 s on the pad (`GateCountdowns`) and is bound with `/tutorial admin gate <pos> <id>`.
+- Tutorial client UI (spec 023 item 5): `tutorial/TutorialUi` is the server side (a `TutorialHooks`: tracker, client
+  actions, welcome card on first join, queue and room cards, resume offer, menu; answers through
+  `ServerboundTutorialRequestPacket`, client reports through `ServerboundTutorialReportPacket`, client triggers only).
+  `client/tutorial/` draws it in the title screen's look (`TutorialPaint`: TTF families, hex plates): `WelcomeScreen`,
+  `TutorialHud` (tracker next to the target line, chip, queue), `TipToast`, `TutorialMenuScreen` (tutorials, rules,
+  tips log, settings), `TutorialCardScreen`, `TutorialCamera` (`camera_path`), `TutorialHighlights` (block outline and
+  beam, slot and `TutorialWidgetHost` widget outlines). Texts expand `%key:<mapping>%` and `%item:<id>%` (`KeyText`).
+  `power_on` and `scene` are drawn by whoever registers `TutorialClient.registerAction`. Keys default to Ctrl+U and
+  Ctrl+H (`TutorialKeyDefaults`, checked against `src/test/resources/keys/pack-keys.txt`, refreshed with
+  `tools/keys/pack_keys.py <pack>/options.txt`). Screenshots: `make tutorial-screens` (EN and FR into `build/tutorials`);
+  on NixOS GLFW needs X11 and Mesa libraries on `LD_LIBRARY_PATH` with `__GLX_VENDOR_LIBRARY_NAME=mesa` under `Xvfb`.
 - Item icons for the website come from the client itself: `-Darffornia.exportItemIcons=<dir>` renders every item at
   the title screen by registry id (`client/icon/ItemIconExport`), writes `manifest.json` and quits. Run it through
   Arffornia_Website `scripts/icons/export.sh`; renders that need a level or player are listed as `failed`.

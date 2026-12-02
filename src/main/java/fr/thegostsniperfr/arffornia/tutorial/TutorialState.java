@@ -18,6 +18,8 @@ import java.util.Optional;
  * @param tipsSeen      {@code <tutorial>/<step>} of the tips already shown
  * @param tipsLog       the last {@link #TIPS_LOG_SIZE} tips shown, newest last, for the tips log
  * @param tipCategories categories switched on or off; a category not listed is on
+ * @param welcomeChoice empty before the welcome card was sent, {@code shown} until it is answered, then the choice
+ * @param chipUntil     the play time, in ticks, until which the Tutorial chip shows; 0 once closed
  * @param lastTipAt     when the last tip was shown, epoch millis, for the pace of normal tips
  */
 public record TutorialState(Map<String, TutorialProgress> tutorials, Optional<SavedInventory> savedInventory, List<String> tipsSeen,
@@ -76,6 +78,14 @@ public record TutorialState(Map<String, TutorialProgress> tutorials, Optional<Sa
         Map<String, Boolean> next = new HashMap<>(tipCategories);
         next.put(category, on);
         return new TutorialState(tutorials, savedInventory, tipsSeen, tipsLog, Map.copyOf(next), welcomeChoice, chipUntil, lastTipAt);
+    }
+
+    public TutorialState withWelcome(String choice, long chipUntilPlayTicks) {
+        return new TutorialState(tutorials, savedInventory, tipsSeen, tipsLog, tipCategories, choice, chipUntilPlayTicks, lastTipAt);
+    }
+
+    public TutorialState withChipUntil(long chipUntilPlayTicks) {
+        return withWelcome(welcomeChoice, chipUntilPlayTicks);
     }
 
     /** {@code /tutorial admin reset}: one tutorial, or all of them and the tips when {@code tutorialId} is null. */

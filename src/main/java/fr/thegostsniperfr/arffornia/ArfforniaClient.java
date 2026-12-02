@@ -45,6 +45,7 @@ public class ArfforniaClient {
                 fr.thegostsniperfr.arffornia.client.achievement.AchievementFireworks::burst,
                 fr.thegostsniperfr.arffornia.client.achievement.AchievementsScreen::open);
         ProgressionWebHooks.set(ProgressionWebSession.INSTANCE);
+        fr.thegostsniperfr.arffornia.tutorial.TutorialClientHooks.set(fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient.INSTANCE);
         WebProgression.init();
 
         event.enqueueWork(() -> {
@@ -86,5 +87,7 @@ public class ArfforniaClient {
     @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(Keybindings.OPEN_GRAPH_KEY);
+        event.register(fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.MENU);
+        event.register(fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.HINT);
     }
 }

@@ -45,7 +45,9 @@ class ArchitectureTest {
      */
     static final Set<String> LITERAL_ALLOW_LIST = Set.of(
             // Website text the API already translated into the reader's language (ADR 0009).
-            BASE + ".api.WebsiteText");
+            BASE + ".api.WebsiteText",
+            // Lang text whose %key:...% and %item:...% placeholders were replaced by the player's binding or item name.
+            BASE + ".client.tutorial.KeyText");
 
     static final JavaClasses CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)

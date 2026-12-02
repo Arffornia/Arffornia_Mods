@@ -1,0 +1,338 @@
+package fr.thegostsniperfr.arffornia.client.tutorial;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
+import fr.thegostsniperfr.arffornia.client.web.WebProgression;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialCardPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
+import fr.thegostsniperfr.arffornia.network.ServerboundTutorialReportPacket;
+import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialClientHooks;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+
+/**
+ * What the client knows of the player's tutorials (spec 023 work item 5): the tracker, what the current step
+ * highlights, the chip, the queue, and the cards waiting for a free moment to open. Client thread only.
+ */
+public final class TutorialClient implements TutorialClientHooks.Sink {
+    public static final TutorialClient INSTANCE = new TutorialClient();
+
+    public enum Kind { BLOCK, SLOT, WIDGET }
+
+    /** A highlight of the current step; {@code box} is in world coordinates. */
+    public record Highlight(Kind kind, @Nullable AABB box, int slot, String widget) {
+    }
+
+    private static final Map<String, BiConsumer<JsonObject, Optional<BlockPos>>> EXTRA_ACTIONS = new HashMap<>();
+
+    @Nullable
+    private ClientboundTutorialStepPacket step;
+    private long stepAt;
+    private ItemStack hudIcon = ItemStack.EMPTY;
+    @Nullable
+    private Component hudText;
+    private String hudProgress = "";
+    private final List<Highlight> highlights = new ArrayList<>();
+    @Nullable
+    private String viewerCard;
+    private long chipUntil;
+    private int queuePosition;
+    private int queueMinutes;
+    private boolean welcomePending;
+    private final Deque<Screen> pendingCards = new ArrayDeque<>();
+
+    private TutorialClient() {
+    }
+
+    /**
+     * For client actions drawn elsewhere ({@code power_on} by the plot, {@code scene} by the scene library): the
+     * handler gets the arguments and the plot origin.
+     */
+    public static void registerAction(String type, BiConsumer<JsonObject, Optional<BlockPos>> handler) {
+        EXTRA_ACTIONS.put(type, handler);
+    }
+
+    // ------------------------------------------------------------------ state for the HUD and screens
+
+    @Nullable
+    public ClientboundTutorialStepPacket step() {
+        return step;
+    }
+
+    public long stepAgeMs() {
+        return Util.getMillis() - stepAt;
+    }
+
+    public ItemStack icon() {
+        return hudIcon.isEmpty() && step != null ? step.icon() : hudIcon;
+    }
+
+    public Component objective() {
+        return KeyText.expand(hudText != null ? hudText : step == null ? Component.empty() : step.objective());
+    }
+
+    public Optional<Component> hint() {
+        return step == null ? Optional.empty() : step.hint().map(KeyText::expand);
+    }
+
+    public String progress() {
+        return hudProgress;
+    }
+
+    public List<Highlight> highlights() {
+        return highlights;
+    }
+
+    @Nullable
+    public String viewerCard() {
+        return viewerCard;
+    }
+
+    public boolean chipVisible() {
+        return Util.getMillis() < chipUntil && (step == null || !step.visible());
+    }
+
+    public int queuePosition() {
+        return queuePosition;
+    }
+
+    public int queueMinutes() {
+        return queueMinutes;
+    }
+
+    public boolean waitsOn(String trigger) {
+        return step != null && step.visible() && step.waitsOn().equals(trigger);
+    }
+
+    // ------------------------------------------------------------------ packets
+
+    @Override
+    public void step(ClientboundTutorialStepPacket packet) {
+        if (!packet.visible()) {
+            clear();
+            TutorialCamera.stop(false);
+            step = null;
+            return;
+        }
+        boolean newStep = step == null || !step.tutorial().equals(packet.tutorial()) || step.step() != packet.step();
+        step = packet;
+        if (newStep) {
+            stepAt = Util.getMillis();
+        }
+        if (packet.waitsOn().equals("confirm")) {
+            offer(new TutorialCardScreen(TutorialCardScreen.Kind.CONFIRM, packet.tutorial(), packet.objective(), 0, 0));
+        }
+    }
+
+    private void clear() {
+        highlights.clear();
+        if (viewerCard != null) {
+            viewerCard = null;
+            WebProgression.highlight(null);
+        }
+        hudIcon = ItemStack.EMPTY;
+        hudText = null;
+        hudProgress = "";
+        MultiblockHologram.pin(null);
+    }
+
+    @Override
+    public void action(ClientboundTutorialActionPacket packet) {
+        JsonObject args;
+        try {
+            JsonElement parsed = JsonParser.parseString(packet.args());
+            args = parsed.isJsonObject() ? parsed.getAsJsonObject() : new JsonObject();
+        } catch (RuntimeException e) {
+            Arffornia.LOGGER.warn("Tutorial action {} with unreadable arguments", packet.action());
+            return;
+        }
+        Optional<BlockPos> origin = packet.origin();
+        switch (packet.action()) {
+            case ClientboundTutorialActionPacket.STEP_DONE -> clear();
+            case "toast" -> Minecraft.getInstance().getToasts().addToast(new TipToast(item(args, "icon"), TutorialTexts.text(args.get("text")), false));
+            case "hud" -> {
+                if (args.has("icon")) {
+                    hudIcon = item(args, "icon");
+                }
+                if (args.has("text")) {
+                    hudText = TutorialTexts.text(args.get("text"));
+                }
+                if (args.has("progress")) {
+                    hudProgress = args.get("progress").getAsString();
+                }
+            }
+            case "highlight" -> highlight(args.getAsJsonObject("target"), origin);
+            case "hologram" -> {
+                if (args.has("pos")) {
+                    MultiblockHologram.pin(at(args.getAsJsonArray("pos"), origin));
+                }
+            }
+            case "camera_path" -> {
+                List<Vec3> points = new ArrayList<>();
+                for (JsonElement point : args.getAsJsonArray("points")) {
+                    points.add(Vec3.atCenterOf(at(point.getAsJsonArray(), origin)));
+                }
+                TutorialCamera.start(points, args.has("seconds") ? args.get("seconds").getAsFloat() : 8f);
+            }
+            default -> {
+                BiConsumer<JsonObject, Optional<BlockPos>> handler = EXTRA_ACTIONS.get(packet.action());
+                if (handler != null) {
+                    handler.accept(args, origin);
+                } else {
+                    Arffornia.LOGGER.debug("Tutorial client action {} has no handler on this client", packet.action());
+                }
+            }
+        }
+    }
+
+    private void highlight(JsonObject target, Optional<BlockPos> origin) {
+        if (target.has("viewer_card")) {
+            viewerCard = target.get("viewer_card").getAsString();
+            WebProgression.highlight(viewerCard);
+        } else if (target.has("slot")) {
+            highlights.add(new Highlight(Kind.SLOT, null, target.get("slot").getAsInt(), ""));
+        } else if (target.has("widget")) {
+            highlights.add(new Highlight(Kind.WIDGET, null, -1, target.get("widget").getAsString()));
+        } else if (origin.isPresent() && target.has("block")) {
+            highlights.add(new Highlight(Kind.BLOCK, new AABB(at(target.getAsJsonArray("block"), origin)), -1, ""));
+        } else if (origin.isPresent() && target.has("area")) {
+            JsonArray area = target.getAsJsonArray("area");
+            BlockPos from = at(area.get(0).getAsJsonArray(), origin);
+            BlockPos to = at(area.get(1).getAsJsonArray(), origin);
+            highlights.add(new Highlight(Kind.BLOCK, AABB.encapsulatingFullBlocks(from, to), -1, ""));
+        }
+    }
+
+    private static BlockPos at(JsonArray pos, Optional<BlockPos> origin) {
+        BlockPos relative = new BlockPos(pos.get(0).getAsInt(), pos.get(1).getAsInt(), pos.get(2).getAsInt());
+        return origin.map(o -> o.offset(relative)).orElse(relative);
+    }
+
+    private static ItemStack item(JsonObject args, String key) {
+        ResourceLocation id = args.has(key) ? ResourceLocation.tryParse(args.get(key).getAsString()) : null;
+        return id != null && BuiltInRegistries.ITEM.containsKey(id) ? new ItemStack(BuiltInRegistries.ITEM.get(id)) : ItemStack.EMPTY;
+    }
+
+    @Override
+    public void card(ClientboundTutorialCardPacket packet) {
+        switch (packet.card()) {
+            case WELCOME -> welcomePending = true;
+            case CHIP -> chipUntil = packet.number() <= 0 ? 0 : Util.getMillis() + packet.number() * 1000L;
+            case QUEUED -> {
+                queuePosition = packet.number();
+                queueMinutes = packet.seconds();
+                if (packet.number() == 0 && Minecraft.getInstance().screen instanceof TutorialCardScreen card && card.kind() == TutorialCardScreen.Kind.ROOM_READY) {
+                    card.onClose();
+                }
+            }
+            case OPEN_RULES -> offer(new TutorialMenuScreen(null, "rules"));
+            case ROOM_READY -> {
+                queuePosition = 0;
+                offer(new TutorialCardScreen(TutorialCardScreen.Kind.ROOM_READY, packet.tutorial(), packet.title(), 0, packet.seconds()));
+            }
+            case RESUME -> offer(new TutorialCardScreen(TutorialCardScreen.Kind.RESUME, packet.tutorial(), packet.title(), packet.number(), 0));
+            case NOTICE -> Minecraft.getInstance().getToasts().addToast(new TipToast(ItemStack.EMPTY, packet.title(), true));
+        }
+    }
+
+    @Override
+    public void menu(ClientboundTutorialMenuPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof TutorialMenuScreen menu) {
+            menu.update(packet);
+        } else {
+            mc.setScreen(new TutorialMenuScreen(packet, packet.tab()));
+        }
+    }
+
+    /** A card opens now over the world or over another tutorial card; otherwise when the player closes their screen. */
+    private void offer(Screen card) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen == null || mc.screen instanceof TutorialCardScreen || mc.screen instanceof TutorialMenuScreen && card instanceof TutorialMenuScreen) {
+            mc.setScreen(card);
+        } else {
+            pendingCards.addLast(card);
+        }
+    }
+
+    /** Opens the welcome card once the world is drawn, then the cards that waited. */
+    void tick(Minecraft mc) {
+        if (mc.player == null || mc.screen != null || mc.player.tickCount < 40 || TutorialCamera.active()) {
+            return;
+        }
+        if (welcomePending) {
+            welcomePending = false;
+            mc.setScreen(new WelcomeScreen());
+        } else if (!pendingCards.isEmpty()) {
+            mc.setScreen(pendingCards.removeFirst());
+        }
+    }
+
+    void closeChip() {
+        chipUntil = 0;
+        send(ServerboundTutorialRequestPacket.of(ServerboundTutorialRequestPacket.Request.CHIP_CLOSE));
+    }
+
+    public void reset() {
+        step = null;
+        clear();
+        chipUntil = 0;
+        queuePosition = 0;
+        welcomePending = false;
+        pendingCards.clear();
+        TutorialCamera.stop(false);
+    }
+
+    /** For the screenshot harness: the state a packet would have set. */
+    void showForTests(@Nullable ClientboundTutorialStepPacket packet, long chipMillis, int queue, int minutes) {
+        reset();
+        if (packet != null) {
+            step(packet);
+        }
+        chipUntil = chipMillis <= 0 ? 0 : Util.getMillis() + chipMillis;
+        queuePosition = queue;
+        queueMinutes = minutes;
+    }
+
+    static void send(CustomPacketPayload packet) {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection != null && connection.hasChannel(packet)) {
+            PacketDistributor.sendToServer(packet);
+        }
+    }
+
+    static void request(ServerboundTutorialRequestPacket.Request request, String arg) {
+        send(new ServerboundTutorialRequestPacket(request, arg));
+    }
+
+    static void report(String trigger, String screen) {
+        send(new ServerboundTutorialReportPacket(trigger, screen));
+    }
+}

@@ -34,6 +34,7 @@ public final class WebProgression {
     static final int HIDDEN_FPS = 1;
 
     @Nullable private static WebBrowser browser;
+    private static boolean visible;
     @Nullable private static String loadedUrl;
     @Nullable private static CefMessageRouter router;
     private static boolean bridgeInstalled;
@@ -105,9 +106,24 @@ public final class WebProgression {
         current.setWindowlessFrameRate(ClientConfig.WEB_FPS.get());
         current.setFocus(true);
         current.executeJavaScript("window.dispatchEvent(new Event('arffornia:shown'))", "", 0);
+        visible = true;
+        highlight(fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient.INSTANCE.viewerCard());
+    }
+
+    /**
+     * Spec 023 viewer card highlight while the page is open: the {@code arffornia:highlight} window event with
+     * {@code detail.milestone}, a milestone key or null. On open the page asks with the {@code highlight} request.
+     */
+    public static void highlight(@Nullable String milestone) {
+        if (browser == null || !visible) {
+            return;
+        }
+        String key = milestone != null && ServerPayloadChecks.isMilestoneKey(milestone) ? new com.google.gson.JsonPrimitive(milestone).toString() : "null";
+        browser.executeJavaScript("window.dispatchEvent(new CustomEvent('arffornia:highlight', {detail: {milestone: " + key + "}}))", "", 0);
     }
 
     static void hidden() {
+        visible = false;
         if (browser != null) {
             browser.setFocus(false);
             browser.setWindowlessFrameRate(HIDDEN_FPS);
@@ -235,6 +251,12 @@ public final class WebProgression {
                         callback.failure(409, "refused");
                     }
                 });
+            }
+            case "highlight" -> {
+                JsonObject reply = new JsonObject();
+                String card = fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient.INSTANCE.viewerCard();
+                reply.addProperty("milestone", card != null && ServerPayloadChecks.isMilestoneKey(card) ? card : null);
+                callback.success(reply.toString());
             }
             default -> callback.failure(400, "unknown request");
         }

@@ -30,7 +30,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> {
+public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> implements fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost {
     private static final ResourceLocation GUI_TEXTURE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/crafter_gui.png");
     private static final ResourceLocation ENERGY_BAR_TEXTURE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/energy_bar.png");
     private static final ResourceLocation PROGRESS_ARROW_TEXTURE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/progress_arrow.png");
@@ -57,6 +57,11 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> {
         this.imageWidth = 80 + 176;
         this.imageHeight = 166;
         this.smoothedEnergy = 0;
+    }
+
+    @Override
+    public int[] tutorialWidget(String id) {
+        return "recipe_list".equals(id) ? new int[] {leftPos + 7, topPos + 17, RECIPE_COLUMNS * 18, RECIPE_ROWS * 18} : null;
     }
 
     @Override

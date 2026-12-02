@@ -16,5 +16,6 @@ public final class HeliostatCapabilities {
     public static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.STEAM_TURBINE_BE.get(), (turbine, side) -> turbine.steam());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.STEAM_TURBINE_BE.get(), (turbine, side) -> turbine.energy());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.HELIOSTAT_RECEIVER_BE.get(), (receiver, side) -> receiver.ports());
     }
 }

@@ -9,6 +9,8 @@ import fr.thegostsniperfr.arffornia.crate.CrateBlock;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.alloy.AlloyFurnaceBlock;
 import fr.thegostsniperfr.arffornia.machine.alloy.MoltenChannelBlock;
+import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlock;
+import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlock;
 import fr.thegostsniperfr.arffornia.machine.heliostat.SteamTurbineBlock;
 import fr.thegostsniperfr.arffornia.machine.smelter.SmelterBlock;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
@@ -21,6 +23,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -66,6 +69,12 @@ public class ModBlocks {
     public static final DeferredBlock<SteamTurbineBlock> STEAM_TURBINE = registerBlock("steam_turbine",
             () -> new SteamTurbineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)
                     .requiresCorrectToolForDrops()));
+    public static final DeferredBlock<ReceiverBlock> HELIOSTAT_RECEIVER = registerBlock("heliostat_receiver",
+            () -> new ReceiverBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(3.5F, 6.0F).sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK).lightLevel(state -> state.getValue(ReceiverBlock.LIT) ? 12 : 0)));
+    public static final DeferredBlock<MirrorBlock> HELIOSTAT_MIRROR = registerBlock("heliostat_mirror",
+            () -> new MirrorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0F, 6.0F).sound(SoundType.GLASS)
+                    .requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK).noOcclusion()));
 
     private static PortBlock port(PortKind kind) {
         return new PortBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());

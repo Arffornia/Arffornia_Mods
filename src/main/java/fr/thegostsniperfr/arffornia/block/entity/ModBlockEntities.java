@@ -6,6 +6,8 @@ import fr.thegostsniperfr.arffornia.crate.CrateBlockEntity;
 import fr.thegostsniperfr.arffornia.tutorial.gate.TutorialGateBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.alloy.AlloyFurnaceBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.SteamTurbineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
@@ -53,4 +55,8 @@ public class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SteamTurbineBlockEntity>> STEAM_TURBINE_BE =
             BLOCK_ENTITIES.register("steam_turbine", () -> BlockEntityType.Builder.of(SteamTurbineBlockEntity::new, ModBlocks.STEAM_TURBINE.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ReceiverBlockEntity>> HELIOSTAT_RECEIVER_BE =
+            BLOCK_ENTITIES.register("heliostat_receiver", () -> BlockEntityType.Builder.of(ReceiverBlockEntity::new, ModBlocks.HELIOSTAT_RECEIVER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MirrorBlockEntity>> HELIOSTAT_MIRROR_BE =
+            BLOCK_ENTITIES.register("heliostat_mirror", () -> BlockEntityType.Builder.of(MirrorBlockEntity::new, ModBlocks.HELIOSTAT_MIRROR.get()).build(null));
 }

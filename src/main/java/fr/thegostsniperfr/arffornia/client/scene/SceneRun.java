@@ -173,7 +173,9 @@ public final class SceneRun {
     private static void startShot(Minecraft mc, IntegratedServer server) {
         Shot shot = shots.get(next);
         ticks = 0;
+        mc.options.hideGui = !shot.gui();
         server.execute(() -> {
+            shot.setup().accept(server);
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
             float[] rotation = rotation(shot);
             player.teleportTo(server.overworld(), shot.eye().x, shot.eye().y - player.getEyeHeight(), shot.eye().z, rotation[0], rotation[1]);

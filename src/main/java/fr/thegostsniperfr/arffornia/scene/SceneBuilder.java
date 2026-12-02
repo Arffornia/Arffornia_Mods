@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -56,17 +57,23 @@ public final class SceneBuilder {
     private static final int SPACING = 24;
 
     /**
-     * One screenshot: the camera eye, the point it looks at, an optional menu to open first and a condition the
-     * server must meet before the shot is taken.
+     * One screenshot: the camera eye, the point it looks at, an optional menu to open first, a condition the server
+     * must meet before the shot is taken, what to change in the world before it (time, weather) and whether the HUD
+     * shows.
      */
-    public record Shot(String name, Vec3 eye, Vec3 target, Optional<BlockPos> openMenu, Predicate<MinecraftServer> ready) {
+    public record Shot(String name, Vec3 eye, Vec3 target, Optional<BlockPos> openMenu, Predicate<MinecraftServer> ready,
+                       Consumer<MinecraftServer> setup, boolean gui) {
+        public Shot(String name, Vec3 eye, Vec3 target, Optional<BlockPos> openMenu, Predicate<MinecraftServer> ready) {
+            this(name, eye, target, openMenu, ready, server -> {
+            }, false);
+        }
     }
 
     private SceneBuilder() {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "all");
     }
 
     public static List<Shot> build(MinecraftServer server, String scene) {
@@ -89,7 +96,10 @@ public final class SceneBuilder {
             shots.addAll(hologram(level, player, origin.offset(SPACING * slot++, 0, 0)));
         }
         if (scene.equals("alloy_craft") || scene.equals("all")) {
-            shots.addAll(alloyCraft(level, player, origin.offset(SPACING * slot, 0, 0)));
+            shots.addAll(alloyCraft(level, player, origin.offset(SPACING * slot++, 0, 0)));
+        }
+        if (scene.equals("heliostat") || scene.equals("all")) {
+            shots.addAll(HeliostatScene.build(level, player, origin.offset(SPACING * slot + 16, 0, 0)));
         }
         if (shots.isEmpty()) {
             throw new IllegalArgumentException("Unknown scene " + scene + "; known: " + names());

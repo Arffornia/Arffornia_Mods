@@ -1,7 +1,9 @@
-// 1.21.1	2026-12-02T14:41:59.514328735	Loot Tables
+// 1.21.1	2026-12-02T15:25:57.871555823	Loot Tables
 2324125846f90979b2fa73aa8a30d23163023ab6 data/arffornia/loot_table/blocks/alloy_crucible.json
 cdd5129a46ea6dde8f04dc14dc938a77fd8ed973 data/arffornia/loot_table/blocks/crafter_block.json
 89872a10b596fc48371454c6628956c7d4e262b3 data/arffornia/loot_table/blocks/energy_input_port.json
+88a1f474d0e3fdcaf88a6b2e7914be47d41e6a8e data/arffornia/loot_table/blocks/heliostat_mirror.json
+21389d76585dd7d217fa38214fece85f3dcf2bdb data/arffornia/loot_table/blocks/heliostat_receiver.json
 5c97f30712674061dec80d6d75595b5fa6843358 data/arffornia/loot_table/blocks/item_input_port.json
 0694cabfa8e32fb27ef3bfbd8b5e6f0d2d76722c data/arffornia/loot_table/blocks/item_output_port.json
 618d73a956557b89aef73a817c4f9712ce020231 data/arffornia/loot_table/blocks/machine_casing.json

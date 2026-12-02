@@ -55,6 +55,17 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('R', Items.REDSTONE_BLOCK).define('M', ModBlocks.MACHINE_CASING.get())
                 .unlockedBy("has_machine_casing", has(ModBlocks.MACHINE_CASING.get()))
                 .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.HELIOSTAT_RECEIVER.get())
+                .pattern("GGG").pattern("CFC").pattern("IMI")
+                .define('G', Items.GOLD_INGOT).define('C', Items.COPPER_BLOCK).define('F', Items.BLAST_FURNACE)
+                .define('I', Items.IRON_INGOT).define('M', ModBlocks.MACHINE_CASING.get())
+                .unlockedBy("has_steam_turbine", has(ModBlocks.STEAM_TURBINE.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.HELIOSTAT_MIRROR.get(), 2)
+                .pattern("GGG").pattern(" I ").pattern("SSS")
+                .define('G', Items.GLASS_PANE).define('I', Items.IRON_INGOT).define('S', Items.SMOOTH_STONE_SLAB)
+                .unlockedBy("has_steam_turbine", has(ModBlocks.STEAM_TURBINE.get()))
+                .save(output);
         port(output, ModBlocks.ITEM_INPUT_PORT.get(), Items.HOPPER);
         port(output, ModBlocks.ITEM_OUTPUT_PORT.get(), Items.DROPPER);
         port(output, ModBlocks.ENERGY_INPUT_PORT.get(), Items.REDSTONE_BLOCK);

@@ -14,6 +14,8 @@
     "arffornia:alloy_crucible",
     "arffornia:molten_channel",
     "arffornia:alloy_furnace",
-    "arffornia:steam_turbine"
+    "arffornia:steam_turbine",
+    "arffornia:heliostat_receiver",
+    "arffornia:heliostat_mirror"
   ]
 }

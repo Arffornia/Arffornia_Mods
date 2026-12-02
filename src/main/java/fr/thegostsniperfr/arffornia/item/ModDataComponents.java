@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.item;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.crate.CrateKey;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
@@ -14,6 +15,10 @@ public final class ModDataComponents {
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CrateKey>> CRATE_KEY =
             COMPONENTS.registerComponentType("crate_key", builder -> builder.persistent(CrateKey.CODEC).networkSynchronized(CrateKey.STREAM_CODEC));
+
+    /** The heliostat mirror a Wrench has selected, waiting to be linked to a receiver. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> HELIOSTAT_LINK =
+            COMPONENTS.registerComponentType("heliostat_link", builder -> builder.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
 
     private ModDataComponents() {
     }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "arffornia:block/heliostat_receiver"
+    },
+    "lit=true": {
+      "model": "arffornia:block/heliostat_receiver_lit"
+    }
+  }
+}

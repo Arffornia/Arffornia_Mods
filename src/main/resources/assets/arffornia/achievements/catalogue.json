@@ -4,7 +4,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:liftoff",
-      "version": 1,
+      "version": 2,
       "category": "tutorial",
       "source": "game",
       "name": {
@@ -24,14 +24,7 @@
         "trigger": "tutorial_completed",
         "tutorial": "arffornia:new_player"
       },
-      "tier": "bronze",
-      "rewards": [
-        {
-          "type": "key",
-          "crate": "arffornia:streak",
-          "count": 1
-        }
-      ]
+      "tier": "bronze"
     },
     {
       "format": "arffornia.achievement/1",

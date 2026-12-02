@@ -453,20 +453,8 @@ public final class Achievements {
             if (online == null || notices.isEmpty()) {
                 return;
             }
-            AchievementState state = online.getData(ModAttachments.ACHIEVEMENTS);
-            int backfilled = 0;
-            List<Long> ids = new ArrayList<>();
-            for (AchievementsClient.Notice notice : notices) {
-                ids.add(notice.id());
-                boolean seen = state.seen().contains(AchievementState.key(notice.achievementId(), notice.level()));
-                state = state.withUnlock(notice.achievementId(), notice.level(), notice.unlockedAt());
-                if (seen) {
-                    continue;
-                }
-                if ("backfill".equals(notice.source())) {
-                    backfilled++;
-                    continue;
-                }
+            NoticePlan plan = NoticePlan.of(online.getData(ModAttachments.ACHIEVEMENTS), notices);
+            for (AchievementsClient.Notice notice : plan.celebrate()) {
                 Optional<AchievementDef> def = catalogue.find(notice.achievementId());
                 if (def.isPresent()) {
                     AchievementDef.Level level = def.get().level(notice.level()).orElse(def.get().levels().getFirst());
@@ -475,13 +463,13 @@ public final class Achievements {
                     announce(online, def.get(), level);
                 }
             }
-            online.setData(ModAttachments.ACHIEVEMENTS, state);
-            if (backfilled > 0) {
+            online.setData(ModAttachments.ACHIEVEMENTS, plan.state());
+            if (plan.backfilled() > 0) {
                 PacketDistributor.sendToPlayer(online, new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.BACKFILL,
                         new ItemStack(Items.NETHER_STAR), "gold", Component.translatable("toast.arffornia.achievement.backfill_title"),
-                        Component.translatable("toast.arffornia.achievement.backfill", backfilled)));
+                        Component.translatable("toast.arffornia.achievement.backfill", plan.backfilled())));
             }
-            client.acknowledge(uuid, ids);
+            client.acknowledge(uuid, plan.acknowledge());
         }), server);
     }
 

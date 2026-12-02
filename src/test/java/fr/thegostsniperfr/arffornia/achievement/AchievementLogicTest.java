@@ -59,6 +59,15 @@ class AchievementLogicTest {
     }
 
     @Test
+    void the_tour_badge_carries_no_reward_since_the_tour_itself_gives_the_key() throws Exception {
+        String json = Files.readString(Path.of("src/main/resources/assets/arffornia/achievements/catalogue.json"), StandardCharsets.UTF_8);
+        JsonObject liftoff = JsonParser.parseString(json).getAsJsonObject().getAsJsonArray("achievements").asList().stream()
+                .map(e -> e.getAsJsonObject()).filter(o -> o.get("id").getAsString().equals("arffornia:liftoff")).findFirst().orElseThrow();
+
+        assertFalse(liftoff.has("rewards"));
+    }
+
+    @Test
     void a_series_names_its_level_and_renders_the_target() {
         assertEquals("Chasseur d'objectifs II", GOAL_GETTER.nameIn("fr_fr", 2));
         assertEquals("Deliver 150 milestones", GOAL_GETTER.descriptionIn("en_us", 3));

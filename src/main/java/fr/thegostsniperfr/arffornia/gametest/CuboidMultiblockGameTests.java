@@ -42,7 +42,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Rule-based multiblocks ({@link CuboidShape}): a hollow casing box from 3x3x3 to 4x3x5 (width x height x depth) with
@@ -53,7 +52,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 @PrefixGameTestTemplate(false)
 public final class CuboidMultiblockGameTests {
     private static final String PLATFORM = "platform";
-    private static final AtomicInteger IDS = new AtomicInteger(50_000);
 
     private CuboidMultiblockGameTests() {
     }
@@ -110,7 +108,7 @@ public final class CuboidMultiblockGameTests {
     public static void smallestBoxFormsAndFacesOutOfItsControllerFace(GameTestHelper helper) {
         smallest(helper);
 
-        Multiblocks.Result result = Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(CONTROLLER), player(helper, IDS.getAndIncrement()), definition());
+        Multiblocks.Result result = Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(CONTROLLER), player(helper, GameTestIds.next()), definition());
 
         helper.assertTrue(result == Multiblocks.Result.FORMED, "The box should form, got " + result);
         MultiblockMachineBlockEntity machine = (MultiblockMachineBlockEntity) helper.getBlockEntity(CONTROLLER);
@@ -269,7 +267,7 @@ public final class CuboidMultiblockGameTests {
     @GameTest(template = PLATFORM)
     public static void breakingAPartOfAFormedBoxRestoresIt(GameTestHelper helper) {
         smallest(helper);
-        Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(CONTROLLER), player(helper, IDS.getAndIncrement()), definition());
+        Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(CONTROLLER), player(helper, GameTestIds.next()), definition());
 
         helper.destroyBlock(new BlockPos(3, 3, 3));
 

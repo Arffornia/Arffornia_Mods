@@ -40,7 +40,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The Settling Tank (spec 022) through its shipped definition: a hollow box of tank casing on a 12x11x12 platform, its
@@ -51,7 +50,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 @PrefixGameTestTemplate(false)
 public final class SettlingTankGameTests {
     private static final String PLATFORM = "platform_tank";
-    private static final AtomicInteger IDS = new AtomicInteger(70_000);
     private static final int BUCKET = 1000;
 
     private SettlingTankGameTests() {
@@ -125,7 +123,7 @@ public final class SettlingTankGameTests {
     }
 
     private static Multiblocks.Result wrench(GameTestHelper helper, Tank tank) {
-        return Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(tank.controller()), player(helper, IDS.getAndIncrement())).orElseThrow();
+        return Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(tank.controller()), player(helper, GameTestIds.next())).orElseThrow();
     }
 
     private static SettlingTankBlockEntity formed(GameTestHelper helper, Tank tank, Map<BlockPos, Block> overrides) {

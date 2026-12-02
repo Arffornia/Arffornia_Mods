@@ -70,13 +70,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Headless GameTests for the Crafter and the Space Elevator, run by {@code ./gradlew runGameTestServer} against the
  * in-memory {@link InMemoryProgressionBackend} ({@code -Darffornia.backend=fake}).
  * <p>
- * Tests in a batch run in parallel against the shared fake, so each test uses its own ids (see {@link #nextId()}).
+ * Tests in a batch run in parallel against the shared fake, so each test uses its own ids (see {@link #GameTestIds.next()}).
  */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
@@ -86,16 +85,10 @@ public final class ArfforniaGameTests {
     /** Crafter / elevator master position inside the template (part block goes to y=2). */
     private static final BlockPos MACHINE = new BlockPos(2, 1, 2);
 
-    private static final AtomicInteger IDS = new AtomicInteger(10_000);
-
     private ArfforniaGameTests() {
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------
-
-    private static int nextId() {
-        return IDS.getAndIncrement();
-    }
 
     private static InMemoryProgressionBackend fake() {
         return ProgressionBackends.fake();
@@ -218,7 +211,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void crafterCraftsWithEnergy(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         // energy < time: before the ceil fix this recipe cost 0 FE.
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 10, 20));
         CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
@@ -236,7 +229,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void crafterStallsWithoutEnergy(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 400, 20));
         CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
         unlock(helper, id, id);
@@ -253,7 +246,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void crafterStopsWhenOutputIsFull(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 5));
         CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
         unlock(helper, id, id);
@@ -269,7 +262,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void crafterConsumesTaggedIngredientsAcrossSlots(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         MachineRecipe recipe = new MachineRecipe(CrafterRecipes.MACHINE, Optional.empty(),
                 List.of(new SizedIngredient(Ingredient.of(ItemTags.LOGS), 3)),
                 List.of(new ItemStack(Items.STONE, 2), new ItemStack(Items.STICK, 1)), 0, 5);
@@ -290,7 +283,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void crafterKeepsStateAcrossSaveAndLoad(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 200));
         CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
         be.items().setStackInSlot(3, new ItemStack(Items.COBBLESTONE, 7));
@@ -312,7 +305,7 @@ public final class ArfforniaGameTests {
     /** The keys a Crafter saved before it ran on the machine framework, as found in existing worlds. */
     @GameTest(template = PLATFORM)
     public static void crafterLoadsASaveFromBeforeTheMachineFramework(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 200));
         var registries = helper.getLevel().registryAccess();
         ItemStackHandler savedInventory = new ItemStackHandler(11);
@@ -340,7 +333,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void crafterFacesTakeInputsAndGiveOutputsUntilWrenched(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
         be.items().setStackInSlot(CrafterBlockEntity.INPUT_SLOTS, new ItemStack(Items.STONE, 3));
         BlockPos pos = be.getBlockPos();
@@ -361,7 +354,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void removingCrafterRemovesPartBlock(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
         helper.destroyBlock(MACHINE);
         helper.assertBlockNotPresent(ModBlocks.CRAFTER_PART_BLOCK.get(), MACHINE.above());
@@ -372,7 +365,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void selectRecipeAcceptedWhenUnlocked(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
         FakePlayer player = playerNearMachine(helper, "p" + id);
         CrafterBlockEntity be = placeCrafter(helper, player, id);
@@ -387,7 +380,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void selectRecipeRejectedForLockedMilestone(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
         FakePlayer player = playerNearMachine(helper, "p" + id);
         CrafterBlockEntity be = placeCrafter(helper, player, id);
@@ -401,7 +394,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void selectRecipeRejectedWithoutOpenMenu(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
         FakePlayer player = playerNearMachine(helper, "p" + id);
         CrafterBlockEntity be = placeCrafter(helper, player, id);
@@ -415,7 +408,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void selectRecipeRejectedFromFarAway(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         CrafterBlockEntity be = placeCrafter(helper, owner, id);
@@ -431,7 +424,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void selectRecipeRejectedForNonCrafterRecipe(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         FakePlayer player = playerNearMachine(helper, "p" + id);
         CrafterBlockEntity be = placeCrafter(helper, player, id);
         openCrafter(player, be);
@@ -444,7 +437,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void placeRecipeMovesIngredientsWhenUnlocked(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
         FakePlayer player = playerNearMachine(helper, "p" + id);
         CrafterBlockEntity be = placeCrafter(helper, player, id);
@@ -463,7 +456,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void placeRecipeRejectedForLockedStage(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
         FakePlayer player = playerNearMachine(helper, "p" + id);
         CrafterBlockEntity be = placeCrafter(helper, player, id);
@@ -543,7 +536,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void elevatorLaunchCreditsItsProgression(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
         be.setCachedMilestoneDetails(milestone(helper, id, 3));
@@ -551,22 +544,23 @@ public final class ArfforniaGameTests {
 
         // Another player, on another progression, launches the elevator.
         FakePlayer teammate = playerNearMachine(helper, "mate" + id);
-        knowProgression(helper, id + 500_000L);
-        setActiveProgression(teammate, id + 500_000L);
+        long launcherProgression = GameTestIds.next();
+        knowProgression(helper, launcherProgression);
+        setActiveProgression(teammate, launcherProgression);
         openElevator(teammate, be);
 
         helper.assertTrue(ServerboundLaunchElevatorPacket.processOnServer(teammate, new ServerboundLaunchElevatorPacket(be.getBlockPos())),
                 "Launch from the open menu nearby should be accepted");
         helper.succeedWhen(() -> {
             helper.assertTrue(fake().isCompleted(id, elevatorKey(id)), "Milestone should be completed in the elevator's progression");
-            helper.assertFalse(fake().isCompleted(id + 500_000L, elevatorKey(id)), "The launcher's own progression must not be credited");
+            helper.assertFalse(fake().isCompleted(launcherProgression, elevatorKey(id)), "The launcher's own progression must not be credited");
             helper.assertTrue(be.countItems(Items.IRON_INGOT) == 2, "Requirements should be consumed, left=" + be.countItems(Items.IRON_INGOT));
         });
     }
 
     @GameTest(template = PLATFORM)
     public static void elevatorCannotBeLaunchedRemotely(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
         be.setCachedMilestoneDetails(milestone(helper, id, 1));
@@ -585,7 +579,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void elevatorLaunchRejectedWithoutOpenMenu(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
         be.setCachedMilestoneDetails(milestone(helper, id, 1));
@@ -599,7 +593,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void elevatorKeepsItsItemsAndSendsNothingWhenTheMilestonesStageIsClosed(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
         // Stage 2 while the progression only opened stage 1.
@@ -619,7 +613,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void elevatorKeepsItsItemsWhenAPrerequisiteIsMissing(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         String prerequisite = elevatorKey(id) + "_pre";
         fake().putModelMilestone(prerequisite, 1);
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
@@ -638,7 +632,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void elevatorKeepsItsItemsForAMilestoneAlreadyDone(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
         be.setCachedMilestoneDetails(milestone(helper, id, 2));
@@ -656,7 +650,7 @@ public final class ArfforniaGameTests {
     // were sometimes shorter than the two round trips this test needs.
     @GameTest(template = PLATFORM, timeoutTicks = 2000)
     public static void elevatorDeliveryDuringAnOutageWaitsInTheOutbox(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         MinecraftServer server = helper.getLevel().getServer();
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
@@ -684,7 +678,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void elevatorDoesNotLaunchTwice(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
         be.setCachedMilestoneDetails(milestone(helper, id, 1));
@@ -703,7 +697,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void elevatorRefusesToRelaunchACompletedMilestone(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
         be.setCachedMilestoneDetails(milestone(helper, id, 1));
@@ -723,7 +717,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void placementLinksToThePlacersCurrentProgressionWithoutNetwork(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         FakePlayer placer = playerNearMachine(helper, "p" + id);
         // The website has never heard of this player: only the state synced earlier is available.
         Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(), null, false));
@@ -738,7 +732,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void placementIsRefusedWhileThePlacersProgressionIsUnknown(GameTestHelper helper) {
-        FakePlayer placer = playerNearMachine(helper, "unsynced" + nextId());
+        FakePlayer placer = playerNearMachine(helper, "unsynced" + GameTestIds.next());
         BlockPos pos = helper.absolutePos(MACHINE);
         ItemStack stack = new ItemStack(ModBlocks.CRAFTER_BLOCK.get());
         placer.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -752,8 +746,8 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void teamSwitchKeepsTheMachineOnItsProgression(GameTestHelper helper) {
-        int id = nextId();
-        long teamProgression = id + 600_000L;
+        int id = GameTestIds.next();
+        long teamProgression = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 10));
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         CrafterBlockEntity be = readyToCraft(helper, owner, id, recipeId);
@@ -772,7 +766,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void retiredProgressionStopsTheCrafter(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         CrafterBlockEntity be = readyToCraft(helper, owner, id, recipeId);
@@ -795,7 +789,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM)
     public static void retiredProgressionStopsTheElevator(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
         be.setCachedMilestoneDetails(milestone(helper, id, 1));
@@ -814,7 +808,7 @@ public final class ArfforniaGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void machineFromAnOlderSaveFetchesItsProgressionOnLoad(GameTestHelper helper) {
-        int id = nextId();
+        int id = GameTestIds.next();
         ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 10));
         fake().createProgression(id).completeMilestone(id, id);
         helper.setBlock(MACHINE, ModBlocks.CRAFTER_BLOCK.get().defaultBlockState());

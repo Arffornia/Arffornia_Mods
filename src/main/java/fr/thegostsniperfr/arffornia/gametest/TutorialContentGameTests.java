@@ -45,7 +45,6 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -56,7 +55,6 @@ import java.util.concurrent.atomic.AtomicReference;
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class TutorialContentGameTests {
-    private static final AtomicInteger IDS = new AtomicInteger(70_000);
     private static final ResourceLocation FIELD_GUIDE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "field_guide");
 
     private TutorialContentGameTests() {
@@ -68,7 +66,7 @@ public final class TutorialContentGameTests {
 
     /** A joined survival player on its own progression, where stage 1 with {@code first_power} is open. */
     private static ServerPlayer playerOn(GameTestHelper helper, String... done) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         MinecraftServer server = helper.getLevel().getServer();
         backend().createProgression(id);
         backend().putModelMilestone("first_power", 1);

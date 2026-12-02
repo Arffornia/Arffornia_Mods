@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Completing a milestone through the event sender (spec 017): the typed result for each refusal, team scope and the
@@ -33,7 +32,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 @PrefixGameTestTemplate(false)
 public final class ProgressionEventsGameTests {
     private static final String PLATFORM = "platform";
-    private static final AtomicInteger IDS = new AtomicInteger(30_000);
     private static final UUID ACTOR = UUID.fromString("00000000-0000-0000-0000-0000000000aa");
 
     private ProgressionEventsGameTests() {
@@ -64,8 +62,8 @@ public final class ProgressionEventsGameTests {
     @GameTest(template = PLATFORM)
     public static void anAvailableMilestoneIsCompletedForThatProgressionOnlyAndSent(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        int team = IDS.getAndIncrement();
-        int otherTeam = IDS.getAndIncrement();
+        int team = GameTestIds.next();
+        int otherTeam = GameTestIds.next();
         String key = "gametest/available_" + team;
         publish(server, key, 1);
         knownProgression(server, team);
@@ -87,7 +85,7 @@ public final class ProgressionEventsGameTests {
     @GameTest(template = PLATFORM)
     public static void completingAMilestoneTwiceSaysAlreadyDoneAndSendsOneEvent(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        int team = IDS.getAndIncrement();
+        int team = GameTestIds.next();
         String key = "gametest/twice_" + team;
         publish(server, key, 1);
         knownProgression(server, team);
@@ -103,7 +101,7 @@ public final class ProgressionEventsGameTests {
     @GameTest(template = PLATFORM)
     public static void aMilestoneOfAClosedStageIsRefusedWithItsStage(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        int team = IDS.getAndIncrement();
+        int team = GameTestIds.next();
         String key = "gametest/stage_two_" + team;
         publish(server, key, 2);
         knownProgression(server, team);
@@ -121,7 +119,7 @@ public final class ProgressionEventsGameTests {
     @GameTest(template = PLATFORM)
     public static void aMilestoneWithAMissingPrerequisiteNamesItAndRecordsNothing(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        int team = IDS.getAndIncrement();
+        int team = GameTestIds.next();
         String prerequisite = "gametest/pre_" + team;
         String key = "gametest/after_pre_" + team;
         publish(server, prerequisite, 1);
@@ -142,7 +140,7 @@ public final class ProgressionEventsGameTests {
     @GameTest(template = PLATFORM)
     public static void aMilestoneTheModelDoesNotKnowIsUnknown(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        int team = IDS.getAndIncrement();
+        int team = GameTestIds.next();
         publish(server, "gametest/known_" + team, 1);
         knownProgression(server, team);
 
@@ -155,7 +153,7 @@ public final class ProgressionEventsGameTests {
     @GameTest(template = PLATFORM)
     public static void aPlayerWithoutProgressionCannotCompleteAMilestone(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        String key = "gametest/nobody_" + IDS.getAndIncrement();
+        String key = "gametest/nobody_" + GameTestIds.next();
         publish(server, key, 1);
 
         MilestoneResult result = complete(server, ModAttachments.NO_PROGRESSION, key);
@@ -167,7 +165,7 @@ public final class ProgressionEventsGameTests {
     @GameTest(template = PLATFORM)
     public static void aRetiredProgressionCannotCompleteAMilestone(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        int team = IDS.getAndIncrement();
+        int team = GameTestIds.next();
         String key = "gametest/retired_" + team;
         publish(server, key, 1);
         backend().createProgression(team);
@@ -182,7 +180,7 @@ public final class ProgressionEventsGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void milestonesCompletedWhileTheWebsiteIsDownAreSentOnceItIsBack(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        int team = IDS.getAndIncrement();
+        int team = GameTestIds.next();
         String key = "gametest/offline_" + team;
         publish(server, key, 1);
         knownProgression(server, team);
@@ -209,7 +207,7 @@ public final class ProgressionEventsGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void aMilestoneTheWebsiteRefusesIsDroppedAndReportedAsRefused(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        int team = IDS.getAndIncrement();
+        int team = GameTestIds.next();
         String key = "gametest/refused_" + team;
         publish(server, key, 1);
         backend().refuseMilestone(key);

@@ -59,7 +59,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The Smelter multiblock end to end: formation with the Wrench in every orientation, disassembly, ports, recipe
@@ -71,7 +70,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class SmelterGameTests {
     private static final String PLATFORM = "platform";
     private static final BlockPos CENTRE = new BlockPos(2, 2, 2);
-    private static final AtomicInteger IDS = new AtomicInteger(20_000);
 
     /** The Smelter template, relative to its centre block: layers bottom to top, rows front (north) to back, west to east. */
     private static final String[][] LAYERS = {
@@ -196,7 +194,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void wrenchFormsACompleteSmelter(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         FakePlayer player = playerOnProgression(helper, id);
         BlockPos controller = helper.absolutePos(built.at(CONTROLLER));
@@ -218,7 +216,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void smelterFormsWhenRotated(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.CLOCKWISE_90, Mirror.NONE);
 
         Multiblocks.Result result = wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
@@ -231,7 +229,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void smelterFormsWhenMirroredAndKeepsItsPortsApart(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.COUNTERCLOCKWISE_90, Mirror.FRONT_BACK);
 
         Multiblocks.Result result = wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
@@ -248,7 +246,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void incompleteSmelterDoesNotForm(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         helper.setBlock(built.at(BRICK), Blocks.AIR);
         helper.setBlock(built.at(CASING), Blocks.STONE);
@@ -263,7 +261,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void formationNeedsTheStageOfTheDefinition(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         FakePlayer player = playerOnProgression(helper, id);
         MultiblockDefinition smelter = MultiblockDefinitions.forTrigger(helper.getLevel(), ModBlocks.SMELTER_CONTROLLER.get()).orElseThrow();
@@ -282,7 +280,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void machineOfTheNextStageDoesNotFormAtTheCurrentStage(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         MinecraftServer server = helper.getLevel().getServer();
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         FakePlayer player = playerOnProgression(helper, id);
@@ -305,7 +303,7 @@ public final class SmelterGameTests {
     public static void formationIsRefusedWithoutAProgression(GameTestHelper helper) {
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
 
-        Multiblocks.Result result = wrench(helper, player(helper, IDS.getAndIncrement()), built.at(CONTROLLER));
+        Multiblocks.Result result = wrench(helper, player(helper, GameTestIds.next()), built.at(CONTROLLER));
 
         helper.assertTrue(result == Multiblocks.Result.NO_PROGRESSION, "Formation must be refused, got " + result);
         helper.assertBlockPresent(ModBlocks.SMELTER_CONTROLLER.get(), built.at(CONTROLLER));
@@ -314,7 +312,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void formationIsRefusedForARetiredProgression(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         FakePlayer player = playerOnProgression(helper, id);
         Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(), null, true));
@@ -329,7 +327,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void breakingAPartRestoresEveryOtherBlock(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.CLOCKWISE_180, Mirror.NONE);
         wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
 
@@ -342,7 +340,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void breakingTheMasterRestoresEveryOtherBlockAndDropsItsContents(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
         MultiblockMachineBlockEntity machine = (MultiblockMachineBlockEntity) helper.getBlockEntity(built.at(CONTROLLER));
@@ -357,7 +355,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void minedPartDropsItsOriginalBlockWithTheRightTool(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         FakePlayer player = playerOnProgression(helper, id);
         wrench(helper, player, built.at(CONTROLLER));
@@ -372,7 +370,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void minedPartDropsNothingByHandWhenItsOriginalNeedsAPickaxe(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         FakePlayer player = playerOnProgression(helper, id);
         wrench(helper, player, built.at(CONTROLLER));
@@ -386,7 +384,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void partBrokenWithoutAPlayerStillDropsItsOriginalBlock(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
 
@@ -400,7 +398,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void portsProxyTheMachine(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         MultiblockMachineBlockEntity machine = formed(helper, id);
         Built built = new Built(Map.of(), Rotation.NONE, Mirror.NONE);
         machine.items().setStackInSlot(MachineTypes.SMELTER.layout().outputSlot(0), new ItemStack(Items.IRON_INGOT, 3));
@@ -423,7 +421,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void wrenchSwitchesAPortFaceOffAndItStaysOffAfterReload(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         formed(helper, id);
         Built built = new Built(Map.of(), Rotation.NONE, Mirror.NONE);
         MultiblockPartBlockEntity port = (MultiblockPartBlockEntity) helper.getBlockEntity(built.at(INPUT_PORT));
@@ -442,7 +440,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void pipeCapabilityCachedBeforeFormationSeesThePort(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         BlockCapabilityCache<IItemHandler, Direction> cache = BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK,
                 helper.getLevel(), helper.absolutePos(built.at(INPUT_PORT)), Direction.EAST);
@@ -458,10 +456,10 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void onlyThePlayersOfItsProgressionMaySwitchAPort(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         MultiblockMachineBlockEntity machine = formed(helper, id);
         BlockPos port = helper.absolutePos(new Built(Map.of(), Rotation.NONE, Mirror.NONE).at(INPUT_PORT));
-        FakePlayer stranger = playerOnProgression(helper, id + 500_000);
+        FakePlayer stranger = playerOnProgression(helper, GameTestIds.next());
         FakePlayer owner = playerOnProgression(helper, id);
         UseOnContext onEastFace = new UseOnContext(stranger, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(port), Direction.EAST, port, false));
@@ -480,7 +478,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void smelterWaitsWhenItsOutputIsFull(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerRecipe(helper, id, ironRecipe(id, Items.RAW_COPPER_BLOCK));
         MultiblockMachineBlockEntity machine = formed(helper, id, id);
         machine.items().setStackInSlot(MachineTypes.SMELTER.layout().outputSlot(0), new ItemStack(Items.DIRT, 64));
@@ -498,7 +496,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void smelterWaitsForItsStageThenSmelts(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerRecipe(helper, id, ironRecipe(id, Items.RAW_IRON));
         MultiblockMachineBlockEntity machine = formed(helper, id);
         machine.items().setStackInSlot(0, new ItemStack(Items.RAW_IRON, 4));
@@ -518,7 +516,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void smelterWaitsForItsMilestoneKeyThenSmelts(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         String key = "gametest/smelter_" + id;
         registerRecipe(helper, id, ironRecipe(Stages.milestoneStage(key), Items.RAW_IRON_BLOCK));
         MultiblockMachineBlockEntity machine = formed(helper, id);
@@ -535,7 +533,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void smelterStallsWithoutEnergyAndKeepsItsInputs(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerRecipe(helper, id, ironRecipe(id, Items.RAW_COPPER));
         MultiblockMachineBlockEntity machine = formed(helper, id, id);
         machine.items().setStackInSlot(0, new ItemStack(Items.RAW_COPPER, 4));
@@ -549,7 +547,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void retiredProgressionStopsTheSmelter(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerRecipe(helper, id, ironRecipe(id, Items.RAW_GOLD));
         MultiblockMachineBlockEntity machine = formed(helper, id, id);
         Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(id), null, true));
@@ -566,7 +564,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 300)
     public static void smelterTellsClientsItIsWorkingOnlyWhileItSmelts(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerRecipe(helper, id, ironRecipe(id, Items.DEEPSLATE_IRON_ORE));
         MultiblockMachineBlockEntity machine = formed(helper, id, id);
         var registries = helper.getLevel().registryAccess();
@@ -583,7 +581,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void clientCopyOfTheSmelterReadsItsWorkingState(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         MultiblockMachineBlockEntity machine = formed(helper, id);
         var registries = helper.getLevel().registryAccess();
         var tag = machine.getUpdateTag(registries);
@@ -598,7 +596,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM)
     public static void smelterKeepsItsStateAcrossSaveAndLoad(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         MultiblockMachineBlockEntity machine = formed(helper, id);
         machine.items().setStackInSlot(1, new ItemStack(Items.RAW_IRON, 7));
         machine.energy().receiveEnergy(900, false);

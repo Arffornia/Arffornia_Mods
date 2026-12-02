@@ -26,13 +26,11 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 
 /** Claim orchestration against a scripted {@link RewardsClient}: delivery happens only after a successful claim, once. */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class RewardHandlerGameTests {
-    private static final AtomicLong NEXT_ID = new AtomicLong(910_000);
 
     private static final class ScriptedClient implements RewardsClient {
         final Queue<PendingResult> pending = new ArrayDeque<>();
@@ -101,7 +99,7 @@ public final class RewardHandlerGameTests {
     public static void claimedRewardIsDeliveredOnce(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ScriptedClient client = new ScriptedClient();
-        long id = NEXT_ID.incrementAndGet();
+        long id = GameTestIds.next();
         client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(id, 2))));
         client.claims.add(new RewardsClient.ClaimResult.Claimed(diamonds(id, 2)));
         RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
@@ -126,7 +124,7 @@ public final class RewardHandlerGameTests {
 
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void claimedAnnouncedRewardIsAnnouncedOnce(GameTestHelper helper) {
-        long id = NEXT_ID.incrementAndGet();
+        long id = GameTestIds.next();
         PendingReward reward = new PendingReward(id, "shop", List.of(new RewardEntry.Item("minecraft:diamond", 1)), true, java.util.Map.of("en", "Pack", "fr", "Pack"));
 
         claimWithAnnouncer(helper, reward, announced -> helper.assertTrue(announced.equals(List.of(id)), "announced once, got " + announced));
@@ -134,14 +132,14 @@ public final class RewardHandlerGameTests {
 
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void claimedRewardWithoutAnnounceFlagIsNotAnnounced(GameTestHelper helper) {
-        claimWithAnnouncer(helper, diamonds(NEXT_ID.incrementAndGet(), 1), announced -> helper.assertTrue(announced.isEmpty(), "nothing announced, got " + announced));
+        claimWithAnnouncer(helper, diamonds(GameTestIds.next(), 1), announced -> helper.assertTrue(announced.isEmpty(), "nothing announced, got " + announced));
     }
 
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void claimWithUnknownOutcomeIsRetriedWithTheSameKeyEvenWhenNoLongerPending(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ScriptedClient client = new ScriptedClient();
-        long id = NEXT_ID.incrementAndGet();
+        long id = GameTestIds.next();
         client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(id, 3))));
         client.claims.add(new RewardsClient.ClaimResult.Failed());
         client.pending.add(new RewardsClient.PendingResult.Found(List.of()));
@@ -159,7 +157,7 @@ public final class RewardHandlerGameTests {
     public static void rejectedClaimDeliversNothingAndIsNotRetried(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ScriptedClient client = new ScriptedClient();
-        long id = NEXT_ID.incrementAndGet();
+        long id = GameTestIds.next();
         client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(id, 1))));
         client.claims.add(new RewardsClient.ClaimResult.Rejected(409));
         RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
@@ -174,7 +172,7 @@ public final class RewardHandlerGameTests {
     public static void rewardClaimedWhileThePlayerIsAwayIsDeliveredOnTheNextClaim(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ScriptedClient client = new ScriptedClient();
-        long id = NEXT_ID.incrementAndGet();
+        long id = GameTestIds.next();
         AtomicInteger lookups = new AtomicInteger();
         client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(id, 4))));
         client.claims.add(new RewardsClient.ClaimResult.Claimed(diamonds(id, 4)));
@@ -193,7 +191,7 @@ public final class RewardHandlerGameTests {
     public static void keyRewardIsDeliveredOnce(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ScriptedClient client = new ScriptedClient();
-        long id = NEXT_ID.incrementAndGet();
+        long id = GameTestIds.next();
         client.pending.add(new RewardsClient.PendingResult.Found(List.of(keys(id, 2))));
         client.claims.add(new RewardsClient.ClaimResult.Claimed(keys(id, 2)));
         RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
@@ -209,7 +207,7 @@ public final class RewardHandlerGameTests {
         ServerPlayer player = player(helper);
         fill(player, 35);
         ScriptedClient client = new ScriptedClient();
-        long id = NEXT_ID.incrementAndGet();
+        long id = GameTestIds.next();
         client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(id, 65))));
         RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
 
@@ -224,7 +222,7 @@ public final class RewardHandlerGameTests {
     public static void rewardLargerThanTheInventoryStaysPendingWithAnEmptyInventory(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ScriptedClient client = new ScriptedClient();
-        long id = NEXT_ID.incrementAndGet();
+        long id = GameTestIds.next();
         client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(id, 64 * 37))));
         RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
 
@@ -240,7 +238,7 @@ public final class RewardHandlerGameTests {
         ServerPlayer player = player(helper);
         fill(player, 36);
         ScriptedClient client = new ScriptedClient();
-        long id = NEXT_ID.incrementAndGet();
+        long id = GameTestIds.next();
         client.pending.add(new RewardsClient.PendingResult.Found(List.of(new PendingReward(id, "streak", List.of(new RewardEntry.LuckyBox("arffornia:streak", 1))))));
         RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
 
@@ -254,8 +252,8 @@ public final class RewardHandlerGameTests {
     public static void keysThatFitAreClaimedOnJoinAndOtherRewardsWait(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ScriptedClient client = new ScriptedClient();
-        long keyId = NEXT_ID.incrementAndGet();
-        long itemId = NEXT_ID.incrementAndGet();
+        long keyId = GameTestIds.next();
+        long itemId = GameTestIds.next();
         client.pending.add(new RewardsClient.PendingResult.Found(List.of(keys(keyId, 1), diamonds(itemId, 1))));
         client.claims.add(new RewardsClient.ClaimResult.Claimed(keys(keyId, 1)));
         RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
@@ -274,7 +272,7 @@ public final class RewardHandlerGameTests {
         ServerPlayer player = player(helper);
         fill(player, 36);
         ScriptedClient client = new ScriptedClient();
-        long id = NEXT_ID.incrementAndGet();
+        long id = GameTestIds.next();
         client.pending.add(new RewardsClient.PendingResult.Found(List.of(keys(id, 1))));
         RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
 

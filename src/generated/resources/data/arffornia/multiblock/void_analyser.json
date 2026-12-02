@@ -1,0 +1,5 @@
+{
+  "master": "arffornia:void_analyser",
+  "structure": "arffornia:multiblock/void_analyser",
+  "trigger": "arffornia:void_analyser_core"
+}

@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,6 +41,15 @@ public class InjectorBlock extends MultiblockMasterBlock {
             injector.ringRemoved(serverLevel);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** A redstone signal stops the run cleanly and keeps it from starting. */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighbor, neighborPos, movedByPiston);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof InjectorBlockEntity injector) {
+            injector.setStopSignal(level.hasNeighborSignal(pos));
+        }
     }
 
     @Override

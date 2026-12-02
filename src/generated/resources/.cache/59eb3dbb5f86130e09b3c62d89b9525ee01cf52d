@@ -1,8 +1,9 @@
-// 1.21.1	2026-12-02T23:38:35.453053271	Loot Tables
+// 1.21.1	2026-12-03T00:16:21.824115967	Loot Tables
 fb55673ca9dadd08e8c480f837f9305ecb3d7b2c data/arffornia/loot_table/blocks/accelerator_pylon_mk1.json
 ff93ff2ff07dd9ec9e9bba6a7276ab2f064b0103 data/arffornia/loot_table/blocks/accelerator_pylon_mk2.json
 2afa48868acca4542761eee0cf196573ef825682 data/arffornia/loot_table/blocks/accelerator_pylon_mk3.json
 2324125846f90979b2fa73aa8a30d23163023ab6 data/arffornia/loot_table/blocks/alloy_crucible.json
+c0b05f729d3a16f8b8523871b75d8f7c1892b06c data/arffornia/loot_table/blocks/calorimeter_core.json
 cdd5129a46ea6dde8f04dc14dc938a77fd8ed973 data/arffornia/loot_table/blocks/crafter_block.json
 89872a10b596fc48371454c6628956c7d4e262b3 data/arffornia/loot_table/blocks/energy_input_port.json
 b82dfd172d74f9478e2f6e8e9909f1d1c4af59b5 data/arffornia/loot_table/blocks/fluid_input_port.json
@@ -14,6 +15,7 @@ ae49f4125b700f3bf0cceb932fafa99bcabcceb9 data/arffornia/loot_table/blocks/inject
 0694cabfa8e32fb27ef3bfbd8b5e6f0d2d76722c data/arffornia/loot_table/blocks/item_output_port.json
 618d73a956557b89aef73a817c4f9712ce020231 data/arffornia/loot_table/blocks/machine_casing.json
 d6d6c8605b0be9a7cb614e49b49cd4914a265fb8 data/arffornia/loot_table/blocks/molten_channel.json
+480586c1fd332861ef686588d53f40b131a81cb6 data/arffornia/loot_table/blocks/quantum_trap_core.json
 a86543539fe1e190d5e75357af949bd21f2353e6 data/arffornia/loot_table/blocks/settling_tank_casing.json
 5b6456f3e690e3362e927658da9583ce19039e76 data/arffornia/loot_table/blocks/settling_tank_controller.json
 72f83ca2e88b55939fa4b2fe4b0d0e564e98306c data/arffornia/loot_table/blocks/smelter_controller.json
@@ -23,3 +25,4 @@ eb26a8360fdffe991ba2ec4998699a11e5131e76 data/arffornia/loot_table/blocks/space_
 892c0038503c5c923c07c9048b77e3fb39ef40d6 data/arffornia/loot_table/blocks/tunnel_kiln_casing.json
 648e02963c88e4776d211784b053844769087244 data/arffornia/loot_table/blocks/tunnel_kiln_entry.json
 1787d7f598433358d9fc3d50547b8acc5e68e3d7 data/arffornia/loot_table/blocks/tunnel_kiln_exit.json
+4c97db28a0be1394c95c3363376423e597e4bda8 data/arffornia/loot_table/blocks/void_analyser_core.json

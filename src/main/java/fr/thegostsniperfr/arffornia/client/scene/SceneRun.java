@@ -2,6 +2,8 @@ package fr.thegostsniperfr.arffornia.client.scene;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.jei.AcceleratorRecipeCategory;
+import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
@@ -46,6 +48,8 @@ import java.util.List;
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class SceneRun {
     static final String PROPERTY = "arffornia.scene";
+    /** A shot whose name ends with this opens JEI on the Particle Accelerator recipes. */
+    public static final String JEI_SUFFIX = "_jei";
     private static final String WORLD = "arffornia-scene";
     private static final int SETTLE_TICKS = 40;
     private static final int MIN_SHOT_TICKS = 30;
@@ -123,6 +127,10 @@ public final class SceneRun {
                 if (shot.openMenu().isPresent() && !(mc.screen instanceof AbstractContainerScreen<?>)) {
                     return;
                 }
+                if (shot.name().endsWith(JEI_SUFFIX) && mc.screen == null && ArfforniaJeiPlugin.RUNTIME != null) {
+                    ArfforniaJeiPlugin.RUNTIME.getRecipesGui().showTypes(List.of(AcceleratorRecipeCategory.TYPE));
+                    return;
+                }
                 boolean ready = server.submit(() -> shot.ready().test(server)).join();
                 if (!ready && ticks < MAX_SHOT_TICKS) {
                     return;
@@ -154,6 +162,9 @@ public final class SceneRun {
             captureArmed = false;
             if (mc.screen instanceof AbstractContainerScreen<?>) {
                 mc.player.closeContainer();
+            }
+            if (shot.name().endsWith(JEI_SUFFIX)) {
+                mc.setScreen(null);
             }
             if (++next >= shots.size()) {
                 Files.writeString(dir.resolve("shots.txt"), String.join("\n", written) + "\n", StandardCharsets.UTF_8);

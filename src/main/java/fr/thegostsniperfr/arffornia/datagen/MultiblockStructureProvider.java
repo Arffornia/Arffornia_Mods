@@ -15,6 +15,7 @@ import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -67,7 +68,7 @@ public final class MultiblockStructureProvider implements DataProvider {
     private static final String[][] INJECTOR_LAYERS = {
             {"CCC", "CCC", "CCC"},
             {"CKC", "ICE", "CCC"},
-            {"CCC", "CCC", "CCC"},
+            {"CCC", "CFC", "CCC"},
     };
 
     /**
@@ -87,13 +88,14 @@ public final class MultiblockStructureProvider implements DataProvider {
                 'C', ModBlocks.MACHINE_CASING.get().defaultBlockState(),
                 'K', ModBlocks.INJECTOR_CONTROLLER.get().defaultBlockState(),
                 'I', ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState(),
-                'E', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState());
+                'E', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState(),
+                'F', ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState());
     }
 
-    private static Map<Character, BlockState> detectorKeys() {
+    private static Map<Character, BlockState> detectorKeys(Block core) {
         return Map.of(
                 'C', ModBlocks.MACHINE_CASING.get().defaultBlockState(),
-                'K', ModBlocks.SPECTROMETER_CORE.get().defaultBlockState(),
+                'K', core.defaultBlockState(),
                 'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
                 'E', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState());
     }
@@ -102,7 +104,10 @@ public final class MultiblockStructureProvider implements DataProvider {
         return List.of(
                 new Multiblock("smelter", "arffornia:smelter_controller", "arffornia:smelter", SMELTER_LAYERS, smelterKeys()),
                 new Multiblock("particle_injector", "arffornia:injector_controller", "arffornia:particle_injector", INJECTOR_LAYERS, injectorKeys()),
-                new Multiblock("spectrometer", "arffornia:spectrometer_core", "arffornia:spectrometer", DETECTOR_LAYERS, detectorKeys()));
+                new Multiblock("spectrometer", "arffornia:spectrometer_core", "arffornia:spectrometer", DETECTOR_LAYERS, detectorKeys(ModBlocks.SPECTROMETER_CORE.get())),
+                new Multiblock("calorimeter", "arffornia:calorimeter_core", "arffornia:calorimeter", DETECTOR_LAYERS, detectorKeys(ModBlocks.CALORIMETER_CORE.get())),
+                new Multiblock("quantum_trap", "arffornia:quantum_trap_core", "arffornia:quantum_trap", DETECTOR_LAYERS, detectorKeys(ModBlocks.QUANTUM_TRAP_CORE.get())),
+                new Multiblock("void_analyser", "arffornia:void_analyser_core", "arffornia:void_analyser", DETECTOR_LAYERS, detectorKeys(ModBlocks.VOID_ANALYSER_CORE.get())));
     }
 
     /** The Alloy Furnace (spec 022): two or three unformed Smelters whose fronts open onto channels to its crucible. */

@@ -1,0 +1,5 @@
+{
+  "master": "arffornia:quantum_trap",
+  "structure": "arffornia:multiblock/quantum_trap",
+  "trigger": "arffornia:quantum_trap_core"
+}

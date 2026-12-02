@@ -349,7 +349,8 @@ public final class TutorialPlotGameTests {
 
     // ------------------------------------------------------------------ bot and party
 
-    @GameTest(template = "platform", timeoutTicks = 400)
+    // Alone in its batch: queued behind other plot tests, its player is offered first_steps, which replaces the session.
+    @GameTest(template = "platform", timeoutTicks = 400, batch = "tutorial_bot")
     public static void anInstancedTutorialPassesWithItsSolutionBotAndRewardsAtHome(GameTestHelper helper) {
         ServerPlayer player = equipped(helper);
         TutorialDef def = instanced("""

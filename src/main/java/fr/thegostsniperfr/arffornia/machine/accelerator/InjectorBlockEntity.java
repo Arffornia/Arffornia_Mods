@@ -8,7 +8,17 @@ import fr.thegostsniperfr.arffornia.machine.accelerator.RingValidator.Pylon;
 import fr.thegostsniperfr.arffornia.machine.accelerator.RingValidator.RingState;
 import fr.thegostsniperfr.arffornia.machine.accelerator.RingValidator.Segment;
 import fr.thegostsniperfr.arffornia.machine.accelerator.RingValidator.SegmentCheck;
+import fr.thegostsniperfr.arffornia.machine.SideMode;
+import fr.thegostsniperfr.arffornia.machine.stats.MachineStat;
 import fr.thegostsniperfr.arffornia.machine.stats.MachineStats;
+import fr.thegostsniperfr.arffornia.progression.Stages;
+import fr.thegostsniperfr.arffornia.recipe.AcceleratorRecipe;
+import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -22,7 +32,12 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BiPredicate;
 
 /**
  * The Particle Accelerator's Injector (spec 022), a formed 3x3x3 structure. It holds the only copy of its ring: the
@@ -59,6 +74,46 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
     public record GuideView(BlockPos from, BlockPos to, boolean valid) {
     }
 
+    /** The run (spec 022): open ring, ready, spinning up, colliding, dumping cleanly, or cooling down after a lost beam. */
+    public enum RunState { OPEN, READY, SPIN_UP, COLLIDING, DUMP, BEAM_LOSS }
+
+    /** One collision per detector per cycle, at least one second apart. */
+    public static final int COLLISION_TICKS = 20;
+    public static final int COOLDOWN_TICKS = 600;
+    public static final int DUMP_SHOW_TICKS = 20;
+    public static final int TANK_CAPACITY = 8_000;
+    /** A run starts only with this many ticks of booster power in the buffer. */
+    private static final int START_BUFFER_TICKS = 20;
+    private static final int START_RETRY_TICKS = 20;
+
+    private final FluidTank medium = new FluidTank(TANK_CAPACITY) {
+        @Override
+        protected void onContentsChanged() {
+            setChanged();
+        }
+    };
+    private RunState run = RunState.OPEN;
+    private RingState runRing = RingState.EMPTY;
+    private double beamEnergy;
+    private double keptEnergy;
+    @Nullable
+    private ResourceLocation recipeId;
+    private long stateSince;
+    private long nextCollision;
+    private long nextStartTry;
+    private long collisions;
+    private boolean stopSignal;
+    @Nullable
+    private UUID owner;
+    @Nullable
+    private BlockPos[] lossHint;
+    @Nullable
+    private BlockPos lossFrom;
+    @Nullable
+    private BlockPos lossTo;
+    @Nullable
+    private BeamLoss.Outcome lastLoss;
+    private BiPredicate<ServerLevel, BlockPos> detectorLoaded = ServerLevel::isLoaded;
     private final List<Pylon> pylons = new ArrayList<>();
     private final List<SegmentState> segments = new ArrayList<>();
     private long ringId;
@@ -85,10 +140,12 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
     public void serverTick(ServerLevel level) {
         if (!noticesRead) {
             readNotices(level);
+            stopSignal = level.hasNeighborSignal(worldPosition);
         }
         if (anyDirty && level.getGameTime() >= nextDirtyCheck) {
             recheckDirty(level);
         }
+        tickRun(level);
     }
 
     private void readNotices(ServerLevel level) {
@@ -178,6 +235,7 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
         }
         SegmentState state = segments.get(segment);
         if (state.linked) {
+            lossHint = new BlockPos[]{node(segment), node(segment + 1)};
             state.linked = false;
             state.check = null;
             state.dirty = false;
@@ -292,6 +350,7 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
         if (node <= 0) {
             return;
         }
+        lossHint = new BlockPos[]{node(node - 1), pos.immutable()};
         pylons.remove(node - 1);
         if (pylons.isEmpty()) {
             segments.clear();
@@ -377,10 +436,283 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
     }
 
     private void reevaluate() {
-        List<Segment> view = segments.stream().map(segment -> new Segment(segment.linked, segment.dirty ? null : segment.check)).toList();
-        state = RingValidator.evaluate(worldPosition, pylons, view, MachineStats.of(getBlockState().getBlock()));
+        evaluateBoth();
         setChanged();
         sync();
+        if (isRunning() && !runRing.valid() && level instanceof ServerLevel serverLevel) {
+            BlockPos[] exit = lossHint != null ? lossHint : firstBadSegment();
+            loseBeam(serverLevel, exit[0], exit[1]);
+        }
+        lossHint = null;
+    }
+
+    /**
+     * {@link #state} treats a segment whose line changed as unknown until it is checked again; the run judges the ring
+     * on the last checks, so a change that turns out harmless does not lose the beam.
+     */
+    private void evaluateBoth() {
+        MachineStats stats = MachineStats.of(getBlockState().getBlock());
+        state = RingValidator.evaluate(worldPosition, pylons,
+                segments.stream().map(segment -> new Segment(segment.linked, segment.dirty ? null : segment.check)).toList(), stats);
+        runRing = RingValidator.evaluate(worldPosition, pylons,
+                segments.stream().map(segment -> new Segment(segment.linked, segment.check)).toList(), stats);
+    }
+
+    private BlockPos[] firstBadSegment() {
+        for (int i = 0; i < segments.size(); i++) {
+            SegmentState segment = segments.get(i);
+            if (!segment.linked || segment.check == null || !segment.check.valid()) {
+                return new BlockPos[]{node(i), node(i + 1)};
+            }
+        }
+        return new BlockPos[]{worldPosition, pylons.isEmpty() ? worldPosition.north() : node(1)};
+    }
+
+    // ---- the run ---------------------------------------------------------------------------------------------------
+
+    private void tickRun(ServerLevel level) {
+        long now = level.getGameTime();
+        switch (run) {
+            case BEAM_LOSS -> {
+                if (now >= stateSince + COOLDOWN_TICKS) {
+                    setRun(level, runRing.valid() ? RunState.READY : RunState.OPEN);
+                }
+            }
+            case DUMP -> {
+                if (now >= stateSince + DUMP_SHOW_TICKS) {
+                    setRun(level, runRing.valid() ? RunState.READY : RunState.OPEN);
+                }
+            }
+            case OPEN, READY -> {
+                RunState idle = runRing.valid() ? RunState.READY : RunState.OPEN;
+                if (idle != run) {
+                    setRun(level, idle);
+                }
+                if (idle == RunState.READY && !stopSignal && now >= nextStartTry) {
+                    nextStartTry = now + START_RETRY_TICKS;
+                    tryStart(level);
+                }
+            }
+            case SPIN_UP, COLLIDING -> running(level, now);
+        }
+    }
+
+    private void tryStart(ServerLevel level) {
+        if (overheated() || energy().getEnergyStored() < fePerTick() * START_BUFFER_TICKS) {
+            return;
+        }
+        Optional<RecipeHolder<AcceleratorRecipe>> recipe = startableRecipe(level);
+        if (recipe.isEmpty()) {
+            return;
+        }
+        recipeId = recipe.get().id();
+        beamEnergy = Math.min(keptEnergy, runRing.energyCeiling());
+        keptEnergy = 0;
+        setRun(level, RunState.SPIN_UP);
+    }
+
+    /** The first recipe, by id, this ring can run now: unlocked, within the ring's energy and focus, a detector of its type on the ring, its inputs present. */
+    private Optional<RecipeHolder<AcceleratorRecipe>> startableRecipe(ServerLevel level) {
+        return level.getRecipeManager().getAllRecipesFor(ModRecipes.ACCELERATOR_TYPE.get()).stream()
+                .sorted(Comparator.comparing(holder -> holder.id().toString()))
+                .filter(holder -> holder.value().energy() <= runRing.energyCeiling() && holder.value().focus() <= runRing.focus())
+                .filter(holder -> inputsPresent(holder.value()))
+                .filter(holder -> Stages.isUnlocked(level.getServer(), linkedProgressionId(), holder.value().stage()))
+                .filter(holder -> runRing.detectors().stream().anyMatch(pos -> detectorAt(level, pos, holder.value()) != null))
+                .findFirst();
+    }
+
+    private void running(ServerLevel level, long now) {
+        AcceleratorRecipe recipe = currentRecipe(level);
+        if (recipe == null || stopSignal) {
+            cleanStop(level);
+            return;
+        }
+        if (overheated() || !energy().consume(fePerTick())) {
+            loseBeam(level, worldPosition, pylons.isEmpty() ? worldPosition.north() : node(1));
+            return;
+        }
+        if (run == RunState.SPIN_UP) {
+            beamEnergy = Math.min(runRing.energyCeiling(), beamEnergy + gainPerTick());
+            if (beamEnergy >= recipe.energy()) {
+                nextCollision = now + COLLISION_TICKS;
+                setRun(level, RunState.COLLIDING);
+            } else if (runRing.energyCeiling() < recipe.energy()) {
+                cleanStop(level);
+            }
+            return;
+        }
+        if (now >= nextCollision) {
+            nextCollision = now + COLLISION_TICKS;
+            collide(level, recipe);
+            if (!inputsPresent(recipe)) {
+                cleanStop(level);
+            }
+        }
+    }
+
+    /**
+     * One collision at each loaded detector of the recipe's type with room for the results. Inputs are taken and
+     * results given in one step per detector (research rule R8); a detector whose chunk is unloaded is idle.
+     */
+    private void collide(ServerLevel level, AcceleratorRecipe recipe) {
+        for (BlockPos pos : runRing.detectors()) {
+            DetectorBlockEntity detector = detectorAt(level, pos, recipe);
+            if (detector == null || !detector.fits(recipe.results())) {
+                continue;
+            }
+            Optional<int[]> taken = recipe.allocate(contents().subList(0, type().layout().inputs()));
+            if (taken.isEmpty() || !fluidPresent(recipe)) {
+                return;
+            }
+            for (int slot = 0; slot < taken.get().length; slot++) {
+                if (taken.get()[slot] > 0) {
+                    items().extractItem(slot, taken.get()[slot], false);
+                }
+            }
+            recipe.fluid().ifPresent(fluid -> medium.drain(fluid.amount(), IFluidHandler.FluidAction.EXECUTE));
+            detector.collect(recipe.results());
+            collisions++;
+            setChanged();
+        }
+    }
+
+    @Nullable
+    private DetectorBlockEntity detectorAt(ServerLevel level, BlockPos pos, AcceleratorRecipe recipe) {
+        if (!detectorLoaded.test(level, pos) || !(level.getBlockEntity(pos) instanceof DetectorBlockEntity detector)) {
+            return null;
+        }
+        return detector.isFormed() && detector.detects(recipe.detector()) ? detector : null;
+    }
+
+    private boolean inputsPresent(AcceleratorRecipe recipe) {
+        return recipe.allocate(contents().subList(0, type().layout().inputs())).isPresent() && fluidPresent(recipe);
+    }
+
+    private boolean fluidPresent(AcceleratorRecipe recipe) {
+        return recipe.fluid().map(fluid -> fluid.test(medium.getFluid()) && medium.getFluidAmount() >= fluid.amount()).orElse(true);
+    }
+
+    @Nullable
+    private AcceleratorRecipe currentRecipe(ServerLevel level) {
+        if (recipeId == null) {
+            return null;
+        }
+        return level.getRecipeManager().byKey(recipeId)
+                .filter(holder -> holder.value() instanceof AcceleratorRecipe)
+                .map(holder -> (AcceleratorRecipe) holder.value())
+                .orElse(null);
+    }
+
+    /** A clean stop: the beam is dumped and half its energy is kept for the next run. */
+    private void cleanStop(ServerLevel level) {
+        keptEnergy = beamEnergy / 2;
+        beamEnergy = 0;
+        recipeId = null;
+        setRun(level, RunState.DUMP);
+    }
+
+    private void loseBeam(ServerLevel level, BlockPos from, BlockPos toward) {
+        int range = (int) MachineStats.of(getBlockState().getBlock()).get(MachineStat.BEAM_LOSS_RANGE);
+        lastLoss = BeamLoss.fire(level, from, toward, range, owner);
+        lossFrom = from.immutable();
+        lossTo = toward.immutable();
+        beamEnergy = 0;
+        keptEnergy = 0;
+        recipeId = null;
+        setRun(level, RunState.BEAM_LOSS);
+    }
+
+    private void setRun(ServerLevel level, RunState next) {
+        run = next;
+        stateSince = level.getGameTime();
+        setChanged();
+        sync();
+    }
+
+    public boolean isRunning() {
+        return run == RunState.SPIN_UP || run == RunState.COLLIDING;
+    }
+
+    /** FE per tick while the beam runs: every booster level draws its share. */
+    public int fePerTick() {
+        return runRing.boostLevels() * (int) MachineStats.of(getBlockState().getBlock()).get(MachineStat.BOOSTER_FE_PER_TICK);
+    }
+
+    /** Beam energy added per tick: the boosters' gain per lap spread over a lap of {@code L / 64} seconds. */
+    public double gainPerTick() {
+        MachineStats stats = MachineStats.of(getBlockState().getBlock());
+        double length = runRing.length();
+        double perLap = runRing.boostLevels() * stats.get(MachineStat.BOOSTER_GAIN)
+                * Math.min(1, length / Math.max(1, stats.get(MachineStat.RING_REFERENCE_LENGTH)));
+        return perLap / lapTicks(length);
+    }
+
+    public static int lapTicks(double length) {
+        return Math.max(1, (int) Math.round(length * 20 / 64));
+    }
+
+    public boolean overheated() {
+        MachineStats stats = MachineStats.of(getBlockState().getBlock());
+        return runRing.boostLevels() > stats.get(MachineStat.FREE_BOOST_LEVELS) + runRing.coolers() * stats.get(MachineStat.COOLER_CAPACITY);
+    }
+
+    void setStopSignal(boolean powered) {
+        stopSignal = powered;
+    }
+
+    /** The first player to link the ring: a lost beam breaks blocks as them, so claims apply. */
+    void claimOwner(UUID player) {
+        if (owner == null) {
+            owner = player;
+            setChanged();
+        }
+    }
+
+    /** Lets a GameTest treat a detector's chunk as unloaded; the server always uses {@code level.isLoaded}. */
+    public void detectorLoadedCheck(BiPredicate<ServerLevel, BlockPos> check) {
+        detectorLoaded = check;
+    }
+
+    public Component runStatus() {
+        return Component.translatable("chat.arffornia.accelerator.run_status",
+                Component.translatable("chat.arffornia.accelerator.run." + run.name().toLowerCase(Locale.ROOT)),
+                Math.round(beamEnergy), Math.round(runRing.energyCeiling()), collisions, fePerTick());
+    }
+
+    public RunState runState() {
+        return run;
+    }
+
+    public double beamEnergy() {
+        return beamEnergy;
+    }
+
+    public double keptEnergy() {
+        return keptEnergy;
+    }
+
+    public long collisions() {
+        return collisions;
+    }
+
+    @Nullable
+    public BeamLoss.Outcome lastLoss() {
+        return lastLoss;
+    }
+
+    public RingState runRing() {
+        return runRing;
+    }
+
+    public FluidTank medium() {
+        return medium;
+    }
+
+    @Nullable
+    @Override
+    public IFluidHandler fluidView(SideMode mode) {
+        return mode.allowsInsert() ? medium : null;
     }
 
     private void showRefused(ServerLevel level, BlockPos from, BlockPos to) {
@@ -499,6 +831,21 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        CompoundTag runTag = new CompoundTag();
+        runTag.putInt("state", run.ordinal());
+        runTag.putDouble("beamEnergy", beamEnergy);
+        runTag.putDouble("keptEnergy", keptEnergy);
+        if (recipeId != null) {
+            runTag.putString("recipe", recipeId.toString());
+        }
+        runTag.putLong("since", stateSince);
+        runTag.putLong("nextCollision", nextCollision);
+        runTag.putLong("collisions", collisions);
+        if (owner != null) {
+            runTag.putUUID("owner", owner);
+        }
+        runTag.put("medium", medium.writeToNBT(registries, new CompoundTag()));
+        tag.put("run", runTag);
         tag.putLong("ringId", ringId);
         tag.putInt("generation", generation);
         ListTag pylonList = new ListTag();
@@ -531,6 +878,16 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
             loadClient(tag);
             return;
         }
+        CompoundTag runTag = tag.getCompound("run");
+        run = RunState.values()[Math.floorMod(runTag.getInt("state"), RunState.values().length)];
+        beamEnergy = runTag.getDouble("beamEnergy");
+        keptEnergy = runTag.getDouble("keptEnergy");
+        recipeId = runTag.contains("recipe") ? ResourceLocation.tryParse(runTag.getString("recipe")) : null;
+        stateSince = runTag.getLong("since");
+        nextCollision = runTag.getLong("nextCollision");
+        collisions = runTag.getLong("collisions");
+        owner = runTag.hasUUID("owner") ? runTag.getUUID("owner") : null;
+        medium.readFromNBT(registries, runTag.getCompound("medium"));
         ringId = tag.getLong("ringId");
         generation = tag.getInt("generation");
         pylons.clear();
@@ -556,8 +913,7 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
             }
         }
         noticesRead = false;
-        List<Segment> view = segments.stream().map(segment -> new Segment(segment.linked, segment.dirty ? null : segment.check)).toList();
-        state = RingValidator.evaluate(worldPosition, pylons, view, MachineStats.of(getBlockState().getBlock()));
+        evaluateBoth();
     }
 
     private static CompoundTag saveCheck(SegmentCheck check) {
@@ -602,6 +958,12 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
             guides.add(guide);
         }
         tag.put("guides", guides);
+        tag.putInt("runState", run.ordinal());
+        tag.putLong("runSince", stateSince);
+        if (lossFrom != null && lossTo != null) {
+            tag.putLong("lossFrom", lossFrom.asLong());
+            tag.putLong("lossTo", lossTo.asLong());
+        }
         tag.putLongArray("pylons", pylons.stream().mapToLong(pylon -> pylon.pos().asLong()).toArray());
         if (refused != null && level != null && level.getGameTime() < refusedUntil) {
             tag.putLong("refusedFrom", refused.from().asLong());
@@ -618,6 +980,8 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
             guides.add(new GuideView(BlockPos.of(guide.getLong("from")), BlockPos.of(guide.getLong("to")), guide.getBoolean("valid")));
         }
         clientGuides = List.copyOf(guides);
+        run = RunState.values()[Math.floorMod(tag.getInt("runState"), RunState.values().length)];
+        stateSince = tag.getLong("runSince");
         pylons.clear();
         for (long pos : tag.getLongArray("pylons")) {
             pylons.add(new Pylon(BlockPos.of(pos), 0, PylonRole.GUIDE, PylonBlockEntity.MIN_BOOST));

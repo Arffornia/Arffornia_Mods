@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.screen.CrafterScreen;
 import fr.thegostsniperfr.arffornia.recipe.CrafterRecipes;
+import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
@@ -34,6 +35,7 @@ public class ArfforniaJeiPlugin implements IModPlugin {
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new CrafterRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
+        registration.addRecipeCategories(new AcceleratorRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
@@ -44,11 +46,14 @@ public class ArfforniaJeiPlugin implements IModPlugin {
         registration.addRecipes(CrafterRecipeCategory.CRAFTER_RECIPE_TYPE, CrafterRecipes.all(Minecraft.getInstance().level.getRecipeManager()).stream()
                 .filter(holder -> holder.value().stage().filter(stage -> stage.startsWith(Stages.TUTORIAL_PREFIX)).isEmpty())
                 .toList());
+        registration.addRecipes(AcceleratorRecipeCategory.TYPE,
+                Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipes.ACCELERATOR_TYPE.get()));
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.CRAFTER_BLOCK.get()), CrafterRecipeCategory.CRAFTER_RECIPE_TYPE);
+        registration.addRecipeCatalyst(new ItemStack(ModBlocks.INJECTOR_CONTROLLER.get()), AcceleratorRecipeCategory.TYPE);
     }
 
     @Override

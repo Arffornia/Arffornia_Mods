@@ -30,7 +30,15 @@ public enum MachineStat implements StringRepresentable {
     /** Beam energy lost per 45 degrees of bend. */
     BEND_LOSS(2, 100),
     /** The ring's energy ceiling never goes above this, 25 % over the highest stage 11 recipe. */
-    ENERGY_CAP(1_000, 1_000);
+    ENERGY_CAP(1_000, 1_000),
+    /** FE a running ring draws per tick for each booster level. */
+    BOOSTER_FE_PER_TICK(40, 1_000),
+    /** Booster levels a ring runs without coolers; more overheat it. */
+    FREE_BOOST_LEVELS(8, 48),
+    /** Booster levels each cooler pylon cools. */
+    COOLER_CAPACITY(8, 48),
+    /** How far a lost beam travels, in blocks; the code caps it at {@code BeamLoss.CODE_CAP}. */
+    BEAM_LOSS_RANGE(8, 16);
 
     public static final Codec<MachineStat> CODEC = StringRepresentable.fromEnum(MachineStat::values);
 

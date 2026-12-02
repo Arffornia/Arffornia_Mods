@@ -74,7 +74,8 @@ public class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InjectorBlockEntity>> ACCELERATOR_INJECTOR_BE =
             BLOCK_ENTITIES.register("particle_injector", () -> BlockEntityType.Builder.of(InjectorBlockEntity::new, ModBlocks.PARTICLE_INJECTOR.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DetectorBlockEntity>> ACCELERATOR_DETECTOR_BE =
-            BLOCK_ENTITIES.register("accelerator_detector", () -> BlockEntityType.Builder.of(DetectorBlockEntity::new, ModBlocks.SPECTROMETER.get()).build(null));
+            BLOCK_ENTITIES.register("accelerator_detector", () -> BlockEntityType.Builder.of(DetectorBlockEntity::new, ModBlocks.SPECTROMETER.get(),
+                    ModBlocks.CALORIMETER.get(), ModBlocks.QUANTUM_TRAP.get(), ModBlocks.VOID_ANALYSER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PylonBlockEntity>> ACCELERATOR_PYLON_BE =
             BLOCK_ENTITIES.register("accelerator_pylon", () -> BlockEntityType.Builder.of(PylonBlockEntity::new,
                     ModBlocks.PYLON_MK1.get(), ModBlocks.PYLON_MK2.get(), ModBlocks.PYLON_MK3.get()).build(null));

@@ -30,6 +30,12 @@
     "arffornia:particle_injector",
     "arffornia:spectrometer_core",
     "arffornia:spectrometer",
+    "arffornia:calorimeter_core",
+    "arffornia:calorimeter",
+    "arffornia:quantum_trap_core",
+    "arffornia:quantum_trap",
+    "arffornia:void_analyser_core",
+    "arffornia:void_analyser",
     "arffornia:accelerator_pylon_mk1",
     "arffornia:accelerator_pylon_mk2",
     "arffornia:accelerator_pylon_mk3"

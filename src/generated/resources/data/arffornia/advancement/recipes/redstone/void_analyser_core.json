@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_spectrometer_core": {
+      "conditions": {
+        "items": [
+          {
+            "items": "arffornia:spectrometer_core"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "arffornia:void_analyser_core"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_spectrometer_core"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "arffornia:void_analyser_core"
+    ]
+  }
+}

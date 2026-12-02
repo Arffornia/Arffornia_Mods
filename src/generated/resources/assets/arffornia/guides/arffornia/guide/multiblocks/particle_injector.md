@@ -15,8 +15,9 @@ Build the structure, then use the Wrench on <ItemLink id="arffornia:injector_con
 
 | Block | Count |
 |---|---|
-| <ItemLink id="arffornia:machine_casing" optional /> | 24 |
+| <ItemLink id="arffornia:machine_casing" optional /> | 23 |
 | <ItemLink id="arffornia:energy_input_port" optional /> | 1 |
+| <ItemLink id="arffornia:fluid_input_port" optional /> | 1 |
 | <ItemLink id="arffornia:injector_controller" optional /> | 1 |
 | <ItemLink id="arffornia:item_input_port" optional /> | 1 |
 
@@ -45,7 +46,7 @@ Build the structure, then use the Wrench on <ItemLink id="arffornia:injector_con
   <Block id="arffornia:machine_casing" x="1" y="2" z="0" />
   <Block id="arffornia:machine_casing" x="2" y="2" z="0" />
   <Block id="arffornia:machine_casing" x="0" y="2" z="1" />
-  <Block id="arffornia:machine_casing" x="1" y="2" z="1" />
+  <Block id="arffornia:fluid_input_port" x="1" y="2" z="1" />
   <Block id="arffornia:machine_casing" x="2" y="2" z="1" />
   <Block id="arffornia:machine_casing" x="0" y="2" z="2" />
   <Block id="arffornia:machine_casing" x="1" y="2" z="2" />
@@ -89,7 +90,7 @@ Build the structure, then use the Wrench on <ItemLink id="arffornia:injector_con
   <Block id="arffornia:machine_casing" x="1" y="0" z="0" />
   <Block id="arffornia:machine_casing" x="2" y="0" z="0" />
   <Block id="arffornia:machine_casing" x="0" y="0" z="1" />
-  <Block id="arffornia:machine_casing" x="1" y="0" z="1" />
+  <Block id="arffornia:fluid_input_port" x="1" y="0" z="1" />
   <Block id="arffornia:machine_casing" x="2" y="0" z="1" />
   <Block id="arffornia:machine_casing" x="0" y="0" z="2" />
   <Block id="arffornia:machine_casing" x="1" y="0" z="2" />

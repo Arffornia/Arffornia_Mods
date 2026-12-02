@@ -45,6 +45,7 @@ public final class AcceleratorLinks {
         if (!Multiblocks.mayConfigure(player, ring)) {
             return Use.REFUSED;
         }
+        ring.claimOwner(player.getUUID());
         LinkOutcome outcome = ring.link(level, pending.pos(), node);
         switch (outcome.result()) {
             case REFUSED -> {
@@ -81,6 +82,7 @@ public final class AcceleratorLinks {
             if (!Multiblocks.mayConfigure(player, injector)) {
                 return Use.REFUSED;
             }
+            injector.claimOwner(player.getUUID());
             wrench.set(ModDataComponents.WRENCH_LINK.get(), GlobalPos.of(level.dimension(), node.immutable()));
             player.displayClientMessage(Component.translatable("chat.arffornia.accelerator.injector_selected"), true);
             return Use.SELECTED;
@@ -120,6 +122,7 @@ public final class AcceleratorLinks {
     /** Sneak with the Wrench on the Injector: every problem of the ring, with its position. */
     public static void checkRing(ServerPlayer player, InjectorBlockEntity injector) {
         RingState state = injector.checkRing(player.serverLevel());
+        player.sendSystemMessage(injector.runStatus());
         player.sendSystemMessage(summary(state));
         state.issues().stream().limit(LISTED_PROBLEMS)
                 .forEach(issue -> player.sendSystemMessage(Component.translatable("chat.arffornia.accelerator.problem_line", issue.describe()).withStyle(ChatFormatting.RED)));

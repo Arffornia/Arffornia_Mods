@@ -1,12 +1,14 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -22,14 +24,24 @@ public final class TutorialEvents {
     }
 
     @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        PlotAllocator.start(event.getServer());
+    }
+
+    @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         Tutorials.tick(event.getServer());
         TutorialBot.tick(event.getServer());
+        PlotAllocator.current().ifPresent(PlotAllocator::tick);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            if (player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent() || TutorialDimension.isIn(player)) {
+                Arffornia.LOGGER.info("Tutorial: {} logged in with a saved inventory or inside a plot, sent home first", player.getName().getString());
+                PlotAllocator.restore(player, true);
+            }
             Tutorials.onLogin(player);
         }
     }
@@ -37,6 +49,7 @@ public final class TutorialEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            PlotAllocator.current().ifPresent(plots -> plots.leaveQueue(player.getUUID()));
             Tutorials.onLogout(player);
         }
     }
@@ -44,5 +57,6 @@ public final class TutorialEvents {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         Tutorials.onServerStopping(event.getServer());
+        PlotAllocator.shutdown();
     }
 }

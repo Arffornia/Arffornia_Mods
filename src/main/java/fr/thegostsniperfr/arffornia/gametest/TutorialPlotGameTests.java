@@ -1,0 +1,489 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import com.mojang.authlib.GameProfile;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox;
+import fr.thegostsniperfr.arffornia.progression.ProgressionEventSender;
+import fr.thegostsniperfr.arffornia.progression.web.TargetMilestones;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import fr.thegostsniperfr.arffornia.tutorial.PlotAllocator;
+import fr.thegostsniperfr.arffornia.tutorial.SavedInventory;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDef;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSpaces;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialStatus;
+import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * Spec 023 plots on a real server with real players: the inventory is saved before the swap and given back on every
+ * way out (leave, disconnect, crash), plots are isolated, the budget holds, an offline plot is freed and reset.
+ */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class TutorialPlotGameTests {
+    private static final AtomicInteger IDS = new AtomicInteger();
+
+    private TutorialPlotGameTests() {
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static ServerPlayer join(MinecraftServer server, GameProfile profile, ServerLevel level) {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        NetworkRegistry.configureMockConnection(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        return player;
+    }
+
+    /** A survival player standing in the test structure, with a sword, armour, a shield, cobblestone and 7 XP levels. */
+    private static ServerPlayer equipped(GameTestHelper helper) {
+        GameProfile profile = new GameProfile(UUID.randomUUID(), "plot" + IDS.getAndIncrement());
+        ServerPlayer player = join(helper.getLevel().getServer(), profile, helper.getLevel());
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        player.teleportTo(helper.getLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        sword.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS), 3);
+        player.getInventory().setItem(0, sword);
+        player.getInventory().setItem(5, new ItemStack(Items.COBBLESTONE, 37));
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        player.experienceLevel = 7;
+        return player;
+    }
+
+    private static List<ItemStack> snapshot(ServerPlayer player) {
+        List<ItemStack> slots = new ArrayList<>();
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            slots.add(player.getInventory().getItem(i).copy());
+        }
+        return slots;
+    }
+
+    private static void assertSameInventory(GameTestHelper helper, List<ItemStack> expected, ServerPlayer player) {
+        for (int i = 0; i < expected.size(); i++) {
+            ItemStack actual = player.getInventory().getItem(i);
+            helper.assertTrue(ItemStack.matches(expected.get(i), actual), "slot " + i + ": expected " + expected.get(i) + ", got " + actual);
+        }
+        helper.assertTrue(player.experienceLevel == 7, "7 XP levels back, got " + player.experienceLevel);
+    }
+
+    private static TutorialDef instanced(String steps, String rewards) {
+        String id = "arffornia_test:plot_" + IDS.getAndIncrement();
+        return TutorialEngineGameTests.register(id, """
+                {"format": "arffornia.tutorial/1", "id": "$ID", "version": 1, "title": {"en": "Plot"}, "minutes": 1,
+                 "space": {"type": "instanced", "template": "arffornia:platform", "party_max": 4},
+                 "rewards": REWARDS, "steps": STEPS}
+                """.replace("REWARDS", rewards).replace("STEPS", steps));
+    }
+
+    private static final String WAIT_FOREVER = """
+            [{"id": "stay", "objective": {"en": "Stay"}, "complete_when": {"trigger": "place_block", "block": "minecraft:bedrock"},
+              "solution": [{"type": "place_block", "pos": [0, 5, 0], "block": "minecraft:bedrock"}]}]
+            """;
+
+    private static boolean inPlot(ServerPlayer player) {
+        return TutorialDimension.isIn(player) && Tutorials.sessionOf(player.getUUID()).map(s -> s.plot() != null).orElse(false);
+    }
+
+    private static void leaveServer(ServerPlayer player) {
+        player.server.getPlayerList().remove(player);
+    }
+
+    // ------------------------------------------------------------------ inventory
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void theInventoryIsSavedBeforeThePlotAndGivenBackOnLeave(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        List<ItemStack> before = snapshot(player);
+        Vec3 position = player.position();
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    helper.assertTrue(player.getInventory().isEmpty(), "the inventory is swapped for the plot");
+                    helper.assertTrue(player.getData(ModAttachments.TUTORIALS).savedInventory().map(SavedInventory::hasItems).orElse(false), "saved");
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    assertSameInventory(helper, before, player);
+                    helper.assertTrue(player.level() == helper.getLevel(), "back in the overworld");
+                    helper.assertTrue(player.position().distanceTo(position) < 0.01, "back where they stood");
+                    helper.assertTrue(player.getData(ModAttachments.TUTORIALS).savedInventory().isEmpty(), "the save is forgotten");
+                    helper.assertTrue(Tutorials.progress(player, def.id()).status() == TutorialStatus.PAUSED, "paused");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void aDisconnectInAPlotGivesTheInventoryBackAndTheNextLoginGoesHome(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        GameProfile profile = player.getGameProfile();
+        List<ItemStack> before = snapshot(player);
+        Vec3 position = player.position();
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+        AtomicReference<ServerPlayer> back = new AtomicReference<>();
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    leaveServer(player);
+                    helper.assertTrue(!player.getInventory().isEmpty(), "the items are given back before the player file is saved");
+                    back.set(join(helper.getLevel().getServer(), profile, helper.getLevel()));
+                })
+                .thenExecute(() -> {
+                    ServerPlayer again = back.get();
+                    assertSameInventory(helper, before, again);
+                    helper.assertTrue(!TutorialDimension.isIn(again), "home at login");
+                    helper.assertTrue(again.position().distanceTo(position) < 0.01, "where they stood, got " + again.position());
+                    helper.assertTrue(again.getData(ModAttachments.TUTORIALS).savedInventory().isEmpty(), "nothing left saved");
+                    helper.assertTrue(Tutorials.progress(again, def.id()).status() == TutorialStatus.PAUSED, "paused, to resume from the menu");
+                    leaveServer(again);
+                })
+                .thenSucceed();
+    }
+
+    /** A crash after the swap: no logout ran, the player file holds the plot kit and the save. */
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void aCrashAfterTheSwapGivesTheInventoryBackAtTheNextLogin(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        GameProfile profile = player.getGameProfile();
+        List<ItemStack> before = snapshot(player);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+        AtomicReference<ServerPlayer> back = new AtomicReference<>();
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
+                    player.getInventory().add(new ItemStack(Items.STICK));
+                    Tutorials.forgetForTests(player.getUUID());
+                    PlotAllocator.current().orElseThrow().close(session, false);
+                    leaveServer(player);
+                    back.set(join(helper.getLevel().getServer(), profile, helper.getLevel()));
+                })
+                .thenExecute(() -> {
+                    assertSameInventory(helper, before, back.get());
+                    helper.assertTrue(!TutorialDimension.isIn(back.get()), "home at login");
+                    helper.assertTrue(back.get().getData(ModAttachments.TUTORIALS).savedInventory().isEmpty(), "nothing left saved");
+                    leaveServer(back.get());
+                })
+                .thenSucceed();
+    }
+
+    /** A crash between the save and the swap: the file holds the inventory and its save; the next login gives it once. */
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aCrashBetweenTheSaveAndTheSwapNeitherLosesNorDuplicates(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        GameProfile profile = player.getGameProfile();
+        List<ItemStack> before = snapshot(player);
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.of(SavedInventory.capture(player))));
+        leaveServer(player);
+
+        ServerPlayer again = join(helper.getLevel().getServer(), profile, helper.getLevel());
+
+        assertSameInventory(helper, before, again);
+        helper.assertTrue(again.getInventory().countItem(Items.COBBLESTONE) == 37, "37 cobblestone, not 74");
+        helper.assertTrue(again.getData(ModAttachments.TUTORIALS).savedInventory().isEmpty(), "nothing left saved");
+        leaveServer(again);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void aPlayerKilledInAPlotRespawnsHomeWithTheirInventory(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        List<ItemStack> before = snapshot(player);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+        AtomicReference<ServerPlayer> respawned = new AtomicReference<>();
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    player.kill();
+                    respawned.set(player.server.getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED));
+                })
+                .thenExecute(() -> {
+                    assertSameInventory(helper, before, respawned.get());
+                    helper.assertTrue(!TutorialDimension.isIn(respawned.get()), "home");
+                    helper.assertTrue(Tutorials.sessionOf(player.getUUID()).isEmpty(), "out of the session");
+                    leaveServer(respawned.get());
+                })
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ isolation
+
+    @GameTest(template = "platform")
+    public static void aNonMemberCannotEnterTheTutorialDimension(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        ServerLevel tutorial = helper.getLevel().getServer().getLevel(TutorialDimension.LEVEL);
+
+        player.teleportTo(tutorial, PlotAllocator.SPACING + 2, 70, 2, 0, 0);
+
+        helper.assertTrue(player.level() == helper.getLevel(), "still in the overworld");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void aMemberWhoWalksOutOfThePlotIsMovedBackAndCannotLeaveTheDimension(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    player.teleportTo(player.serverLevel(), player.getX() + 300, player.getY(), player.getZ(), 0, 0);
+                    player.teleportTo(helper.getLevel(), 0, 100, 0, 0, 0);
+                    helper.assertTrue(TutorialDimension.isIn(player), "no way out but the engine");
+                })
+                .thenWaitUntil(() -> {
+                    PlotAllocator.Plot plot = PlotAllocator.current().orElseThrow().plotOf(Tutorials.sessionOf(player.getUUID()).orElseThrow());
+                    helper.assertTrue(plot.bounds().contains(player.position()), "back in the plot");
+                })
+                .thenExecute(() -> {
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void onlyEditableBlocksCanBePlacedInAPlot(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    ServerLevel level = player.serverLevel();
+                    BlockPos stone = player.blockPosition().above(2);
+                    level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+                    boolean stoneRefused = EventHooks.onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, stone), Direction.UP);
+                    BlockPos casing = player.blockPosition().above(3);
+                    level.setBlockAndUpdate(casing, ModBlocks.MACHINE_CASING.get().defaultBlockState());
+                    boolean casingRefused = EventHooks.onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, casing), Direction.UP);
+                    helper.assertTrue(stoneRefused, "stone is not editable");
+                    helper.assertTrue(!casingRefused, "a machine casing is");
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void theSandboxProgressionSendsNothingToTheWebsite(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+        String key = "sandbox_probe_" + IDS.getAndIncrement();
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    helper.assertTrue(TargetMilestones.request(player, key).join(), "targeted in the sandbox");
+                    MilestoneResult first = ProgressionEventSender.milestoneCompleted(player, key);
+                    MilestoneResult second = ProgressionEventSender.milestoneCompleted(player, key);
+                    ProgressionEventOutbox outbox = ProgressionEventOutbox.get(player.server);
+                    boolean sent = outbox.progressionIds().stream().anyMatch(id -> outbox.pendingKeys(id).contains(key));
+                    helper.assertTrue(first == MilestoneResult.COMPLETED && second == MilestoneResult.ALREADY_DONE, "delivered once, got " + first + ", " + second);
+                    helper.assertTrue(!sent, "no progression event for the website");
+                    helper.assertTrue(((InMemoryProgressionBackend) ProgressionBackends.get()).targetKeyOf(player.getUUID()) == null, "no target on the website");
+                    helper.assertTrue(key.equals(Tutorials.sessionOf(player.getUUID()).orElseThrow().sandboxTarget()), "the session holds the target");
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ bot and party
+
+    @GameTest(template = "platform", timeoutTicks = 400)
+    public static void anInstancedTutorialPassesWithItsSolutionBotAndRewardsAtHome(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        TutorialDef def = instanced("""
+                [{"id": "pick_goal", "objective": {"en": "Target"}, "complete_when": {"trigger": "milestone_targeted", "milestone": "first_power"},
+                  "on_complete": [{"type": "set_block", "pos": [2, 4, 2], "block": "minecraft:sea_lantern"}],
+                  "solution": [{"type": "target_milestone", "milestone": "first_power"}]},
+                 {"id": "deliver", "objective": {"en": "Deliver"}, "complete_when": {"trigger": "milestone_delivered", "milestone": "first_power"},
+                  "solution": [{"type": "deliver_milestone", "milestone": "first_power"}]},
+                 {"id": "build", "objective": {"en": "Build"}, "complete_when": {"trigger": "place_block", "block": "arffornia:machine_casing"},
+                  "on_enter": [{"type": "give", "item": "arffornia:machine_casing"}],
+                  "solution": [{"type": "place_block", "pos": [1, 5, 1], "block": "arffornia:machine_casing"}]},
+                 {"id": "walk", "objective": {"en": "Walk"}, "complete_when": {"trigger": "enter_area", "area": {"from": [0, 5, 0], "to": [1, 6, 1]}},
+                  "solution": [{"type": "move_to", "pos": [0, 5, 0]}]}]
+                """, "[{\"type\": \"item\", \"item\": \"minecraft:diamond\", \"count\": 1}]");
+        List<ItemStack> before = snapshot(player);
+        AtomicReference<fr.thegostsniperfr.arffornia.tutorial.TutorialBot.Result> result = new AtomicReference<>();
+
+        fr.thegostsniperfr.arffornia.tutorial.TutorialBot.start(player, def.id(), result::set);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(result.get() != null, "the bot is playing"))
+                .thenExecute(() -> {
+                    helper.assertTrue(result.get().passed(), "bot failed at " + result.get().step() + ": " + result.get().reason());
+                    helper.assertTrue(!TutorialDimension.isIn(player), "home");
+                    helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 1, "the reward reached the real inventory");
+                    helper.assertTrue(player.getInventory().countItem(ModBlocks.MACHINE_CASING.get().asItem()) == 0, "nothing from the plot");
+                    helper.assertTrue(player.getInventory().countItem(Items.COBBLESTONE) == before.get(5).getCount(), "own items back");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void twoMembersFinishingInTheSameTickAreEachRewardedOnce(GameTestHelper helper) {
+        ServerPlayer owner = equipped(helper);
+        ServerPlayer friend = equipped(helper);
+        TutorialDef def = instanced("""
+                [{"id": "last", "objective": {"en": "Place"}, "complete_when": {"trigger": "place_block", "block": "arffornia:machine_casing"},
+                  "solution": [{"type": "place_block", "pos": [1, 5, 1], "block": "arffornia:machine_casing"}]}]
+                """, "[{\"type\": \"item\", \"item\": \"minecraft:diamond\", \"count\": 1}]");
+        Tutorials.begin(owner, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(owner), "owner in a plot"))
+                .thenExecute(() -> {
+                    helper.assertTrue(Tutorials.join(friend, Tutorials.sessionOf(owner.getUUID()).orElseThrow()), "friend invited");
+                    helper.assertTrue(inPlot(friend), "friend in the same plot");
+                    TriggerEvent placed = TriggerEvent.of("place_block", Map.of("block", "arffornia:machine_casing"));
+                    TriggerBus.fire(owner, placed);
+                    TriggerBus.fire(friend, placed);
+                    helper.assertTrue(owner.getInventory().countItem(Items.DIAMOND) == 1, "owner rewarded once");
+                    helper.assertTrue(friend.getInventory().countItem(Items.DIAMOND) == 1, "friend rewarded once");
+                    helper.assertTrue(!TutorialDimension.isIn(owner) && !TutorialDimension.isIn(friend), "both home");
+                    leaveServer(owner);
+                    leaveServer(friend);
+                })
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ budget, offline, reset (own allocators)
+
+    private static PlotAllocator ownAllocator(GameTestHelper helper, int row, int maxPlots) {
+        PlotAllocator plots = new PlotAllocator(helper.getLevel().getServer(), row, () -> maxPlots, () -> 0);
+        Tutorials.useSpaces(plots);
+        helper.onEachTick(plots::tick);
+        return plots;
+    }
+
+    private static void restoreServerAllocator() {
+        Tutorials.useSpaces(PlotAllocator.current().map(p -> (TutorialSpaces) p).orElse(TutorialSpaces.NONE));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 400, batch = "tutorial_budget")
+    public static void maxPlotsIsRespectedAndTheNextPlayerQueues(GameTestHelper helper) {
+        PlotAllocator plots = ownAllocator(helper, 1, 2);
+        List<ServerPlayer> players = List.of(equipped(helper), equipped(helper), equipped(helper));
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        players.forEach(player -> Tutorials.begin(player, def.id(), "command"));
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(players.get(0)) && inPlot(players.get(1)), "two players in plots"))
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    helper.assertTrue(plots.plots().size() == 2, "two plots at most, got " + plots.plots().size());
+                    helper.assertTrue(!inPlot(players.get(2)), "the third waits");
+                    helper.assertTrue(plots.positionOf(players.get(2).getUUID()) == 1, "first in the queue");
+                    Tutorials.leave(players.get(0), TutorialHooks.LeaveReason.LEAVE);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(plots.plots().stream().anyMatch(p -> p.state() == PlotAllocator.State.READY), "the freed plot is reset"))
+                .thenWaitUntil(() -> helper.assertTrue(plots.accept(players.get(2)), "Go now takes the room"))
+                .thenExecute(() -> {
+                    helper.assertTrue(inPlot(players.get(2)), "the third is in");
+                    players.forEach(player -> Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE));
+                    players.forEach(TutorialPlotGameTests::leaveServer);
+                    restoreServerAllocator();
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 400, batch = "tutorial_offline")
+    public static void anOfflinePlotIsFreedAfterItsHoldAndResetToTheTemplate(GameTestHelper helper) {
+        PlotAllocator plots = ownAllocator(helper, 2, 1);
+        plots.offlineHoldTicks(40);
+        ServerPlayer player = equipped(helper);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+        AtomicReference<PlotAllocator.Plot> plot = new AtomicReference<>();
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    plot.set(plots.plotOf(Tutorials.sessionOf(player.getUUID()).orElseThrow()));
+                    ServerLevel level = plot.get().level();
+                    level.setBlockAndUpdate(plot.get().origin(), Blocks.AIR.defaultBlockState());
+                    level.setBlockAndUpdate(plot.get().origin().offset(20, 3, 20), Blocks.GOLD_BLOCK.defaultBlockState());
+                    leaveServer(player);
+                    helper.assertTrue(plot.get().state() == PlotAllocator.State.HELD, "held while its member is offline");
+                })
+                .thenIdle(30)
+                .thenExecute(() -> helper.assertTrue(plot.get().state() == PlotAllocator.State.HELD, "still held before the hold ends"))
+                .thenWaitUntil(() -> helper.assertTrue(plot.get().state() == PlotAllocator.State.READY, "freed and reset"))
+                .thenExecute(() -> {
+                    ServerLevel level = plot.get().level();
+                    BlockPos fresh = plot.get().origin().offset(0, 0, 200);
+                    helper.getLevel().getServer().getStructureManager().get(plot.get().template()).orElseThrow()
+                            .placeInWorld(level, fresh, fresh, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
+                    for (BlockPos offset : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(4, 3, 4))) {
+                        net.minecraft.world.level.block.state.BlockState expected = level.getBlockState(fresh.offset(offset));
+                        net.minecraft.world.level.block.state.BlockState actual = level.getBlockState(plot.get().origin().offset(offset));
+                        helper.assertTrue(expected.equals(actual), "plot block " + offset + " is " + actual + ", the template has " + expected);
+                    }
+                    helper.assertTrue(level.getBlockState(plot.get().origin().offset(20, 3, 20)).isAir(), "what was added is cleared");
+                    restoreServerAllocator();
+                })
+                .thenSucceed();
+    }
+}

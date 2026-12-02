@@ -11,6 +11,7 @@ import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.trigger.Conditions;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -168,9 +169,12 @@ public final class Achievements {
             return Achievements.listens(trigger);
         }
 
+        /** Spec 024: events in a tutorial plot count for nothing, except the tour's own completion. */
         @Override
         public void on(ServerPlayer player, TriggerEvent event) {
-            fire(player, event);
+            if (!TutorialDimension.isIn(player) || "tutorial_completed".equals(event.trigger())) {
+                fire(player, event);
+            }
         }
     };
 

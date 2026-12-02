@@ -157,6 +157,8 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             // GameTests run against the in-memory ProgressionBackend, never the website.
             systemProperty 'arffornia.backend', 'fake'
+            // This server has no data pack dimensions: the tutorial plots run in the End (TutorialDimension).
+            systemProperty 'arffornia.tutorialDimension', 'minecraft:the_end'
         }
 
         data {

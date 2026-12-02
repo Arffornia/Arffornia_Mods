@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-02T22:53:46.357224143	Recipes
+// 1.21.1	2026-12-02T23:19:21.3158879	Recipes
 8c9c9f232641247f2226d0b74b6cb595248b5d7e data/arffornia/advancement/recipes/building_blocks/alloy_crucible.json
 3b4fd86ff14759cc8a453c81c0effc5907364706 data/arffornia/advancement/recipes/building_blocks/energy_input_port.json
 a094828dd56f821933cdcba0e2192fbfa00fdb68 data/arffornia/advancement/recipes/building_blocks/fluid_input_port.json
@@ -10,6 +10,9 @@ b667c11242e09d99d26a9e44c7c3a4f7e033526e data/arffornia/advancement/recipes/buil
 4b67112dd422c4a12599b1c845318fd959d3feb4 data/arffornia/advancement/recipes/building_blocks/settling_tank_casing.json
 77ca50eab8ce4396ae29a2168a7b6004e02fb5fd data/arffornia/advancement/recipes/building_blocks/settling_tank_controller.json
 2b4b5aaac483c382775d9e2f52d95a978eed7faf data/arffornia/advancement/recipes/building_blocks/smelter_controller.json
+4d17de4c60bfcdd2be9239331a3924245ef437f7 data/arffornia/advancement/recipes/building_blocks/tunnel_kiln_casing.json
+4585c1c4a3f12faa6ec312fd0d09bfaf8a42bfb5 data/arffornia/advancement/recipes/building_blocks/tunnel_kiln_entry.json
+ad57db27b6dc825b9d83be83c1d6028bf4d6411d data/arffornia/advancement/recipes/building_blocks/tunnel_kiln_exit.json
 7c5bc4c25bd40cc5507071ac7dd50c6ae7033194 data/arffornia/advancement/recipes/decorations/crafter_block.json
 30d1548c4e769c1eeb599793643b1f2ab1eebc03 data/arffornia/advancement/recipes/redstone/heliostat_mirror.json
 d6f31a36cd38b2b88c80b7fbb5cbb33d374ca98b data/arffornia/advancement/recipes/redstone/heliostat_receiver.json
@@ -29,3 +32,6 @@ c5d11f2740f69ad7ca2772617f38376ad4587cec data/arffornia/recipe/molten_channel.js
 8c724b9500f7ef4bf9222ac13a44584c132674ab data/arffornia/recipe/settling_tank_controller.json
 2df8df5b6246cd0a1346e0d185823cef8fafc0f3 data/arffornia/recipe/smelter_controller.json
 b9f5629f5e0fe2c5cfb46ddb3d40b8238654160e data/arffornia/recipe/steam_turbine.json
+aa4ad95935e47876ea8bd0df724a59efee242ad0 data/arffornia/recipe/tunnel_kiln_casing.json
+173a230d7167404b0b3dac2500fcecf73581f0b7 data/arffornia/recipe/tunnel_kiln_entry.json
+29894880ea85c265169a5b300132962b5927a0e8 data/arffornia/recipe/tunnel_kiln_exit.json

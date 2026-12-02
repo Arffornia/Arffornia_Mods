@@ -38,6 +38,9 @@ public class ModCreativeTabs {
                         output.accept(ModBlocks.FLUID_INPUT_PORT.get());
                         output.accept(ModBlocks.FLUID_OUTPUT_PORT.get());
                         output.accept(ModItems.SLAG.get());
+                        output.accept(ModBlocks.TUNNEL_KILN_ENTRY.get());
+                        output.accept(ModBlocks.TUNNEL_KILN_CASING.get());
+                        output.accept(ModBlocks.TUNNEL_KILN_EXIT.get());
                         output.accept(ModBlocks.CRATE.get());
                         output.accept(ModBlocks.TUTORIAL_GATE.get());
                         ModItems.COMPONENTS.forEach(component -> output.accept(component.get()));

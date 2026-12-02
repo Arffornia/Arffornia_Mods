@@ -53,12 +53,12 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         @Override
         public int get(int index) {
             return switch (index) {
-                case MachineData.PROGRESS -> MachineData.scaledProgress(processor.progress(), processor.maxProgress());
+                case MachineData.PROGRESS -> menuProgress();
                 case MachineData.ENERGY_LOW -> MachineData.low(energy.getEnergyStored());
                 case MachineData.ENERGY_HIGH -> MachineData.high(energy.getEnergyStored());
                 case MachineData.CAPACITY_LOW -> MachineData.low(energy.getMaxEnergyStored());
                 case MachineData.CAPACITY_HIGH -> MachineData.high(energy.getMaxEnergyStored());
-                case MachineData.STATUS -> processor.status().ordinal();
+                case MachineData.STATUS -> status().ordinal();
                 default -> 0;
             };
         }
@@ -107,6 +107,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
             TriggerBus.fireForProgression(level.getServer(), linkedProgressionId, TriggerEvent.of("machine_unpowered",
                     Map.of("machine", type.id().toString(), "seconds", UNPOWERED_TICKS / 20)).at(worldPosition));
         }
+    }
+
+    /** The progress arrow of the screen, in {@link MachineData#PROGRESS_SCALE} parts. */
+    protected int menuProgress() {
+        return MachineData.scaledProgress(processor.progress(), processor.maxProgress());
     }
 
     /** How many crafts of {@code recipe} this machine may run at once, in the recipe's time; 0 when it cannot run it. */

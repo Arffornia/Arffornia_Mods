@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.client.multiblock.BuiltBlocksRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockMachineRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.SettlingTankRenderer;
+import fr.thegostsniperfr.arffornia.client.multiblock.TunnelKilnRenderer;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
 import fr.thegostsniperfr.arffornia.client.web.ProgressionWebSession;
 import fr.thegostsniperfr.arffornia.client.web.WebProgression;
@@ -85,6 +86,7 @@ public class ArfforniaClient {
         event.registerBlockEntityRenderer(ModBlockEntities.SMELTER_BE.get(), context -> new MultiblockMachineRenderer(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "smelter")));
         event.registerBlockEntityRenderer(ModBlockEntities.ALLOY_FURNACE_BE.get(), context -> new BuiltBlocksRenderer<>());
         event.registerBlockEntityRenderer(ModBlockEntities.SETTLING_TANK_BE.get(), context -> new SettlingTankRenderer());
+        event.registerBlockEntityRenderer(ModBlockEntities.TUNNEL_KILN_BE.get(), context -> new TunnelKilnRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.CRATE_BE.get(), CrateRenderer::new);
     }
 

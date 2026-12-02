@@ -13,6 +13,7 @@ import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlock;
 import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlock;
 import fr.thegostsniperfr.arffornia.machine.heliostat.SteamTurbineBlock;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankBlock;
+import fr.thegostsniperfr.arffornia.machine.tunnel.TunnelKilnBlock;
 import fr.thegostsniperfr.arffornia.machine.smelter.SmelterBlock;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlock;
@@ -84,6 +85,14 @@ public class ModBlocks {
     public static final DeferredBlock<ControllerBlock> SETTLING_TANK_CONTROLLER = registerBlock("settling_tank_controller",
             () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.COPPER).requiresCorrectToolForDrops()));
     public static final DeferredBlock<SettlingTankBlock> SETTLING_TANK = BLOCKS.register("settling_tank", () -> new SettlingTankBlock());
+
+    public static final DeferredBlock<ControllerBlock> TUNNEL_KILN_ENTRY = registerBlock("tunnel_kiln_entry",
+            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).sound(SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<Block> TUNNEL_KILN_EXIT = registerBlock("tunnel_kiln_exit",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).sound(SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<Block> TUNNEL_KILN_CASING = registerBlock("tunnel_kiln_casing",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).sound(SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<TunnelKilnBlock> TUNNEL_KILN = BLOCKS.register("tunnel_kiln", () -> new TunnelKilnBlock());
 
     private static PortBlock port(PortKind kind) {
         return new PortBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());

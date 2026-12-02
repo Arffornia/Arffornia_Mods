@@ -10,6 +10,7 @@ import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.SteamTurbineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.tunnel.TunnelKilnBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -55,6 +56,10 @@ public class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SettlingTankBlockEntity>> SETTLING_TANK_BE =
             BLOCK_ENTITIES.register("settling_tank", () ->
                     BlockEntityType.Builder.of(SettlingTankBlockEntity::new, ModBlocks.SETTLING_TANK.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TunnelKilnBlockEntity>> TUNNEL_KILN_BE =
+            BLOCK_ENTITIES.register("tunnel_kiln", () ->
+                    BlockEntityType.Builder.of(TunnelKilnBlockEntity::new, ModBlocks.TUNNEL_KILN.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CrateBlockEntity>> CRATE_BE =
             BLOCK_ENTITIES.register("crate", () -> BlockEntityType.Builder.of(CrateBlockEntity::new, ModBlocks.CRATE.get()).build(null));

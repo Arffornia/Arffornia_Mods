@@ -76,6 +76,21 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('C', Items.COPPER_INGOT).define('G', ModBlocks.MACHINE_CASING.get())
                 .unlockedBy("has_machine_casing", has(ModBlocks.MACHINE_CASING.get()))
                 .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.TUNNEL_KILN_CASING.get(), 8)
+                .pattern("DDD").pattern("DCD").pattern("DDD")
+                .define('D', Items.DEEPSLATE_BRICKS).define('C', ModBlocks.MACHINE_CASING.get())
+                .unlockedBy("has_machine_casing", has(ModBlocks.MACHINE_CASING.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.TUNNEL_KILN_ENTRY.get())
+                .pattern("DDD").pattern("DFD").pattern("DRD")
+                .define('D', ModBlocks.TUNNEL_KILN_CASING.get()).define('F', Items.BLAST_FURNACE).define('R', Items.REDSTONE)
+                .unlockedBy("has_tunnel_kiln_casing", has(ModBlocks.TUNNEL_KILN_CASING.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.TUNNEL_KILN_EXIT.get())
+                .pattern("DDD").pattern("D D").pattern("DHD")
+                .define('D', ModBlocks.TUNNEL_KILN_CASING.get()).define('H', Items.HOPPER)
+                .unlockedBy("has_tunnel_kiln_casing", has(ModBlocks.TUNNEL_KILN_CASING.get()))
+                .save(output);
         ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.SETTLING_TANK_CONTROLLER.get())
                 .pattern("CCC").pattern("CKC").pattern("CRC")
                 .define('C', ModBlocks.SETTLING_TANK_CASING.get()).define('K', Items.CAULDRON).define('R', Items.REDSTONE)

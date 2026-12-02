@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "arffornia:block/tunnel_kiln"
+    },
+    "facing=east": {
+      "model": "arffornia:block/tunnel_kiln"
+    },
+    "facing=south": {
+      "model": "arffornia:block/tunnel_kiln"
+    },
+    "facing=west": {
+      "model": "arffornia:block/tunnel_kiln"
+    }
+  }
+}

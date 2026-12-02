@@ -16,6 +16,7 @@ import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.tunnel.TunnelKilnBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
@@ -85,7 +86,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tour", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "all");
     }
 
     public static List<Shot> build(MinecraftServer server, String scene) {
@@ -112,6 +113,9 @@ public final class SceneBuilder {
         }
         if (scene.equals("settling_tank") || scene.equals("all")) {
             shots.addAll(settlingTank(level, player, origin.offset(SPACING * slot++, 0, 0)));
+        }
+        if (scene.equals("tunnel_kiln") || scene.equals("all")) {
+            shots.addAll(tunnelKiln(server, level, player, origin.offset(SPACING * slot++, 0, 0)));
         }
         if (scene.equals("heliostat") || scene.equals("all")) {
             shots.addAll(HeliostatScene.build(level, player, origin.offset(SPACING * slot + 16, 0, 0)));
@@ -265,6 +269,44 @@ public final class SceneBuilder {
         Vec3 centre = Vec3.atCenterOf(low.offset(2, 2, 2));
         List<Shot> shots = new ArrayList<>(orbit("settling_tank", centre, 10, settling));
         shots.add(new Shot("settling_tank_screen", centre.add(0, 3, 9), centre, Optional.of(controller), settling));
+        return shots;
+    }
+
+    // ---- Tunnel Kiln -----------------------------------------------------------------------------------------------
+
+    /**
+     * A 12-segment kiln running east, glass in the south wall of its segments, firing raw iron (a scene-only recipe) so lots ride the
+     * conveyor, then its screen. Built the way a player would: entry, exit, then what the hologram asks for.
+     */
+    private static List<Shot> tunnelKiln(MinecraftServer server, ServerLevel level, ServerPlayer player, BlockPos ground) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "scene/tunnel_iron");
+        MachineRecipe recipe = new MachineRecipe(MachineTypes.TUNNEL_KILN.id(), Optional.empty(),
+                List.of(SizedIngredient.of(Items.RAW_IRON, 1)), List.of(new ItemStack(Items.IRON_INGOT)), 400, 240);
+        RecipeManager manager = server.getRecipeManager();
+        List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
+        recipes.removeIf(holder -> holder.id().equals(id));
+        recipes.add(new RecipeHolder<>(id, recipe));
+        manager.replaceRecipes(recipes);
+
+        int segments = 12;
+        BlockPos entry = ground.offset(-6, 2, 0);
+        place(level, entry, ModBlocks.TUNNEL_KILN_ENTRY.get(), Direction.WEST);
+        level.setBlock(entry.east(segments + 1), ModBlocks.TUNNEL_KILN_EXIT.get().defaultBlockState(), Block.UPDATE_ALL);
+        fill(level, entry, Direction.WEST);
+        for (int step = 1; step <= segments; step++) {
+            level.setBlock(entry.east(step).south(), Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        MachineBlockEntity kiln = form(level, player, entry);
+        feed(kiln, new ItemStack(Items.RAW_IRON, 64));
+        Predicate<MinecraftServer> riding = server2 -> server2.overworld().getBlockEntity(entry) instanceof TunnelKilnBlockEntity machine
+                && machine.lots().size() >= 8;
+        Vec3 centre = Vec3.atCenterOf(entry.east(segments / 2 + 1));
+        List<Shot> shots = new ArrayList<>();
+        shots.add(new Shot("tunnel_kiln_front", centre.add(4, 4, 10), centre, Optional.empty(), riding));
+        shots.add(new Shot("tunnel_kiln_side", centre.add(0, 0.5, 5), centre, Optional.empty(), riding));
+        shots.add(new Shot("tunnel_kiln_entry", Vec3.atCenterOf(entry).add(-5, 3, 4), Vec3.atCenterOf(entry), Optional.empty(), riding));
+        // Within the menu's reach of the entry, or the screen closes at once.
+        shots.add(new Shot("tunnel_kiln_screen", Vec3.atCenterOf(entry).add(2, 3, 5), Vec3.atCenterOf(entry), Optional.of(entry), riding));
         return shots;
     }
 

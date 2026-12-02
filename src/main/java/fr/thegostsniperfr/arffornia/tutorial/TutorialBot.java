@@ -89,7 +89,10 @@ public final class TutorialBot {
     private static Optional<Result> step(Run run) {
         run.now++;
         Optional<TutorialSession> found = Tutorials.sessionOf(run.player.getUUID());
-        if (found.isEmpty() && run.stepIndex < 0 && run.now < PLOT_WAIT_TICKS) {
+        boolean started = found.map(s -> s.def().id().equals(run.id)).orElse(false);
+        if (!started && run.stepIndex < 0 && run.now < PLOT_WAIT_TICKS) {
+            // Queued: first_steps may run meanwhile (spec 023 Concurrency); the bot answers Go now like a player.
+            Tutorials.spaces().accept(run.player);
             return Optional.empty();
         }
         if (found.isEmpty() || !found.get().def().id().equals(run.id)) {

@@ -322,6 +322,7 @@ public final class PlotAllocator implements TutorialSpaces {
     // ------------------------------------------------------------------ the queue
 
     /** {@code Go now}: the head of the queue takes the plot offered to them. */
+    @Override
     public boolean accept(ServerPlayer player) {
         Waiting waiting = waiting(player.getUUID());
         if (waiting == null || reservedFor(player.getUUID(), null) == null) {

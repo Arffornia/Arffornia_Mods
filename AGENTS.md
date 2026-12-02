@@ -57,6 +57,9 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   IF, PneumaticCraft, Mystical Agriculture, Just Dire Things, IE and their libraries): `gameTestPackMods` in
   `build.gradle`, synced into `run/gametest/mods` by `syncGameTestPackMods`, same files as Provisioning's server lock.
   `ComponentRecipeGameTests` crafts every component from those real items.
+  Ids a GameTest stores in the shared server (progressions, recipe and milestone keys, rewards) come from
+  `GameTestIds.next()`, never a counter of the test class (`GameTestIdsTest` enforces it). A test that installs its own
+  `PlotAllocator` runs in its own batch and restores the server's in an `@AfterBatch`.
 - JUnit unit tests for pure logic (energy maths, allow-lists, DTO parsing).
 - No client GameTest framework in 1.21.1. The spec 007 screens (early window, title screen) have screenshot tests:
   `xvfb-run -a -s "-screen 0 1920x1080x24" make screens` compares them with `src/test/screens/baselines`
@@ -112,7 +115,8 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   Game events go through the `trigger/TriggerBus` (hooks publish there; `Tutorials` and `Achievements` subscribe), so a
   new trigger is published once. `Tutorials` runs the sessions on the server thread and keeps the `arffornia:tutorials`
   attachment; client UI and telemetry plug in through `TutorialHooks` (client actions arrive in `clientAction`), plots
-  through `TutorialSpaces`. Client reports (`screen_opened`, `cinematic_done`, `confirm`) only pace: they never complete
+  through `TutorialSpaces`. A world tutorial (`first_steps`) runs while its player waits in the plot queue, stays in
+  progress while a plot runs and resumes when the player is home. Client reports (`screen_opened`, `cinematic_done`, `confirm`) only pace: they never complete
   a server-trigger step, and a file cannot end a rewarded tutorial or give items on one. `TutorialBot` plays a file by
   its `solution` steps through the real game paths (GameTests, `/tutorial admin test`).
 - Tutorial plots (spec 023 item 3): dimension `arffornia:tutorial` (void, `data/arffornia/dimension*/tutorial.json`),

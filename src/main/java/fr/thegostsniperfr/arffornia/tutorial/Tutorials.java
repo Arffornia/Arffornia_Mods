@@ -113,6 +113,10 @@ public final class Tutorials {
         spaces = tutorialSpaces;
     }
 
+    static TutorialSpaces spaces() {
+        return spaces;
+    }
+
     /** Recomputes the triggers the tutorials listen to, after a reload or a test definition. */
     public static void onReload() {
         Set<String> triggers = new HashSet<>();
@@ -190,7 +194,7 @@ public final class Tutorials {
             }
         }
         if (SESSIONS.containsKey(player.getUUID())) {
-            leave(player, TutorialHooks.LeaveReason.REPLACED);
+            leave(player, TutorialHooks.LeaveReason.REPLACED, def.space().isInstanced());
         }
         setProgress(player, def, next.atStep(def.steps().get(index).id()));
         SESSIONS.put(player.getUUID(), session);
@@ -211,7 +215,7 @@ public final class Tutorials {
             return false;
         }
         if (SESSIONS.containsKey(friend.getUUID())) {
-            leave(friend, TutorialHooks.LeaveReason.REPLACED);
+            leave(friend, TutorialHooks.LeaveReason.REPLACED, true);
         }
         if (!spaces.join(session, friend)) {
             return false;
@@ -229,9 +233,15 @@ public final class Tutorials {
     /**
      * Takes a player out of their session: {@code /tutorial leave}, a disconnect, a server stop, skip tutorial. The
      * tutorial is paused (skipped for {@link TutorialHooks.LeaveReason#SKIP_TUTORIAL}); a world tutorial left by a
-     * disconnect stays in progress and resumes at the next login.
+     * disconnect stays in progress and resumes at the next login. Leaving a plot for home resumes the world tutorial
+     * the plot interrupted.
      */
     public static boolean leave(ServerPlayer player, TutorialHooks.LeaveReason reason) {
+        return leave(player, reason, false);
+    }
+
+    /** {@code forPlot}: a world tutorial stays in progress while a plot runs, and resumes when the player is home. */
+    private static boolean leave(ServerPlayer player, TutorialHooks.LeaveReason reason, boolean forPlot) {
         TutorialSession session = SESSIONS.remove(player.getUUID());
         if (session == null) {
             return false;
@@ -240,7 +250,7 @@ public final class Tutorials {
         TutorialDef def = session.def();
         TutorialProgress progress = progress(player, def.id());
         boolean keepRunning = !def.space().isInstanced()
-                && (reason == TutorialHooks.LeaveReason.DISCONNECT || reason == TutorialHooks.LeaveReason.SERVER_STOP);
+                && (forPlot || reason == TutorialHooks.LeaveReason.DISCONNECT || reason == TutorialHooks.LeaveReason.SERVER_STOP);
         if (reason == TutorialHooks.LeaveReason.SKIP_TUTORIAL) {
             setProgress(player, def, progress.skipped());
         } else if (!keepRunning) {
@@ -257,7 +267,24 @@ public final class Tutorials {
                 spaces.close(session, offline);
             }
         }
+        if (def.space().isInstanced() && (reason == TutorialHooks.LeaveReason.LEAVE || reason == TutorialHooks.LeaveReason.SKIP_TUTORIAL)) {
+            resumeWorldTutorial(player);
+        }
         return true;
+    }
+
+    private static void resumeWorldTutorial(ServerPlayer player) {
+        if (SESSIONS.containsKey(player.getUUID())) {
+            return;
+        }
+        for (Map.Entry<String, TutorialProgress> entry : player.getData(ModAttachments.TUTORIALS).tutorials().entrySet()) {
+            ResourceLocation id = ResourceLocation.tryParse(entry.getKey());
+            if (entry.getValue().status() == TutorialStatus.IN_PROGRESS && id != null
+                    && TutorialRegistry.get(id).filter(def -> def.space().type() == TutorialSpace.Type.WORLD).isPresent()) {
+                begin(player, id, "plot");
+                return;
+            }
+        }
     }
 
     /** Skip all, from the menu: the player's tutorial is marked skipped, whether it runs or is paused. */
@@ -357,6 +384,9 @@ public final class Tutorials {
             }
             TriggerBus.fire(member, TriggerEvent.of("tutorial_completed", Map.of("tutorial", def.key(), "party", party)));
             HOOKS.forEach(h -> h.completed(session, member, now - session.startedAt()));
+            if (def.space().isInstanced()) {
+                resumeWorldTutorial(member);
+            }
         }
     }
 

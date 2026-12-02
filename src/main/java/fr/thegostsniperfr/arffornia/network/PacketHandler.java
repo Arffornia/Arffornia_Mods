@@ -15,7 +15,8 @@ public final class PacketHandler {
     // 1.5: in-game progression page: session token and targeting by milestone key (spec 018 D2 a);
     //      set_target_milestone (by id) removed with the native graph screen.
     // 1.7: tutorial tracker, client actions, cards, menu and the player's requests and reports (spec 023).
-    private static final String PROTOCOL_VERSION = "1.7";
+    // 1.8: join a friend (team request, answer, one teleport).
+    private static final String PROTOCOL_VERSION = "1.8";
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {

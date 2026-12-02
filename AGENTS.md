@@ -136,6 +136,8 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   `TutorialHud` (tracker next to the target line, chip, queue), `TipToast`, `TutorialMenuScreen` (tutorials, rules,
   tips log, settings), `TutorialCardScreen`, `TutorialCamera` (`camera_path`), `TutorialHighlights` (block outline and
   beam, slot and `TutorialWidgetHost` widget outlines). Texts expand `%key:<mapping>%` and `%item:<id>%` (`KeyText`).
+  Join a friend (item 9): `tutorial/TutorialFriends` (team request, answer, one teleport) through
+  `compat/ftbteams/FTBTeamsJoin` (FTB Teams' own invite and join; the friend's party or a new one), client `FriendScreen`.
   `power_on` and `scene` are drawn by whoever registers `TutorialClient.registerAction`. Keys default to Ctrl+U and
   Ctrl+H (`TutorialKeyDefaults`, checked against `src/test/resources/keys/pack-keys.txt`, refreshed with
   `tools/keys/pack_keys.py <pack>/options.txt`). Screenshots: `make tutorial-screens` (EN and FR into `build/tutorials`);

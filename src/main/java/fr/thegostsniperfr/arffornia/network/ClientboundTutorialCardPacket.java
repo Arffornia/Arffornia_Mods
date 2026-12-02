@@ -14,7 +14,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * A card or HUD state of spec 023 outside a step: the welcome card, the queue for a tour room, the room offer, the
- * resume offer after a disconnect, a short notice and the Tutorial chip.
+ * resume offer after a disconnect, a short notice, the Tutorial chip, a friend's team request and the one teleport
+ * offered after it ({@code tutorial} then holds the other player's UUID).
  *
  * @param title   the tutorial's name, or the notice text
  * @param number  the queue position, the step to resume at, or the chip's seconds left
@@ -24,7 +25,7 @@ public record ClientboundTutorialCardPacket(Card card, String tutorial, Componen
     public static final Type<ClientboundTutorialCardPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial_card"));
 
     public enum Card {
-        WELCOME, QUEUED, ROOM_READY, RESUME, NOTICE, CHIP, OPEN_RULES;
+        WELCOME, QUEUED, ROOM_READY, RESUME, NOTICE, CHIP, OPEN_RULES, FRIEND_REQUEST, TELEPORT;
 
         static final StreamCodec<ByteBuf, Card> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(i -> values()[Math.floorMod(i, values().length)], Card::ordinal);
     }

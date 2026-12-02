@@ -194,7 +194,12 @@ public class TutorialMenuScreen extends Screen {
             drawRow(g, row, current, x, y, w, mouseX, mouseY);
             y += ROW_H + 4;
         }
-        return y - y0;
+        y += 4;
+        TutorialPaint.text(g, Component.translatable("gui.arffornia.tutorial.menu.friend_line"), "body", 7.5f, x, y + 4.5f, TutorialPaint.FAINT,
+                TutorialPaint.Align.LEFT);
+        button(g, mouseX, mouseY, x + w, y, Component.translatable("gui.arffornia.tutorial.friend.title"), false,
+                () -> minecraft.setScreen(new FriendScreen()));
+        return y + 20 - y0;
     }
 
     private void drawRow(GuiGraphics g, Row row, boolean current, int x, int y, int w, int mouseX, int mouseY) {

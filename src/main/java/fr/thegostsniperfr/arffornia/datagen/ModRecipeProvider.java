@@ -49,6 +49,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('B', Items.BRICK)
                 .unlockedBy("has_smelter_controller", has(ModBlocks.SMELTER_CONTROLLER.get()))
                 .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.STEAM_TURBINE.get())
+                .pattern("ICI").pattern("PRP").pattern("IMI")
+                .define('I', Items.IRON_INGOT).define('C', Items.COPPER_BLOCK).define('P', Items.PISTON)
+                .define('R', Items.REDSTONE_BLOCK).define('M', ModBlocks.MACHINE_CASING.get())
+                .unlockedBy("has_machine_casing", has(ModBlocks.MACHINE_CASING.get()))
+                .save(output);
         port(output, ModBlocks.ITEM_INPUT_PORT.get(), Items.HOPPER);
         port(output, ModBlocks.ITEM_OUTPUT_PORT.get(), Items.DROPPER);
         port(output, ModBlocks.ENERGY_INPUT_PORT.get(), Items.REDSTONE_BLOCK);

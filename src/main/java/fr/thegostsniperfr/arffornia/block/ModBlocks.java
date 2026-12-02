@@ -9,6 +9,7 @@ import fr.thegostsniperfr.arffornia.crate.CrateBlock;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.alloy.AlloyFurnaceBlock;
 import fr.thegostsniperfr.arffornia.machine.alloy.MoltenChannelBlock;
+import fr.thegostsniperfr.arffornia.machine.heliostat.SteamTurbineBlock;
 import fr.thegostsniperfr.arffornia.machine.smelter.SmelterBlock;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlock;
@@ -61,6 +62,10 @@ public class ModBlocks {
             () -> new TutorialGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F).noCollission()
                     .noLootTable().lightLevel(state -> 10).sound(SoundType.AMETHYST)));
     public static final DeferredBlock<AlloyFurnaceBlock> ALLOY_FURNACE = BLOCKS.register("alloy_furnace", () -> new AlloyFurnaceBlock());
+
+    public static final DeferredBlock<SteamTurbineBlock> STEAM_TURBINE = registerBlock("steam_turbine",
+            () -> new SteamTurbineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
 
     private static PortBlock port(PortKind kind) {
         return new PortBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "minecraft:block/exposed_cut_copper",
+    "end": "minecraft:block/blast_furnace_top"
+  }
+}

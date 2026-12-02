@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-29T16:10:41.294376391	Loot Tables
+// 1.21.1	2026-12-02T14:41:59.514328735	Loot Tables
 2324125846f90979b2fa73aa8a30d23163023ab6 data/arffornia/loot_table/blocks/alloy_crucible.json
 cdd5129a46ea6dde8f04dc14dc938a77fd8ed973 data/arffornia/loot_table/blocks/crafter_block.json
 89872a10b596fc48371454c6628956c7d4e262b3 data/arffornia/loot_table/blocks/energy_input_port.json
@@ -8,3 +8,4 @@ cdd5129a46ea6dde8f04dc14dc938a77fd8ed973 data/arffornia/loot_table/blocks/crafte
 d6d6c8605b0be9a7cb614e49b49cd4914a265fb8 data/arffornia/loot_table/blocks/molten_channel.json
 72f83ca2e88b55939fa4b2fe4b0d0e564e98306c data/arffornia/loot_table/blocks/smelter_controller.json
 eb26a8360fdffe991ba2ec4998699a11e5131e76 data/arffornia/loot_table/blocks/space_elevator.json
+869311e747ccb67c09af1d919de165bcd961cb74 data/arffornia/loot_table/blocks/steam_turbine.json

@@ -330,5 +330,6 @@
   "command.arffornia.achievements.revoked": "Revoked %s level(s) from %s.",
   "command.arffornia.achievements.failed": "The website did not answer; nothing changed.",
   "command.arffornia.achievements.unknown": "No achievement with that id.",
-  "command.arffornia.achievements.tested": "Trigger fired; an unlock shows if the conditions hold here."
+  "command.arffornia.achievements.tested": "Trigger fired; an unlock shows if the conditions hold here.",
+  "chat.arffornia.tutorial.command_blocked": "You cannot use %s in a tutorial. Use /tutorial leave to go back."
 }

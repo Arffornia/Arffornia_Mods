@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.progression;
 
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
@@ -58,11 +59,18 @@ public final class ProgressionEventSender {
      * Completes the milestone for the player's active progression when it is available (rule 3), and tells the website.
      */
     public static MilestoneResult milestoneCompleted(ServerPlayer player, String milestoneKey) {
+        if (TutorialSandbox.applies(player)) {
+            return TutorialSandbox.deliver(player, milestoneKey);
+        }
         return milestoneCompleted(player.server, Progressions.activeProgressionOf(player), milestoneKey, player.getUUID());
     }
 
     /** Same, for a given progression (a machine's) and the player who triggered it. Only {@link MilestoneResult#COMPLETED} records anything. */
     public static MilestoneResult milestoneCompleted(MinecraftServer server, long progressionId, String milestoneKey, UUID actor) {
+        ServerPlayer inPlot = server.getPlayerList().getPlayer(actor);
+        if (inPlot != null && TutorialSandbox.applies(inPlot)) {
+            return TutorialSandbox.deliver(inPlot, milestoneKey);
+        }
         Optional<MilestoneResult> refusal = refusal(server, progressionId, milestoneKey);
         if (refusal.isPresent()) {
             return refusal.get();

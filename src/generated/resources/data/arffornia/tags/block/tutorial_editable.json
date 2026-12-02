@@ -1,0 +1,13 @@
+{
+  "values": [
+    "arffornia:space_elevator",
+    "arffornia:space_elevator_part_block",
+    "arffornia:machine_casing",
+    "arffornia:item_input_port",
+    "arffornia:item_output_port",
+    "arffornia:energy_input_port",
+    "arffornia:smelter_controller",
+    "arffornia:smelter",
+    "arffornia:multiblock_part"
+  ]
+}

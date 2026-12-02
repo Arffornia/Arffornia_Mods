@@ -9,6 +9,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -27,6 +28,9 @@ public final class TargetMilestones {
 
     /** Call on the server thread. Completes with true once the website accepted and the progression was re-read. */
     public static CompletableFuture<Boolean> request(ServerPlayer player, @Nullable String milestoneKey) {
+        if (TutorialSandbox.applies(player)) {
+            return CompletableFuture.completedFuture(TutorialSandbox.target(player, milestoneKey));
+        }
         MinecraftServer server = player.server;
         long progressionId = Progressions.activeProgressionOf(player);
         Optional<ProgressionSnapshot> progression = progressionId == ModAttachments.NO_PROGRESSION

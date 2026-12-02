@@ -36,6 +36,8 @@ import java.util.function.Consumer;
 public final class TutorialBot {
     /** Ticks a step may take after its solution ran before the bot gives up on it. */
     static final int STEP_TIMEOUT_TICKS = 100;
+    /** Ticks the bot waits for a plot to be pasted when its tutorial starts queued. */
+    static final int PLOT_WAIT_TICKS = 30 * 20;
 
     public record Result(boolean passed, String step, String reason) {
     }
@@ -64,7 +66,7 @@ public final class TutorialBot {
 
     public static void start(ServerPlayer player, ResourceLocation id, Consumer<Result> done) {
         Tutorials.Begin begin = Tutorials.begin(player, id, "bot");
-        if (begin.outcome() != Tutorials.Outcome.STARTED && begin.outcome() != Tutorials.Outcome.RESUMED) {
+        if (begin.outcome() != Tutorials.Outcome.STARTED && begin.outcome() != Tutorials.Outcome.RESUMED && begin.outcome() != Tutorials.Outcome.QUEUED) {
             done.accept(new Result(false, "", "could not start: " + begin.outcome() + " " + begin.detail()));
             return;
         }
@@ -87,6 +89,9 @@ public final class TutorialBot {
     private static Optional<Result> step(Run run) {
         run.now++;
         Optional<TutorialSession> found = Tutorials.sessionOf(run.player.getUUID());
+        if (found.isEmpty() && run.stepIndex < 0 && run.now < PLOT_WAIT_TICKS) {
+            return Optional.empty();
+        }
         if (found.isEmpty() || !found.get().def().id().equals(run.id)) {
             TutorialStatus status = Tutorials.progress(run.player, run.id).status();
             return Optional.of(status == TutorialStatus.COMPLETED

@@ -37,4 +37,12 @@ public interface TutorialHooks {
     /** A {@link TutorialFormat.Action#client() client} action to draw; {@code session} is null for a tip. */
     default void clientAction(ServerPlayer player, @Nullable TutorialSession session, TutorialAction action) {
     }
+
+    /** The player's place in the queue for a plot changed: 1 is next, 0 means they left the queue. */
+    default void queued(ServerPlayer player, TutorialDef def, int position) {
+    }
+
+    /** A plot is ready for the head of the queue: {@code Go now} or {@code Later} within {@code seconds}. */
+    default void roomReady(ServerPlayer player, TutorialDef def, int seconds) {
+    }
 }

@@ -243,14 +243,15 @@ public final class Tutorials {
         } else if (!keepRunning) {
             setProgress(player, def, progress.paused());
         }
+        boolean offline = reason == TutorialHooks.LeaveReason.DISCONNECT || reason == TutorialHooks.LeaveReason.SERVER_STOP;
         if (def.space().isInstanced()) {
-            spaces.exit(session, player);
+            spaces.exit(session, player, !offline);
         }
         HOOKS.forEach(h -> h.left(def, player, session.step().id(), reason));
         if (session.memberIds().isEmpty() && !session.ended()) {
             session.end();
             if (def.space().isInstanced()) {
-                spaces.close(session);
+                spaces.close(session, offline);
             }
         }
         return true;
@@ -340,8 +341,8 @@ public final class Tutorials {
             SESSIONS.remove(member, session);
         }
         if (def.space().isInstanced()) {
-            members.forEach(member -> spaces.exit(session, member));
-            spaces.close(session);
+            members.forEach(member -> spaces.exit(session, member, true));
+            spaces.close(session, false);
         }
         long now = System.currentTimeMillis();
         for (ServerPlayer member : members) {
@@ -562,6 +563,11 @@ public final class Tutorials {
                         .map(s -> s.completedKeys().contains(milestoneKey)).orElse(false);
             }
         };
+    }
+
+    /** For GameTests: forgets a player's session as a crash would, without touching the player. */
+    public static void forgetForTests(UUID player) {
+        SESSIONS.remove(player);
     }
 
     /** For GameTests: forgets every session without touching players. */

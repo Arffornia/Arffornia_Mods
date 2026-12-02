@@ -36,11 +36,14 @@ public interface TutorialSpaces {
     /** Moves a member who joins a running session into its plot. */
     boolean join(TutorialSession session, ServerPlayer player);
 
-    /** Restores a member's inventory and sends them back where they were. */
-    void exit(TutorialSession session, ServerPlayer player);
+    /**
+     * Gives a member their inventory back. {@code goHome} also sends them back where they were; without it (a
+     * disconnect, a server stop) the way home waits for the next login.
+     */
+    void exit(TutorialSession session, ServerPlayer player, boolean goHome);
 
-    /** The session ended: the plot is freed and reset. */
-    void close(TutorialSession session);
+    /** The session ended: the plot is reset, or held for a while when its members only disconnected. */
+    void close(TutorialSession session, boolean membersOffline);
 
     /** Tips are for the real world: none while the player is in a plot. */
     default boolean allowsTips(ServerPlayer player) {
@@ -60,11 +63,11 @@ public interface TutorialSpaces {
         }
 
         @Override
-        public void exit(TutorialSession session, ServerPlayer player) {
+        public void exit(TutorialSession session, ServerPlayer player, boolean goHome) {
         }
 
         @Override
-        public void close(TutorialSession session) {
+        public void close(TutorialSession session, boolean membersOffline) {
         }
     };
 }

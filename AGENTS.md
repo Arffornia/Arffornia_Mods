@@ -115,6 +115,16 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   through `TutorialSpaces`. Client reports (`screen_opened`, `cinematic_done`, `confirm`) only pace: they never complete
   a server-trigger step, and a file cannot end a rewarded tutorial or give items on one. `TutorialBot` plays a file by
   its `solution` steps through the real game paths (GameTests, `/tutorial admin test`).
+- Tutorial plots (spec 023 item 3): dimension `arffornia:tutorial` (void, `data/arffornia/dimension*/tutorial.json`),
+  `PlotAllocator` (config `tutorial.maxPlots` 6, `warmPlots` 2 for `arffornia:new_player`; grid 1,024 blocks apart;
+  clear then paste over ticks; queue with a 30 s `roomReady` offer; plots of disconnected members held 2 min). Entering
+  writes `SavedInventory` into the `arffornia:tutorials` attachment **before** the swap (same player file as the
+  inventory, so a crash cannot split them); every way out (leave, disconnect, server stop, `/kill`, login with a save
+  present) goes through `PlotAllocator.restore`. `TutorialPlotGuards` refuse entry to non-members, any exit not made by
+  the allocator, blocked commands (`tutorial.blockedCommands`), drops, the ender chest, damage, mobs and blocks outside
+  the `arffornia:tutorial_editable` tag. Targeting and delivering in the dimension go to the session's sandbox
+  (`TutorialSandbox`), never to the website; achievements ignore the dimension except `tutorial_completed`. The
+  GameTest server has no data pack dimensions: `arffornia.tutorialDimension=minecraft:the_end` runs the plots in the End.
 - Item icons for the website come from the client itself: `-Darffornia.exportItemIcons=<dir>` renders every item at
   the title screen by registry id (`client/icon/ItemIconExport`), writes `manifest.json` and quits. Run it through
   Arffornia_Website `scripts/icons/export.sh`; renders that need a level or player are listed as `failed`.

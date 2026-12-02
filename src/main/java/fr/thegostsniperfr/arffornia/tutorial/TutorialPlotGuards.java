@@ -1,0 +1,149 @@
+package fr.thegostsniperfr.arffornia.tutorial;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.config.TutorialConfig;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.CommandEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+
+/**
+ * The rules of the tutorial dimension (spec 023 The tutorial space): only session members get in, nobody leaves but
+ * through the engine, nothing leaves a plot (no drops, no ender chest, no teleport command), only editable blocks
+ * change, no mobs, no damage but {@code /kill}. Operators in creative or spectator are let through, to author and debug plots.
+ */
+@EventBusSubscriber(modid = Arffornia.MODID)
+public final class TutorialPlotGuards {
+    private TutorialPlotGuards() {
+    }
+
+    private static boolean isAuthor(Player player) {
+        return player.hasPermissions(2) && (player.isCreative() || player.isSpectator());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onTravel(EntityTravelToDimensionEvent event) {
+        Entity entity = event.getEntity();
+        boolean entering = event.getDimension() == TutorialDimension.LEVEL;
+        boolean leaving = TutorialDimension.isIn(entity) && !entering;
+        if (!entering && !leaving) {
+            return;
+        }
+        if (!(entity instanceof ServerPlayer player)) {
+            event.setCanceled(entering);
+            return;
+        }
+        if (PlotAllocator.isSanctioned(player.getUUID()) || isAuthor(player)) {
+            return;
+        }
+        if (entering || player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent()) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onCommand(CommandEvent event) {
+        if (!(event.getParseResults().getContext().getSource().getEntity() instanceof ServerPlayer player)
+                || !TutorialDimension.isIn(player) || player.hasPermissions(2) || event.getParseResults().getContext().getNodes().isEmpty()) {
+            return;
+        }
+        String root = event.getParseResults().getContext().getNodes().getFirst().getNode().getName();
+        if (TutorialConfig.BLOCKED_COMMANDS.get().contains(root)) {
+            event.setCanceled(true);
+            player.sendSystemMessage(Component.translatable("chat.arffornia.tutorial.command_blocked", "/" + root).withStyle(ChatFormatting.RED));
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (TutorialDimension.isIn(event.getEntity()) && !isAuthor(event.getEntity())
+                && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof EnderChestBlock) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onToss(ItemTossEvent event) {
+        if (TutorialDimension.isIn(event.getPlayer()) && !isAuthor(event.getPlayer())) {
+            event.setCanceled(true);
+            event.getPlayer().getInventory().placeItemBackInInventory(event.getEntity().getItem());
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onDrops(LivingDropsEvent event) {
+        if (TutorialDimension.isIn(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onExperienceDrop(LivingExperienceDropEvent event) {
+        if (TutorialDimension.isIn(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onDamage(LivingIncomingDamageEvent event) {
+        if (event.getEntity() instanceof ServerPlayer && TutorialDimension.isIn(event.getEntity())
+                && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        if (TutorialDimension.is(event.getPlayer().level()) && !isAuthor(event.getPlayer()) && !editable(event.getState())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (event.getEntity() != null && TutorialDimension.isIn(event.getEntity())
+                && !(event.getEntity() instanceof Player player && isAuthor(player)) && !editable(event.getPlacedBlock())) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static boolean editable(BlockState state) {
+        return state.is(TutorialDimension.EDITABLE);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onJoinLevel(EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof Mob && TutorialDimension.is(event.getLevel())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** A player who died in a plot (a {@code /kill}) respawns home with their inventory. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent()) {
+            if (!Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE)) {
+                PlotAllocator.restore(player, true);
+            }
+        }
+    }
+}

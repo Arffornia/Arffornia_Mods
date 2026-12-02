@@ -28,6 +28,10 @@ public final class TutorialSession {
     @Nullable
     private TutorialSpaces.Plot plot;
     private boolean ended;
+    /** The sandbox progression (D2): what the party targeted and delivered, never sent to the website. */
+    @Nullable
+    private String sandboxTarget;
+    private final java.util.Set<String> sandboxDelivered = new java.util.HashSet<>();
 
     TutorialSession(TutorialDef def, ServerPlayer owner, String entry, long now) {
         this.def = def;
@@ -96,6 +100,20 @@ public final class TutorialSession {
     @Nullable
     public BlockPos origin() {
         return plot == null ? null : plot.origin();
+    }
+
+    @Nullable
+    public String sandboxTarget() {
+        return sandboxTarget;
+    }
+
+    void sandboxTarget(@Nullable String milestoneKey) {
+        sandboxTarget = milestoneKey;
+    }
+
+    /** False when the milestone was already delivered in this session. */
+    boolean sandboxDeliver(String milestoneKey) {
+        return sandboxDelivered.add(milestoneKey);
     }
 
     public List<UUID> memberIds() {

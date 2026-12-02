@@ -330,5 +330,6 @@
   "command.arffornia.achievements.revoked": "%s niveau(x) retiré(s) à %s.",
   "command.arffornia.achievements.failed": "Le site n’a pas répondu ; rien n’a changé.",
   "command.arffornia.achievements.unknown": "Aucun succès avec cet id.",
-  "command.arffornia.achievements.tested": "Déclencheur lancé ; un succès s’affiche si les conditions sont remplies ici."
+  "command.arffornia.achievements.tested": "Déclencheur lancé ; un succès s’affiche si les conditions sont remplies ici.",
+  "chat.arffornia.tutorial.command_blocked": "Tu ne peux pas utiliser %s dans un tutoriel. Utilise /tutorial leave pour revenir."
 }

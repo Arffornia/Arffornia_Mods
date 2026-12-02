@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.scene.SceneRun;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -286,7 +287,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
 
     /** Opens the welcome card once the world is drawn, then the cards that waited. */
     void tick(Minecraft mc) {
-        if (mc.player == null || mc.screen != null || mc.player.tickCount < 40 || TutorialCamera.active()) {
+        if (mc.player == null || mc.screen != null || mc.player.tickCount < 40 || TutorialCamera.active() || SceneRun.active()) {
             return;
         }
         if (welcomePending) {

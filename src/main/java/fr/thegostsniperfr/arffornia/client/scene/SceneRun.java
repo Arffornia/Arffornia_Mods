@@ -52,6 +52,10 @@ public final class SceneRun {
     private static final int MAX_SHOT_TICKS = 20 * 60;
     private static final long TIMEOUT_MS = 8 * 60 * 1000;
 
+    public static boolean active() {
+        return System.getProperty(PROPERTY) != null;
+    }
+
     private enum Phase { TITLE, LOADING, SHOOTING }
 
     private static Phase phase = Phase.TITLE;

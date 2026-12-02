@@ -76,6 +76,7 @@ screens-approve:
 	python3 tools/screens/screens.py approve $(SCREENS_DIRS)
 
 SCENE ?= all
+SCENE_LANG ?= en_us
 SCENE_OUT ?= $(CURDIR)/build/scenes
 SCENE_DIR = run/scene
 # Mekanism gives the alloy scenes their tin and bronze; same file and sha1 as Provisioning's launcher lock.
@@ -84,7 +85,7 @@ MEKANISM_URL = https://edge.forgecdn.net/files/6486/993/Mekanism-1.21.1-10.7.14.
 MEKANISM_SHA1 = dcde0b00a50cb9f9965f6f619700347f4c6a2321
 XVFB_RUN = $(shell command -v xvfb-run || echo nix run nixpkgs\#xvfb-run --)
 
-## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|all) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|heliostat|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia
@@ -93,7 +94,7 @@ scene:
 	test -f $(MEKANISM_JAR) || curl -fsSL -o $(MEKANISM_JAR) $(MEKANISM_URL)
 	echo "$(MEKANISM_SHA1)  $(MEKANISM_JAR)" | sha1sum -c --quiet
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(SCENE_DIR)/config/fml.toml
-	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\npauseOnLostFocus:false\ntutorialStep:none\n' > $(SCENE_DIR)/options.txt
+	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\npauseOnLostFocus:false\ntutorialStep:none\nlang:$(SCENE_LANG)\n' > $(SCENE_DIR)/options.txt
 	cd tools/scene/recipe-pack && python3 -c "import sys,zipfile,pathlib; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(p) for p in sorted(pathlib.Path('.').rglob('*')) if p.is_file()]" $(CURDIR)/$(SCENE_DIR)/arffornia/recipe-pack.zip
 	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientScene -Pscene=$(SCENE) -PsceneOut=$(SCENE_OUT)
 	cat $(SCENE_OUT)/shots.txt

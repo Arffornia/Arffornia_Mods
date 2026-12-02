@@ -1,5 +1,13 @@
 {
   "values": {
+    "arffornia:heliostat_receiver": {
+      "max_mirrors": 48,
+      "mirror_heat": 10,
+      "heat_cap": 300,
+      "rain_factor": 0.4,
+      "thunder_factor": 0.1,
+      "steam_per_heat": 1
+    },
     "arffornia:steam_turbine": {
       "turbine_fe_per_steam": 10,
       "turbine_steam_per_tick": 20

@@ -30,6 +30,8 @@ public class ModCreativeTabs {
                         output.accept(ModBlocks.ITEM_INPUT_PORT.get());
                         output.accept(ModBlocks.ITEM_OUTPUT_PORT.get());
                         output.accept(ModBlocks.ENERGY_INPUT_PORT.get());
+                        output.accept(ModBlocks.HELIOSTAT_RECEIVER.get());
+                        output.accept(ModBlocks.HELIOSTAT_MIRROR.get());
                         output.accept(ModBlocks.STEAM_TURBINE.get());
                         output.accept(ModBlocks.CRATE.get());
                         output.accept(ModBlocks.TUTORIAL_GATE.get());

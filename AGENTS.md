@@ -89,7 +89,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   `clientInformation().language()`; broadcasts pick per recipient (`MilestoneAnnouncement`, `ShopAnnouncement`).
   A language change is picked up: title news is refetched and cached per locale (`arffornia/news.<locale>.json`), the
   WebGUI page reloads on the next open, `TargetNameSync` resends the HUD target. Show fetched text with `WebsiteText.of`.
-- Dev scene screenshots: `make scene SCENE=smelter|alloy_furnace|alloy_craft|all SCENE_OUT=<dir>` starts the dev client
+- Dev scene screenshots: `make scene SCENE=smelter|alloy_furnace|alloy_craft|heliostat|all SCENE_OUT=<dir> SCENE_LANG=en_us|fr_fr` starts the dev client
   (this mod + its dev deps, WebGUI and Mekanism in `run/scene/mods`, not the full pack) under xvfb with
   `-Darffornia.scene`, creates a flat world, builds the scene the way a player would (`scene/SceneBuilder`: triggers,
   then the structure's own `missing()`, then the Wrench), shoots fixed angles (`client/scene/SceneRun`) and halts.
@@ -141,6 +141,15 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   ports still needed, or what each linked unit lacks. `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).
+- Heliostat Field (spec 022, `machine/heliostat/`): free-placed `heliostat_mirror` blocks (no ticker) linked with the
+  Wrench (mirror, then `heliostat_receiver`; pending link in the `heliostat_link` data component). Only the receiver
+  ticks, once per second: it rechecks one mirror (`MirrorCheck`: loaded, within 16 blocks, `canSeeSky`, clear line,
+  at most 17 block reads), reads sun and weather from `SkyConditions` (one computation per level per second) and caps
+  heat with `HeliostatMath.cappedHeat`. Water in, `arffornia:steam` (`c:steam`) out, pushed to neighbours; the
+  `steam_turbine` burns it into FE. Balance numbers are in the `arffornia:machine_stats` block data map
+  (`MachineStat` holds each default and code cap; a value above the cap is rejected). `ReceiverRenderer` draws every
+  mirror head of a field. GameTests: `HeliostatFieldGameTests` (35x10x35 `platform_field`; time and weather tests run
+  in their own batches), `SteamTurbineGameTests`.
 - Formed multiblocks are drawn by GeckoLib (`MultiblockMachineRenderer`, required dependency, shipped by the pack): the
   master block's id names `geo/block/<id>.geo.json`, `animations/block/<id>.animation.json` and `textures/block/<id>.png`
   (+ `_glowmask`). They are exported by Arffornia_Assets `node tools/pix/geckolib.mjs <model> --name <id>` and copied in;

@@ -1,6 +1,9 @@
 package fr.thegostsniperfr.arffornia.item;
 
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.heliostat.HeliostatLinks;
+import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
@@ -15,8 +18,9 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 /**
- * Forms a structure when used on its trigger block, and switches a formed port's or a single-block machine's face. Runs before the
- * block's own interaction, so wrenching a formed part does not open the machine.
+ * Forms a structure when used on its trigger block, links a heliostat mirror to a receiver (mirror first), and switches
+ * a formed port's or a single-block machine's face. Runs before the block's own interaction, so wrenching a formed part
+ * does not open the machine.
  */
 public class WrenchItem extends Item {
     public WrenchItem() {
@@ -27,6 +31,18 @@ public class WrenchItem extends Item {
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
+        if (level.getBlockEntity(pos) instanceof MirrorBlockEntity) {
+            if (context.getPlayer() instanceof ServerPlayer player) {
+                HeliostatLinks.selectMirror(stack, player, pos);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
+        if (level.getBlockEntity(pos) instanceof ReceiverBlockEntity receiver) {
+            if (context.getPlayer() instanceof ServerPlayer player) {
+                HeliostatLinks.linkTo(stack, player, receiver);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
         if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.port().isPresent()) {
             if (context.getPlayer() instanceof ServerPlayer player && Multiblocks.mayConfigure(player, part)) {
                 part.cycleSide(context.getClickedFace()).ifPresent(mode -> player.displayClientMessage(Component.translatable(

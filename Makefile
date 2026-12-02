@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens
+.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -80,6 +80,20 @@ tutorial-screens:
 	for lang in en_us fr_fr; do \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\ntutorialStep:none\npauseOnLostFocus:false\n' $$lang > run/screens/options.txt && \
 		$(GRADLE) $(GRADLE_ARGS) runClientTutorials || exit 1; \
+	done
+
+PONDER_OUT ?= $(CURDIR)/build/ponder
+
+## ponder-screens: spec 023 Ponder scenes (several frames each), tooltips and rules page, EN and FR, into PONDER_OUT (needs a display)
+ponder-screens:
+	rm -rf $(PONDER_OUT) run/screens/saves/arffornia-ponder
+	mkdir -p run/screens/mods
+	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
+	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
+	for lang in en_us fr_fr; do \
+		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:4\n' $$lang > run/screens/options.txt && \
+		rm -rf run/screens/saves/arffornia-ponder && \
+		$(GRADLE) $(GRADLE_ARGS) runClientPonder -PponderOut=$(PONDER_OUT) || exit 1; \
 	done
 
 ## screens-approve: copy the last screens run into src/test/screens/baselines

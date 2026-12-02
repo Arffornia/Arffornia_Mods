@@ -46,13 +46,13 @@ public final class MultiblockStructureProvider implements DataProvider {
         this.output = output;
     }
 
-    private static final String[][] SMELTER_LAYERS = {
+    static final String[][] SMELTER_LAYERS = {
             {"CCC", "CCC", "CCC"},
             {"BKB", "O#I", "BEB"},
             {"BBB", "BBB", "BBB"},
     };
 
-    private static Map<Character, BlockState> smelterKeys() {
+    static Map<Character, BlockState> smelterKeys() {
         return Map.of(
                 'C', ModBlocks.MACHINE_CASING.get().defaultBlockState(),
                 'B', Blocks.BRICKS.defaultBlockState(),
@@ -301,7 +301,7 @@ public final class MultiblockStructureProvider implements DataProvider {
                     SETTLING_TANK_EXAMPLE, settlingTankKeys(), SETTLING_TANK_NOTES.get(language), language)));
         }
         for (Multiblock multiblock : multiblocks()) {
-            writes.add(CompletableFuture.runAsync(() -> writeNbt(cache, data.resolve("structure/multiblock/" + multiblock.id() + ".nbt"), template(multiblock))));
+            writes.add(CompletableFuture.runAsync(() -> writeNbt(cache, data.resolve("structure/multiblock/" + multiblock.id() + ".nbt"), template(multiblock.layers(), multiblock.keys()))));
             writes.add(DataProvider.saveStable(cache, definition(multiblock), data.resolve("multiblock/" + multiblock.id() + ".json")));
             for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
                 writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, multiblock.id(), multiblock.trigger(),
@@ -336,7 +336,7 @@ public final class MultiblockStructureProvider implements DataProvider {
         }
     }
 
-    private static void writeNbt(CachedOutput cache, Path path, CompoundTag tag) {
+    static void writeNbt(CachedOutput cache, Path path, CompoundTag tag) {
         try {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             NbtIo.writeCompressed(tag, bytes);
@@ -347,12 +347,12 @@ public final class MultiblockStructureProvider implements DataProvider {
         }
     }
 
-    private static CompoundTag template(Multiblock multiblock) {
-        List<Character> palette = new ArrayList<>(multiblock.keys().keySet().stream().sorted().toList());
+    /** A structure template from layers (bottom to top, rows north to south, characters west to east); a space is air. */
+    static CompoundTag template(String[][] layers, Map<Character, BlockState> keys) {
+        List<Character> palette = new ArrayList<>(keys.keySet().stream().sorted().toList());
         ListTag paletteTag = new ListTag();
-        palette.forEach(key -> paletteTag.add(NbtUtils.writeBlockState(multiblock.keys().get(key))));
+        palette.forEach(key -> paletteTag.add(NbtUtils.writeBlockState(keys.get(key))));
         ListTag blocks = new ListTag();
-        String[][] layers = multiblock.layers();
         for (int y = 0; y < layers.length; y++) {
             for (int z = 0; z < layers[y].length; z++) {
                 for (int x = 0; x < layers[y][z].length(); x++) {

@@ -51,6 +51,19 @@ repositories {
         }
     }
 
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Createmod"
+                url = uri("https://maven.createmod.net")
+            }
+        }
+        filter {
+            includeGroup "net.createmod.ponder"
+            includeGroup "dev.engine-room.flywheel"
+        }
+    }
+
     maven {
         name = "BlameJared"
         url = "https://maven.blamejared.com/"
@@ -131,6 +144,14 @@ neoForge {
             client()
             gameDirectory = project.file('run/screens')
             systemProperty 'arffornia.tutorial.screens', providers.gradleProperty('tutorialsOut').getOrElse(project.file('build/tutorials').absolutePath)
+            programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
+        }
+
+        // Spec 023 Ponder scenes and rules page (PonderScreenTestRun): shoots each scene and the rules page, then quits.
+        clientPonder {
+            client()
+            gameDirectory = project.file('run/screens')
+            systemProperty 'arffornia.ponder.screens', providers.gradleProperty('ponderOut').getOrElse(project.file('build/ponder').absolutePath)
             programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
         }
 
@@ -258,6 +279,11 @@ dependencies {
 
     // Embedded browser for the progression screen (spec 018 D2 a); required on the client, provided by the pack.
     compileOnly "maven.modrinth:webgui:2.0.0+mc1.21.1-neoforge"
+
+    // Ponder scenes (spec 023): the pack ships Ponder and Flywheel inside Create 6.0.6. Dev runs get the same versions.
+    compileOnly("net.createmod.ponder:Ponder-NeoForge-${minecraft_version}:1.0.56") { transitive = false }
+    localRuntime("net.createmod.ponder:Ponder-NeoForge-${minecraft_version}:1.0.56") { transitive = false }
+    localRuntime("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:1.0.4") { transitive = false }
 
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"

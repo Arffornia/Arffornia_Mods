@@ -16,6 +16,11 @@
     "arffornia:alloy_furnace",
     "arffornia:steam_turbine",
     "arffornia:heliostat_receiver",
-    "arffornia:heliostat_mirror"
+    "arffornia:heliostat_mirror",
+    "arffornia:fluid_input_port",
+    "arffornia:fluid_output_port",
+    "arffornia:settling_tank_casing",
+    "arffornia:settling_tank_controller",
+    "arffornia:settling_tank"
   ]
 }

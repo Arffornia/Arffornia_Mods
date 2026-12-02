@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": {
+      "item": "arffornia:settling_tank_casing"
+    },
+    "K": {
+      "item": "minecraft:cauldron"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "pattern": [
+    "CCC",
+    "CKC",
+    "CRC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "arffornia:settling_tank_controller"
+  }
+}

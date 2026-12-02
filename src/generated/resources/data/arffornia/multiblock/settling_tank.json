@@ -1,0 +1,39 @@
+{
+  "master": "arffornia:settling_tank",
+  "shape": {
+    "type": "arffornia:cuboid",
+    "frame": [
+      "arffornia:settling_tank_casing"
+    ],
+    "interior": "hollow",
+    "max": [
+      9,
+      9,
+      9
+    ],
+    "min": [
+      3,
+      3,
+      3
+    ],
+    "ports": {
+      "fluid_input": {
+        "max": 2,
+        "min": 1
+      },
+      "fluid_output": {
+        "max": 2,
+        "min": 1
+      },
+      "item_output": {
+        "max": 1,
+        "min": 1
+      }
+    },
+    "windows": [
+      "minecraft:glass",
+      "minecraft:tinted_glass"
+    ]
+  },
+  "trigger": "arffornia:settling_tank_controller"
+}

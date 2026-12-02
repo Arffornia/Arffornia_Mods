@@ -52,5 +52,8 @@ public class CapabilityRegistration {
         event.registerBlock(Capabilities.EnergyStorage.BLOCK,
                 (level, pos, state, be, side) -> be instanceof MultiblockPartBlockEntity part ? part.energy(side) : null,
                 ModBlocks.MULTIBLOCK_PART.get());
+        event.registerBlock(Capabilities.FluidHandler.BLOCK,
+                (level, pos, state, be, side) -> be instanceof MultiblockPartBlockEntity part ? part.fluids(side) : null,
+                ModBlocks.MULTIBLOCK_PART.get());
     }
 }

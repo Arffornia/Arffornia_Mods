@@ -96,7 +96,7 @@ MEKANISM_URL = https://edge.forgecdn.net/files/6486/993/Mekanism-1.21.1-10.7.14.
 MEKANISM_SHA1 = dcde0b00a50cb9f9965f6f619700347f4c6a2321
 XVFB_RUN = $(shell command -v xvfb-run || echo nix run nixpkgs\#xvfb-run --)
 
-## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|heliostat|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia

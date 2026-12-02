@@ -21,21 +21,21 @@ class GuideSourceTest {
 
     @Test
     void multiblockPage_listsBlockCountsMostNumerousFirst() {
-        String page = GuideMarkdown.multiblockPage(GuideMarkdown.Language.EN, "Test", "arffornia:ctrl", LAYERS, IDS);
+        String page = GuideMarkdown.multiblockPage(GuideMarkdown.Language.EN, "Test", "arffornia:ctrl", LAYERS, IDS, "");
 
         assertTrue(page.contains("| <ItemLink id=\"minecraft:bricks\" optional /> | 3 |\n| <ItemLink id=\"arffornia:machine_casing\" optional /> | 2 |"), page);
     }
 
     @Test
     void multiblockPage_hasOneSceneForTheWholeStructureAndOnePerLayer() {
-        String page = GuideMarkdown.multiblockPage(GuideMarkdown.Language.EN, "Test", "arffornia:ctrl", LAYERS, IDS);
+        String page = GuideMarkdown.multiblockPage(GuideMarkdown.Language.EN, "Test", "arffornia:ctrl", LAYERS, IDS, "");
 
         assertEquals(3, page.split("<GameScene", -1).length - 1);
     }
 
     @Test
     void multiblockPage_placesEachLayerAtGroundLevelInItsOwnScene() {
-        String page = GuideMarkdown.multiblockPage(GuideMarkdown.Language.EN, "Test", "arffornia:ctrl", LAYERS, IDS);
+        String page = GuideMarkdown.multiblockPage(GuideMarkdown.Language.EN, "Test", "arffornia:ctrl", LAYERS, IDS, "");
 
         String secondLayer = page.substring(page.indexOf("### Layer 2 of 2"));
         assertTrue(secondLayer.contains("<Block id=\"arffornia:machine_casing\" x=\"0\" y=\"0\" z=\"0\" />"), secondLayer);
@@ -43,7 +43,7 @@ class GuideSourceTest {
 
     @Test
     void multiblockPage_isTranslated() {
-        String page = GuideMarkdown.multiblockPage(GuideMarkdown.Language.FR, "Test", "arffornia:ctrl", LAYERS, IDS);
+        String page = GuideMarkdown.multiblockPage(GuideMarkdown.Language.FR, "Test", "arffornia:ctrl", LAYERS, IDS, "");
 
         assertTrue(page.contains("### Couche 2 sur 2"), page);
     }

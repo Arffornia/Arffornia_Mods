@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "arffornia:block/settling_tank"
+    },
+    "facing=east": {
+      "model": "arffornia:block/settling_tank"
+    },
+    "facing=south": {
+      "model": "arffornia:block/settling_tank"
+    },
+    "facing=west": {
+      "model": "arffornia:block/settling_tank"
+    }
+  }
+}

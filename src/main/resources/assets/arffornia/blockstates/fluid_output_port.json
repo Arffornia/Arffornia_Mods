@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "arffornia:block/fluid_output_port"
+    }
+  }
+}

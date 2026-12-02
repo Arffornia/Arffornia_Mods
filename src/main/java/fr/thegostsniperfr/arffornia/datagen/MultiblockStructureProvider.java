@@ -102,32 +102,116 @@ public final class MultiblockStructureProvider implements DataProvider {
         return json;
     }
 
+    /**
+     * The Settling Tank (spec 022): a hollow box of tank casing from 3x3x3 to 9x9x9, glass allowed inside its faces.
+     * Its guide page shows the smallest tank; the notes say how size sets the capacity.
+     */
+    private static JsonObject settlingTank() {
+        JsonObject shape = new JsonObject();
+        shape.addProperty("type", "arffornia:cuboid");
+        JsonArray frame = new JsonArray();
+        frame.add("arffornia:settling_tank_casing");
+        shape.add("frame", frame);
+        JsonArray windows = new JsonArray();
+        windows.add("minecraft:glass");
+        windows.add("minecraft:tinted_glass");
+        shape.add("windows", windows);
+        shape.addProperty("interior", "hollow");
+        shape.add("min", size(3, 3, 3));
+        shape.add("max", size(9, 9, 9));
+        JsonObject ports = new JsonObject();
+        ports.add("fluid_input", range(1, 2));
+        ports.add("fluid_output", range(1, 2));
+        ports.add("item_output", range(1, 1));
+        shape.add("ports", ports);
+        JsonObject json = new JsonObject();
+        json.add("shape", shape);
+        json.addProperty("trigger", "arffornia:settling_tank_controller");
+        json.addProperty("master", "arffornia:settling_tank");
+        return json;
+    }
+
+    private static final String[][] SETTLING_TANK_EXAMPLE = {
+            {"CCC", "CCC", "CCC"},
+            {"CKC", "F O", "CDC"},
+            {"CCC", "CGC", "CCC"},
+    };
+
+    private static Map<Character, BlockState> settlingTankKeys() {
+        return Map.of(
+                'C', ModBlocks.SETTLING_TANK_CASING.get().defaultBlockState(),
+                'K', ModBlocks.SETTLING_TANK_CONTROLLER.get().defaultBlockState(),
+                'F', ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState(),
+                'D', ModBlocks.FLUID_OUTPUT_PORT.get().defaultBlockState(),
+                'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
+                'G', Blocks.GLASS.defaultBlockState());
+    }
+
+    private static final Map<GuideMarkdown.Language, String> SETTLING_TANK_NOTES = Map.of(
+            GuideMarkdown.Language.EN, """
+                    Any hollow box of Settling Tank Casing from 3x3x3 to 9x9x9 works. Glass may replace casing inside a face, \
+                    never on an edge. It needs one or two Fluid Input Ports, one or two Fluid Output Ports and one Item \
+                    Output Port for the slag.
+
+                    Every block of air inside holds 16 buckets: a 3x3x3 tank holds 16 buckets, a 9x9x9 tank 5,488. Lava left \
+                    in the tank settles out slag every 10 seconds, up to 4 pieces at a time.""",
+            GuideMarkdown.Language.FR, """
+                    N'importe quelle boîte creuse de Carcasse de bassin de décantation, de 3x3x3 à 9x9x9, convient. Le verre \
+                    peut remplacer la carcasse au milieu d'une face, jamais sur une arête. Il faut un ou deux Ports d'entrée \
+                    de fluide, un ou deux Ports de sortie de fluide et un Port de sortie d'objets pour les scories.
+
+                    Chaque bloc d'air à l'intérieur contient 16 seaux : un bassin de 3x3x3 contient 16 seaux, un bassin de \
+                    9x9x9 en contient 5 488. La lave laissée dans le bassin dépose des scories toutes les 10 secondes, jusqu'à \
+                    4 à la fois.""");
+
+    private static JsonArray size(int width, int height, int depth) {
+        JsonArray array = new JsonArray();
+        array.add(width);
+        array.add(height);
+        array.add(depth);
+        return array;
+    }
+
+    private static JsonObject range(int min, int max) {
+        JsonObject range = new JsonObject();
+        range.addProperty("min", min);
+        range.addProperty("max", max);
+        return range;
+    }
+
     @Override
     public CompletableFuture<?> run(CachedOutput cache) {
         List<CompletableFuture<?>> writes = new ArrayList<>();
         Path data = output.getOutputFolder(PackOutput.Target.DATA_PACK).resolve(Arffornia.MODID);
         Path assets = output.getOutputFolder(PackOutput.Target.RESOURCE_PACK).resolve(Arffornia.MODID);
         writes.add(DataProvider.saveStable(cache, alloyFurnace(), data.resolve("multiblock/alloy_furnace.json")));
+        writes.add(DataProvider.saveStable(cache, settlingTank(), data.resolve("multiblock/settling_tank.json")));
+        for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
+            writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, "settling_tank", "arffornia:settling_tank_controller",
+                    SETTLING_TANK_EXAMPLE, settlingTankKeys(), SETTLING_TANK_NOTES.get(language), language)));
+        }
         for (Multiblock multiblock : multiblocks()) {
             writes.add(CompletableFuture.runAsync(() -> writeNbt(cache, data.resolve("structure/multiblock/" + multiblock.id() + ".nbt"), template(multiblock))));
             writes.add(DataProvider.saveStable(cache, definition(multiblock), data.resolve("multiblock/" + multiblock.id() + ".json")));
             for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
-                writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, multiblock, language)));
+                writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, multiblock.id(), multiblock.trigger(),
+                        multiblock.layers(), multiblock.keys(), "", language)));
             }
         }
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
     }
 
-    private static void writeGuidePage(CachedOutput cache, Path assets, Multiblock multiblock, GuideMarkdown.Language language) {
+    private static void writeGuidePage(CachedOutput cache, Path assets, String id, String trigger, String[][] layers,
+                                       Map<Character, BlockState> keys, String notes, GuideMarkdown.Language language) {
         String langCode = language.name().toLowerCase() + (language == GuideMarkdown.Language.EN ? "_us" : "_fr");
         Map<Character, String> blockIds = new LinkedHashMap<>();
-        multiblock.keys().forEach((key, value) -> blockIds.put(key, BuiltInRegistries.BLOCK.getKey(value.getBlock()).toString()));
-        String title = langValue(langCode, "block." + Arffornia.MODID + "." + multiblock.id());
-        String page = GuideMarkdown.multiblockPage(language, title, multiblock.trigger(), List.of(multiblock.layers()), blockIds);
+        keys.forEach((key, value) -> blockIds.put(key, BuiltInRegistries.BLOCK.getKey(value.getBlock()).toString()));
+        String title = langValue(langCode, "block." + Arffornia.MODID + "." + id);
+        String page = GuideMarkdown.multiblockPage(language, title, trigger, List.of(layers), blockIds, notes);
         String folder = language == GuideMarkdown.Language.EN ? "" : "_" + langCode + "/";
         byte[] content = page.getBytes(StandardCharsets.UTF_8);
         try {
-            cache.writeIfNeeded(assets.resolve("guides/" + Arffornia.MODID + "/guide/" + folder + "multiblocks/" + multiblock.id() + ".md"), content,
+            cache.writeIfNeeded(assets.resolve("guides/" + Arffornia.MODID + "/guide/" + folder + "multiblocks/" + id + ".md"), content,
                     Hashing.sha1().hashBytes(content));
         } catch (IOException e) {
             throw new UncheckedIOException(e);

@@ -14,8 +14,8 @@ public record SlotLayout(int inputs, int outputs) {
             SlotLayout::new);
 
     public SlotLayout {
-        if (inputs < 1 || outputs < 1) {
-            throw new IllegalArgumentException("a machine needs at least one input and one output slot");
+        if (inputs < 0 || outputs < 1) {
+            throw new IllegalArgumentException("a machine needs at least one output slot");
         }
     }
 

@@ -40,12 +40,17 @@ public final class GuideMarkdown {
     /**
      * @param layers  bottom to top; rows from the front to the back, characters from west to east, space is empty
      * @param blockIds registry id of each pattern character
+     * @param notes    paragraphs after the forming line, for a structure whose size varies; empty for none
      */
-    public static String multiblockPage(Language language, String title, String triggerId, List<String[]> layers, Map<Character, String> blockIds) {
+    public static String multiblockPage(Language language, String title, String triggerId, List<String[]> layers, Map<Character, String> blockIds,
+                                        String notes) {
         StringBuilder page = new StringBuilder();
         page.append("---\nnavigation:\n  title: ").append(title).append("\n  parent: multiblocks/index.md\n  icon: ").append(triggerId)
                 .append("\nitem_ids:\n  - ").append(triggerId).append("\n---\n\n# ").append(title).append("\n\n")
                 .append(language.howToForm.formatted("<ItemLink id=\"" + triggerId + "\" optional />")).append("\n\n");
+        if (!notes.isEmpty()) {
+            page.append(notes).append("\n\n");
+        }
 
         page.append("## ").append(language.blocks).append("\n\n| ").append(language.blockColumn).append(" | ").append(language.countColumn)
                 .append(" |\n|---|---|\n");

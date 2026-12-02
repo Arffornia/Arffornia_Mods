@@ -12,6 +12,7 @@ import fr.thegostsniperfr.arffornia.machine.alloy.MoltenChannelBlock;
 import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlock;
 import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlock;
 import fr.thegostsniperfr.arffornia.machine.heliostat.SteamTurbineBlock;
+import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankBlock;
 import fr.thegostsniperfr.arffornia.machine.smelter.SmelterBlock;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlock;
@@ -75,6 +76,14 @@ public class ModBlocks {
     public static final DeferredBlock<MirrorBlock> HELIOSTAT_MIRROR = registerBlock("heliostat_mirror",
             () -> new MirrorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0F, 6.0F).sound(SoundType.GLASS)
                     .requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK).noOcclusion()));
+
+    public static final DeferredBlock<PortBlock> FLUID_INPUT_PORT = registerBlock("fluid_input_port", () -> port(PortKind.FLUID_INPUT));
+    public static final DeferredBlock<PortBlock> FLUID_OUTPUT_PORT = registerBlock("fluid_output_port", () -> port(PortKind.FLUID_OUTPUT));
+    public static final DeferredBlock<Block> SETTLING_TANK_CASING = registerBlock("settling_tank_casing",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.COPPER).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<ControllerBlock> SETTLING_TANK_CONTROLLER = registerBlock("settling_tank_controller",
+            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.COPPER).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<SettlingTankBlock> SETTLING_TANK = BLOCKS.register("settling_tank", () -> new SettlingTankBlock());
 
     private static PortBlock port(PortKind kind) {
         return new PortBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());

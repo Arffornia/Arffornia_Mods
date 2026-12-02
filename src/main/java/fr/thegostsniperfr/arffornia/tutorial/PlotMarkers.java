@@ -1,0 +1,165 @@
+package fr.thegostsniperfr.arffornia.tutorial;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CopperBulbBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.block.entity.CrafterBlockEntity;
+import fr.thegostsniperfr.arffornia.recipe.CrafterRecipes;
+import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
+
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+
+/**
+ * Data structure blocks of a plot template, replaced when the plot is pasted. Their metadata:
+ * <ul>
+ *   <li>{@code spawn} or {@code spawn:<yaw>}: where members arrive, facing {@code yaw};</li>
+ *   <li>{@code power:<group>}: an unlit teal lamp that the {@code power_on} action of that group lights;</li>
+ *   <li>{@code ingredients:<item>}: a barrel holding the ingredients of the crafting-table recipe of that item, read
+ *       from the recipes at paste time, so a new recipe needs no new template (spec 023 D9);</li>
+ *   <li>{@code deliver:<milestone>}: a barrel holding what that sandbox milestone asks for;</li>
+ *   <li>{@code crafter:<recipe>}: a Crafter with that recipe selected and its ingredients loaded, read at paste time.</li>
+ * </ul>
+ */
+public final class PlotMarkers {
+    static final Block LAMP = Blocks.WAXED_OXIDIZED_COPPER_BULB;
+
+    private PlotMarkers() {
+    }
+
+    public static void apply(ServerLevel level, BlockPos origin, StructureTemplate template, BiConsumer<BlockPos, Float> spawn,
+                      Consumer<Map<String, List<BlockPos>>> groups) {
+        Map<String, List<BlockPos>> found = new LinkedHashMap<>();
+        for (StructureTemplate.StructureBlockInfo info : template.filterBlocks(origin, new StructurePlaceSettings(), Blocks.STRUCTURE_BLOCK)) {
+            if (info.nbt() == null || !"DATA".equals(info.nbt().getString("mode"))) {
+                continue;
+            }
+            String metadata = info.nbt().getString("metadata").trim();
+            BlockPos pos = info.pos();
+            int colon = metadata.indexOf(':');
+            String kind = colon < 0 ? metadata : metadata.substring(0, colon);
+            String value = colon < 0 ? "" : metadata.substring(colon + 1);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            switch (kind) {
+                case "spawn" -> spawn.accept(pos, value.isEmpty() ? Float.NaN : Float.parseFloat(value));
+                case "power" -> {
+                    level.setBlock(pos, LAMP.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    found.computeIfAbsent(value, g -> new ArrayList<>()).add(pos);
+                }
+                case "ingredients" -> barrel(level, pos, ingredientsOf(level, ResourceLocation.parse(value)));
+                case "deliver" -> barrel(level, pos, SandboxMilestones.get(value).map(SandboxMilestones.Milestone::deliver).orElseGet(() -> {
+                    Arffornia.LOGGER.error("Plot marker {}: no sandbox milestone {}", pos, value);
+                    return List.of();
+                }));
+                case "crafter" -> crafter(level, pos, ResourceLocation.parse(value));
+                default -> Arffornia.LOGGER.warn("Plot marker {} has unknown metadata '{}'", pos, metadata);
+            }
+        }
+        groups.accept(Map.copyOf(found));
+    }
+
+    /** Lights a group of lamps; the state stays, since a copper bulb only changes on a redstone pulse. */
+    public static void powerOn(ServerLevel level, List<BlockPos> lamps) {
+        for (BlockPos pos : lamps) {
+            if (level.getBlockState(pos).is(LAMP)) {
+                level.setBlock(pos, level.getBlockState(pos).setValue(CopperBulbBlock.LIT, true), Block.UPDATE_ALL);
+            }
+        }
+    }
+
+    /** Machines pasted from the template serve the session's sandbox, like the ones its members place. */
+    static void linkMachines(ServerLevel level, BlockPos origin, Vec3i size, long sandboxId) {
+        for (int cx = origin.getX() >> 4; cx <= (origin.getX() + size.getX()) >> 4; cx++) {
+            for (int cz = origin.getZ() >> 4; cz <= (origin.getZ() + size.getZ()) >> 4; cz++) {
+                for (BlockEntity entity : List.copyOf(level.getChunk(cx, cz).getBlockEntities().values())) {
+                    if (entity instanceof MachineBlockEntity machine) {
+                        machine.linkToProgression(sandboxId);
+                    } else if (entity instanceof SpaceElevatorBlockEntity elevator) {
+                        elevator.linkToProgression(sandboxId);
+                    }
+                }
+            }
+        }
+    }
+
+    /** The ingredients of the first crafting-table recipe that makes {@code item}, one stack per ingredient kind. */
+    static List<ItemStack> ingredientsOf(ServerLevel level, ResourceLocation item) {
+        for (RecipeHolder<?> holder : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            ItemStack result = holder.value().getResultItem(level.registryAccess());
+            if (!BuiltInRegistries.ITEM.getKey(result.getItem()).equals(item)) {
+                continue;
+            }
+            Map<Item, Integer> counts = new HashMap<>();
+            for (Ingredient ingredient : holder.value().getIngredients()) {
+                ItemStack[] options = ingredient.getItems();
+                if (options.length > 0) {
+                    counts.merge(options[0].getItem(), 1, Integer::sum);
+                }
+            }
+            List<ItemStack> stacks = new ArrayList<>();
+            counts.forEach((ingredientItem, count) -> stacks.add(new ItemStack(ingredientItem, count)));
+            return stacks;
+        }
+        Arffornia.LOGGER.error("Plot marker: no crafting-table recipe makes {}", item);
+        return List.of();
+    }
+
+    private static void crafter(ServerLevel level, BlockPos pos, ResourceLocation recipeId) {
+        level.setBlock(pos, ModBlocks.CRAFTER_BLOCK.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(pos.above(), ModBlocks.CRAFTER_PART_BLOCK.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        Optional<RecipeHolder<MachineRecipe>> recipe = CrafterRecipes.byId(level.getRecipeManager(), recipeId);
+        if (!(level.getBlockEntity(pos) instanceof CrafterBlockEntity crafter) || recipe.isEmpty()) {
+            Arffornia.LOGGER.warn("Plot marker {}: no Crafter recipe {}, the Crafter stays empty", pos, recipeId);
+            return;
+        }
+        crafter.selectRecipe(recipeId);
+        int slot = 0;
+        for (SizedIngredient ingredient : recipe.get().value().ingredients()) {
+            ItemStack[] options = ingredient.ingredient().getItems();
+            if (options.length > 0 && slot < CrafterBlockEntity.INPUT_SLOTS) {
+                crafter.items().setStackInSlot(slot++, options[0].copyWithCount(ingredient.count()));
+            }
+        }
+    }
+
+    private static void barrel(ServerLevel level, BlockPos pos, List<ItemStack> contents) {
+        level.setBlock(pos, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), Block.UPDATE_CLIENTS);
+        if (level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel) {
+            int slot = 0;
+            for (ItemStack stack : contents) {
+                ItemStack rest = stack.copy();
+                while (!rest.isEmpty() && slot < barrel.getContainerSize()) {
+                    barrel.setItem(slot++, rest.split(rest.getMaxStackSize()));
+                }
+            }
+        }
+    }
+}

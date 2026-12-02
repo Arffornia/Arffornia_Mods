@@ -1,0 +1,154 @@
+{
+  "format": "arffornia.tutorial/1",
+  "id": "arffornia:first_steps",
+  "version": 1,
+  "title": "tutorial.arffornia.first_steps.title",
+  "minutes": 20,
+  "space": {
+    "type": "world"
+  },
+  "requires": [],
+  "rewards": [],
+  "steps": [
+    {
+      "id": "craft_elevator",
+      "objective": "tutorial.arffornia.first_steps.craft_elevator.objective",
+      "hint": "tutorial.arffornia.first_steps.craft_elevator.hint",
+      "on_enter": [
+        {
+          "type": "hud",
+          "icon": "arffornia:space_elevator",
+          "progress": "recipe:arffornia:space_elevator"
+        }
+      ],
+      "complete_when": {
+        "trigger": "item_crafted",
+        "item": "arffornia:space_elevator"
+      },
+      "on_complete": [
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "craft_item",
+          "item": "arffornia:space_elevator"
+        }
+      ],
+      "skip_if": [
+        {
+          "type": "team_has",
+          "block": "arffornia:space_elevator"
+        }
+      ]
+    },
+    {
+      "id": "place_elevator",
+      "objective": "tutorial.arffornia.first_steps.place_elevator.objective",
+      "hint": "tutorial.arffornia.first_steps.place_elevator.hint",
+      "on_enter": [
+        {
+          "type": "hud",
+          "icon": "arffornia:space_elevator"
+        }
+      ],
+      "complete_when": {
+        "trigger": "place_block",
+        "block": "arffornia:space_elevator"
+      },
+      "on_complete": [
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "place_block",
+          "pos": [
+            0,
+            120,
+            0
+          ],
+          "block": "arffornia:space_elevator"
+        }
+      ],
+      "skip_if": [
+        {
+          "type": "team_has",
+          "block": "arffornia:space_elevator"
+        }
+      ]
+    },
+    {
+      "id": "target_goal",
+      "objective": "tutorial.arffornia.first_steps.target_goal.objective",
+      "hint": "tutorial.arffornia.first_steps.target_goal.hint",
+      "on_enter": [
+        {
+          "type": "highlight",
+          "target": {
+            "viewer_card": "first_power"
+          }
+        }
+      ],
+      "complete_when": {
+        "trigger": "milestone_targeted",
+        "milestone": "first_power"
+      },
+      "on_complete": [
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "target_milestone",
+          "milestone": "first_power"
+        }
+      ],
+      "skip_if": [
+        {
+          "type": "team_has",
+          "milestone": "first_power"
+        }
+      ]
+    },
+    {
+      "id": "deliver_goal",
+      "objective": "tutorial.arffornia.first_steps.deliver_goal.objective",
+      "hint": "tutorial.arffornia.first_steps.deliver_goal.hint",
+      "on_enter": [
+        {
+          "type": "hud",
+          "icon": "arffornia:space_elevator"
+        }
+      ],
+      "complete_when": {
+        "trigger": "milestone_delivered",
+        "milestone": "first_power"
+      },
+      "on_complete": [
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "deliver_milestone",
+          "milestone": "first_power"
+        }
+      ],
+      "skip_if": [
+        {
+          "type": "team_has",
+          "milestone": "first_power"
+        }
+      ]
+    }
+  ]
+}

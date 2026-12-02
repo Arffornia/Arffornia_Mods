@@ -94,9 +94,13 @@ SCENE_DIR = run/scene
 MEKANISM_JAR = $(SCENE_DIR)/mods/Mekanism-1.21.1-10.7.14.79.jar
 MEKANISM_URL = https://edge.forgecdn.net/files/6486/993/Mekanism-1.21.1-10.7.14.79.jar
 MEKANISM_SHA1 = dcde0b00a50cb9f9965f6f619700347f4c6a2321
+# Create gives the tour scene (SCENE=tour) its delivery items and Crafter recipe; same file and sha1 as Provisioning's lock.
+CREATE_JAR = $(SCENE_DIR)/mods/create-1.21.1-6.0.6.jar
+CREATE_URL = https://edge.forgecdn.net/files/6641/610/create-1.21.1-6.0.6.jar
+CREATE_SHA1 = 07453cffbd20bdc5acc8ea7afb472bf55538958b
 XVFB_RUN = $(shell command -v xvfb-run || echo nix run nixpkgs\#xvfb-run --)
 
-## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|tour|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia
@@ -104,6 +108,10 @@ scene:
 	echo "$(WEBGUI_SHA1)  $(SCENE_DIR)/mods/$(notdir $(WEBGUI_JAR))" | sha1sum -c --quiet
 	test -f $(MEKANISM_JAR) || curl -fsSL -o $(MEKANISM_JAR) $(MEKANISM_URL)
 	echo "$(MEKANISM_SHA1)  $(MEKANISM_JAR)" | sha1sum -c --quiet
+	if [ "$(SCENE)" = tour ]; then \
+		test -f $(CREATE_JAR) || curl -fsSL -o $(CREATE_JAR) $(CREATE_URL); \
+		echo "$(CREATE_SHA1)  $(CREATE_JAR)" | sha1sum -c --quiet; \
+	else rm -f $(CREATE_JAR); fi
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(SCENE_DIR)/config/fml.toml
 	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\npauseOnLostFocus:false\ntutorialStep:none\nlang:$(SCENE_LANG)\n' > $(SCENE_DIR)/options.txt
 	cd tools/scene/recipe-pack && python3 -c "import sys,zipfile,pathlib; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(p) for p in sorted(pathlib.Path('.').rglob('*')) if p.is_file()]" $(CURDIR)/$(SCENE_DIR)/arffornia/recipe-pack.zip

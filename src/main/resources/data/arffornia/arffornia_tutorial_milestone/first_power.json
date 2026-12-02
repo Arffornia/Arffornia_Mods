@@ -1,0 +1,6 @@
+{
+  "title": {"en": "First power", "fr": "Première énergie"},
+  "stage": 1,
+  "deliver": [{"item": "create:andesite_alloy", "count": 8}],
+  "unlocks": [{"item": "create:water_wheel"}]
+}

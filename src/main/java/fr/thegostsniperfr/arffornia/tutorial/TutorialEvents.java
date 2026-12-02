@@ -29,6 +29,7 @@ public final class TutorialEvents {
 
     @SubscribeEvent
     public static void onAddReloadListeners(AddReloadListenerEvent event) {
+        event.addListener(new SandboxMilestones());
         event.addListener(new TutorialLoader());
     }
 
@@ -36,6 +37,7 @@ public final class TutorialEvents {
     public static void onServerStarted(ServerStartedEvent event) {
         PlotAllocator.start(event.getServer());
         Tutorials.addHooks(TutorialUi.INSTANCE);
+        Tutorials.addHooks(TutorialWorldHooks.INSTANCE);
         Tutorials.addHooks(TutorialTelemetry.INSTANCE);
         TutorialTelemetry.start(event.getServer(), ProgressionBackends.isFake()
                 ? new InMemoryTutorialTelemetryClient()

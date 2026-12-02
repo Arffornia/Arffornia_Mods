@@ -1,0 +1,291 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import com.mojang.authlib.GameProfile;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
+import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.tutorial.SandboxMilestones;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialBot;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialState;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialStatus;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
+import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * The shipped tutorials of spec 023 (items 7 and 8) on a real server: the tour passes with its solution bot in its
+ * real plot, the plot's machines serve the sandbox, {@code first_steps} starts at the team's first undone step, and
+ * the field guide shows each tip once, by priority and category.
+ */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class TutorialContentGameTests {
+    private static final AtomicInteger IDS = new AtomicInteger(70_000);
+    private static final ResourceLocation FIELD_GUIDE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "field_guide");
+
+    private TutorialContentGameTests() {
+    }
+
+    private static InMemoryProgressionBackend backend() {
+        return ProgressionBackends.fake();
+    }
+
+    /** A joined survival player on its own progression, where stage 1 with {@code first_power} is open. */
+    private static ServerPlayer playerOn(GameTestHelper helper, String... done) {
+        int id = IDS.getAndIncrement();
+        MinecraftServer server = helper.getLevel().getServer();
+        backend().createProgression(id);
+        backend().putModelMilestone("first_power", 1);
+        ProgressionModels.apply(server, ProgressionModel.of(backend().model(), "content-" + id));
+        Progressions.store(server, new ProgressionSnapshot(id, Set.of(), null, false, Set.of(done), 1));
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "content" + id), false);
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        NetworkRegistry.configureMockConnection(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        player.teleportTo(helper.getLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        player.setGameMode(GameType.SURVIVAL);
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) id);
+        return player;
+    }
+
+    private static void leaveServer(ServerPlayer player) {
+        Tutorials.leave(player, fr.thegostsniperfr.arffornia.tutorial.TutorialHooks.LeaveReason.LEAVE);
+        player.server.getPlayerList().remove(player);
+    }
+
+    private static TutorialStatus status(ServerPlayer player, ResourceLocation id) {
+        return Tutorials.progress(player, id).status();
+    }
+
+    // ------------------------------------------------------------------ the tour
+
+    @GameTest(template = "platform", timeoutTicks = 1600, batch = "tutorial_content")
+    public static void theTourPassesWithItsSolutionBotInItsRealPlot(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        AtomicReference<TutorialBot.Result> result = new AtomicReference<>();
+
+        TutorialBot.start(player, TutorialUi.NEW_PLAYER, result::set);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(result.get() != null, "the bot is playing"))
+                .thenExecute(() -> {
+                    helper.assertTrue(result.get().passed(), "bot failed at " + result.get().step() + ": " + result.get().reason());
+                    helper.assertTrue(!TutorialDimension.isIn(player), "home after the tour");
+                    helper.assertTrue(player.getInventory().countItem(ModItems.CRATE_KEY.get()) == 1, "one crate key");
+                    helper.assertTrue(player.getInventory().countItem(ModItems.WRENCH.get()) == 0, "nothing from the plot");
+                    helper.assertTrue(Progressions.find(player.server, player.getData(ModAttachments.ACTIVE_PROGRESSION))
+                            .map(s -> !s.isCompleted("first_power")).orElse(false), "the real progression is untouched (D2)");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(status(player, TutorialUi.FIRST_STEPS) == TutorialStatus.IN_PROGRESS,
+                        "first_steps starts after the tour"))
+                .thenExecute(() -> leaveServer(player))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 800, batch = "tutorial_content")
+    public static void theSpaceElevatorInAPlotDeliversToTheSandbox(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        long real = player.getData(ModAttachments.ACTIVE_PROGRESSION);
+
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(Tutorials.sessionOf(player.getUUID()).map(s -> s.plot() != null).orElse(false), "in a plot"))
+                .thenExecute(() -> {
+                    TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
+                    helper.assertTrue(Progressions.activeProgressionOf(player) == session.sandboxId(), "the plot's machines serve the sandbox");
+                    BlockPos pad = session.origin().offset(17, 6, 13);
+                    player.serverLevel().setBlockAndUpdate(pad, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
+                    SpaceElevatorBlockEntity elevator = (SpaceElevatorBlockEntity) player.serverLevel().getBlockEntity(pad);
+                    elevator.linkToProgression(Progressions.activeProgressionOf(player));
+                    TutorialSandbox.target(player, "first_power");
+                    SandboxMilestones.Milestone milestone = SandboxMilestones.get("first_power").orElseThrow();
+                    elevator.setCachedMilestoneDetails(milestone.details("fr_fr"));
+                    helper.assertTrue("Première énergie".equals(elevator.getCachedMilestoneDetails().name()), "the title follows the language");
+                    for (int slot = 0; slot < milestone.deliver().size(); slot++) {
+                        elevator.itemHandler.setStackInSlot(slot, milestone.deliver().get(slot).copy());
+                    }
+
+                    MilestoneResult launched = elevator.launch(player);
+
+                    helper.assertTrue(launched == MilestoneResult.COMPLETED, "delivered in the sandbox, got " + launched);
+                    helper.assertTrue(session.sandboxDelivered().contains("first_power"), "the sandbox has first_power");
+                    helper.assertTrue(elevator.countItems(milestone.deliver().getFirst().getItem()) == 0, "the items are consumed");
+                    helper.assertTrue(Progressions.find(player.server, real).map(s -> !s.isCompleted("first_power")).orElse(false),
+                            "the real progression is untouched");
+                    helper.assertTrue(fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox.get(player.server).pendingKeys(real).isEmpty(), "nothing for the website");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ first steps
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void firstStepsStartsAtTheTeamsFirstUndoneStep(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        long team = player.getData(ModAttachments.ACTIVE_PROGRESSION);
+        PlacedElevators.get(player.server).add(team, GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 1))));
+
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+
+        TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
+        helper.assertTrue("target_goal".equals(session.step().id()), "a team with a Space Elevator starts at target_goal, got " + session.step().id());
+        PlacedElevators.get(player.server).remove(GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 1))));
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void firstStepsIsDoneAtOnceForATeamThatDeliveredFirstPower(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper, "first_power");
+        PlacedElevators.get(player.server).add(player.getData(ModAttachments.ACTIVE_PROGRESSION),
+                GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 2))));
+
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+
+        helper.assertTrue(status(player, TutorialUi.FIRST_STEPS) == TutorialStatus.COMPLETED, "every step is skipped");
+        helper.assertTrue(Tutorials.sessionOf(player.getUUID()).isEmpty(), "no session left");
+        PlacedElevators.get(player.server).remove(GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 2))));
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 600)
+    public static void firstStepsPassesWithItsSolutionBotForANewTeam(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        AtomicReference<TutorialBot.Result> result = new AtomicReference<>();
+
+        TutorialBot.start(player, TutorialUi.FIRST_STEPS, result::set);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(result.get() != null, "the bot is playing"))
+                .thenExecute(() -> {
+                    helper.assertTrue(result.get().passed(), "bot failed at " + result.get().step() + ": " + result.get().reason());
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ field guide
+
+    private static String tip(String id) {
+        return FIELD_GUIDE + "/" + id;
+    }
+
+    @GameTest(template = "platform")
+    public static void aTipFiresOnceAndGoesToTheLog(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+
+        TriggerBus.fire(player, TriggerEvent.of("team_joined"));
+        TriggerBus.fire(player, TriggerEvent.of("team_joined"));
+
+        TutorialState state = player.getData(ModAttachments.TUTORIALS);
+        helper.assertTrue(state.tipSeen(tip("team_joined")), "the team tip was shown");
+        helper.assertTrue(state.tipsLog().stream().filter(tip("team_joined")::equals).count() == 1, "once in the log, got " + state.tipsLog());
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void aNormalTipWaitsTwoMinutesAfterAnotherTipButAHighOneDoesNot(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+
+        TriggerBus.fire(player, TriggerEvent.of("team_joined"));
+        TriggerBus.fire(player, TriggerEvent.of("machine_unpowered", Map.of("machine", "arffornia:crafter", "seconds", 20)));
+        TriggerBus.fire(player, TriggerEvent.of("item_crafted", Map.of("item", "arffornia:space_elevator")).withAmount(1));
+
+        TutorialState state = player.getData(ModAttachments.TUTORIALS);
+        helper.assertTrue(!state.tipSeen(tip("machine_unpowered")), "the normal tip waits");
+        helper.assertTrue(state.tipSeen(tip("elevator_item")), "the high tip shows at once");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void aCategorySwitchedOffShowsNoTip(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withCategory("builder", false));
+
+        TriggerBus.fire(player, TriggerEvent.of("claim_entered", Map.of("foreign", true)));
+        TriggerBus.fire(player, TriggerEvent.of("team_joined"));
+
+        TutorialState state = player.getData(ModAttachments.TUTORIALS);
+        helper.assertTrue(!state.tipSeen(tip("claim_entered")), "builder tips are off");
+        helper.assertTrue(state.tipSeen(tip("team_joined")), "team tips stay on");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void theIngredientTipIsOnlyForATeamWithoutASpaceElevator(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        GlobalPos placed = GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 3)));
+        PlacedElevators.get(player.server).add(player.getData(ModAttachments.ACTIVE_PROGRESSION), placed);
+
+        TriggerBus.fire(player, TriggerEvent.of("item_obtained", Map.of("item", "minecraft:diamond")).withAmount(1));
+
+        helper.assertTrue(!player.getData(ModAttachments.TUTORIALS).tipSeen(tip("elevator_ingredient")), "the team has a Space Elevator");
+        PlacedElevators.get(player.server).remove(placed);
+        TriggerBus.fire(player, TriggerEvent.of("item_obtained", Map.of("item", "minecraft:diamond")).withAmount(1));
+        helper.assertTrue(player.getData(ModAttachments.TUTORIALS).tipSeen(tip("elevator_ingredient")), "now it shows");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void placingAndBreakingASpaceElevatorRecordsItForTheTeam(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        long team = player.getData(ModAttachments.ACTIVE_PROGRESSION);
+        BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        ItemStack stack = new ItemStack(ModBlocks.SPACE_ELEVATOR.get());
+
+        helper.getLevel().setBlockAndUpdate(pos, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
+        ModBlocks.SPACE_ELEVATOR.get().setPlacedBy(helper.getLevel(), pos, helper.getLevel().getBlockState(pos), player, stack);
+        helper.assertTrue(PlacedElevators.get(player.server).has(team), "recorded for the team");
+
+        helper.getLevel().removeBlock(pos, false);
+        helper.assertTrue(!PlacedElevators.get(player.server).has(team), "forgotten once broken");
+        leaveServer(player);
+        helper.succeed();
+    }
+}

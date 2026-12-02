@@ -8,6 +8,7 @@ import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.command.ArfforniaCommand;
+import fr.thegostsniperfr.arffornia.compat.ftbchunks.ClaimWatch;
 import fr.thegostsniperfr.arffornia.compat.ftbteams.FTBTeamsEventHandler;
 import fr.thegostsniperfr.arffornia.config.ServerSecretsConfig;
 import fr.thegostsniperfr.arffornia.graph.RecipeGraphDump;
@@ -99,6 +100,9 @@ public class Arffornia {
         if (ModList.get().isLoaded("ftbteams")) {
             LOGGER.info("FTB Teams found. Registering compatibility event handler.");
             new FTBTeamsEventHandler();
+        }
+        if (ModList.get().isLoaded("ftbchunks")) {
+            new ClaimWatch();
         }
     }
 

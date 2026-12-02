@@ -50,7 +50,7 @@ import java.util.Optional;
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class TutorialScreenTestRun {
     static final String PROPERTY = "arffornia.tutorial.screens";
-    private static final List<String> SHOTS = List.of("welcome", "tracker", "tracker-compact", "highlight", "chip", "queue", "tip",
+    private static final List<String> SHOTS = List.of("welcome", "tracker", "tracker-compact", "tracker-recipe", "highlight", "chip", "queue", "tip",
             "notice", "menu-tutorials", "menu-rules", "menu-tips", "menu-settings", "card-room", "card-resume", "card-confirm", "friend-list", "card-friend", "card-teleport", "camera",
             "pause", "guide", "guide-tutorials", "guide-rules");
     private static final long SETTLE_MS = 1800;
@@ -201,6 +201,22 @@ public final class TutorialScreenTestRun {
             case "tracker-compact" -> {
                 client.showForTests(demoStep(), 0, 0, 0);
                 ClientConfig.TUTORIAL_COMPACT.set(true);
+            }
+            case "tracker-recipe" -> {
+                // The pack's Space Elevator recipe needs Sophisticated Storage, absent here: a vanilla recipe shows the same row.
+                var server = mc.getSingleplayerServer();
+                server.execute(() -> {
+                    var inventory = server.getPlayerList().getPlayers().getFirst().getInventory();
+                    inventory.clearContent();
+                    inventory.add(new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 3));
+                    inventory.add(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 2));
+                    inventory.add(new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 1));
+                });
+                client.showForTests(new ClientboundTutorialStepPacket("arffornia:first_steps", say("First steps", "Premiers pas"), 1, 4,
+                        say("Craft a Space Elevator", "Fabrique un ascenseur spatial"),
+                        Optional.of(say("The tracker lists what is missing.", "Le suivi liste ce qui manque.")),
+                        new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "item_crafted", true), 0, 0, 0);
+                client.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"recipe:minecraft:piston\"}", Optional.empty()));
             }
             case "highlight" -> {
                 client.showForTests(new ClientboundTutorialStepPacket("arffornia:new_player", say("The tour", "La visite"), 2, 7,

@@ -19,9 +19,12 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
+import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.progression.TargetNameSync;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -64,6 +67,8 @@ public final class PlotAllocator implements TutorialSpaces {
         private ResourceLocation template;
         private Vec3i size = Vec3i.ZERO;
         private BlockPos spawn;
+        private float spawnYaw = Float.NaN;
+        private Map<String, List<BlockPos>> groups = Map.of();
         @Nullable
         private TutorialSession session;
         /** The waiting player this plot is being prepared or offered for. */
@@ -112,6 +117,11 @@ public final class PlotAllocator implements TutorialSpaces {
 
         public BlockPos spawn() {
             return spawn;
+        }
+
+        /** The lamps of a {@code power:<group>} marker of the template, lit by the {@code power_on} action. */
+        public List<BlockPos> group(String name) {
+            return groups.getOrDefault(name, List.of());
         }
 
         /** The box a member must stay in: the largest template and a margin around it. */
@@ -260,6 +270,10 @@ public final class PlotAllocator implements TutorialSpaces {
     @Override
     public void exit(TutorialSession session, ServerPlayer player, boolean goHome) {
         restore(player, goHome);
+        if (goHome) {
+            Progressions.sendCachedState(player);
+            TargetNameSync.send(player);
+        }
     }
 
     @Override
@@ -550,6 +564,12 @@ public final class PlotAllocator implements TutorialSpaces {
         template.placeInWorld(level, plot.origin, plot.origin, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
         plot.size = template.getSize();
         plot.spawn = spawnOf(level, plot);
+        plot.spawnYaw = Float.NaN;
+        plot.groups = Map.of();
+        PlotMarkers.apply(level, plot.origin, template, (spawnPos, yaw) -> {
+            plot.spawn = spawnPos;
+            plot.spawnYaw = yaw;
+        }, groups -> plot.groups = groups);
         plot.state = State.READY;
         plot.nextLayer = -1;
         forceChunks(plot, false);
@@ -617,6 +637,7 @@ public final class PlotAllocator implements TutorialSpaces {
         plot.offerUntil = -1;
         plot.heldFor = null;
         forceChunks(plot, true);
+        PlotMarkers.linkMachines(level(), plot.origin, MAX_SIZE, session.sandboxId());
         moveIn(plot, owner);
     }
 
@@ -635,7 +656,8 @@ public final class PlotAllocator implements TutorialSpaces {
         player.experienceProgress = 0;
         player.totalExperience = 0;
         player.inventoryMenu.broadcastChanges();
-        teleport(player, level(), plot.spawn.getX() + 0.5, plot.spawn.getY(), plot.spawn.getZ() + 0.5, player.getYRot(), player.getXRot());
+        teleport(player, level(), plot.spawn.getX() + 0.5, plot.spawn.getY(), plot.spawn.getZ() + 0.5,
+                Float.isNaN(plot.spawnYaw) ? player.getYRot() : plot.spawnYaw, Float.isNaN(plot.spawnYaw) ? player.getXRot() : 10f);
     }
 
     /**

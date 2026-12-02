@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.tutorial;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.compat.ftbteams.FTBTeamsParty;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.shop.PendingReward;
 import fr.thegostsniperfr.arffornia.shop.RewardDelivery;
@@ -41,6 +42,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class Tutorials {
     private static final int AREA_CHECK_TICKS = 5;
+    /** The only block recorded per team: one Space Elevator per team is enough (spec 023). */
+    static final String SPACE_ELEVATOR = Arffornia.MODID + ":space_elevator";
 
     private static final Map<UUID, TutorialSession> SESSIONS = new HashMap<>();
     private static final List<TutorialHooks> HOOKS = new CopyOnWriteArrayList<>();
@@ -555,6 +558,12 @@ public final class Tutorials {
             @Override
             public String tutorialStatus(String tutorialId) {
                 return player.getData(ModAttachments.TUTORIALS).progress(tutorialId).status().getSerializedName();
+            }
+
+            @Override
+            public boolean teamHasBlock(String block) {
+                return SPACE_ELEVATOR.equals(block)
+                        && PlacedElevators.get(player.server).has(player.getData(ModAttachments.ACTIVE_PROGRESSION));
             }
 
             @Override

@@ -1,0 +1,183 @@
+{
+  "format": "arffornia.tutorial/1",
+  "id": "arffornia:field_guide",
+  "version": 1,
+  "title": "tutorial.arffornia.field_guide.title",
+  "minutes": 1,
+  "space": {
+    "type": "tips"
+  },
+  "requires": [],
+  "rewards": [],
+  "steps": [
+    {
+      "id": "recipe_locked",
+      "objective": "tutorial.arffornia.field_guide.recipe_locked.text",
+      "category": "factory",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "recipe_locked"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.recipe_locked.text",
+          "icon": "arffornia:crafter_block"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "elevator_item",
+      "objective": "tutorial.arffornia.field_guide.elevator_item.text",
+      "category": "factory",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "item_crafted",
+        "item": "arffornia:space_elevator"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.elevator_item.text",
+          "icon": "arffornia:space_elevator"
+        }
+      ],
+      "solution": [
+        {
+          "type": "craft_item",
+          "item": "arffornia:space_elevator"
+        }
+      ]
+    },
+    {
+      "id": "elevator_ingredient",
+      "objective": "tutorial.arffornia.field_guide.elevator_ingredient.text",
+      "category": "factory",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "item_obtained",
+        "item": "minecraft:diamond",
+        "conditions": [
+          {
+            "type": "not",
+            "conditions": [
+              {
+                "type": "team_has",
+                "block": "arffornia:space_elevator"
+              }
+            ]
+          }
+        ]
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.elevator_ingredient.text",
+          "icon": "minecraft:diamond"
+        }
+      ],
+      "solution": [
+        {
+          "type": "obtain_item",
+          "item": "minecraft:diamond"
+        }
+      ]
+    },
+    {
+      "id": "machine_unpowered",
+      "objective": "tutorial.arffornia.field_guide.machine_unpowered.text",
+      "category": "factory",
+      "priority": "normal",
+      "complete_when": {
+        "trigger": "machine_unpowered",
+        "seconds": 20
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.machine_unpowered.text",
+          "icon": "arffornia:crafter_block"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "team_joined",
+      "objective": "tutorial.arffornia.field_guide.team_joined.text",
+      "category": "team",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "team_joined"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.team_joined.text",
+          "icon": "minecraft:white_banner"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "claim_entered",
+      "objective": "tutorial.arffornia.field_guide.claim_entered.text",
+      "category": "builder",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "claim_entered"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.claim_entered.text",
+          "icon": "minecraft:oak_sign"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "decoration_workbench",
+      "objective": "tutorial.arffornia.field_guide.decoration_workbench.text",
+      "category": "builder",
+      "priority": "normal",
+      "complete_when": {
+        "trigger": "interact_block",
+        "block": "#arffornia:decoration_workbenches"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.decoration_workbench.text",
+          "icon": "minecraft:crafting_table"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    }
+  ]
+}

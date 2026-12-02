@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.progression;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import net.minecraft.server.MinecraftServer;
 
 import java.util.Collection;
@@ -23,6 +24,8 @@ import java.util.stream.Collectors;
 public final class Stages {
     private static final String MILESTONE_PREFIX = Arffornia.MODID + ":milestone/";
     private static final String STAGE_PREFIX = Arffornia.MODID + ":stage/";
+    /** Tour-only recipes: unlocked by a milestone delivered in a tutorial plot's sandbox, never in the real world. */
+    public static final String TUTORIAL_PREFIX = Arffornia.MODID + ":tutorial/";
     private static final Pattern LEGACY_ID = Pattern.compile("[0-9]{1,9}");
     private static final Pattern STAGE_NUMBER = Pattern.compile("[1-9][0-9]{0,4}");
     /** Same pattern as the website's {@code Keys::MILESTONE_PATTERN}. */
@@ -52,6 +55,9 @@ public final class Stages {
     }
 
     static boolean isUnlocked(ProgressionSnapshot snapshot, String gate) {
+        if (gate.startsWith(TUTORIAL_PREFIX)) {
+            return TutorialSandbox.isSandboxId(snapshot.id()) && snapshot.isCompleted(gate.substring(TUTORIAL_PREFIX.length()));
+        }
         if (gate.startsWith(STAGE_PREFIX)) {
             String number = gate.substring(STAGE_PREFIX.length());
             return STAGE_NUMBER.matcher(number).matches() && snapshot.isStageOpen(Integer.parseInt(number));
@@ -77,6 +83,9 @@ public final class Stages {
     static Set<String> unlockedStages(ProgressionSnapshot snapshot) {
         Set<String> unlocked = new HashSet<>(ofMilestones(snapshot.completedMilestones()));
         snapshot.completedKeys().forEach(key -> unlocked.add(milestoneStage(key)));
+        if (TutorialSandbox.isSandboxId(snapshot.id())) {
+            snapshot.completedKeys().forEach(key -> unlocked.add(TUTORIAL_PREFIX + key));
+        }
         for (int number = 1; snapshot.isStageOpen(number); number++) {
             unlocked.add(stage(number));
         }

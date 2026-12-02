@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "part=base": {
+      "model": "arffornia:block/accelerator_pylon_base"
+    },
+    "part=mast": {
+      "model": "arffornia:block/accelerator_pylon_mast"
+    },
+    "part=head": {
+      "model": "arffornia:block/accelerator_pylon_mk2_head"
+    }
+  }
+}

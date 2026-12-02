@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "D": {
+      "item": "minecraft:diamond_block"
+    },
+    "P": {
+      "item": "arffornia:accelerator_pylon_mk2"
+    }
+  },
+  "pattern": [
+    "D",
+    "P",
+    "D"
+  ],
+  "result": {
+    "count": 1,
+    "id": "arffornia:accelerator_pylon_mk3"
+  }
+}

@@ -18,12 +18,12 @@ public final class HeliostatLinks {
     }
 
     public static void selectMirror(ItemStack wrench, ServerPlayer player, BlockPos mirror) {
-        wrench.set(ModDataComponents.HELIOSTAT_LINK.get(), GlobalPos.of(player.level().dimension(), mirror.immutable()));
+        wrench.set(ModDataComponents.WRENCH_LINK.get(), GlobalPos.of(player.level().dimension(), mirror.immutable()));
         player.displayClientMessage(Component.translatable("chat.arffornia.heliostat.mirror_selected"), true);
     }
 
     public static ReceiverBlockEntity.Link linkTo(ItemStack wrench, ServerPlayer player, ReceiverBlockEntity receiver) {
-        GlobalPos pending = wrench.get(ModDataComponents.HELIOSTAT_LINK.get());
+        GlobalPos pending = wrench.get(ModDataComponents.WRENCH_LINK.get());
         if (pending == null) {
             player.displayClientMessage(Component.translatable("chat.arffornia.heliostat.select_mirror_first").withStyle(ChatFormatting.YELLOW), true);
             return new ReceiverBlockEntity.Link(ReceiverBlockEntity.LinkResult.NOT_A_MIRROR, MirrorCheck.Result.NOT_LINKED);
@@ -38,7 +38,7 @@ public final class HeliostatLinks {
             link = receiver.link(level, pending.pos());
         }
         if (link.result() != ReceiverBlockEntity.LinkResult.FULL) {
-            wrench.remove(ModDataComponents.HELIOSTAT_LINK.get());
+            wrench.remove(ModDataComponents.WRENCH_LINK.get());
         }
         player.displayClientMessage(message(link, receiver), true);
         return link;

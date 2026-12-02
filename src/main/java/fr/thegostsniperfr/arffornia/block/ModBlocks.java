@@ -7,6 +7,9 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.crate.CrateBlock;
 import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.machine.accelerator.DetectorBlock;
+import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlock;
+import fr.thegostsniperfr.arffornia.machine.accelerator.PylonBlock;
 import fr.thegostsniperfr.arffornia.machine.alloy.AlloyFurnaceBlock;
 import fr.thegostsniperfr.arffornia.machine.alloy.MoltenChannelBlock;
 import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlock;
@@ -85,6 +88,22 @@ public class ModBlocks {
     public static final DeferredBlock<ControllerBlock> SETTLING_TANK_CONTROLLER = registerBlock("settling_tank_controller",
             () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.COPPER).requiresCorrectToolForDrops()));
     public static final DeferredBlock<SettlingTankBlock> SETTLING_TANK = BLOCKS.register("settling_tank", () -> new SettlingTankBlock());
+    public static final DeferredBlock<ControllerBlock> INJECTOR_CONTROLLER = registerBlock("injector_controller",
+            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+    public static final DeferredBlock<InjectorBlock> PARTICLE_INJECTOR = BLOCKS.register("particle_injector", () -> new InjectorBlock());
+    public static final DeferredBlock<PylonBlock> PYLON_MK1 = registerBlock("accelerator_pylon_mk1", () -> pylon(45));
+    public static final DeferredBlock<PylonBlock> PYLON_MK2 = registerBlock("accelerator_pylon_mk2", () -> pylon(60));
+    public static final DeferredBlock<PylonBlock> PYLON_MK3 = registerBlock("accelerator_pylon_mk3", () -> pylon(90));
+    public static final DeferredBlock<ControllerBlock> SPECTROMETER_CORE = registerBlock("spectrometer_core",
+            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.5F, 6.0F).sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+    public static final DeferredBlock<DetectorBlock> SPECTROMETER = BLOCKS.register("spectrometer", () -> new DetectorBlock());
+
+    private static PylonBlock pylon(int maxBend) {
+        return new PylonBlock(maxBend, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL)
+                .requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK).noOcclusion().lightLevel(state -> state.getValue(PylonBlock.PART) == PylonBlock.Part.HEAD ? 6 : 0));
+    }
 
     public static final DeferredBlock<ControllerBlock> TUNNEL_KILN_ENTRY = registerBlock("tunnel_kiln_entry",
             () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).sound(SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()));

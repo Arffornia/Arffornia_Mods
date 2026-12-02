@@ -5,6 +5,9 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.crate.CrateBlockEntity;
 import fr.thegostsniperfr.arffornia.tutorial.gate.TutorialGateBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
+import fr.thegostsniperfr.arffornia.machine.accelerator.DetectorBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.accelerator.PylonBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.alloy.AlloyFurnaceBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlockEntity;
@@ -68,6 +71,13 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("steam_turbine", () -> BlockEntityType.Builder.of(SteamTurbineBlockEntity::new, ModBlocks.STEAM_TURBINE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ReceiverBlockEntity>> HELIOSTAT_RECEIVER_BE =
             BLOCK_ENTITIES.register("heliostat_receiver", () -> BlockEntityType.Builder.of(ReceiverBlockEntity::new, ModBlocks.HELIOSTAT_RECEIVER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InjectorBlockEntity>> ACCELERATOR_INJECTOR_BE =
+            BLOCK_ENTITIES.register("particle_injector", () -> BlockEntityType.Builder.of(InjectorBlockEntity::new, ModBlocks.PARTICLE_INJECTOR.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DetectorBlockEntity>> ACCELERATOR_DETECTOR_BE =
+            BLOCK_ENTITIES.register("accelerator_detector", () -> BlockEntityType.Builder.of(DetectorBlockEntity::new, ModBlocks.SPECTROMETER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PylonBlockEntity>> ACCELERATOR_PYLON_BE =
+            BLOCK_ENTITIES.register("accelerator_pylon", () -> BlockEntityType.Builder.of(PylonBlockEntity::new,
+                    ModBlocks.PYLON_MK1.get(), ModBlocks.PYLON_MK2.get(), ModBlocks.PYLON_MK3.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MirrorBlockEntity>> HELIOSTAT_MIRROR_BE =
             BLOCK_ENTITIES.register("heliostat_mirror", () -> BlockEntityType.Builder.of(MirrorBlockEntity::new, ModBlocks.HELIOSTAT_MIRROR.get()).build(null));
 }

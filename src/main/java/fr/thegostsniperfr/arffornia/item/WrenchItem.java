@@ -1,6 +1,11 @@
 package fr.thegostsniperfr.arffornia.item;
 
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.accelerator.AcceleratorLinks;
+import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.accelerator.PylonBlock;
+import fr.thegostsniperfr.arffornia.machine.accelerator.PylonBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.accelerator.PylonConfig;
 import fr.thegostsniperfr.arffornia.machine.heliostat.HeliostatLinks;
 import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlockEntity;
@@ -16,9 +21,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Forms a structure when used on its trigger block, links a heliostat mirror to a receiver (mirror first), and switches
+ * Forms a structure when used on its trigger block, links a heliostat mirror to a receiver (mirror first), links the
+ * nodes of a Particle Accelerator ring (sneaking: opens a pylon's screen, or checks the Injector's ring), and switches
  * a formed port's or a single-block machine's face. Runs before the block's own interaction, so wrenching a formed part
  * does not open the machine.
  */
@@ -40,6 +47,28 @@ public class WrenchItem extends Item {
         if (level.getBlockEntity(pos) instanceof ReceiverBlockEntity receiver) {
             if (context.getPlayer() instanceof ServerPlayer player) {
                 HeliostatLinks.linkTo(stack, player, receiver);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
+        if (level.getBlockState(pos).getBlock() instanceof PylonBlock) {
+            BlockPos head = PylonBlock.headOf(level.getBlockState(pos), pos);
+            if (context.getPlayer() instanceof ServerPlayer player && level.getBlockEntity(head) instanceof PylonBlockEntity pylon) {
+                if (context.isSecondaryUseActive()) {
+                    PylonConfig.open(player, pylon);
+                } else {
+                    AcceleratorLinks.use(stack, player, head);
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
+        InjectorBlockEntity injector = injectorAt(level, pos);
+        if (injector != null) {
+            if (context.getPlayer() instanceof ServerPlayer player) {
+                if (!context.isSecondaryUseActive()) {
+                    AcceleratorLinks.use(stack, player, injector.getBlockPos());
+                } else if (Multiblocks.mayConfigure(player, injector)) {
+                    AcceleratorLinks.checkRing(player, injector);
+                }
             }
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
@@ -68,5 +97,18 @@ public class WrenchItem extends Item {
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
         return InteractionResult.PASS;
+    }
+
+    /** The formed Injector at {@code pos}, or whose casing is at {@code pos}; its ports keep their own Wrench use. */
+    @Nullable
+    private static InjectorBlockEntity injectorAt(Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof InjectorBlockEntity injector) {
+            return injector.isFormed() ? injector : null;
+        }
+        if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.port().isEmpty()
+                && part.machine() instanceof InjectorBlockEntity injector) {
+            return injector;
+        }
+        return null;
     }
 }

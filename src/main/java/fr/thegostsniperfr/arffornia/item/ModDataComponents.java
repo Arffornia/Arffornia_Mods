@@ -16,9 +16,9 @@ public final class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CrateKey>> CRATE_KEY =
             COMPONENTS.registerComponentType("crate_key", builder -> builder.persistent(CrateKey.CODEC).networkSynchronized(CrateKey.STREAM_CODEC));
 
-    /** The heliostat mirror a Wrench has selected, waiting to be linked to a receiver. */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> HELIOSTAT_LINK =
-            COMPONENTS.registerComponentType("heliostat_link", builder -> builder.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
+    /** The block a Wrench has selected for a link (a heliostat mirror, or an accelerator node), waiting for the next click. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> WRENCH_LINK =
+            COMPONENTS.registerComponentType("wrench_link", builder -> builder.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
 
     private ModDataComponents() {
     }

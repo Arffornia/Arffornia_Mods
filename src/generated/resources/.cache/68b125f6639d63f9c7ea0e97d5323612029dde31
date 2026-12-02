@@ -1,12 +1,20 @@
-// 1.21.1	2026-12-02T23:19:21.31522392	Arffornia multiblocks
+// 1.21.1	2026-12-02T23:38:35.452178243	Arffornia multiblocks
+74117ff09352afff044f907ecf316d21a9ed3455 assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/particle_injector.md
 e266ade93b1be4f48940f89f41599b208b9ee01a assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/settling_tank.md
 1cdcfec72c357597dc7efe86cfe3e7dc486784bb assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/smelter.md
+33a00fab3792963a27027b02d802011e7ca028d7 assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/spectrometer.md
 2f943fe03d61e8f73469c57894de9b6251e6dc86 assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/tunnel_kiln.md
+f9f90e38243c69a3c4ff59b2c682e7b82ca338e9 assets/arffornia/guides/arffornia/guide/multiblocks/particle_injector.md
 be4296268e9eb918f7957dfc52d317e59e1de962 assets/arffornia/guides/arffornia/guide/multiblocks/settling_tank.md
 d43740bb3eb25c16021e1b62109c3f28bd6c918f assets/arffornia/guides/arffornia/guide/multiblocks/smelter.md
+55bc8ba0d45ebf42a9f3f4183514f755d4e0d254 assets/arffornia/guides/arffornia/guide/multiblocks/spectrometer.md
 cae81e42e8d75c409741b5b0c8fe450bf08be313 assets/arffornia/guides/arffornia/guide/multiblocks/tunnel_kiln.md
 8ec3a8440f31495f769c8db3543101d3743e2816 data/arffornia/multiblock/alloy_furnace.json
+b8ca81935082808b71bfbf3b22aa54bf51e3a450 data/arffornia/multiblock/particle_injector.json
 e58c7108d1dbfade30af950383292d482eba50f1 data/arffornia/multiblock/settling_tank.json
 5b42dbeaf0c9ab38b91e27aed14077e5a3907c41 data/arffornia/multiblock/smelter.json
+2c7a18c0c5103ecb04605a596365eedef30564fe data/arffornia/multiblock/spectrometer.json
 80da3837fe32a264687558813501db9533c850f2 data/arffornia/multiblock/tunnel_kiln.json
+6db852b0869b7d9b842a2e498a6be3909b42ca1d data/arffornia/structure/multiblock/particle_injector.nbt
 9d0aed852fcc545c26c35cae0926e228ab91b175 data/arffornia/structure/multiblock/smelter.nbt
+f9626a84c0984921c2b92bc53e18b28fcc6abab8 data/arffornia/structure/multiblock/spectrometer.nbt

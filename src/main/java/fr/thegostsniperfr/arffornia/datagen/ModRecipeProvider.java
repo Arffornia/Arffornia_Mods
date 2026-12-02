@@ -66,6 +66,32 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('G', Items.GLASS_PANE).define('I', Items.IRON_INGOT).define('S', Items.SMOOTH_STONE_SLAB)
                 .unlockedBy("has_steam_turbine", has(ModBlocks.STEAM_TURBINE.get()))
                 .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.INJECTOR_CONTROLLER.get())
+                .pattern("CEC").pattern("DMD").pattern("CRC")
+                .define('C', Items.COPPER_BLOCK).define('E', Items.ENDER_EYE).define('D', Items.DIAMOND)
+                .define('M', ModBlocks.MACHINE_CASING.get()).define('R', Items.REDSTONE_BLOCK)
+                .unlockedBy("has_machine_casing", has(ModBlocks.MACHINE_CASING.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.PYLON_MK1.get(), 2)
+                .pattern(" L ").pattern(" I ").pattern("SIS")
+                .define('L', Items.LIGHTNING_ROD).define('I', Items.IRON_BLOCK).define('S', Items.SMOOTH_STONE)
+                .unlockedBy("has_injector_controller", has(ModBlocks.INJECTOR_CONTROLLER.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.PYLON_MK2.get())
+                .pattern("G").pattern("P").pattern("G")
+                .define('G', Items.GOLD_BLOCK).define('P', ModBlocks.PYLON_MK1.get())
+                .unlockedBy("has_pylon", has(ModBlocks.PYLON_MK1.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.PYLON_MK3.get())
+                .pattern("D").pattern("P").pattern("D")
+                .define('D', Items.DIAMOND_BLOCK).define('P', ModBlocks.PYLON_MK2.get())
+                .unlockedBy("has_pylon", has(ModBlocks.PYLON_MK2.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.SPECTROMETER_CORE.get())
+                .pattern("AAA").pattern("AEA").pattern("AAA")
+                .define('A', Items.AMETHYST_BLOCK).define('E', Items.ENDER_EYE)
+                .unlockedBy("has_injector_controller", has(ModBlocks.INJECTOR_CONTROLLER.get()))
+                .save(output);
         port(output, ModBlocks.ITEM_INPUT_PORT.get(), Items.HOPPER);
         port(output, ModBlocks.ITEM_OUTPUT_PORT.get(), Items.DROPPER);
         port(output, ModBlocks.ENERGY_INPUT_PORT.get(), Items.REDSTONE_BLOCK);

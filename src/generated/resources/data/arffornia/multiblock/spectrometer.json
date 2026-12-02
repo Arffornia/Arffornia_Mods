@@ -1,0 +1,5 @@
+{
+  "master": "arffornia:spectrometer",
+  "structure": "arffornia:multiblock/spectrometer",
+  "trigger": "arffornia:spectrometer_core"
+}

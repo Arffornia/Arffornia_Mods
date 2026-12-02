@@ -86,7 +86,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "all");
     }
 
     public static List<Shot> build(MinecraftServer server, String scene) {
@@ -118,7 +118,10 @@ public final class SceneBuilder {
             shots.addAll(tunnelKiln(server, level, player, origin.offset(SPACING * slot++, 0, 0)));
         }
         if (scene.equals("heliostat") || scene.equals("all")) {
-            shots.addAll(HeliostatScene.build(level, player, origin.offset(SPACING * slot + 16, 0, 0)));
+            shots.addAll(HeliostatScene.build(level, player, origin.offset(SPACING * slot++ + 16, 0, 0)));
+        }
+        if (scene.equals("accelerator") || scene.equals("all")) {
+            shots.addAll(AcceleratorScene.build(level, player, origin.offset(SPACING * slot + 48, 0, 0)));
         }
         if (scene.equals("tour")) {
             shots.addAll(tour(server, level, player, new BlockPos(origin.getX(), 120, origin.getZ())));
@@ -320,12 +323,12 @@ public final class SceneBuilder {
         return BuiltInRegistries.ITEM.get(key);
     }
 
-    private static void place(ServerLevel level, BlockPos pos, Block block, Direction facing) {
+    static void place(ServerLevel level, BlockPos pos, Block block, Direction facing) {
         level.setBlock(pos, block.defaultBlockState().setValue(ControllerBlock.FACING, facing), Block.UPDATE_ALL);
     }
 
     /** Places what the structure's hologram would ask for, until nothing is missing. */
-    private static void fill(ServerLevel level, BlockPos trigger, Direction facing) {
+    static void fill(ServerLevel level, BlockPos trigger, Direction facing) {
         var shape = MultiblockDefinitions.forTrigger(level, level.getBlockState(trigger).getBlock()).orElseThrow().shape();
         for (int pass = 0; pass < 4; pass++) {
             List<BlockPlacement> missing = shape.missing(level, trigger, facing);
@@ -337,7 +340,7 @@ public final class SceneBuilder {
         throw new IllegalStateException("The structure at " + trigger + " still misses blocks after filling");
     }
 
-    private static MachineBlockEntity form(ServerLevel level, ServerPlayer player, BlockPos trigger) {
+    static MachineBlockEntity form(ServerLevel level, ServerPlayer player, BlockPos trigger) {
         Multiblocks.Result result = Multiblocks.tryForm(level, trigger, player).orElseThrow();
         if (result != Multiblocks.Result.FORMED || !(level.getBlockEntity(trigger) instanceof MachineBlockEntity machine)) {
             throw new IllegalStateException("The structure at " + trigger + " did not form: " + result);

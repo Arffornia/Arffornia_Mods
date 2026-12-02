@@ -1,4 +1,7 @@
-// 1.21.1	2026-12-02T23:19:21.315605578	Loot Tables
+// 1.21.1	2026-12-02T23:38:35.453053271	Loot Tables
+fb55673ca9dadd08e8c480f837f9305ecb3d7b2c data/arffornia/loot_table/blocks/accelerator_pylon_mk1.json
+ff93ff2ff07dd9ec9e9bba6a7276ab2f064b0103 data/arffornia/loot_table/blocks/accelerator_pylon_mk2.json
+2afa48868acca4542761eee0cf196573ef825682 data/arffornia/loot_table/blocks/accelerator_pylon_mk3.json
 2324125846f90979b2fa73aa8a30d23163023ab6 data/arffornia/loot_table/blocks/alloy_crucible.json
 cdd5129a46ea6dde8f04dc14dc938a77fd8ed973 data/arffornia/loot_table/blocks/crafter_block.json
 89872a10b596fc48371454c6628956c7d4e262b3 data/arffornia/loot_table/blocks/energy_input_port.json
@@ -6,6 +9,7 @@ b82dfd172d74f9478e2f6e8e9909f1d1c4af59b5 data/arffornia/loot_table/blocks/fluid_
 e17e70e0112fbff10ccca532341485d12c7cb552 data/arffornia/loot_table/blocks/fluid_output_port.json
 88a1f474d0e3fdcaf88a6b2e7914be47d41e6a8e data/arffornia/loot_table/blocks/heliostat_mirror.json
 21389d76585dd7d217fa38214fece85f3dcf2bdb data/arffornia/loot_table/blocks/heliostat_receiver.json
+ae49f4125b700f3bf0cceb932fafa99bcabcceb9 data/arffornia/loot_table/blocks/injector_controller.json
 5c97f30712674061dec80d6d75595b5fa6843358 data/arffornia/loot_table/blocks/item_input_port.json
 0694cabfa8e32fb27ef3bfbd8b5e6f0d2d76722c data/arffornia/loot_table/blocks/item_output_port.json
 618d73a956557b89aef73a817c4f9712ce020231 data/arffornia/loot_table/blocks/machine_casing.json
@@ -14,6 +18,7 @@ a86543539fe1e190d5e75357af949bd21f2353e6 data/arffornia/loot_table/blocks/settli
 5b6456f3e690e3362e927658da9583ce19039e76 data/arffornia/loot_table/blocks/settling_tank_controller.json
 72f83ca2e88b55939fa4b2fe4b0d0e564e98306c data/arffornia/loot_table/blocks/smelter_controller.json
 eb26a8360fdffe991ba2ec4998699a11e5131e76 data/arffornia/loot_table/blocks/space_elevator.json
+3f82576a932b56395d53b6401168623c0abfce1e data/arffornia/loot_table/blocks/spectrometer_core.json
 869311e747ccb67c09af1d919de165bcd961cb74 data/arffornia/loot_table/blocks/steam_turbine.json
 892c0038503c5c923c07c9048b77e3fb39ef40d6 data/arffornia/loot_table/blocks/tunnel_kiln_casing.json
 648e02963c88e4776d211784b053844769087244 data/arffornia/loot_table/blocks/tunnel_kiln_entry.json

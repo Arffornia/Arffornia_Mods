@@ -14,7 +14,7 @@ import org.joml.Matrix4f;
  * Flat-colour shapes the GUI API lacks: hexagons, discs and round-ended bars with vertical or radial gradients, and
  * thick line segments for the tile icons. Coordinates are in the current pose (design pixels).
  */
-final class TitlePainter {
+public final class TitlePainter {
     private static final float[][] HEX = { { -0.5f, 0f }, { -0.25f, -0.5f }, { 0.25f, -0.5f }, { 0.5f, 0f }, { 0.25f, 0.5f }, { -0.25f, 0.5f } };
 
     private TitlePainter() {}
@@ -35,7 +35,7 @@ final class TitlePainter {
     }
 
     /** Flat-top hexagon of {@code w} x {@code h} centred on (cx, cy), {@code top} to {@code bottom} gradient. */
-    static void hex(GuiGraphics g, float cx, float cy, float w, float h, int top, int bottom) {
+    public static void hex(GuiGraphics g, float cx, float cy, float w, float h, int top, int bottom) {
         Matrix4f m = g.pose().last().pose();
         BufferBuilder b = begin();
         int mid = lerp(top, bottom, 0.5f);
@@ -49,7 +49,7 @@ final class TitlePainter {
     }
 
     /** Hexagonal ring between the outer size and an inset of {@code inset} pixels. */
-    static void hexRing(GuiGraphics g, float cx, float cy, float w, float h, float inset, int colour) {
+    public static void hexRing(GuiGraphics g, float cx, float cy, float w, float h, float inset, int colour) {
         Matrix4f m = g.pose().last().pose();
         BufferBuilder b = begin();
         float iw = w - 2 * inset * 1.15f, ih = h - 2 * inset;
@@ -68,7 +68,7 @@ final class TitlePainter {
     }
 
     /** Disc fading from {@code inner} at the centre to {@code outer} at radius r. */
-    static void disc(GuiGraphics g, float cx, float cy, float r, int inner, int outer) {
+    public static void disc(GuiGraphics g, float cx, float cy, float r, int inner, int outer) {
         Matrix4f m = g.pose().last().pose();
         BufferBuilder b = begin();
         int n = 40;
@@ -82,7 +82,7 @@ final class TitlePainter {
     }
 
     /** Horizontal bar with round ends, {@code w} x {@code h} from its top-left corner. */
-    static void roundedBar(GuiGraphics g, float x, float y, float w, float h, int colour) {
+    public static void roundedBar(GuiGraphics g, float x, float y, float w, float h, int colour) {
         Matrix4f m = g.pose().last().pose();
         BufferBuilder b = begin();
         float r = Math.min(h, w) / 2, cy = y + h / 2, left = x + r, right = x + w - r;
@@ -108,7 +108,7 @@ final class TitlePainter {
     }
 
     /** Polyline of thickness {@code width}; points are x,y pairs. */
-    static void polyline(GuiGraphics g, float width, int colour, float... xy) {
+    public static void polyline(GuiGraphics g, float width, int colour, float... xy) {
         Matrix4f m = g.pose().last().pose();
         BufferBuilder b = begin();
         for (int i = 0; i + 3 < xy.length; i += 2) {
@@ -128,7 +128,7 @@ final class TitlePainter {
         end(g, b);
     }
 
-    static void circle(GuiGraphics g, float cx, float cy, float r, float width, int colour) {
+    public static void circle(GuiGraphics g, float cx, float cy, float r, float width, int colour) {
         int n = 24;
         float[] xy = new float[(n + 1) * 2];
         for (int i = 0; i <= n; i++) {
@@ -138,7 +138,7 @@ final class TitlePainter {
         polyline(g, width, colour, xy);
     }
 
-    static int lerp(int a, int b, float k) {
+    public static int lerp(int a, int b, float k) {
         k = Math.max(0, Math.min(1, k));
         int out = 0;
         for (int shift = 0; shift < 32; shift += 8) {
@@ -148,15 +148,15 @@ final class TitlePainter {
         return out;
     }
 
-    static int argb(int a, int rgb) {
+    public static int argb(int a, int rgb) {
         return (a & 0xff) << 24 | (rgb & 0xffffff);
     }
 
-    static int alpha(float a, int rgb) {
+    public static int alpha(float a, int rgb) {
         return argb(Math.round(Math.max(0, Math.min(1, a)) * 255), rgb);
     }
 
-    static boolean insideHex(double px, double py, double cx, double cy, double w, double h) {
+    public static boolean insideHex(double px, double py, double cx, double cy, double w, double h) {
         double dx = Math.abs(px - cx), dy = Math.abs(py - cy);
         return dy <= h / 2 && dx <= w / 2 - dy * (w / 4) / (h / 2);
     }

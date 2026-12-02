@@ -1,0 +1,258 @@
+package fr.thegostsniperfr.arffornia.client.tutorial;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.WebsiteText;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
+import fr.thegostsniperfr.arffornia.config.ClientConfig;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialCardPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Screenshot harness for spec 023 work item 5, inert unless {@code -Darffornia.tutorial.screens=<dir>} is set (the
+ * {@code clientTutorials} run, {@code make tutorial-screens}): creates a flat world, lets the server send the real
+ * welcome card, then shows each screen and HUD state with demo data, screenshots it in the language of
+ * {@code options.txt} and halts (see {@code ScreenTestRun} for why halt).
+ */
+@EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
+public final class TutorialScreenTestRun {
+    static final String PROPERTY = "arffornia.tutorial.screens";
+    private static final List<String> SHOTS = List.of("welcome", "tracker", "tracker-compact", "highlight", "chip", "queue", "tip",
+            "notice", "menu-tutorials", "menu-rules", "menu-tips", "menu-settings", "card-room", "card-resume", "card-confirm", "camera",
+            "pause", "guide", "guide-tutorials", "guide-rules");
+    private static final long SETTLE_MS = 1800;
+    private static final long WORLD_MS = 6000;
+
+    private enum Phase { TITLE, LOADING, SHOOTING }
+
+    private static Phase phase = Phase.TITLE;
+    private static int shot = -1;
+    private static long at;
+    private static boolean armed;
+
+    private TutorialScreenTestRun() {
+    }
+
+    private static boolean french() {
+        return Minecraft.getInstance().options.languageCode.startsWith("fr");
+    }
+
+    private static Component say(String en, String fr) {
+        return WebsiteText.of(french() ? fr : en);
+    }
+
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post event) {
+        String dir = System.getProperty(PROPERTY);
+        if (dir == null) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            switch (phase) {
+                case TITLE -> {
+                    if (mc.getOverlay() == null && (mc.screen instanceof TitleScreen || mc.screen instanceof ArfTitleScreen)) {
+                        LevelSettings settings = new LevelSettings("arffornia-tutorial-screens", GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
+                                new GameRules(), WorldDataConfiguration.DEFAULT);
+                        mc.createWorldOpenFlows().createFreshLevel("arffornia-tutorial-screens", settings, new WorldOptions(0L, false, false),
+                                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                                mc.screen);
+                        phase = Phase.LOADING;
+                    }
+                }
+                case LOADING -> {
+                    if (mc.player != null && mc.getSingleplayerServer() != null && mc.screen instanceof WelcomeScreen) {
+                        if (at == 0) {
+                            at = Util.getMillis();
+                            build(mc.getSingleplayerServer());
+                        }
+                        if (Util.getMillis() - at > WORLD_MS) {
+                            phase = Phase.SHOOTING;
+                            shot = 0;
+                            at = Util.getMillis();
+                        }
+                    }
+                }
+                case SHOOTING -> {
+                    if (!armed && Util.getMillis() - at > SETTLE_MS) {
+                        armed = true;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Arffornia.LOGGER.error("Tutorial screen test failed", e);
+            Runtime.getRuntime().halt(1);
+        }
+    }
+
+    /** A Space Elevator and a Crafter in front of the player, for the highlight. */
+    private static void build(IntegratedServer server) {
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            BlockPos base = player.blockPosition();
+            player.teleportTo(server.overworld(), base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 180, 15);
+            server.overworld().setBlockAndUpdate(base.offset(-2, 0, -6), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
+            server.overworld().setBlockAndUpdate(base.offset(2, 0, -6), ModBlocks.CRAFTER_BLOCK.get().defaultBlockState());
+            server.overworld().setBlockAndUpdate(base.offset(0, 0, -6), Blocks.CRAFTING_TABLE.defaultBlockState());
+            server.overworld().setDayTime(6000);
+        });
+    }
+
+    @SubscribeEvent
+    public static void onFrame(RenderFrameEvent.Post event) {
+        String dir = System.getProperty(PROPERTY);
+        if (dir == null || !armed) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            Path out = Path.of(dir);
+            Files.createDirectories(out);
+            String lang = mc.options.languageCode;
+            try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                image.writeToFile(out.resolve("tutorial-" + String.format("%02d", shot) + "-" + SHOTS.get(shot) + "-" + lang + ".png"));
+            }
+            armed = false;
+            shot++;
+            at = Util.getMillis();
+            if (shot >= SHOTS.size()) {
+                Files.writeString(out.resolve("done-" + lang + ".txt"), "ok\n");
+                Runtime.getRuntime().halt(0);
+            }
+            Arffornia.LOGGER.info("Tutorial screen test: preparing {}", SHOTS.get(shot));
+            prepare(mc, SHOTS.get(shot));
+        } catch (Exception e) {
+            Arffornia.LOGGER.error("Tutorial screen test failed", e);
+            Runtime.getRuntime().halt(1);
+        }
+    }
+
+    private static ClientboundTutorialStepPacket demoStep() {
+        return new ClientboundTutorialStepPacket("arffornia:new_player", say("The tour", "La visite"), 4, 7,
+                say("Deliver: put the items in the Space Elevator", "Livre : mets les objets dans l'ascenseur spatial"),
+                Optional.of(say("Take them from the crate, then press Launch. Delivering is the only way to finish a goal.",
+                        "Prends-les dans la caisse, puis appuie sur Lancer. Livrer est le seul moyen de finir un objectif.")),
+                new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "milestone_delivered", true);
+    }
+
+    private static ClientboundTutorialMenuPacket demoMenu(String tab) {
+        List<ClientboundTutorialMenuPacket.Row> rows = List.of(
+                new ClientboundTutorialMenuPacket.Row("arffornia:new_player", say("The tour", "La visite"), new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), 4,
+                        "paused", 4, 7, false, false),
+                new ClientboundTutorialMenuPacket.Row("arffornia:first_steps", say("First steps", "Premiers pas"), new ItemStack(Items.CRAFTING_TABLE), 15,
+                        "completed", 4, 4, true, true),
+                new ClientboundTutorialMenuPacket.Row("arffornia:noyau_module", say("The Noyau module", "Le module Noyau"), new ItemStack(Items.BEACON), 6,
+                        "not_started", 0, 5, false, true));
+        List<ClientboundTutorialMenuPacket.Tip> tips = List.of(
+                new ClientboundTutorialMenuPacket.Tip(new ItemStack(ModBlocks.CRAFTER_BLOCK.get()),
+                        say("Locked. Unlocked by the goal First power.", "Bloquée. Débloquée par l'objectif Première énergie."),
+                        say("Press %key:key.arffornia.open_graph% to see it.", "Appuie sur %key:key.arffornia.open_graph% pour le voir."), "factory"),
+                new ClientboundTutorialMenuPacket.Tip(new ItemStack(Items.WHITE_BANNER),
+                        say("Your team shares one progression and its unlocks.", "Ton équipe partage une progression et ses déblocages."), Component.empty(), "team"),
+                new ClientboundTutorialMenuPacket.Tip(new ItemStack(Items.REDSTONE),
+                        say("This machine needs power.", "Cette machine a besoin d'énergie."), Component.empty(), "factory"));
+        List<ClientboundTutorialMenuPacket.Category> categories = List.of(new ClientboundTutorialMenuPacket.Category("factory", true),
+                new ClientboundTutorialMenuPacket.Category("team", true), new ClientboundTutorialMenuPacket.Category("builder", false));
+        return new ClientboundTutorialMenuPacket(rows, tips, categories, "", false, tab);
+    }
+
+    private static void prepare(Minecraft mc, String name) {
+        TutorialClient client = TutorialClient.INSTANCE;
+        mc.getToasts().clear();
+        ClientConfig.TUTORIAL_COMPACT.set(false);
+        if (!name.startsWith("menu-") || !(mc.screen instanceof TutorialMenuScreen)) {
+            mc.setScreen(null);
+        }
+        switch (name) {
+            case "tracker" -> client.showForTests(demoStep(), 0, 0, 0);
+            case "tracker-compact" -> {
+                client.showForTests(demoStep(), 0, 0, 0);
+                ClientConfig.TUTORIAL_COMPACT.set(true);
+            }
+            case "highlight" -> {
+                client.showForTests(new ClientboundTutorialStepPacket("arffornia:new_player", say("The tour", "La visite"), 2, 7,
+                        say("Place the Space Elevator on the pad", "Pose l'ascenseur spatial sur le socle"),
+                        Optional.of(say("The pad glows. Its lights turn on.", "Le socle brille. Ses lumières s'allument.")),
+                        new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "place_block", true), 0, 0, 0);
+                BlockPos base = mc.player.blockPosition();
+                client.action(new ClientboundTutorialActionPacket("highlight", "{\"target\":{\"block\":[-2,0,-6]}}", Optional.of(base)));
+                client.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"1 / 1\"}", Optional.of(base)));
+            }
+            case "chip" -> client.showForTests(null, 600_000, 0, 0);
+            case "queue" -> client.showForTests(null, 0, 2, 3);
+            case "tip" -> {
+                client.showForTests(null, 0, 0, 0);
+                client.action(new ClientboundTutorialActionPacket("toast",
+                        "{\"text\":{\"en\":\"Locked. Unlocked by the goal First power. %key:key.arffornia.open_graph% to see it.\",\"fr\":\"Bloquée. Débloquée par l'objectif Première énergie. %key:key.arffornia.open_graph% pour le voir.\"},\"icon\":\"arffornia:crafter_block\"}",
+                        Optional.empty()));
+            }
+            case "notice" -> client.card(new ClientboundTutorialCardPacket(ClientboundTutorialCardPacket.Card.NOTICE, "",
+                    Component.translatable("gui.arffornia.tutorial.notice.unknown"), 0, 0));
+            case "menu-tutorials" -> mc.setScreen(new TutorialMenuScreen(demoMenu("tutorials"), "tutorials"));
+            case "menu-rules", "menu-tips", "menu-settings" -> {
+                if (mc.screen instanceof TutorialMenuScreen menu) {
+                    menu.showTab(name.substring("menu-".length()));
+                }
+            }
+            case "card-room" -> mc.setScreen(new TutorialCardScreen(TutorialCardScreen.Kind.ROOM_READY, "arffornia:new_player",
+                    say("The tour", "La visite"), 0, 30));
+            case "card-resume" -> mc.setScreen(new TutorialCardScreen(TutorialCardScreen.Kind.RESUME, "arffornia:new_player",
+                    say("The tour", "La visite"), 4, 0));
+            case "card-confirm" -> mc.setScreen(new TutorialCardScreen(TutorialCardScreen.Kind.CONFIRM, "arffornia:new_player",
+                    say("A goal (milestone) is what your team works toward. Ready to pick one?",
+                            "Un objectif (jalon), c'est ce que ton équipe vise. Prêt à en choisir un ?"), 0, 0));
+            case "camera" -> {
+                client.showForTests(new ClientboundTutorialStepPacket("arffornia:new_player", say("The tour", "La visite"), 1, 7,
+                        say("Welcome to your factory", "Bienvenue dans ton usine"), Optional.empty(), ItemStack.EMPTY, "cinematic_done", true), 0, 0, 0);
+                BlockPos base = mc.player.blockPosition();
+                client.action(new ClientboundTutorialActionPacket("camera_path", "{\"points\":[[6,6,4],[0,5,-2],[-6,6,4]],\"seconds\":10}", Optional.of(base)));
+            }
+            case "pause" -> {
+                TutorialCamera.stop(false);
+                client.showForTests(demoStep(), 0, 0, 0);
+                mc.setScreen(new PauseScreen(true));
+            }
+            case "guide" -> {
+                client.showForTests(null, 0, 0, 0);
+                TutorialGuide.open("getting-started/building.md");
+            }
+            case "guide-tutorials" -> TutorialGuide.open("getting-started/tutorials.md");
+            case "guide-rules" -> TutorialGuide.open("getting-started/rules.md");
+            default -> {
+            }
+        }
+    }
+}

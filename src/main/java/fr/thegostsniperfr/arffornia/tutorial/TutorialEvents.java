@@ -3,7 +3,6 @@ package fr.thegostsniperfr.arffornia.tutorial;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
-import fr.thegostsniperfr.arffornia.command.tutorial.TutorialChatHooks;
 import fr.thegostsniperfr.arffornia.tutorial.telemetry.HttpTutorialTelemetryClient;
 import fr.thegostsniperfr.arffornia.tutorial.telemetry.InMemoryTutorialTelemetryClient;
 import fr.thegostsniperfr.arffornia.tutorial.telemetry.TutorialTelemetry;
@@ -36,7 +35,7 @@ public final class TutorialEvents {
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         PlotAllocator.start(event.getServer());
-        Tutorials.addHooks(TutorialChatHooks.INSTANCE);
+        Tutorials.addHooks(TutorialUi.INSTANCE);
         Tutorials.addHooks(TutorialTelemetry.INSTANCE);
         TutorialTelemetry.start(event.getServer(), ProgressionBackends.isFake()
                 ? new InMemoryTutorialTelemetryClient()
@@ -65,11 +64,14 @@ public final class TutorialEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            java.util.Optional<TutorialUi.Interrupted> interrupted = java.util.Optional.empty();
             if (player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent() || TutorialDimension.isIn(player)) {
                 Arffornia.LOGGER.info("Tutorial: {} logged in with a saved inventory or inside a plot, sent home first", player.getName().getString());
                 PlotAllocator.restore(player, true);
+                interrupted = TutorialUi.interrupted(player);
             }
             Tutorials.onLogin(player);
+            TutorialUi.onLogin(player, interrupted);
         }
     }
 
@@ -78,6 +80,7 @@ public final class TutorialEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             PlotAllocator.current().ifPresent(plots -> plots.leaveQueue(player.getUUID()));
             TutorialCommand.forget(player.getUUID());
+            TutorialUi.onLogout(player.getUUID());
             Tutorials.onLogout(player);
         }
     }

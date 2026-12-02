@@ -15,7 +15,7 @@ public class HudRenderHandler {
     @SubscribeEvent
     public static void onRenderHud(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.screen == null && !mc.options.hideGui) {
+        if (mc.player != null && mc.screen == null && !mc.options.hideGui && !fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera.active()) {
             GuiGraphics guiGraphics = event.getGuiGraphics();
             Component textToDisplay = Component.translatable("hud.arffornia.target", ClientProgressionData.currentMilestoneTarget);
 

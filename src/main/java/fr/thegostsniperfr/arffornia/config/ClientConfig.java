@@ -9,6 +9,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.EnumValue<HudCorner> TARGET_HUD_CORNER;
     public static final ModConfigSpec.IntValue TARGET_HUD_OFFSET_X;
     public static final ModConfigSpec.IntValue TARGET_HUD_OFFSET_Y;
+    public static final ModConfigSpec.BooleanValue TUTORIAL_COMPACT;
 
     public enum HudCorner {
         TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT
@@ -31,6 +32,9 @@ public final class ClientConfig {
         TARGET_HUD_OFFSET_Y = builder
                 .comment("Vertical distance from that corner, in GUI pixels.")
                 .defineInRange("targetOffsetY", 5, 0, 2000);
+        TUTORIAL_COMPACT = builder
+                .comment("Tutorial tracker on one line (the tutorial hint key switches it in game).")
+                .define("tutorialCompact", false);
         builder.pop();
         SPEC = builder.build();
     }

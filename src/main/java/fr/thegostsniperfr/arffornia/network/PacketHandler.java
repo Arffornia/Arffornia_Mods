@@ -14,7 +14,8 @@ public final class PacketHandler {
     // 1.4: crate definitions, opening sequence and preview (spec 020).
     // 1.5: in-game progression page: session token and targeting by milestone key (spec 018 D2 a);
     //      set_target_milestone (by id) removed with the native graph screen.
-    private static final String PROTOCOL_VERSION = "1.6";
+    // 1.7: tutorial tracker, client actions, cards, menu and the player's requests and reports (spec 023).
+    private static final String PROTOCOL_VERSION = "1.7";
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {
@@ -102,6 +103,12 @@ public final class PacketHandler {
         registrar.playToClient(ClientboundAchievementToastPacket.TYPE, ClientboundAchievementToastPacket.STREAM_CODEC, ClientboundAchievementToastPacket::handle);
         registrar.playToClient(ClientboundAchievementFireworkPacket.TYPE, ClientboundAchievementFireworkPacket.STREAM_CODEC, ClientboundAchievementFireworkPacket::handle);
         registrar.playToClient(ClientboundAchievementsScreenPacket.TYPE, ClientboundAchievementsScreenPacket.STREAM_CODEC, ClientboundAchievementsScreenPacket::handle);
+        registrar.playToClient(ClientboundTutorialStepPacket.TYPE, ClientboundTutorialStepPacket.STREAM_CODEC, ClientboundTutorialStepPacket::handle);
+        registrar.playToClient(ClientboundTutorialActionPacket.TYPE, ClientboundTutorialActionPacket.STREAM_CODEC, ClientboundTutorialActionPacket::handle);
+        registrar.playToClient(ClientboundTutorialCardPacket.TYPE, ClientboundTutorialCardPacket.STREAM_CODEC, ClientboundTutorialCardPacket::handle);
+        registrar.playToClient(ClientboundTutorialMenuPacket.TYPE, ClientboundTutorialMenuPacket.STREAM_CODEC, ClientboundTutorialMenuPacket::handle);
+        registrar.playToServer(ServerboundTutorialRequestPacket.TYPE, ServerboundTutorialRequestPacket.STREAM_CODEC, ServerboundTutorialRequestPacket::handle);
+        registrar.playToServer(ServerboundTutorialReportPacket.TYPE, ServerboundTutorialReportPacket.STREAM_CODEC, ServerboundTutorialReportPacket::handle);
         registrar.playToServer(ServerboundOpenAchievementsPacket.TYPE, ServerboundOpenAchievementsPacket.STREAM_CODEC, ServerboundOpenAchievementsPacket::handle);
     }
 }

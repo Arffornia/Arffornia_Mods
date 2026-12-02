@@ -330,7 +330,7 @@ public final class TutorialParser {
         return array;
     }
 
-    static TutorialText text(JsonElement element, String path) throws TutorialFormatException {
+    public static TutorialText text(JsonElement element, String path) throws TutorialFormatException {
         if (element instanceof JsonPrimitive primitive && primitive.isString() && !primitive.getAsString().isBlank()) {
             return TutorialText.key(primitive.getAsString());
         }

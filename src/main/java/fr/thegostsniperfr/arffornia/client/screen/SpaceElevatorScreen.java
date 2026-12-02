@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMenu> {
+public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMenu> implements fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/space_elevator_gui.png");
     private Button launchButton;
     private boolean launchPacketSent = false;
@@ -41,6 +41,12 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
                 })
                 .bounds(this.leftPos + 98, this.topPos + 60, 70, 20)
                 .build());
+    }
+
+    @Override
+    public int[] tutorialWidget(String id) {
+        return "launch".equals(id) && launchButton != null
+                ? new int[] {launchButton.getX(), launchButton.getY(), launchButton.getWidth(), launchButton.getHeight()} : null;
     }
 
     @Override

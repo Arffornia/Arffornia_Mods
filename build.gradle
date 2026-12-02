@@ -239,6 +239,10 @@ dependencies {
     // FTB Teams requires FTB Library at runtime. Dev runs only (not bundled); without it no dev run (incl. GameTests) starts.
     localRuntime("dev.ftb.mods:ftb-library-neoforge:2101.1.7") { transitive = false }
 
+    // Claims for the field guide's claim tip (spec 023); the pack ships this exact file (Provisioning modList, fileId 6504893).
+    compileOnly "curse.maven:ftb-chunks-forge-314906:6504893"
+    compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.7") { transitive = false }
+
     compileOnly 'net.luckperms:api:5.4'
 
     // Animated machine models (formed multiblocks); the pack ships this exact file (Provisioning modList, fileId 6304958).

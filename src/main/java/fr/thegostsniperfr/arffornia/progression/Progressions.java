@@ -11,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -40,13 +41,17 @@ public final class Progressions {
     private Progressions() {
     }
 
+    /** The player's progression; inside a tutorial plot, the sandbox of their session (spec 023 D2). */
     public static long activeProgressionOf(ServerPlayer player) {
-        return player.getData(ModAttachments.ACTIVE_PROGRESSION);
+        return TutorialSandbox.idOf(player).orElseGet(() -> player.getData(ModAttachments.ACTIVE_PROGRESSION));
     }
 
     public static Optional<ProgressionSnapshot> find(MinecraftServer server, long progressionId) {
         if (progressionId == ModAttachments.NO_PROGRESSION) {
             return Optional.empty();
+        }
+        if (TutorialSandbox.isSandboxId(progressionId)) {
+            return TutorialSandbox.snapshot(progressionId);
         }
         return ProgressionStore.get(server).find(progressionId);
     }
@@ -62,7 +67,7 @@ public final class Progressions {
 
     /** Fetches a progression this server has never seen, for example one a machine from an older save was placed for. */
     public static void ensureKnown(MinecraftServer server, long progressionId) {
-        if (progressionId != ModAttachments.NO_PROGRESSION && ProgressionStore.get(server).find(progressionId).isEmpty()
+        if (progressionId != ModAttachments.NO_PROGRESSION && !TutorialSandbox.isSandboxId(progressionId) && ProgressionStore.get(server).find(progressionId).isEmpty()
                 && FIRST_FETCHES.add(progressionId)) {
             refreshProgression(server, progressionId).whenComplete((ignored, error) -> FIRST_FETCHES.remove(progressionId));
         }
@@ -84,7 +89,7 @@ public final class Progressions {
                 Arffornia.LOGGER.warn("Could not refresh the progression of {}; keeping the last known one.", player.getName().getString());
                 return CompletableFuture.completedFuture(null);
             }
-            long previous = activeProgressionOf(player);
+            long previous = player.getData(ModAttachments.ACTIVE_PROGRESSION);
             long current = playerData.activeProgressionId();
             player.setData(ModAttachments.ACTIVE_PROGRESSION, current);
             CompletableFuture<Void> refreshCurrent = refreshProgression(server, current);

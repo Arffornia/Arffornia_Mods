@@ -4,6 +4,8 @@ import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -29,6 +31,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -70,6 +73,9 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         }
     };
     private long linkedProgressionId = ModAttachments.NO_PROGRESSION;
+    /** Spec 023 {@code machine_unpowered}: fired once when a machine has waited this long for power. */
+    static final int UNPOWERED_TICKS = 20 * 20;
+    private int unpoweredTicks;
 
     protected MachineBlockEntity(BlockEntityType<?> blockEntityType, MachineType type, BlockPos pos, BlockState state) {
         this(blockEntityType, type, pos, state, null);
@@ -95,6 +101,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         boolean changed = canOperate() ? processor.tick(level, items, energy, linkedProgressionId) : processor.halt(MachineStatus.NOT_FORMED);
         if (changed) {
             setChanged();
+        }
+        unpoweredTicks = processor.status() == MachineStatus.NO_ENERGY ? unpoweredTicks + 1 : 0;
+        if (unpoweredTicks == UNPOWERED_TICKS) {
+            TriggerBus.fireForProgression(level.getServer(), linkedProgressionId, TriggerEvent.of("machine_unpowered",
+                    Map.of("machine", type.id().toString(), "seconds", UNPOWERED_TICKS / 20)).at(worldPosition));
         }
     }
 

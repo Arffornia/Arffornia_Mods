@@ -1,5 +1,12 @@
 package fr.thegostsniperfr.arffornia.scene;
 
+import java.util.Map;
+import java.util.HashMap;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.tutorial.SandboxMilestones;
+import fr.thegostsniperfr.arffornia.tutorial.PlotMarkers;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -78,7 +85,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tour", "all");
     }
 
     public static List<Shot> build(MinecraftServer server, String scene) {
@@ -108,6 +115,9 @@ public final class SceneBuilder {
         }
         if (scene.equals("heliostat") || scene.equals("all")) {
             shots.addAll(HeliostatScene.build(level, player, origin.offset(SPACING * slot + 16, 0, 0)));
+        }
+        if (scene.equals("tour")) {
+            shots.addAll(tour(server, level, player, new BlockPos(origin.getX(), 120, origin.getZ())));
         }
         if (shots.isEmpty()) {
             throw new IllegalArgumentException("Unknown scene " + scene + "; known: " + names());
@@ -312,6 +322,52 @@ public final class SceneBuilder {
     private static Predicate<MinecraftServer> isWorking(ServerLevel level, BlockPos master) {
         return server -> level.getBlockEntity(master) instanceof MultiblockMachineBlockEntity machine
                 && machine.working();
+    }
+
+    // ---- Tutorial plot (spec 023) --------------------------------------------------------------------------------
+
+    /**
+     * The tour's plot high in the sky, as a player meets it: asleep from the arrival and from above, then awake (every
+     * lamp group lit, a Space Elevator on its pad) and the Elevator's screen with the sandbox goal.
+     */
+    private static List<Shot> tour(MinecraftServer server, ServerLevel level, ServerPlayer player, BlockPos base) {
+        StructureTemplate template = server.getStructureManager().get(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial/factory_v1")).orElseThrow();
+        template.placeInWorld(level, base, base, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
+        Map<String, List<BlockPos>> groups = new HashMap<>();
+        PlotMarkers.apply(level, base, template, (spawn, yaw) -> {
+        }, groups::putAll);
+        Vec3 o = Vec3.atLowerCornerOf(base);
+        Vec3 pad = o.add(17.5, 7, 13.5);
+        Vec3 arrival = o.add(17.5, 6.6, 27.5);
+        BlockPos elevator = base.offset(17, 6, 13);
+        Predicate<MinecraftServer> asleep = s -> true;
+        // The first test wakes the factory and answers false, so the shot waits until the client has the new blocks.
+        Predicate<MinecraftServer> wake = s -> {
+            if (!level.getBlockState(elevator).is(ModBlocks.SPACE_ELEVATOR.get())) {
+                groups.values().forEach(lamps -> PlotMarkers.powerOn(level, lamps));
+                level.setBlock(elevator, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(elevator.above(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+                if (level.getBlockEntity(elevator) instanceof SpaceElevatorBlockEntity be) {
+                    SandboxMilestones.get("first_power").ifPresent(milestone -> {
+                        be.setCachedMilestoneDetails(milestone.details(player.clientInformation().language()));
+                        for (int slot = 0; slot < milestone.deliver().size(); slot++) {
+                            be.itemHandler.setStackInSlot(slot, milestone.deliver().get(slot).copy());
+                        }
+                    });
+                }
+                return false;
+            }
+            return true;
+        };
+        return List.of(
+                new Shot("tour_arrival", arrival, pad, Optional.empty(), asleep),
+                new Shot("tour_aerial", o.add(36, 18, 38), o.add(17, 4, 14), Optional.empty(), asleep),
+                new Shot("tour_back", o.add(-6, 20, -8), o.add(17, 5, 15), Optional.empty(), asleep),
+                new Shot("tour_awake_arrival", arrival, pad, Optional.empty(), wake),
+                new Shot("tour_awake_aerial", o.add(36, 18, 38), o.add(17, 4, 14), Optional.empty(), wake),
+                new Shot("tour_awake_crafter", o.add(12, 9, 14), o.add(7, 5.5, 7), Optional.empty(), wake),
+                new Shot("tour_awake_smelter", o.add(22, 9, 14), o.add(27, 6, 7), Optional.empty(), wake),
+                new Shot("tour_elevator_screen", o.add(17.5, 7.6, 16.5), pad.add(0, -0.5, 0), Optional.of(elevator), wake));
     }
 
     /** Three fixed angles: front three-quarter, side and high three-quarter from behind. */

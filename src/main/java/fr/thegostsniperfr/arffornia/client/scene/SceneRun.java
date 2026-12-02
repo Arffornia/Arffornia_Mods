@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.scene;
 import com.mojang.blaze3d.platform.NativeImage;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
@@ -182,6 +183,13 @@ public final class SceneRun {
             shot.openMenu().ifPresent(pos -> {
                 if (server.overworld().getBlockEntity(pos) instanceof MachineBlockEntity machine) {
                     machine.openMenu(player);
+                } else if (server.overworld().getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
+                    String details = new com.google.gson.Gson().toJson(elevator.getCachedMilestoneDetails());
+                    player.openMenu(elevator, buf -> {
+                        buf.writeBlockPos(pos);
+                        buf.writeUtf(details);
+                        buf.writeBoolean(false);
+                    });
                 }
             });
         });

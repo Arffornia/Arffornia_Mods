@@ -6,6 +6,9 @@ import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
+import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.server.level.ServerLevel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.core.BlockPos;
@@ -37,6 +40,12 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
+import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
+import fr.thegostsniperfr.arffornia.tutorial.SandboxMilestones;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
+
+import java.util.Optional;
 import java.util.stream.Stream;
 
 public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedBlock {
@@ -140,6 +149,10 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                     return InteractionResult.FAIL;
                 }
 
+                if (TutorialSandbox.isSandboxId(progressionId)) {
+                    openSandboxMenu(serverPlayer, be, progressionId);
+                    return InteractionResult.sidedSuccess(false);
+                }
                 ProgressionSnapshot progression = Progressions.find(serverPlayer.server, progressionId).orElseThrow();
                 Integer targetId = progression.currentMilestoneId();
                 if (targetId == null) {
@@ -163,6 +176,16 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
         return InteractionResult.sidedSuccess(pLevel.isClientSide());
     }
 
+    /** In a tutorial plot the Elevator shows the session's sandbox target, read from the tutorial data, not the website. */
+    private void openSandboxMenu(ServerPlayer player, SpaceElevatorBlockEntity be, long sandboxId) {
+        Optional<TutorialSession> session = TutorialSandbox.sessionOf(sandboxId);
+        String target = session.map(TutorialSession::sandboxTarget).orElse(null);
+        ArfforniaApiDtos.MilestoneDetails details = SandboxMilestones.get(target)
+                .map(m -> m.details(player.clientInformation().language())).orElse(null);
+        be.setCachedMilestoneDetails(details);
+        openMenu(player, be, details, false);
+    }
+
     private void openMenu(ServerPlayer player, SpaceElevatorBlockEntity be, @Nullable fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos.MilestoneDetails details, boolean isCompleted) {
         player.getServer().execute(() -> {
             player.openMenu(be, buf -> {
@@ -182,7 +205,11 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
             pLevel.setBlock(partPos, ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get().defaultBlockState(), 3);
 
             if (pPlacer instanceof ServerPlayer player && pLevel.getBlockEntity(pPos) instanceof SpaceElevatorBlockEntity be) {
-                be.linkToProgression(Progressions.activeProgressionOf(player));
+                long progressionId = Progressions.activeProgressionOf(player);
+                be.linkToProgression(progressionId);
+                if (!TutorialSandbox.isSandboxId(progressionId) && pLevel instanceof ServerLevel serverLevel) {
+                    PlacedElevators.get(serverLevel.getServer()).add(progressionId, GlobalPos.of(pLevel.dimension(), pPos));
+                }
             }
         }
     }
@@ -190,6 +217,9 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
     @Override
     public void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pIsMoving) {
         if (!pState.is(pNewState.getBlock())) {
+            if (pLevel instanceof ServerLevel serverLevel) {
+                PlacedElevators.get(serverLevel.getServer()).remove(GlobalPos.of(pLevel.dimension(), pPos));
+            }
             if (pLevel.getBlockEntity(pPos) instanceof SpaceElevatorBlockEntity be) {
                 NonNullList<ItemStack> items = NonNullList.create();
                 for (int i = 0; i < be.itemHandler.getSlots(); i++) {

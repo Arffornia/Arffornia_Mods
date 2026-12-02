@@ -278,6 +278,7 @@ public final class TutorialEngineGameTests {
     public static void finishingTheBaseTutorialUnlocksLiftoffThroughTheTriggerBus(GameTestHelper helper) {
         FakePlayer player = player(helper, "liftoff");
         Achievements.useCatalogue(AchievementCatalogue.bundled());
+        java.util.Optional<TutorialDef> shipped = TutorialRegistry.get(ResourceLocation.parse("arffornia:new_player"));
         TutorialDef def = register("arffornia:new_player", """
                 {"format": "arffornia.tutorial/1", "id": "$ID", "version": 1, "title": {"en": "Test"}, "minutes": 1, "space": {"type": "world"},
                  "steps": [{"id": "rest", "objective": {"en": "Wait"}, "complete_when": {"trigger": "wait", "seconds": 0.2},
@@ -286,6 +287,7 @@ public final class TutorialEngineGameTests {
 
         runBot(helper, player, def.id(), result -> {
             TutorialRegistry.remove(java.util.Set.of(def.id()));
+            shipped.ifPresent(TutorialRegistry::put);
             Tutorials.onReload();
             helper.assertTrue(result.passed(), result.reason());
             helper.assertTrue(player.getData(ModAttachments.ACHIEVEMENTS).has("arffornia:liftoff", 1), "liftoff unlocked");

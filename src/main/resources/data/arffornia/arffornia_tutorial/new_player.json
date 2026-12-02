@@ -1,0 +1,403 @@
+{
+  "format": "arffornia.tutorial/1",
+  "id": "arffornia:new_player",
+  "version": 1,
+  "title": "tutorial.arffornia.new_player.title",
+  "minutes": 4,
+  "space": {
+    "type": "instanced",
+    "template": "arffornia:tutorial/factory_v1",
+    "party_max": 4
+  },
+  "requires": [],
+  "rewards": [
+    {
+      "type": "key",
+      "crate": "arffornia:streak",
+      "count": 1
+    }
+  ],
+  "steps": [
+    {
+      "id": "arrival",
+      "objective": "tutorial.arffornia.new_player.arrival.objective",
+      "hint": "tutorial.arffornia.new_player.arrival.hint",
+      "on_enter": [
+        {
+          "type": "camera_path",
+          "points": [
+            [
+              17,
+              14,
+              33
+            ],
+            [
+              17,
+              11,
+              24
+            ],
+            [
+              17,
+              9,
+              18
+            ]
+          ],
+          "seconds": 8
+        }
+      ],
+      "complete_when": {
+        "trigger": "wait",
+        "seconds": 8
+      },
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 8
+        }
+      ]
+    },
+    {
+      "id": "craft_elevator",
+      "objective": "tutorial.arffornia.new_player.craft_elevator.objective",
+      "hint": "tutorial.arffornia.new_player.craft_elevator.hint",
+      "on_enter": [
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              13,
+              5,
+              21
+            ]
+          }
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              17,
+              6,
+              13
+            ]
+          }
+        },
+        {
+          "type": "hud",
+          "icon": "arffornia:space_elevator",
+          "progress": "recipe:arffornia:space_elevator"
+        }
+      ],
+      "complete_when": {
+        "trigger": "place_block",
+        "block": "arffornia:space_elevator"
+      },
+      "on_complete": [
+        {
+          "type": "power_on",
+          "group": "elevator_lights"
+        },
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "place_block",
+          "pos": [
+            17,
+            6,
+            13
+          ],
+          "block": "arffornia:space_elevator"
+        }
+      ]
+    },
+    {
+      "id": "pick_goal",
+      "objective": "tutorial.arffornia.new_player.pick_goal.objective",
+      "hint": "tutorial.arffornia.new_player.pick_goal.hint",
+      "on_enter": [
+        {
+          "type": "highlight",
+          "target": {
+            "viewer_card": "first_power"
+          }
+        },
+        {
+          "type": "hud",
+          "icon": "arffornia:space_elevator"
+        }
+      ],
+      "complete_when": {
+        "trigger": "milestone_targeted",
+        "milestone": "first_power"
+      },
+      "on_complete": [
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "target_milestone",
+          "milestone": "first_power"
+        }
+      ]
+    },
+    {
+      "id": "deliver",
+      "objective": "tutorial.arffornia.new_player.deliver.objective",
+      "hint": "tutorial.arffornia.new_player.deliver.hint",
+      "on_enter": [
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              20,
+              5,
+              21
+            ]
+          }
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "widget": "launch"
+          }
+        }
+      ],
+      "complete_when": {
+        "trigger": "milestone_delivered",
+        "milestone": "first_power"
+      },
+      "on_complete": [
+        {
+          "type": "power_on",
+          "group": "crafter"
+        },
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.new_player.deliver.toast",
+          "icon": "arffornia:space_elevator"
+        },
+        {
+          "type": "sound",
+          "id": "minecraft:ui.toast.challenge_complete"
+        }
+      ],
+      "solution": [
+        {
+          "type": "deliver_milestone",
+          "milestone": "first_power"
+        }
+      ]
+    },
+    {
+      "id": "use_unlock",
+      "objective": "tutorial.arffornia.new_player.use_unlock.objective",
+      "hint": "tutorial.arffornia.new_player.use_unlock.hint",
+      "on_enter": [
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              7,
+              5,
+              7
+            ]
+          }
+        },
+        {
+          "type": "hud",
+          "icon": "arffornia:crafter_block"
+        }
+      ],
+      "complete_when": {
+        "trigger": "interact_block",
+        "block": "arffornia:crafter_block"
+      },
+      "on_complete": [
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "interact_block",
+          "pos": [
+            7,
+            5,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "build_smelter",
+      "objective": "tutorial.arffornia.new_player.build_smelter.objective",
+      "hint": "tutorial.arffornia.new_player.build_smelter.hint",
+      "on_enter": [
+        {
+          "type": "give",
+          "item": "arffornia:wrench"
+        },
+        {
+          "type": "give",
+          "item": "arffornia:item_input_port"
+        },
+        {
+          "type": "give",
+          "item": "arffornia:item_output_port"
+        },
+        {
+          "type": "hologram",
+          "multiblock": "arffornia:smelter",
+          "pos": [
+            27,
+            6,
+            8
+          ]
+        },
+        {
+          "type": "hud",
+          "icon": "arffornia:smelter_controller"
+        }
+      ],
+      "complete_when": {
+        "trigger": "multiblock_formed",
+        "multiblock": "arffornia:smelter"
+      },
+      "on_complete": [
+        {
+          "type": "power_on",
+          "group": "smelter"
+        },
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "place_block",
+          "pos": [
+            26,
+            6,
+            7
+          ],
+          "block": "arffornia:item_input_port"
+        },
+        {
+          "type": "place_block",
+          "pos": [
+            28,
+            6,
+            7
+          ],
+          "block": "arffornia:item_output_port"
+        },
+        {
+          "type": "interact_block",
+          "pos": [
+            27,
+            6,
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "id": "launch",
+      "objective": "tutorial.arffornia.new_player.launch.objective",
+      "hint": "tutorial.arffornia.new_player.launch.hint",
+      "on_enter": [
+        {
+          "type": "power_on",
+          "group": "factory"
+        },
+        {
+          "type": "power_on",
+          "group": "launch"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              17,
+              6,
+              13
+            ]
+          }
+        }
+      ],
+      "complete_when": {
+        "trigger": "interact_block",
+        "block": "arffornia:space_elevator"
+      },
+      "solution": [
+        {
+          "type": "interact_block",
+          "pos": [
+            17,
+            6,
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "id": "liftoff",
+      "objective": "tutorial.arffornia.new_player.liftoff.objective",
+      "hint": "tutorial.arffornia.new_player.liftoff.hint",
+      "checkpoint": false,
+      "on_enter": [
+        {
+          "type": "title",
+          "text": "tutorial.arffornia.new_player.liftoff.title",
+          "subtitle": "tutorial.arffornia.new_player.liftoff.subtitle"
+        },
+        {
+          "type": "particles",
+          "id": "minecraft:firework",
+          "pos": [
+            17,
+            9,
+            13
+          ],
+          "count": 200
+        },
+        {
+          "type": "particles",
+          "id": "minecraft:end_rod",
+          "pos": [
+            17,
+            14,
+            13
+          ],
+          "count": 120
+        },
+        {
+          "type": "sound",
+          "id": "minecraft:entity.firework_rocket.launch"
+        },
+        {
+          "type": "sound",
+          "id": "minecraft:ui.toast.challenge_complete"
+        }
+      ],
+      "complete_when": {
+        "trigger": "wait",
+        "seconds": 5
+      },
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 5
+        }
+      ]
+    }
+  ]
+}

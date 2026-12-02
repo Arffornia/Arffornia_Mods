@@ -12,6 +12,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.server.MinecraftServer;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -169,6 +170,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (milestoneKey == null || !MachineProgressions.checkServing(player, progressionId)) {
             return null;
         }
+        if (TutorialSandbox.isSandboxId(progressionId)) {
+            return launchInSandbox(player, milestoneKey);
+        }
         boolean doneByRowId = Progressions.find(server, progressionId).map(snapshot -> snapshot.isCompleted(details.id())).orElse(false);
         MilestoneResult result = doneByRowId
                 ? MilestoneResult.ALREADY_DONE
@@ -190,6 +194,17 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
         int stageNumber = details.stageNumber() != null ? details.stageNumber() : 1;
         for (int i = 0; i < stageNumber; i++) {
+            spawnFirework();
+        }
+        return result;
+    }
+
+    private MilestoneResult launchInSandbox(ServerPlayer player, String milestoneKey) {
+        consumeRequirements();
+        MilestoneResult result = TutorialSandbox.deliver(player, milestoneKey);
+        cachedMilestoneDetails = null;
+        setChanged();
+        for (int i = 0; i < 3; i++) {
             spawnFirework();
         }
         return result;

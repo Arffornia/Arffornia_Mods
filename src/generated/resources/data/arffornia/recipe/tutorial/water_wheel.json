@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 0,
+  "ingredients": [
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "minecraft:planks"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "create:shaft"
+      }
+    }
+  ],
+  "machine": "arffornia:crafter",
+  "results": [
+    {
+      "count": 1,
+      "id": "create:water_wheel"
+    }
+  ],
+  "stage": "arffornia:tutorial/first_power",
+  "time": 60
+}

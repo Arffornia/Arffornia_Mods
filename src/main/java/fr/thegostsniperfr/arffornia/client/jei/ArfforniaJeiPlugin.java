@@ -12,6 +12,7 @@ import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
+import fr.thegostsniperfr.arffornia.progression.Stages;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -40,7 +41,9 @@ public class ArfforniaJeiPlugin implements IModPlugin {
         if (Minecraft.getInstance().level == null) {
             return;
         }
-        registration.addRecipes(CrafterRecipeCategory.CRAFTER_RECIPE_TYPE, CrafterRecipes.all(Minecraft.getInstance().level.getRecipeManager()));
+        registration.addRecipes(CrafterRecipeCategory.CRAFTER_RECIPE_TYPE, CrafterRecipes.all(Minecraft.getInstance().level.getRecipeManager()).stream()
+                .filter(holder -> holder.value().stage().filter(stage -> stage.startsWith(Stages.TUTORIAL_PREFIX)).isEmpty())
+                .toList());
     }
 
     @Override

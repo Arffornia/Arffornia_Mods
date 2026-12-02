@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -60,8 +61,11 @@ public final class TutorialHud {
         }
     }
 
-    private static int[] trackerLayout(GuiGraphics g, List<FormattedText> objective, List<FormattedText> hint) {
-        int h = PAD + 10 + objective.size() * 11 + (hint.isEmpty() ? 0 : 3 + hint.size() * 9) + 6 + 3 + 6 + 10 + PAD - 2;
+    private static final int NEED_ROW = 15;
+
+    private static int[] trackerLayout(GuiGraphics g, List<FormattedText> objective, List<FormattedText> hint, int needs) {
+        int h = PAD + 10 + objective.size() * 11 + (hint.isEmpty() ? 0 : 3 + hint.size() * 9) + (needs > 0 ? NEED_ROW : 0)
+                + 6 + 3 + 6 + 10 + PAD - 2;
         h = Math.max(h, PAD * 2 + ICON + 14);
         int[] at = place(g, WIDTH, h);
         return new int[] {at[0], at[1], h};
@@ -73,7 +77,9 @@ public final class TutorialHud {
         Optional<Component> hint = client.hint();
         List<FormattedText> objectiveLines = TutorialPaint.wrap(objective, "ui", 9, textW, 3);
         List<FormattedText> hintLines = hint.map(h -> TutorialPaint.wrap(h, "body", 7.5f, textW, 3)).orElse(List.of());
-        int[] box = trackerLayout(g, objectiveLines, hintLines);
+        List<RecipeProgress.Need> needs = RecipeProgress.isRecipe(client.progress()) && Minecraft.getInstance().player != null
+                ? RecipeProgress.of(client.progress(), Minecraft.getInstance().player) : List.of();
+        int[] box = trackerLayout(g, objectiveLines, hintLines, needs.size());
         int x = box[0];
         int y = box[1];
         int h = box[2];
@@ -103,7 +109,7 @@ public final class TutorialHud {
         TutorialPaint.text(g, header, "label", 7, x + TEXT_X, ty, TutorialPaint.PEACH, TutorialPaint.Align.LEFT);
         ty += 10;
         ty += TutorialPaint.lines(g, objectiveLines, 9, 11, x + TEXT_X, ty, TutorialPaint.INK, TutorialPaint.Align.LEFT);
-        if (!client.progress().isEmpty()) {
+        if (!client.progress().isEmpty() && !RecipeProgress.isRecipe(client.progress())) {
             Component progress = Component.translatable("gui.arffornia.tutorial.progress", client.progress());
             float pw = TutorialPaint.width(progress, "label", 7) + 8;
             TitlePainter.roundedBar(g, x + WIDTH - PAD - pw, y + PAD - 1, pw, 9, 0xFF3A2C3E);
@@ -113,11 +119,27 @@ public final class TutorialHud {
             ty += 3;
             ty += TutorialPaint.lines(g, hintLines, 7.5f, 9, x + TEXT_X, ty, TutorialPaint.MUTED, TutorialPaint.Align.LEFT);
         }
+        if (!needs.isEmpty()) {
+            ty += 3;
+            needRow(g, needs, x + TEXT_X, ty);
+            ty += NEED_ROW - 3;
+        }
         ty = Math.max(ty, y + PAD + ICON + 6) + 5;
         segments(g, x + PAD, ty, WIDTH - 2 * PAD, step.step(), step.total());
         ty += 7;
         keysLine(g, x + PAD, ty, holdProgress);
         pose.popPose();
+    }
+
+    /** What the recipe still needs: each ingredient's icon and "have / need", teal once there is enough. */
+    private static void needRow(GuiGraphics g, List<RecipeProgress.Need> needs, float x, float y) {
+        float cx = x;
+        for (RecipeProgress.Need need : needs) {
+            TutorialPaint.item(g, need.icon(), cx + 6, y + 6, 12);
+            Component count = Component.translatable("gui.arffornia.tutorial.need", need.have(), need.need());
+            cx += 14 + TutorialPaint.text(g, count, "label", 7, cx + 14, y + 2, need.done() ? TutorialPaint.TEAL : TutorialPaint.PEACH,
+                    TutorialPaint.Align.LEFT) + 6;
+        }
     }
 
     private static void segments(GuiGraphics g, float x, float y, float w, int current, int total) {

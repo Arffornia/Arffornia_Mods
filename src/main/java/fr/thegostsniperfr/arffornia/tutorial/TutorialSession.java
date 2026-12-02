@@ -31,7 +31,8 @@ public final class TutorialSession {
     /** The sandbox progression (D2): what the party targeted and delivered, never sent to the website. */
     @Nullable
     private String sandboxTarget;
-    private final java.util.Set<String> sandboxDelivered = new java.util.HashSet<>();
+    private final java.util.Set<String> sandboxDelivered = new java.util.LinkedHashSet<>();
+    private final long sandboxId = TutorialSandbox.nextId();
 
     TutorialSession(TutorialDef def, ServerPlayer owner, String entry, long now) {
         this.def = def;
@@ -109,6 +110,15 @@ public final class TutorialSession {
 
     void sandboxTarget(@Nullable String milestoneKey) {
         sandboxTarget = milestoneKey;
+    }
+
+    /** The id machines placed in this session's plot are linked to; never a website progression. */
+    public long sandboxId() {
+        return sandboxId;
+    }
+
+    public java.util.Set<String> sandboxDelivered() {
+        return java.util.Collections.unmodifiableSet(sandboxDelivered);
     }
 
     /** False when the milestone was already delivered in this session. */

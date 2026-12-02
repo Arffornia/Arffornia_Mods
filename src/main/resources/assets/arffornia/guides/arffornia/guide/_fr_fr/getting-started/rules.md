@@ -1,0 +1,49 @@
+---
+navigation:
+  title: Les règles en une page
+  parent: getting-started/index.md
+  position: 10
+  icon: minecraft:target
+---
+
+# Les règles en une page
+
+Six règles qu'aucun autre modpack n'a. Lis-les en une minute.
+
+## Ascenseur spatial
+
+<ItemImage id="arffornia:space_elevator" scale="2" />
+
+Chaque équipe en a besoin. C'est une recette normale de table de craft.
+
+## Objectifs (jalons)
+
+<ItemImage id="minecraft:target" scale="2" />
+
+Un objectif demande des objets. Appuie sur la touche de progression (`G`) et **cible** un objectif.
+
+## Livraison
+
+<ItemImage id="minecraft:hopper" scale="2" />
+
+Mets les objets dans ton ascenseur spatial et appuie sur **Lancer**. Livrer est le seul moyen de finir un objectif.
+
+## Paliers et module Noyau
+
+<ItemImage id="minecraft:beacon" scale="2" />
+
+Les objectifs remplissent la barre de palier. À 80 %, construis le module Noyau pour ouvrir le palier suivant.
+
+## Recettes bloquées
+
+<ItemImage id="arffornia:crafter_block" scale="2" />
+
+Certaines recettes sont bloquées. La recette dit quel objectif la débloque.
+
+## Équipes
+
+<ItemImage id="minecraft:white_banner" scale="2" />
+
+Une équipe partage une progression et ses déblocages. Un seul ascenseur spatial par équipe suffit.
+
+<CommandLink command="/tutorial begin new_player">Apprends en jouant : la visite, environ 4 minutes</CommandLink>

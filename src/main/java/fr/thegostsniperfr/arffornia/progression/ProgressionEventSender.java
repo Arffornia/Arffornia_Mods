@@ -1,7 +1,7 @@
 package fr.thegostsniperfr.arffornia.progression;
 
-import fr.thegostsniperfr.arffornia.achievement.Achievements;
-import fr.thegostsniperfr.arffornia.achievement.TriggerEvent;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
@@ -74,7 +74,7 @@ public final class ProgressionEventSender {
         send(server, progressionId);
         ServerPlayer actorPlayer = server.getPlayerList().getPlayer(actor);
         if (actorPlayer != null) {
-            Achievements.fire(actorPlayer, TriggerEvent.of("milestone_delivered", Map.of("milestone", milestoneKey,
+            TriggerBus.fire(actorPlayer, TriggerEvent.of("milestone_delivered", Map.of("milestone", milestoneKey,
                     "all", deliveredEveryMilestone(server, progressionId))));
         }
         return MilestoneResult.COMPLETED;

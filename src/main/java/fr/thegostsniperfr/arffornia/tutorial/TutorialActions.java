@@ -1,0 +1,136 @@
+package fr.thegostsniperfr.arffornia.tutorial;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Set;
+
+/** Runs a step's actions: the server ones here, the client ones through {@link TutorialHooks#clientAction}. */
+final class TutorialActions {
+    /** Actions that change the plot itself: run once for the party, not once per member. */
+    private static final Set<String> ONCE = Set.of("set_block");
+
+    private TutorialActions() {
+    }
+
+    static void run(List<TutorialAction> actions, @Nullable TutorialSession session, List<ServerPlayer> players, boolean replayOnly) {
+        for (TutorialAction action : actions) {
+            if (replayOnly && !TutorialFormat.REPLAYED_ON_RESUME.contains(action.type())) {
+                continue;
+            }
+            TutorialFormat.Action spec = TutorialFormat.ACTIONS.get(action.type());
+            try {
+                if (spec.client()) {
+                    players.forEach(player -> Tutorials.hooks().forEach(h -> h.clientAction(player, session, action)));
+                } else if (ONCE.contains(action.type())) {
+                    if (session != null && session.plot() != null) {
+                        runOnce(action, session.plot());
+                    }
+                } else {
+                    players.forEach(player -> runFor(action, session, player));
+                }
+            } catch (RuntimeException e) {
+                Arffornia.LOGGER.error("Tutorial action {} failed: {}", action, e.toString());
+            }
+        }
+    }
+
+    private static void runOnce(TutorialAction action, TutorialSpaces.Plot plot) {
+        if ("set_block".equals(action.type())) {
+            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(action.string("block")));
+            plot.level().setBlockAndUpdate(at(plot.origin(), action.args().getAsJsonArray("pos")), block == null ? Blocks.AIR.defaultBlockState() : block.defaultBlockState());
+        }
+    }
+
+    private static void runFor(TutorialAction action, @Nullable TutorialSession session, ServerPlayer player) {
+        String language = player.clientInformation().language();
+        switch (action.type()) {
+            case "message" -> player.sendSystemMessage(text(action.args().get("text")).render(language));
+            case "title" -> {
+                player.connection.send(new ClientboundSetTitleTextPacket(text(action.args().get("text")).render(language)));
+                if (action.args().has("subtitle")) {
+                    player.connection.send(new ClientboundSetSubtitleTextPacket(text(action.args().get("subtitle")).render(language)));
+                }
+            }
+            case "sound" -> {
+                Holder<SoundEvent> sound = Holder.direct(SoundEvent.createVariableRangeEvent(ResourceLocation.parse(action.string("id"))));
+                float volume = action.args().has("volume") ? action.args().get("volume").getAsFloat() : 1f;
+                float pitch = action.args().has("pitch") ? action.args().get("pitch").getAsFloat() : 1f;
+                player.connection.send(new ClientboundSoundPacket(sound, SoundSource.MASTER, player.getX(), player.getY(), player.getZ(), volume, pitch,
+                        player.getRandom().nextLong()));
+            }
+            case "particles" -> {
+                if (BuiltInRegistries.PARTICLE_TYPE.get(ResourceLocation.parse(action.string("id"))) instanceof SimpleParticleType particle) {
+                    BlockPos origin = session == null ? null : session.origin();
+                    double x = player.getX();
+                    double y = player.getY() + 1;
+                    double z = player.getZ();
+                    if (action.args().has("pos") && origin != null) {
+                        BlockPos pos = at(origin, action.args().getAsJsonArray("pos"));
+                        x = pos.getX() + 0.5;
+                        y = pos.getY() + 0.5;
+                        z = pos.getZ() + 0.5;
+                    }
+                    ((ServerLevel) player.level()).sendParticles(player, particle, true, x, y, z, action.integer("count", 20), 0.4, 0.4, 0.4, 0.02);
+                }
+            }
+            case "give" -> {
+                Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(action.string("item")));
+                int count = action.integer("count", 1);
+                while (count > 0) {
+                    int size = Math.min(count, item.getDefaultMaxStackSize());
+                    player.getInventory().placeItemBackInInventory(new ItemStack(item, size));
+                    count -= size;
+                }
+            }
+            case "clear" -> {
+                if (action.args().has("item")) {
+                    Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(action.string("item")));
+                    player.getInventory().clearOrCountMatchingItems(stack -> stack.is(item), -1, player.inventoryMenu.getCraftSlots());
+                } else {
+                    player.getInventory().clearContent();
+                }
+            }
+            case "teleport" -> {
+                if (session != null && session.plot() != null) {
+                    BlockPos pos = at(session.plot().origin(), action.args().getAsJsonArray("pos"));
+                    float yaw = action.args().has("yaw") ? action.args().get("yaw").getAsFloat() : player.getYRot();
+                    float pitch = action.args().has("pitch") ? action.args().get("pitch").getAsFloat() : player.getXRot();
+                    player.teleportTo(session.plot().level(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, pitch);
+                }
+            }
+            default -> Arffornia.LOGGER.warn("Tutorial action {} has no server side", action.type());
+        }
+    }
+
+    static BlockPos at(BlockPos origin, JsonArray pos) {
+        return origin.offset(pos.get(0).getAsInt(), pos.get(1).getAsInt(), pos.get(2).getAsInt());
+    }
+
+    static TutorialText text(JsonElement element) {
+        try {
+            return TutorialParser.text(element, "text");
+        } catch (TutorialFormatException e) {
+            throw new IllegalStateException("validated at load: " + e.getMessage(), e);
+        }
+    }
+}

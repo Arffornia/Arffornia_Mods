@@ -1,7 +1,7 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
-import fr.thegostsniperfr.arffornia.achievement.Achievements;
-import fr.thegostsniperfr.arffornia.achievement.TriggerEvent;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.Map;
 
@@ -85,8 +85,8 @@ public final class Multiblocks {
         }
         form(level, definition, formation.get(), progressionId);
         player.sendSystemMessage(Component.translatable("chat.arffornia.multiblock.formed", definition.master().getName()).withStyle(ChatFormatting.GREEN));
-        Achievements.fire(player, TriggerEvent.of("multiblock_formed",
-                Map.of("multiblock", BuiltInRegistries.BLOCK.getKey(definition.master()).toString())).at(Achievements.pos(pos)));
+        TriggerBus.fire(player, TriggerEvent.of("multiblock_formed",
+                Map.of("multiblock", BuiltInRegistries.BLOCK.getKey(definition.master()).toString())).at(pos));
         return Result.FORMED;
     }
 

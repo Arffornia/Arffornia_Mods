@@ -8,6 +8,9 @@ import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementsScreenPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.trigger.Conditions;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -158,6 +161,19 @@ public final class Achievements {
         return listeners.containsKey(trigger);
     }
 
+    /** The engine's subscription to the {@link TriggerBus}. */
+    public static final TriggerBus.Listener LISTENER = new TriggerBus.Listener() {
+        @Override
+        public boolean listens(String trigger) {
+            return Achievements.listens(trigger);
+        }
+
+        @Override
+        public void on(ServerPlayer player, TriggerEvent event) {
+            fire(player, event);
+        }
+    };
+
     /** Fires a game trigger for a player. Call on the server thread. */
     public static void fire(ServerPlayer player, TriggerEvent event) {
         fire(player, event, false);
@@ -176,7 +192,7 @@ public final class Achievements {
         for (AchievementDef def : candidates) {
             Set<Integer> held = state.levelsOf(def.id());
             if (held.size() >= def.levels().size() || !def.inWindow(now) || !Criteria.matches(def, event)
-                    || !Conditions.all(def.conditions(), def, context(player, event))) {
+                    || !Conditions.all(def.conditions(), def.id(), context(player, event))) {
                 continue;
             }
             List<AchievementDef.Level> reached;
@@ -215,15 +231,6 @@ public final class Achievements {
     }
 
     private record Pending(AchievementDef def, AchievementDef.Level level) {
-    }
-
-    /** Fires a trigger for every online player of a progression (team events, machines). */
-    public static void fireForProgression(MinecraftServer server, long progressionId, TriggerEvent event) {
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (Progressions.activeProgressionOf(player) == progressionId) {
-                fire(player, event);
-            }
-        }
     }
 
     private static void unlocked(ServerPlayer player, AchievementDef def, AchievementDef.Level level, TriggerEvent event, long at) {

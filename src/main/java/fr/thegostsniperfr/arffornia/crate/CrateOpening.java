@@ -1,7 +1,7 @@
 package fr.thegostsniperfr.arffornia.crate;
 
-import fr.thegostsniperfr.arffornia.achievement.Achievements;
-import fr.thegostsniperfr.arffornia.achievement.TriggerEvent;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -143,7 +143,7 @@ public final class CrateOpening {
         Arffornia.LOGGER.info("{} opened crate {} at {}: {} ({})", player.getName().getString(), crate.id(), crateEntity.getBlockPos(), loot,
                 rarity.getSerializedName());
         broadcast(crateEntity, show, 0);
-        Achievements.fire(player, TriggerEvent.of("crate_opened", Map.of("crate", crate.id().toString(), "rarity", rarity.getSerializedName())));
+        TriggerBus.fire(player, TriggerEvent.of("crate_opened", Map.of("crate", crate.id().toString(), "rarity", rarity.getSerializedName())));
     }
 
     private static List<ItemStack> roll(ServerPlayer player, CrateBlockEntity crateEntity, CrateDefinition crate) {

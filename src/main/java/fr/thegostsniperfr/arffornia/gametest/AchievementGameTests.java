@@ -7,7 +7,7 @@ import fr.thegostsniperfr.arffornia.achievement.AchievementDef;
 import fr.thegostsniperfr.arffornia.achievement.AchievementState;
 import fr.thegostsniperfr.arffornia.achievement.Achievements;
 import fr.thegostsniperfr.arffornia.achievement.InMemoryAchievementsClient;
-import fr.thegostsniperfr.arffornia.achievement.TriggerEvent;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;

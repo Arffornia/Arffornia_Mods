@@ -1,7 +1,7 @@
 package fr.thegostsniperfr.arffornia.progression;
 
-import fr.thegostsniperfr.arffornia.achievement.Achievements;
-import fr.thegostsniperfr.arffornia.achievement.TriggerEvent;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
@@ -179,7 +179,7 @@ public final class Progressions {
     /** Spec 024 {@code stage_opened}: for the online players of the progression; the last stage is the model's highest. */
     private static void stageOpened(MinecraftServer server, ProgressionSnapshot snapshot) {
         int lastStage = ProgressionModels.current(server).milestones().values().stream().mapToInt(ProgressionModel.Rule::stage).max().orElse(Integer.MAX_VALUE);
-        Achievements.fireForProgression(server, snapshot.id(), TriggerEvent.of("stage_opened",
+        TriggerBus.fireForProgression(server, snapshot.id(), TriggerEvent.of("stage_opened",
                 Map.of("stage", snapshot.openStage(), "last", snapshot.openStage() >= lastStage)));
     }
 

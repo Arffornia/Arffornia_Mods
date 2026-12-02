@@ -7,10 +7,13 @@ import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
@@ -38,8 +41,14 @@ public final class TargetMilestones {
         CompletableFuture<Boolean> sent = milestoneKey == null
                 ? ProgressionBackends.get().setTargetMilestone(player.getUUID(), null)
                 : ProgressionBackends.get().setTargetMilestoneKey(player.getUUID(), milestoneKey);
-        return sent.exceptionally(error -> false).thenComposeAsync(accepted -> accepted
-                ? Progressions.refreshPlayer(player).handle((ignored, error) -> true)
-                : CompletableFuture.completedFuture(false), server);
+        return sent.exceptionally(error -> false).thenComposeAsync(accepted -> {
+            if (!accepted) {
+                return CompletableFuture.completedFuture(false);
+            }
+            if (milestoneKey != null && !player.isRemoved()) {
+                TriggerBus.fire(player, TriggerEvent.of("milestone_targeted", Map.of("milestone", milestoneKey)));
+            }
+            return Progressions.refreshPlayer(player).handle((ignored, error) -> true);
+        }, server);
     }
 }

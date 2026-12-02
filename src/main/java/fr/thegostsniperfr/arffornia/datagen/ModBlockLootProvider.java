@@ -16,7 +16,8 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
             ModBlocks.ENERGY_INPUT_PORT.get(), ModBlocks.ALLOY_CRUCIBLE.get(), ModBlocks.MOLTEN_CHANNEL.get(),
             ModBlocks.STEAM_TURBINE.get(), ModBlocks.HELIOSTAT_RECEIVER.get(), ModBlocks.HELIOSTAT_MIRROR.get(),
             ModBlocks.FLUID_INPUT_PORT.get(), ModBlocks.FLUID_OUTPUT_PORT.get(), ModBlocks.SETTLING_TANK_CASING.get(),
-            ModBlocks.SETTLING_TANK_CONTROLLER.get());
+            ModBlocks.SETTLING_TANK_CONTROLLER.get(), ModBlocks.TUNNEL_KILN_ENTRY.get(), ModBlocks.TUNNEL_KILN_EXIT.get(),
+            ModBlocks.TUNNEL_KILN_CASING.get());
 
     public ModBlockLootProvider(HolderLookup.Provider registries) {
         super(Set.of(), FeatureFlags.REGISTRY.allFlags(), registries);

@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /** Why a machine is or is not working, shown in its screen. */
 public enum MachineStatus {
-    IDLE, RUNNING, NO_ENERGY, OUTPUT_FULL, LOCKED, STOPPED, NOT_FORMED, TOO_SMALL;
+    IDLE, RUNNING, NO_ENERGY, OUTPUT_FULL, LOCKED, STOPPED, NOT_FORMED, TOO_SMALL, PAUSED;
 
     public String translationKey() {
         return "gui.arffornia.machine.status." + name().toLowerCase(Locale.ROOT);

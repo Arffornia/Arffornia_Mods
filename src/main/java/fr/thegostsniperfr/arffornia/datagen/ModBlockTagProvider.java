@@ -34,7 +34,8 @@ public final class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.ALLOY_CRUCIBLE.get(), ModBlocks.MOLTEN_CHANNEL.get(), ModBlocks.ALLOY_FURNACE.get(),
                 ModBlocks.STEAM_TURBINE.get(), ModBlocks.HELIOSTAT_RECEIVER.get(), ModBlocks.HELIOSTAT_MIRROR.get(),
                 ModBlocks.FLUID_INPUT_PORT.get(), ModBlocks.FLUID_OUTPUT_PORT.get(), ModBlocks.SETTLING_TANK_CASING.get(),
-                ModBlocks.SETTLING_TANK_CONTROLLER.get(), ModBlocks.SETTLING_TANK.get());
+                ModBlocks.SETTLING_TANK_CONTROLLER.get(), ModBlocks.SETTLING_TANK.get(), ModBlocks.TUNNEL_KILN_ENTRY.get(),
+                ModBlocks.TUNNEL_KILN_EXIT.get(), ModBlocks.TUNNEL_KILN_CASING.get(), ModBlocks.TUNNEL_KILN.get());
         // What the tour has the player place: the Space Elevator on its pad and the missing Smelter blocks.
         tag(TutorialDimension.EDITABLE).add(
                 ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get(),

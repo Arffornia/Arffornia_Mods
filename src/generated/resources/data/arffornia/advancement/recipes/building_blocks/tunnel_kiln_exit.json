@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "arffornia:tunnel_kiln_exit"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_tunnel_kiln_casing": {
+      "conditions": {
+        "items": [
+          {
+            "items": "arffornia:tunnel_kiln_casing"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_tunnel_kiln_casing"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "arffornia:tunnel_kiln_exit"
+    ]
+  }
+}

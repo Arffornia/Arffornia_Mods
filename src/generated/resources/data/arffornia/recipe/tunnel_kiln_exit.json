@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "D": {
+      "item": "arffornia:tunnel_kiln_casing"
+    },
+    "H": {
+      "item": "minecraft:hopper"
+    }
+  },
+  "pattern": [
+    "DDD",
+    "D D",
+    "DHD"
+  ],
+  "result": {
+    "count": 1,
+    "id": "arffornia:tunnel_kiln_exit"
+  }
+}

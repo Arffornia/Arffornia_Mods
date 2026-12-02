@@ -164,6 +164,73 @@ public final class MultiblockStructureProvider implements DataProvider {
                     9x9x9 en contient 5 488. La lave laissée dans le bassin dépose des scories toutes les 10 secondes, jusqu'à \
                     4 à la fois.""");
 
+    /**
+     * The Tunnel Kiln (spec 022): an entry, 3 to 24 segments of tunnel casing around an open centre, then an exit.
+     * Its guide page shows the shortest tunnel with glass in the side of its segments, to watch the items ride.
+     */
+    private static JsonObject tunnelKiln() {
+        JsonObject shape = new JsonObject();
+        shape.addProperty("type", "arffornia:line");
+        JsonArray casing = new JsonArray();
+        casing.add("arffornia:tunnel_kiln_casing");
+        shape.add("casing", casing);
+        JsonArray windows = new JsonArray();
+        windows.add("minecraft:glass");
+        windows.add("minecraft:tinted_glass");
+        shape.add("windows", windows);
+        shape.addProperty("exit", "arffornia:tunnel_kiln_exit");
+        shape.add("segments", range(3, 24));
+        JsonObject entryPorts = new JsonObject();
+        entryPorts.add("item_input", range(1, 2));
+        entryPorts.add("energy_input", range(1, 2));
+        shape.add("entry_ports", entryPorts);
+        JsonObject exitPorts = new JsonObject();
+        exitPorts.add("item_output", range(1, 2));
+        shape.add("exit_ports", exitPorts);
+        JsonObject json = new JsonObject();
+        json.add("shape", shape);
+        json.addProperty("trigger", "arffornia:tunnel_kiln_entry");
+        json.addProperty("master", "arffornia:tunnel_kiln");
+        return json;
+    }
+
+    private static final String[][] TUNNEL_KILN_EXAMPLE = {
+            {"CCC", "CCC", "CCC", "CCC", "CCC"},
+            {"IKE", "C G", "C G", "C G", "OXC"},
+            {"CCC", "CCC", "CCC", "CCC", "CCC"},
+    };
+
+    private static Map<Character, BlockState> tunnelKilnKeys() {
+        return Map.of(
+                'C', ModBlocks.TUNNEL_KILN_CASING.get().defaultBlockState(),
+                'K', ModBlocks.TUNNEL_KILN_ENTRY.get().defaultBlockState(),
+                'X', ModBlocks.TUNNEL_KILN_EXIT.get().defaultBlockState(),
+                'I', ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState(),
+                'E', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState(),
+                'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
+                'G', Blocks.GLASS.defaultBlockState());
+    }
+
+    private static final Map<GuideMarkdown.Language, String> TUNNEL_KILN_NOTES = Map.of(
+            GuideMarkdown.Language.EN, """
+                    The tunnel runs straight back from the entry, through 3 to 24 segments, to the Tunnel Kiln Exit. Each \
+                    segment is a ring of eight Tunnel Kiln Casing around an open centre; glass may replace casing in a \
+                    segment. The ring around the entry holds the Item Input and Energy Input Ports, the ring around the exit \
+                    the Item Output Port.
+
+                    Every item spends its recipe's time inside the tunnel. A segment holds one item at a time, so a longer \
+                    tunnel fires more items at once: 24 segments fire eight times as many as 3. The kiln pauses while part of \
+                    it is in a chunk that is not loaded and active.""",
+            GuideMarkdown.Language.FR, """
+                    Le tunnel part tout droit derrière l'entrée, traverse 3 à 24 segments et finit sur la Sortie de four \
+                    tunnel. Chaque segment est un anneau de huit Carcasses de four tunnel autour d'un centre vide ; le verre \
+                    peut remplacer la carcasse dans un segment. L'anneau autour de l'entrée porte les Ports d'entrée \
+                    d'objets et d'énergie, celui autour de la sortie le Port de sortie d'objets.
+
+                    Chaque objet passe le temps de sa recette dans le tunnel. Un segment porte un objet à la fois : un tunnel \
+                    plus long cuit plus d'objets en même temps, 24 segments huit fois plus que 3. Le four se met en pause \
+                    quand une partie est dans un chunk qui n'est pas chargé et actif.""");
+
     private static JsonArray size(int width, int height, int depth) {
         JsonArray array = new JsonArray();
         array.add(width);
@@ -186,6 +253,11 @@ public final class MultiblockStructureProvider implements DataProvider {
         Path assets = output.getOutputFolder(PackOutput.Target.RESOURCE_PACK).resolve(Arffornia.MODID);
         writes.add(DataProvider.saveStable(cache, alloyFurnace(), data.resolve("multiblock/alloy_furnace.json")));
         writes.add(DataProvider.saveStable(cache, settlingTank(), data.resolve("multiblock/settling_tank.json")));
+        writes.add(DataProvider.saveStable(cache, tunnelKiln(), data.resolve("multiblock/tunnel_kiln.json")));
+        for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
+            writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, "tunnel_kiln", "arffornia:tunnel_kiln_entry",
+                    TUNNEL_KILN_EXAMPLE, tunnelKilnKeys(), TUNNEL_KILN_NOTES.get(language), language)));
+        }
         for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
             writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, "settling_tank", "arffornia:settling_tank_controller",
                     SETTLING_TANK_EXAMPLE, settlingTankKeys(), SETTLING_TANK_NOTES.get(language), language)));

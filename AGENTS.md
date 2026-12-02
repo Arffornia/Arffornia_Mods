@@ -89,7 +89,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   `clientInformation().language()`; broadcasts pick per recipient (`MilestoneAnnouncement`, `ShopAnnouncement`).
   A language change is picked up: title news is refetched and cached per locale (`arffornia/news.<locale>.json`), the
   WebGUI page reloads on the next open, `TargetNameSync` resends the HUD target. Show fetched text with `WebsiteText.of`.
-- Dev scene screenshots: `make scene SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|all SCENE_OUT=<dir> SCENE_LANG=en_us|fr_fr` starts the dev client
+- Dev scene screenshots: `make scene SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|all SCENE_OUT=<dir> SCENE_LANG=en_us|fr_fr` starts the dev client
   (this mod + its dev deps, WebGUI and Mekanism in `run/scene/mods`, not the full pack) under xvfb with
   `-Darffornia.scene`, creates a flat world, builds the scene the way a player would (`scene/SceneBuilder`: triggers,
   then the structure's own `missing()`, then the Wrench), shoots fixed angles (`client/scene/SceneRun`) and halts.
@@ -169,6 +169,11 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   Fluid ports (`fluid_input`, `fluid_output`) reach `MultiblockMachineBlockEntity.fluidView`. A master refuses a
   definition past its code caps in `MultiblockMasterBlock.checkShape` (spec 022 caps rule). The Settling Tank
   (`machine/settling/`, `SettlingTankGameTests`, 12x11x12 `platform_tank`) sizes its tank from the interior volume.
+  `arffornia:line` (`LineShape`): an entry, a straight run of 3x3 casing rings around an open centre (windows allowed
+  in segment rings), then an exit block; ports sit in the end rings. The Tunnel Kiln (`machine/tunnel/`,
+  `TunnelKilnGameTests`, 7x6x30 `platform_tunnel`) runs single-ingredient `arffornia:machine` recipes: each lot stays
+  its recipe time inside, one lot per segment, and the kiln pauses unless every chunk it spans is block-ticking.
+  Rule-based shapes reach the client through `MultiblockShapes.STREAM_CODEC`.
 - Heliostat Field (spec 022, `machine/heliostat/`): free-placed `heliostat_mirror` blocks (no ticker) linked with the
   Wrench (mirror, then `heliostat_receiver`; pending link in the `heliostat_link` data component). Only the receiver
   ticks, once per second: it rechecks one mirror (`MirrorCheck`: loaded, within 16 blocks, `canSeeSky`, clear line,

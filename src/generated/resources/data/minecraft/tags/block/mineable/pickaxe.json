@@ -21,6 +21,10 @@
     "arffornia:fluid_output_port",
     "arffornia:settling_tank_casing",
     "arffornia:settling_tank_controller",
-    "arffornia:settling_tank"
+    "arffornia:settling_tank",
+    "arffornia:tunnel_kiln_entry",
+    "arffornia:tunnel_kiln_exit",
+    "arffornia:tunnel_kiln_casing",
+    "arffornia:tunnel_kiln"
   ]
 }

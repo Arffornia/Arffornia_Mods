@@ -1,0 +1,35 @@
+{
+  "master": "arffornia:tunnel_kiln",
+  "shape": {
+    "type": "arffornia:line",
+    "casing": [
+      "arffornia:tunnel_kiln_casing"
+    ],
+    "entry_ports": {
+      "energy_input": {
+        "max": 2,
+        "min": 1
+      },
+      "item_input": {
+        "max": 2,
+        "min": 1
+      }
+    },
+    "exit": "arffornia:tunnel_kiln_exit",
+    "exit_ports": {
+      "item_output": {
+        "max": 2,
+        "min": 1
+      }
+    },
+    "segments": {
+      "max": 24,
+      "min": 3
+    },
+    "windows": [
+      "minecraft:glass",
+      "minecraft:tinted_glass"
+    ]
+  },
+  "trigger": "arffornia:tunnel_kiln_entry"
+}

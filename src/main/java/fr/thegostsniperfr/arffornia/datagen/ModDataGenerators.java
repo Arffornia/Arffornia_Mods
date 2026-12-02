@@ -21,6 +21,7 @@ public final class ModDataGenerators {
         var output = generator.getPackOutput();
         var registries = event.getLookupProvider();
         generator.addProvider(event.includeServer() || event.includeClient(), new MultiblockStructureProvider(output));
+        generator.addProvider(event.includeClient(), new PonderSchematicProvider(output));
         generator.addProvider(event.includeServer(), new ModRecipeProvider(output, registries));
         generator.addProvider(event.includeServer(), new ModRecipeProvider.SpaceElevatorRecipe(output));
         generator.addProvider(event.includeServer(), new ComponentRecipeProvider(output));

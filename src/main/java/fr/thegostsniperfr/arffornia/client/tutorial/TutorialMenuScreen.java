@@ -1,6 +1,5 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
-import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket;
@@ -9,21 +8,22 @@ import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket.Tip;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import fr.thegostsniperfr.arffornia.client.ponder.ArfforniaPonder;
+import fr.thegostsniperfr.arffornia.client.rules.RulePictures;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Locale;
-import java.util.function.Supplier;
 
 /**
  * The tutorial menu of spec 023 ({@code /tutorial}, the menu key, the chip): the tutorials with their length and
@@ -37,17 +37,8 @@ public class TutorialMenuScreen extends Screen {
     private static final int ROW_H = 46;
     private static final int TIP_H = 38;
 
-    /** The six rules: picture, then {@code gui.arffornia.tutorial.rules.<id>} and {@code .line}. */
-    private static final List<Rule> RULES = List.of(
-            new Rule("elevator", () -> new ItemStack(ModBlocks.SPACE_ELEVATOR.get())),
-            new Rule("goals", () -> new ItemStack(Items.TARGET)),
-            new Rule("delivery", () -> new ItemStack(Items.HOPPER)),
-            new Rule("stages", () -> new ItemStack(Items.BEACON)),
-            new Rule("locked", () -> new ItemStack(ModBlocks.CRAFTER_BLOCK.get())),
-            new Rule("teams", () -> new ItemStack(Items.WHITE_BANNER)));
-
-    private record Rule(String id, Supplier<ItemStack> icon) {
-    }
+    /** The six rules: a {@link RulePictures} picture, then {@code gui.arffornia.tutorial.rules.<id>} and {@code .line}. */
+    private static final List<String> RULES = List.of("elevator", "goals", "delivery", "stages", "locked", "teams");
 
     private record Button(int x, int y, int w, int h, Runnable action) {
         boolean contains(double mx, double my) {
@@ -294,10 +285,11 @@ public class TutorialMenuScreen extends Screen {
         int columns = panelW() >= 380 ? 3 : 2;
         int gap = 6;
         int w = (innerW() - gap * (columns - 1)) / columns;
-        int h = 84;
+        int h = 116;
+        int pictureH = 58;
         float t = (Util.getMillis() - openedAt) / 1000f;
         for (int i = 0; i < RULES.size(); i++) {
-            Rule rule = RULES.get(i);
+            String rule = RULES.get(i);
             int x = left() + 10 + (i % columns) * (w + gap);
             int y = y0 + (i / columns) * (h + gap);
             float appear = TutorialPaint.easeOut((t - i * 0.06f) / 0.35f);
@@ -305,16 +297,29 @@ public class TutorialMenuScreen extends Screen {
             pose.pushPose();
             pose.translate(0, (1 - appear) * 8, 0);
             g.fill(x, y, x + w, y + h, TutorialPaint.CARD);
-            g.fill(x, y, x + w, y + 1, 0xFF4A3550);
+            Optional<ResourceLocation> scene = RulePictures.scene(rule).filter(id -> ArfforniaPonder.available());
+            boolean hover = scene.isPresent() && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + pictureH;
+            g.fillGradient(x, y, x + w, y + pictureH, hover ? 0xFF4A3A52 : 0xFF3A2C42, 0xFF1C1520);
+            g.fill(x, y + pictureH - 1, x + w, y + pictureH, 0xFF4A3550);
+            RulePictures.draw(g, rule, x, y, w, pictureH, t * 20);
             TutorialPaint.text(g, Component.translatable("gui.arffornia.tutorial.rules.number", i + 1), "display", 22, x + w - 6, y + 3, 0x30FFFFFF,
                     TutorialPaint.Align.RIGHT);
-            TutorialPaint.hexPlate(g, x + 24, y + 26, 36, true, 0.35f);
-            TutorialPaint.item(g, rule.icon().get(), x + 24, y + 26, 22);
-            String key = "gui.arffornia.tutorial.rules." + rule.id();
-            TutorialPaint.text(g, Component.translatable(key), "ui", 9.5f, x + 48, y + 15, TutorialPaint.INK, TutorialPaint.Align.LEFT);
+            String key = "gui.arffornia.tutorial.rules." + rule;
+            TutorialPaint.text(g, Component.translatable(key), "ui", 9.5f, x + 7, y + pictureH + 5, TutorialPaint.INK, TutorialPaint.Align.LEFT);
             List<FormattedText> lines = TutorialPaint.wrap(KeyText.expand(Component.translatable(key + ".line")), "body", 7.5f, w - 14, 4);
-            TutorialPaint.lines(g, lines, 7.5f, 9, x + 7, y + 47, TutorialPaint.SOFT, TutorialPaint.Align.LEFT);
+            TutorialPaint.lines(g, lines, 7.5f, 9, x + 7, y + pictureH + 19, TutorialPaint.SOFT, TutorialPaint.Align.LEFT);
+            if (hover) {
+                Component watch = Component.translatable("gui.arffornia.tutorial.rules.watch");
+                float ww = TutorialPaint.width(watch, "ui", 7.5f) + 10;
+                pose.translate(0, 0, 400);
+                g.fill(x + 4, y + 4, x + 4 + (int) ww, y + 17, 0xE0FF8C2E);
+                TutorialPaint.text(g, watch, "ui", 7.5f, x + 9, y + 7, 0xFF1A0900, TutorialPaint.Align.LEFT);
+            }
             pose.popPose();
+            scene.ifPresent(id -> buttons.add(new Button(x, y, w, pictureH, () -> {
+                click();
+                ArfforniaPonder.openScene(id.toString());
+            })));
         }
         int rows = (RULES.size() + columns - 1) / columns;
         int y = y0 + rows * (h + gap) + 4;

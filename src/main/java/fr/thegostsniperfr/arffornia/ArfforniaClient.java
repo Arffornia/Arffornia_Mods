@@ -50,6 +50,9 @@ public class ArfforniaClient {
         ProgressionWebHooks.set(ProgressionWebSession.INSTANCE);
         fr.thegostsniperfr.arffornia.tutorial.TutorialClientHooks.set(fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient.INSTANCE);
         WebProgression.init();
+        fr.thegostsniperfr.arffornia.client.ponder.ArfforniaPonder.register();
+        fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient.registerAction("scene",
+                (args, origin) -> fr.thegostsniperfr.arffornia.client.ponder.ArfforniaPonder.openScene(args.get("id").getAsString()));
 
         event.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.CRAFTER_BLOCK.get(), RenderType.cutout());

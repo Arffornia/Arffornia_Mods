@@ -175,7 +175,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   its recipe time inside, one lot per segment, and the kiln pauses unless every chunk it spans is block-ticking.
   Rule-based shapes reach the client through `MultiblockShapes.STREAM_CODEC`.
 - Heliostat Field (spec 022, `machine/heliostat/`): free-placed `heliostat_mirror` blocks (no ticker) linked with the
-  Wrench (mirror, then `heliostat_receiver`; pending link in the `heliostat_link` data component). Only the receiver
+  Wrench (mirror, then `heliostat_receiver`; pending link in the `wrench_link` data component). Only the receiver
   ticks, once per second: it rechecks one mirror (`MirrorCheck`: loaded, within 16 blocks, `canSeeSky`, clear line,
   at most 17 block reads), reads sun and weather from `SkyConditions` (one computation per level per second) and caps
   heat with `HeliostatMath.cappedHeat`. Water in, `arffornia:steam` (`c:steam`) out, pushed to neighbours; the
@@ -183,6 +183,20 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   (`MachineStat` holds each default and code cap; a value above the cap is rejected). `ReceiverRenderer` draws every
   mirror head of a field. GameTests: `HeliostatFieldGameTests` (35x10x35 `platform_field`; time and weather tests run
   in their own batches), `SteamTurbineGameTests`.
+- Particle Accelerator ring (spec 022 items 5-6, `machine/accelerator/`): the Injector (`injector_controller` in a
+  3x3x3 template, master `particle_injector`) holds the only copy of its ring: pylons in beam order, linked segments,
+  each segment's last `RingValidator.checkSegment` (length 4-24, clear line, at most 24 block reads, unloaded cells are
+  never read and make it unknown), a ring id and a generation. `RingValidator.evaluate` judges the ring from those
+  cached checks without world reads (closed, level +-2, bend per Mk 45/60/90 and 45 at the Injector, 4-64 pylons,
+  48 blocks, 128-block span, 16 boosters, `min(12, L/40)` detectors one per segment, energy ceiling clamped to
+  `energy_cap`). Pylons (`accelerator_pylon_mk1..3`, three blocks, block entity on the head, no ticker) and detectors
+  (`spectrometer`, 5x5x5 with the core on the beam) never tick. `AcceleratorRings` (SavedData) indexes every ring so a
+  pylon belongs to one ring even while its Injector is unloaded; `NeighborNotifyEvent` on a segment's line or a broken
+  pylon reaches the Injector at once, or waits there as a notice it reads when it loads. Wrench: Injector, then each
+  pylon, then the Injector closes the ring; a ring pylon then a free pylon re-routes; two neighbours again unlink; sneak
+  on a pylon opens `PylonScreen` (role, boost, colour, unlink; checked by `PylonConfig.apply`), sneak on the Injector
+  lists the ring's problems. `InjectorRenderer` draws the guide beams. GameTests: `AcceleratorRingGameTests`
+  (72x8x40 `platform_ring`).
 - Formed multiblocks are drawn by GeckoLib (`MultiblockMachineRenderer`, required dependency, shipped by the pack): the
   master block's id names `geo/block/<id>.geo.json`, `animations/block/<id>.animation.json` and `textures/block/<id>.png`
   (+ `_glowmask`). They are exported by Arffornia_Assets `node tools/pix/geckolib.mjs <model> --name <id>` and copied in;

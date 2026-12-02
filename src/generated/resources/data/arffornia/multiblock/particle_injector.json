@@ -1,0 +1,5 @@
+{
+  "master": "arffornia:particle_injector",
+  "structure": "arffornia:multiblock/particle_injector",
+  "trigger": "arffornia:injector_controller"
+}

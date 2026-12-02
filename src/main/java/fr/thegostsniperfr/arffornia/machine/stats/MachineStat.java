@@ -22,7 +22,15 @@ public enum MachineStat implements StringRepresentable {
     STEAM_PER_HEAT(1, 4),
     TURBINE_FE_PER_STEAM(10, 20),
     /** mB of steam a turbine burns per tick at most, which caps its FE per tick. */
-    TURBINE_STEAM_PER_TICK(20, 100);
+    TURBINE_STEAM_PER_TICK(20, 100),
+    /** Beam energy one booster pylon adds per lap at boost level 1, on a ring at least {@link #RING_REFERENCE_LENGTH} long. */
+    BOOSTER_GAIN(200, 1_000),
+    /** Below this length, in blocks, boosters give proportionally less: {@code min(1, L / L_ref)}. */
+    RING_REFERENCE_LENGTH(480, 4_096),
+    /** Beam energy lost per 45 degrees of bend. */
+    BEND_LOSS(2, 100),
+    /** The ring's energy ceiling never goes above this, 25 % over the highest stage 11 recipe. */
+    ENERGY_CAP(1_000, 1_000);
 
     public static final Codec<MachineStat> CODEC = StringRepresentable.fromEnum(MachineStat::values);
 

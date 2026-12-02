@@ -49,6 +49,11 @@ public final class ServerPayloadChecks {
         return player.distanceToSqr(Vec3.atCenterOf(claimedPos)) <= MAX_INTERACTION_DISTANCE * MAX_INTERACTION_DISTANCE;
     }
 
+    /** True when {@code player} is within {@link #MAX_INTERACTION_DISTANCE} of the centre of {@code pos}, in its level. */
+    public static boolean isNear(ServerPlayer player, BlockPos pos) {
+        return player.distanceToSqr(Vec3.atCenterOf(pos)) <= MAX_INTERACTION_DISTANCE * MAX_INTERACTION_DISTANCE;
+    }
+
     public static boolean isMilestoneKey(@Nullable String key) {
         return key != null && key.length() <= MAX_MILESTONE_KEY_LENGTH && MILESTONE_KEY.matcher(key).matches();
     }

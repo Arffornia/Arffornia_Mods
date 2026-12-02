@@ -16,7 +16,8 @@ public final class PacketHandler {
     //      set_target_milestone (by id) removed with the native graph screen.
     // 1.7: tutorial tracker, client actions, cards, menu and the player's requests and reports (spec 023).
     // 1.8: join a friend (team request, answer, one teleport).
-    private static final String PROTOCOL_VERSION = "1.8";
+    // 1.9: accelerator pylon screen (spec 022).
+    private static final String PROTOCOL_VERSION = "1.9";
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {
@@ -110,6 +111,8 @@ public final class PacketHandler {
         registrar.playToClient(ClientboundTutorialMenuPacket.TYPE, ClientboundTutorialMenuPacket.STREAM_CODEC, ClientboundTutorialMenuPacket::handle);
         registrar.playToServer(ServerboundTutorialRequestPacket.TYPE, ServerboundTutorialRequestPacket.STREAM_CODEC, ServerboundTutorialRequestPacket::handle);
         registrar.playToServer(ServerboundTutorialReportPacket.TYPE, ServerboundTutorialReportPacket.STREAM_CODEC, ServerboundTutorialReportPacket::handle);
+        registrar.playToClient(ClientboundPylonScreenPacket.TYPE, ClientboundPylonScreenPacket.STREAM_CODEC, ClientboundPylonScreenPacket::handle);
+        registrar.playToServer(ServerboundConfigurePylonPacket.TYPE, ServerboundConfigurePylonPacket.STREAM_CODEC, ServerboundConfigurePylonPacket::handle);
         registrar.playToServer(ServerboundOpenAchievementsPacket.TYPE, ServerboundOpenAchievementsPacket.STREAM_CODEC, ServerboundOpenAchievementsPacket::handle);
     }
 }

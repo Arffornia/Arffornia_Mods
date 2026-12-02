@@ -179,6 +179,7 @@ public final class SceneRun {
         Shot shot = shots.get(next);
         ticks = 0;
         mc.options.hideGui = !shot.gui();
+        mc.gui.getChat().clearMessages(false);
         server.execute(() -> {
             shot.setup().accept(server);
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();

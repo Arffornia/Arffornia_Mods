@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_pylon": {
+      "conditions": {
+        "items": [
+          {
+            "items": "arffornia:accelerator_pylon_mk1"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "arffornia:accelerator_pylon_mk2"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_pylon"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "arffornia:accelerator_pylon_mk2"
+    ]
+  }
+}

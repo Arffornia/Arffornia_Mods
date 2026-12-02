@@ -63,8 +63,46 @@ public final class MultiblockStructureProvider implements DataProvider {
                 'E', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState());
     }
 
+    /** The Particle Accelerator's Injector (spec 022): the beam starts and ends at its controller, in the front face. */
+    private static final String[][] INJECTOR_LAYERS = {
+            {"CCC", "CCC", "CCC"},
+            {"CKC", "ICE", "CCC"},
+            {"CCC", "CCC", "CCC"},
+    };
+
+    /**
+     * A detector (spec 022): a 5x5x5 shell with a beam hole through its front and back, its core in the middle on the
+     * beam line, an output port and an energy port in the side walls.
+     */
+    private static final String[][] DETECTOR_LAYERS = {
+            {"CCCCC", "CCCCC", "CCCCC", "CCCCC", "CCCCC"},
+            {"CCCCC", "C   C", "C   C", "C   C", "CCCCC"},
+            {"CC CC", "C   C", "O K E", "C   C", "CC CC"},
+            {"CCCCC", "C   C", "C   C", "C   C", "CCCCC"},
+            {"CCCCC", "CCCCC", "CCCCC", "CCCCC", "CCCCC"},
+    };
+
+    private static Map<Character, BlockState> injectorKeys() {
+        return Map.of(
+                'C', ModBlocks.MACHINE_CASING.get().defaultBlockState(),
+                'K', ModBlocks.INJECTOR_CONTROLLER.get().defaultBlockState(),
+                'I', ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState(),
+                'E', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState());
+    }
+
+    private static Map<Character, BlockState> detectorKeys() {
+        return Map.of(
+                'C', ModBlocks.MACHINE_CASING.get().defaultBlockState(),
+                'K', ModBlocks.SPECTROMETER_CORE.get().defaultBlockState(),
+                'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
+                'E', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState());
+    }
+
     private static List<Multiblock> multiblocks() {
-        return List.of(new Multiblock("smelter", "arffornia:smelter_controller", "arffornia:smelter", SMELTER_LAYERS, smelterKeys()));
+        return List.of(
+                new Multiblock("smelter", "arffornia:smelter_controller", "arffornia:smelter", SMELTER_LAYERS, smelterKeys()),
+                new Multiblock("particle_injector", "arffornia:injector_controller", "arffornia:particle_injector", INJECTOR_LAYERS, injectorKeys()),
+                new Multiblock("spectrometer", "arffornia:spectrometer_core", "arffornia:spectrometer", DETECTOR_LAYERS, detectorKeys()));
     }
 
     /** The Alloy Furnace (spec 022): two or three unformed Smelters whose fronts open onto channels to its crucible. */

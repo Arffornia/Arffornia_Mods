@@ -25,6 +25,13 @@
     "arffornia:tunnel_kiln_entry",
     "arffornia:tunnel_kiln_exit",
     "arffornia:tunnel_kiln_casing",
-    "arffornia:tunnel_kiln"
+    "arffornia:tunnel_kiln",
+    "arffornia:injector_controller",
+    "arffornia:particle_injector",
+    "arffornia:spectrometer_core",
+    "arffornia:spectrometer",
+    "arffornia:accelerator_pylon_mk1",
+    "arffornia:accelerator_pylon_mk2",
+    "arffornia:accelerator_pylon_mk3"
   ]
 }

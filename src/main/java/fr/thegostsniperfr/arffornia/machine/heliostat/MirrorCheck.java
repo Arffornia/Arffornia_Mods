@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.machine.heliostat;
 
+import fr.thegostsniperfr.arffornia.machine.LineOfSight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,23 +51,13 @@ public final class MirrorCheck {
         if (!level.canSeeSky(mirror.above())) {
             return new Outcome(Result.NO_SKY, reads);
         }
-        int dx = receiver.getX() - mirror.getX();
-        int dy = receiver.getY() - mirror.getY();
-        int dz = receiver.getZ() - mirror.getZ();
-        int steps = Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz)));
-        BlockPos.MutableBlockPos cell = new BlockPos.MutableBlockPos();
-        for (int step = 1; step < steps; step++) {
-            double t = (double) step / steps;
-            cell.set(mirror.getX() + Math.round(dx * t), mirror.getY() + Math.round(dy * t), mirror.getZ() + Math.round(dz * t));
-            if (!loaded.test(cell)) {
-                return new Outcome(Result.UNLOADED, reads);
-            }
-            reads++;
-            if (blocksLight(level.getBlockState(cell))) {
-                return new Outcome(Result.BLOCKED, reads);
-            }
-        }
-        return new Outcome(Result.VALID, reads);
+        LineOfSight.Walk walk = LineOfSight.walk(mirror, receiver, loaded, cell -> !blocksLight(level.getBlockState(cell)));
+        reads += walk.reads();
+        return switch (walk.stop()) {
+            case UNLOADED -> new Outcome(Result.UNLOADED, reads);
+            case BLOCKED -> new Outcome(Result.BLOCKED, reads);
+            case CLEAR -> new Outcome(Result.VALID, reads);
+        };
     }
 
     /** Glass, leaves, other mirrors and anything else that lets light through do not block the beam. */

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "arffornia:block/steam_turbine"
+    },
+    "powered=true": {
+      "model": "arffornia:block/steam_turbine_on"
+    }
+  }
+}

@@ -27,5 +27,6 @@ public final class ModDataGenerators {
         generator.addProvider(event.includeServer(), new LootTableProvider(output, Set.of(), List.of(
                 new LootTableProvider.SubProviderEntry(ModBlockLootProvider::new, LootContextParamSets.BLOCK)), registries));
         generator.addProvider(event.includeServer(), new ModBlockTagProvider(output, registries, event.getExistingFileHelper()));
+        generator.addProvider(event.includeServer(), new ModFluidTagProvider(output, registries, event.getExistingFileHelper()));
     }
 }

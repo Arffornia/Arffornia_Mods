@@ -1,0 +1,8 @@
+{
+  "values": {
+    "arffornia:steam_turbine": {
+      "turbine_fe_per_steam": 10,
+      "turbine_steam_per_tick": 20
+    }
+  }
+}

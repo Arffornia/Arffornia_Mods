@@ -21,7 +21,8 @@ import java.util.regex.Pattern;
  * shows the French name and a rebound key shows the new key.
  */
 public final class KeyText {
-    private static final Pattern PLACEHOLDER = Pattern.compile("%(key|item):([a-z0-9_.:/-]+)%");
+    /** Mapping names are not lower case only: JEI's are {@code key.jei.showRecipe}. */
+    static final Pattern PLACEHOLDER = Pattern.compile("%(key|item):([A-Za-z0-9_.:/-]+)%");
 
     private KeyText() {
     }
@@ -61,7 +62,23 @@ public final class KeyText {
                 return bracket(key.getTranslatedKeyMessage());
             }
         }
-        return bracket(Component.translatable(mapping));
+        return bracket(Language.getInstance().has(mapping) ? Component.translatable(mapping) : Component.literal(humanize(mapping)));
+    }
+
+    /**
+     * A readable name for a mapping no mod registered (JEI absent): the last part of its name in words, so the line
+     * still says something, {@code key.jei.showRecipe} becomes {@code Show Recipe}.
+     */
+    static String humanize(String mapping) {
+        String last = mapping.substring(mapping.lastIndexOf('.') + 1);
+        String spaced = last.replaceAll("([a-z0-9])([A-Z])", "$1 $2").replace('_', ' ').trim();
+        StringBuilder out = new StringBuilder();
+        for (String word : spaced.split(" +")) {
+            if (!word.isEmpty()) {
+                out.append(out.isEmpty() ? "" : " ").append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+            }
+        }
+        return out.toString();
     }
 
     public static Component bracket(Component key) {

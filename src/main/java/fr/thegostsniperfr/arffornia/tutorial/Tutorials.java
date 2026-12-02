@@ -102,7 +102,7 @@ public final class Tutorials {
         HOOKS.remove(hooks);
     }
 
-    static List<TutorialHooks> hooks() {
+    public static List<TutorialHooks> hooks() {
         return HOOKS;
     }
 

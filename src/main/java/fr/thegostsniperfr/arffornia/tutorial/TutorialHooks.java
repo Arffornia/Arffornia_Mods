@@ -45,4 +45,9 @@ public interface TutorialHooks {
     /** A plot is ready for the head of the queue: {@code Go now} or {@code Later} within {@code seconds}. */
     default void roomReady(ServerPlayer player, TutorialDef def, int seconds) {
     }
+
+    /** {@code /tutorial} without arguments: true when this hook opened the tutorial menu, so the chat list is not needed. */
+    default boolean openMenu(ServerPlayer player) {
+        return false;
+    }
 }

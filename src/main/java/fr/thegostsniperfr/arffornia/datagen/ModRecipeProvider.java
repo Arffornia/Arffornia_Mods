@@ -69,6 +69,18 @@ public final class ModRecipeProvider extends RecipeProvider {
         port(output, ModBlocks.ITEM_INPUT_PORT.get(), Items.HOPPER);
         port(output, ModBlocks.ITEM_OUTPUT_PORT.get(), Items.DROPPER);
         port(output, ModBlocks.ENERGY_INPUT_PORT.get(), Items.REDSTONE_BLOCK);
+        port(output, ModBlocks.FLUID_INPUT_PORT.get(), Items.BUCKET);
+        port(output, ModBlocks.FLUID_OUTPUT_PORT.get(), Items.CAULDRON);
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.SETTLING_TANK_CASING.get(), 8)
+                .pattern("CCC").pattern("CGC").pattern("CCC")
+                .define('C', Items.COPPER_INGOT).define('G', ModBlocks.MACHINE_CASING.get())
+                .unlockedBy("has_machine_casing", has(ModBlocks.MACHINE_CASING.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.SETTLING_TANK_CONTROLLER.get())
+                .pattern("CCC").pattern("CKC").pattern("CRC")
+                .define('C', ModBlocks.SETTLING_TANK_CASING.get()).define('K', Items.CAULDRON).define('R', Items.REDSTONE)
+                .unlockedBy("has_settling_tank_casing", has(ModBlocks.SETTLING_TANK_CASING.get()))
+                .save(output);
     }
 
     private static void port(RecipeOutput output, net.minecraft.world.level.ItemLike port, net.minecraft.world.level.ItemLike top) {

@@ -33,6 +33,11 @@ public class ModCreativeTabs {
                         output.accept(ModBlocks.HELIOSTAT_RECEIVER.get());
                         output.accept(ModBlocks.HELIOSTAT_MIRROR.get());
                         output.accept(ModBlocks.STEAM_TURBINE.get());
+                        output.accept(ModBlocks.SETTLING_TANK_CONTROLLER.get());
+                        output.accept(ModBlocks.SETTLING_TANK_CASING.get());
+                        output.accept(ModBlocks.FLUID_INPUT_PORT.get());
+                        output.accept(ModBlocks.FLUID_OUTPUT_PORT.get());
+                        output.accept(ModItems.SLAG.get());
                         output.accept(ModBlocks.CRATE.get());
                         output.accept(ModBlocks.TUTORIAL_GATE.get());
                         ModItems.COMPONENTS.forEach(component -> output.accept(component.get()));

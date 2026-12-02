@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.screen;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
+import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.bus.api.IEventBus;
@@ -28,6 +29,10 @@ public class ModMenuTypes {
     public static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> MACHINE_MENU =
             MENUS.register("machine_menu",
                     () -> IMenuTypeExtension.create(MachineMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<SettlingTankMenu>> SETTLING_TANK_MENU =
+            MENUS.register("settling_tank_menu",
+                    () -> IMenuTypeExtension.create(SettlingTankMenu::new));
 
 
 }

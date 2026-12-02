@@ -6,7 +6,9 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
+import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
+import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
@@ -33,9 +35,12 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.ArrayList;
@@ -73,7 +78,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "all");
     }
 
     public static List<Shot> build(MinecraftServer server, String scene) {
@@ -97,6 +102,9 @@ public final class SceneBuilder {
         }
         if (scene.equals("alloy_craft") || scene.equals("all")) {
             shots.addAll(alloyCraft(level, player, origin.offset(SPACING * slot++, 0, 0)));
+        }
+        if (scene.equals("settling_tank") || scene.equals("all")) {
+            shots.addAll(settlingTank(level, player, origin.offset(SPACING * slot++, 0, 0)));
         }
         if (scene.equals("heliostat") || scene.equals("all")) {
             shots.addAll(HeliostatScene.build(level, player, origin.offset(SPACING * slot + 16, 0, 0)));
@@ -215,6 +223,39 @@ public final class SceneBuilder {
         return List.of(
                 new Shot("alloy_craft_world", target.add(0, 3, 7), target, Optional.empty(), crafted),
                 new Shot("alloy_craft_screen", target.add(0, 3, 7), target, Optional.of(crucible), crafted));
+    }
+
+    // ---- Settling Tank ---------------------------------------------------------------------------------------------
+
+    /**
+     * A 5x5x5 tank, glass windows in its front and east faces, filled to 60 % with lava and settling slag, then its
+     * screen. The controller faces south, towards the camera.
+     */
+    private static List<Shot> settlingTank(ServerLevel level, ServerPlayer player, BlockPos ground) {
+        BlockPos low = ground.offset(-2, 1, -2);
+        BlockPos high = low.offset(4, 4, 4);
+        BlockPos controller = new BlockPos(low.getX() + 2, low.getY() + 2, high.getZ());
+        for (BlockPos pos : BlockPos.betweenClosed(low, high)) {
+            int faces = 0;
+            for (Direction.Axis axis : Direction.Axis.values()) {
+                faces += (pos.get(axis) == low.get(axis) ? 1 : 0) + (pos.get(axis) == high.get(axis) ? 1 : 0);
+            }
+            boolean window = faces == 1 && (pos.getZ() == high.getZ() || pos.getX() == high.getX());
+            Block block = faces == 0 ? Blocks.AIR : window ? Blocks.GLASS : ModBlocks.SETTLING_TANK_CASING.get();
+            level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        place(level, controller, ModBlocks.SETTLING_TANK_CONTROLLER.get(), Direction.SOUTH);
+        level.setBlock(controller.relative(Direction.NORTH, 4), ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(new BlockPos(low.getX(), low.getY() + 2, low.getZ() + 2), ModBlocks.FLUID_OUTPUT_PORT.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(new BlockPos(high.getX(), low.getY() + 1, low.getZ() + 1), ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(), Block.UPDATE_ALL);
+        SettlingTankBlockEntity tank = (SettlingTankBlockEntity) form(level, player, controller);
+        tank.tank().fill(new FluidStack(Fluids.LAVA, tank.tank().getCapacity() * 3 / 5), IFluidHandler.FluidAction.EXECUTE);
+        Predicate<MinecraftServer> settling = server -> server.overworld().getBlockEntity(controller) instanceof SettlingTankBlockEntity machine
+                && machine.status() == MachineStatus.RUNNING;
+        Vec3 centre = Vec3.atCenterOf(low.offset(2, 2, 2));
+        List<Shot> shots = new ArrayList<>(orbit("settling_tank", centre, 10, settling));
+        shots.add(new Shot("settling_tank_screen", centre.add(0, 3, 9), centre, Optional.of(controller), settling));
+        return shots;
     }
 
     // ---- helpers ---------------------------------------------------------------------------------------------------

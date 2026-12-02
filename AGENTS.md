@@ -89,7 +89,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   `clientInformation().language()`; broadcasts pick per recipient (`MilestoneAnnouncement`, `ShopAnnouncement`).
   A language change is picked up: title news is refetched and cached per locale (`arffornia/news.<locale>.json`), the
   WebGUI page reloads on the next open, `TargetNameSync` resends the HUD target. Show fetched text with `WebsiteText.of`.
-- Dev scene screenshots: `make scene SCENE=smelter|alloy_furnace|alloy_craft|heliostat|all SCENE_OUT=<dir> SCENE_LANG=en_us|fr_fr` starts the dev client
+- Dev scene screenshots: `make scene SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|all SCENE_OUT=<dir> SCENE_LANG=en_us|fr_fr` starts the dev client
   (this mod + its dev deps, WebGUI and Mekanism in `run/scene/mods`, not the full pack) under xvfb with
   `-Darffornia.scene`, creates a flat world, builds the scene the way a player would (`scene/SceneBuilder`: triggers,
   then the structure's own `missing()`, then the Wrench), shoots fixed angles (`client/scene/SceneRun`) and halts.
@@ -145,12 +145,15 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   Arffornia_Website `scripts/icons/export.sh`; renders that need a level or player are listed as `failed`.
 - Multiblock definitions declare either `structure` (a fixed NBT template) or a rule-based `shape` dispatched by `type`
   (`MultiblockShapes`: `arffornia:cuboid`, a box of frame blocks between min and max width x height x depth, hollow
-  or solid, with port counts per `PortKind`, see `CuboidShape`; `arffornia:linked_units`, 2..n copies of a fixed unit
+  or solid, with port counts per `PortKind` and optional `windows` (glass) inside a face, see `CuboidShape`; `arffornia:linked_units`, 2..n copies of a fixed unit
   whose trigger touches link blocks running level from the hub, see `LinkedUnitsShape`, used by the Alloy Furnace).
   Rule failures reach the player through `MultiblockShape.problem`; the hologram shows the smallest valid box and the
   ports still needed, or what each linked unit lacks. `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).
+  Fluid ports (`fluid_input`, `fluid_output`) reach `MultiblockMachineBlockEntity.fluidView`. A master refuses a
+  definition past its code caps in `MultiblockMasterBlock.checkShape` (spec 022 caps rule). The Settling Tank
+  (`machine/settling/`, `SettlingTankGameTests`, 12x11x12 `platform_tank`) sizes its tank from the interior volume.
 - Heliostat Field (spec 022, `machine/heliostat/`): free-placed `heliostat_mirror` blocks (no ticker) linked with the
   Wrench (mirror, then `heliostat_receiver`; pending link in the `heliostat_link` data component). Only the receiver
   ticks, once per second: it rechecks one mirror (`MirrorCheck`: loaded, within 16 blocks, `canSeeSky`, clear line,

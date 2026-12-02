@@ -12,12 +12,14 @@ import java.util.Locale;
 
 /**
  * What a port block lets through once its structure is formed. Each face can be switched off with the Wrench but never
- * reversed. Fluid ports come with the first machine that has a tank.
+ * reversed.
  */
 public enum PortKind implements StringRepresentable {
     ITEM_INPUT(SideMode.INPUT),
     ITEM_OUTPUT(SideMode.OUTPUT),
-    ENERGY_INPUT(SideMode.INPUT);
+    ENERGY_INPUT(SideMode.INPUT),
+    FLUID_INPUT(SideMode.INPUT),
+    FLUID_OUTPUT(SideMode.OUTPUT);
 
     public static final Codec<PortKind> CODEC = StringRepresentable.fromEnum(PortKind::values);
     public static final StreamCodec<ByteBuf, PortKind> STREAM_CODEC = ByteBufCodecs.idMapper(i -> values()[i], PortKind::ordinal);
@@ -38,6 +40,10 @@ public enum PortKind implements StringRepresentable {
 
     public boolean carriesEnergy() {
         return this == ENERGY_INPUT;
+    }
+
+    public boolean carriesFluids() {
+        return this == FLUID_INPUT || this == FLUID_OUTPUT;
     }
 
     @Override

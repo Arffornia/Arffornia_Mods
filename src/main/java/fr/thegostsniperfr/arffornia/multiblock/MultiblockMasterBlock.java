@@ -24,6 +24,13 @@ public abstract class MultiblockMasterBlock extends MachineBlock {
         super(properties);
     }
 
+    /**
+     * Rejects a definition whose shape lets this machine grow past the hard limits its code sets (spec 022: a data file
+     * may lower a cap, never raise it). Throws {@link IllegalArgumentException} with the reason.
+     */
+    public void checkShape(MultiblockShape shape) {
+    }
+
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;

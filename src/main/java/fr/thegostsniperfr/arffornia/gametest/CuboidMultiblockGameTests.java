@@ -59,7 +59,7 @@ public final class CuboidMultiblockGameTests {
     }
 
     private static CuboidShape shape() {
-        return new CuboidShape(List.of(ModBlocks.MACHINE_CASING.get()), Interior.HOLLOW, new Size(3, 3, 3), new Size(4, 3, 5),
+        return new CuboidShape(List.of(ModBlocks.MACHINE_CASING.get()), List.of(), Interior.HOLLOW, new Size(3, 3, 3), new Size(4, 3, 5),
                 Map.of(PortKind.ITEM_INPUT, new Range(1, 2), PortKind.ITEM_OUTPUT, new Range(1, 1)));
     }
 

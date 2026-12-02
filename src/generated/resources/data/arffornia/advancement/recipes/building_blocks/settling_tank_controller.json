@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_settling_tank_casing": {
+      "conditions": {
+        "items": [
+          {
+            "items": "arffornia:settling_tank_casing"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "arffornia:settling_tank_controller"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_settling_tank_casing"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "arffornia:settling_tank_controller"
+    ]
+  }
+}

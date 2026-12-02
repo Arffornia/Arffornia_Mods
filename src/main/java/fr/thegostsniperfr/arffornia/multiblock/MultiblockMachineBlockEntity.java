@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.multiblock;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineType;
+import fr.thegostsniperfr.arffornia.machine.SideMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,6 +21,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoBlockEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -58,6 +61,17 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         this.mirrored = formation.mirrored();
         this.units = formation.units();
         linkToProgression(progressionId);
+        onFormed();
+    }
+
+    /** Called once the structure is formed and its parts are known. */
+    protected void onFormed() {
+    }
+
+    /** What a fluid port of this machine exposes for {@code mode}; null when the machine has no tank. */
+    @Nullable
+    public IFluidHandler fluidView(SideMode mode) {
+        return null;
     }
 
     /**

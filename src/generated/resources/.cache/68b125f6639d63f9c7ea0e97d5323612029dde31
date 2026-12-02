@@ -1,6 +1,9 @@
-// 1.21.1	2026-12-02T14:41:59.513948529	Arffornia multiblocks
+// 1.21.1	2026-12-02T22:24:24.646336056	Arffornia multiblocks
+e266ade93b1be4f48940f89f41599b208b9ee01a assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/settling_tank.md
 1cdcfec72c357597dc7efe86cfe3e7dc486784bb assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/smelter.md
+be4296268e9eb918f7957dfc52d317e59e1de962 assets/arffornia/guides/arffornia/guide/multiblocks/settling_tank.md
 d43740bb3eb25c16021e1b62109c3f28bd6c918f assets/arffornia/guides/arffornia/guide/multiblocks/smelter.md
 8ec3a8440f31495f769c8db3543101d3743e2816 data/arffornia/multiblock/alloy_furnace.json
+e58c7108d1dbfade30af950383292d482eba50f1 data/arffornia/multiblock/settling_tank.json
 5b42dbeaf0c9ab38b91e27aed14077e5a3907c41 data/arffornia/multiblock/smelter.json
 9d0aed852fcc545c26c35cae0926e228ab91b175 data/arffornia/structure/multiblock/smelter.nbt

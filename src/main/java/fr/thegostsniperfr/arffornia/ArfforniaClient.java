@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.client.multiblock.BuiltBlocksRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockMachineRenderer;
+import fr.thegostsniperfr.arffornia.client.multiblock.SettlingTankRenderer;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
 import fr.thegostsniperfr.arffornia.client.web.ProgressionWebSession;
 import fr.thegostsniperfr.arffornia.client.web.WebProgression;
@@ -14,6 +15,7 @@ import fr.thegostsniperfr.arffornia.client.crate.CrateRenderer;
 import fr.thegostsniperfr.arffornia.crate.CrateClientHooks;
 import fr.thegostsniperfr.arffornia.client.screen.CrafterScreen;
 import fr.thegostsniperfr.arffornia.client.screen.MachineScreen;
+import fr.thegostsniperfr.arffornia.client.screen.SettlingTankScreen;
 import fr.thegostsniperfr.arffornia.client.screen.SpaceElevatorScreen;
 import fr.thegostsniperfr.arffornia.screen.ModMenuTypes;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -62,6 +64,7 @@ public class ArfforniaClient {
         event.register(ModMenuTypes.SPACE_ELEVATOR_MENU.get(), SpaceElevatorScreen::new);
         event.register(ModMenuTypes.CRAFTER_MENU.get(), CrafterScreen::new);
         event.register(ModMenuTypes.MACHINE_MENU.get(), MachineScreen::new);
+        event.register(ModMenuTypes.SETTLING_TANK_MENU.get(), SettlingTankScreen::new);
     }
 
     @SubscribeEvent
@@ -81,6 +84,7 @@ public class ArfforniaClient {
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.SMELTER_BE.get(), context -> new MultiblockMachineRenderer(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "smelter")));
         event.registerBlockEntityRenderer(ModBlockEntities.ALLOY_FURNACE_BE.get(), context -> new BuiltBlocksRenderer<>());
+        event.registerBlockEntityRenderer(ModBlockEntities.SETTLING_TANK_BE.get(), context -> new SettlingTankRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.CRATE_BE.get(), CrateRenderer::new);
     }
 

@@ -78,6 +78,7 @@ public final class MultiblockLoader extends SimpleJsonResourceReloadListener {
             throw new IllegalArgumentException("declare exactly one of structure and shape");
         }
         if (parsed.shape().isPresent()) {
+            master.checkShape(parsed.shape().get());
             return new MultiblockDefinition(id, parsed.shape().get(), parsed.trigger(), master, parsed.stage());
         }
         ResourceLocation file = parsed.structure().get().withPath(path -> "structure/" + path + ".nbt");

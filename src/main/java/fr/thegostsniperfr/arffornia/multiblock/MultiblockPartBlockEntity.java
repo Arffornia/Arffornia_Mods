@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,7 +25,7 @@ import java.util.Optional;
 
 /**
  * One block of a formed structure: the block it replaced, the master it belongs to and, for a port, which faces let
- * items or energy through.
+ * items, energy or fluids through.
  */
 public class MultiblockPartBlockEntity extends BlockEntity {
     private BlockState original = Blocks.AIR.defaultBlockState();
@@ -96,6 +97,12 @@ public class MultiblockPartBlockEntity extends BlockEntity {
     public IEnergyStorage energy(@Nullable Direction face) {
         SideMode mode = side(face);
         return port != null && port.carriesEnergy() && mode != SideMode.NONE ? new PortEnergyStorage(this, mode) : null;
+    }
+
+    @Nullable
+    public IFluidHandler fluids(@Nullable Direction face) {
+        SideMode mode = side(face);
+        return port != null && port.carriesFluids() && mode != SideMode.NONE ? new PortFluidHandler(this, mode) : null;
     }
 
     /** The master this part belongs to, when it is loaded and still lists this part. Never loads a chunk. */

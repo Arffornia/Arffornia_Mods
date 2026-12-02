@@ -31,16 +31,16 @@ import java.util.Set;
 
 /**
  * A box whose size varies between limits: a shell of frame blocks with typed ports set into its faces, hollow (air
- * inside) or solid (frame inside). The trigger sits in one side face, away from its edges; that face is the front.
+ * inside) or solid (frame inside). Window blocks, such as glass, may replace frame blocks inside a face, never on an edge. The trigger sits in one side face, away from its edges; that face is the front.
  * Found by walking the frame and port blocks connected to the trigger, so a box touching another one is refused.
  * In a definition file:
  * <pre>{@code
  * "shape": { "type": "arffornia:cuboid", "frame": ["arffornia:machine_casing"], "interior": "hollow",
- *            "min": [3, 3, 3], "max": [5, 4, 7], "ports": { "item_input": { "min": 1, "max": 2 } } }
+ *            "windows": ["minecraft:glass"], "min": [3, 3, 3], "max": [5, 4, 7], "ports": { "item_input": { "min": 1, "max": 2 } } }
  * }</pre>
  * Sizes are width (across the front), height, depth (away from the front). A port kind not listed may not appear.
  */
-public record CuboidShape(List<Block> frame, Interior interior, Size min, Size max, Map<PortKind, Range> ports) implements MultiblockShape {
+public record CuboidShape(List<Block> frame, List<Block> windows, Interior interior, Size min, Size max, Map<PortKind, Range> ports) implements MultiblockShape {
     public enum Interior implements StringRepresentable {
         HOLLOW, SOLID;
 
@@ -58,7 +58,7 @@ public record CuboidShape(List<Block> frame, Interior interior, Size min, Size m
         static final StreamCodec<ByteBuf, Size> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Size::width, ByteBufCodecs.VAR_INT, Size::height, ByteBufCodecs.VAR_INT, Size::depth, Size::new);
 
-        boolean fits(Size max) {
+        public boolean fits(Size max) {
             return width <= max.width && height <= max.height && depth <= max.depth;
         }
 
@@ -105,6 +105,7 @@ public record CuboidShape(List<Block> frame, Interior interior, Size min, Size m
 
     public static final MapCodec<CuboidShape> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             BuiltInRegistries.BLOCK.byNameCodec().listOf(1, 16).fieldOf("frame").forGetter(CuboidShape::frame),
+            BuiltInRegistries.BLOCK.byNameCodec().listOf(0, 16).optionalFieldOf("windows", List.of()).forGetter(CuboidShape::windows),
             Interior.CODEC.optionalFieldOf("interior", Interior.HOLLOW).forGetter(CuboidShape::interior),
             Size.CODEC.fieldOf("min").forGetter(CuboidShape::min),
             Size.CODEC.fieldOf("max").forGetter(CuboidShape::max),
@@ -113,6 +114,7 @@ public record CuboidShape(List<Block> frame, Interior interior, Size min, Size m
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CuboidShape> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.registry(Registries.BLOCK).apply(ByteBufCodecs.list(16)), CuboidShape::frame,
+            ByteBufCodecs.registry(Registries.BLOCK).apply(ByteBufCodecs.list(16)), CuboidShape::windows,
             ByteBufCodecs.idMapper(i -> Interior.values()[i], Interior::ordinal), CuboidShape::interior,
             Size.STREAM_CODEC, CuboidShape::min,
             Size.STREAM_CODEC, CuboidShape::max,
@@ -121,6 +123,7 @@ public record CuboidShape(List<Block> frame, Interior interior, Size min, Size m
 
     public CuboidShape {
         frame = List.copyOf(frame);
+        windows = List.copyOf(windows);
         ports = Map.copyOf(ports);
         // The trigger must sit in a face away from its edges, which needs three blocks across that face.
         // Every Wrench use and hologram refresh walks the box, so it stays small.
@@ -165,9 +168,10 @@ public record CuboidShape(List<Block> frame, Interior interior, Size min, Size m
         int wrong = 0;
         for (BlockPos pos : box.positions()) {
             BlockState state = level.getBlockState(pos);
-            boolean shell = box.faces(pos) > 0;
+            int faces = box.faces(pos);
+            boolean shell = faces > 0;
             if (shell || interior == Interior.SOLID) {
-                boolean fits = pos.equals(trigger) || (shell ? accepts(state) : isFrame(state));
+                boolean fits = pos.equals(trigger) || (shell ? accepts(state) || faces == 1 && isWindow(state) : isFrame(state));
                 if (fits) {
                     positions.add(pos.immutable());
                 } else {
@@ -225,7 +229,7 @@ public record CuboidShape(List<Block> frame, Interior interior, Size min, Size m
             if (faces > 0 || interior == Interior.SOLID) {
                 if (faces > 0 && state.getBlock() instanceof PortBlock port) {
                     counts.merge(port.kind(), 1, Integer::sum);
-                } else if (!(faces > 0 ? accepts(state) : isFrame(state))) {
+                } else if (!(faces > 0 ? accepts(state) || faces == 1 && isWindow(state) : isFrame(state))) {
                     if (faces == 1) {
                         portSpots.add(missing.size());
                     }
@@ -254,10 +258,14 @@ public record CuboidShape(List<Block> frame, Interior interior, Size min, Size m
         return isFrame(state) || state.getBlock() instanceof PortBlock;
     }
 
+    private boolean isWindow(BlockState state) {
+        return windows.contains(state.getBlock());
+    }
+
     private record Scan(Box box, boolean overflow) {
     }
 
-    /** The frame and port blocks connected to the trigger; stops once they spread wider than the largest box. */
+    /** The frame, window and port blocks connected to the trigger; stops once they spread wider than the largest box. */
     private Scan scan(BlockGetter level, BlockPos trigger) {
         int horizontal = Math.max(max.width, max.depth);
         Box box = new Box(trigger, trigger);
@@ -271,7 +279,8 @@ public record CuboidShape(List<Block> frame, Interior interior, Size min, Size m
             }
             for (Direction direction : Direction.values()) {
                 BlockPos next = pos.relative(direction);
-                if (!seen.contains(next) && accepts(level.getBlockState(next))) {
+                BlockState state = level.getBlockState(next);
+                if (!seen.contains(next) && (accepts(state) || isWindow(state))) {
                     seen.add(next);
                     queue.add(next);
                 }

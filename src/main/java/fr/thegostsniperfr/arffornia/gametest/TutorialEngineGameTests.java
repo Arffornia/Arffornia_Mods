@@ -76,7 +76,7 @@ public final class TutorialEngineGameTests {
     }
 
     /** A world tutorial using every bot action that works outside a plot. */
-    private static TutorialDef worldTutorial(GameTestHelper helper, String id) {
+    static TutorialDef worldTutorial(GameTestHelper helper, String id) {
         BlockPos place = helper.absolutePos(new BlockPos(1, 2, 2));
         BlockPos area = helper.absolutePos(new BlockPos(3, 2, 3));
         return register(id, """

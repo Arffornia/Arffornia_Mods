@@ -1,7 +1,12 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
 import fr.thegostsniperfr.arffornia.command.tutorial.TutorialChatHooks;
+import fr.thegostsniperfr.arffornia.tutorial.telemetry.HttpTutorialTelemetryClient;
+import fr.thegostsniperfr.arffornia.tutorial.telemetry.InMemoryTutorialTelemetryClient;
+import fr.thegostsniperfr.arffornia.tutorial.telemetry.TutorialTelemetry;
 import fr.thegostsniperfr.arffornia.command.tutorial.TutorialCommand;
 import fr.thegostsniperfr.arffornia.tutorial.gate.GateCountdowns;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -13,6 +18,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -31,6 +37,15 @@ public final class TutorialEvents {
     public static void onServerStarted(ServerStartedEvent event) {
         PlotAllocator.start(event.getServer());
         Tutorials.addHooks(TutorialChatHooks.INSTANCE);
+        Tutorials.addHooks(TutorialTelemetry.INSTANCE);
+        TutorialTelemetry.start(event.getServer(), ProgressionBackends.isFake()
+                ? new InMemoryTutorialTelemetryClient()
+                : new HttpTutorialTelemetryClient(ArfforniaApiService.getInstance().http(), Arffornia.LOGGER));
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        TutorialTelemetry.stop();
     }
 
     @SubscribeEvent
@@ -41,6 +56,7 @@ public final class TutorialEvents {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         Tutorials.tick(event.getServer());
+        TutorialTelemetry.tick(event.getServer());
         TutorialBot.tick(event.getServer());
         PlotAllocator.current().ifPresent(PlotAllocator::tick);
         GateCountdowns.tick(event.getServer());

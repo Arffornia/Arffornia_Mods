@@ -154,6 +154,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 - `build.gradle` dev client run hardcodes a username/UUID.
 - Secrets go in `config/ServerSecretsConfig.java` (`arffornia-server.toml`, registered on `Dist.DEDICATED_SERVER` only). The COMMON
   config is shipped to clients, and SERVER-type configs sync to clients: never put secrets in either.
+- Tutorial telemetry (spec 023, `tutorial/telemetry/`): `TutorialTelemetry` is a `TutorialHooks` that counts Prometheus metrics (never labelled by player) and queues funnel events in `TutorialEventOutbox` (SavedData) for `POST /api/tutorial/events`, flushed every 20 s, bounded to 5000 events and 14 days. A server stop or a switch to another tutorial is not recorded as the player quitting. The welcome card and the tip category switch must call `TutorialTelemetry.welcomeChoice` and `tipCategoryChanged` from their serverbound packet handlers.
 
 ## Related repos
 - `Arffornia_Website` — Laravel API and DB (`routes/api.php`), source of milestones/recipes/rewards.

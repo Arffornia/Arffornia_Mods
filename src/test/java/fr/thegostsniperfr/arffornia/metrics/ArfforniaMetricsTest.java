@@ -61,4 +61,20 @@ class ArfforniaMetricsTest {
 
         assertTrue(ArfforniaMetrics.render().contains("{source=\"a\\\"b\\\\c\"}"));
     }
+
+    @Test
+    void rendersAHistogramWithCumulativeBucketsSumAndCount() {
+        ArfforniaMetrics.observe(ArfforniaMetrics.TUTORIAL_STEP_SECONDS, 3, "tutorial", "arffornia:new_player", "step", "pick", "outcome", "done");
+        ArfforniaMetrics.observe(ArfforniaMetrics.TUTORIAL_STEP_SECONDS, 20, "tutorial", "arffornia:new_player", "step", "pick", "outcome", "done");
+
+        String text = ArfforniaMetrics.render();
+
+        String labels = "tutorial=\"arffornia:new_player\",step=\"pick\",outcome=\"done\"";
+        assertTrue(text.contains("# TYPE arffornia_tutorial_step_seconds histogram\n"));
+        assertTrue(text.contains("arffornia_tutorial_step_seconds_bucket{" + labels + ",le=\"5\"} 1\n"));
+        assertTrue(text.contains("arffornia_tutorial_step_seconds_bucket{" + labels + ",le=\"30\"} 2\n"));
+        assertTrue(text.contains("arffornia_tutorial_step_seconds_bucket{" + labels + ",le=\"+Inf\"} 2\n"));
+        assertTrue(text.contains("arffornia_tutorial_step_seconds_sum{" + labels + "} 23.0\n"));
+        assertTrue(text.contains("arffornia_tutorial_step_seconds_count{" + labels + "} 2\n"));
+    }
 }

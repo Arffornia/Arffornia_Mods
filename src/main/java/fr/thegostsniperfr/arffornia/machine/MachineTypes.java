@@ -15,8 +15,8 @@ public final class MachineTypes {
     public static final MachineType TUNNEL_KILN = new MachineType(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tunnel_kiln"),
             new SlotLayout(1, 1), 40_000, 2_000, "block.arffornia.tunnel_kiln", RecipeSelection.AUTO);
     public static final MachineType INJECTOR = new MachineType(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "particle_accelerator"),
-            new SlotLayout(1, 1), 200_000, 10_000, "block.arffornia.particle_injector", RecipeSelection.AUTO);
-    public static final MachineType SPECTROMETER = new MachineType(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "spectrometer"),
+            new SlotLayout(2, 1), 200_000, 10_000, "block.arffornia.particle_injector", RecipeSelection.AUTO);
+    public static final MachineType DETECTOR = new MachineType(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "accelerator_detector"),
             new SlotLayout(1, 1), 0, 0, "block.arffornia.spectrometer", RecipeSelection.AUTO);
     public static final MachineType CRAFTER = new MachineType(CrafterRecipes.MACHINE,
             new SlotLayout(9, 2), 12_000, 1_000, "block.arffornia.crafter_block", RecipeSelection.SELECTED);

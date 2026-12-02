@@ -92,6 +92,9 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('A', Items.AMETHYST_BLOCK).define('E', Items.ENDER_EYE)
                 .unlockedBy("has_injector_controller", has(ModBlocks.INJECTOR_CONTROLLER.get()))
                 .save(output);
+        detectorCore(output, ModBlocks.CALORIMETER_CORE.get(), Items.MAGMA_BLOCK);
+        detectorCore(output, ModBlocks.QUANTUM_TRAP_CORE.get(), Items.END_CRYSTAL);
+        detectorCore(output, ModBlocks.VOID_ANALYSER_CORE.get(), Items.NETHER_STAR);
         port(output, ModBlocks.ITEM_INPUT_PORT.get(), Items.HOPPER);
         port(output, ModBlocks.ITEM_OUTPUT_PORT.get(), Items.DROPPER);
         port(output, ModBlocks.ENERGY_INPUT_PORT.get(), Items.REDSTONE_BLOCK);
@@ -121,6 +124,15 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .pattern("CCC").pattern("CKC").pattern("CRC")
                 .define('C', ModBlocks.SETTLING_TANK_CASING.get()).define('K', Items.CAULDRON).define('R', Items.REDSTONE)
                 .unlockedBy("has_settling_tank_casing", has(ModBlocks.SETTLING_TANK_CASING.get()))
+                .save(output);
+    }
+
+    /** A detector core: the Spectrometer's core around one stage-specific part. */
+    private static void detectorCore(RecipeOutput output, net.minecraft.world.level.ItemLike core, net.minecraft.world.level.ItemLike part) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, core)
+                .pattern(" P ").pattern("PSP").pattern(" P ")
+                .define('P', part).define('S', ModBlocks.SPECTROMETER_CORE.get())
+                .unlockedBy("has_spectrometer_core", has(ModBlocks.SPECTROMETER_CORE.get()))
                 .save(output);
     }
 

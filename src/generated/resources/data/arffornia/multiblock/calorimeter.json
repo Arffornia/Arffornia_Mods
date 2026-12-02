@@ -1,0 +1,5 @@
+{
+  "master": "arffornia:calorimeter",
+  "structure": "arffornia:multiblock/calorimeter",
+  "trigger": "arffornia:calorimeter_core"
+}

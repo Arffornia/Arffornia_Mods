@@ -46,6 +46,9 @@ public class ModCreativeTabs {
                         output.accept(ModBlocks.PYLON_MK2.get());
                         output.accept(ModBlocks.PYLON_MK3.get());
                         output.accept(ModBlocks.SPECTROMETER_CORE.get());
+                        output.accept(ModBlocks.CALORIMETER_CORE.get());
+                        output.accept(ModBlocks.QUANTUM_TRAP_CORE.get());
+                        output.accept(ModBlocks.VOID_ANALYSER_CORE.get());
                         output.accept(ModBlocks.CRATE.get());
                         output.accept(ModBlocks.TUTORIAL_GATE.get());
                         ModItems.COMPONENTS.forEach(component -> output.accept(component.get()));

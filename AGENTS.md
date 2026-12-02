@@ -198,6 +198,17 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   on a pylon opens `PylonScreen` (role, boost, colour, unlink; checked by `PylonConfig.apply`), sneak on the Injector
   lists the ring's problems. `InjectorRenderer` draws the guide beams. GameTests: `AcceleratorRingGameTests`
   (72x8x40 `platform_ring`).
+- Particle Accelerator run (spec 022 item 7): `arffornia:accelerator` recipes (`AcceleratorRecipe`: items, optional
+  fluid, `detector` block id, `energy`, `focus`, results, stage) from the website datapack, shown in JEI. The Injector
+  (2 item slots, an 8000 mB tank behind the fluid port, FE) runs OPEN -> READY -> SPIN_UP -> COLLIDING -> DUMP/BEAM_LOSS:
+  it starts by itself on the first recipe (by id) the ring can run, gains `boost levels x booster_gain x min(1, L/L_ref)`
+  per lap of `L/64` s, draws `booster_fe_per_tick` per boost level, and collides once per detector every 20 ticks,
+  taking inputs and giving results in one step. A redstone signal or empty inputs dump the beam (half its energy is
+  kept); lost power, overheating (boost levels over `free_boost_levels + coolers x cooler_capacity`) or a broken ring
+  lose it: `BeamLoss` breaks the first block within `beam_loss_range` (code cap 16) as the ring's owner, never
+  unbreakable or accelerator blocks, never in unloaded chunks, then 30 s cool-down. The run reads no pylon; a detector
+  in an unloaded chunk idles. Detectors: Spectrometer, Calorimeter, Quantum Trap, Void Analyser (same 5x5x5 shell).
+  GameTests: `AcceleratorRunGameTests`.
 - Formed multiblocks are drawn by GeckoLib (`MultiblockMachineRenderer`, required dependency, shipped by the pack): the
   master block's id names `geo/block/<id>.geo.json`, `animations/block/<id>.animation.json` and `textures/block/<id>.png`
   (+ `_glowmask`). They are exported by Arffornia_Assets `node tools/pix/geckolib.mjs <model> --name <id>` and copied in;

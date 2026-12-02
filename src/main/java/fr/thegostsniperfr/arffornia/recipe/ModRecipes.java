@@ -18,6 +18,11 @@ public final class ModRecipes {
     public static final DeferredHolder<RecipeSerializer<?>, MachineRecipe.Serializer> MACHINE_SERIALIZER =
             SERIALIZERS.register("machine", MachineRecipe.Serializer::new);
 
+    public static final DeferredHolder<RecipeType<?>, RecipeType<AcceleratorRecipe>> ACCELERATOR_TYPE =
+            TYPES.register("accelerator", () -> RecipeType.simple(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "accelerator")));
+    public static final DeferredHolder<RecipeSerializer<?>, AcceleratorRecipe.Serializer> ACCELERATOR_SERIALIZER =
+            SERIALIZERS.register("accelerator", AcceleratorRecipe.Serializer::new);
+
     private ModRecipes() {
     }
 

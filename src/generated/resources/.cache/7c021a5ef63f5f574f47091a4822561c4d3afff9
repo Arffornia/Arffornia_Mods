@@ -1,5 +1,5 @@
-// 1.21.1	2026-12-02T23:38:35.450793475	Tags for minecraft:block mod id arffornia
+// 1.21.1	2026-12-03T00:16:21.8229021	Tags for minecraft:block mod id arffornia
 bbd186d7022b6f39bdef37fa73bee6e12a7c9386 data/arffornia/tags/block/decoration_workbenches.json
 0136c27503d60a766f15e46004341ebb95aa52a9 data/arffornia/tags/block/tutorial_editable.json
-df3ce99471b94fbb39e80ae291ac82c542d9defa data/minecraft/tags/block/mineable/pickaxe.json
+9753fde7f9f1fdbece2fdcd391063f5ee689d542 data/minecraft/tags/block/mineable/pickaxe.json
 0e96cbcefac0cf20cad8fa4abeaf06e3457d9fbc data/minecraft/tags/block/needs_iron_tool.json

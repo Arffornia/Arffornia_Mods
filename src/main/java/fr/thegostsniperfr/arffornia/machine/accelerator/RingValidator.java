@@ -81,9 +81,9 @@ public final class RingValidator {
      * The validated ring: closed means every segment is linked; valid means no rule is broken. {@code bendLoss} is the
      * sum of the bends in units of 45 degrees.
      */
-    public record RingState(boolean closed, boolean valid, double length, int pylons, int bends, int boosters, int focus,
-                            int coolers, List<BlockPos> detectors, double energyCeiling, List<Issue> issues) {
-        public static final RingState EMPTY = new RingState(false, false, 0, 0, 0, 0, 0, 0, List.of(), 0, List.of());
+    public record RingState(boolean closed, boolean valid, double length, int pylons, int bends, int boosters, int boostLevels,
+                            int focus, int coolers, List<BlockPos> detectors, double energyCeiling, List<Issue> issues) {
+        public static final RingState EMPTY = new RingState(false, false, 0, 0, 0, 0, 0, 0, 0, List.of(), 0, List.of());
     }
 
     private RingValidator() {
@@ -180,7 +180,7 @@ public final class RingValidator {
      */
     public static RingState evaluate(BlockPos injector, List<Pylon> pylons, List<Segment> segments, MachineStats stats) {
         if (pylons.isEmpty()) {
-            return new RingState(false, false, 0, 0, 0, 0, 0, 0, List.of(), 0,
+            return new RingState(false, false, 0, 0, 0, 0, 0, 0, 0, List.of(), 0,
                     List.of(new Issue(Problem.TOO_FEW_PYLONS, injector, 0, MIN_PYLONS)));
         }
         List<Issue> issues = new ArrayList<>();
@@ -265,7 +265,7 @@ public final class RingValidator {
             issues.add(new Issue(Problem.TOO_MANY_DETECTORS, detectors.get(allowance), detectors.size(), allowance));
         }
         double ceiling = energyCeiling(stats, boostLevels, length, bendUnits);
-        return new RingState(closed, closed && issues.isEmpty(), length, pylons.size(), bends, boosters, focus, coolers,
+        return new RingState(closed, closed && issues.isEmpty(), length, pylons.size(), bends, boosters, boostLevels, focus, coolers,
                 List.copyOf(detectors), ceiling, List.copyOf(issues));
     }
 

@@ -99,6 +99,16 @@ public class ModBlocks {
             () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.5F, 6.0F).sound(SoundType.METAL)
                     .requiresCorrectToolForDrops()));
     public static final DeferredBlock<DetectorBlock> SPECTROMETER = BLOCKS.register("spectrometer", () -> new DetectorBlock());
+    public static final DeferredBlock<ControllerBlock> CALORIMETER_CORE = registerBlock("calorimeter_core", () -> detectorCore(MapColor.COLOR_RED));
+    public static final DeferredBlock<DetectorBlock> CALORIMETER = BLOCKS.register("calorimeter", () -> new DetectorBlock());
+    public static final DeferredBlock<ControllerBlock> QUANTUM_TRAP_CORE = registerBlock("quantum_trap_core", () -> detectorCore(MapColor.COLOR_CYAN));
+    public static final DeferredBlock<DetectorBlock> QUANTUM_TRAP = BLOCKS.register("quantum_trap", () -> new DetectorBlock());
+    public static final DeferredBlock<ControllerBlock> VOID_ANALYSER_CORE = registerBlock("void_analyser_core", () -> detectorCore(MapColor.COLOR_BLACK));
+    public static final DeferredBlock<DetectorBlock> VOID_ANALYSER = BLOCKS.register("void_analyser", () -> new DetectorBlock());
+
+    private static ControllerBlock detectorCore(MapColor colour) {
+        return new ControllerBlock(BlockBehaviour.Properties.of().mapColor(colour).strength(3.5F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());
+    }
 
     private static PylonBlock pylon(int maxBend) {
         return new PylonBlock(maxBend, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL)

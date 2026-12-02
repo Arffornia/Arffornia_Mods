@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "arffornia:block/alloy_furnace"
+    },
+    "facing=east": {
+      "model": "arffornia:block/alloy_furnace"
+    },
+    "facing=south": {
+      "model": "arffornia:block/alloy_furnace"
+    },
+    "facing=west": {
+      "model": "arffornia:block/alloy_furnace"
+    }
+  }
+}

@@ -64,16 +64,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class AcceleratorRingGameTests {
-    private static final String PLATFORM = "platform_ring";
-    private static final AtomicInteger IDS = new AtomicInteger(70_000);
-    private static final int BEAM_Y = 2;
-    private static final BlockPos INJECTOR = new BlockPos(20, BEAM_Y, 4);
+    static final String PLATFORM = "platform_ring";
+    private static final AtomicInteger IDS = new AtomicInteger(90_000);
+    static final int BEAM_Y = 2;
+    static final BlockPos INJECTOR = new BlockPos(20, BEAM_Y, 4);
     private static final String[][] INJECTOR_LAYERS = {
             {"CCC", "CCC", "CCC"},
             {"CKC", "ICE", "CCC"},
-            {"CCC", "CCC", "CCC"},
+            {"CCC", "CFC", "CCC"},
     };
-    private static final String[][] DETECTOR_LAYERS = {
+    static final String[][] DETECTOR_LAYERS = {
             {"CCCCC", "CCCCC", "CCCCC", "CCCCC", "CCCCC"},
             {"CCCCC", "C   C", "C   C", "C   C", "CCCCC"},
             {"CC CC", "C   C", "O K E", "C   C", "CC CC"},
@@ -87,7 +87,7 @@ public final class AcceleratorRingGameTests {
 
     // ---- fixtures --------------------------------------------------------------------------------------------------
 
-    private static FakePlayer player(GameTestHelper helper, int stage) {
+    static FakePlayer player(GameTestHelper helper, int stage) {
         int id = IDS.getAndIncrement();
         ProgressionBackends.fake().createProgression(id);
         ProgressionSnapshot snapshot = new ProgressionSnapshot(id, Set.of(), null, false);
@@ -109,6 +109,7 @@ public final class AcceleratorRingGameTests {
             case 'K' -> ModBlocks.INJECTOR_CONTROLLER.get();
             case 'I' -> ModBlocks.ITEM_INPUT_PORT.get();
             case 'E' -> ModBlocks.ENERGY_INPUT_PORT.get();
+            case 'F' -> ModBlocks.FLUID_INPUT_PORT.get();
             default -> throw new IllegalArgumentException("unknown key " + key);
         };
     }
@@ -127,7 +128,7 @@ public final class AcceleratorRingGameTests {
         return (InjectorBlockEntity) helper.getBlockEntity(controller);
     }
 
-    private static InjectorBlockEntity injector(GameTestHelper helper, FakePlayer player) {
+    static InjectorBlockEntity injector(GameTestHelper helper, FakePlayer player) {
         return injector(helper, INJECTOR, player);
     }
 
@@ -141,7 +142,7 @@ public final class AcceleratorRingGameTests {
         return head;
     }
 
-    private static BlockPos pylon(GameTestHelper helper, Block tier, int x, int z, FakePlayer player) {
+    static BlockPos pylon(GameTestHelper helper, Block tier, int x, int z, FakePlayer player) {
         return pylon(helper, tier, x, BEAM_Y, z, player);
     }
 
@@ -149,7 +150,7 @@ public final class AcceleratorRingGameTests {
         return injector.link(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(to));
     }
 
-    private static List<BlockPos> octagon(GameTestHelper helper, FakePlayer player) {
+    static List<BlockPos> octagon(GameTestHelper helper, FakePlayer player) {
         List<BlockPos> heads = new ArrayList<>();
         for (int[] corner : OCTAGON) {
             heads.add(pylon(helper, ModBlocks.PYLON_MK1.get(), corner[0], corner[1], player));
@@ -158,7 +159,7 @@ public final class AcceleratorRingGameTests {
     }
 
     /** Links the Injector, then each head in turn, then the Injector again. */
-    private static LinkOutcome closeRing(GameTestHelper helper, InjectorBlockEntity injector, List<BlockPos> heads) {
+    static LinkOutcome closeRing(GameTestHelper helper, InjectorBlockEntity injector, List<BlockPos> heads) {
         BlockPos from = INJECTOR;
         for (BlockPos head : heads) {
             LinkOutcome outcome = link(helper, injector, from, head);
@@ -636,7 +637,7 @@ public final class AcceleratorRingGameTests {
 
     // ---- detectors on the beam -------------------------------------------------------------------------------------
 
-    private static Block detectorBlock(char key) {
+    static Block detectorBlock(char key) {
         return switch (key) {
             case 'C' -> ModBlocks.MACHINE_CASING.get();
             case 'K' -> ModBlocks.SPECTROMETER_CORE.get();

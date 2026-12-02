@@ -24,6 +24,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import fr.thegostsniperfr.arffornia.tutorial.gate.TutorialGateBlock;
+
 import java.util.function.Supplier;
 
 public class ModBlocks {
@@ -55,6 +57,9 @@ public class ModBlocks {
     public static final DeferredBlock<MoltenChannelBlock> MOLTEN_CHANNEL = registerBlock("molten_channel",
             () -> new MoltenChannelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_ORANGE).strength(2.0F, 6.0F).sound(SoundType.STONE)
                     .requiresCorrectToolForDrops().noOcclusion()));
+    public static final DeferredBlock<TutorialGateBlock> TUTORIAL_GATE = registerBlock("tutorial_gate",
+            () -> new TutorialGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F).noCollission()
+                    .noLootTable().lightLevel(state -> 10).sound(SoundType.AMETHYST)));
     public static final DeferredBlock<AlloyFurnaceBlock> ALLOY_FURNACE = BLOCKS.register("alloy_furnace", () -> new AlloyFurnaceBlock());
 
     private static PortBlock port(PortKind kind) {

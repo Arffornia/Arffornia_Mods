@@ -35,8 +35,37 @@ public class Permissions {
             (player, uuid, context) -> player.hasPermissions(2)
     );
 
+    /** Spec 023: {@code /tutorial}, begin, leave, skip, tips, the gate. */
+    public static final PermissionNode<Boolean> TUTORIAL_PLAY = new PermissionNode<>(
+            ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial.play"),
+            PermissionTypes.BOOLEAN,
+            (player, uuid, context) -> true
+    );
+
+    /** {@code /tutorial invite}: a friend into the plot. */
+    public static final PermissionNode<Boolean> TUTORIAL_INVITE = new PermissionNode<>(
+            ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial.invite"),
+            PermissionTypes.BOOLEAN,
+            (player, uuid, context) -> true
+    );
+
+    /** {@code /tutorial admin start|reset|status|plots|gate}. */
+    public static final PermissionNode<Boolean> TUTORIAL_ADMIN = new PermissionNode<>(
+            ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial.admin"),
+            PermissionTypes.BOOLEAN,
+            (player, uuid, context) -> player.hasPermissions(2)
+    );
+
+    /** {@code /tutorial admin goto|template|test}: authoring a tutorial. */
+    public static final PermissionNode<Boolean> TUTORIAL_AUTHOR = new PermissionNode<>(
+            ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial.author"),
+            PermissionTypes.BOOLEAN,
+            (player, uuid, context) -> player.hasPermissions(2)
+    );
+
     @SubscribeEvent
     public static void onGatherPermissions(PermissionGatherEvent.Nodes event) {
-        event.addNodes(CLAIM_REWARD_OTHERS, MANAGE_PROGRESSION, ACHIEVEMENTS_VIEW, ACHIEVEMENTS_ADMIN);
+        event.addNodes(CLAIM_REWARD_OTHERS, MANAGE_PROGRESSION, ACHIEVEMENTS_VIEW, ACHIEVEMENTS_ADMIN, TUTORIAL_PLAY, TUTORIAL_INVITE, TUTORIAL_ADMIN,
+                TUTORIAL_AUTHOR);
     }
 }

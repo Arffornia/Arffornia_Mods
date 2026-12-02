@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.block.entity;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.crate.CrateBlockEntity;
+import fr.thegostsniperfr.arffornia.tutorial.gate.TutorialGateBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.alloy.AlloyFurnaceBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
@@ -44,6 +45,8 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("alloy_furnace", () ->
                     BlockEntityType.Builder.of(AlloyFurnaceBlockEntity::new, ModBlocks.ALLOY_FURNACE.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TutorialGateBlockEntity>> TUTORIAL_GATE_BE =
+            BLOCK_ENTITIES.register("tutorial_gate", () -> BlockEntityType.Builder.of(TutorialGateBlockEntity::new, ModBlocks.TUTORIAL_GATE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CrateBlockEntity>> CRATE_BE =
             BLOCK_ENTITIES.register("crate", () -> BlockEntityType.Builder.of(CrateBlockEntity::new, ModBlocks.CRATE.get()).build(null));
 }

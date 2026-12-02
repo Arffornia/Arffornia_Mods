@@ -284,6 +284,27 @@ public final class PlotAllocator implements TutorialSpaces {
         return !TutorialDimension.isIn(player);
     }
 
+    /** {@code /tutorial admin plots free}: its members go home with their inventory, then the plot is reset. */
+    public boolean free(int index) {
+        if (index < 0 || index >= plots.size()) {
+            return false;
+        }
+        Plot plot = plots.get(index);
+        TutorialSession session = plot.session;
+        if (session != null) {
+            for (ServerPlayer member : session.online(server)) {
+                Tutorials.leave(member, TutorialHooks.LeaveReason.LEAVE);
+            }
+        }
+        if (plot.state != State.FREE && plot.state != State.PASTING && plot.state != State.RESETTING) {
+            plot.session = null;
+            plot.heldFor = null;
+            forceChunks(plot, false);
+            reset(plot);
+        }
+        return true;
+    }
+
     // ------------------------------------------------------------------ the queue
 
     /** {@code Go now}: the head of the queue takes the plot offered to them. */

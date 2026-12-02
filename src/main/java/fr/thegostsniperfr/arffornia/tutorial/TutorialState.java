@@ -77,4 +77,13 @@ public record TutorialState(Map<String, TutorialProgress> tutorials, Optional<Sa
         next.put(category, on);
         return new TutorialState(tutorials, savedInventory, tipsSeen, tipsLog, Map.copyOf(next), welcomeChoice, chipUntil, lastTipAt);
     }
+
+    /** {@code /tutorial admin reset}: one tutorial, or all of them and the tips when {@code tutorialId} is null. */
+    public TutorialState reset(@org.jetbrains.annotations.Nullable String tutorialId, boolean clearRewards) {
+        Map<String, TutorialProgress> next = new HashMap<>(tutorials);
+        next.replaceAll((id, progress) -> tutorialId == null || tutorialId.equals(id) ? progress.reset(clearRewards) : progress);
+        return tutorialId == null
+                ? new TutorialState(Map.copyOf(next), savedInventory, List.of(), List.of(), tipCategories, welcomeChoice, chipUntil, 0)
+                : new TutorialState(Map.copyOf(next), savedInventory, tipsSeen, tipsLog, tipCategories, welcomeChoice, chipUntil, lastTipAt);
+    }
 }

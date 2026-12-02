@@ -125,6 +125,11 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   the `arffornia:tutorial_editable` tag. Targeting and delivering in the dimension go to the session's sandbox
   (`TutorialSandbox`), never to the website; achievements ignore the dimension except `tutorial_completed`. The
   GameTest server has no data pack dimensions: `arffornia.tutorialDimension=minecraft:the_end` runs the plots in the End.
+- `/tutorial` (`command/tutorial/TutorialCommand`): begin/leave/skip/invite+join/tips/queue for players
+  (`arffornia.tutorial.play`, `.invite`, everyone), `admin start|reset|status|plots|gate` (`.admin`, op 2) and
+  `admin goto|template save|test` (`.author`, op 2). Without a client menu the menu and the queue offer are chat lines
+  (`TutorialChatHooks`, to remove when the client cards exist). The tutorial gate (`tutorial/gate/`) is unbreakable,
+  starts its tutorial after 3 s on the pad (`GateCountdowns`) and is bound with `/tutorial admin gate <pos> <id>`.
 - Item icons for the website come from the client itself: `-Darffornia.exportItemIcons=<dir>` renders every item at
   the title screen by registry id (`client/icon/ItemIconExport`), writes `manifest.json` and quits. Run it through
   Arffornia_Website `scripts/icons/export.sh`; renders that need a level or player are listed as `failed`.

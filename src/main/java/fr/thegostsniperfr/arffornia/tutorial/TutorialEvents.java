@@ -1,12 +1,16 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.command.tutorial.TutorialChatHooks;
+import fr.thegostsniperfr.arffornia.command.tutorial.TutorialCommand;
+import fr.thegostsniperfr.arffornia.tutorial.gate.GateCountdowns;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -26,6 +30,12 @@ public final class TutorialEvents {
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         PlotAllocator.start(event.getServer());
+        Tutorials.addHooks(TutorialChatHooks.INSTANCE);
+    }
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        TutorialCommand.register(event.getDispatcher());
     }
 
     @SubscribeEvent
@@ -33,6 +43,7 @@ public final class TutorialEvents {
         Tutorials.tick(event.getServer());
         TutorialBot.tick(event.getServer());
         PlotAllocator.current().ifPresent(PlotAllocator::tick);
+        GateCountdowns.tick(event.getServer());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -50,6 +61,7 @@ public final class TutorialEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             PlotAllocator.current().ifPresent(plots -> plots.leaveQueue(player.getUUID()));
+            TutorialCommand.forget(player.getUUID());
             Tutorials.onLogout(player);
         }
     }

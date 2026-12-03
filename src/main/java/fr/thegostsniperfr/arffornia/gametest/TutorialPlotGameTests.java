@@ -20,11 +20,13 @@ import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSpaces;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialStatus;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -349,8 +351,7 @@ public final class TutorialPlotGameTests {
 
     // ------------------------------------------------------------------ bot and party
 
-    // Alone in its batch: queued behind other plot tests, its player is offered first_steps, which replaces the session.
-    @GameTest(template = "platform", timeoutTicks = 400, batch = "tutorial_bot")
+    @GameTest(template = "platform", timeoutTicks = 800)
     public static void anInstancedTutorialPassesWithItsSolutionBotAndRewardsAtHome(GameTestHelper helper) {
         ServerPlayer player = equipped(helper);
         TutorialDef def = instanced("""
@@ -423,6 +424,27 @@ public final class TutorialPlotGameTests {
         Tutorials.useSpaces(PlotAllocator.current().map(p -> (TutorialSpaces) p).orElse(TutorialSpaces.NONE));
     }
 
+    // A failed test never reaches its own restore, and a test allocator left installed would fail every later plot test.
+    @AfterBatch(batch = "tutorial_budget")
+    public static void afterBudget(ServerLevel level) {
+        restoreServerAllocator();
+    }
+
+    @AfterBatch(batch = "tutorial_queue")
+    public static void afterQueue(ServerLevel level) {
+        restoreServerAllocator();
+    }
+
+    @AfterBatch(batch = "tutorial_bot_queue")
+    public static void afterBotQueue(ServerLevel level) {
+        restoreServerAllocator();
+    }
+
+    @AfterBatch(batch = "tutorial_offline")
+    public static void afterOffline(ServerLevel level) {
+        restoreServerAllocator();
+    }
+
     @GameTest(template = "platform", timeoutTicks = 400, batch = "tutorial_budget")
     public static void maxPlotsIsRespectedAndTheNextPlayerQueues(GameTestHelper helper) {
         PlotAllocator plots = ownAllocator(helper, 1, 2);
@@ -445,9 +467,86 @@ public final class TutorialPlotGameTests {
                     helper.assertTrue(inPlot(players.get(2)), "the third is in");
                     players.forEach(player -> Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE));
                     players.forEach(TutorialPlotGameTests::leaveServer);
-                    restoreServerAllocator();
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 600, batch = "tutorial_queue")
+    public static void aQueuedPlayerKeepsTheirPlaceWhileFirstStepsRunsAndGoesBackToItAfterThePlot(GameTestHelper helper) {
+        PlotAllocator plots = ownAllocator(helper, 3, 1);
+        ServerPlayer holder = equipped(helper);
+        ServerPlayer ahead = equipped(helper);
+        ServerPlayer waiting = equipped(helper);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(holder, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(holder), "the only plot is taken"))
+                .thenExecute(() -> {
+                    Tutorials.begin(ahead, def.id(), "card");
+                    helper.assertTrue(Tutorials.begin(waiting, def.id(), "card").outcome() == Tutorials.Outcome.QUEUED, "second in the queue");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(sessionIs(waiting, TutorialUi.FIRST_STEPS), "first_steps runs while waiting"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    helper.assertTrue(plots.positionOf(waiting.getUUID()) == 2, "still second, got " + plots.positionOf(waiting.getUUID()));
+                    plots.leaveQueue(ahead.getUUID());
+                    Tutorials.leave(holder, TutorialHooks.LeaveReason.LEAVE);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(plots.accept(waiting), "Go now takes the room"))
+                .thenExecute(() -> {
+                    helper.assertTrue(inPlot(waiting), "in the plot");
+                    helper.assertTrue(Tutorials.progress(waiting, TutorialUi.FIRST_STEPS).status() == TutorialStatus.IN_PROGRESS,
+                            "first_steps waits for the plot, got " + Tutorials.progress(waiting, TutorialUi.FIRST_STEPS).status());
+                    TriggerBus.fire(waiting, TriggerEvent.of("place_block", Map.of("block", "minecraft:bedrock")));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!TutorialDimension.isIn(waiting) && sessionIs(waiting, TutorialUi.FIRST_STEPS),
+                        "back home in first_steps"))
+                .thenExecute(() -> {
+                    List.of(holder, ahead, waiting).forEach(player -> Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE));
+                    List.of(holder, ahead, waiting).forEach(TutorialPlotGameTests::leaveServer);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 800, batch = "tutorial_bot_queue")
+    public static void theSolutionBotQueuedBehindABusyPlotWaitsThroughFirstStepsAndPasses(GameTestHelper helper) {
+        PlotAllocator plots = ownAllocator(helper, 4, 1);
+        ServerPlayer holder = equipped(helper);
+        ServerPlayer ahead = equipped(helper);
+        ServerPlayer bot = equipped(helper);
+        TutorialDef busy = instanced(WAIT_FOREVER, "[]");
+        TutorialDef played = instanced("""
+                [{"id": "build", "objective": {"en": "Build"}, "complete_when": {"trigger": "place_block", "block": "arffornia:machine_casing"},
+                  "solution": [{"type": "place_block", "pos": [1, 5, 1], "block": "arffornia:machine_casing"}]}]
+                """, "[]");
+        AtomicReference<fr.thegostsniperfr.arffornia.tutorial.TutorialBot.Result> result = new AtomicReference<>();
+        Tutorials.begin(holder, busy.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(holder), "the only plot is taken"))
+                .thenExecute(() -> {
+                    Tutorials.begin(ahead, busy.id(), "card");
+                    fr.thegostsniperfr.arffornia.tutorial.TutorialBot.start(bot, played.id(), result::set);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(sessionIs(bot, TutorialUi.FIRST_STEPS), "first_steps runs while the bot waits"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    helper.assertTrue(result.get() == null, "the bot still waits, got " + result.get());
+                    plots.leaveQueue(ahead.getUUID());
+                    Tutorials.leave(holder, TutorialHooks.LeaveReason.LEAVE);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(result.get() != null, "the bot is playing"))
+                .thenExecute(() -> {
+                    helper.assertTrue(result.get().passed(), "bot failed at " + result.get().step() + ": " + result.get().reason());
+                    List.of(holder, ahead, bot).forEach(player -> Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE));
+                    List.of(holder, ahead, bot).forEach(TutorialPlotGameTests::leaveServer);
+                })
+                .thenSucceed();
+    }
+
+    private static boolean sessionIs(ServerPlayer player, net.minecraft.resources.ResourceLocation id) {
+        return Tutorials.sessionOf(player.getUUID()).map(s -> s.def().id().equals(id)).orElse(false);
     }
 
     @GameTest(template = "platform", timeoutTicks = 400, batch = "tutorial_offline")
@@ -483,7 +582,6 @@ public final class TutorialPlotGameTests {
                         helper.assertTrue(expected.equals(actual), "plot block " + offset + " is " + actual + ", the template has " + expected);
                     }
                     helper.assertTrue(level.getBlockState(plot.get().origin().offset(20, 3, 20)).isAir(), "what was added is cleared");
-                    restoreServerAllocator();
                 })
                 .thenSucceed();
     }

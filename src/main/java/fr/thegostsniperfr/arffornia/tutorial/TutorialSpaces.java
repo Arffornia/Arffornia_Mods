@@ -45,6 +45,11 @@ public interface TutorialSpaces {
     /** The session ended: the plot is reset, or held for a while when its members only disconnected. */
     void close(TutorialSession session, boolean membersOffline);
 
+    /** {@code Go now}: a queued player takes the plot offered to them; false when none is offered. */
+    default boolean accept(ServerPlayer player) {
+        return false;
+    }
+
     /** Tips are for the real world: none while the player is in a plot. */
     default boolean allowsTips(ServerPlayer player) {
         return true;

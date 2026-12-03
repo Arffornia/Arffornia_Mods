@@ -30,14 +30,12 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /** Targeting from the in-game progression page (spec 018 D2 a): rule 3 is checked on the server before the website. */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class TargetMilestoneGameTests {
     private static final String PLATFORM = "platform";
-    private static final AtomicInteger IDS = new AtomicInteger(40_000);
 
     private TargetMilestoneGameTests() {
     }
@@ -71,7 +69,7 @@ public final class TargetMilestoneGameTests {
     /** Like {@code makeMockServerPlayerInLevel}, with NeoForge's mock connection so mod payloads sent on join are accepted. */
     private static ServerPlayer joined(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "target" + IDS.getAndIncrement()), false);
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "target" + GameTestIds.next()), false);
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
@@ -92,7 +90,7 @@ public final class TargetMilestoneGameTests {
 
     @GameTest(template = PLATFORM)
     public static void anAvailableMilestoneIsTargetedByKey(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Tree tree = tree(helper.getLevel().getServer(), id);
         ServerPlayer player = playerOn(helper, id);
 
@@ -101,7 +99,7 @@ public final class TargetMilestoneGameTests {
 
     @GameTest(template = PLATFORM)
     public static void aMilestoneWithAPrerequisiteNotDoneIsRefusedWithoutAskingTheWebsite(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Tree tree = tree(helper.getLevel().getServer(), id);
         ServerPlayer player = playerOn(helper, id);
 
@@ -110,7 +108,7 @@ public final class TargetMilestoneGameTests {
 
     @GameTest(template = PLATFORM)
     public static void aMilestoneOfAClosedStageIsRefused(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Tree tree = tree(helper.getLevel().getServer(), id);
         ServerPlayer player = playerOn(helper, id, tree.first(), tree.second());
 
@@ -119,7 +117,7 @@ public final class TargetMilestoneGameTests {
 
     @GameTest(template = PLATFORM)
     public static void aDoneMilestoneIsRefusedAndTheNextOneIsAccepted(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Tree tree = tree(helper.getLevel().getServer(), id);
         ServerPlayer player = playerOn(helper, id, tree.first());
 
@@ -129,7 +127,7 @@ public final class TargetMilestoneGameTests {
 
     @GameTest(template = PLATFORM)
     public static void aMilestoneTheModelDoesNotKnowIsRefused(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         tree(helper.getLevel().getServer(), id);
         ServerPlayer player = playerOn(helper, id);
 
@@ -149,7 +147,7 @@ public final class TargetMilestoneGameTests {
 
     @GameTest(template = PLATFORM)
     public static void aRetiredProgressionCannotTarget(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Tree tree = tree(helper.getLevel().getServer(), id);
         ServerPlayer player = playerOn(helper, id);
         Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(), null, true, Set.of(), 1));
@@ -159,7 +157,7 @@ public final class TargetMilestoneGameTests {
 
     @GameTest(template = PLATFORM)
     public static void clearingTheTargetIsAccepted(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Tree tree = tree(helper.getLevel().getServer(), id);
         ServerPlayer player = playerOn(helper, id);
         TargetMilestones.request(player, tree.first());
@@ -170,7 +168,7 @@ public final class TargetMilestoneGameTests {
 
     @GameTest(template = PLATFORM)
     public static void aPlayerWithoutAProgressionCannotTarget(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         Tree tree = tree(helper.getLevel().getServer(), id);
         ServerPlayer player = joined(helper);
 

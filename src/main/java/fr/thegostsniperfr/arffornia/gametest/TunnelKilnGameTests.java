@@ -54,7 +54,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 
 /**
@@ -66,7 +65,6 @@ import java.util.function.BiConsumer;
 @PrefixGameTestTemplate(false)
 public final class TunnelKilnGameTests {
     private static final String PLATFORM = "platform_tunnel";
-    private static final AtomicInteger IDS = new AtomicInteger(80_000);
     private static final BlockPos ENTRY = new BlockPos(3, 2, 1);
     private static final int TIME = 120;
 
@@ -111,7 +109,7 @@ public final class TunnelKilnGameTests {
 
     private static TunnelKilnBlockEntity formed(GameTestHelper helper, int segments) {
         build(helper, segments);
-        Multiblocks.Result result = Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(ENTRY), player(helper.getLevel(), IDS.getAndIncrement())).orElseThrow();
+        Multiblocks.Result result = Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(ENTRY), player(helper.getLevel(), GameTestIds.next())).orElseThrow();
         helper.assertTrue(result == Multiblocks.Result.FORMED, "A " + segments + "-segment tunnel should form, got " + result);
         return (TunnelKilnBlockEntity) helper.getBlockEntity(ENTRY);
     }
@@ -212,7 +210,7 @@ public final class TunnelKilnGameTests {
             helper.setBlock(ENTRY.south(step).above(), Blocks.GLASS);
         }
 
-        Multiblocks.Result result = Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(ENTRY), player(helper.getLevel(), IDS.getAndIncrement())).orElseThrow();
+        Multiblocks.Result result = Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(ENTRY), player(helper.getLevel(), GameTestIds.next())).orElseThrow();
 
         helper.assertTrue(result == Multiblocks.Result.FORMED, "Windows over the tunnel should be fine, got " + result);
         helper.succeed();
@@ -380,7 +378,7 @@ public final class TunnelKilnGameTests {
         build(entry, Direction.EAST, 12, (pos, block) -> level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_ALL));
         level.setBlock(entry, ModBlocks.TUNNEL_KILN_ENTRY.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
         registerRecipe(level);
-        Multiblocks.Result result = Multiblocks.tryForm(level, entry, player(level, IDS.getAndIncrement())).orElseThrow();
+        Multiblocks.Result result = Multiblocks.tryForm(level, entry, player(level, GameTestIds.next())).orElseThrow();
         helper.assertTrue(result == Multiblocks.Result.FORMED, "The tunnel across the border should form, got " + result);
         TunnelKilnBlockEntity kiln = (TunnelKilnBlockEntity) level.getBlockEntity(entry);
         feed(kiln, 1);

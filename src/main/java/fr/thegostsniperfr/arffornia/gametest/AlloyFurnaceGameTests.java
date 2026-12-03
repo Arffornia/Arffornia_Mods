@@ -50,7 +50,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The Alloy Furnace (spec 022) at its three sizes: a crucible in the middle of a 13x5x13 platform, with Smelter kilns
@@ -61,7 +60,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 @PrefixGameTestTemplate(false)
 public final class AlloyFurnaceGameTests {
     private static final String PLATFORM = "platform_wide";
-    private static final AtomicInteger IDS = new AtomicInteger(60_000);
 
     private static final String[][] KILN = {
             {"CCC", "CCC", "CCC"},
@@ -150,7 +148,7 @@ public final class AlloyFurnaceGameTests {
 
     private static AlloyFurnaceBlockEntity formed(GameTestHelper helper, Kiln... kilns) {
         build(helper, kilns);
-        Multiblocks.Result result = wrench(helper, IDS.getAndIncrement());
+        Multiblocks.Result result = wrench(helper, GameTestIds.next());
         helper.assertTrue(result == Multiblocks.Result.FORMED, "The Alloy Furnace should form, got " + result);
         return (AlloyFurnaceBlockEntity) helper.getBlockEntity(CRUCIBLE);
     }
@@ -250,7 +248,7 @@ public final class AlloyFurnaceGameTests {
         build(helper, WEST);
 
         assertProblem(helper, Problem.Kind.UNIT_COUNT);
-        Multiblocks.Result result = wrench(helper, IDS.getAndIncrement());
+        Multiblocks.Result result = wrench(helper, GameTestIds.next());
 
         helper.assertTrue(result == Multiblocks.Result.INCOMPLETE, "One kiln must not form, got " + result);
         helper.assertBlockPresent(ModBlocks.ALLOY_CRUCIBLE.get(), CRUCIBLE);
@@ -308,7 +306,7 @@ public final class AlloyFurnaceGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void twoKilnFurnaceMakesAnAlloyFromItsPorts(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerTwoMetalRecipe(helper, id, Items.COPPER_INGOT, 40);
         AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST);
 
@@ -326,7 +324,7 @@ public final class AlloyFurnaceGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 120)
     public static void twoKilnFurnaceTakesTheRecipeTime(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerTwoMetalRecipe(helper, id, Items.EXPOSED_COPPER, 60);
         AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST);
         feed(helper, Items.EXPOSED_COPPER, WEST, EAST);
@@ -339,7 +337,7 @@ public final class AlloyFurnaceGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 120)
     public static void thirdKilnDoesNotChangeTheCraftTimeOfATwoMetalAlloy(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerTwoMetalRecipe(helper, id, Items.WEATHERED_COPPER, 60);
         AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST, SOUTH);
         feed(helper, Items.WEATHERED_COPPER, WEST, SOUTH);
@@ -357,7 +355,7 @@ public final class AlloyFurnaceGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 120)
     public static void fourKilnsMakeTwiceTheAlloyInTheSameTime(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerTwoMetalRecipe(helper, id, Items.OXIDIZED_COPPER, 60);
         AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST, SOUTH, NORTH);
         feed(helper, WEST, new ItemStack(Items.OXIDIZED_COPPER, 6));
@@ -377,7 +375,7 @@ public final class AlloyFurnaceGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 120)
     public static void fourKilnsWithOneSetOfMetalsStillMakeOneCraft(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerTwoMetalRecipe(helper, id, Items.CUT_COPPER, 40);
         AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST, SOUTH, NORTH);
         feed(helper, Items.CUT_COPPER, WEST, EAST);
@@ -387,7 +385,7 @@ public final class AlloyFurnaceGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void twoKilnsCannotMakeAThreeMetalAlloy(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerRecipe(helper, id, 20, SizedIngredient.of(Items.EXPOSED_CUT_COPPER, 1), SizedIngredient.of(Items.GOLD_INGOT, 1),
                 SizedIngredient.of(Items.AMETHYST_SHARD, 1));
         AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST);
@@ -405,7 +403,7 @@ public final class AlloyFurnaceGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void threeKilnsMakeAThreeMetalAlloy(GameTestHelper helper) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         registerRecipe(helper, id, 20, SizedIngredient.of(Items.WEATHERED_CUT_COPPER, 1), SizedIngredient.of(Items.GOLD_INGOT, 1),
                 SizedIngredient.of(Items.ECHO_SHARD, 1));
         AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST, SOUTH);
@@ -422,7 +420,7 @@ public final class AlloyFurnaceGameTests {
     @GameTest(template = PLATFORM)
     public static void breakingAChannelRestoresEveryOtherBlock(GameTestHelper helper) {
         Map<BlockPos, Block> built = build(helper, WEST, EAST);
-        wrench(helper, IDS.getAndIncrement());
+        wrench(helper, GameTestIds.next());
 
         helper.destroyBlock(WEST.channel());
 
@@ -438,7 +436,7 @@ public final class AlloyFurnaceGameTests {
     @GameTest(template = PLATFORM)
     public static void breakingAKilnOfTheLargeFurnaceRestoresItAndDropsTheContents(GameTestHelper helper) {
         Map<BlockPos, Block> built = build(helper, WEST, EAST, SOUTH);
-        wrench(helper, IDS.getAndIncrement());
+        wrench(helper, GameTestIds.next());
         AlloyFurnaceBlockEntity furnace = (AlloyFurnaceBlockEntity) helper.getBlockEntity(CRUCIBLE);
         furnace.items().setStackInSlot(0, new ItemStack(Items.COPPER_INGOT, 5));
 

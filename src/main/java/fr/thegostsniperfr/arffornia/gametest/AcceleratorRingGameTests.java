@@ -54,7 +54,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The Particle Accelerator's ring (spec 022, items 5 and 6) on a 72x8x40 flat platform: an Injector whose beam runs at
@@ -65,7 +64,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 @PrefixGameTestTemplate(false)
 public final class AcceleratorRingGameTests {
     static final String PLATFORM = "platform_ring";
-    private static final AtomicInteger IDS = new AtomicInteger(90_000);
     static final int BEAM_Y = 2;
     static final BlockPos INJECTOR = new BlockPos(20, BEAM_Y, 4);
     private static final String[][] INJECTOR_LAYERS = {
@@ -88,7 +86,7 @@ public final class AcceleratorRingGameTests {
     // ---- fixtures --------------------------------------------------------------------------------------------------
 
     static FakePlayer player(GameTestHelper helper, int stage) {
-        int id = IDS.getAndIncrement();
+        int id = GameTestIds.next();
         ProgressionBackends.fake().createProgression(id);
         ProgressionSnapshot snapshot = new ProgressionSnapshot(id, Set.of(), null, false);
         for (int open = 1; open <= stage; open++) {

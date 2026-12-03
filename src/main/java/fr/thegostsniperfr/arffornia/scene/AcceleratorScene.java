@@ -101,7 +101,7 @@ final class AcceleratorScene {
     }
 
     /** A pylon whose head is at {@code head}, its base standing in the ground. */
-    private static BlockPos pylon(ServerLevel level, BlockPos head, long progression) {
+    static BlockPos pylon(ServerLevel level, BlockPos head, long progression) {
         Block tier = ModBlocks.PYLON_MK1.get();
         level.setBlock(head.below(2), tier.defaultBlockState().setValue(PylonBlock.PART, PylonBlock.Part.BASE), Block.UPDATE_ALL);
         level.setBlock(head.below(), tier.defaultBlockState().setValue(PylonBlock.PART, PylonBlock.Part.MAST), Block.UPDATE_ALL);

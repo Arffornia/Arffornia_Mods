@@ -74,6 +74,16 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
     public record GuideView(BlockPos from, BlockPos to, boolean valid) {
     }
 
+    /**
+     * What the client animates the beam from (spec 022 FX), sent with the state change only: the recipe's detector
+     * type (its beam colour), the beam energy as a fraction of the recipe's at the state start and the tick it
+     * reaches it, the ring's detectors, and where a lost beam left the ring and ended.
+     */
+    public record BeamView(RunState run, long since, @Nullable ResourceLocation detector, float spinFrom, long spinEnd,
+                           List<BlockPos> detectors, @Nullable BlockPos lossFrom, @Nullable BlockPos lossEnd, boolean lossHit) {
+        public static final BeamView NONE = new BeamView(RunState.OPEN, 0, null, 0, 0, List.of(), null, null, false);
+    }
+
     /** The run (spec 022): open ring, ready, spinning up, colliding, dumping cleanly, or cooling down after a lost beam. */
     public enum RunState { OPEN, READY, SPIN_UP, COLLIDING, DUMP, BEAM_LOSS }
 
@@ -123,6 +133,7 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
     private boolean anyDirty;
     private long nextDirtyCheck;
     private List<GuideView> clientGuides = List.of();
+    private BeamView clientBeam = BeamView.NONE;
     @Nullable
     private GuideView refused;
     private long refusedUntil;
@@ -806,6 +817,10 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
         return clientGuides;
     }
 
+    public BeamView beam() {
+        return clientBeam;
+    }
+
     @Nullable
     public GuideView refusedGuide(long gameTime) {
         return refused != null && gameTime < refusedUntil ? refused : null;
@@ -964,6 +979,7 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
             tag.putLong("lossFrom", lossFrom.asLong());
             tag.putLong("lossTo", lossTo.asLong());
         }
+        putBeam(tag);
         tag.putLongArray("pylons", pylons.stream().mapToLong(pylon -> pylon.pos().asLong()).toArray());
         if (refused != null && level != null && level.getGameTime() < refusedUntil) {
             tag.putLong("refusedFrom", refused.from().asLong());
@@ -971,6 +987,35 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
             tag.putLong("refusedUntil", refusedUntil);
         }
         return tag;
+    }
+
+    private void putBeam(CompoundTag tag) {
+        AcceleratorRecipe recipe = level != null && isRunning() ? currentRecipe((ServerLevel) level) : null;
+        if (recipe != null) {
+            tag.putString("beamDetector", recipe.detector().toString());
+            long now = level.getGameTime();
+            double gain = gainPerTick();
+            double fromNow = beamEnergy / recipe.energy();
+            tag.putFloat("spinFrom", (float) Math.clamp(fromNow - gain * (now - stateSince) / recipe.energy(), 0, 1));
+            tag.putLong("spinEnd", run == RunState.SPIN_UP && gain > 0 ? now + (long) Math.ceil((recipe.energy() - beamEnergy) / gain) : stateSince);
+            tag.putLongArray("detectors", runRing.detectors().stream().mapToLong(BlockPos::asLong).toArray());
+        }
+        if (run == RunState.BEAM_LOSS && lastLoss != null && lossFrom != null && lossTo != null) {
+            BlockPos end = lastLoss.at() != null ? lastLoss.at() : BeamLoss.cell(lossFrom, lossTo, lastLoss.cells());
+            tag.putLong("lossEnd", end.asLong());
+            tag.putBoolean("lossHit", lastLoss.end() == BeamLoss.End.BROKE || lastLoss.end() == BeamLoss.End.STOPPED);
+        }
+    }
+
+    private static BeamView readBeam(CompoundTag tag, RunState run, long since) {
+        List<BlockPos> detectors = new ArrayList<>();
+        for (long pos : tag.getLongArray("detectors")) {
+            detectors.add(BlockPos.of(pos));
+        }
+        return new BeamView(run, since, tag.contains("beamDetector") ? ResourceLocation.tryParse(tag.getString("beamDetector")) : null,
+                tag.getFloat("spinFrom"), tag.getLong("spinEnd"), List.copyOf(detectors),
+                tag.contains("lossFrom") ? BlockPos.of(tag.getLong("lossFrom")) : null,
+                tag.contains("lossEnd") ? BlockPos.of(tag.getLong("lossEnd")) : null, tag.getBoolean("lossHit"));
     }
 
     private void loadClient(CompoundTag tag) {
@@ -982,6 +1027,7 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
         clientGuides = List.copyOf(guides);
         run = RunState.values()[Math.floorMod(tag.getInt("runState"), RunState.values().length)];
         stateSince = tag.getLong("runSince");
+        clientBeam = readBeam(tag, run, stateSince);
         pylons.clear();
         for (long pos : tag.getLongArray("pylons")) {
             pylons.add(new Pylon(BlockPos.of(pos), 0, PylonRole.GUIDE, PylonBlockEntity.MIN_BOOST));

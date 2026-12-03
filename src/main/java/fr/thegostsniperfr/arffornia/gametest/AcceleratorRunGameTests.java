@@ -554,4 +554,88 @@ public final class AcceleratorRunGameTests {
             helper.succeed();
         });
     }
+
+    // ---- what the client animates (spec 022 FX) and the run's cost ---------------------------------------------------
+
+    @GameTest(batch = BATCH, template = PLATFORM, timeoutTicks = 200)
+    public static void spinUpSyncTellsTheClientTheTickCollisionsStartAndTheBeamColour(GameTestHelper helper) {
+        Rig rig = rig(helper, 8);
+        InjectorBlockEntity injector = rig.injector();
+        ServerLevel level = helper.getLevel();
+        AtomicLong predicted = new AtomicLong(-1);
+        AtomicLong colliding = new AtomicLong(-1);
+        List<String> detector = new ArrayList<>();
+        helper.onEachTick(() -> {
+            if (injector.runState() == RunState.SPIN_UP && predicted.get() < 0) {
+                CompoundTag sync = injector.getUpdateTag(level.registryAccess());
+                predicted.set(sync.getLong("spinEnd"));
+                detector.add(sync.getString("beamDetector"));
+            }
+            if (injector.runState() == RunState.COLLIDING && colliding.get() < 0) {
+                colliding.set(level.getGameTime());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(colliding.get() > 0, "still spinning up: " + injector.runStatus().getString());
+            helper.assertTrue(Math.abs(predicted.get() - colliding.get()) <= 1,
+                    "The spin-up sync predicts collisions at tick " + predicted.get() + ", they started at " + colliding.get());
+            helper.assertTrue(detector.equals(List.of("arffornia:spectrometer")), "The sync names the recipe's detector, got " + detector);
+        });
+    }
+
+    @GameTest(batch = BATCH, template = PLATFORM, timeoutTicks = 300)
+    public static void beamLossSyncTellsTheClientWhereTheBeamLeftAndWhatItHit(GameTestHelper helper) {
+        Rig rig = rig(helper, 32);
+        InjectorBlockEntity injector = rig.injector();
+        BlockPos target = new BlockPos(20, BEAM_Y, 20);
+        AtomicBoolean broken = new AtomicBoolean();
+        helper.onEachTick(() -> {
+            if (!broken.get() && injector.runState() == RunState.COLLIDING) {
+                broken.set(true);
+                helper.setBlock(target, Blocks.COBBLESTONE);
+                helper.getLevel().destroyBlock(helper.absolutePos(rig.heads().get(4)), false);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(injector.runState() == RunState.BEAM_LOSS, "Breaking a pylon mid-run loses the beam, state " + injector.runState());
+            CompoundTag sync = injector.getUpdateTag(helper.getLevel().registryAccess());
+            helper.assertTrue(BlockPos.of(sync.getLong("lossFrom")).equals(helper.absolutePos(rig.heads().get(3))),
+                    "The beam leaves at the last pylon before the break");
+            helper.assertTrue(BlockPos.of(sync.getLong("lossEnd")).equals(helper.absolutePos(target)) && sync.getBoolean("lossHit"),
+                    "The sync points the flare at the block it broke");
+        });
+    }
+
+    /**
+     * The spec's "spark profile of 5 rings", run as a timed GameTest while the preview server is off: a colliding
+     * ring's tick is timed and multiplied by five, against the budget of 0.02 ms per accelerator; one state sync's
+     * size is logged.
+     */
+    @GameTest(batch = BATCH, template = PLATFORM, timeoutTicks = 300)
+    public static void fiveCollidingRingsStayWithinTheServerTickBudget(GameTestHelper helper) {
+        Rig rig = rig(helper, 64);
+        InjectorBlockEntity injector = rig.injector();
+        ServerLevel level = helper.getLevel();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(injector.runState() == RunState.COLLIDING, "waiting for collisions: " + injector.runStatus().getString());
+            int rings = 5;
+            int ticksPerBatch = 100;
+            int batches = 20;
+            long nanos = 0;
+            for (int batch = 0; batch < batches; batch++) {
+                feed(injector, 0, 0);
+                long started = System.nanoTime();
+                for (int tick = 0; tick < ticksPerBatch * rings; tick++) {
+                    injector.serverTick(level);
+                }
+                nanos += System.nanoTime() - started;
+            }
+            double perRing = nanos / (double) (batches * ticksPerBatch * rings);
+            int syncBytes = injector.getUpdateTag(level.registryAccess()).sizeInBytes();
+            Arffornia.LOGGER.info("Accelerator budget: 5 colliding rings cost {} us per server tick ({} us each); a state sync is {} bytes",
+                    String.format("%.2f", perRing * rings / 1_000), String.format("%.2f", perRing / 1_000), syncBytes);
+            helper.assertTrue(injector.runState() == RunState.COLLIDING, "fixture: still colliding after the timing, " + injector.runStatus().getString());
+            helper.assertTrue(perRing < 20_000, "A running ring must cost under 0.02 ms per tick, took " + perRing / 1_000 + " us");
+        });
+    }
 }

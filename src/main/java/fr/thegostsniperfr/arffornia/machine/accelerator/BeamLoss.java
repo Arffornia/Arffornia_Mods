@@ -47,8 +47,7 @@ public final class BeamLoss {
             return new Outcome(End.DISSIPATED, null, 0);
         }
         for (int k = 1; k <= reach; k++) {
-            BlockPos cell = from.offset((int) Math.round((double) dx * k / steps), (int) Math.round((double) dy * k / steps),
-                    (int) Math.round((double) dz * k / steps));
+            BlockPos cell = cell(from, toward, k);
             if (!level.isLoaded(cell)) {
                 return new Outcome(End.UNLOADED, cell, k - 1);
             }
@@ -71,6 +70,16 @@ public final class BeamLoss {
             return new Outcome(End.BROKE, cell, k);
         }
         return new Outcome(End.DISSIPATED, null, reach);
+    }
+
+    /** The {@code k}-th cell of the line from {@code from} toward {@code toward}, the one the beam crosses at step {@code k}. */
+    public static BlockPos cell(BlockPos from, BlockPos toward, int k) {
+        int dx = toward.getX() - from.getX();
+        int dy = toward.getY() - from.getY();
+        int dz = toward.getZ() - from.getZ();
+        int steps = Math.max(1, Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))));
+        return from.offset((int) Math.round((double) dx * k / steps), (int) Math.round((double) dy * k / steps),
+                (int) Math.round((double) dz * k / steps));
     }
 
     private static boolean isAcceleratorPart(ServerLevel level, BlockPos cell, BlockState state) {

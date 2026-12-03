@@ -700,5 +700,6 @@
   "chat.arffornia.accelerator.run.dump": "Faisceau vidé",
   "chat.arffornia.accelerator.run.beam_loss": "Faisceau perdu, refroidissement",
   "chat.arffornia.accelerator.run_status": "%s : faisceau %s / %s, %s collisions, %s FE/t.",
-  "jei.arffornia.accelerator.detector_unknown": "détecteur inconnu"
+  "jei.arffornia.accelerator.detector_unknown": "détecteur inconnu",
+  "fx.arffornia.accelerator.event": "Événement %s · %s"
 }

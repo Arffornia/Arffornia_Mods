@@ -213,6 +213,15 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   unbreakable or accelerator blocks, never in unloaded chunks, then 30 s cool-down. The run reads no pylon; a detector
   in an unloaded chunk idles. Detectors: Spectrometer, Calorimeter, Quantum Trap, Void Analyser (same 5x5x5 shell).
   GameTests: `AcceleratorRunGameTests`.
+- Particle Accelerator FX (spec 022 item 8, `client/accelerator/`): client-only, animated from the Injector's state
+  sync (`InjectorBlockEntity.BeamView`: run state and its start tick, the recipe's detector for the beam colour, the
+  spin-up end tick, the ring's detectors, where a lost beam left and ended); nothing is sent per tick. `BeamFx` is pure
+  geometry (beam by stage colour, spin-up pulse, collision flash/arcs, event display, loss flare, cool-down) drawn
+  through `BeamBrush` into `AcceleratorRenderTypes` (additive `GLOW`, alpha-blended `SOOT`); `BeamEffects` adds sparks
+  and sounds once per event, scaled by the particle setting and capped at 160 particles per tick for all rings. Fades
+  by distance (beam 96-176 blocks, detector FX 48-112). Cost: `BeamFxCostTest` (5 full rings), server tick budget in
+  `AcceleratorRunGameTests`. Look at it with `make scene SCENE=accelerator_fx|accelerator_rings`; a `Shot` with
+  `frames > 1` writes `name_00.png`... every 2 ticks (turn them into a GIF with ImageMagick).
 - Formed multiblocks are drawn by GeckoLib (`MultiblockMachineRenderer`, required dependency, shipped by the pack): the
   master block's id names `geo/block/<id>.geo.json`, `animations/block/<id>.animation.json` and `textures/block/<id>.png`
   (+ `_glowmask`). They are exported by Arffornia_Assets `node tools/pix/geckolib.mjs <model> --name <id>` and copied in;

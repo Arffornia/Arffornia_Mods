@@ -71,11 +71,18 @@ public final class SceneBuilder {
 
     /**
      * One screenshot: the camera eye, the point it looks at, an optional menu to open first, a condition the server
-     * must meet before the shot is taken, what to change in the world before it (time, weather) and whether the HUD
-     * shows.
+     * must meet before the shot is taken, what to change in the world before it (time, weather), whether the HUD
+     * shows, and how many frames to take {@link #FRAME_TICKS} apart from that moment (an animation, {@code name_00.png}...).
      */
     public record Shot(String name, Vec3 eye, Vec3 target, Optional<BlockPos> openMenu, Predicate<MinecraftServer> ready,
-                       Consumer<MinecraftServer> setup, boolean gui) {
+                       Consumer<MinecraftServer> setup, boolean gui, int frames) {
+        public static final int FRAME_TICKS = 2;
+
+        public Shot(String name, Vec3 eye, Vec3 target, Optional<BlockPos> openMenu, Predicate<MinecraftServer> ready,
+                    Consumer<MinecraftServer> setup, boolean gui) {
+            this(name, eye, target, openMenu, ready, setup, gui, 1);
+        }
+
         public Shot(String name, Vec3 eye, Vec3 target, Optional<BlockPos> openMenu, Predicate<MinecraftServer> ready) {
             this(name, eye, target, openMenu, ready, server -> {
             }, false);
@@ -86,7 +93,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "all");
     }
 
     public static List<Shot> build(MinecraftServer server, String scene) {
@@ -122,6 +129,12 @@ public final class SceneBuilder {
         }
         if (scene.equals("accelerator") || scene.equals("all")) {
             shots.addAll(AcceleratorScene.build(level, player, origin.offset(SPACING * slot + 48, 0, 0)));
+        }
+        if (scene.equals("accelerator_fx")) {
+            shots.addAll(AcceleratorFxScene.run(level, player, origin));
+        }
+        if (scene.equals("accelerator_rings")) {
+            shots.addAll(AcceleratorFxScene.fiveRings(level, player, origin));
         }
         if (scene.equals("tour")) {
             shots.addAll(tour(server, level, player, new BlockPos(origin.getX(), 120, origin.getZ())));

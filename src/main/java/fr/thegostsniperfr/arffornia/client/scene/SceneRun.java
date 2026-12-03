@@ -68,6 +68,8 @@ public final class SceneRun {
     private static List<Shot> shots = List.of();
     private static int next;
     private static boolean captureArmed;
+    private static int frame;
+    private static int frameTicks;
     private static final List<String> written = new ArrayList<>();
 
     private SceneRun() {
@@ -121,6 +123,13 @@ public final class SceneRun {
                 Shot shot = shots.get(next);
                 aim(mc, shot);
                 ticks++;
+                if (frame > 0) {
+                    if (!captureArmed && ++frameTicks >= Shot.FRAME_TICKS) {
+                        frameTicks = 0;
+                        captureArmed = true;
+                    }
+                    return;
+                }
                 if (captureArmed || ticks < MIN_SHOT_TICKS || !mc.levelRenderer.hasRenderedAllSections()) {
                     return;
                 }
@@ -153,13 +162,18 @@ public final class SceneRun {
             Path dir = Path.of(System.getProperty("arffornia.scene.out", "build/scenes"));
             Files.createDirectories(dir);
             Shot shot = shots.get(next);
-            Path file = dir.resolve(shot.name() + ".png");
+            Path file = dir.resolve(shot.frames() > 1 ? String.format("%s_%02d.png", shot.name(), frame) : shot.name() + ".png");
             try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
                 image.writeToFile(file);
             }
             written.add(file.getFileName().toString());
-            Arffornia.LOGGER.info("Scene shot wrote {}", file);
+            Arffornia.LOGGER.info("Scene shot wrote {} ({} fps)", file, mc.getFps());
             captureArmed = false;
+            if (++frame < shot.frames()) {
+                frameTicks = 0;
+                return;
+            }
+            frame = 0;
             if (mc.screen instanceof AbstractContainerScreen<?>) {
                 mc.player.closeContainer();
             }

@@ -700,5 +700,6 @@
   "chat.arffornia.accelerator.run.dump": "Beam dumped",
   "chat.arffornia.accelerator.run.beam_loss": "Beam lost, cooling down",
   "chat.arffornia.accelerator.run_status": "%s: beam %s / %s, %s collisions, %s FE/t.",
-  "jei.arffornia.accelerator.detector_unknown": "unknown detector"
+  "jei.arffornia.accelerator.detector_unknown": "unknown detector",
+  "fx.arffornia.accelerator.event": "Event %s · %s"
 }

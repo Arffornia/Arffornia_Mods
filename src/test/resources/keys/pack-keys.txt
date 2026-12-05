@@ -1,216 +1,369 @@
-create.keyinfo.toolbelt key.keyboard.left.alt NONE
-create.keyinfo.toolmenu key.keyboard.left.alt NONE
-framedblocks.key.update_cull key.keyboard.f9 NONE
-iris.keybind.reload key.keyboard.r NONE
-iris.keybind.shaderPackSelection key.keyboard.o NONE
-iris.keybind.toggleShaders key.keyboard.k NONE
-justdirethings.key.toggle_tool key.keyboard.v NONE
-justzoom.keybinds.keybind.zoom key.keyboard.z NONE
-key.advancements key.keyboard.l NONE
-key.ae2.mouse_wheel_item_modifier key.keyboard.left.shift NONE
-key.ae2.part_placement_opposite key.keyboard.left.control NONE
-key.alshanex_familiars.screen_key key.keyboard.h NONE
-key.alshanex_familiars.summoning_key key.keyboard.x NONE
-key.arffornia.open_graph key.keyboard.g NONE
-key.ars_elemental.open_pouch key.keyboard.j NONE
-key.ars_nouveau.head_curio_hotkey key.keyboard.g NONE
-key.ars_nouveau.next_slot key.keyboard.x NONE
-key.ars_nouveau.open_book key.keyboard.c NONE
-key.ars_nouveau.open_documentation key.keyboard.left.control NONE
-key.ars_nouveau.previous_slot key.keyboard.z NONE
-key.ars_nouveau.selection_hud key.keyboard.v NONE
-key.attack key.mouse.left NONE
-key.back key.keyboard.s NONE
-key.bankstorage.lockslot key.keyboard.left.alt NONE
-key.bankstorage.togglepickupmode key.keyboard.p NONE
-key.buildinggadgets2.anchor key.keyboard.h NONE
-key.buildinggadgets2.range key.keyboard.r NONE
-key.buildinggadgets2.settings_menu key.keyboard.g NONE
-key.buildinggadgets2.undo key.keyboard.u NONE
-key.carbon_config.key key.keyboard.keypad.enter NONE
-key.cataclysm.ability key.keyboard.x NONE
-key.cataclysm.boots_ability key.keyboard.v NONE
-key.cataclysm.chestplate_ability key.keyboard.y NONE
-key.cataclysm.helmet_ability key.keyboard.c NONE
-key.chat key.keyboard.t NONE
-key.command key.keyboard.slash NONE
-key.control key.keyboard.left.control NONE
-key.craftingGrid key.keyboard.c NONE
-key.craftingtweaks.compress_all key.keyboard.k SHIFT
-key.craftingtweaks.compress_one key.keyboard.k CONTROL
-key.craftingtweaks.compress_stack key.keyboard.k NONE
-key.craftingtweaks.refill_last key.keyboard.tab CONTROL
-key.craftingtweaks.refill_last_stack key.keyboard.tab NONE
-key.createrailwaysnavigator.route_overlay_options key.keyboard.r NONE
-key.curios.open.desc key.keyboard.g NONE
-key.drop key.keyboard.q NONE
-key.easy_villagers.cycle_trades key.keyboard.c NONE
-key.easy_villagers.pick_up key.keyboard.v NONE
-key.evilcraft.exaltedCrafting key.keyboard.c NONE
-key.evilcraft.fart key.keyboard.p NONE
-key.extendedae.viewpattern key.keyboard.p NONE
-key.findme.pull_one key.keyboard.keypad.0 NONE
-key.findme.pull_stack key.keyboard.keypad.1 NONE
-key.findme.search key.keyboard.y NONE
-key.forward key.keyboard.w NONE
-key.ftbchunks.map key.keyboard.m NONE
-key.ftbchunks.minimap.zoomIn key.keyboard.equal NONE
-key.ftbchunks.minimap.zoomOut key.keyboard.minus NONE
-key.fullscreen key.keyboard.f11 NONE
-key.guideme.guide key.keyboard.g NONE
-key.hostilenetworks.open_deep_learner key.keyboard.u NONE
-key.hotbar.1 key.keyboard.1 NONE
-key.hotbar.2 key.keyboard.2 NONE
-key.hotbar.3 key.keyboard.3 NONE
-key.hotbar.4 key.keyboard.4 NONE
-key.hotbar.5 key.keyboard.5 NONE
-key.hotbar.6 key.keyboard.6 NONE
-key.hotbar.7 key.keyboard.7 NONE
-key.hotbar.8 key.keyboard.8 NONE
-key.hotbar.9 key.keyboard.9 NONE
-key.immersiveengineering.magnetEquip key.keyboard.s NONE
-key.immersiveengineering.railgunZoom key.mouse.middle NONE
-key.integrateddynamics.logic_programmer_focus_search key.keyboard.f ALT
-key.integrateddynamics.logic_programmer_open_rename key.keyboard.r ALT
-key.integratedterminals.terminal.craftinggrid.balance key.keyboard.b NONE
-key.integratedterminals.terminal.craftinggrid.clearplayer key.keyboard.c SHIFT
-key.integratedterminals.terminal.craftinggrid.clearstorage key.keyboard.c NONE
-key.integratedterminals.terminal.portable.open key.keyboard.c NONE
-key.integratedterminals.terminal.tab.next key.keyboard.tab NONE
-key.integratedterminals.terminal.tab.previous key.keyboard.tab SHIFT
-key.inventory key.keyboard.e NONE
-key.inventorysorter.itemin key.mouse.100 NONE
-key.inventorysorter.itemout key.mouse.102 NONE
-key.inventorysorter.sort key.mouse.middle NONE
-key.irons_spellbooks.spell_bar_modifier key.keyboard.left.alt NONE
-key.irons_spellbooks.spell_wheel key.keyboard.r NONE
-key.irons_spellbooks.spellbook_cast key.keyboard.v NONE
-key.jade.config key.keyboard.keypad.0 NONE
-key.jade.narrate key.keyboard.keypad.5 NONE
-key.jade.show_details key.keyboard.left.shift NONE
-key.jade.show_overlay key.keyboard.keypad.1 NONE
-key.jade.show_recipes key.keyboard.keypad.3 NONE
-key.jade.show_uses key.keyboard.keypad.4 NONE
-key.jade.toggle_liquid key.keyboard.keypad.2 NONE
-key.jei.bookmark key.keyboard.a NONE
-key.jei.cheatItemStack key.mouse.left SHIFT
-key.jei.cheatItemStack2 key.mouse.middle NONE
-key.jei.cheatOneItem key.mouse.left NONE
-key.jei.cheatOneItem2 key.mouse.right NONE
-key.jei.clearSearchBar key.mouse.right NONE
-key.jei.closeRecipeGui key.keyboard.escape NONE
-key.jei.focusSearch key.keyboard.f CONTROL
-key.jei.maxTransferRecipeBookmark key.mouse.left CONTROL
-key.jei.nextCategory key.keyboard.page.down SHIFT
-key.jei.nextRecipePage key.keyboard.page.down NONE
-key.jei.nextSearch key.keyboard.down NONE
-key.jei.previousCategory key.keyboard.page.up SHIFT
-key.jei.previousRecipePage key.keyboard.page.up NONE
-key.jei.previousSearch key.keyboard.up NONE
-key.jei.recipeBack key.keyboard.backspace NONE
-key.jei.showRecipe key.keyboard.r NONE
-key.jei.showRecipe2 key.mouse.left NONE
-key.jei.showUses key.keyboard.u NONE
-key.jei.showUses2 key.mouse.right NONE
-key.jei.toggleCheatModeConfigButton key.mouse.left CONTROL
-key.jei.toggleHideIngredient key.mouse.left CONTROL
-key.jei.toggleOverlay key.keyboard.o CONTROL
-key.jei.toggleWildcardHideIngredient key.mouse.right CONTROL
-key.jei.transferRecipeBookmark key.mouse.left SHIFT
-key.jump key.keyboard.space NONE
-key.kubejs.kubedex key.keyboard.k NONE
-key.left key.keyboard.a NONE
-key.lightoverlay.enable_overlay key.keyboard.f7 NONE
-key.little.config.item key.keyboard.c NONE
-key.little.mark key.keyboard.m NONE
-key.little.mirror key.keyboard.g NONE
-key.little.redo key.keyboard.y CONTROL
-key.little.undo key.keyboard.z CONTROL
-key.loadToolbarActivator key.keyboard.x NONE
-key.mekanism.chest_mode key.keyboard.g NONE
-key.mekanism.description key.keyboard.n SHIFT
-key.mekanism.details key.keyboard.left.shift NONE
-key.mekanism.feet_mode key.keyboard.b NONE
-key.mekanism.head_mode key.keyboard.v NONE
-key.mekanism.key_boost key.keyboard.left.control NONE
-key.mekanism.key_hud key.keyboard.h NONE
-key.mekanism.legs_mode key.keyboard.j NONE
-key.mekanism.mode key.keyboard.n NONE
-key.mekanism.module_tweaker key.keyboard.backslash NONE
-key.mekanismadditions.voice key.keyboard.u NONE
-key.modularrouters.configure key.keyboard.c NONE
-key.modularrouters.moduleInfo key.keyboard.i NONE
-key.nextDestination key.keyboard.right.bracket NONE
-key.occultism.backpack key.keyboard.b NONE
-key.occultism.storage_remote key.keyboard.n NONE
-key.openManual key.keyboard.f1 NONE
-key.oritech.augment_screen key.keyboard.g NONE
-key.pickItem key.mouse.middle NONE
-key.playerlist key.keyboard.tab NONE
-key.prevDestination key.keyboard.left.bracket NONE
-key.railcraft.change_aura key.keyboard.g NONE
-key.railcraft.loco.faster key.keyboard.period NONE
-key.railcraft.loco.mode key.keyboard.m NONE
-key.railcraft.loco.reverse key.keyboard.n NONE
-key.railcraft.loco.slower key.keyboard.comma NONE
-key.railcraft.loco.whistle key.keyboard.b NONE
-key.refinedstorage.clear_crafting_grid_matrix_to_network key.keyboard.x CONTROL
-key.refinedstorage.focus_search_bar key.keyboard.tab NONE
-key.relics.active_abilities_list key.keyboard.left.alt NONE
-key.relics.research_relic key.keyboard.left.shift NONE
-key.right key.keyboard.d NONE
-key.rotatedown key.keyboard.down NONE
-key.rotateleft key.keyboard.left NONE
-key.rotateright key.keyboard.right NONE
-key.rotateup key.keyboard.up NONE
-key.rpg_companions_tiny_dragons.open_menu_command key.keyboard.x NONE
-key.saveToolbarActivator key.keyboard.c NONE
-key.screenshot key.keyboard.f2 NONE
-key.sfm.container_inspector.activation_key key.keyboard.i CONTROL
-key.sfm.label_gun.pick_block_modifier key.keyboard.left.alt NONE
-key.sfm.more_info key.keyboard.left.shift NONE
-key.sfm.toggle_label_view_key key.keyboard.left.alt NONE
-key.sneak key.keyboard.left.shift NONE
-key.socialInteractions key.keyboard.p NONE
-key.sprint key.keyboard.left.control NONE
-key.stellaris.freeze_planet_menu key.keyboard.x NONE
-key.stellaris.jetsuit_mode key.keyboard.v NONE
-key.stellaris.tablet_info key.keyboard.n NONE
-key.structurize.mirror key.keyboard.m NONE
-key.structurize.move_back key.keyboard.down NONE
-key.structurize.move_down key.keyboard.keypad.subtract NONE
-key.structurize.move_forward key.keyboard.up NONE
-key.structurize.move_left key.keyboard.left NONE
-key.structurize.move_right key.keyboard.right NONE
-key.structurize.move_up key.keyboard.keypad.add NONE
-key.structurize.place key.keyboard.enter NONE
-key.structurize.rotate_ccw key.keyboard.left SHIFT
-key.structurize.rotate_cw key.keyboard.right SHIFT
-key.swapOffhand key.keyboard.f NONE
-key.toastcontrol.clear key.keyboard.j NONE
-key.togglePerspective key.keyboard.f5 NONE
-key.use key.mouse.right NONE
-key.webgui.devtools key.keyboard.f12 NONE
-key.webgui.hud_interactive key.keyboard.grave.accent NONE
-key.webgui.main_menu key.keyboard.f6 NONE
-key.xycraft_core.modifier_key key.keyboard.left.control NONE
-keybind.ironjetpacks.decrement_throttle key.keyboard.comma NONE
-keybind.ironjetpacks.engine key.keyboard.v NONE
-keybind.ironjetpacks.hover key.keyboard.h NONE
-keybind.ironjetpacks.increment_throttle key.keyboard.period NONE
-keybind.sophisticatedbackpacks.inventory_interaction key.keyboard.c NONE
-keybind.sophisticatedbackpacks.open_backpack key.keyboard.b NONE
-keybind.sophisticatedbackpacks.sort key.mouse.middle NONE
-keybind.sophisticatedbackpacks.toggle_upgrade_1 key.keyboard.z ALT
-keybind.sophisticatedbackpacks.toggle_upgrade_2 key.keyboard.x ALT
-keybind.sophisticatedstorage.sort key.mouse.middle NONE
-placebo.toggleTrails key.keyboard.keypad.9 NONE
-placebo.toggleWings key.keyboard.keypad.8 NONE
-pneumaticcraft.armor.options key.keyboard.u NONE
-pneumaticcraft.boots.jet_boots key.keyboard.space NONE
-pneumaticcraft.boots.kick key.keyboard.x CONTROL
-pneumaticcraft.chestplate.launcher key.keyboard.c CONTROL
-pneumaticcraft.helmet.debugging.drone key.keyboard.y NONE
-pneumaticcraft.helmet.hack key.keyboard.h NONE
-ponder.keyinfo.ponder key.keyboard.w NONE
-simplemagnets.keys.toggle key.keyboard.h NONE
+cos.key.opencosarmorinventory key.keyboard.unknown NONE UNIVERSAL key.categories.inventory
+create.keyinfo.rotate_menu key.keyboard.unknown NONE UNIVERSAL Create
+create.keyinfo.toolbelt key.keyboard.left.alt NONE UNIVERSAL Create
+create.keyinfo.toolmenu key.keyboard.left.alt NONE UNIVERSAL Create
+framedblocks.key.update_cull key.keyboard.f9 NONE UNIVERSAL framedblocks.key.categories.framedblocks
+framedblocks.key.wipe_cache key.keyboard.unknown NONE UNIVERSAL framedblocks.key.categories.framedblocks
+iris.keybind.reload key.keyboard.r NONE UNIVERSAL iris.keybinds
+iris.keybind.shaderPackSelection key.keyboard.o NONE UNIVERSAL iris.keybinds
+iris.keybind.toggleShaders key.keyboard.k NONE UNIVERSAL iris.keybinds
+iris.keybind.wireframe key.keyboard.unknown NONE UNIVERSAL iris.keybinds
+justdirethings.key.toggle_tool key.keyboard.v NONE OTHER justdirethings.key.category
+justdirethings.key.toolUI key.keyboard.unknown NONE OTHER justdirethings.key.category
+justzoom.keybinds.keybind.zoom key.keyboard.z NONE UNIVERSAL justzoom.keybinds.category
+key.advanced_ae.pattern_encoder_action key.keyboard.unknown NONE UNIVERSAL key.advanced_ae.category
+key.advanced_ae.pick_craft key.keyboard.unknown NONE UNIVERSAL key.advanced_ae.category
+key.advanced_ae.portable_workbench key.keyboard.unknown NONE UNIVERSAL key.advanced_ae.category
+key.advanced_ae.quantum_armor_config key.keyboard.unknown NONE UNIVERSAL key.advanced_ae.category
+key.advanced_ae.quantum_auto_stock_upgrade key.keyboard.unknown NONE UNIVERSAL key.advanced_ae.category
+key.advanced_ae.quantum_magnet_upgrade key.keyboard.unknown NONE UNIVERSAL key.advanced_ae.category
+key.advanced_ae.quantum_night_vision_upgrade key.keyboard.unknown NONE UNIVERSAL key.advanced_ae.category
+key.advancements key.keyboard.l NONE UNIVERSAL key.categories.misc
+key.ae2.ae2wtlib_magnet key.keyboard.unknown NONE UNIVERSAL key.ae2.category
+key.ae2.ae2wtlib_restock key.keyboard.unknown NONE UNIVERSAL key.ae2.category
+key.ae2.ae2wtlib_stow key.keyboard.unknown NONE UNIVERSAL key.ae2.category
+key.ae2.mouse_wheel_item_modifier key.keyboard.left.shift NONE IN_GAME key.ae2.category
+key.ae2.part_placement_opposite key.keyboard.left.control NONE IN_GAME key.ae2.category
+key.ae2.portable_fluid_cell key.keyboard.unknown NONE UNIVERSAL key.ae2.category
+key.ae2.portable_item_cell key.keyboard.unknown NONE UNIVERSAL key.ae2.category
+key.ae2.wireless_pattern_access_terminal key.keyboard.unknown NONE UNIVERSAL key.ae2.category
+key.ae2.wireless_pattern_encoding_terminal key.keyboard.unknown NONE UNIVERSAL key.ae2.category
+key.ae2.wireless_terminal key.keyboard.unknown NONE UNIVERSAL key.ae2.category
+key.alshanex_familiars.screen_key key.keyboard.h NONE IN_GAME key.alshanex_familiars.summoning_keys
+key.alshanex_familiars.summoning_key key.keyboard.x NONE IN_GAME key.alshanex_familiars.summoning_keys
+key.arffornia.open_graph key.keyboard.g NONE IN_GAME key.category.arffornia
+key.arffornia.tutorial_hint key.keyboard.h CONTROL IN_GAME key.category.arffornia
+key.arffornia.tutorial_menu key.keyboard.u CONTROL IN_GAME key.category.arffornia
+key.ars_elemental.open_pouch key.keyboard.j NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.familiar_toggle key.keyboard.unknown NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.head_curio_hotkey key.keyboard.g NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.next_slot key.keyboard.x NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.open_book key.keyboard.c NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.open_documentation key.keyboard.left.control NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.previous_slot key.keyboard.z NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.qc1 key.keyboard.unknown NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.qc10 key.keyboard.unknown NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.qc2 key.keyboard.unknown NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.qc3 key.keyboard.unknown NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.qc4 key.keyboard.unknown NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.qc5 key.keyboard.unknown NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.qc6 key.keyboard.unknown NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.qc7 key.keyboard.unknown NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.qc8 key.keyboard.unknown NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.qc9 key.keyboard.unknown NONE UNIVERSAL key.category.ars_nouveau.general
+key.ars_nouveau.selection_hud key.keyboard.v NONE UNIVERSAL key.category.ars_nouveau.general
+key.attack key.mouse.left NONE IN_GAME key.categories.gameplay
+key.back key.keyboard.s NONE IN_GAME key.categories.movement
+key.bankstorage.cyclebuildmode key.keyboard.unknown NONE IN_GAME category.bankstorage
+key.bankstorage.lockslot key.keyboard.left.alt NONE GUI category.bankstorage
+key.bankstorage.openbankfromkeybind key.keyboard.unknown NONE IN_GAME category.bankstorage
+key.bankstorage.togglebuildmode key.keyboard.unknown NONE IN_GAME category.bankstorage
+key.bankstorage.togglepickupmode key.keyboard.p NONE IN_GAME category.bankstorage
+key.buildinggadgets2.anchor key.keyboard.h NONE OTHER key.buildinggadgets2.category
+key.buildinggadgets2.range key.keyboard.r NONE OTHER key.buildinggadgets2.category
+key.buildinggadgets2.settings_menu key.keyboard.g NONE OTHER key.buildinggadgets2.category
+key.buildinggadgets2.undo key.keyboard.u NONE OTHER key.buildinggadgets2.category
+key.carbon_config.key key.keyboard.keypad.enter NONE UNIVERSAL key.carbon_config
+key.cataclysm.ability key.keyboard.x NONE UNIVERSAL key.categories.cataclysm
+key.cataclysm.boots_ability key.keyboard.v NONE UNIVERSAL key.categories.cataclysm
+key.cataclysm.chestplate_ability key.keyboard.y NONE UNIVERSAL key.categories.cataclysm
+key.cataclysm.helmet_ability key.keyboard.c NONE UNIVERSAL key.categories.cataclysm
+key.chat key.keyboard.t NONE IN_GAME key.categories.multiplayer
+key.command key.keyboard.slash NONE IN_GAME key.categories.multiplayer
+key.constructionstick.change_direction key.keyboard.unknown NONE UNIVERSAL key.constructionstick.category
+key.constructionstick.change_restriction key.keyboard.unknown NONE UNIVERSAL key.constructionstick.category
+key.constructionstick.change_upgrade key.keyboard.unknown NONE UNIVERSAL key.constructionstick.category
+key.constructionstick.open_gui key.keyboard.unknown NONE UNIVERSAL key.constructionstick.category
+key.constructionstick.show_previous key.keyboard.unknown NONE UNIVERSAL key.constructionstick.category
+key.constructionstick.undo key.keyboard.unknown NONE UNIVERSAL key.constructionstick.category
+key.control key.keyboard.left.control NONE UNIVERSAL key.categories.gameplay
+key.craftingGrid key.keyboard.c NONE UNIVERSAL key.categories.gameplay
+key.craftingtweaks.balance key.keyboard.unknown NONE GUI key.categories.craftingtweaks
+key.craftingtweaks.clear key.keyboard.unknown NONE GUI key.categories.craftingtweaks
+key.craftingtweaks.compress_all key.keyboard.k SHIFT GUI key.categories.craftingtweaks
+key.craftingtweaks.compress_one key.keyboard.k CONTROL GUI key.categories.craftingtweaks
+key.craftingtweaks.compress_stack key.keyboard.k NONE GUI key.categories.craftingtweaks
+key.craftingtweaks.decompress_all key.keyboard.unknown NONE GUI key.categories.craftingtweaks
+key.craftingtweaks.decompress_one key.keyboard.unknown NONE GUI key.categories.craftingtweaks
+key.craftingtweaks.decompress_stack key.keyboard.unknown NONE GUI key.categories.craftingtweaks
+key.craftingtweaks.force_clear key.keyboard.unknown NONE GUI key.categories.craftingtweaks
+key.craftingtweaks.refill_last key.keyboard.tab CONTROL GUI key.categories.craftingtweaks
+key.craftingtweaks.refill_last_stack key.keyboard.tab NONE GUI key.categories.craftingtweaks
+key.craftingtweaks.rotate key.keyboard.unknown NONE GUI key.categories.craftingtweaks
+key.craftingtweaks.rotate_counter_clockwise key.keyboard.unknown NONE GUI key.categories.craftingtweaks
+key.craftingtweaks.spread key.keyboard.unknown NONE GUI key.categories.craftingtweaks
+key.craftingtweaks.transfer_stack key.keyboard.unknown NONE GUI key.categories.craftingtweaks
+key.createrailwaysnavigator.route_overlay_options key.keyboard.r NONE UNIVERSAL category.createrailwaysnavigator.crn
+key.curios.open.desc key.keyboard.g NONE UNIVERSAL key.curios.category
+key.drop key.keyboard.q NONE UNIVERSAL key.categories.inventory
+key.easy_villagers.cycle_trades key.keyboard.c NONE UNIVERSAL category.easy_villagers
+key.easy_villagers.pick_up key.keyboard.v NONE UNIVERSAL category.easy_villagers
+key.evilcraft.exaltedCrafting key.keyboard.c NONE UNIVERSAL key.categories.evilcraft
+key.evilcraft.fart key.keyboard.p NONE UNIVERSAL key.categories.evilcraft
+key.extendedae.viewpattern key.keyboard.p NONE GUI key.extendedae.category
+key.findme.pull_one key.keyboard.keypad.0 NONE UNIVERSAL key.findme.category
+key.findme.pull_stack key.keyboard.keypad.1 NONE UNIVERSAL key.findme.category
+key.findme.search key.keyboard.y NONE UNIVERSAL key.findme.category
+key.forward key.keyboard.w NONE IN_GAME key.categories.movement
+key.ftbchunks.add_waypoint key.keyboard.unknown NONE UNIVERSAL key.categories.ftbchunks
+key.ftbchunks.claim_manager key.keyboard.unknown NONE UNIVERSAL key.categories.ftbchunks
+key.ftbchunks.map key.keyboard.m NONE UNIVERSAL key.categories.ftbchunks
+key.ftbchunks.minimap.zoomIn key.keyboard.equal NONE UNIVERSAL key.categories.ftbchunks
+key.ftbchunks.minimap.zoomOut key.keyboard.minus NONE UNIVERSAL key.categories.ftbchunks
+key.ftbchunks.toggle_minimap key.keyboard.unknown NONE UNIVERSAL key.categories.ftbchunks
+key.ftbchunks.waypoint_manager key.keyboard.unknown NONE UNIVERSAL key.categories.ftbchunks
+key.ftbteams.open_gui key.keyboard.unknown NONE UNIVERSAL key.categories.ftbteams
+key.fullscreen key.keyboard.f11 NONE UNIVERSAL key.categories.misc
+key.guideme.guide key.keyboard.g NONE GUI key.guideme.category
+key.hostilenetworks.open_deep_learner key.keyboard.u NONE UNIVERSAL key.categories.hostilenetworks
+key.hotbar.1 key.keyboard.1 NONE UNIVERSAL key.categories.inventory
+key.hotbar.2 key.keyboard.2 NONE UNIVERSAL key.categories.inventory
+key.hotbar.3 key.keyboard.3 NONE UNIVERSAL key.categories.inventory
+key.hotbar.4 key.keyboard.4 NONE UNIVERSAL key.categories.inventory
+key.hotbar.5 key.keyboard.5 NONE UNIVERSAL key.categories.inventory
+key.hotbar.6 key.keyboard.6 NONE UNIVERSAL key.categories.inventory
+key.hotbar.7 key.keyboard.7 NONE UNIVERSAL key.categories.inventory
+key.hotbar.8 key.keyboard.8 NONE UNIVERSAL key.categories.inventory
+key.hotbar.9 key.keyboard.9 NONE UNIVERSAL key.categories.inventory
+key.immersiveengineering.chemthrowerSwitch key.keyboard.unknown NONE IN_GAME key.categories.immersiveengineering
+key.immersiveengineering.magnetEquip key.keyboard.s NONE OTHER key.categories.immersiveengineering
+key.immersiveengineering.railgunZoom key.mouse.middle NONE OTHER key.categories.immersiveengineering
+key.industrialforegoing.backpack.desc key.keyboard.unknown NONE UNIVERSAL key.industrialforegoing.category
+key.integrateddynamics.logic_programmer_focus_search key.keyboard.f ALT GUI key.categories.integrateddynamics
+key.integrateddynamics.logic_programmer_open_rename key.keyboard.r ALT GUI key.categories.integrateddynamics
+key.integratedterminals.terminal.craftinggrid.balance key.keyboard.b NONE GUI key.categories.integratedterminals
+key.integratedterminals.terminal.craftinggrid.clearplayer key.keyboard.c SHIFT GUI key.categories.integratedterminals
+key.integratedterminals.terminal.craftinggrid.clearstorage key.keyboard.c NONE GUI key.categories.integratedterminals
+key.integratedterminals.terminal.portable.open key.keyboard.c NONE IN_GAME key.categories.integratedterminals
+key.integratedterminals.terminal.tab.next key.keyboard.tab NONE GUI key.categories.integratedterminals
+key.integratedterminals.terminal.tab.previous key.keyboard.tab SHIFT GUI key.categories.integratedterminals
+key.inventory key.keyboard.e NONE UNIVERSAL key.categories.inventory
+key.inventorysorter.itemin key.mouse.100 NONE GUI keygroup.inventorysorter
+key.inventorysorter.itemout key.mouse.102 NONE GUI keygroup.inventorysorter
+key.inventorysorter.sort key.mouse.middle NONE GUI keygroup.inventorysorter
+key.irons_spellbooks.spell_bar_modifier key.keyboard.left.alt NONE IN_GAME key.irons_spellbooks.group_1
+key.irons_spellbooks.spell_quick_cast_1 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_10 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_11 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_12 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_13 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_14 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_15 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_2 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_3 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_4 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_5 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_6 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_7 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_8 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_quick_cast_9 key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_2
+key.irons_spellbooks.spell_wheel key.keyboard.r NONE IN_GAME key.irons_spellbooks.group_1
+key.irons_spellbooks.spell_wheel_toggle key.keyboard.unknown NONE IN_GAME key.irons_spellbooks.group_1
+key.irons_spellbooks.spellbook_cast key.keyboard.v NONE IN_GAME key.irons_spellbooks.group_1
+key.jade.config key.keyboard.keypad.0 NONE IN_GAME modmenu.nameTranslation.jade
+key.jade.narrate key.keyboard.keypad.5 NONE IN_GAME modmenu.nameTranslation.jade
+key.jade.show_details key.keyboard.left.shift NONE IN_GAME modmenu.nameTranslation.jade
+key.jade.show_overlay key.keyboard.keypad.1 NONE IN_GAME modmenu.nameTranslation.jade
+key.jade.show_recipes key.keyboard.keypad.3 NONE IN_GAME modmenu.nameTranslation.jade
+key.jade.show_uses key.keyboard.keypad.4 NONE IN_GAME modmenu.nameTranslation.jade
+key.jade.toggle_liquid key.keyboard.keypad.2 NONE IN_GAME modmenu.nameTranslation.jade
+key.jei.bookmark key.keyboard.a NONE OTHER jei.key.category.mouse.hover
+key.jei.cheatItemStack key.mouse.left SHIFT OTHER jei.key.category.cheat.mode
+key.jei.cheatItemStack2 key.mouse.middle NONE OTHER jei.key.category.cheat.mode
+key.jei.cheatOneItem key.mouse.left NONE OTHER jei.key.category.cheat.mode
+key.jei.cheatOneItem2 key.mouse.right NONE OTHER jei.key.category.cheat.mode
+key.jei.clearSearchBar key.mouse.right NONE OTHER jei.key.category.search
+key.jei.closeRecipeGui key.keyboard.escape NONE GUI jei.key.category.recipe.gui
+key.jei.copy.recipe.id key.keyboard.unknown NONE GUI jei.key.category.dev.tools
+key.jei.focusSearch key.keyboard.f CONTROL GUI jei.key.category.overlays
+key.jei.maxTransferRecipeBookmark key.mouse.left CONTROL OTHER jei.key.category.mouse.hover
+key.jei.nextCategory key.keyboard.page.down SHIFT GUI jei.key.category.recipe.gui
+key.jei.nextPage key.keyboard.unknown NONE GUI jei.key.category.overlays
+key.jei.nextRecipePage key.keyboard.page.down NONE GUI jei.key.category.recipe.gui
+key.jei.nextSearch key.keyboard.down NONE GUI jei.key.category.search
+key.jei.previousCategory key.keyboard.page.up SHIFT GUI jei.key.category.recipe.gui
+key.jei.previousPage key.keyboard.unknown NONE GUI jei.key.category.overlays
+key.jei.previousRecipePage key.keyboard.page.up NONE GUI jei.key.category.recipe.gui
+key.jei.previousSearch key.keyboard.up NONE GUI jei.key.category.search
+key.jei.recipeBack key.keyboard.backspace NONE GUI jei.key.category.recipe.gui
+key.jei.showRecipe key.keyboard.r NONE OTHER jei.key.category.mouse.hover
+key.jei.showRecipe2 key.mouse.left NONE OTHER jei.key.category.mouse.hover
+key.jei.showUses key.keyboard.u NONE OTHER jei.key.category.mouse.hover
+key.jei.showUses2 key.mouse.right NONE OTHER jei.key.category.mouse.hover
+key.jei.toggleBookmarkOverlay key.keyboard.unknown NONE GUI jei.key.category.overlays
+key.jei.toggleCheatMode key.keyboard.unknown NONE GUI jei.key.category.cheat.mode
+key.jei.toggleCheatModeConfigButton key.mouse.left CONTROL OTHER jei.key.category.hover.config.button
+key.jei.toggleEditMode key.keyboard.unknown NONE GUI jei.key.category.edit.mode
+key.jei.toggleHideIngredient key.mouse.left CONTROL OTHER jei.key.category.edit.mode
+key.jei.toggleOverlay key.keyboard.o CONTROL GUI jei.key.category.overlays
+key.jei.toggleWildcardHideIngredient key.mouse.right CONTROL OTHER jei.key.category.edit.mode
+key.jei.transferRecipeBookmark key.mouse.left SHIFT OTHER jei.key.category.mouse.hover
+key.jump key.keyboard.space NONE IN_GAME key.categories.movement
+key.kubejs.kubedex key.keyboard.k NONE UNIVERSAL key.categories.kubejs
+key.left key.keyboard.a NONE IN_GAME key.categories.movement
+key.lightoverlay.enable_overlay key.keyboard.f7 NONE UNIVERSAL key.lightoverlay.category
+key.little.config.item key.keyboard.c NONE OTHER key.categories.littletiles
+key.little.mark key.keyboard.m NONE OTHER key.categories.littletiles
+key.little.mirror key.keyboard.g NONE OTHER key.categories.littletiles
+key.little.redo key.keyboard.y CONTROL OTHER key.categories.littletiles
+key.little.undo key.keyboard.z CONTROL OTHER key.categories.littletiles
+key.loadToolbarActivator key.keyboard.x NONE UNIVERSAL key.categories.creative
+key.mekanism.chest_mode key.keyboard.g NONE IN_GAME constants.mekanism.mod_name
+key.mekanism.description key.keyboard.n SHIFT GUI constants.mekanism.mod_name
+key.mekanism.details key.keyboard.left.shift NONE GUI constants.mekanism.mod_name
+key.mekanism.feet_mode key.keyboard.b NONE IN_GAME constants.mekanism.mod_name
+key.mekanism.head_mode key.keyboard.v NONE IN_GAME constants.mekanism.mod_name
+key.mekanism.key_boost key.keyboard.left.control NONE IN_GAME constants.mekanism.mod_name
+key.mekanism.key_hud key.keyboard.h NONE IN_GAME constants.mekanism.mod_name
+key.mekanism.legs_mode key.keyboard.j NONE IN_GAME constants.mekanism.mod_name
+key.mekanism.mode key.keyboard.n NONE IN_GAME constants.mekanism.mod_name
+key.mekanism.module_tweaker key.keyboard.backslash NONE IN_GAME constants.mekanism.mod_name
+key.mekanismadditions.voice key.keyboard.u NONE UNIVERSAL constants.mekanism.mod_name
+key.minecolonies.toggle_goggles key.keyboard.unknown NONE IN_GAME key.minecolonies.categories.general
+key.modernfix.config key.keyboard.unknown NONE UNIVERSAL key.modernfix
+key.modularrouters.configure key.keyboard.c NONE GUI key.modularrouters.category
+key.modularrouters.moduleInfo key.keyboard.i NONE GUI key.modularrouters.category
+key.nextDestination key.keyboard.right.bracket NONE IN_GAME key.categories.rftools
+key.occultism.backpack key.keyboard.b NONE OTHER key.occultism.category
+key.occultism.familiar.bat_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.beaver_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.beholder_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.blacksmith_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.chimera_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.cthulhu_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.deer_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.devil_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.dragon_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.fairy_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.goat_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.greedy_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.guardian_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.headless_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.mummy_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.otherworld_bird key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.familiar.shub_niggurath_familiar key.keyboard.unknown NONE IN_GAME key.occultism.category
+key.occultism.storage_remote key.keyboard.n NONE OTHER key.occultism.category
+key.openManual key.keyboard.f1 NONE GUI key.categories.mcjtylib
+key.open_muffler_gui key.keyboard.unknown NONE UNIVERSAL key.categories.misc
+key.oritech.augment_screen key.keyboard.g NONE UNIVERSAL key.categories.misc
+key.pickItem key.mouse.middle NONE UNIVERSAL key.categories.gameplay
+key.playerlist key.keyboard.tab NONE IN_GAME key.categories.multiplayer
+key.prevDestination key.keyboard.left.bracket NONE IN_GAME key.categories.rftools
+key.railcraft.change_aura key.keyboard.g NONE IN_GAME key.railcraft.category
+key.railcraft.loco.faster key.keyboard.period NONE IN_GAME key.railcraft.category
+key.railcraft.loco.mode key.keyboard.m NONE IN_GAME key.railcraft.category
+key.railcraft.loco.reverse key.keyboard.n NONE IN_GAME key.railcraft.category
+key.railcraft.loco.slower key.keyboard.comma NONE IN_GAME key.railcraft.category
+key.railcraft.loco.whistle key.keyboard.b NONE IN_GAME key.railcraft.category
+key.refinedstorage.clear_crafting_grid_matrix_to_inventory key.keyboard.unknown NONE UNIVERSAL mod.refinedstorage
+key.refinedstorage.clear_crafting_grid_matrix_to_network key.keyboard.x CONTROL GUI mod.refinedstorage
+key.refinedstorage.focus_search_bar key.keyboard.tab NONE UNIVERSAL mod.refinedstorage
+key.refinedstorage.open_portable_grid key.keyboard.unknown NONE IN_GAME mod.refinedstorage
+key.refinedstorage.open_wireless_autocrafting_monitor key.keyboard.unknown NONE IN_GAME mod.refinedstorage
+key.refinedstorage.open_wireless_grid key.keyboard.unknown NONE IN_GAME mod.refinedstorage
+key.refinedstorage_quartz_arsenal.open_wireless_crafting_grid key.keyboard.unknown NONE IN_GAME mod.refinedstorage_quartz_arsenal
+key.relics.active_abilities_list key.keyboard.left.alt NONE UNIVERSAL Relics
+key.relics.research_relic key.keyboard.left.shift NONE UNIVERSAL Relics
+key.right key.keyboard.d NONE IN_GAME key.categories.movement
+key.rotatedown key.keyboard.down NONE OTHER key.categories.littletiles
+key.rotateleft key.keyboard.left NONE OTHER key.categories.littletiles
+key.rotateright key.keyboard.right NONE OTHER key.categories.littletiles
+key.rotateup key.keyboard.up NONE OTHER key.categories.littletiles
+key.rpg_companions_tiny_dragons.open_menu_command key.keyboard.x NONE UNIVERSAL key.categories.gameplay
+key.saveToolbarActivator key.keyboard.c NONE UNIVERSAL key.categories.creative
+key.screenshot key.keyboard.f2 NONE UNIVERSAL key.categories.misc
+key.sfm.container_inspector.activation_key key.keyboard.i CONTROL GUI key.categories.sfm
+key.sfm.item_inspector.activation_key key.keyboard.unknown NONE GUI key.categories.sfm
+key.sfm.label_gun.next_label key.keyboard.unknown NONE IN_GAME key.categories.sfm
+key.sfm.label_gun.pick_block_modifier key.keyboard.left.alt NONE IN_GAME key.categories.sfm
+key.sfm.label_gun.previous_label key.keyboard.unknown NONE IN_GAME key.categories.sfm
+key.sfm.more_info key.keyboard.left.shift NONE UNIVERSAL key.categories.sfm
+key.sfm.toggle_label_view_key key.keyboard.left.alt NONE IN_GAME key.categories.sfm
+key.smoothCamera key.keyboard.unknown NONE IN_GAME key.categories.misc
+key.sneak key.keyboard.left.shift NONE IN_GAME key.categories.movement
+key.socialInteractions key.keyboard.p NONE UNIVERSAL key.categories.multiplayer
+key.spectatorOutlines key.keyboard.unknown NONE UNIVERSAL key.categories.misc
+key.sprint key.keyboard.left.control NONE IN_GAME key.categories.movement
+key.stellaris.freeze_planet_menu key.keyboard.x NONE UNIVERSAL category.stellaris.default
+key.stellaris.jetsuit_mode key.keyboard.v NONE UNIVERSAL category.stellaris.default
+key.stellaris.tablet_info key.keyboard.n NONE UNIVERSAL category.stellaris.default
+key.structurecompass.hide key.keyboard.unknown NONE UNIVERSAL category.structurecompass.main
+key.structurize.mirror key.keyboard.m NONE OTHER key.structurize.categories.general
+key.structurize.move_back key.keyboard.down NONE OTHER key.structurize.categories.general
+key.structurize.move_down key.keyboard.keypad.subtract NONE OTHER key.structurize.categories.general
+key.structurize.move_forward key.keyboard.up NONE OTHER key.structurize.categories.general
+key.structurize.move_left key.keyboard.left NONE OTHER key.structurize.categories.general
+key.structurize.move_right key.keyboard.right NONE OTHER key.structurize.categories.general
+key.structurize.move_up key.keyboard.keypad.add NONE OTHER key.structurize.categories.general
+key.structurize.place key.keyboard.enter NONE OTHER key.structurize.categories.general
+key.structurize.rotate_ccw key.keyboard.left SHIFT OTHER key.structurize.categories.general
+key.structurize.rotate_cw key.keyboard.right SHIFT OTHER key.structurize.categories.general
+key.structurize.teleport key.keyboard.unknown NONE IN_GAME key.structurize.categories.general
+key.swapOffhand key.keyboard.f NONE UNIVERSAL key.categories.inventory
+key.toastcontrol.clear key.keyboard.j NONE UNIVERSAL key.toastcontrol.category
+key.togglePerspective key.keyboard.f5 NONE IN_GAME key.categories.misc
+key.togglecleanview key.keyboard.unknown NONE UNIVERSAL key.categories.misc
+key.use key.mouse.right NONE UNIVERSAL key.categories.gameplay
+key.webgui.devtools key.keyboard.f12 NONE UNIVERSAL webgui.web
+key.webgui.hud_interactive key.keyboard.grave.accent NONE UNIVERSAL webgui.web
+key.webgui.main_menu key.keyboard.f6 NONE UNIVERSAL webgui.web
+key.xycraft_core.modifier_key key.keyboard.left.control NONE UNIVERSAL key.category.xycraft_core.key_binds
+keybind.ironjetpacks.ascend key.keyboard.unknown NONE UNIVERSAL Iron Jetpacks
+keybind.ironjetpacks.decrement_throttle key.keyboard.comma NONE UNIVERSAL Iron Jetpacks
+keybind.ironjetpacks.descend key.keyboard.unknown NONE UNIVERSAL Iron Jetpacks
+keybind.ironjetpacks.engine key.keyboard.v NONE UNIVERSAL Iron Jetpacks
+keybind.ironjetpacks.hover key.keyboard.h NONE UNIVERSAL Iron Jetpacks
+keybind.ironjetpacks.hud key.keyboard.unknown NONE UNIVERSAL Iron Jetpacks
+keybind.ironjetpacks.increment_throttle key.keyboard.period NONE UNIVERSAL Iron Jetpacks
+keybind.sophisticatedbackpacks.inventory_interaction key.keyboard.c NONE IN_GAME keybind.sophisticatedbackpacks.category
+keybind.sophisticatedbackpacks.open_backpack key.keyboard.b NONE OTHER keybind.sophisticatedbackpacks.category
+keybind.sophisticatedbackpacks.sort key.mouse.middle NONE OTHER keybind.sophisticatedbackpacks.category
+keybind.sophisticatedbackpacks.toggle_upgrade_1 key.keyboard.z ALT UNIVERSAL keybind.sophisticatedbackpacks.category
+keybind.sophisticatedbackpacks.toggle_upgrade_2 key.keyboard.x ALT UNIVERSAL keybind.sophisticatedbackpacks.category
+keybind.sophisticatedbackpacks.toggle_upgrade_3 key.keyboard.unknown NONE UNIVERSAL keybind.sophisticatedbackpacks.category
+keybind.sophisticatedbackpacks.toggle_upgrade_4 key.keyboard.unknown NONE UNIVERSAL keybind.sophisticatedbackpacks.category
+keybind.sophisticatedbackpacks.toggle_upgrade_5 key.keyboard.unknown NONE UNIVERSAL keybind.sophisticatedbackpacks.category
+keybind.sophisticatedbackpacks.tool_swap key.keyboard.unknown NONE IN_GAME keybind.sophisticatedbackpacks.category
+keybind.sophisticatedstorage.sort key.mouse.middle NONE OTHER keybind.sophisticatedstorage.category
+mininggadgets.text.open_gui key.keyboard.unknown NONE UNIVERSAL itemGroup.mininggadgets
+neat.keybind.toggle key.keyboard.unknown NONE UNIVERSAL key.categories.misc
+placebo.toggleTrails key.keyboard.keypad.9 NONE UNIVERSAL key.categories.placebo
+placebo.toggleWings key.keyboard.keypad.8 NONE UNIVERSAL key.categories.placebo
+pneumaticcraft.armor.options key.keyboard.u NONE IN_GAME key.pneumaticcraft.category.main
+pneumaticcraft.armor.upgrade.block_tracker key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.block_tracker.module.end_portal key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.block_tracker
+pneumaticcraft.armor.upgrade.block_tracker.module.energy key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.block_tracker
+pneumaticcraft.armor.upgrade.block_tracker.module.fluids key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.block_tracker
+pneumaticcraft.armor.upgrade.block_tracker.module.hackables key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.block_tracker
+pneumaticcraft.armor.upgrade.block_tracker.module.inventories key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.block_tracker
+pneumaticcraft.armor.upgrade.block_tracker.module.misc key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.block_tracker
+pneumaticcraft.armor.upgrade.block_tracker.module.spawner key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.block_tracker
+pneumaticcraft.armor.upgrade.charging key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.coordinate_tracker key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.core_components key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.elytra key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.ender_visor key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.entity_tracker key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.fall_protection key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.jet_boots key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.jet_boots.module.builder_mode key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.jet_boots.module.flight_stabilizers key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.jet_boots.module.hover key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.jet_boots.module.smart_hover key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.jump_boost key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.magnet key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.night_vision key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.reach_distance key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.run_speed key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.scuba key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.search key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.step_assist key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.armor.upgrade.stomp key.keyboard.unknown NONE IN_GAME key.pneumaticcraft.category.upgrade_toggles
+pneumaticcraft.boots.jet_boots key.keyboard.space NONE IN_GAME key.pneumaticcraft.category.main
+pneumaticcraft.boots.kick key.keyboard.x CONTROL IN_GAME key.pneumaticcraft.category.main
+pneumaticcraft.chestplate.launcher key.keyboard.c CONTROL IN_GAME key.pneumaticcraft.category.main
+pneumaticcraft.helmet.debugging.drone key.keyboard.y NONE IN_GAME key.pneumaticcraft.category.main
+pneumaticcraft.helmet.hack key.keyboard.h NONE IN_GAME key.pneumaticcraft.category.main
+ponder.keyinfo.ponder key.keyboard.w NONE UNIVERSAL Ponder
+simplemagnets.keys.toggle key.keyboard.h NONE UNIVERSAL simplemagnets.keys.category
+theurgy.key.change_item_mode key.keyboard.unknown NONE OTHER key.theurgy.category

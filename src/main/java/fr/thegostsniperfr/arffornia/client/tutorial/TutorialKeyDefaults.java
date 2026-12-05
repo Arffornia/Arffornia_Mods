@@ -4,7 +4,7 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Default bindings of the tutorial keys, as {@code options.txt} writes them, checked against the pack's bindings
- * ({@code tools/keys/pack_keys.py}, {@code TutorialKeyDefaultsTest}).
+ * ({@code tools/keys/dump.sh}, {@code TutorialKeyDefaultsTest}).
  */
 public final class TutorialKeyDefaults {
     public static final int MENU_KEY = GLFW.GLFW_KEY_U;

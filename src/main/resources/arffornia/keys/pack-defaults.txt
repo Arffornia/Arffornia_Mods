@@ -1,0 +1,132 @@
+# Arffornia pack key defaults: <binding> <key> [CONTROL|SHIFT|ALT]
+# Applied once per binding to players whose options.txt does not hold it yet (PackKeyDefaults); a saved binding is
+# never changed. key.keyboard.unknown unbinds. Check: tools/keys/dump.sh, then PackKeyDefaultsTest.
+# Kept on purpose: vanilla keys, G for the progression viewer, JEI's keys, GUI-only keys and "hold" keys on
+# Shift/Ctrl/Alt (several mods read the same held modifier, as intended).
+
+# G: progression viewer
+key.ars_nouveau.head_curio_hotkey key.keyboard.unknown        # niche: head curio radial
+key.curios.open.desc key.keyboard.unknown                     # the inventory has a Curios button
+key.oritech.augment_screen key.keyboard.unknown               # late game, hold-to-open
+key.railcraft.change_aura key.keyboard.unknown                # goggles only
+key.mekanism.chest_mode key.keyboard.i                        # jetpack modes; I is free outside GUIs
+
+# C: Ars Nouveau spell book
+key.saveToolbarActivator key.keyboard.unknown                 # creative-only, survival server
+key.craftingGrid key.keyboard.unknown                         # niche
+key.easy_villagers.cycle_trades key.keyboard.unknown          # niche
+key.evilcraft.exaltedCrafting key.keyboard.unknown            # niche
+key.cataclysm.helmet_ability key.keyboard.unknown             # boss armor, bind when you get it
+key.integratedterminals.terminal.portable.open key.keyboard.unknown
+key.integratedterminals.terminal.craftinggrid.clearplayer key.keyboard.unknown   # the terminal has buttons
+key.integratedterminals.terminal.craftinggrid.clearstorage key.keyboard.unknown
+key.modularrouters.configure key.keyboard.unknown
+keybind.sophisticatedbackpacks.inventory_interaction key.keyboard.unknown
+pneumaticcraft.chestplate.launcher key.keyboard.unknown       # armor upgrade, bind when you get it
+
+# B: Sophisticated Backpacks, Mekanism feet mode
+key.railcraft.loco.whistle key.keyboard.unknown
+
+# , and .: Iron Jetpacks throttle (locomotive speed has a GUI)
+key.railcraft.loco.slower key.keyboard.unknown
+key.railcraft.loco.faster key.keyboard.unknown
+
+# F: vanilla swap offhand
+key.integrateddynamics.logic_programmer_focus_search key.keyboard.unknown
+
+# H: Mekanism HUD
+key.alshanex_familiars.screen_key key.keyboard.unknown
+pneumaticcraft.helmet.hack key.keyboard.unknown
+simplemagnets.keys.toggle key.keyboard.unknown
+
+# J: Mekanism legs mode
+key.ars_elemental.open_pouch key.keyboard.unknown
+key.toastcontrol.clear key.keyboard.unknown
+
+# K: Crafting Tweaks compress (GUI), KubeJS dex
+
+# Keypad 0 and 1: Jade
+key.findme.pull_one key.keyboard.unknown
+key.findme.pull_stack key.keyboard.unknown
+
+# M: FTB Chunks map
+key.little.mark key.keyboard.unknown
+key.railcraft.loco.mode key.keyboard.unknown
+key.structurize.mirror key.keyboard.unknown
+
+# N: Mekanism item mode
+key.occultism.storage_remote key.keyboard.unknown
+key.railcraft.loco.reverse key.keyboard.unknown
+key.stellaris.tablet_info key.keyboard.unknown
+
+# O: Iris shader packs
+# P: vanilla social interactions
+key.bankstorage.togglepickupmode key.keyboard.unknown
+key.evilcraft.fart key.keyboard.unknown
+key.extendedae.viewpattern key.keyboard.unknown
+
+# R: JEI recipes
+iris.keybind.reload key.keyboard.unknown
+key.createrailwaysnavigator.route_overlay_options key.keyboard.unknown
+key.integrateddynamics.logic_programmer_open_rename key.keyboard.unknown
+
+# Space: vanilla jump
+
+# Tab: vanilla player list
+key.refinedstorage.focus_search_bar key.keyboard.unknown
+
+# U: JEI uses
+key.hostilenetworks.open_deep_learner key.keyboard.unknown
+key.mekanismadditions.voice key.keyboard.unknown
+pneumaticcraft.armor.options key.keyboard.unknown
+
+# V: Mekanism head mode
+justdirethings.key.toggle_tool key.keyboard.unknown
+key.cataclysm.boots_ability key.keyboard.unknown
+key.easy_villagers.pick_up key.keyboard.unknown
+key.stellaris.jetsuit_mode key.keyboard.unknown
+
+# W: vanilla forward
+
+# X and Z: vanilla creative toolbar is unbound, so X goes to nothing; Z to Just Zoom
+key.loadToolbarActivator key.keyboard.unknown
+key.alshanex_familiars.summoning_key key.keyboard.unknown
+key.ars_nouveau.next_slot key.keyboard.unknown
+key.ars_nouveau.previous_slot key.keyboard.unknown
+key.cataclysm.ability key.keyboard.unknown
+key.refinedstorage.clear_crafting_grid_matrix_to_network key.keyboard.unknown
+key.rpg_companions_tiny_dragons.open_menu_command key.keyboard.unknown
+key.stellaris.freeze_planet_menu key.keyboard.unknown
+keybind.sophisticatedbackpacks.toggle_upgrade_1 key.keyboard.unknown
+keybind.sophisticatedbackpacks.toggle_upgrade_2 key.keyboard.unknown
+pneumaticcraft.boots.kick key.keyboard.unknown
+key.little.undo key.keyboard.unknown
+
+# Y: FindMe search
+key.cataclysm.chestplate_ability key.keyboard.unknown
+key.little.redo key.keyboard.unknown
+pneumaticcraft.helmet.debugging.drone key.keyboard.unknown
+
+# H: Iron Jetpacks hover
+key.mekanism.key_hud key.keyboard.unknown                     # the HUD shows by default
+# V: Iron's Spells cast; X: Iron Jetpacks engine (X is free once the creative toolbar keys are unbound)
+keybind.ironjetpacks.engine key.keyboard.x
+key.mekanism.head_mode key.keyboard.unknown                   # MekaSuit helmet, bind when you get it
+key.ars_nouveau.selection_hud key.keyboard.0                  # Ars spell slots, next to the hotbar digits
+# K: Iris toggle shaders
+key.kubejs.kubedex key.keyboard.unknown                       # KubeJS dev tool
+key.craftingtweaks.compress_all key.keyboard.unknown          # the crafting grid has Crafting Tweaks buttons
+key.craftingtweaks.compress_one key.keyboard.unknown
+key.craftingtweaks.compress_stack key.keyboard.unknown
+# O: JEI overlay toggle
+iris.keybind.shaderPackSelection key.keyboard.unknown         # Video Settings opens the shader screen
+# Building Gadgets 2 keys only work with a gadget in hand; they leave G, H, R and U (the tutorial keys use Ctrl+H
+# and Ctrl+U, which clash with a bare H or U in game)
+key.buildinggadgets2.settings_menu key.keyboard.semicolon
+key.buildinggadgets2.undo key.keyboard.backspace
+key.buildinggadgets2.anchor key.keyboard.unknown              # advanced, bind it if you need it
+key.buildinggadgets2.range key.keyboard.unknown               # also in the gadget menu
+keybind.ironjetpacks.hover key.keyboard.apostrophe            # next to the gadget menu key, H stays free for Ctrl+H
+key.little.config.item key.keyboard.unknown                   # LittleTiles tool settings, bind it if you build with it
+# Tab: player list; Crafting Tweaks refill clashed with the terminal tabs of Integrated Terminals
+key.craftingtweaks.refill_last_stack key.keyboard.unknown

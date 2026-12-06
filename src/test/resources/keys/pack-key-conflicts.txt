@@ -1,7 +1,5 @@
-# pack-defaults sha256 dec8b83758c25de7cf3477a16ba77fd9bd929f5a09a6b1fb75cecd4485d06588
+# pack-defaults sha256 96659d135911c732edbc3e58c5d0052604378694f2a35d90b6f5f20d3387edcd
 CONTEXT key.ae2.mouse_wheel_item_modifier key.keyboard.left.shift NONE | key.mekanism.details key.keyboard.left.shift NONE
-CONTEXT key.arffornia.open_graph key.keyboard.g NONE | key.guideme.guide key.keyboard.g NONE
-CONTEXT key.arffornia.open_graph key.keyboard.g NONE | key.little.mirror key.keyboard.g NONE
 CONTEXT key.arffornia.tutorial_menu key.keyboard.u CONTROL | key.jei.showUses key.keyboard.u NONE
 CONTEXT key.attack key.mouse.left NONE | key.jei.cheatItemStack key.mouse.left SHIFT
 CONTEXT key.attack key.mouse.left NONE | key.jei.cheatOneItem key.mouse.left NONE
@@ -16,7 +14,6 @@ CONTEXT key.bankstorage.lockslot key.keyboard.left.alt NONE | key.sfm.label_gun.
 CONTEXT key.bankstorage.lockslot key.keyboard.left.alt NONE | key.sfm.toggle_label_view_key key.keyboard.left.alt NONE
 CONTEXT key.buildinggadgets2.undo key.keyboard.backspace NONE | key.jei.recipeBack key.keyboard.backspace NONE
 CONTEXT key.craftingtweaks.refill_last key.keyboard.tab CONTROL | key.playerlist key.keyboard.tab NONE
-CONTEXT key.guideme.guide key.keyboard.g NONE | key.little.mirror key.keyboard.g NONE
 CONTEXT key.immersiveengineering.railgunZoom key.mouse.middle NONE | key.inventorysorter.sort key.mouse.middle NONE
 CONTEXT key.immersiveengineering.railgunZoom key.mouse.middle NONE | key.jei.cheatItemStack2 key.mouse.middle NONE
 CONTEXT key.immersiveengineering.railgunZoom key.mouse.middle NONE | keybind.sophisticatedbackpacks.sort key.mouse.middle NONE

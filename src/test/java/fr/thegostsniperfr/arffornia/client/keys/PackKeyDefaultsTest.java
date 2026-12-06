@@ -46,6 +46,16 @@ class PackKeyDefaultsTest {
     }
 
     @Test
+    void progressionViewerKey_isSharedWithNoOtherBinding_evenInAnotherContext() throws IOException {
+        List<String> onG = Files.readAllLines(CONFLICTS).stream()
+                .skip(1)
+                .filter(line -> line.contains(" key.keyboard.g "))
+                .toList();
+
+        assertEquals(List.of(), onG);
+    }
+
+    @Test
     void conflictSnapshot_wasMeasuredWithTheCurrentDefaults() throws IOException {
         String stamp = Files.readAllLines(CONFLICTS).getFirst();
 

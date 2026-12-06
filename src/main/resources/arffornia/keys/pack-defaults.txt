@@ -4,7 +4,9 @@
 # Kept on purpose: vanilla keys, G for the progression viewer, JEI's keys, GUI-only keys and "hold" keys on
 # Shift/Ctrl/Alt (several mods read the same held modifier, as intended).
 
-# G: progression viewer
+# G: progression viewer, and nothing else
+key.guideme.guide key.keyboard.home                           # hold over an item in a screen to open its guide (AE2...)
+key.little.mirror key.keyboard.unknown                        # LittleTiles tool, bind it if you build with it
 key.ars_nouveau.head_curio_hotkey key.keyboard.unknown        # niche: head curio radial
 key.curios.open.desc key.keyboard.unknown                     # the inventory has a Curios button
 key.oritech.augment_screen key.keyboard.unknown               # late game, hold-to-open

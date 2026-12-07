@@ -21,6 +21,7 @@ import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
@@ -101,6 +102,13 @@ public final class TutorialClientEvents {
             input.forwardImpulse = 0;
             input.leftImpulse = 0;
             input.up = input.down = input.left = input.right = input.jumping = input.shiftKeyDown = false;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderHand(RenderHandEvent event) {
+        if (TutorialCamera.active()) {
+            event.setCanceled(true);
         }
     }
 

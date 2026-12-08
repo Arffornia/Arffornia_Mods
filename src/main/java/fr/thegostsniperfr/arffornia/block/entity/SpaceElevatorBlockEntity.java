@@ -47,6 +47,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.UUID;
 
 public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvider {
     public final ItemStackHandler itemHandler = new ItemStackHandler(70);
@@ -54,6 +55,10 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     @Nullable
     public ArfforniaApiDtos.MilestoneDetails cachedMilestoneDetails;
     private long linkedProgressionId = ModAttachments.NO_PROGRESSION;
+    private static final long PLACE_CLICK_ECHO_TICKS = 10;
+    @Nullable
+    private UUID placedBy;
+    private long placedAt = Long.MIN_VALUE;
 
     public SpaceElevatorBlockEntity(BlockPos pPos, BlockState pBlockState) {
         super(ModBlockEntities.SPACE_ELEVATOR_BE.get(), pPos, pBlockState);
@@ -274,6 +279,19 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
             this.linkedProgressionId = pTag.getLong("linkedProgressionId");
         }
 
+    }
+
+    public void markPlaced(UUID placer, long gameTime) {
+        this.placedBy = placer;
+        this.placedAt = gameTime;
+    }
+
+    /**
+     * The click that placed the block can repeat onto it once the hand is empty (a held or lagging right click), which
+     * opened the Elevator over whatever the tutorial asked next.
+     */
+    public boolean isPlacementClickEcho(UUID user, long gameTime) {
+        return user.equals(placedBy) && gameTime - placedAt < PLACE_CLICK_ECHO_TICKS;
     }
 
     public void linkToProgression(long progressionId) {

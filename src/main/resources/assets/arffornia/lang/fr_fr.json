@@ -657,7 +657,7 @@
   "gui.arffornia.pylon.ring": "Anneau de l'Injecteur en %s, %s, %s",
   "gui.arffornia.pylon.no_links": "Pas encore de liaison",
   "gui.arffornia.pylon.links": "De %s, %s, %s à %s, %s, %s",
-  "gui.arffornia.pylon.less": "-",
+  "gui.arffornia.pylon.less": "\u2212",
   "gui.arffornia.pylon.more": "+",
   "chat.arffornia.accelerator.problem_line": " - %s",
 

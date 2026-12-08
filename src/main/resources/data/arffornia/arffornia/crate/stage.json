@@ -1,0 +1,11 @@
+{
+  "name": {"translate": "crate.arffornia.stage"},
+  "loot_table": "arffornia:crate/stage",
+  "key_model": "arffornia:item/key_stage",
+  "rarity": "uncommon",
+  "item_rarity": {
+    "minecraft:diamond": "rare",
+    "minecraft:netherite_scrap": "legendary"
+  },
+  "preview": "loot_table"
+}

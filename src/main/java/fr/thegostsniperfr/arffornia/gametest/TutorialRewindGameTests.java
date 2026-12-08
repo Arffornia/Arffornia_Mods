@@ -119,16 +119,23 @@ public final class TutorialRewindGameTests {
         Tutorials.goTo(player, "deliver_goal");
 
         Tutorials.Rewind toTarget = Tutorials.previousStep(player);
-        Tutorials.Rewind restart = Tutorials.restart(player);
+        Tutorials.Rewind tooSoon = Tutorials.restart(player);
 
         helper.assertTrue(toTarget == Tutorials.Rewind.DONE, "went back, got " + toTarget);
-        helper.assertTrue(restart == Tutorials.Rewind.DONE, "restarted, got " + restart);
-        helper.assertTrue("craft_elevator".equals(stepOf(player)), "a team without an Elevator restarts on the craft, got " + stepOf(player));
-        helper.assertTrue(player.getInventory().isEmpty(), "nothing given");
-        helper.assertTrue(Progressions.find(player.server, team).map(s -> !s.isCompleted("tutorial/first_power")).orElse(false), "not completed");
-        helper.assertTrue(ProgressionEventOutbox.get(player.server).pendingKeys(team).isEmpty(), "nothing for the website");
-        leaveServer(player);
-        helper.succeed();
+        helper.assertTrue(tooSoon == Tutorials.Rewind.TOO_SOON, "a restart right after a step back waits, got " + tooSoon);
+        helper.startSequence()
+                .thenIdle(Tutorials.REBUILD_COOLDOWN_TICKS + 1)
+                .thenExecute(() -> {
+                    Tutorials.Rewind restart = Tutorials.restart(player);
+
+                    helper.assertTrue(restart == Tutorials.Rewind.DONE, "restarted, got " + restart);
+                    helper.assertTrue("craft_elevator".equals(stepOf(player)), "a team without an Elevator restarts on the craft, got " + stepOf(player));
+                    helper.assertTrue(player.getInventory().isEmpty(), "nothing given");
+                    helper.assertTrue(Progressions.find(player.server, team).map(s -> !s.isCompleted("tutorial/first_power")).orElse(false), "not completed");
+                    helper.assertTrue(ProgressionEventOutbox.get(player.server).pendingKeys(team).isEmpty(), "nothing for the website");
+                    leaveServer(player);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "platform", timeoutTicks = 3200, batch = "tutorial_rewind_reward")

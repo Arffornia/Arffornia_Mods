@@ -41,6 +41,8 @@ public final class TutorialCamera {
     private static long startedAt;
     private static long durationNanos;
     private static int shotIndex;
+    private static long returnedAt;
+    private static long returnReadyAt;
     @Nullable
     private static Entity eye;
 
@@ -87,6 +89,7 @@ public final class TutorialCamera {
     /** Back to the player's own view; {@code done} (skipped or finished) tells the server, unless this is a replay. */
     static void stop(boolean done) {
         if (eye == null) {
+            returnedAt = 0;
             return;
         }
         eye = null;
@@ -94,6 +97,8 @@ public final class TutorialCamera {
         if (mc.player != null) {
             mc.setCameraEntity(mc.player);
         }
+        returnedAt = Util.getNanos();
+        returnReadyAt = 0;
         if (done && report) {
             TutorialClient.report("cinematic_done", "");
         }
@@ -171,6 +176,42 @@ public final class TutorialCamera {
             }
         }
         return black;
+    }
+
+    /** Leaving the server: no camera, and no black fade waiting for the next world. */
+    static void reset() {
+        stop(false);
+        returnedAt = 0;
+    }
+
+    /** True while the view back at the player is still behind black or fading in. */
+    public static boolean returning() {
+        return returnedAt != 0;
+    }
+
+    /**
+     * Back at the player, the sections around them were culled while the camera was away: until they are meshed again
+     * the player would see the void under their feet for a frame, so the view stays black, then fades in.
+     */
+    static void returnOverlay(GuiGraphics g) {
+        if (returnedAt == 0) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        long now = Util.getNanos();
+        if (returnReadyAt == 0) {
+            boolean meshed = mc.player != null && mc.levelRenderer.isSectionCompiled(mc.player.blockPosition().below())
+                    && mc.levelRenderer.hasRenderedAllSections();
+            if (meshed || now - returnedAt > MAX_WARMUP_NANOS) {
+                returnReadyAt = now;
+            }
+        }
+        float black = returnReadyAt == 0 ? 1 : 1 - Mth.clamp((now - returnReadyAt) / (float) FADE_NANOS, 0, 1);
+        if (black <= 0) {
+            returnedAt = 0;
+            return;
+        }
+        g.fill(0, 0, g.guiWidth(), g.guiHeight(), ((int) (black * 255) << 24));
     }
 
     /** Letterbox bars, the caption and the skip key, over the world, while the HUD is hidden. */

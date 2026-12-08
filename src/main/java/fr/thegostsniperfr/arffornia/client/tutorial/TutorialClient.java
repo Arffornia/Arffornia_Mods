@@ -351,7 +351,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         queuePosition = 0;
         welcomePending = false;
         pendingCards.clear();
-        TutorialCamera.stop(false);
+        TutorialCamera.reset();
         CinematicBodies.reset();
     }
 

@@ -122,6 +122,7 @@ public final class TutorialUi implements TutorialHooks {
 
     @Override
     public void left(TutorialDef def, ServerPlayer player, String stepId, LeaveReason reason) {
+        cinematicEnded(player);
         send(player, ClientboundTutorialStepPacket.HIDDEN);
         if (def.id().equals(NEW_PLAYER) && (reason == LeaveReason.LEAVE || reason == LeaveReason.SKIP_TUTORIAL)) {
             later(player, () -> startFirstSteps(player, "tour"));
@@ -385,11 +386,18 @@ public final class TutorialUi implements TutorialHooks {
             case TELEPORT -> TutorialFriends.teleport(player, arg);
             case PREVIOUS_STEP -> {
                 int before = Tutorials.sessionOf(player.getUUID()).map(TutorialSession::stepIndex).orElse(0);
-                if (Tutorials.previousStep(player) == Tutorials.Rewind.NOTHING_BEFORE && before > 0 && !TutorialDimension.isIn(player)) {
+                Tutorials.Rewind result = Tutorials.previousStep(player);
+                if (result == Tutorials.Rewind.TOO_SOON) {
+                    notice(player, ServerLang.translatable("gui.arffornia.tutorial.notice.rewind_too_soon"));
+                } else if (result == Tutorials.Rewind.NOTHING_BEFORE && before > 0 && !TutorialDimension.isIn(player)) {
                     notice(player, ServerLang.translatable("gui.arffornia.tutorial.notice.no_previous"));
                 }
             }
-            case RESTART -> Tutorials.restart(player);
+            case RESTART -> {
+                if (Tutorials.restart(player) == Tutorials.Rewind.TOO_SOON) {
+                    notice(player, ServerLang.translatable("gui.arffornia.tutorial.notice.rewind_too_soon"));
+                }
+            }
             case PREVIEW -> replayPreview(player);
         }
     }

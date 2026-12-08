@@ -45,7 +45,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class Tutorials {
     private static final int AREA_CHECK_TICKS = 5;
     /** A rebuild pastes a whole plot in one tick: once every 3 s per session at most. */
-    static final int REBUILD_COOLDOWN_TICKS = 60;
+    public static final int REBUILD_COOLDOWN_TICKS = 60;
     /** The only block recorded per team: one Space Elevator per team is enough (spec 023). */
     static final String SPACE_ELEVATOR = Arffornia.MODID + ":space_elevator";
 
@@ -92,6 +92,8 @@ public final class Tutorials {
         DONE,
         /** Nothing to go back to: on the first step, or every earlier step is already done in the world. */
         NOTHING_BEFORE,
+        /** A step back or a restart ran less than {@link #REBUILD_COOLDOWN_TICKS} ago. */
+        TOO_SOON,
         /** The player plays no tutorial. */
         NO_SESSION
     }
@@ -370,12 +372,16 @@ public final class Tutorials {
         if (index == 0) {
             return Rewind.NOTHING_BEFORE;
         }
+        if (tooSoon(session)) {
+            return Rewind.TOO_SOON;
+        }
         if (inPlot(session, player)) {
             return rebuildTo(session, player, index - 1) ? Rewind.DONE : Rewind.NOTHING_BEFORE;
         }
         for (int target = index - 1; target >= 0; target--) {
             TutorialStep step = session.def().steps().get(target);
             if (step.skipIf().isEmpty() || !Conditions.all(step.skipIf(), session.def().key(), context(player))) {
+                session.rebuiltAt = ticks;
                 rewound(session, index, target, player.server);
                 return Rewind.DONE;
             }
@@ -393,11 +399,20 @@ public final class Tutorials {
         if (session == null || session.ended()) {
             return Rewind.NO_SESSION;
         }
+        if (tooSoon(session)) {
+            return Rewind.TOO_SOON;
+        }
         if (inPlot(session, player)) {
             return rebuildTo(session, player, 0) ? Rewind.DONE : Rewind.NOTHING_BEFORE;
         }
+        session.rebuiltAt = ticks;
         rewound(session, session.stepIndex(), 0, player.server);
         return Rewind.DONE;
+    }
+
+    /** Every step back and restart, in a plot or in the world, waits out the same cool-down. */
+    private static boolean tooSoon(TutorialSession session) {
+        return ticks - session.rebuiltAt < REBUILD_COOLDOWN_TICKS;
     }
 
     private static boolean inPlot(TutorialSession session, ServerPlayer player) {
@@ -407,7 +422,7 @@ public final class Tutorials {
     private static boolean rebuildTo(TutorialSession session, ServerPlayer player, int target) {
         int from = session.stepIndex();
         List<ServerPlayer> members = session.online(player.server);
-        if (ticks - session.rebuiltAt < REBUILD_COOLDOWN_TICKS || !spaces.rebuild(session, members)) {
+        if (!spaces.rebuild(session, members)) {
             return false;
         }
         session.rebuiltAt = ticks;

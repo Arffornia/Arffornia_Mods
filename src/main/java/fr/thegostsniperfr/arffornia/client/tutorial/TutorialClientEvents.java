@@ -153,6 +153,7 @@ public final class TutorialClientEvents {
             TutorialTrail.renderPointer(event.getGuiGraphics(), mc);
             TutorialHud.render(event.getGuiGraphics(), holdProgress());
         }
+        TutorialCamera.returnOverlay(event.getGuiGraphics());
     }
 
     @SubscribeEvent

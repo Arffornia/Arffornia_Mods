@@ -873,6 +873,9 @@ public final class PlaythroughRun {
                     throw new Hands.Blocked("the camera did not end within 1 s of the skip key");
                 }
                 note("camera ended " + (System.currentTimeMillis() - pressed) + " ms after the skip key");
+                if (!hands.waitFor(() -> !TutorialCamera.returning(), 3500)) {
+                    throw new Hands.Blocked("the view stayed black more than 3.5 s after the camera ended");
+                }
             }
             case "pause_button" -> {
                 action("pause menu: " + action.get("text").getAsString());
@@ -984,7 +987,7 @@ public final class PlaythroughRun {
         int seen = -1;
         long changedAt = System.currentTimeMillis();
         boolean taken = true;
-        while (TutorialCamera.active()) {
+        while (TutorialCamera.active() || TutorialCamera.returning()) {
             int index = TutorialCamera.shotIndex();
             if (index != seen) {
                 seen = index;

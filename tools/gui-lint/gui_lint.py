@@ -17,7 +17,7 @@ clickable targets. Checks, with the rule they implement:
   P0  truncated     GUI-02  a label cut with an ellipsis, or wrapped text past its line limit (the kit records both)
   P0  text-overlap  GUI-02  text over other text, a progress bar or a clickable box it is not part of; or under a later texture
   P0  hud-zone      GUI-28  a HUD panel or its text in the middle 30 % x 30 % (the crosshair), over vanilla's bottom HUD
-                            (hotbar, XP, hearts, food, armor, air), or wider than 30 %
+                            (hotbar, XP, hearts, food, armor, air), or wider than 30 % (persistent HUD only, not toasts)
   P0  missing       REC-01  a box the layout requires is not drawn (the tracker's menu key hint)
       target-size   GUI-14  a clickable box under 24x24 px at GUI scale 2 (12x12 GUI px)
       near-miss     GUI-05  left edges in one panel 1 to 3 GUI px apart (meant to line up, missed)
@@ -250,7 +250,7 @@ def check(layout, image):
                 report("hud-zone", b, "in the crosshair zone (middle 30 % x 30 %)")
             if intersection(b, vanilla) > 0:
                 report("hud-zone", b, "over vanilla's hotbar, XP bar, hearts, food, armor or air")
-            if b["kind"] == "panel" and b["w"] > 0.3 * screen_w + TOLERANCE:
+            if layout.get("screen") == "hud" and b["kind"] == "panel" and b["w"] > 0.3 * screen_w + TOLERANCE:
                 report("hud-zone", b, f"panel {b['w']:.0f} of {screen_w} GUI px wide (> 30 %)")
 
     for need in layout.get("required", []):

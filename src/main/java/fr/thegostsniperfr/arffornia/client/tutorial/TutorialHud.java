@@ -10,13 +10,14 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.Optional;
 
 /**
  * The HUD of spec 023: the tracker (title, {@code step / total}, objective with its icon, hint, keys), its compact
- * one-line mode, the Tutorial chip of the first 30 minutes and the queue for a tour room. Drawn in the corner of the
+ * one-line mode, the Tutorial chip (until a tutorial starts or the player closes it) and the queue for a tour room. Drawn in the corner of the
  * target line, stacked next to it.
  */
 public final class TutorialHud {
@@ -62,10 +63,12 @@ public final class TutorialHud {
     }
 
     private static final int NEED_ROW = 15;
+    private static final int GRID_CELL = 12;
+    private static final int GRID_ROWS = 3 * GRID_CELL + 4;
 
-    private static int[] trackerLayout(GuiGraphics g, List<FormattedText> objective, List<FormattedText> hint, int needs) {
+    private static int[] trackerLayout(GuiGraphics g, List<FormattedText> objective, List<FormattedText> hint, int needs, boolean grid) {
         int h = PAD + 10 + objective.size() * 11 + (hint.isEmpty() ? 0 : 3 + hint.size() * 9) + (needs > 0 ? NEED_ROW : 0)
-                + 6 + 3 + 6 + 10 + PAD - 2;
+                + (grid ? GRID_ROWS : 0) + 6 + 3 + 6 + 10 + PAD - 2;
         h = Math.max(h, PAD * 2 + ICON + 14);
         int[] at = place(g, WIDTH, h);
         return new int[] {at[0], at[1], h};
@@ -79,7 +82,8 @@ public final class TutorialHud {
         List<FormattedText> hintLines = hint.map(h -> TutorialPaint.wrap(h, "body", 7.5f, textW, 3)).orElse(List.of());
         List<RecipeProgress.Need> needs = RecipeProgress.isRecipe(client.progress()) && Minecraft.getInstance().player != null
                 ? RecipeProgress.of(client.progress(), Minecraft.getInstance().player) : List.of();
-        int[] box = trackerLayout(g, objectiveLines, hintLines, needs.size());
+        List<ItemStack> grid = needs.isEmpty() ? List.of() : RecipeProgress.grid(client.progress(), Minecraft.getInstance().player);
+        int[] box = trackerLayout(g, objectiveLines, hintLines, needs.size(), !grid.isEmpty());
         int x = box[0];
         int y = box[1];
         int h = box[2];
@@ -124,6 +128,11 @@ public final class TutorialHud {
             needRow(g, needs, x + TEXT_X, ty);
             ty += NEED_ROW - 3;
         }
+        if (!grid.isEmpty()) {
+            ty += 2;
+            recipeGrid(g, grid, x + TEXT_X, ty);
+            ty += GRID_ROWS - 2;
+        }
         ty = Math.max(ty, y + PAD + ICON + 6) + 5;
         segments(g, x + PAD, ty, WIDTH - 2 * PAD, step.step(), step.total());
         ty += 7;
@@ -139,6 +148,18 @@ public final class TutorialHud {
             Component count = Component.translatable("gui.arffornia.tutorial.need", need.have(), need.need());
             cx += 14 + TutorialPaint.text(g, count, "label", 7, cx + 14, y + 2, need.done() ? TutorialPaint.TEAL : TutorialPaint.PEACH,
                     TutorialPaint.Align.LEFT) + 6;
+        }
+    }
+
+    /** The recipe's 3x3 pattern, so the player can lay it out without knowing it. */
+    private static void recipeGrid(GuiGraphics g, List<ItemStack> grid, float x, float y) {
+        for (int i = 0; i < grid.size(); i++) {
+            float cx = x + (i % 3) * GRID_CELL;
+            float cy = y + (i / 3) * GRID_CELL;
+            TitlePainter.roundedBar(g, cx, cy, GRID_CELL - 1, GRID_CELL - 1, 0xFF3A2C3E);
+            if (!grid.get(i).isEmpty()) {
+                TutorialPaint.item(g, grid.get(i), cx + (GRID_CELL - 1) / 2f, cy + (GRID_CELL - 1) / 2f, 10);
+            }
         }
     }
 

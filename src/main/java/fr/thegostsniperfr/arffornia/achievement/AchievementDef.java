@@ -103,7 +103,7 @@ public record AchievementDef(String id, String category, String source, String s
     /** The description with {@code %target%} replaced by the level's target. */
     public String descriptionIn(@Nullable String language, int level) {
         long target = level(level).or(() -> levels.stream().findFirst()).map(Level::target).orElse(1L);
-        return text(description, language).replace("%target%", String.format(Locale.ROOT, "%,d", target).replace(',', ' '));
+        return text(description, language).replace("%target%", String.format(Locale.ROOT, "%,d", target).replace(',', '\u00a0'));
     }
 
     public static String roman(int number) {

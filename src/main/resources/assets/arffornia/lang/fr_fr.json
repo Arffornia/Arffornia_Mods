@@ -215,7 +215,6 @@
   "gui.arffornia.crate.calendar_unavailable": "Le calendrier de série est indisponible pour le moment.",
   "gui.arffornia.crate.day_short": "J%s",
   "gui.arffornia.crate.day": "Jour %s",
-  "gui.arffornia.crate.done": "✔",
   "gui.arffornia.crate.today": "Aujourd'hui",
   "gui.arffornia.crate.claimed": "Récupéré",
   "gui.arffornia.crate.streak": "Série : %s jour(s) · Record : %s",

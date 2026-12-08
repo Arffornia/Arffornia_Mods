@@ -215,7 +215,6 @@
   "gui.arffornia.crate.calendar_unavailable": "The streak calendar is unavailable right now.",
   "gui.arffornia.crate.day_short": "D%s",
   "gui.arffornia.crate.day": "Day %s",
-  "gui.arffornia.crate.done": "✔",
   "gui.arffornia.crate.today": "Today",
   "gui.arffornia.crate.claimed": "Claimed",
   "gui.arffornia.crate.streak": "Streak: %s day(s) · Best: %s",

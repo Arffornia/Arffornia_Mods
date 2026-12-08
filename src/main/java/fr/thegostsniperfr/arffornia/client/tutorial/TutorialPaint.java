@@ -49,8 +49,31 @@ public final class TutorialPaint {
         return Minecraft.getInstance().font;
     }
 
+    /**
+     * Minecraft puts a glyph's top {@code 7 - bearing} em units below the drawing origin (SheetGlyphInfo#getTop); the
+     * origin is snapped so that point lands on a physical pixel edge, which puts every glyph row on one pixel row.
+     */
+    private static final float GLYPH_ORIGIN = 7f;
+
+    private static int pixelsPerEm(float size) {
+        return TitleFonts.pixelTier(size * (float) FitScale.pixelScale());
+    }
+
+    /**
+     * GUI pixels per em unit for text of {@code size}: the size is rounded to a whole raster size in physical pixels so
+     * each texel of a glyph covers exactly one pixel. Glyph textures are sampled without filtering, so any other ratio
+     * drops or doubles texel columns and rows.
+     */
+    private static float emScale(float size) {
+        return pixelsPerEm(size) / (float) FitScale.pixelScale() / TitleFonts.EM;
+    }
+
     private static ResourceLocation fontFor(String family, float size) {
-        return TitleFonts.font(family, size * (float) FitScale.pixelScale());
+        return TitleFonts.pixelFont(family, pixelsPerEm(size));
+    }
+
+    private static float originY(float y, float scale) {
+        return snap(y + GLYPH_ORIGIN * scale) - GLYPH_ORIGIN * scale;
     }
 
     private static FormattedText styled(Component text, String family, float size) {
@@ -60,7 +83,7 @@ public final class TutorialPaint {
 
     /** Width in GUI pixels; measured with the splitter, never {@code Font.width} (rounded, and replaced by Emojiful). */
     public static float width(Component text, String family, float size) {
-        return font().getSplitter().stringWidth(styled(text, family, size)) * size / TitleFonts.EM;
+        return font().getSplitter().stringWidth(styled(text, family, size)) * emScale(size);
     }
 
     /**
@@ -69,7 +92,7 @@ public final class TutorialPaint {
      */
     public static float text(GuiGraphics g, Component text, String family, float size, float x, float top, int argb, Align align) {
         FormattedText line = styled(text, family, size);
-        float scale = size / TitleFonts.EM;
+        float scale = emScale(size);
         float width = font().getSplitter().stringWidth(line) * scale;
         float left = switch (align) {
             case LEFT -> x;
@@ -78,7 +101,7 @@ public final class TutorialPaint {
         };
         var pose = g.pose();
         pose.pushPose();
-        pose.translate(snap(left), snap(top + FontMetrics.ORIGIN_DROP * scale), 0);
+        pose.translate(snap(left), originY(top + FontMetrics.ORIGIN_DROP * scale, scale), 0);
         pose.scale(scale, scale, 1);
         g.drawString(font(), Language.getInstance().getVisualOrder(line), 0, 0, argb, false);
         pose.popPose();
@@ -93,21 +116,21 @@ public final class TutorialPaint {
 
     /** Word-wrapped lines of at most {@code maxWidth} GUI pixels, at most {@code maxLines}. */
     public static List<FormattedText> wrap(Component text, String family, float size, float maxWidth, int maxLines) {
-        float scale = size / TitleFonts.EM;
+        float scale = emScale(size);
         List<FormattedText> lines = new ArrayList<>(font().getSplitter().splitLines(styled(text, family, size), (int) (maxWidth / scale), Style.EMPTY));
         return lines.size() > maxLines ? lines.subList(0, maxLines) : lines;
     }
 
     /** Draws wrapped lines from {@link #wrap}; returns the height used. */
     public static float lines(GuiGraphics g, List<FormattedText> lines, float size, float lineHeight, float x, float top, int argb, Align align) {
-        float scale = size / TitleFonts.EM;
+        float scale = emScale(size);
         float y = top;
         for (FormattedText line : lines) {
             float width = font().getSplitter().stringWidth(line) * scale;
             float left = align == Align.CENTER ? x - width / 2 : align == Align.RIGHT ? x - width : x;
             var pose = g.pose();
             pose.pushPose();
-            pose.translate(snap(left), snap(y + FontMetrics.ORIGIN_DROP * scale), 0);
+            pose.translate(snap(left), originY(y + FontMetrics.ORIGIN_DROP * scale, scale), 0);
             pose.scale(scale, scale, 1);
             FormattedCharSequence sequence = Language.getInstance().getVisualOrder(line);
             g.drawString(font(), sequence, 0, 0, argb, false);

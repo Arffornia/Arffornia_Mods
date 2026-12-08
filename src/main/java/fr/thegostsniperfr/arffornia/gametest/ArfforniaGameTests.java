@@ -535,6 +535,21 @@ public final class ArfforniaGameTests {
     // ---- Space Elevator ---------------------------------------------------------------------------------------
 
     @GameTest(template = PLATFORM)
+    public static void elevatorIgnoresThePlacingClickRepeatingOntoIt(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        FakePlayer owner = playerNearMachine(helper, "owner" + id);
+        FakePlayer other = playerNearMachine(helper, "other" + id);
+        long placedAt = helper.getLevel().getGameTime();
+
+        SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
+
+        helper.assertTrue(be.isPlacementClickEcho(owner.getUUID(), placedAt + 4), "The placer's repeated click must not open the Elevator");
+        helper.assertFalse(be.isPlacementClickEcho(other.getUUID(), placedAt + 4), "Another player opens it at once");
+        helper.assertFalse(be.isPlacementClickEcho(owner.getUUID(), placedAt + 10), "The placer opens it after half a second");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
     public static void elevatorLaunchCreditsItsProgression(GameTestHelper helper) {
         int id = GameTestIds.next();
         FakePlayer owner = playerNearMachine(helper, "owner" + id);

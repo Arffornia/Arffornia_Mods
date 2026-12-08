@@ -144,6 +144,9 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
     protected InteractionResult useWithoutItem(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, BlockHitResult pHit) {
         if (!pLevel.isClientSide()) {
             if (pLevel.getBlockEntity(pPos) instanceof SpaceElevatorBlockEntity be && pPlayer instanceof ServerPlayer serverPlayer) {
+                if (be.isPlacementClickEcho(serverPlayer.getUUID(), pLevel.getGameTime())) {
+                    return InteractionResult.CONSUME;
+                }
                 long progressionId = be.getLinkedProgressionId();
                 if (!MachineProgressions.checkServing(serverPlayer, progressionId)) {
                     return InteractionResult.FAIL;
@@ -207,6 +210,7 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
             if (pPlacer instanceof ServerPlayer player && pLevel.getBlockEntity(pPos) instanceof SpaceElevatorBlockEntity be) {
                 long progressionId = Progressions.activeProgressionOf(player);
                 be.linkToProgression(progressionId);
+                be.markPlaced(player.getUUID(), pLevel.getGameTime());
                 if (!TutorialSandbox.isSandboxId(progressionId) && pLevel instanceof ServerLevel serverLevel) {
                     PlacedElevators.get(serverLevel.getServer()).add(progressionId, GlobalPos.of(pLevel.dimension(), pPos));
                 }

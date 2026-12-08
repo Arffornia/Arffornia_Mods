@@ -84,6 +84,7 @@ tutorial-screens:
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
 	$(call webgui-config,run/screens)
 	for lang in en_us fr_fr; do \
+		rm -rf run/screens/saves/arffornia-tutorial-screens* && \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\ntutorialStep:none\npauseOnLostFocus:false\n' $$lang > run/screens/options.txt && \
 		$(GRADLE) $(GRADLE_ARGS) runClientTutorials || exit 1; \
 	done

@@ -94,7 +94,7 @@ public final class GuiLintRun {
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0));
     private static final List<String> SCREENS = List.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
-            "achievements", "tutorial_menu", "tutorial_start", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_start", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     private static final long SETTLE_MS = 900;
     private static final long WORLD_MS = 6000;
@@ -289,6 +289,7 @@ public final class GuiLintRun {
                 AchievementsScreen.open(Achievements.screenFor(AchievementScreenTestRun.demoState(), mc.options.languageCode));
             }
             case "tutorial_menu" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenu("tutorials"), "tutorials"));
+            case "tutorial_menu_playing" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenuPlaying(), "tutorials"));
             case "tutorial_start" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenu("start"), "start"));
             case "hud_recipe" -> {
                 ClientProgressionData.currentMilestoneTarget = say("Basic Smelting", "Fonte de base");

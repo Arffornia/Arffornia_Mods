@@ -8,11 +8,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Per rendered frame of the arrival camera ({@code TutorialCamera}): where the camera was, when, and whether the
- * first-person hand was drawn. Only measures; the cinematic itself is not touched.
+ * Per rendered frame of one tutorial cinematic ({@code TutorialCamera}): where the camera was, when, in which shot, and
+ * whether the first-person hand was drawn. A cut between two shots is counted, never measured as a jump. Only
+ * measures; the cinematic itself is not touched.
  */
 final class CameraMetrics {
-    private record Frame(long nanos, Vec3 pos) {
+    private record Frame(long nanos, Vec3 pos, int shot) {
+    }
+
+    private final String label;
+
+    CameraMetrics(String label) {
+        this.label = label;
     }
 
     private final List<Frame> frames = new ArrayList<>();
@@ -20,12 +27,16 @@ final class CameraMetrics {
     private boolean handThisFrame;
     private boolean finished;
 
-    synchronized void frame(long nanos, Vec3 pos) {
+    synchronized void frame(long nanos, Vec3 pos, int shot) {
         if (handThisFrame) {
             handFrames++;
         }
         handThisFrame = false;
-        frames.add(new Frame(nanos, pos));
+        frames.add(new Frame(nanos, pos, shot));
+    }
+
+    synchronized boolean finished() {
+        return finished;
     }
 
     synchronized void handRendered() {
@@ -46,6 +57,7 @@ final class CameraMetrics {
 
     synchronized JsonObject summary() {
         JsonObject out = new JsonObject();
+        out.addProperty("cinematic", label);
         out.addProperty("frames", frames.size());
         out.addProperty("finished", finished);
         if (frames.size() < 3) {
@@ -56,11 +68,16 @@ final class CameraMetrics {
         List<Double> frameMs = new ArrayList<>();
         int still = 0;
         int back = 0;
+        int cuts = 0;
         double maxStep = 0;
         double path = 0;
         for (int i = 1; i < frames.size(); i++) {
             Frame a = frames.get(i - 1);
             Frame b = frames.get(i);
+            if (a.shot() != b.shot()) {
+                cuts++;
+                continue;
+            }
             double dt = (b.nanos() - a.nanos()) / 1e9;
             Vec3 step = b.pos().subtract(a.pos());
             double d = step.length();
@@ -70,7 +87,7 @@ final class CameraMetrics {
             if (d < 1e-6) {
                 still++;
             }
-            if (i >= 2) {
+            if (i >= 2 && frames.get(i - 2).shot() == b.shot()) {
                 Vec3 before = a.pos().subtract(frames.get(i - 2).pos());
                 if (before.lengthSqr() > 1e-12 && step.lengthSqr() > 1e-12 && before.dot(step) < 0) {
                     back++;
@@ -99,6 +116,7 @@ final class CameraMetrics {
         out.addProperty("max_step_blocks", round(maxStep));
         out.addProperty("frames_not_moved", still);
         out.addProperty("frames_jumped_back", back);
+        out.addProperty("cuts", cuts);
         out.addProperty("hand_rendered_frames", handFrames);
         JsonArray samples = new JsonArray();
         for (Frame frame : frames) {

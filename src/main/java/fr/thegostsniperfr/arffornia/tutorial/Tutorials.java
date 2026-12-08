@@ -44,6 +44,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class Tutorials {
     private static final int AREA_CHECK_TICKS = 5;
+    /** A rebuild pastes a whole plot in one tick: once every 3 s per session at most. */
+    public static final int REBUILD_COOLDOWN_TICKS = 60;
     /** The only block recorded per team: one Space Elevator per team is enough (spec 023). */
     static final String SPACE_ELEVATOR = Arffornia.MODID + ":space_elevator";
 
@@ -56,6 +58,9 @@ public final class Tutorials {
     @Nullable
     private static TutorialSession skipping;
     private static int skippingIndex = -1;
+    /** The session whose plot is being brought back to an earlier step: the triggers its replay fires are not answers. */
+    @Nullable
+    private static TutorialSession rebuilding;
 
     /** The engine's subscription to the {@link TriggerBus}. */
     public static final TriggerBus.Listener LISTENER = new TriggerBus.Listener() {
@@ -80,6 +85,18 @@ public final class Tutorials {
                 ? BuiltInRegistries.ITEM.getHolder(itemId).map(h -> h.is(TagKey.create(Registries.ITEM, tagId))).orElse(false)
                 : BuiltInRegistries.BLOCK.getHolder(itemId).map(h -> h.is(TagKey.create(Registries.BLOCK, tagId))).orElse(false);
     };
+
+    /** What a step back or a restart did. */
+    public enum Rewind {
+        /** The session is on the step it went back to. */
+        DONE,
+        /** Nothing to go back to: on the first step, or every earlier step is already done in the world. */
+        NOTHING_BEFORE,
+        /** A step back or a restart ran less than {@link #REBUILD_COOLDOWN_TICKS} ago. */
+        TOO_SOON,
+        /** The player plays no tutorial. */
+        NO_SESSION
+    }
 
     public enum Outcome {
         STARTED,
@@ -331,6 +348,107 @@ public final class Tutorials {
         return true;
     }
 
+    /**
+     * Previous step, from the menu or the pause screen. The rule (spec 023, no dead end) is that the step gone back to
+     * can be done again, and nothing is given or completed twice:
+     * <ul>
+     *   <li>in a plot (a sandbox, the inventory goes back on the way out) the plot is pasted again and the steps before
+     *       the target replay their solutions and the actions that build the factory or hand out tools
+     *       ({@link TutorialFormat#REPLAYED_ON_REBUILD}), with triggers ignored; then the target step starts with its
+     *       {@code on_enter}. The world is exactly what a player who just finished the step before would have;</li>
+     *   <li>in the real world nothing is undone and no solution runs: the target is the nearest earlier step whose
+     *       {@code skip_if} does not already hold (a step whose goal the world still shows, like a placed Space
+     *       Elevator, is passed over), and it starts again with its {@code on_enter}. World tutorials cannot give items
+     *       ({@code give} is plot-only) and their rewards are granted once ({@code rewarded}), so a step back never
+     *       gives twice; a real milestone is completed only by a delivery, never by a step back.</li>
+     * </ul>
+     */
+    public static Rewind previousStep(ServerPlayer player) {
+        TutorialSession session = SESSIONS.get(player.getUUID());
+        if (session == null || session.ended()) {
+            return Rewind.NO_SESSION;
+        }
+        int index = session.stepIndex();
+        if (index == 0) {
+            return Rewind.NOTHING_BEFORE;
+        }
+        if (tooSoon(session)) {
+            return Rewind.TOO_SOON;
+        }
+        if (inPlot(session, player)) {
+            return rebuildTo(session, player, index - 1) ? Rewind.DONE : Rewind.NOTHING_BEFORE;
+        }
+        for (int target = index - 1; target >= 0; target--) {
+            TutorialStep step = session.def().steps().get(target);
+            if (step.skipIf().isEmpty() || !Conditions.all(step.skipIf(), session.def().key(), context(player))) {
+                session.rebuiltAt = ticks;
+                rewound(session, index, target, player.server);
+                return Rewind.DONE;
+            }
+        }
+        return Rewind.NOTHING_BEFORE;
+    }
+
+    /**
+     * Restart from the beginning: in a plot, the plot is pasted again and the first step starts, as on entry; in the
+     * real world the first step starts and every step whose {@code skip_if} already holds passes by itself, so the
+     * player lands on the first step left to do. Rewards stay granted once.
+     */
+    public static Rewind restart(ServerPlayer player) {
+        TutorialSession session = SESSIONS.get(player.getUUID());
+        if (session == null || session.ended()) {
+            return Rewind.NO_SESSION;
+        }
+        if (tooSoon(session)) {
+            return Rewind.TOO_SOON;
+        }
+        if (inPlot(session, player)) {
+            return rebuildTo(session, player, 0) ? Rewind.DONE : Rewind.NOTHING_BEFORE;
+        }
+        session.rebuiltAt = ticks;
+        rewound(session, session.stepIndex(), 0, player.server);
+        return Rewind.DONE;
+    }
+
+    /** Every step back and restart, in a plot or in the world, waits out the same cool-down. */
+    private static boolean tooSoon(TutorialSession session) {
+        return ticks - session.rebuiltAt < REBUILD_COOLDOWN_TICKS;
+    }
+
+    private static boolean inPlot(TutorialSession session, ServerPlayer player) {
+        return session.plot() != null && TutorialDimension.isIn(player);
+    }
+
+    private static boolean rebuildTo(TutorialSession session, ServerPlayer player, int target) {
+        int from = session.stepIndex();
+        List<ServerPlayer> members = session.online(player.server);
+        if (!spaces.rebuild(session, members)) {
+            return false;
+        }
+        session.rebuiltAt = ticks;
+        session.resetSandbox();
+        TutorialSandbox.sync(session, player.server);
+        rebuilding = session;
+        try {
+            for (int done = 0; done < target; done++) {
+                TutorialStep step = session.def().steps().get(done);
+                session.moveTo(done, ticks, System.currentTimeMillis());
+                TutorialActions.run(step.onEnter(), session, members, TutorialFormat.REPLAYED_ON_REBUILD);
+                TutorialBot.replay(player, session, step);
+                TutorialActions.run(step.onComplete(), session, members, TutorialFormat.REPLAYED_ON_REBUILD);
+            }
+        } finally {
+            rebuilding = null;
+        }
+        rewound(session, from, target, player.server);
+        return true;
+    }
+
+    private static void rewound(TutorialSession session, int from, int target, MinecraftServer server) {
+        HOOKS.forEach(h -> h.rewound(session, from, target));
+        enterStep(session, target, server);
+    }
+
     /** {@code /tutorial admin goto}: jumps the player's session to a step, without running the steps in between. */
     public static boolean goTo(ServerPlayer player, String stepId) {
         TutorialSession session = SESSIONS.get(player.getUUID());
@@ -438,7 +556,7 @@ public final class Tutorials {
             return;
         }
         TutorialSession session = SESSIONS.get(player.getUUID());
-        if (session != null && !session.ended()) {
+        if (session != null && !session.ended() && session != rebuilding) {
             CompleteWhen when = session.step().completeWhen();
             if (when.matches(event, TAGS) && Conditions.all(when.conditions(), session.def().key(), context(player))) {
                 completeStep(session, false, player.server);

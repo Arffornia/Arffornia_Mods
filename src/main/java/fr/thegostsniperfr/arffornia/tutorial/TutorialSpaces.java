@@ -4,6 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.List;
+
 /**
  * Where instanced tutorials run: the tutorial dimension and its plots. The engine asks; the implementation keeps the
  * inventories safe and the plots isolated.
@@ -44,6 +46,14 @@ public interface TutorialSpaces {
 
     /** The session ended: the plot is reset, or held for a while when its members only disconnected. */
     void close(TutorialSession session, boolean membersOffline);
+
+    /**
+     * Restores the session's plot to its first state and brings the members back to the arrival, for a restart or a
+     * step back; false when this space cannot, and nothing changed.
+     */
+    default boolean rebuild(TutorialSession session, List<ServerPlayer> members) {
+        return false;
+    }
 
     /** {@code Go now}: a queued player takes the plot offered to them; false when none is offered. */
     default boolean accept(ServerPlayer player) {

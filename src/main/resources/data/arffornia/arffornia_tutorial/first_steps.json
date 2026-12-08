@@ -39,8 +39,17 @@
       ],
       "skip_if": [
         {
-          "type": "team_has",
-          "block": "arffornia:space_elevator"
+          "type": "any",
+          "conditions": [
+            {
+              "type": "team_has",
+              "block": "arffornia:space_elevator"
+            },
+            {
+              "type": "has_item",
+              "item": "arffornia:space_elevator"
+            }
+          ]
         }
       ]
     },

@@ -15,6 +15,11 @@
       "type": "key",
       "crate": "arffornia:streak",
       "count": 1
+    },
+    {
+      "type": "item",
+      "item": "arffornia:wrench",
+      "count": 1
     }
   ],
   "steps": [
@@ -24,40 +29,170 @@
       "hint": "tutorial.arffornia.new_player.arrival.hint",
       "on_enter": [
         {
-          "type": "camera_path",
-          "points": [
-            [
-              33,
-              16,
-              26
-            ],
-            [
-              27,
-              12,
-              33
-            ],
-            [
-              17,
-              6,
-              27
-            ]
-          ],
-          "seconds": 8,
-          "look_at": [
-            17,
-            6,
-            13
+          "type": "camera_tour",
+          "shots": [
+            {
+              "points": [
+                [
+                  33,
+                  16,
+                  26
+                ],
+                [
+                  27,
+                  12,
+                  33
+                ],
+                [
+                  22,
+                  10,
+                  30
+                ]
+              ],
+              "look_at": [
+                17,
+                6,
+                13
+              ],
+              "seconds": 6,
+              "caption": "tutorial.arffornia.new_player.preview.factory"
+            },
+            {
+              "points": [
+                [
+                  24,
+                  11,
+                  21
+                ],
+                [
+                  21,
+                  10,
+                  19
+                ]
+              ],
+              "look_at": [
+                17,
+                6,
+                13
+              ],
+              "seconds": 6,
+              "caption": "tutorial.arffornia.new_player.preview.pad"
+            },
+            {
+              "points": [
+                [
+                  18,
+                  8,
+                  26
+                ],
+                [
+                  16,
+                  7,
+                  25
+                ]
+              ],
+              "look_at": [
+                13,
+                5,
+                21
+              ],
+              "seconds": 5,
+              "caption": "tutorial.arffornia.new_player.preview.craft"
+            },
+            {
+              "points": [
+                [
+                  21,
+                  8,
+                  17
+                ],
+                [
+                  19,
+                  7,
+                  16
+                ]
+              ],
+              "look_at": [
+                17,
+                6,
+                13
+              ],
+              "seconds": 6,
+              "caption": "tutorial.arffornia.new_player.preview.screen"
+            },
+            {
+              "points": [
+                [
+                  12,
+                  8,
+                  13
+                ],
+                [
+                  11,
+                  7,
+                  11
+                ]
+              ],
+              "look_at": [
+                7,
+                5,
+                7
+              ],
+              "seconds": 5,
+              "caption": "tutorial.arffornia.new_player.preview.crafter"
+            },
+            {
+              "points": [
+                [
+                  23,
+                  8,
+                  14
+                ],
+                [
+                  25,
+                  7,
+                  12
+                ]
+              ],
+              "look_at": [
+                27,
+                6,
+                7
+              ],
+              "seconds": 5,
+              "caption": "tutorial.arffornia.new_player.preview.smelter"
+            },
+            {
+              "points": [
+                [
+                  17,
+                  9,
+                  33
+                ],
+                [
+                  17,
+                  6,
+                  27
+                ]
+              ],
+              "look_at": [
+                17,
+                6,
+                13
+              ],
+              "seconds": 4,
+              "caption": "tutorial.arffornia.new_player.preview.your_turn"
+            }
           ]
         }
       ],
       "complete_when": {
-        "trigger": "wait",
-        "seconds": 8
+        "trigger": "cinematic_done"
       },
       "solution": [
         {
-          "type": "wait",
-          "seconds": 8
+          "type": "client_report",
+          "trigger": "cinematic_done"
         }
       ]
     },

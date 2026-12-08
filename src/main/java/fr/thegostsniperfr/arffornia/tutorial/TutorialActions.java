@@ -33,8 +33,13 @@ final class TutorialActions {
     }
 
     static void run(List<TutorialAction> actions, @Nullable TutorialSession session, List<ServerPlayer> players, boolean replayOnly) {
+        run(actions, session, players, replayOnly ? TutorialFormat.REPLAYED_ON_RESUME : null);
+    }
+
+    /** Runs only the actions whose type is in {@code only}, or all of them when it is null. */
+    static void run(List<TutorialAction> actions, @Nullable TutorialSession session, List<ServerPlayer> players, @Nullable Set<String> only) {
         for (TutorialAction action : actions) {
-            if (replayOnly && !TutorialFormat.REPLAYED_ON_RESUME.contains(action.type())) {
+            if (only != null && !only.contains(action.type())) {
                 continue;
             }
             TutorialFormat.Action spec = TutorialFormat.ACTIONS.get(action.type());

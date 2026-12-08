@@ -68,7 +68,7 @@ public final class TutorialContentGameTests {
     }
 
     /** A joined survival player on its own progression, where stage 1 with {@code tutorial/first_power} is open. */
-    private static ServerPlayer playerOn(GameTestHelper helper, String... done) {
+    static ServerPlayer playerOn(GameTestHelper helper, String... done) {
         int id = GameTestIds.next();
         MinecraftServer server = helper.getLevel().getServer();
         backend().createProgression(id);
@@ -88,12 +88,12 @@ public final class TutorialContentGameTests {
         return player;
     }
 
-    private static void leaveServer(ServerPlayer player) {
+    static void leaveServer(ServerPlayer player) {
         Tutorials.leave(player, fr.thegostsniperfr.arffornia.tutorial.TutorialHooks.LeaveReason.LEAVE);
         player.server.getPlayerList().remove(player);
     }
 
-    private static TutorialStatus status(ServerPlayer player, ResourceLocation id) {
+    static TutorialStatus status(ServerPlayer player, ResourceLocation id) {
         return Tutorials.progress(player, id).status();
     }
 
@@ -112,7 +112,7 @@ public final class TutorialContentGameTests {
                     helper.assertTrue(result.get().passed(), "bot failed at " + result.get().step() + ": " + result.get().reason());
                     helper.assertTrue(!TutorialDimension.isIn(player), "home after the tour");
                     helper.assertTrue(player.getInventory().countItem(ModItems.CRATE_KEY.get()) == 1, "one crate key");
-                    helper.assertTrue(player.getInventory().countItem(ModItems.WRENCH.get()) == 0, "nothing from the plot");
+                    helper.assertTrue(player.getInventory().countItem(ModItems.WRENCH.get()) == 1, "the graduation Wrench, given after the inventory came back");
                     helper.assertTrue(Progressions.find(player.server, player.getData(ModAttachments.ACTIVE_PROGRESSION))
                             .map(s -> !s.isCompleted("tutorial/first_power")).orElse(false), "the real progression is untouched (D2)");
                 })

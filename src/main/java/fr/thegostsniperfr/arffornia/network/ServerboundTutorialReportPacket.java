@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.network;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialFormat;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -38,6 +39,9 @@ public record ServerboundTutorialReportPacket(String trigger, String screen) imp
             if (!(context.player() instanceof ServerPlayer player) || !valid(packet.trigger(), packet.screen())
                     || Tutorials.sessionOf(player.getUUID()).isEmpty() || !ServerPayloadChecks.allowRequest(player, "tutorial_report", 100)) {
                 return;
+            }
+            if ("cinematic_done".equals(packet.trigger())) {
+                TutorialUi.cinematicEnded(player);
             }
             Tutorials.clientReport(player, packet.screen().isEmpty() ? TriggerEvent.of(packet.trigger())
                     : TriggerEvent.of(packet.trigger(), Map.of("screen", packet.screen())));

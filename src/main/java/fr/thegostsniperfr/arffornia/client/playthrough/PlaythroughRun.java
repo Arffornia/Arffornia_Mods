@@ -96,7 +96,9 @@ public final class PlaythroughRun {
     private Phase phase = Phase.TITLE;
     private final AtomicLong frames = new AtomicLong();
     private final ConcurrentLinkedQueue<Shot> shots = new ConcurrentLinkedQueue<>();
-    private final CameraMetrics camera = new CameraMetrics();
+    /** One per cinematic played during the run: the arrival, then any replay. */
+    private final List<CameraMetrics> cameras = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private CameraMetrics camera;
     private final long startedAt = System.currentTimeMillis();
     private int shotCount;
     private String lastScreen = "";
@@ -193,8 +195,13 @@ public final class PlaythroughRun {
             return;
         }
         if (TutorialCamera.active()) {
-            run.camera.frame(System.nanoTime(), event.getCamera().getPosition());
-        } else if (run.camera.recorded()) {
+            if (run.camera == null || run.camera.finished()) {
+                StepLog step = run.current;
+                run.camera = new CameraMetrics((step == null ? "setup" : step.id) + " #" + (run.cameras.size() + 1));
+                run.cameras.add(run.camera);
+            }
+            run.camera.frame(System.nanoTime(), event.getCamera().getPosition(), TutorialCamera.shotIndex());
+        } else if (run.camera != null && run.camera.recorded() && !run.camera.finished()) {
             run.camera.finish();
         }
     }
@@ -202,7 +209,7 @@ public final class PlaythroughRun {
     @SubscribeEvent
     public static void onRenderHand(RenderHandEvent event) {
         PlaythroughRun run = get();
-        if (run != null && TutorialCamera.active()) {
+        if (run != null && TutorialCamera.active() && run.camera != null) {
             run.camera.handRendered();
         }
     }
@@ -663,7 +670,7 @@ public final class PlaythroughRun {
         String failure = null;
         JsonArray actions = spec.getAsJsonArray("actions");
         String first = actions.isEmpty() ? "" : actions.get(0).getAsJsonObject().get("do").getAsString();
-        boolean waitStep = first.equals("wait") || first.equals("watch_camera");
+        boolean waitStep = first.equals("wait") || first.equals("watch_camera") || first.equals("skip_camera");
         if (!waitStep && advanced(hands, index)) {
             failure = "the step completed before the player did anything (zero player input)";
         }
@@ -839,17 +846,74 @@ public final class PlaythroughRun {
                 Hands.sleep((long) (action.get("s").getAsDouble() * 1000));
             }
             case "watch_camera" -> {
-                action("watch the arrival camera");
+                action("watch the camera");
                 long timeout = (long) (action.get("timeout_s").getAsDouble() * 1000);
-                if (!hands.waitFor(TutorialCamera::active, 3000)) {
-                    throw new Hands.Blocked("the arrival camera never started");
+                if (!hands.waitFor(TutorialCamera::active, action.has("start_s") ? (long) (action.get("start_s").getAsDouble() * 1000) : 3000)) {
+                    throw new Hands.Blocked("the camera never started");
                 }
                 shot("camera-start");
-                Hands.sleep(timeout / 3);
-                shot("camera-mid");
-                if (!hands.waitFor(() -> !TutorialCamera.active(), timeout)) {
-                    throw new Hands.Blocked("the arrival camera did not end within " + timeout + " ms");
+                note("camera start: the player stands at " + playerWhere());
+                watchShots(timeout);
+                note("camera end: the player stands at " + playerWhere());
+            }
+            case "skip_camera" -> {
+                action("skip the camera with the jump key, as its bar says");
+                if (!hands.waitFor(TutorialCamera::active, action.has("start_s") ? (long) (action.get("start_s").getAsDouble() * 1000) : 3000)) {
+                    throw new Hands.Blocked("the camera never started");
                 }
+                Hands.sleep((long) (action.has("after_s") ? action.get("after_s").getAsDouble() * 1000 : 1500));
+                boolean told = hands.client(() -> ScreenText.lastFrame().stream().anyMatch(d -> d.text().toLowerCase(Locale.ROOT).contains("skip")));
+                if (!told) {
+                    throw new Hands.Blocked("the camera shows no Skip key");
+                }
+                shot("camera-before-skip");
+                long pressed = System.currentTimeMillis();
+                hands.press("key.jump");
+                if (!hands.waitFor(() -> !TutorialCamera.active(), 1000)) {
+                    throw new Hands.Blocked("the camera did not end within 1 s of the skip key");
+                }
+                note("camera ended " + (System.currentTimeMillis() - pressed) + " ms after the skip key");
+                if (!hands.waitFor(() -> !TutorialCamera.returning(), 3500)) {
+                    throw new Hands.Blocked("the view stayed black more than 3.5 s after the camera ended");
+                }
+            }
+            case "pause_button" -> {
+                action("pause menu: " + action.get("text").getAsString());
+                boolean paused = false;
+                for (int attempt = 0; attempt < 3 && !paused; attempt++) {
+                    hands.escape();
+                    paused = hands.waitFor(() -> screenName().equals("PauseScreen"), 2000);
+                }
+                if (!paused) {
+                    throw new Hands.Blocked("Esc pressed 3 times did not open the pause menu (screen: " + screenName() + ")");
+                }
+                hands.frames(10);
+                shot("pause");
+                hands.clickText(action.get("text").getAsString(), 5000);
+                if (action.has("confirm")) {
+                    if (!hands.waitFor(() -> screenName().equals("ConfirmScreen"), 5000)) {
+                        throw new Hands.Blocked("no confirmation after " + action.get("text").getAsString());
+                    }
+                    hands.frames(10);
+                    shot("confirm");
+                    hands.clickText(action.get("confirm").getAsString(), 5000);
+                }
+                expectStep(hands, action);
+            }
+            case "menu_button" -> {
+                action("tutorial menu: " + action.get("text").getAsString());
+                for (int attempt = 0; attempt < 3 && !screenName().equals("none"); attempt++) {
+                    hands.escape();
+                    hands.waitFor(() -> screenName().equals("none"), 1500);
+                }
+                hands.press("key.arffornia.tutorial_menu");
+                if (!hands.waitFor(() -> screenName().equals("TutorialMenuScreen"), 5000)) {
+                    throw new Hands.Blocked("the menu key did not open the tutorial menu (screen: " + screenName() + ")");
+                }
+                hands.frames(20);
+                shot("menu");
+                hands.clickText(action.get("text").getAsString(), 5000);
+                expectStep(hands, action);
             }
             case "key" -> hands.press(action.get("key").getAsString());
             case "hold_key" -> hands.hold(action.get("key").getAsString(), action.get("ms").getAsLong());
@@ -915,6 +979,55 @@ public final class PlaythroughRun {
             }
             default -> throw new IllegalArgumentException("unknown solution action " + kind);
         }
+    }
+
+    /** Through the whole cinematic: one screenshot per shot, once its caption is up, then wait for the end. */
+    private void watchShots(long timeoutMs) {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        int seen = -1;
+        long changedAt = System.currentTimeMillis();
+        boolean taken = true;
+        while (TutorialCamera.active() || TutorialCamera.returning()) {
+            int index = TutorialCamera.shotIndex();
+            if (index != seen) {
+                seen = index;
+                changedAt = System.currentTimeMillis();
+                taken = false;
+            }
+            if (!taken && System.currentTimeMillis() - changedAt > 1800) {
+                shot("camera-shot-" + (index + 1));
+                note("shot " + (index + 1) + ": the player stands at " + playerWhere());
+                taken = true;
+            }
+            if (System.currentTimeMillis() > deadline) {
+                throw new Hands.Blocked("the camera did not end within " + timeoutMs + " ms");
+            }
+            Hands.sleep(50);
+        }
+    }
+
+    private String playerWhere() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        return mc.player == null ? "nowhere" : String.format(Locale.ROOT, "%.1f %.1f %.1f%s", mc.player.getX(), mc.player.getY(), mc.player.getZ(),
+                mc.player.onGround() ? " on the ground" : " in the air");
+    }
+
+    /** {@code expect_step}: the tracker shows that step number (1-based) within 10 s, after a step back or a restart. */
+    private void expectStep(Hands hands, JsonObject action) {
+        if (!action.has("expect_step")) {
+            return;
+        }
+        int want = action.get("expect_step").getAsInt();
+        if (!hands.waitFor(() -> {
+            ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+            return ours(step) && step.step() == want;
+        }, 10_000)) {
+            ClientboundTutorialStepPacket step = hudStep(hands);
+            throw new Hands.Blocked("the tracker did not go to step " + want + " (shows " + (step == null ? "nothing" : step.step()) + ")");
+        }
+        hands.frames(10);
+        shot("step-" + want);
+        note("the tracker shows step " + want + " again");
     }
 
     private void capturePage(Hands hands, StepLog log) {
@@ -1077,7 +1190,10 @@ public final class PlaythroughRun {
                 ok &= step.verdict.equals("pass") || step.verdict.equals("skipped_by_tutorial");
             }
             report.add("steps", list);
-            report.add("camera", camera.summary());
+            report.add("camera", cameras.isEmpty() ? new JsonObject() : cameras.getFirst().summary());
+            JsonArray allCameras = new JsonArray();
+            cameras.forEach(c -> allCameras.add(c.summary()));
+            report.add("cameras", allCameras);
             report.addProperty("passed", ok);
             Files.createDirectories(out);
             Files.writeString(out.resolve("report.json"), GSON.toJson(report), StandardCharsets.UTF_8);
@@ -1165,11 +1281,13 @@ public final class PlaythroughRun {
             md.append("\nScreenshots: ").append(s.getAsJsonArray("screenshots").size()).append(" (first ")
                     .append(s.getAsJsonArray("screenshots").isEmpty() ? "-" : s.getAsJsonArray("screenshots").get(0).getAsString()).append(")\n");
         }
-        JsonObject camera = report.getAsJsonObject("camera");
-        md.append("\n## Arrival camera\n\n| Metric | Value |\n|---|---|\n");
-        for (Map.Entry<String, JsonElement> entry : camera.entrySet()) {
-            if (!entry.getKey().startsWith("samples")) {
-                md.append("| ").append(entry.getKey()).append(" | ").append(entry.getValue()).append(" |\n");
+        for (JsonElement element : report.getAsJsonArray("cameras")) {
+            JsonObject camera = element.getAsJsonObject();
+            md.append("\n## Camera: ").append(camera.get("cinematic").getAsString()).append("\n\n| Metric | Value |\n|---|---|\n");
+            for (Map.Entry<String, JsonElement> entry : camera.entrySet()) {
+                if (!entry.getKey().startsWith("samples") && !entry.getKey().equals("cinematic")) {
+                    md.append("| ").append(entry.getKey()).append(" | ").append(entry.getValue()).append(" |\n");
+                }
             }
         }
         return md.toString();

@@ -19,7 +19,7 @@ public record ServerboundTutorialRequestPacket(Request request, String arg) impl
     private static final int MAX_ARG = 128;
 
     public enum Request {
-        WELCOME, OPEN_MENU, BEGIN, SKIP_TUTORIAL, LEAVE, SKIP_STEP, TIPS_ON, TIPS_OFF, QUEUE_GO, QUEUE_LATER, RESUME, CHIP_CLOSE, FRIEND, FRIEND_ACCEPT, FRIEND_DECLINE, TELEPORT;
+        WELCOME, OPEN_MENU, BEGIN, SKIP_TUTORIAL, LEAVE, SKIP_STEP, TIPS_ON, TIPS_OFF, QUEUE_GO, QUEUE_LATER, RESUME, CHIP_CLOSE, FRIEND, FRIEND_ACCEPT, FRIEND_DECLINE, TELEPORT, PREVIOUS_STEP, RESTART, PREVIEW;
 
         static final StreamCodec<ByteBuf, Request> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(i -> values()[Math.floorMod(i, values().length)], Request::ordinal);
     }

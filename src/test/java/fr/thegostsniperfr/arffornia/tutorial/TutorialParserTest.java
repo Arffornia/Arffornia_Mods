@@ -131,4 +131,32 @@ class TutorialParserTest {
 
         assertEquals("steps[1].id: 'arrival' is used twice", message);
     }
+
+    private static JsonObject tour(int shots, int seconds) {
+        JsonArray list = new JsonArray();
+        for (int i = 0; i < shots; i++) {
+            list.add(JsonParser.parseString("{\"points\": [[0, 6, 0], [4, 6, 4]], \"seconds\": " + seconds + ", \"caption\": \"tutorial.arffornia.new_player.preview.pad\"}"));
+        }
+        JsonObject args = new JsonObject();
+        args.addProperty("type", "camera_tour");
+        args.add("shots", list);
+        return args;
+    }
+
+    @Test
+    void aCameraTourLoadsWithCaptionedShots() throws TutorialFormatException {
+        JsonObject file = TutorialFiles.valid();
+        TutorialFiles.step(file, 1).getAsJsonArray("on_enter").set(0, tour(4, 8));
+
+        TutorialDef def = TutorialParser.parse(ID, file);
+
+        assertEquals("camera_tour", def.steps().get(1).onEnter().get(0).type());
+    }
+
+    @Test
+    void aCameraTourLongerThanFortySecondsIsRefused() {
+        String message = refusal(file -> TutorialFiles.step(file, 1).getAsJsonArray("on_enter").set(0, tour(5, 9)));
+
+        assertEquals("steps[1].on_enter[0].shots: the shots last 45.0 s, more than 40 s", message);
+    }
 }

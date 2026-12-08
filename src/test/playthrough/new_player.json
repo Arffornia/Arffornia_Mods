@@ -6,10 +6,11 @@
   "steps": [
     {
       "id": "arrival",
-      "target_s": 10,
-      "budget_s": 20,
+      "target_s": 40,
+      "budget_s": 60,
+      "clues": ["This pad waits for a Space Elevator", "Your turn!"],
       "actions": [
-        {"do": "watch_camera", "timeout_s": 12}
+        {"do": "watch_camera", "timeout_s": 50}
       ]
     },
     {
@@ -49,10 +50,18 @@
     },
     {
       "id": "deliver",
-      "target_s": 45,
-      "budget_s": 90,
-      "clues": ["right barrel", "launch", "what the Space Elevator shows"],
+      "about": "Goes back one step first (pause menu): the plot is rebuilt to just after the craft, the goal is picked again, then the delivery goes on.",
+      "target_s": 75,
+      "budget_s": 180,
+      "clues": ["right barrel", "launch", "what the Space Elevator shows", "Previous step"],
       "actions": [
+        {"do": "pause_button", "text": "Previous step", "expect_step": 3},
+        {"do": "key", "key": "key.arffornia.open_graph"},
+        {"do": "wait_screen", "screen": "WebProgressionScreen"},
+        {"do": "page_ready", "timeout_s": 25},
+        {"do": "page_click", "text": "First power"},
+        {"do": "page_click", "text": "Target"},
+        {"do": "escape"},
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
         {"do": "wait_screen", "screen": "ContainerScreen"},
@@ -69,10 +78,13 @@
     },
     {
       "id": "use_unlock",
-      "target_s": 45,
-      "budget_s": 90,
-      "clues": ["barrel", "Water Wheel", "Crafter Block"],
+      "about": "Watches the preview again from the tutorial menu and skips it with the jump key first.",
+      "target_s": 50,
+      "budget_s": 110,
+      "clues": ["barrel", "Water Wheel", "Crafter Block", "Watch the preview"],
       "actions": [
+        {"do": "menu_button", "text": "Watch the preview"},
+        {"do": "skip_camera", "start_s": 5, "after_s": 2},
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
         {"do": "wait_screen", "screen": "ContainerScreen"},

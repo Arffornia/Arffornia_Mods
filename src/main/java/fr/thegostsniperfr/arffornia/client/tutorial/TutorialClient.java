@@ -194,6 +194,13 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         Optional<BlockPos> origin = packet.origin();
         switch (packet.action()) {
             case ClientboundTutorialActionPacket.STEP_DONE -> clear();
+            case ClientboundTutorialActionPacket.CINEMATIC_BODY -> {
+                try {
+                    CinematicBodies.hide(java.util.UUID.fromString(args.get("player").getAsString()), args.get("seconds").getAsFloat());
+                } catch (RuntimeException e) {
+                    Arffornia.LOGGER.warn("Tutorial cinematic body notice with unreadable arguments");
+                }
+            }
             case "toast" -> Minecraft.getInstance().getToasts().addToast(new TipToast(item(args, "icon"), TutorialTexts.text(args.get("text")), false));
             case "hud" -> {
                 if (args.has("icon")) {
@@ -219,6 +226,20 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
                 }
                 Vec3 lookAt = args.has("look_at") ? Vec3.atCenterOf(at(args.getAsJsonArray("look_at"), origin)) : null;
                 TutorialCamera.start(points, lookAt, args.has("seconds") ? args.get("seconds").getAsFloat() : 8f);
+            }
+            case "camera_tour" -> {
+                List<TutorialCamera.Shot> shots = new ArrayList<>();
+                for (JsonElement element : args.getAsJsonArray("shots")) {
+                    JsonObject shot = element.getAsJsonObject();
+                    List<Vec3> points = new ArrayList<>();
+                    for (JsonElement point : shot.getAsJsonArray("points")) {
+                        points.add(Vec3.atCenterOf(at(point.getAsJsonArray(), origin)));
+                    }
+                    Vec3 lookAt = shot.has("look_at") ? Vec3.atCenterOf(at(shot.getAsJsonArray("look_at"), origin)) : null;
+                    Component caption = shot.has("caption") ? TutorialTexts.text(shot.get("caption")) : Component.empty();
+                    shots.add(new TutorialCamera.Shot(points, lookAt, shot.get("seconds").getAsFloat(), caption));
+                }
+                TutorialCamera.play(shots, !args.has("replay") || !args.get("replay").getAsBoolean());
             }
             default -> {
                 BiConsumer<JsonObject, Optional<BlockPos>> handler = EXTRA_ACTIONS.get(packet.action());
@@ -330,7 +351,8 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         queuePosition = 0;
         welcomePending = false;
         pendingCards.clear();
-        TutorialCamera.stop(false);
+        TutorialCamera.reset();
+        CinematicBodies.reset();
     }
 
     /** For the screenshot harness: the state a packet would have set. */

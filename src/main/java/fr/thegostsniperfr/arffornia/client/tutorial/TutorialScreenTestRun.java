@@ -51,7 +51,7 @@ import java.util.Optional;
 public final class TutorialScreenTestRun {
     static final String PROPERTY = "arffornia.tutorial.screens";
     private static final List<String> SHOTS = List.of("welcome", "tracker", "tracker-compact", "tracker-recipe", "highlight", "trail", "trail-night", "chip", "queue", "tip",
-            "notice", "menu-tutorials", "menu-rules", "menu-tips", "menu-settings", "card-room", "card-resume", "card-confirm", "friend-list", "card-friend", "card-teleport", "camera",
+            "notice", "menu-tutorials", "menu-playing", "restart-confirm", "menu-rules", "menu-tips", "menu-settings", "card-room", "card-resume", "card-confirm", "friend-list", "card-friend", "card-teleport", "camera",
             "pause", "guide", "guide-tutorials", "guide-rules");
     private static final long SETTLE_MS = 1800;
     /** Off to the right and far enough that the trail shows (it hides near the target or while the player looks at it). */
@@ -175,11 +175,11 @@ public final class TutorialScreenTestRun {
     public static ClientboundTutorialMenuPacket demoMenu(String tab) {
         List<ClientboundTutorialMenuPacket.Row> rows = List.of(
                 new ClientboundTutorialMenuPacket.Row("arffornia:new_player", say("The tour", "La visite"), new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), 4,
-                        "paused", 4, 7, false, false),
+                        "paused", 4, 7, false, false, true),
                 new ClientboundTutorialMenuPacket.Row("arffornia:first_steps", say("First steps", "Premiers pas"), new ItemStack(Items.CRAFTING_TABLE), 15,
-                        "completed", 4, 4, true, true),
+                        "completed", 4, 4, true, true, false),
                 new ClientboundTutorialMenuPacket.Row("arffornia:noyau_module", say("The Noyau module", "Le module Noyau"), new ItemStack(Items.BEACON), 6,
-                        "not_started", 0, 5, false, true));
+                        "not_started", 0, 5, false, true, false));
         List<ClientboundTutorialMenuPacket.Tip> tips = List.of(
                 new ClientboundTutorialMenuPacket.Tip(new ItemStack(ModBlocks.CRAFTER_BLOCK.get()),
                         say("Locked. Unlocked by the goal First power.", "Bloquée. Débloquée par l'objectif Première énergie."),
@@ -191,6 +191,15 @@ public final class TutorialScreenTestRun {
         List<ClientboundTutorialMenuPacket.Category> categories = List.of(new ClientboundTutorialMenuPacket.Category("factory", true),
                 new ClientboundTutorialMenuPacket.Category("team", true), new ClientboundTutorialMenuPacket.Category("builder", false));
         return new ClientboundTutorialMenuPacket(rows, tips, categories, "", false, tab);
+    }
+
+    /** The menu while the tour runs in its plot: Leave and Skip step, then Restart, Previous step and Watch the preview. */
+    public static ClientboundTutorialMenuPacket demoMenuPlaying() {
+        ClientboundTutorialMenuPacket base = demoMenu("tutorials");
+        List<ClientboundTutorialMenuPacket.Row> rows = new java.util.ArrayList<>(base.tutorials());
+        ClientboundTutorialMenuPacket.Row tour = rows.getFirst();
+        rows.set(0, new ClientboundTutorialMenuPacket.Row(tour.id(), tour.title(), tour.icon(), tour.minutes(), "in_progress", 4, 9, false, false, true));
+        return new ClientboundTutorialMenuPacket(rows, base.tips(), base.categories(), tour.id(), true, "tutorials");
     }
 
     private static void prepare(Minecraft mc, String name) {
@@ -257,7 +266,10 @@ public final class TutorialScreenTestRun {
             case "notice" -> client.card(new ClientboundTutorialCardPacket(ClientboundTutorialCardPacket.Card.NOTICE, "",
                     Component.translatable("gui.arffornia.tutorial.notice.unknown"), 0, 0));
             case "menu-tutorials" -> mc.setScreen(new TutorialMenuScreen(demoMenu("tutorials"), "tutorials"));
+            case "menu-playing" -> mc.setScreen(new TutorialMenuScreen(demoMenuPlaying(), "tutorials"));
+            case "restart-confirm" -> RestartConfirm.open(null, say("The tour", "La visite"), true);
             case "menu-rules", "menu-tips", "menu-settings" -> {
+                mc.setScreen(new TutorialMenuScreen(demoMenu("tutorials"), "tutorials"));
                 if (mc.screen instanceof TutorialMenuScreen menu) {
                     menu.showTab(name.substring("menu-".length()));
                 }
@@ -278,7 +290,8 @@ public final class TutorialScreenTestRun {
                 client.showForTests(new ClientboundTutorialStepPacket("arffornia:new_player", say("The tour", "La visite"), 1, 7,
                         say("Welcome to your factory", "Bienvenue dans ton usine"), Optional.empty(), ItemStack.EMPTY, "cinematic_done", true), 0, 0, 0);
                 BlockPos base = mc.player.blockPosition();
-                client.action(new ClientboundTutorialActionPacket("camera_path", "{\"points\":[[6,6,4],[0,5,-2],[-6,6,4]],\"seconds\":10}", Optional.of(base)));
+                client.action(new ClientboundTutorialActionPacket("camera_tour", "{\"shots\":[{\"points\":[[6,6,4],[0,5,-2],[-6,6,4]],\"seconds\":10,"
+                        + "\"caption\":\"tutorial.arffornia.new_player.preview.pad\"}]}", Optional.of(base)));
             }
             case "pause" -> {
                 TutorialCamera.stop(false);

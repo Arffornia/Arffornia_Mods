@@ -293,6 +293,36 @@ public final class PlotAllocator implements TutorialSpaces {
         }
     }
 
+    /**
+     * Pastes the session's plot again in this tick, takes back what the tour gave and brings every member to the
+     * arrival point: a restart or a step back starts from the same factory as the first entry. The saved inventory
+     * stays as it is.
+     */
+    @Override
+    public boolean rebuild(TutorialSession session, List<ServerPlayer> members) {
+        Plot plot = plotOf(session);
+        if (plot == null || plot.state != State.IN_USE) {
+            return false;
+        }
+        plot.state = State.PASTING;
+        plot.nextLayer = -1;
+        do {
+            paste(plot);
+        } while (plot.state != State.READY);
+        plot.state = State.IN_USE;
+        forceChunks(plot, true);
+        PlotMarkers.linkMachines(level(), plot.origin, MAX_SIZE, session.sandboxId());
+        for (ServerPlayer member : members) {
+            member.closeContainer();
+            member.getInventory().clearContent();
+            member.inventoryMenu.broadcastChanges();
+            teleport(member, level(), plot.spawn.getX() + 0.5, plot.spawn.getY(), plot.spawn.getZ() + 0.5,
+                    Float.isNaN(plot.spawnYaw) ? member.getYRot() : plot.spawnYaw, Float.isNaN(plot.spawnYaw) ? member.getXRot() : 10f);
+        }
+        Arffornia.LOGGER.info("Tutorial {}: plot {} rebuilt for {} member(s)", session.def().id(), plot.index, members.size());
+        return true;
+    }
+
     @Override
     public boolean allowsTips(ServerPlayer player) {
         return !TutorialDimension.isIn(player);

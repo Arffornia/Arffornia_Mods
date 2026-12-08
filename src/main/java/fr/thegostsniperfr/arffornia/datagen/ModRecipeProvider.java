@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.item.ModItems;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
@@ -91,6 +92,11 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .pattern("AAA").pattern("AEA").pattern("AAA")
                 .define('A', Items.AMETHYST_BLOCK).define('E', Items.ENDER_EYE)
                 .unlockedBy("has_injector_controller", has(ModBlocks.INJECTOR_CONTROLLER.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.WRENCH.get())
+                .pattern(" I ").pattern(" CI").pattern("I  ")
+                .define('I', Items.IRON_INGOT).define('C', Items.COPPER_INGOT)
+                .unlockedBy("has_iron_ingot", has(Items.IRON_INGOT))
                 .save(output);
         detectorCore(output, ModBlocks.CALORIMETER_CORE.get(), Items.MAGMA_BLOCK);
         detectorCore(output, ModBlocks.QUANTUM_TRAP_CORE.get(), Items.END_CRYSTAL);

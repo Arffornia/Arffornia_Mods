@@ -30,6 +30,8 @@ public final class TutorialParser {
     private static final Pattern CATEGORY = Pattern.compile("^[a-z0-9_]{1,32}$");
     private static final int MAX_STEPS = 64;
     private static final int MAX_PARTY = 16;
+    private static final int MAX_TOUR_SHOTS = 8;
+    private static final double MAX_TOUR_SECONDS = 40;
 
     private TutorialParser() {
     }
@@ -263,6 +265,9 @@ public final class TutorialParser {
                     throw new TutorialFormatException(at + ".count: between 1 and 2304");
                 }
             }
+            if ("camera_tour".equals(type)) {
+                cameraTour(args.get("shots"), at + ".shots");
+            }
             if ("highlight".equals(type) && !args.get("target").isJsonObject()) {
                 throw new TutorialFormatException(at + ".target: an object such as {\"viewer_card\": \"tutorial/first_power\"}");
             }
@@ -273,6 +278,45 @@ public final class TutorialParser {
             actions.add(new TutorialAction(type, args));
         }
         return List.copyOf(actions);
+    }
+
+    /** A preview: 1 to 8 shots of 1 to 12 s, 40 s at most in all, each a glide through 2 or more points with a caption. */
+    private static void cameraTour(JsonElement element, String path) throws TutorialFormatException {
+        JsonArray shots = array(element, path);
+        if (shots.isEmpty() || shots.size() > MAX_TOUR_SHOTS) {
+            throw new TutorialFormatException(path + ": between 1 and " + MAX_TOUR_SHOTS + " shots");
+        }
+        double total = 0;
+        for (int i = 0; i < shots.size(); i++) {
+            String at = path + "[" + i + "]";
+            JsonObject shot = object(shots.get(i), at);
+            for (String key : shot.keySet()) {
+                if (!Set.of("points", "look_at", "seconds", "caption").contains(key)) {
+                    throw new TutorialFormatException(at + "." + key + ": a shot has no argument '" + key + "'");
+                }
+            }
+            JsonArray points = array(required(shot, "points", at), at + ".points");
+            if (points.size() < 2) {
+                throw new TutorialFormatException(at + ".points: at least two points");
+            }
+            for (int p = 0; p < points.size(); p++) {
+                position(points.get(p), at + ".points[" + p + "]");
+            }
+            if (shot.has("look_at")) {
+                position(shot.get("look_at"), at + ".look_at");
+            }
+            double seconds = primitiveNumber(required(shot, "seconds", at), at + ".seconds");
+            if (seconds < 1 || seconds > 12) {
+                throw new TutorialFormatException(at + ".seconds: between 1 and 12");
+            }
+            total += seconds;
+            if (shot.has("caption")) {
+                text(shot.get("caption"), at + ".caption");
+            }
+        }
+        if (total > MAX_TOUR_SECONDS) {
+            throw new TutorialFormatException(path + ": the shots last " + String.format(java.util.Locale.ROOT, "%.1f", total) + " s, more than " + (int) MAX_TOUR_SECONDS + " s");
+        }
     }
 
     private static List<TutorialAction> solution(JsonArray array, String path) throws TutorialFormatException {

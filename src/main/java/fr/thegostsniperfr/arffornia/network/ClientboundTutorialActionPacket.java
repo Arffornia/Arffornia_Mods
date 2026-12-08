@@ -21,6 +21,8 @@ import java.util.Optional;
 public record ClientboundTutorialActionPacket(String action, String args, Optional<BlockPos> origin) implements CustomPacketPayload {
     public static final Type<ClientboundTutorialActionPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial_action"));
     public static final String STEP_DONE = "arffornia:step_done";
+    /** Not a file action: {@code player} (a UUID) is in a cinematic for {@code seconds}, so viewers hide their body; 0 shows it again. */
+    public static final String CINEMATIC_BODY = "arffornia:cinematic_body";
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundTutorialActionPacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, ClientboundTutorialActionPacket::action,

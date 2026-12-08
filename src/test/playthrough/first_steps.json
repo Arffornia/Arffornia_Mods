@@ -1,0 +1,77 @@
+{
+  "tutorial": "arffornia:first_steps",
+  "about": "First steps in the real world after closing the welcome card. Spec 023 gives these steps no target time: the targets are the tour's for the same action (craft 60 s with the items at hand, place 30 s, target 30 s, deliver 45 s); budgets are twice that. The fixture chest stands for vanilla mining the tutorial assumes (D8); the dev backend gets the player's website progression (stage 1 open), which the website creates for a real player.",
+  "fixtures": {
+    "chest": {
+      "minecraft:diamond": 2,
+      "minecraft:iron_ingot": 3,
+      "sophisticatedstorage:iron_chest": 2,
+      "minecraft:iron_block": 2,
+      "minecraft:crafting_table": 1,
+      "create:andesite_alloy": 8
+    },
+    "model": ["first_power"],
+    "progression": 1
+  },
+  "start": {"escape": true},
+  "steps": [
+    {
+      "id": "craft_elevator",
+      "target_s": 60,
+      "budget_s": 120,
+      "clues": ["Space Elevator"],
+      "knowledge": ["the Space Elevator's 3x3 pattern from JEI (the hint names the JEI recipe key)"],
+      "actions": [
+        {"do": "walk_to", "target": "block:minecraft:chest", "within": 2.5},
+        {"do": "use", "target": "block:minecraft:chest"},
+        {"do": "wait_screen", "screen": "ContainerScreen"},
+        {"do": "take_all"},
+        {"do": "escape"},
+        {"do": "place", "item": "minecraft:crafting_table", "target": "ahead"},
+        {"do": "use", "target": "block:minecraft:crafting_table"},
+        {"do": "wait_screen", "screen": "CraftingScreen"},
+        {"do": "craft", "pattern": ["DID", "ICI", "BCB"],
+          "key": {"D": "minecraft:diamond", "I": "minecraft:iron_ingot", "C": "sophisticatedstorage:iron_chest", "B": "minecraft:iron_block"},
+          "result": "arffornia:space_elevator"},
+        {"do": "escape"}
+      ]
+    },
+    {
+      "id": "place_elevator",
+      "target_s": 30,
+      "budget_s": 60,
+      "clues": ["Place your Space Elevator"],
+      "actions": [
+        {"do": "place", "item": "arffornia:space_elevator", "target": "ahead:2,2"}
+      ]
+    },
+    {
+      "id": "target_goal",
+      "target_s": 30,
+      "budget_s": 60,
+      "clues": ["key:key.arffornia.open_graph", "First power"],
+      "actions": [
+        {"do": "key", "key": "key.arffornia.open_graph"},
+        {"do": "wait_screen", "screen": "WebProgressionScreen"},
+        {"do": "page_ready", "timeout_s": 25},
+        {"do": "page_click", "text": "First power"},
+        {"do": "page_click", "text": "Target"},
+        {"do": "escape"}
+      ]
+    },
+    {
+      "id": "deliver_goal",
+      "target_s": 45,
+      "budget_s": 90,
+      "clues": ["Space Elevator"],
+      "actions": [
+        {"do": "use", "target": "block:arffornia:space_elevator"},
+        {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
+        {"do": "deposit", "items": ["create:andesite_alloy"]},
+        {"do": "click_widget", "id": "launch"},
+        {"do": "wait", "s": 2},
+        {"do": "escape"}
+      ]
+    }
+  ]
+}

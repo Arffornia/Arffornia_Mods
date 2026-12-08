@@ -119,6 +119,15 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   progress while a plot runs and resumes when the player is home. Client reports (`screen_opened`, `cinematic_done`, `confirm`) only pace: they never complete
   a server-trigger step, and a file cannot end a rewarded tutorial or give items on one. `TutorialBot` plays a file by
   its `solution` steps through the real game paths (GameTests, `/tutorial admin test`).
+- Tutorial playthrough (`client/playthrough/`): `nix develop -c make playthrough TUT=new_player|first_steps` plays a tutorial
+  as a player would under Xvfb: real key and mouse events through `xdotool` (current bindings, modifiers included),
+  container clicks through the client game mode, walking along a path of visible blocks, text found where it is drawn
+  (`ScreenText`, fed by `GuiGraphicsTextMixin` only during a run) and on the viewer page (`PlaythroughWeb`, read-only).
+  The player solution is `src/test/playthrough/<id>.json` (actions, clues that must have been on screen, budgets of
+  twice the spec targets; `fixtures` only stand for vanilla play the tutorial assumes). A failed step is skipped only
+  with the tracker's hold-to-skip. Output: screenshots, `report.json`, `report.md` (with the arrival camera's
+  per-frame metrics) in `build/playthrough/<id>`; exit 1 when a step fails. The viewer page is staging
+  (`-PembedUrl`); the dev backend's token is refused there, so the page has no player state.
 - Tutorial plots (spec 023 item 3): dimension `arffornia:tutorial` (void, `data/arffornia/dimension*/tutorial.json`),
   `PlotAllocator` (config `tutorial.maxPlots` 6, `warmPlots` 2 for `arffornia:new_player`; grid 1,024 blocks apart;
   clear then paste over ticks; queue with a 30 s `roomReady` offer; plots of disconnected members held 2 min). Entering

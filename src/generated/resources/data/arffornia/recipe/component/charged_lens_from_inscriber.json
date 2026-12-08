@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2"
+    }
+  ],
+  "type": "ae2:inscriber",
+  "ingredients": {
+    "bottom": {
+      "tag": "c:dusts/redstone"
+    },
+    "middle": {
+      "tag": "c:glass_blocks/colorless"
+    },
+    "top": {
+      "item": "ae2:certus_quartz_crystal"
+    }
+  },
+  "mode": "press",
+  "result": {
+    "count": 1,
+    "id": "arffornia:charged_lens"
+  }
+}

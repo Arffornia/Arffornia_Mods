@@ -9,16 +9,21 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Crafts every Arffornia component on a crafting grid from the real items of the pack mods, which the GameTest
- * server loads from {@code run/gametest/mods} (build.gradle {@code gameTestPackMods}).
+ * server loads from {@code run/gametest/mods} (build.gradle {@code gameTestPackMods}). The machine routes of spec 026 are
+ * checked on the loaded recipe: Arffornia has no compile dependency on Create, Mekanism or AE2, so the two
+ * Mekanism and AE2 accessors are reached by reflection.
  */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
@@ -124,6 +129,47 @@ public final class ComponentRecipeGameTests {
     }
 
     @GameTest(template = PLATFORM)
+    public static void driveCoreMixesFromThreeAndesiteAlloysAndTwoIronPlates(GameTestHelper helper) {
+        var recipe = machineRecipe(helper, "drive_core_from_mixing", "create:mixing", "drive_core", 2);
+
+        assertInputs(helper, recipe, "create:andesite_alloy", "create:andesite_alloy", "create:andesite_alloy",
+                "create:iron_sheet", "immersiveengineering:plate_iron");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void osmiumLatticeInfusesFromTwoOsmiumIngotsAndRedstone(GameTestHelper helper) {
+        var recipe = machineRecipe(helper, "osmium_lattice_from_infusing", "mekanism:metallurgic_infusing", "osmium_lattice", 1);
+
+        Object itemInput = invoke(helper, recipe, "getItemInput");
+        Object chemicalInput = invoke(helper, recipe, "getChemicalInput");
+        var osmium = item(helper, "mekanism:ingot_osmium");
+        helper.assertTrue((boolean) invoke(helper, itemInput, "test", new ItemStack(osmium, 2)), "two osmium ingots must fill the input");
+        helper.assertFalse((boolean) invoke(helper, itemInput, "test", new ItemStack(osmium, 1)), "one osmium ingot must not be enough");
+        helper.assertFalse(((List<?>) invoke(helper, chemicalInput, "getRepresentations")).isEmpty(),
+                "the mekanism:redstone chemical tag resolves to no chemical");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void chargedLensPressesFromCertusGlassAndRedstone(GameTestHelper helper) {
+        var recipe = machineRecipe(helper, "charged_lens_from_inscriber", "ae2:inscriber", "charged_lens", 1);
+
+        assertPressMode(helper, recipe);
+        assertInputs(helper, recipe, "ae2:certus_quartz_crystal", "minecraft:glass", "minecraft:redstone");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void chargedLensPressesFromAProsperityShard(GameTestHelper helper) {
+        var recipe = machineRecipe(helper, "charged_lens_from_inscriber_prosperity_shard", "ae2:inscriber", "charged_lens", 1);
+
+        assertPressMode(helper, recipe);
+        assertInputs(helper, recipe, "mysticalagriculture:prosperity_shard", "minecraft:glass", "minecraft:redstone");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
     public static void anIncompleteGridCraftsNoComponent(GameTestHelper helper) {
         var input = grid(helper, List.of("create:andesite_alloy", "create:iron_sheet"));
 
@@ -155,6 +201,53 @@ public final class ComponentRecipeGameTests {
         helper.assertTrue(result.is(item(helper, Arffornia.MODID + ":" + component)) && result.getCount() == 1,
                 "expected 1 " + component + ", got " + result);
         helper.succeed();
+    }
+
+    private static Recipe<?> machineRecipe(GameTestHelper helper, String name, String type, String component, int count) {
+        var id = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "component/" + name);
+        var holder = helper.getLevel().getRecipeManager().byKey(id);
+        if (holder.isEmpty()) {
+            helper.fail(id + " is not loaded: its JSON did not parse or a condition failed");
+        }
+        Recipe<?> recipe = holder.get().value();
+        helper.assertValueEqual(BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType()), ResourceLocation.parse(type), id + " type");
+        ItemStack result = recipe.getResultItem(helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(item(helper, Arffornia.MODID + ":" + component)) && result.getCount() == count,
+                "expected " + count + " " + component + " from " + id + ", got " + result);
+        return recipe;
+    }
+
+    /** Each listed item must fill its own ingredient slot, and no slot may stay unfilled. */
+    private static void assertInputs(GameTestHelper helper, Recipe<?> recipe, String... items) {
+        List<Ingredient> open = new ArrayList<>(recipe.getIngredients().stream().filter(ingredient -> !ingredient.isEmpty()).toList());
+        for (String id : items) {
+            var stack = new ItemStack(item(helper, id));
+            var slot = open.stream().filter(ingredient -> ingredient.test(stack)).findFirst();
+            if (slot.isEmpty()) {
+                helper.fail(id + " fills no free input of " + recipe);
+            }
+            open.remove(slot.get());
+        }
+        helper.assertTrue(open.isEmpty(), open.size() + " inputs of " + recipe + " are left unfilled");
+    }
+
+    private static void assertPressMode(GameTestHelper helper, Recipe<?> recipe) {
+        helper.assertValueEqual(String.valueOf(invoke(helper, recipe, "getProcessType")), "PRESS",
+                "the inscriber must consume all three inputs");
+    }
+
+    private static Object invoke(GameTestHelper helper, Object target, String method, Object... args) {
+        for (Method candidate : target.getClass().getMethods()) {
+            if (candidate.getName().equals(method) && candidate.getParameterCount() == args.length) {
+                try {
+                    return candidate.invoke(target, args);
+                } catch (ReflectiveOperationException | IllegalArgumentException e) {
+                    helper.fail(method + " on " + target.getClass().getName() + ": " + e);
+                }
+            }
+        }
+        helper.fail(target.getClass().getName() + " has no " + method + " with " + args.length + " arguments");
+        return null;
     }
 
     private static CraftingInput grid(GameTestHelper helper, List<String> ingredients) {

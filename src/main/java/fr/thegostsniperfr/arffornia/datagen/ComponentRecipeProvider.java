@@ -19,6 +19,9 @@ import java.util.concurrent.CompletableFuture;
  * generated progression (docs, {@code make progression-generate} with {@code --basics}): a basic that needs a gated
  * item makes every milestone delivering it depend on that milestone. A stage shows in the chain instead: each stage's
  * components consume the previous stage's.
+ * <p>
+ * Each stage 1 basic part also has a machine route in a pack machine that costs about 20 % fewer pack items (spec 026
+ * rule N3). The machines' own recipe types are used, so JEI and the recipe dump list them with the machine.
  */
 public final class ComponentRecipeProvider implements DataProvider {
     private static final JsonElement IRON_PLATE = anyOf(item("create:iron_sheet"), tag("c:plates/iron"));
@@ -69,28 +72,106 @@ public final class ComponentRecipeProvider implements DataProvider {
         return list;
     }
 
+    private record MachineRecipe(String name, JsonObject json) {
+    }
+
+    private static List<MachineRecipe> machineRecipes() {
+        List<MachineRecipe> list = new ArrayList<>();
+        list.add(new MachineRecipe("drive_core_from_mixing", createMixing(List.of("create"),
+                flatten(times(3, item("create:andesite_alloy")), times(2, IRON_PLATE)), own("drive_core"), 2)));
+        list.add(new MachineRecipe("osmium_lattice_from_infusing", metallurgicInfusing(List.of("mekanism"),
+                sized(tag("c:ingots/osmium"), 2), "mekanism:redstone", 10, own("osmium_lattice"), 1)));
+        list.add(new MachineRecipe("charged_lens_from_inscriber", inscriberPress(List.of("ae2"),
+                item("ae2:certus_quartz_crystal"), GLASS, REDSTONE, own("charged_lens"))));
+        list.add(new MachineRecipe("charged_lens_from_inscriber_prosperity_shard", inscriberPress(List.of("ae2", "mysticalagriculture"),
+                item("mysticalagriculture:prosperity_shard"), GLASS, REDSTONE, own("charged_lens"))));
+        return list;
+    }
+
     @Override
     public CompletableFuture<?> run(CachedOutput cache) {
         var folder = output.getOutputFolder(PackOutput.Target.DATA_PACK).resolve(Arffornia.MODID).resolve("recipe/component");
-        return CompletableFuture.allOf(recipes().stream()
-                .map(recipe -> DataProvider.saveStable(cache, json(recipe), folder.resolve(recipe.name() + ".json")))
-                .toArray(CompletableFuture[]::new));
+        List<CompletableFuture<?>> writes = new ArrayList<>();
+        recipes().forEach(recipe -> writes.add(DataProvider.saveStable(cache, json(recipe), folder.resolve(recipe.name() + ".json"))));
+        machineRecipes().forEach(recipe -> writes.add(DataProvider.saveStable(cache, recipe.json(), folder.resolve(recipe.name() + ".json"))));
+        return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
+    }
+
+    private static JsonObject createMixing(List<String> mods, List<JsonElement> ingredients, String result, int count) {
+        JsonObject json = typed("create:mixing", mods);
+        JsonArray inputs = new JsonArray();
+        ingredients.forEach(inputs::add);
+        json.add("ingredients", inputs);
+        JsonArray results = new JsonArray();
+        results.add(stack(result, count));
+        json.add("results", results);
+        return json;
+    }
+
+    private static JsonObject metallurgicInfusing(List<String> mods, JsonObject itemInput, String chemicalTag, int amount,
+                                                  String result, int count) {
+        JsonObject json = typed("mekanism:metallurgic_infusing", mods);
+        JsonObject chemical = new JsonObject();
+        chemical.addProperty("amount", amount);
+        chemical.addProperty("tag", chemicalTag);
+        json.add("chemical_input", chemical);
+        json.add("item_input", itemInput);
+        json.add("output", stack(result, count));
+        json.addProperty("per_tick_usage", false);
+        return json;
+    }
+
+    private static JsonObject inscriberPress(List<String> mods, JsonElement top, JsonElement middle, JsonElement bottom, String result) {
+        JsonObject json = typed("ae2:inscriber", mods);
+        JsonObject slots = new JsonObject();
+        slots.add("top", top);
+        slots.add("middle", middle);
+        slots.add("bottom", bottom);
+        json.add("ingredients", slots);
+        json.addProperty("mode", "press");
+        json.add("result", stack(result, 1));
+        return json;
+    }
+
+    private static JsonObject typed(String type, List<String> mods) {
+        JsonObject json = new JsonObject();
+        json.addProperty("type", type);
+        addConditions(json, mods);
+        return json;
+    }
+
+    private static void addConditions(JsonObject json, List<String> mods) {
+        if (mods.isEmpty()) {
+            return;
+        }
+        JsonArray conditions = new JsonArray();
+        for (String mod : mods) {
+            JsonObject condition = new JsonObject();
+            condition.addProperty("type", "neoforge:mod_loaded");
+            condition.addProperty("modid", mod);
+            conditions.add(condition);
+        }
+        json.add("neoforge:conditions", conditions);
+    }
+
+    private static JsonObject stack(String id, int count) {
+        JsonObject stack = new JsonObject();
+        stack.addProperty("count", count);
+        stack.addProperty("id", id);
+        return stack;
+    }
+
+    private static JsonObject sized(JsonObject ingredient, int count) {
+        JsonObject sized = ingredient.deepCopy();
+        sized.addProperty("count", count);
+        return sized;
     }
 
     private static JsonObject json(Recipe recipe) {
         JsonObject json = new JsonObject();
         json.addProperty("type", "minecraft:crafting_shapeless");
         json.addProperty("category", "misc");
-        if (!recipe.mods().isEmpty()) {
-            JsonArray conditions = new JsonArray();
-            for (String mod : recipe.mods()) {
-                JsonObject condition = new JsonObject();
-                condition.addProperty("type", "neoforge:mod_loaded");
-                condition.addProperty("modid", mod);
-                conditions.add(condition);
-            }
-            json.add("neoforge:conditions", conditions);
-        }
+        addConditions(json, recipe.mods());
         JsonArray ingredients = new JsonArray();
         recipe.ingredients().forEach(ingredients::add);
         json.add("ingredients", ingredients);

@@ -15,11 +15,15 @@ item_ids:
 
 Chaque ingrédient ci-dessous se fabrique pendant l'étape 1. Le composant phare, <ItemLink id="arffornia:seed_core" />, est celui que le module Noyau de l'étape demande en grande quantité.
 
+Chaque pièce de base a deux voies : l'établi, toujours disponible, et une machine de l'étape qui consomme moins d'objets et s'automatise. JEI montre les deux.
+
 ## Noyau d'entraînement
 
 De l'alliage d'andésite de Create autour d'une plaque de fer. La pièce mobile de base de toute construction d'Arffornia.
 
 <RecipeFor id="arffornia:drive_core" />
+
+Moins cher en machine : un mixeur mécanique de Create au-dessus d'un bassin transforme 3 alliages d'andésite et 2 plaques de fer en 2 noyaux d'entraînement.
 
 ## Treillis d'osmium
 
@@ -27,11 +31,15 @@ Des barres d'osmium de Mekanism dans un cadre de fer, avec de la redstone aux jo
 
 <RecipeFor id="arffornia:osmium_lattice" />
 
+Moins cher en machine : un infuseur métallurgique de Mekanism fusionne 2 lingots d'osmium avec de la redstone en 1 treillis d'osmium, sans plaque de fer.
+
 ## Lentille chargée
 
 Du quartz de certus d'AE2 dans du verre. Un éclat de prospérité de Mystical Agriculture peut le remplacer.
 
 <RecipeFor id="arffornia:charged_lens" />
+
+Moins cher en machine : la presse d'AE2 (inscriber) assemble le certus (ou un éclat de prospérité) en haut, le verre au milieu et la redstone en bas en 1 lentille chargée, avec un seul verre.
 
 ## Noyau germe
 

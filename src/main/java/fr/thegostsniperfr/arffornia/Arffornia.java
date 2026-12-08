@@ -43,6 +43,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.minecraft.commands.Commands;
 import fr.thegostsniperfr.arffornia.command.zone.ZoneCommand;
+import fr.thegostsniperfr.arffornia.station.TetherCommand;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
@@ -127,7 +128,7 @@ public class Arffornia {
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
         // Zones need no website, so their command exists with the in-memory backend too (the preview runs on it).
-        event.getDispatcher().register(Commands.literal("arffornia").then(ZoneCommand.register()));
+        event.getDispatcher().register(Commands.literal("arffornia").then(ZoneCommand.register()).then(TetherCommand.register()));
         if (this.rewardHandler != null) {
             ArfforniaCommand.register(event.getDispatcher(), this.rewardHandler);
         }

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.progression;
 
+import fr.thegostsniperfr.arffornia.station.TetherLaunches;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
@@ -80,6 +81,7 @@ public final class ProgressionEventSender {
         Progressions.recordCompletedKey(server, progressionId, milestoneKey);
         ArfforniaMetrics.increment(ArfforniaMetrics.MILESTONES_COMPLETED);
         send(server, progressionId);
+        TetherLaunches.milestoneCompleted(server, progressionId, milestoneKey, actor);
         ServerPlayer actorPlayer = server.getPlayerList().getPlayer(actor);
         if (actorPlayer != null) {
             TriggerBus.fire(actorPlayer, TriggerEvent.of("milestone_delivered", Map.of("milestone", milestoneKey,

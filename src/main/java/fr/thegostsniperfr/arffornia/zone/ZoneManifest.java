@@ -23,7 +23,8 @@ import java.util.OptionalLong;
  * footprint and ground ({@link Ground}). Positions are relative to the zone's origin.
  */
 public record ZoneManifest(String zone, Vec3i size, BlockPos anchor, Slot spawn, List<Tile> tiles,
-                           Map<String, List<Slot>> slots, List<Camera> cameras, String entityTag, Optional<Ground> ground) {
+                           Map<String, List<Slot>> slots, List<Camera> cameras, String entityTag, Optional<Ground> ground,
+                           Optional<Tether> tether) {
     /** Vanilla structure blocks save at most 48 blocks per axis; tiles stay within it so any tool can read them. */
     public static final int MAX_TILE = 48;
     public static final String FOLDER = "arffornia_zone";
@@ -45,6 +46,32 @@ public record ZoneManifest(String zone, Vec3i size, BlockPos anchor, Slot spawn,
     public record Ground(int blend, int[][] surface) {
         public boolean footprint(int x, int z) {
             return surface[z][x] != GroundPlan.OUTSIDE;
+        }
+    }
+
+    /**
+     * The line a milestone capsule climbs, relative to the anchor: the tether's centre for range checks, the track it
+     * rides, the capsule's bottom at launch and at the summit, and the tether's block radius from each height up.
+     */
+    public record Tether(double axisX, double axisZ, double trackX, double trackZ, double base, double summit,
+                         List<Section> sections) {
+        public record Section(double fromY, int radius) {
+        }
+
+        public List<Section> sections(BlockPos anchorInWorld) {
+            return sections.stream().map(s -> new Section(anchorInWorld.getY() + s.fromY(), s.radius())).toList();
+        }
+
+        public Vec3 axis(BlockPos anchorInWorld) {
+            return new Vec3(anchorInWorld.getX() + axisX, anchorInWorld.getY() + base, anchorInWorld.getZ() + axisZ);
+        }
+
+        public Vec3 launch(BlockPos anchorInWorld) {
+            return new Vec3(anchorInWorld.getX() + trackX, anchorInWorld.getY() + base, anchorInWorld.getZ() + trackZ);
+        }
+
+        public double summitY(BlockPos anchorInWorld) {
+            return anchorInWorld.getY() + summit;
         }
     }
 
@@ -121,8 +148,27 @@ public record ZoneManifest(String zone, Vec3i size, BlockPos anchor, Slot spawn,
             throw new IllegalArgumentException("Anchor or spawn outside the zone");
         }
         Optional<Ground> ground = json.has("terrain") ? Optional.of(ground(json.getAsJsonObject("terrain"), size)) : Optional.empty();
+        Optional<Tether> tether = json.has("tether") ? Optional.of(tether(json.getAsJsonObject("tether"))) : Optional.empty();
         return new ZoneManifest(json.get("zone").getAsString(), size, anchor, spawn, List.copyOf(tiles), slots,
-                List.copyOf(cameras), json.get("entity_tag").getAsString(), ground);
+                List.copyOf(cameras), json.get("entity_tag").getAsString(), ground, tether);
+    }
+
+    private static Tether tether(JsonObject json) {
+        JsonArray axis = json.getAsJsonArray("axis");
+        JsonArray track = json.getAsJsonArray("track");
+        List<Tether.Section> sections = new ArrayList<>();
+        if (json.has("sections")) {
+            for (var element : json.getAsJsonArray("sections")) {
+                JsonArray section = element.getAsJsonArray();
+                sections.add(new Tether.Section(section.get(0).getAsDouble(), section.get(1).getAsInt()));
+            }
+        }
+        Tether tether = new Tether(axis.get(0).getAsDouble(), axis.get(1).getAsDouble(), track.get(0).getAsDouble(),
+                track.get(1).getAsDouble(), json.get("base").getAsDouble(), json.get("summit").getAsDouble(), List.copyOf(sections));
+        if (tether.summit() <= tether.base()) {
+            throw new IllegalArgumentException("Tether summit " + tether.summit() + " is not above its base " + tether.base());
+        }
+        return tether;
     }
 
     private static Ground ground(JsonObject json, Vec3i size) {

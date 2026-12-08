@@ -743,5 +743,12 @@
   "zone.arffornia.station.stall": "Stall",
   "zone.arffornia.station.stall_free": "Free",
   "zone.arffornia.station.secret_1": "Probe AR-0",
-  "zone.arffornia.station.secret_2": "You found it"
+  "zone.arffornia.station.secret_2": "You found it",
+  "station.arffornia.capsule.label": "%s · %s",
+  "station.arffornia.capsule.text": "%s",
+  "station.arffornia.capsule.someone": "A team",
+  "station.arffornia.capsule.test": "Test launch",
+  "commands.arffornia.station.launch.queued": "Capsule queued for the tether (%s waiting)",
+  "commands.arffornia.station.launch.full": "The tether queue is full (%s waiting): try again in a few seconds",
+  "commands.arffornia.station.launch.no_station": "No station with a tether is placed: run /arffornia zone place %s <pos> setspawn first"
 }

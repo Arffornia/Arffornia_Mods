@@ -8,7 +8,7 @@ import org.joml.Matrix4f;
  * fades from its centre, so layered strokes read as glow rather than flat strips. Coordinates are relative to the
  * renderer's origin, like the camera's. Allocation-free: it is called a few thousand times per frame for a big ring.
  */
-final class BeamBrush {
+public final class BeamBrush {
     private static final int DOT_SIDES = 10;
     private static final float[] DOT_COS = new float[DOT_SIDES + 1];
     private static final float[] DOT_SIN = new float[DOT_SIDES + 1];
@@ -27,7 +27,7 @@ final class BeamBrush {
     private final float camZ;
     private int quads;
 
-    BeamBrush(VertexConsumer out, Matrix4f matrix, float camX, float camY, float camZ) {
+    public BeamBrush(VertexConsumer out, Matrix4f matrix, float camX, float camY, float camZ) {
         this.out = out;
         this.matrix = matrix;
         this.camX = camX;
@@ -51,7 +51,7 @@ final class BeamBrush {
         return quads;
     }
 
-    float distance(float x, float y, float z) {
+    public float distance(float x, float y, float z) {
         float dx = x - camX;
         float dy = y - camY;
         float dz = z - camZ;
@@ -59,7 +59,7 @@ final class BeamBrush {
     }
 
     /** A ribbon from a to b, half-width and alpha given at each end, faded to nothing at its two edges. */
-    void ribbon(float ax, float ay, float az, float bx, float by, float bz, float wa, float wb,
+    public void ribbon(float ax, float ay, float az, float bx, float by, float bz, float wa, float wb,
                 float r, float g, float b, float alphaA, float alphaB) {
         if (alphaA <= 0.003F && alphaB <= 0.003F) {
             return;
@@ -98,7 +98,7 @@ final class BeamBrush {
     }
 
     /** A glow facing the camera, {@code alpha} at its centre and nothing at {@code radius}. */
-    void dot(float x, float y, float z, float radius, float r, float g, float b, float alpha) {
+    public void dot(float x, float y, float z, float radius, float r, float g, float b, float alpha) {
         if (alpha <= 0.003F || radius <= 0) {
             return;
         }
@@ -139,7 +139,7 @@ final class BeamBrush {
     }
 
     /** A flat disc facing the camera, {@code alpha} across and softened over its outer tenth. */
-    void disc(float x, float y, float z, float radius, float r, float g, float b, float alpha) {
+    public void disc(float x, float y, float z, float radius, float r, float g, float b, float alpha) {
         if (alpha <= 0.003F || radius <= 0) {
             return;
         }

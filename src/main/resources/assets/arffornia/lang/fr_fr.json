@@ -743,5 +743,12 @@
   "zone.arffornia.station.stall": "Stand",
   "zone.arffornia.station.stall_free": "Libre",
   "zone.arffornia.station.secret_1": "Sonde AR-0",
-  "zone.arffornia.station.secret_2": "Bien trouvé"
+  "zone.arffornia.station.secret_2": "Bien trouvé",
+  "station.arffornia.capsule.label": "%s · %s",
+  "station.arffornia.capsule.text": "%s",
+  "station.arffornia.capsule.someone": "Une équipe",
+  "station.arffornia.capsule.test": "Lancement d'essai",
+  "commands.arffornia.station.launch.queued": "Capsule en file pour l'ascenseur (%s en attente)",
+  "commands.arffornia.station.launch.full": "La file de l'ascenseur est pleine (%s en attente) : réessaie dans quelques secondes",
+  "commands.arffornia.station.launch.no_station": "Aucune station avec ascenseur n'est posée : lance d'abord /arffornia zone place %s <pos> setspawn"
 }

@@ -138,6 +138,13 @@ def export(zone, build_dir, resources_dir, namespace="arffornia"):
         "cameras": zone.cameras,
         "entity_tag": f"arffornia_zone_{zone.name}",
     }
+    if zone.tether_line:
+        ax, ay, az = zone.meta["anchor"]
+        line = zone.tether_line
+        manifest["tether"] = {"axis": [line["axis"][0] - ax, line["axis"][1] - az],
+                              "track": [line["track"][0] - ax, line["track"][1] - az],
+                              "base": line["base"] - ay, "summit": line["summit"] - ay,
+                              "sections": [[y - ay, r] for y, r in line["sections"]]}
     text = json.dumps(manifest, indent=1)
     manifest_dir = os.path.join(resources_dir, "data", namespace, "arffornia_zone")
     os.makedirs(manifest_dir, exist_ok=True)

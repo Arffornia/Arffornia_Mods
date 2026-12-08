@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "type": "mekanism:metallurgic_infusing",
+  "chemical_input": {
+    "amount": 10,
+    "tag": "mekanism:redstone"
+  },
+  "item_input": {
+    "count": 2,
+    "tag": "c:ingots/osmium"
+  },
+  "output": {
+    "count": 1,
+    "id": "arffornia:osmium_lattice"
+  },
+  "per_tick_usage": false
+}

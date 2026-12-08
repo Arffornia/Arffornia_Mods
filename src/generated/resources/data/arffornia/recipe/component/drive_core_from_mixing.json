@@ -1,0 +1,42 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "item": "create:andesite_alloy"
+    },
+    {
+      "item": "create:andesite_alloy"
+    },
+    {
+      "item": "create:andesite_alloy"
+    },
+    [
+      {
+        "item": "create:iron_sheet"
+      },
+      {
+        "tag": "c:plates/iron"
+      }
+    ],
+    [
+      {
+        "item": "create:iron_sheet"
+      },
+      {
+        "tag": "c:plates/iron"
+      }
+    ]
+  ],
+  "results": [
+    {
+      "count": 2,
+      "id": "arffornia:drive_core"
+    }
+  ]
+}

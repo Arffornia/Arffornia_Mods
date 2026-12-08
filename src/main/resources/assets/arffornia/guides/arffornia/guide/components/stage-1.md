@@ -15,11 +15,15 @@ item_ids:
 
 Every input below can be made during stage 1. The flagship, <ItemLink id="arffornia:seed_core" />, is what the stage's Noyau module asks for in bulk.
 
+Each basic part has two routes: the crafting table, always available, and a machine of the stage that uses fewer items and can be automated. JEI shows both.
+
 ## Drive Core
 
 Andesite alloy from Create around an iron plate. The basic moving part of every Arffornia build.
 
 <RecipeFor id="arffornia:drive_core" />
+
+Cheaper by machine: a Create mixer over a basin turns 3 andesite alloy and 2 iron plates into 2 Drive Cores.
 
 ## Osmium Lattice
 
@@ -27,11 +31,15 @@ Mekanism osmium bars set in an iron frame, with redstone at the joints.
 
 <RecipeFor id="arffornia:osmium_lattice" />
 
+Cheaper by machine: a Mekanism metallurgic infuser fuses 2 osmium ingots with redstone into 1 Osmium Lattice, no iron plate needed.
+
 ## Charged Lens
 
 AE2 certus quartz in glass. Mystical Agriculture players can use a prosperity shard instead.
 
 <RecipeFor id="arffornia:charged_lens" />
+
+Cheaper by machine: an AE2 inscriber presses certus (or a prosperity shard) on top, glass in the middle and redstone at the bottom into 1 Charged Lens, with a single glass.
 
 ## Seed Core
 

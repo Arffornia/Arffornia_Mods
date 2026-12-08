@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens zone zone-preview spawn-preview
+.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens zone zone-preview spawn-preview playthrough
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -156,3 +156,29 @@ scene:
 	cd tools/scene/recipe-pack && python3 -c "import sys,zipfile,pathlib; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(p) for p in sorted(pathlib.Path('.').rglob('*')) if p.is_file()]" $(CURDIR)/$(SCENE_DIR)/arffornia/recipe-pack.zip
 	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientScene -Pscene=$(SCENE) -PsceneOut=$(SCENE_OUT)
 	cat $(SCENE_OUT)/shots.txt
+
+TUT ?= new_player
+PLAYTHROUGH_OUT ?= $(CURDIR)/build/playthrough/$(TUT)
+PLAYTHROUGH_DIR = run/playthrough
+SOPHCORE_JAR = $(PLAYTHROUGH_DIR)/mods/sophisticatedcore-1.21.1-1.3.45.992.jar
+SOPHCORE_URL = https://edge.forgecdn.net/files/6555/839/sophisticatedcore-1.21.1-1.3.45.992.jar
+SOPHCORE_SHA1 = cb05b974b604a64041c606b57166e57990440a78
+SOPHSTORAGE_JAR = $(PLAYTHROUGH_DIR)/mods/sophisticatedstorage-1.21.1-1.4.34.1156.jar
+SOPHSTORAGE_URL = https://edge.forgecdn.net/files/6538/426/sophisticatedstorage-1.21.1-1.4.34.1156.jar
+SOPHSTORAGE_SHA1 = ad5e962d1834525bb9be3f81a6497ace08e911dc
+
+## playthrough: plays tutorial TUT (new_player|first_steps) as a player would, screenshots and report into PLAYTHROUGH_OUT; run through `nix develop -c` (xdotool, Chromium libraries)
+playthrough:
+	rm -rf $(PLAYTHROUGH_DIR)/saves $(PLAYTHROUGH_OUT)
+	mkdir -p $(PLAYTHROUGH_DIR)/mods $(PLAYTHROUGH_DIR)/config
+	test -f $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL -o $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
+	echo "$(WEBGUI_SHA1)  $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR))" | sha1sum -c --quiet
+	test -f $(PLAYTHROUGH_DIR)/mods/$(notdir $(CREATE_JAR)) || curl -fsSL -o $(PLAYTHROUGH_DIR)/mods/$(notdir $(CREATE_JAR)) $(CREATE_URL)
+	echo "$(CREATE_SHA1)  $(PLAYTHROUGH_DIR)/mods/$(notdir $(CREATE_JAR))" | sha1sum -c --quiet
+	test -f $(SOPHCORE_JAR) || curl -fsSL -o $(SOPHCORE_JAR) $(SOPHCORE_URL)
+	echo "$(SOPHCORE_SHA1)  $(SOPHCORE_JAR)" | sha1sum -c --quiet
+	test -f $(SOPHSTORAGE_JAR) || curl -fsSL -o $(SOPHSTORAGE_JAR) $(SOPHSTORAGE_URL)
+	echo "$(SOPHSTORAGE_SHA1)  $(SOPHSTORAGE_JAR)" | sha1sum -c --quiet
+	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(PLAYTHROUGH_DIR)/config/fml.toml
+	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\npauseOnLostFocus:false\ntutorialStep:none\nguiScale:3\nlang:en_us\n' > $(PLAYTHROUGH_DIR)/options.txt
+	env -u WAYLAND_DISPLAY -u DISPLAY $(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientPlaythrough -Ptutorial=$(TUT) -PplaythroughOut=$(PLAYTHROUGH_OUT)

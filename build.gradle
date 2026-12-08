@@ -185,6 +185,20 @@ neoForge {
             programArguments.addAll '--username=SceneTest', '--width=1600', '--height=900'
         }
 
+        // Spec 023 player-path playthrough (PlaythroughRun, make playthrough): plays a tutorial with key, mouse and
+        // container clicks only, writes screenshots and a report, then quits non-zero when a step fails.
+        clientPlaythrough {
+            client()
+            gameDirectory = project.file('run/playthrough')
+            systemProperty 'arffornia.playthrough', providers.gradleProperty('tutorial').getOrElse('new_player')
+            systemProperty 'arffornia.playthroughOut', providers.gradleProperty('playthroughOut').getOrElse(project.file('build/playthrough').absolutePath)
+            systemProperty 'arffornia.playthroughSolution', project.file('src/test/playthrough').absolutePath
+            systemProperty 'arffornia.backend', 'fake'
+            systemProperty 'arffornia.embedUrl', providers.gradleProperty('embedUrl').getOrElse('https://staging.arffornia.com/embed/progression')
+            jvmArguments.add('-Xmx4G')
+            programArguments.addAll '--username=Newcomer', '--width=1600', '--height=900'
+        }
+
         server {
             server()
             programArgument '--nogui'

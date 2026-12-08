@@ -1,0 +1,42 @@
+---
+paths:
+  - "src/main/java/fr/thegostsniperfr/arffornia/client/tutorial/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/client/playthrough/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/tutorial/TutorialUi.java"
+  - "src/main/java/fr/thegostsniperfr/arffornia/client/mixin/**"
+  - "src/test/playthrough/**"
+---
+
+# Tutorial client UI and playthrough (spec 023)
+
+- Tutorial client UI (spec 023 item 5): `tutorial/TutorialUi` is the server side (a `TutorialHooks`: tracker, client
+  actions, welcome card on first join, queue and room cards, resume offer, menu; answers through
+  `ServerboundTutorialRequestPacket`, client reports through `ServerboundTutorialReportPacket`, client triggers only).
+  `client/tutorial/` draws it in the title screen's look (`TutorialPaint`: TTF families, hex plates): `WelcomeScreen`
+  (Esc shows a tip naming the menu key and `/tutorial`), `TutorialHud` (tracker next to the target line with a recipe's
+  needs and 3x3 grid, the chip until a tutorial starts or the player closes it, queue), `TipToast`, `TutorialMenuScreen`
+  (Start: the welcome choices again, tutorials, rules, tips log, settings), `TutorialCardScreen`, `TutorialCamera` (`camera_path`; `camera_tour`: up to 8 captioned shots, 40 s in all, cut through
+  black, the tour's preview, watched again from the menu in the plot with `replay`), `TutorialHighlights` (block outline and
+  beam, slot and `TutorialWidgetHost` widget outlines). Texts expand `%key:<mapping>%` and `%item:<id>%` (`KeyText`).
+  Join a friend (item 9): `tutorial/TutorialFriends` (team request, answer, one teleport) through
+  `compat/ftbteams/FTBTeamsJoin` (FTB Teams' own invite and join; the friend's party or a new one), client `FriendScreen`.
+  `power_on` and `scene` are drawn by whoever registers `TutorialClient.registerAction`. Keys default to Ctrl+U and
+  Ctrl+H (`TutorialKeyDefaults`, checked against `src/test/resources/keys/pack-keys.txt`). During a cinematic the player's body, name tag and
+  effect particles are hidden for every viewer, without a potion effect: the server sends `cinematic_body` to the
+  player and those tracking them (`TutorialUi.hideBody`, cleared on `cinematic_done`), the client cancels the render and
+  the name tag (`CinematicBodies`) and drops effect particles (`LivingEntityEffectParticlesMixin`). Screenshots: `make tutorial-screens` (EN and FR into `build/tutorials`);
+  on NixOS run it as `nix develop -c make tutorial-screens` (the devShell sets `LD_LIBRARY_PATH` and `__GLX_VENDOR_LIBRARY_NAME=mesa` for `Xvfb`).
+- Tutorial playthrough (`client/playthrough/`): `nix develop -c make playthrough TUT=new_player|first_steps` plays a tutorial
+  as a player would under Xvfb: real key and mouse events through `xdotool` (current bindings, modifiers included),
+  container clicks through the client game mode, walking along a path of visible blocks, text found where it is drawn
+  (`ScreenText`, fed by `GuiGraphicsTextMixin` only during a run) and on the viewer page (`PlaythroughWeb`, read-only).
+  The player solution is `src/test/playthrough/<id>.json` (actions, clues that must have been on screen, budgets of
+  twice the spec targets; `fixtures` only stand for play the tutorial assumes: `chest`, `progression` (the website
+  account), `model_snapshot` (milestones with their real cost from the committed model snapshot), `page_state` (the
+  page gets the player's state from the dev backend, since staging refuses the dev token)). `start.after_escape` checks
+  the closed welcome card: tip on screen, tracker on the HUD, choices back within `max_inputs`. A failed step is skipped
+  only with the tracker's hold-to-skip; `NO_SKIP=1` ends the run instead, so a pass means no skip at all. Dev client runs
+  get the pack's WebGUI config (`webgui-config` in the Makefile), so WebGUI's developer HUD stays off. Output: screenshots, `report.json`, `report.md` (per-frame metrics of every
+  cinematic, per shot: a cut is counted, not measured as a jump) in `build/playthrough/<id>`; exit 1 when a step fails. The viewer page is staging
+  (`-PembedUrl`); the dev backend's token is refused there, so the page has no player state. Actions for the rewind and
+  the preview: `pause_button` and `menu_button` (`text`, optional `confirm`, `expect_step`), `skip_camera`.

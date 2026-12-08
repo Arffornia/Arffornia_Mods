@@ -169,6 +169,7 @@ public final class Progressions {
         ProgressionStore store = ProgressionStore.get(server);
         Optional<ProgressionSnapshot> previous = store.find(snapshot.id());
         store.put(snapshot);
+        StageKeys.rememberRoster(server, snapshot.id());
         boolean moreAvailable = previous.map(before -> mayHaveMoreAvailable(before, snapshot)).orElse(true);
         previous.filter(before -> before.isKeyedStateKnown() && snapshot.isKeyedStateKnown() && snapshot.openStage() > Math.max(1, before.openStage()))
                 .ifPresent(before -> {

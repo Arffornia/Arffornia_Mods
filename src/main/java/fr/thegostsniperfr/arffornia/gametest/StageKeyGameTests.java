@@ -26,6 +26,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -69,6 +71,11 @@ public final class StageKeyGameTests {
         return id;
     }
 
+    /** Stores the progression again, as a refresh does: the online players become its roster. */
+    private static void refresh(MinecraftServer server, long id) {
+        Progressions.store(server, Progressions.find(server, id).orElseThrow());
+    }
+
     private static void openStage(MinecraftServer server, long id, int stage) {
         Progressions.store(server, Progressions.find(server, id).orElseThrow().withOpenStage(stage));
     }
@@ -84,9 +91,8 @@ public final class StageKeyGameTests {
         return count;
     }
 
-    private static void party(GameTestHelper helper, ServerPlayer owner, ServerPlayer joiner) {
-        FTBTeamsJoin.Result result = FTBTeamsJoin.join(owner, joiner);
-        helper.assertTrue(result == FTBTeamsJoin.Result.JOINED, "party joined, got " + result);
+    private static FTBTeamsJoin.Result party(ServerPlayer owner, ServerPlayer joiner) {
+        return FTBTeamsJoin.join(owner, joiner);
     }
 
     @GameTest(template = PLATFORM)
@@ -95,7 +101,7 @@ public final class StageKeyGameTests {
         long id = progressionAtStage1(server);
         ServerPlayer owner = newPlayer(helper, id);
         ServerPlayer mate = newPlayer(helper, id);
-        party(helper, owner, mate);
+        FTBTeamsJoin.Result joined = party(owner, mate);
 
         openStage(server, id, 2);
 
@@ -103,6 +109,7 @@ public final class StageKeyGameTests {
         int mateKeys = stageKeys(mate);
         leave(owner);
         leave(mate);
+        helper.assertTrue(joined == FTBTeamsJoin.Result.JOINED, "party joined, got " + joined);
         helper.assertTrue(ownerKeys == 1, "owner keys: " + ownerKeys);
         helper.assertTrue(mateKeys == 1, "mate keys: " + mateKeys);
         helper.succeed();
@@ -128,23 +135,53 @@ public final class StageKeyGameTests {
         long id = progressionAtStage1(server);
         ServerPlayer owner = newPlayer(helper, id);
         ServerPlayer mate = newPlayer(helper, id);
-        party(helper, owner, mate);
+        FTBTeamsJoin.Result joined = party(owner, mate);
+        refresh(server, id);
         GameProfile mateProfile = mate.getGameProfile();
         leave(mate);
 
         openStage(server, id, 2);
-        Set<Integer> waiting = StageKeyLedger.get(server).pending(mateProfile.getId());
+        List<Integer> waiting = StageKeyLedger.get(server).pending(mateProfile.getId());
         ServerPlayer back = join(helper, mateProfile);
         int atLogin = stageKeys(back);
         StageKeys.deliver(back);
+        openStage(server, id, 1);
         openStage(server, id, 2);
         int afterAgain = stageKeys(back);
 
         leave(owner);
         leave(back);
-        helper.assertTrue(waiting.equals(Set.of(1)), "stage 1 waits for the offline mate, got " + waiting);
+        helper.assertTrue(joined == FTBTeamsJoin.Result.JOINED, "party joined, got " + joined);
+        helper.assertTrue(waiting.equals(List.of(1)), "stage 1 waits for the offline mate, got " + waiting);
         helper.assertTrue(atLogin == 1, "keys at login: " + atLogin);
-        helper.assertTrue(afterAgain == 1, "keys after another delivery: " + afterAgain);
+        helper.assertTrue(afterAgain == 1, "keys after another delivery and a re-sync: " + afterAgain);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aStageOpenedWhileTheWholeTeamIsAwayReachesEachMemberAtLogin(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        long id = progressionAtStage1(server);
+        ServerPlayer owner = newPlayer(helper, id);
+        ServerPlayer mate = newPlayer(helper, id);
+        FTBTeamsJoin.Result joined = party(owner, mate);
+        refresh(server, id);
+        GameProfile ownerProfile = owner.getGameProfile();
+        GameProfile mateProfile = mate.getGameProfile();
+        leave(owner);
+        leave(mate);
+
+        openStage(server, id, 2);
+        ServerPlayer ownerBack = join(helper, ownerProfile);
+        ServerPlayer mateBack = join(helper, mateProfile);
+
+        int ownerKeys = stageKeys(ownerBack);
+        int mateKeys = stageKeys(mateBack);
+        leave(ownerBack);
+        leave(mateBack);
+        helper.assertTrue(joined == FTBTeamsJoin.Result.JOINED, "party joined, got " + joined);
+        helper.assertTrue(ownerKeys == 1, "owner keys: " + ownerKeys);
+        helper.assertTrue(mateKeys == 1, "mate keys: " + mateKeys);
         helper.succeed();
     }
 
@@ -156,16 +193,17 @@ public final class StageKeyGameTests {
         openStage(server, id, 2);
 
         ServerPlayer late = newPlayer(helper, id);
-        party(helper, owner, late);
+        FTBTeamsJoin.Result joined = party(owner, late);
+        refresh(server, id);
         GameProfile lateProfile = late.getGameProfile();
         leave(late);
         ServerPlayer back = join(helper, lateProfile);
-        StageKeys.deliver(back);
 
         int ownerKeys = stageKeys(owner);
         int lateKeys = stageKeys(back);
         leave(owner);
         leave(back);
+        helper.assertTrue(joined == FTBTeamsJoin.Result.JOINED, "party joined, got " + joined);
         helper.assertTrue(ownerKeys == 1, "owner keys: " + ownerKeys);
         helper.assertTrue(lateKeys == 0, "late joiner keys: " + lateKeys);
         helper.succeed();
@@ -189,33 +227,37 @@ public final class StageKeyGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void aStageOpenedWithNobodyOnlineIsGrantedWhenAMemberLogsIn(GameTestHelper helper) {
+    public static void aPlayerWhoChangesTeamGetsTheKeyOfTheNewTeamsStage(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        long id = progressionAtStage1(server);
+        long first = progressionAtStage1(server);
+        ServerPlayer player = newPlayer(helper, first);
+        openStage(server, first, 2);
+        long second = progressionAtStage1(server);
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, second);
 
-        openStage(server, id, 2);
-        ServerPlayer member = newPlayer(helper, id);
-        StageKeys.deliver(member);
-        StageKeys.deliver(member);
+        openStage(server, second, 2);
 
-        int keys = stageKeys(member);
-        leave(member);
-        helper.assertTrue(keys == 1, "keys: " + keys);
+        int keys = stageKeys(player);
+        leave(player);
+        helper.assertTrue(keys == 2, "stage 1 of each progression, keys: " + keys);
         helper.succeed();
     }
 
     @GameTest(template = PLATFORM)
-    public static void pendingKeysSurviveARestart(GameTestHelper helper) {
+    public static void pendingKeysAndRostersSurviveARestart(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
         UUID player = UUID.randomUUID();
+        long id = GameTestIds.next();
+        StageKeyLedger.Roster roster = new StageKeyLedger.Roster(Optional.of(UUID.randomUUID()), Set.of(player));
         StageKeyLedger before = StageKeyLedger.load(new CompoundTag(), registries);
-        before.grant(player, 4);
-        before.defer(GameTestIds.next(), 5);
+        before.grant(id, 4, player);
+        before.remember(id, roster);
 
         StageKeyLedger after = StageKeyLedger.load(before.save(new CompoundTag(), registries), registries);
 
-        helper.assertTrue(after.pending(player).equals(Set.of(4)), "pending after reload: " + after.pending(player));
-        helper.assertTrue(!after.grant(player, 4), "a reloaded grant is not given twice");
+        helper.assertTrue(after.pending(player).equals(List.of(4)), "pending after reload: " + after.pending(player));
+        helper.assertTrue(!after.grant(id, 4, player), "a reloaded grant is not given twice");
+        helper.assertTrue(after.roster(id).equals(Optional.of(roster)), "roster after reload: " + after.roster(id));
         helper.succeed();
     }
 }

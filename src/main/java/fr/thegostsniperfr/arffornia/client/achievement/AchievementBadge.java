@@ -1,6 +1,8 @@
 package fr.thegostsniperfr.arffornia.client.achievement;
 
 import fr.thegostsniperfr.arffornia.achievement.Tier;
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 
@@ -14,7 +16,6 @@ public final class AchievementBadge {
         int rim = locked ? 0xFF5A5060 : 0xFF000000 | tier.colour();
         int light = locked ? 0xFF6D6370 : 0xFF000000 | brighten(tier.colour());
         int cut = Math.max(2, size / 5);
-        // chamfered rim: a filled octagon built from three rectangles
         graphics.fill(x + cut, y, x + size - cut, y + size, rim);
         graphics.fill(x, y + cut, x + size, y + size - cut, rim);
         graphics.fill(x + cut / 2, y + cut / 2, x + size - cut / 2, y + size - cut / 2, rim);
@@ -23,9 +24,10 @@ public final class AchievementBadge {
         int face = 0xFF1A121C;
         graphics.fill(x + cut, y + inset, x + size - cut, y + size - inset, face);
         graphics.fill(x + inset, y + cut, x + size - inset, y + size - cut, face);
-        float scale = (size - 2f * inset - 4f) / 16f;
+        double guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+        float scale = (float) (Math.max(1, Math.floor((size - 2f * inset - 4f) / 16f * guiScale)) / guiScale);
         graphics.pose().pushPose();
-        graphics.pose().translate(x + size / 2f - 8 * scale, y + size / 2f - 8 * scale, 0);
+        graphics.pose().translate(ArfKit.pixel(x + size / 2f - 8 * scale), ArfKit.pixel(y + size / 2f - 8 * scale), 0);
         graphics.pose().scale(scale, scale, 1);
         graphics.renderFakeItem(icon, 0, 0);
         graphics.pose().popPose();

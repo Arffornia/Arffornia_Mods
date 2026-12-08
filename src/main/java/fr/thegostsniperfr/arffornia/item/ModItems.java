@@ -16,6 +16,7 @@ public class ModItems {
 
     public static final DeferredItem<Item> WRENCH = ITEMS.register("wrench", WrenchItem::new);
     public static final DeferredItem<CrateKeyItem> CRATE_KEY = ITEMS.register("crate_key", CrateKeyItem::new);
+    public static final DeferredItem<StationCompassItem> STATION_COMPASS = ITEMS.register("station_compass", StationCompassItem::new);
     public static final DeferredItem<Item> SLAG = ITEMS.registerSimpleItem("slag");
 
     /** Arffornia components (spec 017 Noyau draft), in stage order; each stage ends with its flagship. */

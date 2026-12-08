@@ -45,6 +45,11 @@ public final class ModAttachments {
             () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.tutorial.TutorialState.EMPTY)
                     .serialize(fr.thegostsniperfr.arffornia.tutorial.TutorialState.CODEC).copyOnDeath().build());
 
+    /** The station hub: first-join kit, the no-build notice, the first time the player left the station. */
+    public static final Supplier<AttachmentType<fr.thegostsniperfr.arffornia.station.StationState>> STATION = ATTACHMENT_TYPES.register("station",
+            () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.station.StationState.EMPTY)
+                    .serialize(fr.thegostsniperfr.arffornia.station.StationState.CODEC).copyOnDeath().build());
+
     private ModAttachments() {
     }
 

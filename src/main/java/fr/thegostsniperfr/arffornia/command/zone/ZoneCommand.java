@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import fr.thegostsniperfr.arffornia.zone.PlacedZones;
 import fr.thegostsniperfr.arffornia.zone.ZoneManifest;
 import fr.thegostsniperfr.arffornia.zone.ZonePlacer;
 import net.minecraft.ChatFormatting;
@@ -21,8 +22,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code /arffornia zone list|place|slots}: places a zone built by {@code tools/build} (the spawn) at an anchor
- * position, the centre of the zone at walking level, and optionally makes its spawn slot the world spawn.
+ * {@code /arffornia zone list|place|slots|forget}: places a zone built by {@code tools/build} (the spawn) at an anchor
+ * position, the centre of the zone at walking level, and optionally makes its spawn slot the world spawn; that
+ * placement is recorded ({@link PlacedZones}: protected, {@code /station} target) until {@code forget}.
  */
 public final class ZoneCommand {
     public static final int PERMISSION = 3;
@@ -30,6 +32,9 @@ public final class ZoneCommand {
             new DynamicCommandExceptionType(id -> Component.translatable("commands.arffornia.zone.unknown", String.valueOf(id)));
     private static final SuggestionProvider<CommandSourceStack> ZONES = (context, builder) ->
             SharedSuggestionProvider.suggestResource(ZonePlacer.zones(context.getSource().getServer()), builder);
+
+    private static final SuggestionProvider<CommandSourceStack> PLACED = (context, builder) ->
+            SharedSuggestionProvider.suggestResource(PlacedZones.get(context.getSource().getServer()).zones(), builder);
 
     private ZoneCommand() {
     }
@@ -43,6 +48,8 @@ public final class ZoneCommand {
                                 .then(Commands.argument("anchor", BlockPosArgument.blockPos())
                                         .executes(context -> place(context, false))
                                         .then(Commands.literal("setspawn").executes(context -> place(context, true))))))
+                .then(Commands.literal("forget")
+                        .then(Commands.argument("zone", ResourceLocationArgument.id()).suggests(PLACED).executes(ZoneCommand::forget)))
                 .then(Commands.literal("slots")
                         .then(Commands.argument("zone", ResourceLocationArgument.id()).suggests(ZONES)
                                 .then(Commands.argument("anchor", BlockPosArgument.blockPos()).executes(ZoneCommand::slots))));
@@ -80,10 +87,22 @@ public final class ZoneCommand {
         }
         if (setSpawn) {
             ZonePlacer.setWorldSpawn(source.getLevel(), manifest, placed);
+            PlacedZones.get(source.getServer()).record(ResourceLocationArgument.getId(context, "zone"), source.getLevel(), manifest, placed, anchor);
+            source.sendSuccess(() -> Component.translatable("commands.arffornia.zone.recorded", manifest.zone()), true);
             source.sendSuccess(() -> Component.translatable("commands.arffornia.zone.spawn_set",
                     placed.spawn().toShortString()).withStyle(ChatFormatting.GREEN), true);
         }
         return placed.tiles();
+    }
+
+    private static int forget(CommandContext<CommandSourceStack> context) {
+        ResourceLocation id = ResourceLocationArgument.getId(context, "zone");
+        if (!PlacedZones.get(context.getSource().getServer()).forget(id)) {
+            context.getSource().sendFailure(Component.translatable("commands.arffornia.zone.not_placed", id.toString()));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.translatable("commands.arffornia.zone.forgotten", id.toString()), true);
+        return 1;
     }
 
     private static int slots(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

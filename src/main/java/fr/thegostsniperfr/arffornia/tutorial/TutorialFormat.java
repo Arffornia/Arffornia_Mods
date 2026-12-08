@@ -50,6 +50,7 @@ public final class TutorialFormat {
             Map.entry("machine_unpowered", new Trigger(Args.of(NONE, Set.of("machine", "seconds")), Source.EVENT)),
             Map.entry("team_joined", new Trigger(Args.of(NONE, NONE), Source.EVENT)),
             Map.entry("claim_entered", new Trigger(Args.of(NONE, Set.of("foreign")), Source.EVENT)),
+            Map.entry("station_left", new Trigger(Args.of(NONE, NONE), Source.EVENT)),
             Map.entry("screen_opened", new Trigger(Args.of(NONE, Set.of("screen")), Source.CLIENT)),
             Map.entry("cinematic_done", new Trigger(Args.of(NONE, NONE), Source.CLIENT)),
             Map.entry("confirm", new Trigger(Args.of(NONE, NONE), Source.CLIENT)),

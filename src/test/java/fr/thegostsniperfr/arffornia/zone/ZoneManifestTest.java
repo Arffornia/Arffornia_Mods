@@ -2,11 +2,13 @@ package fr.thegostsniperfr.arffornia.zone;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -92,5 +94,40 @@ class ZoneManifestTest {
                 """).getAsJsonObject();
 
         assertThrows(IllegalArgumentException.class, () -> ZoneManifest.parse(json));
+    }
+
+    @Test
+    void protectedBoxIsTheFootprintWidenedByTheBlendRing() {
+        JsonObject json = JsonParser.parseString("""
+                {"zone": "z", "size": [4, 10, 3], "anchor": [1, 1, 1], "spawn": {"pos": [1, 1, 1], "yaw": 0},
+                 "tiles": [], "slots": {}, "entity_tag": "t", "terrain": {"blend": 2, "surface": ["....", ".00.", "..0."]}}
+                """).getAsJsonObject();
+        ZoneManifest manifest = ZoneManifest.parse(json);
+
+        BoundingBox box = manifest.protectedBox(new BlockPos(100, 64, 200));
+
+        assertEquals(new BoundingBox(99, 62, 199, 104, 73, 204), box);
+    }
+
+    @Test
+    void protectedBoxWithoutGroundIsTheWholeZone() {
+        JsonObject json = JsonParser.parseString("""
+                {"zone": "z", "size": [4, 10, 3], "anchor": [1, 1, 1], "spawn": {"pos": [1, 1, 1], "yaw": 0},
+                 "tiles": [], "slots": {}, "entity_tag": "t"}
+                """).getAsJsonObject();
+
+        BoundingBox box = ZoneManifest.parse(json).protectedBox(BlockPos.ZERO);
+
+        assertEquals(new BoundingBox(0, 0, 0, 3, 9, 2), box);
+    }
+
+    @Test
+    void stationProtectedBoxHoldsItsSpawn() throws IOException {
+        ZoneManifest station = read(DATA.resolve(ZoneManifest.FOLDER).resolve("station.json"));
+        BlockPos origin = station.origin(new BlockPos(0, 70, 0));
+
+        BoundingBox box = station.protectedBox(origin);
+
+        assertTrue(box.isInside(origin.offset(station.spawn().pos())));
     }
 }

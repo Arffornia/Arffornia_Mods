@@ -115,6 +115,20 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   dark-spawn count over the footprint). On a server (op 3):
   `/arffornia zone place arffornia:station <x y z> setspawn` (anchor = centre at walking level, so y = the local ground
   top + 1; sets the world spawn and spawn radius 0), `/arffornia zone slots arffornia:station <x y z>` lists where the gate, guide, stalls and crates go.
+- Station hub (`station/`, `zone/PlacedZones`): `/arffornia zone place <zone> <pos> setspawn` records the placement
+  (SavedData: dimension, anchor, spawn, yaw, `ZoneManifest.protectedBox` = footprint widened by the blend ring, from
+  `blend` blocks under the origin to the zone's top); `/arffornia zone forget <zone>` (op 3) removes it. Inside a
+  recorded zone `StationGuards` refuse hostile spawns (`SpawnPlacementCheck`; spawn eggs and commands pass), cancel
+  player damage but `/kill` and the void, and refuse breaking, placing, item use on blocks, explosions and mob
+  griefing unless `arffornia.station.build` (op 2); the first refusal is told once in the action bar. `/station`
+  (`arffornia.station.teleport`, everyone; not `/spawn`, which FTB Essentials owns in the pack) and the Station
+  Compass's right-click run `StationTeleport`: config `station.warmupSeconds` 3 standing still (moving or damage
+  cancels), `cooldownSeconds` 60, refused in the tutorial dimension, the manifest spawn and yaw of `station.zone`, the
+  world spawn when none is recorded. First join gives `station.starterKit` (16 cooked beef) and the compass once
+  (`arffornia:station` attachment). The compass is a vanilla untracked lodestone target refreshed while carried; its
+  32 frames and models come from `python3 tools/items/station_compass.py <minecraft client jar>`. The first walk out
+  of the station fires `station_left`, the field guide tip naming the compass and `/station` (HUB-08). GameTests:
+  `StationGameTests`; screenshots: `nix develop -c make station-screens` (EN and FR into `build/station`).
 - Achievements (spec 024, `achievement/`): the website is the record and the catalogue's source
   (`GET /api/achievements/catalogue`, cached in `<game>/arffornia/achievements.json`; the jar ships the starting set in
   `assets/arffornia/achievements/catalogue.json`, a copy of Arffornia_Website `resources/achievements/catalogue.json`).

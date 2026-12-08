@@ -164,6 +164,16 @@ neoForge {
             programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
         }
 
+        // Station Compass screenshots (StationScreenTestRun): in hand and its tooltip in a flat world, then quits.
+        clientStation {
+            client()
+            gameDirectory = project.file('run/screens')
+            systemProperty 'arffornia.station.screens', providers.gradleProperty('stationOut').getOrElse(project.file('build/station').absolutePath)
+            systemProperty 'arffornia.backend', 'fake'
+            jvmArgument '-Xmx4G'
+            programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
+        }
+
         // The title screen in motion (ScreenMotionRun): frame timings and frames to look at in build/motion.
         clientMotion {
             client()

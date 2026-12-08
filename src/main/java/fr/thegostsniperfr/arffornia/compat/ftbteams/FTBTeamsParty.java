@@ -22,4 +22,12 @@ public final class FTBTeamsParty {
         return FTBTeamsAPI.api().getManager().getTeamForPlayerID(player).filter(Team::isPartyTeam)
                 .map(team -> new Party(team.getId().toString(), Set.copyOf(team.getMembers())));
     }
+
+    public static Optional<String> name(UUID player) {
+        if (!FTBTeamsAPI.api().isManagerLoaded()) {
+            return Optional.empty();
+        }
+        return FTBTeamsAPI.api().getManager().getTeamForPlayerID(player).filter(Team::isPartyTeam)
+                .map(team -> team.getName().getString());
+    }
 }

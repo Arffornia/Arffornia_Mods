@@ -82,7 +82,7 @@ public final class TutorialPlotGameTests {
     }
 
     /** A survival player standing in the test structure, with a sword, armour, a shield, cobblestone and 7 XP levels. */
-    private static ServerPlayer equipped(GameTestHelper helper) {
+    static ServerPlayer equipped(GameTestHelper helper) {
         GameProfile profile = new GameProfile(UUID.randomUUID(), "plot" + IDS.getAndIncrement());
         ServerPlayer player = join(helper.getLevel().getServer(), profile, helper.getLevel());
         BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
@@ -114,7 +114,7 @@ public final class TutorialPlotGameTests {
         helper.assertTrue(player.experienceLevel == 7, "7 XP levels back, got " + player.experienceLevel);
     }
 
-    private static TutorialDef instanced(String steps, String rewards) {
+    static TutorialDef instanced(String steps, String rewards) {
         String id = "arffornia_test:plot_" + IDS.getAndIncrement();
         return TutorialEngineGameTests.register(id, """
                 {"format": "arffornia.tutorial/1", "id": "$ID", "version": 1, "title": {"en": "Plot"}, "minutes": 1,
@@ -123,12 +123,12 @@ public final class TutorialPlotGameTests {
                 """.replace("REWARDS", rewards).replace("STEPS", steps));
     }
 
-    private static final String WAIT_FOREVER = """
+    static final String WAIT_FOREVER = """
             [{"id": "stay", "objective": {"en": "Stay"}, "complete_when": {"trigger": "place_block", "block": "minecraft:bedrock"},
               "solution": [{"type": "place_block", "pos": [0, 5, 0], "block": "minecraft:bedrock"}]}]
             """;
 
-    private static boolean inPlot(ServerPlayer player) {
+    static boolean inPlot(ServerPlayer player) {
         return TutorialDimension.isIn(player) && Tutorials.sessionOf(player.getUUID()).map(s -> s.plot() != null).orElse(false);
     }
 

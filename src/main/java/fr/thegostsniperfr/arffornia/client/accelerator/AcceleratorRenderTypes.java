@@ -5,12 +5,12 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.RenderType;
 
 /** Render types of the accelerator FX; a subclass only to reach {@link RenderType}'s protected state shards. */
-final class AcceleratorRenderTypes extends RenderType {
+public final class AcceleratorRenderTypes extends RenderType {
     /**
      * Additive light that writes no depth, so overlapping glow layers add up in any order instead of hiding each
      * other, and blocks still hide it.
      */
-    static final RenderType GLOW = create("arffornia_accelerator_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS,
+    public static final RenderType GLOW = create("arffornia_accelerator_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS,
             1 << 18, false, false, CompositeState.builder()
                     .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
                     .setTransparencyState(LIGHTNING_TRANSPARENCY)

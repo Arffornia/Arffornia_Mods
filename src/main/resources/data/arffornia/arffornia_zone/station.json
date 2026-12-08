@@ -756,6 +756,32 @@
    ]
   },
   {
+   "name": "capsule_arrivals",
+   "eye": [
+    60.5,
+    5.62,
+    114.5
+   ],
+   "target": [
+    60.5,
+    56,
+    64.5
+   ]
+  },
+  {
+   "name": "capsule_aerial",
+   "eye": [
+    165.5,
+    75,
+    190.5
+   ],
+   "target": [
+    60.5,
+    102,
+    60.5
+   ]
+  },
+  {
    "name": "skyline",
    "eye": [
     60.5,
@@ -850,5 +876,17 @@
    ]
   }
  ],
- "entity_tag": "arffornia_zone_station"
+ "entity_tag": "arffornia_zone_station",
+ "tether": {
+  "axis": [
+   0.5,
+   0.5
+  ],
+  "track": [
+   0.5,
+   4.5
+  ],
+  "base": 11,
+  "summit": 226.5
+ }
 }

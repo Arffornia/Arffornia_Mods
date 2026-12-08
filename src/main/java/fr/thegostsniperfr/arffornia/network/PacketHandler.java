@@ -17,12 +17,18 @@ public final class PacketHandler {
     // 1.7: tutorial tracker, client actions, cards, menu and the player's requests and reports (spec 023).
     // 1.8: join a friend (team request, answer, one teleport).
     // 1.9: accelerator pylon screen (spec 022).
-    private static final String PROTOCOL_VERSION = "1.9";
+    private static final String PROTOCOL_VERSION = "1.10";
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar(Arffornia.MODID)
                 .versioned(PROTOCOL_VERSION);
+
+        registrar.playToClient(
+                ClientboundCapsuleLaunchPacket.TYPE,
+                ClientboundCapsuleLaunchPacket.STREAM_CODEC,
+                ClientboundCapsuleLaunchPacket::handle
+        );
 
         registrar.playToClient(
                 ClientboundUpdateTargetNamePacket.TYPE,

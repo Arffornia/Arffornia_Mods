@@ -129,6 +129,18 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   32 frames and models come from `python3 tools/items/station_compass.py <minecraft client jar>`. The first walk out
   of the station fires `station_left`, the field guide tip naming the compass and `/station` (HUB-08). GameTests:
   `StationGameTests`; screenshots: `nix develop -c make station-screens` (EN and FR into `build/station`).
+- Living tether (`station/TetherLaunches`, `client/station/`): every `COMPLETED` milestone in the real world (hook in
+  `ProgressionEventSender.milestoneCompleted`; sandbox ids never) queues a capsule launch (`LaunchQueue`: one every 80
+  ticks, 8 waiting, extras dropped and logged at debug). Each launch is one `ClientboundCapsuleLaunchPacket` per player
+  of the station's dimension within 256 blocks of the tether segment, label `<team> · <milestone>` in the recipient's
+  language (FTB party name, else the player). The line comes from the manifest's `tether` (axis and track x/z, base and
+  summit y, all relative to the anchor; `z.tether(...)` in `station.py`, the track is the slot up the south face) and
+  `PlacedZones`. The client animates it alone (`CapsuleMotion`: 3 s constant-acceleration launch then cruise, 12 s rise,
+  1.2 s summit flash, label 4 s, fade 176-256 blocks; `TetherCapsules`: hull quads, additive glow/trail through
+  `BeamBrush` and `AcceleratorRenderTypes.GLOW`, sparks scaled by the particle setting, 3 capsules drawn at most).
+  `/arffornia station launch [text]` (op 2) queues a test launch. Tests: `CapsuleMotionTest`, `LaunchQueueTest`,
+  `TetherGameTests`. Look at it with `nix develop -c make capsule-preview` (frames from the `capsule_*` cameras, day and
+  night, GIFs into `docs/station/capsule/`).
 - Achievements (spec 024, `achievement/`): the website is the record and the catalogue's source
   (`GET /api/achievements/catalogue`, cached in `<game>/arffornia/achievements.json`; the jar ships the starting set in
   `assets/arffornia/achievements/catalogue.json`, a copy of Arffornia_Website `resources/achievements/catalogue.json`).

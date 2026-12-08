@@ -13,6 +13,8 @@ F = 4
 C = (60, 60)
 TETHER_TOP = 232
 HALFWAY = 118
+TRACK = (C[0], C[1] + 4)
+CAPSULE = 1.5
 
 ACCENTS = {
     "arrivals": {"inlay": "waxed_cut_copper", "light": "shroomlight", "color": "#FF8A1F"},
@@ -240,7 +242,7 @@ def totem(z, x, zz, name):
     for d in FACINGS:
         dx, dz = {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}[d]
         z.stairs(x + dx, F, zz + dz, "frame", FACINGS[(FACINGS.index(d) + 2) % 4])
-    z.text(x, F + 8.2, zz, f"zone.arffornia.station.{name}", name.upper(), color=acc["color"], scale=1.6)
+    z.text(x, F + 8.2, zz, f"zone.arffornia.station.{name}", name.upper(), color=acc["color"], scale=2.4 if name == "arrivals" else 1.6)
 
 
 def tether(z):
@@ -310,19 +312,36 @@ def core(z, y0):
                     z.set(x, y, zz, "metal" if (y - y0) % 12 in (5, 6, 7) else "shroomlight")
                 else:
                     z.set(x, y, zz, "core", t=t)
+        for k in range(r + 1, TRACK[1] - cz):
+            stripe = k == TRACK[1] - cz - 1
+            z.set(cx, y, cz + k, ("metal" if (y - y0) % 12 in (5, 6, 7) else "shroomlight") if stripe else "frame")
         if (y - y0) % 12 == 6:
             for x in range(cx - r - 1, cx + r + 2):
                 for zz in range(cz - r - 1, cz + r + 2):
                     ax, az = abs(x - cx), abs(zz - cz)
-                    if max(ax, az) == r + 1 and not (ax == r + 1 and az == r + 1):
+                    if max(ax, az) == r + 1 and not (ax == r + 1 and az == r + 1) and not (x == cx and zz > cz):
                         z.set(x, y, zz, "trim")
                         z.slab(x, y + 1, zz, "trim")
-            for dx, dz in ((0, -1), (0, 1), (1, 0), (-1, 0)):
+            for dx, dz in ((0, -1), (1, 0), (-1, 0)):
                 z.set(cx + dx * (r + 1), y, cz + dz * (r + 1), "waxed_copper_bulb[lit=true,powered=false]")
         if (y - y0) % 48 == 30:
             collar(z, y, r + 4)
     halfway(z, HALFWAY)
     cap(z, top)
+    track(z, y0, top)
+
+
+def track(z, y0, top):
+    """The capsule's slot up the south face, towards Arrivals: collars, the halfway spoke and ring trims stop short of
+    it, a lit pad marks the launch on the base roof and the capsule docks under the summit cap."""
+    cx, cz = C
+    tx, tz = TRACK
+    for y in range(y0, top):
+        z.set(tx, y, tz, "air")
+    z.set(tx, y0 - 1, tz, "shroomlight")
+    for dx in (-1, 1):
+        z.set(tx + dx, y0 - 1, tz, "waxed_cut_copper")
+    z.tether((cx + 0.5, cz + 0.5), (tx + 0.5, tz + 0.5), y0, top - CAPSULE)
 
 
 def collar(z, y, r):
@@ -512,7 +531,6 @@ def gantry(z, cx, zz):
             z.set(x, F + 10, zz, "chain[axis=y]")
             z.set(x, F + 9, zz, "lantern[hanging=true,waterlogged=false]")
     z.text(cx, F + 11.0, zz + 2.62, "zone.arffornia.station.title", "ARFFORNIA STATION", color="#FF8A1F", scale=2.2, billboard="fixed", facing="south", background=0)
-    z.text(cx, F + 15.0, zz + 1, "zone.arffornia.station.arrivals", "ARRIVALS", color="#FFFFFF", scale=2.0, billboard="vertical", background=0)
 
 
 def kiosk(z, x, zz, sx, sz):
@@ -566,6 +584,8 @@ def simulator(z):
             for y in range(F + 11, F + 18):
                 if "wall" not in z.get(x, y, 1) and not any(k in z.get(x, y, 1) for k in ("deepslate", "tuff", "blackstone")):
                     continue
+                if y < F + 12:
+                    continue
                 if abs(x) >= 1 and y < F + 9 + 8 - abs(x) and abs(x) % 4 != 0:
                     z.set(x, y, 1, "glass")
                 elif abs(x) == 0 and y < F + 16:
@@ -587,7 +607,7 @@ def simulator(z):
         for zz in range(3, 19, 4):
             z.set(0, G, zz, acc["inlay"])
         mast(z, 6, 21)
-        entrance_text(z, 0, F + 10.5, -1, "simulator")
+        entrance_text(z, 0, F + 9.8, -1, "simulator")
         z.camera("entrance_simulator", (0.5, F + 1.62, -9.5), (0.5, F + 5, 1.5))
         z.camera("end_simulator", (4.5, F + 1.62, 17.5), (-9.5, F + 40, -47))
         wx, wy, wz = z.world(0, F, 0)
@@ -1097,6 +1117,8 @@ def build():
     z.camera("aerial_34", (128, 80, 150), (60, 10, 55))
     z.camera("aerial_34_night", (128, 80, 150), (60, 10, 55), time=18000)
     z.camera("top_down", (60.5, 125, 100.5), (60.5, 0, 58.5))
+    z.camera("capsule_arrivals", (60.5, F + 1.62, 114.5), (TRACK[0] + 0.5, F + 52, TRACK[1] + 0.5))
+    z.camera("capsule_aerial", (165.5, 75, 190.5), (60.5, 102, 60.5))
     clear_around_cameras(z)
     z.camera("skyline", (60.5, 14, 200), (60.5, 110, 60.5))
     z.camera("skyline_night", (60.5, 14, 200), (60.5, 110, 60.5), time=18000)

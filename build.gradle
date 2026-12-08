@@ -198,6 +198,7 @@ neoForge {
             gameDirectory = project.file('run/zone')
             systemProperty 'arffornia.scene', 'zone:' + providers.gradleProperty('zone').getOrElse('arffornia:station')
             systemProperty 'arffornia.scene.out', providers.gradleProperty('zoneOut').getOrElse(project.file('build/zone-preview').absolutePath)
+            systemProperty 'arffornia.scene.capsule', providers.gradleProperty('zoneCapsule').getOrElse('false')
             systemProperty 'arffornia.scene.timeoutMs', '1200000'
             systemProperty 'arffornia.backend', 'fake'
             jvmArgument '-Xmx4G'

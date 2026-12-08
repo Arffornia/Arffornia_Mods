@@ -163,6 +163,7 @@ class Zone:
         self.cameras = []
         self.branches = []
         self.landmarks = []
+        self.tether_line = None
         self.modules = {}
         self.meta = {}
         self.surface = {}
@@ -489,6 +490,13 @@ class Zone:
         entry.update(extra)
         self.slots.setdefault(kind, []).append(entry)
         return entry
+
+    def tether(self, axis, track, base, summit):
+        """The line a milestone capsule climbs: the tether's centre (x, z) for range checks, the track column (x, z) the
+        capsule rides and the capsule's bottom at launch and at the summit, in zone coordinates."""
+        ax, _, az = self.world_f(axis[0], 0, axis[1])
+        tx, _, tz = self.world_f(track[0], 0, track[1])
+        self.tether_line = {"axis": [ax, az], "track": [tx, tz], "base": base, "summit": summit}
 
     def camera(self, name, eye, target, time=None):
         self.cameras.append({"name": name, "eye": [round(v, 2) for v in self.world_f(*eye)],

@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview playthrough gui-lint gui-lint-check
+.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough gui-lint gui-lint-check
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -174,13 +174,24 @@ zone-preview:
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(ZONE_DIR)/config/fml.toml
 	$(call webgui-config,$(ZONE_DIR))
 	printf 'onboardAccessibility:false\nrenderDistance:12\nsimulationDistance:6\npauseOnLostFocus:false\ntutorialStep:none\nlang:en_us\nfov:0.0\n' > $(ZONE_DIR)/options.txt
-	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientZone -Pzone=arffornia:$(ZONE) -PzoneOut=$(ZONE_OUT)
-	cat $(ZONE_OUT)/shots.txt $(ZONE_OUT)/audit.txt | head -n 30
+	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientZone -Pzone=arffornia:$(ZONE) -PzoneOut=$(ZONE_OUT) $(if $(ZONE_CAPSULE),-PzoneCapsule=true)
+	cat $(ZONE_OUT)/shots.txt $(if $(ZONE_CAPSULE),,$(ZONE_OUT)/audit.txt) | head -n 30
 
 ## spawn-preview: the Arffornia Station spawn (zone station): generate, check, then preview into build/spawn-preview
 spawn-preview:
 	$(MAKE) zone ZONE=station
 	$(MAKE) zone-preview ZONE=station ZONE_OUT=$(CURDIR)/build/spawn-preview
+
+## capsule-preview: the station's milestone capsule (/arffornia station launch) shot as frames from the capsule_* cameras by day and night, then one GIF each into CAPSULE_GIFS
+CAPSULE_GIFS ?= $(CURDIR)/docs/station/capsule
+capsule-preview:
+	$(MAKE) zone-preview ZONE=station ZONE_OUT=$(CURDIR)/build/capsule-preview ZONE_CAPSULE=1
+	mkdir -p $(CAPSULE_GIFS)
+	for seq in $$(sed -n 's/_00\.png$$//p' $(CURDIR)/build/capsule-preview/shots.txt); do \
+		magick -delay 10 -loop 0 $$(ls $(CURDIR)/build/capsule-preview/$${seq}_*.png | sort -V | awk 'NR % 2 == 1') \
+			-resize 800x -fuzz 2% -layers Optimize $(CAPSULE_GIFS)/$$seq.gif || exit 1; \
+	done
+	ls -la $(CAPSULE_GIFS)
 
 ## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:

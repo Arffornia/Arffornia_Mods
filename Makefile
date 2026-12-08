@@ -182,14 +182,20 @@ spawn-preview:
 	$(MAKE) zone ZONE=station
 	$(MAKE) zone-preview ZONE=station ZONE_OUT=$(CURDIR)/build/spawn-preview
 
-## capsule-preview: the station's milestone capsule (/arffornia station launch) shot as frames from the capsule_* cameras by day and night, then one GIF each into CAPSULE_GIFS
+## capsule-preview: the station's milestone capsule (/arffornia station launch) shot as frames from the capsule_* cameras by day and night, then one GIF and a 6-frame contact sheet each into CAPSULE_GIFS
 CAPSULE_GIFS ?= $(CURDIR)/docs/station/capsule
+# GIF frames are 0.2 s apart: launch, low climb, halfway, near the top, summit flash, summit ring
+CAPSULE_SHEET_FRAMES = 003 015 030 045 061 064
 capsule-preview:
 	$(MAKE) zone-preview ZONE=station ZONE_OUT=$(CURDIR)/build/capsule-preview ZONE_CAPSULE=1
 	mkdir -p $(CAPSULE_GIFS)
 	for seq in $$(sed -n 's/_00\.png$$//p' $(CURDIR)/build/capsule-preview/shots.txt); do \
 		magick -delay 10 -loop 0 $$(ls $(CURDIR)/build/capsule-preview/$${seq}_*.png | sort -V | awk 'NR % 2 == 1') \
-			-resize 800x -fuzz 2% -layers Optimize $(CAPSULE_GIFS)/$$seq.gif || exit 1; \
+			-resize 1000x -fuzz 2% -layers Optimize $(CAPSULE_GIFS)/$$seq.gif || exit 1; \
+		rm -rf $(CURDIR)/build/capsule-preview/sheet && mkdir -p $(CURDIR)/build/capsule-preview/sheet; \
+		magick $(CAPSULE_GIFS)/$$seq.gif -coalesce $(CURDIR)/build/capsule-preview/sheet/f_%03d.png || exit 1; \
+		magick montage $(foreach f,$(CAPSULE_SHEET_FRAMES),$(CURDIR)/build/capsule-preview/sheet/f_$(f).png) \
+			-tile 3x2 -geometry 500x+4+4 -background '#111' -quality 85 $(CAPSULE_GIFS)/$${seq}_sheet.jpg || exit 1; \
 	done
 	ls -la $(CAPSULE_GIFS)
 

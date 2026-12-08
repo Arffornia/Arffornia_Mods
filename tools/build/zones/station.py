@@ -14,7 +14,7 @@ C = (60, 60)
 TETHER_TOP = 232
 HALFWAY = 118
 TRACK = (C[0], C[1] + 4)
-CAPSULE = 1.5
+CAPSULE = 4
 
 ACCENTS = {
     "arrivals": {"inlay": "waxed_cut_copper", "light": "shroomlight", "color": "#FF8A1F"},
@@ -294,11 +294,15 @@ def tether(z):
     core(z, base + 10)
 
 
+def core_radius(y):
+    return 3 if y < 70 else 2 if y < 160 else 1
+
+
 def core(z, y0):
     cx, cz = C
     top = TETHER_TOP
     for y in range(y0, top):
-        r = 3 if y < 70 else 2 if y < 160 else 1
+        r = core_radius(y)
         t = (y - y0) / (top - y0)
         for x in range(cx - r, cx + r + 1):
             for zz in range(cz - r, cz + r + 1):
@@ -341,7 +345,8 @@ def track(z, y0, top):
     z.set(tx, y0 - 1, tz, "shroomlight")
     for dx in (-1, 1):
         z.set(tx + dx, y0 - 1, tz, "waxed_cut_copper")
-    z.tether((cx + 0.5, cz + 0.5), (tx + 0.5, tz + 0.5), y0, top - CAPSULE)
+    sections = [(y, core_radius(y)) for y in range(y0, top) if y == y0 or core_radius(y) != core_radius(y - 1)]
+    z.tether((cx + 0.5, cz + 0.5), (tx + 0.5, tz + 0.5), y0, top - CAPSULE, sections)
 
 
 def collar(z, y, r):
@@ -1117,8 +1122,8 @@ def build():
     z.camera("aerial_34", (128, 80, 150), (60, 10, 55))
     z.camera("aerial_34_night", (128, 80, 150), (60, 10, 55), time=18000)
     z.camera("top_down", (60.5, 125, 100.5), (60.5, 0, 58.5))
-    z.camera("capsule_arrivals", (60.5, F + 1.62, 114.5), (TRACK[0] + 0.5, F + 52, TRACK[1] + 0.5))
-    z.camera("capsule_aerial", (165.5, 75, 190.5), (60.5, 102, 60.5))
+    z.camera("capsule_arrivals", (60.5, F + 1.62, 114.5), (TRACK[0] + 0.5, F + 55, TRACK[1] + 0.5))
+    z.camera("capsule_aerial", (165.5, 75, 190.5), (60.5, 118, 60.5))
     clear_around_cameras(z)
     z.camera("skyline", (60.5, 14, 200), (60.5, 110, 60.5))
     z.camera("skyline_night", (60.5, 14, 200), (60.5, 110, 60.5), time=18000)

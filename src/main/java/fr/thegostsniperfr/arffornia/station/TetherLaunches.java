@@ -47,7 +47,7 @@ public final class TetherLaunches {
     }
 
     /** Where the placed station's capsule climbs, in world coordinates. */
-    public record Line(ServerLevel level, Vec3 axis, Vec3 launch, double summitY) {
+    public record Line(ServerLevel level, Vec3 axis, List<ZoneManifest.Tether.Section> sections, Vec3 launch, double summitY) {
     }
 
     private static final LaunchQueue<Launch> QUEUE = new LaunchQueue<>(CAPACITY, INTERVAL_TICKS);
@@ -136,7 +136,7 @@ public final class TetherLaunches {
             return Optional.empty();
         }
         var anchor = placed.get().anchor();
-        return Optional.of(new Line(level, tether.get().axis(anchor), tether.get().launch(anchor), tether.get().summitY(anchor)));
+        return Optional.of(new Line(level, tether.get().axis(anchor), tether.get().sections(anchor), tether.get().launch(anchor), tether.get().summitY(anchor)));
     }
 
     /** The players of the station's dimension within {@link #RANGE} of the tether, from its base to its summit. */
@@ -163,7 +163,7 @@ public final class TetherLaunches {
         }
         Line line = found.get();
         for (ServerPlayer player : recipients(line)) {
-            PacketDistributor.sendToPlayer(player, new ClientboundCapsuleLaunchPacket(line.launch().x, line.launch().y,
+            PacketDistributor.sendToPlayer(player, new ClientboundCapsuleLaunchPacket(line.axis().x, line.axis().z, line.sections(), line.launch().x, line.launch().y,
                     line.launch().z, line.summitY(), launch.stage(), launch.label().apply(player.clientInformation().language())));
         }
     }

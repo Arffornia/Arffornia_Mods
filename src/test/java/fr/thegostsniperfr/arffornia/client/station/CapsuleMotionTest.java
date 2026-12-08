@@ -17,11 +17,48 @@ class CapsuleMotionTest {
     }
 
     @Test
-    void theClimbTakesTwelveSecondsAndTheShowEndsAfterTheFlash() {
+    void theClimbTakesTwelveSecondsAndTheShowEndsAfterTheTrailFades() {
         assertEquals(12, CapsuleMotion.RISE_SECONDS, EPS);
         assertTrue(CapsuleMotion.fraction(CapsuleMotion.RISE_SECONDS - 0.05) < 1);
-        assertEquals(CapsuleMotion.RISE_SECONDS + CapsuleMotion.FLASH_SECONDS, CapsuleMotion.LIFE_SECONDS, EPS);
+        assertEquals(CapsuleMotion.RISE_SECONDS + CapsuleMotion.TRAIL_SECONDS, CapsuleMotion.LIFE_SECONDS, EPS);
         assertEquals(-1, CapsuleMotion.flash(CapsuleMotion.LIFE_SECONDS), EPS);
+    }
+
+    @Test
+    void secondsAtIsTheInverseOfTheClimb() {
+        for (double t = 0.1; t < CapsuleMotion.RISE_SECONDS; t += 0.37) {
+            assertEquals(t, CapsuleMotion.secondsAt(CapsuleMotion.fraction(t)), 1.0E-9, "at " + t);
+        }
+    }
+
+    @Test
+    void theWavePeaksAtTheCapsuleAndSpansAboutSixBlocks() {
+        double climb = 213;
+        double t = 6;
+        double centre = CapsuleMotion.fraction(t) * climb;
+
+        assertEquals(1, CapsuleMotion.wave(centre, climb, t), EPS);
+        assertEquals(0, CapsuleMotion.wave(centre + CapsuleMotion.WAVE_HALF + 0.01, climb, t), EPS);
+        assertTrue(CapsuleMotion.wave(centre + 2, climb, t) > 0.4);
+    }
+
+    @Test
+    void theTrailBelowTheCapsuleFadesOutThreeSecondsAfterItPassed() {
+        double climb = 213;
+        double passedAt = 5;
+        double height = CapsuleMotion.fraction(passedAt) * climb;
+
+        double fresh = CapsuleMotion.wave(height, climb, passedAt + 1);
+        double older = CapsuleMotion.wave(height, climb, passedAt + 2);
+        double gone = CapsuleMotion.wave(height, climb, passedAt + CapsuleMotion.TRAIL_SECONDS + 0.01);
+
+        assertTrue(fresh > older && older > 0, fresh + " then " + older);
+        assertEquals(0, gone, EPS);
+    }
+
+    @Test
+    void theWaveIsDarkOnceTheShowEnds() {
+        assertEquals(0, CapsuleMotion.wave(213, 213, CapsuleMotion.LIFE_SECONDS), EPS);
     }
 
     @Test

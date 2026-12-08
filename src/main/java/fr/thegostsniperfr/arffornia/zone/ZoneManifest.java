@@ -51,9 +51,17 @@ public record ZoneManifest(String zone, Vec3i size, BlockPos anchor, Slot spawn,
 
     /**
      * The line a milestone capsule climbs, relative to the anchor: the tether's centre for range checks, the track it
-     * rides and the capsule's bottom at launch and at the summit.
+     * rides, the capsule's bottom at launch and at the summit, and the tether's block radius from each height up.
      */
-    public record Tether(double axisX, double axisZ, double trackX, double trackZ, double base, double summit) {
+    public record Tether(double axisX, double axisZ, double trackX, double trackZ, double base, double summit,
+                         List<Section> sections) {
+        public record Section(double fromY, int radius) {
+        }
+
+        public List<Section> sections(BlockPos anchorInWorld) {
+            return sections.stream().map(s -> new Section(anchorInWorld.getY() + s.fromY(), s.radius())).toList();
+        }
+
         public Vec3 axis(BlockPos anchorInWorld) {
             return new Vec3(anchorInWorld.getX() + axisX, anchorInWorld.getY() + base, anchorInWorld.getZ() + axisZ);
         }
@@ -148,8 +156,15 @@ public record ZoneManifest(String zone, Vec3i size, BlockPos anchor, Slot spawn,
     private static Tether tether(JsonObject json) {
         JsonArray axis = json.getAsJsonArray("axis");
         JsonArray track = json.getAsJsonArray("track");
+        List<Tether.Section> sections = new ArrayList<>();
+        if (json.has("sections")) {
+            for (var element : json.getAsJsonArray("sections")) {
+                JsonArray section = element.getAsJsonArray();
+                sections.add(new Tether.Section(section.get(0).getAsDouble(), section.get(1).getAsInt()));
+            }
+        }
         Tether tether = new Tether(axis.get(0).getAsDouble(), axis.get(1).getAsDouble(), track.get(0).getAsDouble(),
-                track.get(1).getAsDouble(), json.get("base").getAsDouble(), json.get("summit").getAsDouble());
+                track.get(1).getAsDouble(), json.get("base").getAsDouble(), json.get("summit").getAsDouble(), List.copyOf(sections));
         if (tether.summit() <= tether.base()) {
             throw new IllegalArgumentException("Tether summit " + tether.summit() + " is not above its base " + tether.base());
         }

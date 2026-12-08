@@ -45,8 +45,8 @@ final class ZoneScene {
     private static final int RELIEF = 12;
     private static final long NIGHT = 18000;
     private static final String CAPSULE_CAMERA = "capsule_";
-    /** The climb, the summit flash and a little after, {@link Shot#FRAME_TICKS} apart. */
-    private static final int CAPSULE_FRAMES = 140;
+    /** The climb, the summit burst and the trail fading, {@link Shot#FRAME_TICKS} apart. */
+    private static final int CAPSULE_FRAMES = 160;
     private static final String CAPSULE_LABEL = "Pioneers · First power";
     /** Screenshots take longer than a tick at 20 tps; slowed down, every frame is {@link Shot#FRAME_TICKS} apart. */
     private static final float CAPSULE_TICK_RATE = 4;

@@ -169,9 +169,18 @@ public final class TutorialClientEvents {
             event.setCanceled(true);
             return;
         }
-        if (TipToast.click(event.getMouseX(), event.getMouseY())) {
+        if (!screenControlAt(event.getScreen(), event.getMouseX(), event.getMouseY())
+                && TipToast.click(event.getMouseX(), event.getMouseY())) {
             event.setCanceled(true);
         }
+    }
+
+    /** A tip drawn over a button or slot must not eat the click meant for it: dismissing the tip loses to the screen. */
+    private static boolean screenControlAt(Screen screen, double mouseX, double mouseY) {
+        if (screen.getChildAt(mouseX, mouseY).isPresent()) {
+            return true;
+        }
+        return screen instanceof AbstractContainerScreen<?> container && container.getSlotUnderMouse() != null;
     }
 
     @SubscribeEvent

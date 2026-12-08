@@ -8,6 +8,7 @@ import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.command.ArfforniaCommand;
+import fr.thegostsniperfr.arffornia.compat.CatnipServicesInit;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.ClaimWatch;
 import fr.thegostsniperfr.arffornia.compat.ftbteams.FTBTeamsEventHandler;
 import fr.thegostsniperfr.arffornia.config.ServerSecretsConfig;
@@ -70,6 +71,10 @@ public class Arffornia {
         // Register ourselves for server and other game events we are interested in.
         // Note that this is necessary if and only if we want *this* class (Arffornia) to respond directly to events.
         // Do not add this line if there are no @SubscribeEvent-annotated functions in this class, like onServerStarting() below.
+
+        if (ModList.get().isLoaded("ponder")) {
+            CatnipServicesInit.initialise();
+        }
 
         ModItems.register(modEventBus);
         ModDataComponents.register(modEventBus);

@@ -122,10 +122,11 @@ public final class ArfKit {
         return TutorialPaint.lines(g, lines, size, lineHeight, x, top, argb, TutorialPaint.Align.LEFT);
     }
 
-    /** Text vertically centred in a box of height {@code h} starting at {@code y}. */
+    /** Text whose capitals (or, for a label of signs only, its signs) are vertically centred in a box of height {@code h} starting at {@code y}. */
     public static float centredText(GuiGraphics g, Component text, Font font, float size, float x, float y, float h, int argb,
                                     TutorialPaint.Align align) {
-        return text(g, text, font, size, x, y + (h - size) / 2f + size * 0.04f, argb, align);
+        float lift = FontMetrics.signLift(text.getString(), font == Font.DISPLAY || font == Font.UI) * size;
+        return text(g, text, font, size, x, y + (h - size) / 2f - lift, argb, align);
     }
 
     /** A scissor in the current pose: vanilla's ignores it, so a {@link FitScreen} would clip in the wrong place. */

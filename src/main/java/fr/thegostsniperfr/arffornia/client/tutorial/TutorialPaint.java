@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.FitScale;
+import fr.thegostsniperfr.arffornia.client.gui.FontMetrics;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitleFonts;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import net.minecraft.client.Minecraft;
@@ -62,7 +63,10 @@ public final class TutorialPaint {
         return font().getSplitter().stringWidth(styled(text, family, size)) * size / TitleFonts.EM;
     }
 
-    /** Draws {@code text} with the top of its em box at {@code top}; unstyled parts take {@code argb}. Returns its width. */
+    /**
+     * Draws {@code text} with the top of its em box at {@code top}, its capitals centred in that box
+     * ({@link FontMetrics#ORIGIN_DROP}); unstyled parts take {@code argb}. Returns its width.
+     */
     public static float text(GuiGraphics g, Component text, String family, float size, float x, float top, int argb, Align align) {
         FormattedText line = styled(text, family, size);
         float scale = size / TitleFonts.EM;
@@ -74,7 +78,7 @@ public final class TutorialPaint {
         };
         var pose = g.pose();
         pose.pushPose();
-        pose.translate(snap(left), snap(top), 0);
+        pose.translate(snap(left), snap(top + FontMetrics.ORIGIN_DROP * scale), 0);
         pose.scale(scale, scale, 1);
         g.drawString(font(), Language.getInstance().getVisualOrder(line), 0, 0, argb, false);
         pose.popPose();
@@ -103,7 +107,7 @@ public final class TutorialPaint {
             float left = align == Align.CENTER ? x - width / 2 : align == Align.RIGHT ? x - width : x;
             var pose = g.pose();
             pose.pushPose();
-            pose.translate(snap(left), snap(y), 0);
+            pose.translate(snap(left), snap(y + FontMetrics.ORIGIN_DROP * scale), 0);
             pose.scale(scale, scale, 1);
             FormattedCharSequence sequence = Language.getInstance().getVisualOrder(line);
             g.drawString(font(), sequence, 0, 0, argb, false);
@@ -126,9 +130,10 @@ public final class TutorialPaint {
         float w = textW + size * 0.9f;
         float h = size * 1.45f;
         float left = align == Align.CENTER ? x - w / 2 : align == Align.RIGHT ? x - w : x;
-        TitlePainter.roundedBar(g, left, top - h * 0.18f, w, h, ArfTokens.PLUM_500);
-        TitlePainter.roundedBar(g, left + 0.75f, top - h * 0.18f + 0.75f, w - 1.5f, h - 1.5f, ArfTokens.PLUM_900);
-        text(g, key, "label", size, left + w / 2, top + size * 0.04f, PEACH, Align.CENTER);
+        float plateTop = top - h * 0.18f;
+        TitlePainter.roundedBar(g, left, plateTop, w, h, ArfTokens.PLUM_500);
+        TitlePainter.roundedBar(g, left + 0.75f, plateTop + 0.75f, w - 1.5f, h - 1.5f, ArfTokens.PLUM_900);
+        text(g, key, "label", size, left + w / 2, plateTop + (h - size) / 2, PEACH, Align.CENTER);
         return w;
     }
 

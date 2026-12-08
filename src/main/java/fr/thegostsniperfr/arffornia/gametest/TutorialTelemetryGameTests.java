@@ -11,6 +11,7 @@ import fr.thegostsniperfr.arffornia.tutorial.telemetry.TutorialEventOutbox;
 import fr.thegostsniperfr.arffornia.tutorial.telemetry.TutorialTelemetry;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -77,6 +78,35 @@ public final class TutorialTelemetryGameTests {
             helper.assertTrue(metrics.contains("arffornia_tutorial_step_seconds_count{tutorial=\"arffornia_test:tele_done\",step=\"place\",outcome=\"done\"}"), "step histogram");
             helper.assertTrue(!metrics.contains(player.getUUID().toString()), "no player id in the metrics");
         });
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void aRestartInTheWorldDoesNotReportTheStepsItPassesAgain(GameTestHelper helper) {
+        FakePlayer player = TutorialEngineGameTests.player(helper, "restarter");
+        player.getInventory().add(Items.EMERALD.getDefaultInstance());
+        TutorialDef def = TutorialEngineGameTests.register("arffornia_test:tele_restart", """
+                {"format": "arffornia.tutorial/1", "id": "$ID", "version": 1, "title": {"en": "Test"}, "minutes": 1, "space": {"type": "world"},
+                 "steps": [
+                   {"id": "hold", "objective": {"en": "Hold one"}, "skip_if": [{"type": "has_item", "item": "minecraft:emerald"}],
+                    "complete_when": {"trigger": "item_obtained", "item": "minecraft:emerald"},
+                    "solution": [{"type": "obtain_item", "item": "minecraft:emerald"}]},
+                   {"id": "keep", "objective": {"en": "Keep it"}, "skip_if": [{"type": "has_item", "item": "minecraft:emerald"}],
+                    "complete_when": {"trigger": "item_obtained", "item": "minecraft:emerald"},
+                    "solution": [{"type": "obtain_item", "item": "minecraft:emerald"}]},
+                   {"id": "confirm", "objective": {"en": "Continue"}, "complete_when": {"trigger": "confirm"},
+                    "solution": [{"type": "client_report", "trigger": "confirm"}]}
+                 ]}
+                """);
+        Tutorials.begin(player, def.id(), "command");
+
+        Tutorials.Rewind restart = Tutorials.restart(player);
+
+        helper.assertTrue(restart == Tutorials.Rewind.DONE, "restarted, got " + restart);
+        helper.assertTrue(Tutorials.sessionOf(player.getUUID()).map(s -> s.step().id()).orElse("").equals("confirm"), "the held emerald passes both steps again");
+        List<String> reported = eventsOf(helper, player).stream().filter(e -> e.type().equals(TutorialEvent.STEP_DONE)).map(e -> e.fields().get("step")).toList();
+        helper.assertTrue(reported.equals(List.of("hold", "keep")), "each passed step reported once, got " + reported);
+        Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+        helper.succeed();
     }
 
     @GameTest(template = "platform", timeoutTicks = 100)

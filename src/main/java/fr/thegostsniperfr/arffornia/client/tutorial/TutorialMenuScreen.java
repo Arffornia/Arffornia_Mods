@@ -131,9 +131,15 @@ public class TutorialMenuScreen extends Screen {
         int x = left + PAD;
         int tabY = top() + 40;
         ArfKit.tabRule(g, x, tabY, panelW() - 2 * PAD);
+        int tabsW = 4 * (TABS.size() - 1);
+        for (String id : TABS) {
+            tabsW += ArfKit.tabWidth(Component.translatable("gui.arffornia.tutorial.menu.tab." + id));
+        }
+        boolean squeeze = tabsW > panelW() - 2 * PAD;
+        int squeezedW = (panelW() - 2 * PAD - 4 * (TABS.size() - 1)) / TABS.size();
         for (String id : TABS) {
             Component label = Component.translatable("gui.arffornia.tutorial.menu.tab." + id);
-            int w = ArfKit.tabWidth(label);
+            int w = squeeze ? squeezedW : ArfKit.tabWidth(label);
             boolean on = id.equals(tab);
             boolean hover = mouseX >= x && mouseX < x + w && mouseY >= tabY && mouseY < tabY + TAB_H;
             ArfKit.tab(g, x, tabY, w, label, on, hover);

@@ -27,6 +27,8 @@ public final class TutorialHud {
     /** The target line's height; the tracker, chip and queue stack on it with {@link #GAP}, same width and edges. */
     public static final int TARGET_H = 20;
     public static final int GAP = 4;
+    private static final int HOTBAR_HALF = 91;
+    private static final int HOTBAR_CLEARANCE = 52;
     private static final int PAD = 8;
     private static final int ICON = 28;
     private static final int TEXT_X = PAD + ICON + 8;
@@ -46,7 +48,7 @@ public final class TutorialHud {
     private static int[] place(GuiGraphics g, int w, int h) {
         ClientConfig.HudCorner corner = ClientConfig.TARGET_HUD_CORNER.get();
         boolean right = corner == ClientConfig.HudCorner.TOP_RIGHT || corner == ClientConfig.HudCorner.BOTTOM_RIGHT;
-        int[] at = HudPlacement.position(corner, ClientConfig.TARGET_HUD_OFFSET_X.get(), ClientConfig.TARGET_HUD_OFFSET_Y.get() + TARGET_H + GAP, w, h,
+        int[] at = HudPlacement.position(corner, ClientConfig.TARGET_HUD_OFFSET_X.get(), offsetY(g) + TARGET_H + GAP, w, h,
                 g.guiWidth(), g.guiHeight());
         if (right && w < WIDTH) {
             at[0] = HudPlacement.position(corner, ClientConfig.TARGET_HUD_OFFSET_X.get(), 0, WIDTH, h, g.guiWidth(), g.guiHeight())[0] + WIDTH - w;
@@ -54,10 +56,22 @@ public final class TutorialHud {
         return at;
     }
 
+    /** On a narrow screen a bottom corner would cover the hotbar and the status bars above it: the stack goes over them. */
+    private static int offsetY(GuiGraphics g) {
+        ClientConfig.HudCorner corner = ClientConfig.TARGET_HUD_CORNER.get();
+        int offsetY = ClientConfig.TARGET_HUD_OFFSET_Y.get();
+        if (corner != ClientConfig.HudCorner.BOTTOM_LEFT && corner != ClientConfig.HudCorner.BOTTOM_RIGHT) {
+            return offsetY;
+        }
+        int x = HudPlacement.position(corner, ClientConfig.TARGET_HUD_OFFSET_X.get(), 0, WIDTH, 0, g.guiWidth(), g.guiHeight())[0];
+        boolean overHotbar = x < g.guiWidth() / 2 + HOTBAR_HALF && x + WIDTH > g.guiWidth() / 2 - HOTBAR_HALF;
+        return overHotbar ? Math.max(offsetY, HOTBAR_CLEARANCE) : offsetY;
+    }
+
     /** The target line ("Milestone: ..."), in the tracker's panel family: same width, font and edges. */
     public static void targetLine(GuiGraphics g, Component text) {
-        int[] at = HudPlacement.position(ClientConfig.TARGET_HUD_CORNER.get(), ClientConfig.TARGET_HUD_OFFSET_X.get(),
-                ClientConfig.TARGET_HUD_OFFSET_Y.get(), WIDTH, TARGET_H, g.guiWidth(), g.guiHeight());
+        int[] at = HudPlacement.position(ClientConfig.TARGET_HUD_CORNER.get(), ClientConfig.TARGET_HUD_OFFSET_X.get(), offsetY(g), WIDTH, TARGET_H,
+                g.guiWidth(), g.guiHeight());
         hudPanel(g, at[0], at[1], WIDTH, TARGET_H, ArfTokens.BORDER);
         g.fill(at[0], at[1] + ArfKit.CUT, at[0] + 2, at[1] + TARGET_H - ArfKit.CUT, ArfTokens.ACCENT);
         ArfKit.centredText(g, ArfKit.fit(text, ArfKit.Font.UI, ArfKit.BODY, WIDTH - 2 * PAD), ArfKit.Font.UI, ArfKit.BODY, at[0] + PAD, at[1], TARGET_H,

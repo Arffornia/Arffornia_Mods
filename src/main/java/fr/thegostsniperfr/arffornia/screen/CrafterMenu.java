@@ -25,8 +25,8 @@ import java.util.Set;
 
 /** The Crafter's own layout around the machine slots and {@link MachineData}: a recipe list on the left, the grid on the right. */
 public class CrafterMenu extends AbstractContainerMenu {
-    private static final SlotLayout LAYOUT = MachineTypes.CRAFTER.layout();
-    private static final int PROGRESS_ARROW_WIDTH = 24;
+    public static final SlotLayout LAYOUT = MachineTypes.CRAFTER.layout();
+    public static final int PROGRESS_ARROW_WIDTH = 24;
 
     public final CrafterBlockEntity blockEntity;
     public final List<RecipeHolder<MachineRecipe>> availableRecipes = new ArrayList<>();

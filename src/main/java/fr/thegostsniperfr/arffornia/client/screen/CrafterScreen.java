@@ -1,7 +1,10 @@
 package fr.thegostsniperfr.arffornia.client.screen;
 
-import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.gui.ArfButton;
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.network.ServerboundSelectRecipePacket;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.screen.CrafterMenu;
@@ -9,7 +12,6 @@ import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -31,11 +33,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> implements fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost {
-    private static final ResourceLocation GUI_TEXTURE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/crafter_gui.png");
-    private static final ResourceLocation ENERGY_BAR_TEXTURE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/energy_bar.png");
-    private static final ResourceLocation PROGRESS_ARROW_TEXTURE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/progress_arrow.png");
-    private static final ResourceLocation RECIPE_BG = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/recipe_background.png");
-    private static final ResourceLocation RECIPE_BG_SELECTED = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/recipe_background_selected.png");
+    private static final int LIST_W = 80;
     private static final Pattern MOD_ID_PATTERN = Pattern.compile("@(\\w*)");
 
     private static final int RECIPE_ROWS = 7;
@@ -43,8 +41,8 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> implemen
     private final int recipesPerPage = RECIPE_ROWS * RECIPE_COLUMNS;
 
     private EditBox searchBox;
-    private Button nextPageButton;
-    private Button prevPageButton;
+    private ArfButton nextPageButton;
+    private ArfButton prevPageButton;
     private List<RecipeHolder<MachineRecipe>> filteredRecipes = new ArrayList<>();
     private int currentPage = 0;
     private String lastSearch = "";
@@ -70,32 +68,32 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> implemen
         int x = this.leftPos;
         int y = this.topPos;
 
-        this.titleLabelX = 80 + (176 / 2);
+        this.titleLabelX = LIST_W + 8;
         this.inventoryLabelX = 80 + 8;
         this.inventoryLabelY = this.imageHeight - 94;
 
-        this.searchBox = new EditBox(this.font, x + 8, y + 148, 70, 12, Component.translatable("gui.arffornia.search_hint"));
+        this.searchBox = new EditBox(this.font, x + 10, y + 150, 64, 10, Component.translatable("gui.arffornia.search_hint"));
         this.searchBox.setMaxLength(50);
         this.searchBox.setBordered(false);
         this.searchBox.setVisible(true);
-        this.searchBox.setTextColor(0xFFFFFF);
+        this.searchBox.setTextColor(ArfTokens.TEXT);
         this.searchBox.setHint(Component.translatable("gui.arffornia.search_hint").withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
         this.addWidget(this.searchBox);
         this.setInitialFocus(this.searchBox);
 
-        this.prevPageButton = addRenderableWidget(Button.builder(Component.literal("<"), (btn) -> {
+        this.prevPageButton = addRenderableWidget(new ArfButton(x + 7, y + 3, 16, 12, Component.literal("<"), ArfKit.Variant.GHOST, (btn) -> {
             if (currentPage > 0) {
                 currentPage--;
                 updatePageButtons();
             }
-        }).bounds(x + 8, y + 4, 18, 12).build());
+        }));
 
-        this.nextPageButton = addRenderableWidget(Button.builder(Component.literal(">"), (btn) -> {
+        this.nextPageButton = addRenderableWidget(new ArfButton(x + 63, y + 3, 16, 12, Component.literal(">"), ArfKit.Variant.GHOST, (btn) -> {
             if ((currentPage + 1) * recipesPerPage < filteredRecipes.size()) {
                 currentPage++;
                 updatePageButtons();
             }
-        }).bounds(x + 60, y + 4, 18, 12).build());
+        }));
 
         updateFilteredRecipes();
     }
@@ -147,18 +145,17 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> implemen
         int x = this.leftPos;
         int y = this.topPos;
 
-        pGuiGraphics.fill(x + 7, y + 147, x + 78, y + 160, 0xFF373737);
-        pGuiGraphics.blit(GUI_TEXTURE, x + 80, y, 0, 0, 176, 166, 176, 166);
-
-        int progress = this.menu.getScaledProgress();
-        if (progress > 0) {
-            pGuiGraphics.blit(PROGRESS_ARROW_TEXTURE, x + 80 + 76, y + 35, 0, 0, progress, 16, 24, 16);
+        ArfKit.panel(pGuiGraphics, x, y, this.imageWidth, this.imageHeight);
+        pGuiGraphics.fill(x + LIST_W + 3, y + 8, x + LIST_W + 4, y + this.imageHeight - 8, ArfTokens.BORDER);
+        ArfKit.well(pGuiGraphics, x + 7, y + 147, 72, 14);
+        ArfKit.slots(pGuiGraphics, x, y, this.menu.slots);
+        for (int i = CrafterMenu.LAYOUT.inputs(); i < CrafterMenu.LAYOUT.inputs() + CrafterMenu.LAYOUT.outputs(); i++) {
+            ArfKit.slotSelected(pGuiGraphics, x + this.menu.slots.get(i).x, y + this.menu.slots.get(i).y);
         }
 
-        int energy = getScaledEnergy();
-        if (energy > 0) {
-            pGuiGraphics.blit(ENERGY_BAR_TEXTURE, x + 80 + 158, y + 13 + (60 - energy), 0, 60 - energy, 12, energy, 12, 60);
-        }
+        ArfKit.progress(pGuiGraphics, x + LIST_W + 76, y + 39, 24, 8, this.menu.getScaledProgress() / (float) CrafterMenu.PROGRESS_ARROW_WIDTH);
+        int capacity = this.menu.getCapacity();
+        ArfKit.gauge(pGuiGraphics, x + LIST_W + 157, y + 12, 14, 62, capacity > 0 ? this.smoothedEnergy / capacity : 0, ArfTokens.ACCENT);
 
         renderRecipeList(pGuiGraphics, pMouseX, pMouseY);
     }
@@ -169,19 +166,22 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> implemen
         int startIndex = currentPage * recipesPerPage;
 
         for (int i = 0; i < recipesPerPage; i++) {
-            int recipeIndex = startIndex + i;
-            if (recipeIndex >= filteredRecipes.size()) {
-                break;
-            }
-
             int row = i % RECIPE_ROWS;
             int col = i / RECIPE_ROWS;
             int recipeX = x + 7 + (col * 18);
             int recipeY = y + 17 + (row * 18);
+            int recipeIndex = startIndex + i;
+            if (recipeIndex >= filteredRecipes.size()) {
+                ArfKit.well(guiGraphics, recipeX, recipeY, 18, 18);
+                continue;
+            }
 
             RecipeHolder<MachineRecipe> recipe = filteredRecipes.get(recipeIndex);
-            ResourceLocation background = this.menu.blockEntity.isRecipeSelected(recipe.id()) ? RECIPE_BG_SELECTED : RECIPE_BG;
-            guiGraphics.blit(background, recipeX, recipeY, 0, 0, 18, 18, 18, 18);
+            if (this.menu.blockEntity.isRecipeSelected(recipe.id())) {
+                ArfKit.slotSelected(guiGraphics, recipeX + 1, recipeY + 1);
+            } else {
+                ArfKit.well(guiGraphics, recipeX, recipeY, 18, 18);
+            }
 
             ItemStack resultStack = recipe.value().mainResult();
             guiGraphics.renderItem(resultStack, recipeX + 1, recipeY + 1);
@@ -192,7 +192,7 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> implemen
             }
         }
 
-        if (isMouseOver(mouseX, mouseY, leftPos + 80 + 158, topPos + 13, 12, 60)) {
+        if (isMouseOver(mouseX, mouseY, leftPos + LIST_W + 157, topPos + 12, 14, 62)) {
             Component energyText = formatEnergy(this.menu.getEnergy());
             Component capacityText = formatEnergy(this.menu.getCapacity());
             guiGraphics.renderTooltip(this.font, Component.translatable("gui.arffornia.energy.tooltip", energyText, capacityText), mouseX, mouseY);
@@ -200,7 +200,8 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> implemen
 
         int totalPages = Math.max(1, (int) Math.ceil((double) filteredRecipes.size() / recipesPerPage));
         Component pageText = Component.translatable("gui.arffornia.page", currentPage + 1, totalPages);
-        guiGraphics.drawCenteredString(this.font, pageText, x + 43, y + 5, 0x404040);
+        ArfKit.centredText(guiGraphics, ArfKit.fit(pageText, ArfKit.Font.LABEL, ArfKit.CAPTION, 36), ArfKit.Font.LABEL, ArfKit.CAPTION,
+                x + 43, y + 3, 12, ArfTokens.TEXT_MUTED, TutorialPaint.Align.CENTER);
     }
 
     private void updateFilteredRecipes() {
@@ -291,13 +292,14 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> implemen
 
     @Override
     protected void renderLabels(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY) {
-        pGuiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 4210752, false);
+        ArfKit.label(pGuiGraphics, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 160);
 
         Component title = this.menu.blockEntity.getSelectedRecipe()
-                .<Component>map(recipe -> recipe.value().mainResult().getHoverName().copy().withStyle(ChatFormatting.GOLD))
+                .<Component>map(recipe -> recipe.value().mainResult().getHoverName())
                 .orElse(this.title);
-
-        pGuiGraphics.drawCenteredString(this.font, title, this.titleLabelX, this.titleLabelY, 4210752);
+        boolean selected = this.menu.blockEntity.getSelectedRecipe().isPresent();
+        ArfKit.text(pGuiGraphics, ArfKit.fit(title, ArfKit.Font.UI, ArfKit.BODY, 160), ArfKit.Font.UI, ArfKit.BODY, this.titleLabelX, 5,
+                selected ? ArfTokens.ACCENT_TEXT : ArfTokens.TEXT, TutorialPaint.Align.LEFT);
     }
 
     private boolean isMouseOver(double mouseX, double mouseY, int x, int y, int width, int height) {

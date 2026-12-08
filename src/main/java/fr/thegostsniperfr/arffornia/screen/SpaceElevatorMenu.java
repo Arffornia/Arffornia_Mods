@@ -22,7 +22,13 @@ import org.jetbrains.annotations.Nullable;
 
 public class SpaceElevatorMenu extends AbstractContainerMenu {
     private static final Gson GSON = new Gson();
-    private static final int INVENTORY_SLOTS = 70; // 10x7
+    private static final int INVENTORY_SLOTS = 70;
+    /** The screen is two panels that fit the 320x240 GUI canvas: the storage (7 x 10) and, from {@code SIDE_X}, the milestone and the player. */
+    public static final int STORAGE_COLUMNS = 7;
+    public static final int SIDE_X = 144;
+    public static final int DETAILS_Y = 46;
+    public static final int UNLOCKS_X = SIDE_X + 98;
+    public static final int PLAYER_INVENTORY_Y = 124;
     private static final int REQUIREMENT_SLOTS = 3;
     private static final int UNLOCK_SLOTS = 8;
     public final SpaceElevatorBlockEntity blockEntity;
@@ -55,41 +61,30 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
         this.requirementSlots = new SimpleContainer(REQUIREMENT_SLOTS);
         this.unlockSlots = new SimpleContainer(UNLOCK_SLOTS);
 
-        // Block inventory
-        for (int i = 0; i < 7; ++i) {
-            for (int j = 0; j < 10; ++j) {
-                this.addSlot(new SlotItemHandler(this.blockEntity.itemHandler, j + i * 10, -181 + j * 18, 18 + i * 18) {
-                    @Override
-                    public void setChanged() {
-                        super.setChanged();
-                        blockEntity.setChanged();
-                    }
-                });
-            }
+        for (int k = 0; k < INVENTORY_SLOTS; ++k) {
+            this.addSlot(new SlotItemHandler(this.blockEntity.itemHandler, k, 8 + (k % STORAGE_COLUMNS) * 18, 20 + (k / STORAGE_COLUMNS) * 18) {
+                @Override
+                public void setChanged() {
+                    super.setChanged();
+                    blockEntity.setChanged();
+                }
+            });
         }
 
-        // Player Inventory
-        int playerInvY = 84;
         for (int i = 0; i < 3; ++i) {
             for (int j = 0; j < 9; ++j) {
-                this.addSlot(new Slot(inv, j + i * 9 + 9, 8 + j * 18, playerInvY + i * 18));
+                this.addSlot(new Slot(inv, j + i * 9 + 9, SIDE_X + 8 + j * 18, PLAYER_INVENTORY_Y + i * 18));
             }
         }
-
-        // Player Hotbar
-        int hotbarY = 142;
         for (int i = 0; i < 9; ++i) {
-            this.addSlot(new Slot(inv, i, 8 + i * 18, hotbarY));
+            this.addSlot(new Slot(inv, i, SIDE_X + 8 + i * 18, PLAYER_INVENTORY_Y + 58));
         }
 
-        // Requirement Slots
         for (int i = 0; i < REQUIREMENT_SLOTS; i++) {
-            this.addSlot(new DisplaySlot(this.requirementSlots, i, 8, 18 + i * 18));
+            this.addSlot(new DisplaySlot(this.requirementSlots, i, SIDE_X + 8, DETAILS_Y + i * 18));
         }
-
-        // Unlock Slots
         for (int i = 0; i < UNLOCK_SLOTS; i++) {
-            this.addSlot(new DisplaySlot(this.unlockSlots, i, 98 + (i % 4) * 18, 18 + (i / 4) * 18));
+            this.addSlot(new DisplaySlot(this.unlockSlots, i, UNLOCKS_X + (i % 4) * 18, DETAILS_Y + (i / 4) * 18));
         }
 
         populateDisplaySlots();

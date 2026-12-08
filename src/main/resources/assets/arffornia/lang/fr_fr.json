@@ -44,9 +44,12 @@
   "gui.arffornia.space_elevator.stage_unknown": "N/D",
   "gui.arffornia.space_elevator.requirements": "Objets requis :",
   "gui.arffornia.space_elevator.unlocks": "Débloque :",
-  "gui.arffornia.space_elevator.inventory": "Inventaire de l'ascenseur spatial :",
+  "gui.arffornia.space_elevator.stage_number": "%s",
+  "gui.arffornia.space_elevator.milestone": "%s",
+  "gui.arffornia.space_elevator.inventory": "Stock de l'ascenseur",
 
   "hud.arffornia.target": "Jalon : %s",
+  "gui.arffornia.ellipsis": "%s…",
   "hud.arffornia.target.none": "Aucun",
   "hud.arffornia.target.unknown": "Objectif inconnu",
   "hud.arffornia.target.error": "Indisponible",

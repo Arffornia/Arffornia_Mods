@@ -147,6 +147,15 @@ neoForge {
             programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
         }
 
+        // GUI lint (GuiLintRun, make gui-lint): every Arffornia screen and the HUD at several scales and sizes, screenshots and layouts.
+        clientGuiLint {
+            client()
+            gameDirectory = project.file('run/screens')
+            systemProperty 'arffornia.guiLint', providers.gradleProperty('guiLintOut').getOrElse(project.file('build/gui-lint/shots').absolutePath)
+            jvmArgument '-Xmx4G'
+            programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
+        }
+
         // Spec 023 Ponder scenes and rules page (PonderScreenTestRun): shoots each scene and the rules page, then quits.
         clientPonder {
             client()

@@ -43,7 +43,7 @@ public final class AchievementScreenTestRun {
     }
 
     /** A believable demo player: a few levels of each kind, progress toward the next ones. */
-    static AchievementState demoState() {
+    public static AchievementState demoState() {
         long day = 86_400_000L;
         long now = System.currentTimeMillis();
         Map<String, Long> unlocked = Map.ofEntries(

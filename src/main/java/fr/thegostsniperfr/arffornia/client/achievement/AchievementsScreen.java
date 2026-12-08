@@ -1,6 +1,11 @@
 package fr.thegostsniperfr.arffornia.client.achievement;
 
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.achievement.Tier;
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementsScreenPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementsScreenPacket.Entry;
 import net.minecraft.ChatFormatting;
@@ -8,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 import java.time.Instant;
@@ -26,12 +30,12 @@ import java.util.Set;
  * category, one card per achievement with its badge, name, description, progress bar, unlock date and rarity.
  * Locked badges are grey; hidden ones show their hint until earned.
  */
-public class AchievementsScreen extends Screen {
+public class AchievementsScreen extends FitScreen {
     private static final int MAX_WIDTH = 480;
     private static final int CARD_H = 52;
     private static final int GAP = 4;
-    private static final int TAB_H = 14;
-    private static final int TAB_GAP = 3;
+    private static final int TAB_H = ArfKit.TAB_H;
+    private static final int TAB_GAP = 4;
 
     private final ClientboundAchievementsScreenPacket data;
     private final List<String> categories;
@@ -55,6 +59,21 @@ public class AchievementsScreen extends Screen {
         Minecraft.getInstance().setScreen(new AchievementsScreen(data));
     }
 
+    @Override
+    protected void init() {
+        fitInit();
+    }
+
+    @Override
+    protected int naturalWidth() {
+        return 424;
+    }
+
+    @Override
+    protected int naturalHeight() {
+        return 240;
+    }
+
     private int panelWidth() {
         return Math.min(width - 16, MAX_WIDTH);
     }
@@ -72,7 +91,7 @@ public class AchievementsScreen extends Screen {
     }
 
     private int listTop() {
-        return top() + 36 + tabRows() * (TAB_H + 3) + 4;
+        return top() + 36 + tabRows() * (TAB_H + 4) + 4;
     }
 
     private int columns() {
@@ -93,14 +112,14 @@ public class AchievementsScreen extends Screen {
         int count = categories.size() + 1;
         int labels = 0;
         for (int i = 0; i < count; i++) {
-            labels += font.width(tabLabel(i));
+            labels += tabW(i);
         }
-        int pad = labels + count * 12 + (count - 1) * TAB_GAP <= available ? 12 : 8;
+        int pad = labels + count * 24 + (count - 1) * TAB_GAP <= available ? 24 : 12;
         List<List<Integer>> rows = new ArrayList<>();
         List<Integer> row = new ArrayList<>();
         int used = 0;
         for (int i = 0; i < count; i++) {
-            int w = font.width(tabLabel(i)) + pad;
+            int w = tabW(i) + pad;
             if (!row.isEmpty() && used + TAB_GAP + w > available) {
                 rows.add(row);
                 row = new ArrayList<>();
@@ -118,17 +137,17 @@ public class AchievementsScreen extends Screen {
         for (List<Integer> r : rows) {
             int natural = 0;
             for (int i : r) {
-                natural += font.width(tabLabel(i)) + pad;
+                natural += tabW(i) + pad;
             }
             int spare = rows.size() > 1 ? available - natural - (r.size() - 1) * TAB_GAP : 0;
             int x = left;
             for (int k = 0; k < r.size(); k++) {
                 int extra = spare / r.size() + (k < spare % r.size() ? 1 : 0);
-                int w = font.width(tabLabel(r.get(k))) + pad + extra;
+                int w = tabW(r.get(k)) + pad + extra;
                 boxes.add(new int[] {x, y, w});
                 x += w + TAB_GAP;
             }
-            y += TAB_H + 3;
+            y += TAB_H + 4;
         }
         return boxes;
     }
@@ -142,7 +161,7 @@ public class AchievementsScreen extends Screen {
             List<Integer> row = new ArrayList<>();
             int used = 0;
             for (int k = 0; k < size; k++, next++) {
-                used += font.width(tabLabel(next)) + pad + (k == 0 ? 0 : TAB_GAP);
+                used += tabW(next) + pad + (k == 0 ? 0 : TAB_GAP);
                 row.add(next);
             }
             if (used > available) {
@@ -153,9 +172,13 @@ public class AchievementsScreen extends Screen {
         return java.util.Optional.of(rows);
     }
 
+    private int tabW(int index) {
+        return (int) Math.ceil(ArfKit.width(tabLabel(index), ArfKit.Font.UI, ArfKit.BODY));
+    }
+
     private int tabRows() {
         List<int[]> boxes = tabBoxes();
-        return boxes.isEmpty() ? 1 : (boxes.getLast()[1] - (top() + 36)) / (TAB_H + 3) + 1;
+        return boxes.isEmpty() ? 1 : (boxes.getLast()[1] - (top() + 36)) / (TAB_H + 4) + 1;
     }
 
     private Component tabLabel(int index) {
@@ -163,47 +186,53 @@ public class AchievementsScreen extends Screen {
                 : Component.translatable("gui.arffornia.achievements.category." + categories.get(index - 1));
     }
 
-    private int contentHeight() {
+    @Override
+    protected int contentHeight() {
+        return listTop() + listHeight() + 8 + 8;
+    }
+
+    private int listHeight() {
         int rows = (visible().size() + columns() - 1) / columns();
         return Math.max(0, rows * (CARD_H + GAP) - GAP);
     }
 
     private int maxScroll() {
-        return Math.max(0, contentHeight() - (bottom() - 8 - listTop()));
+        return Math.max(0, listHeight() - (bottom() - 8 - listTop()));
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    protected void fitRender(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.fitRender(graphics, mouseX, mouseY, partialTick);
+        if (GuiLint.on()) {
+            tabBoxes().forEach(b -> GuiLint.target(graphics, "tab", b[0], b[1], b[2], TAB_H, ""));
+        }
         int left = left();
         int right = left + panelWidth();
-        graphics.fill(left - 1, top() - 1, right + 1, bottom() + 1, 0xFF3A2C3E);
-        graphics.fillGradient(left, top(), right, bottom(), 0xF0201722, 0xF0150F17);
-        graphics.fill(left, top(), right, top() + 2, 0xFFFF7300);
+        ArfKit.panel(graphics, left, top(), panelWidth(), bottom() - top());
 
-        graphics.drawString(font, title.copy().withStyle(ChatFormatting.BOLD), left + 8, top() + 9, 0xFFFFFF, false);
+        Component score = Component.translatable("gui.arffornia.achievements.score", data.score());
+        Component scoreHint = Component.translatable("gui.arffornia.achievements.score_hint");
+        float scoreW = Math.max(ArfKit.width(score, ArfKit.Font.DISPLAY, ArfKit.TITLE), ArfKit.width(scoreHint, ArfKit.Font.BODY, ArfKit.CAPTION));
         Component summary = Component.translatable("gui.arffornia.achievements.summary", data.earnedLevels())
                 .append(data.secretsLeft() > 0 ? Component.translatable("gui.arffornia.achievements.secrets", data.secretsLeft()) : Component.empty());
-        graphics.drawString(font, summary.copy().withStyle(ChatFormatting.GRAY), left + 8, top() + 21, 0xFFFFFF, false);
-        Component score = Component.translatable("gui.arffornia.achievements.score", data.score()).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
-        graphics.drawString(font, score, right - 8 - font.width(score), top() + 9, 0xFFFFFF, false);
-        Component scoreHint = Component.translatable("gui.arffornia.achievements.score_hint");
-        graphics.drawString(font, scoreHint.copy().withStyle(ChatFormatting.DARK_GRAY), right - 8 - font.width(scoreHint), top() + 21, 0xFFFFFF, false);
+        ArfKit.header(graphics, left + 8, top() + 6, (int) (panelWidth() - 24 - scoreW), title, summary);
+        ArfKit.text(graphics, score, ArfKit.Font.DISPLAY, ArfKit.TITLE, right - 8, top() + 8, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.RIGHT);
+        ArfKit.text(graphics, scoreHint, ArfKit.Font.BODY, ArfKit.CAPTION, right - 8, top() + 22, ArfTokens.TEXT_MUTED, TutorialPaint.Align.RIGHT);
 
         List<int[]> boxes = tabBoxes();
+        ArfKit.tabRule(graphics, left + 8, boxes.getLast()[1], panelWidth() - 16);
         for (int i = 0; i < boxes.size(); i++) {
             int[] b = boxes.get(i);
             boolean on = i == 0 ? category.isEmpty() : categories.get(i - 1).equals(category);
             boolean hover = mouseX >= b[0] && mouseX < b[0] + b[2] && mouseY >= b[1] && mouseY < b[1] + TAB_H;
-            graphics.fill(b[0], b[1], b[0] + b[2], b[1] + TAB_H, on ? 0xFFFF8C2E : hover ? 0xFF3A2C3E : 0xFF2A1F2D);
-            graphics.drawString(font, tabLabel(i), b[0] + (b[2] - font.width(tabLabel(i))) / 2, b[1] + 3, on ? 0xFF1A0900 : 0xFFD8CCD6, false);
+            ArfKit.tab(graphics, b[0], b[1], b[2], tabLabel(i), on, hover);
         }
 
         int listTop = listTop();
         int listBottom = bottom() - 8;
         List<Entry> entries = visible();
         Entry hovered = null;
-        graphics.enableScissor(left, listTop, right, listBottom);
+        ArfKit.scissor(graphics, left, listTop, right, listBottom);
         int columns = columns();
         int cardW = (panelWidth() - 16 - (columns - 1) * GAP) / columns;
         for (int i = 0; i < entries.size(); i++) {
@@ -220,13 +249,15 @@ public class AchievementsScreen extends Screen {
         }
         graphics.disableScissor();
         if (entries.isEmpty()) {
-            graphics.drawCenteredString(font, Component.translatable("gui.arffornia.achievements.empty").withStyle(ChatFormatting.GRAY), width / 2, listTop + 20, 0xFFFFFF);
+            ArfKit.text(graphics, Component.translatable("gui.arffornia.achievements.empty"), ArfKit.Font.BODY, ArfKit.BODY, width / 2f, listTop + 20,
+                    ArfTokens.TEXT_MUTED, TutorialPaint.Align.CENTER);
         }
+        GuiLint.viewport(graphics, left, listTop, right - left, listBottom - listTop, listHeight());
         if (maxScroll() > 0) {
             int track = listBottom - listTop;
             int thumb = Math.max(16, track * track / (track + maxScroll()));
             int thumbY = listTop + (int) ((track - thumb) * (scroll / maxScroll()));
-            graphics.fill(right - 4, thumbY, right - 2, thumbY + thumb, 0xFF6D6370);
+            graphics.fill(right - 4, thumbY, right - 2, thumbY + thumb, ArfKit.CONTROL_BORDER);
         }
         if (hovered != null) {
             graphics.renderComponentTooltip(font, tooltip(hovered), mouseX, mouseY);
@@ -236,47 +267,40 @@ public class AchievementsScreen extends Screen {
     private void renderCard(GuiGraphics graphics, Entry entry, int x, int y, int w) {
         Tier tier = Tier.of(entry.tier());
         boolean earned = entry.earned();
-        graphics.fill(x, y, x + w, y + CARD_H, earned ? 0xFF2E2233 : 0xFF231A26);
-        if (earned) {
-            graphics.fill(x, y, x + 2, y + CARD_H, 0xFF000000 | tier.colour());
-        }
-        AchievementBadge.draw(graphics, entry.icon(), tier, x + 6, y + 9, 32, !earned);
+        ArfKit.card(graphics, x, y, w, CARD_H, false, earned ? 0xFF000000 | tier.colour() : 0);
+        AchievementBadge.draw(graphics, entry.icon(), tier, x + 6, y + 10, 32, !earned);
         if (entry.masked()) {
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 300);
-            graphics.drawCenteredString(font, Component.translatable("gui.arffornia.achievements.question"), x + 22, y + 21, 0xFFB9ADB6);
+            ArfKit.text(graphics, Component.translatable("gui.arffornia.achievements.question"), ArfKit.Font.DISPLAY, ArfKit.TITLE, x + 22, y + 20,
+                    ArfTokens.TEXT_MUTED, TutorialPaint.Align.CENTER);
             graphics.pose().popPose();
         }
         int textX = x + 44;
-        int textW = w - 50;
-        graphics.drawString(font, ellipsize(entry.name(), textW), textX, y + 5, earned ? 0xFFFFFFFF : 0xFFB9ADB6, false);
-        List<FormattedCharSequence> lines = font.split(entry.description(), textW);
-        for (int l = 0; l < Math.min(2, lines.size()); l++) {
-            graphics.drawString(font, lines.get(l), textX, y + 16 + l * 9, earned ? 0xFFB9ADB6 : 0xFF8F7D8A, false);
-        }
-        int footY = y + CARD_H - 11;
+        int textW = w - 52;
+        ArfKit.text(graphics, ArfKit.fit(entry.name(), ArfKit.Font.UI, ArfKit.BODY, textW), ArfKit.Font.UI, ArfKit.BODY, textX, y + 4,
+                earned ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+        ArfKit.lines(graphics, ArfKit.wrap(entry.description(), ArfKit.Font.BODY, ArfKit.CAPTION, textW, 2), ArfKit.CAPTION, 10, textX, y + 16,
+                ArfTokens.TEXT_MUTED);
+        int footY = y + CARD_H - 13;
         if (entry.target() > 0) {
             Component counter = Component.translatable("gui.arffornia.achievements.progress", entry.progress(), entry.target());
-            int barW = Math.max(20, Math.min(textW - font.width(counter) - 6, 120));
-            graphics.fill(textX, footY + 2, textX + barW, footY + 6, 0xFF3A2C3E);
-            graphics.fill(textX, footY + 2, textX + (int) (barW * Mth.clamp(entry.progress() / (double) entry.target(), 0, 1)), footY + 6, 0xFFFF8C2E);
-            graphics.drawString(font, counter, textX + barW + 4, footY, 0xFFD8CCD6, false);
+            float counterW = ArfKit.width(counter, ArfKit.Font.LABEL, ArfKit.CAPTION);
+            int barW = (int) Math.max(20, Math.min(textW - counterW - 6, 120));
+            ArfKit.progress(graphics, textX, footY + 2, barW, 6, (float) Mth.clamp(entry.progress() / (double) entry.target(), 0, 1));
+            ArfKit.text(graphics, counter, ArfKit.Font.LABEL, ArfKit.CAPTION, textX + barW + 4, footY, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
         } else {
-            Component tierText = Component.translatable("achievement.arffornia.tier." + tier.id()).withStyle(ChatFormatting.BOLD);
-            graphics.drawString(font, tierText, textX, footY, 0xFF000000 | tier.colour(), false);
+            Component tierText = Component.translatable("achievement.arffornia.tier." + tier.id());
+            float tierW = ArfKit.text(graphics, tierText, ArfKit.Font.LABEL, ArfKit.CAPTION, textX, footY, earned ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED,
+                    TutorialPaint.Align.LEFT);
+            graphics.fill(textX, footY + 10, textX + (int) tierW, footY + 11, 0xFF000000 | tier.colour());
             String date = earned ? date(entry.unlockedAt()) : "";
             Component meta = earned
                     ? Component.translatable("gui.arffornia.achievements.points_date", entry.points(), date)
                     : Component.translatable("gui.arffornia.achievements.points", entry.points());
-            graphics.drawString(font, meta, textX + font.width(tierText) + 6, footY, 0xFF8F7D8A, false);
+            ArfKit.text(graphics, ArfKit.fit(meta, ArfKit.Font.BODY, ArfKit.CAPTION, textW - tierW - 6), ArfKit.Font.BODY, ArfKit.CAPTION,
+                    textX + tierW + 6, footY, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
         }
-    }
-
-    private FormattedCharSequence ellipsize(Component text, int width) {
-        if (font.width(text) <= width) {
-            return text.getVisualOrderText();
-        }
-        return font.split(text, width - font.width("…")).getFirst();
     }
 
     private List<Component> tooltip(Entry entry) {
@@ -311,7 +335,7 @@ public class AchievementsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    protected boolean fitClicked(double mouseX, double mouseY, int button) {
         List<int[]> boxes = tabBoxes();
         for (int i = 0; i < boxes.size(); i++) {
             int[] b = boxes.get(i);
@@ -321,11 +345,11 @@ public class AchievementsScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.fitClicked(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    protected boolean fitScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         scroll = Mth.clamp(scroll - scrollY * (CARD_H + GAP) / 2.0, 0, maxScroll());
         return true;
     }

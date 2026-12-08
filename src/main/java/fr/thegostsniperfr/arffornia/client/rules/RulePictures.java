@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.ponder.ArfforniaPonder;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import net.minecraft.client.Minecraft;
@@ -47,7 +48,7 @@ public final class RulePictures {
 
     /** Draws the picture of a rule in the box {@code x, y, w, h}, clipped to it; {@code time} in ticks animates it. */
     public static void draw(GuiGraphics graphics, String ruleId, int x, int y, int w, int h, float time) {
-        graphics.enableScissor(x, y, x + w, y + h);
+        ArfKit.scissor(graphics, x, y, x + w, y + h);
         Picture picture = new Picture(graphics, x + w / 2f, y + h / 2f, Math.min(w, h * 1.6f) / 100f, time);
         switch (ruleId) {
             case "elevator" -> spaceElevator(picture);

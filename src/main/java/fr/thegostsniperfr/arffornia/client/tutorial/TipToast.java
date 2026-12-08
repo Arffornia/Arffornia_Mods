@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
-import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
@@ -19,9 +20,9 @@ import java.util.List;
  */
 public final class TipToast implements Toast {
     public static final long DISPLAY_MS = 8000;
-    private static final int WIDTH = 220;
-    private static final int TEXT_X = 34;
-    private static final float SIZE = 8.5f;
+    private static final int WIDTH = 224;
+    private static final int TEXT_X = 40;
+    private static final int LINE = 12;
 
     /** Tips on screen or waiting, for clicks. */
     private static final java.util.Set<TipToast> LIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
@@ -37,7 +38,7 @@ public final class TipToast implements Toast {
     public TipToast(ItemStack icon, Component text, boolean notice) {
         this.icon = icon;
         this.notice = notice;
-        this.lines = TutorialPaint.wrap(text, "body", SIZE, WIDTH - TEXT_X - 8, 3);
+        this.lines = ArfKit.wrap(text, ArfKit.Font.BODY, ArfKit.BODY, WIDTH - TEXT_X - ArfKit.PAD, 4);
         LIVE.add(this);
     }
 
@@ -60,7 +61,7 @@ public final class TipToast implements Toast {
 
     @Override
     public int height() {
-        return Math.max(32, 18 + lines.size() * 10 + (notice ? 0 : 2));
+        return Math.max(32, ArfKit.snap(ArfKit.PAD + (notice ? 0 : 12) + lines.size() * LINE + ArfKit.PAD));
     }
 
     boolean contains(double mouseX, double mouseY) {
@@ -74,26 +75,27 @@ public final class TipToast implements Toast {
         screenY = corner.y();
         int w = width();
         int h = height();
-        g.fill(0, 0, w, h, notice ? TutorialPaint.RIM : TutorialPaint.HOT);
-        g.fillGradient(1, 1, w - 1, h - 1, 0xF2241A27, 0xF2140E16);
-        g.fill(1, 1, 3, h - 1, notice ? TutorialPaint.FAINT : TutorialPaint.HOT);
-        TutorialPaint.hexPlate(g, 18, h / 2f, 24, !notice, 0);
+        ArfKit.panel(g, 0, 0, w, h);
+        g.fill(0, ArfKit.CUT, 2, h - ArfKit.CUT, notice ? ArfKit.CONTROL_BORDER : ArfTokens.ACCENT);
+        TutorialPaint.hexPlate(g, 20, h / 2f, 28, !notice, 0);
         if (icon.isEmpty()) {
-            TutorialPaint.text(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), "strong", 12, 18, h / 2f - 6, TutorialPaint.INK, TutorialPaint.Align.CENTER);
+            ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.TITLE, 20, h / 2f - 6, ArfTokens.TEXT,
+                    TutorialPaint.Align.CENTER);
         } else {
-            g.renderItem(icon, 10, h / 2 - 8);
+            g.renderItem(icon, 12, h / 2 - 8);
         }
-        float y = 6;
+        float y = ArfKit.PAD;
         if (!notice) {
-            TutorialPaint.text(g, Component.translatable("gui.arffornia.tutorial.tip"), "label", 7.5f, TEXT_X, y, TutorialPaint.PEACH, TutorialPaint.Align.LEFT);
-            y += 11;
+            ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tip"), ArfKit.Font.LABEL, ArfKit.CAPTION, TEXT_X, y, ArfTokens.ACCENT_TEXT,
+                    TutorialPaint.Align.LEFT);
+            y += 12;
         } else {
-            y = (h - lines.size() * 10) / 2f + 1;
+            y = (h - lines.size() * LINE) / 2f;
         }
-        TutorialPaint.lines(g, lines, SIZE, 10, TEXT_X, y, TutorialPaint.INK, TutorialPaint.Align.LEFT);
+        ArfKit.lines(g, lines, ArfKit.BODY, LINE, TEXT_X, y, ArfTokens.TEXT);
         long shown = (long) (DISPLAY_MS * toasts.getNotificationDisplayTimeMultiplier());
         float left = 1 - Math.min(1, timeSinceLastVisible / (float) shown);
-        TitlePainter.roundedBar(g, 3, h - 2, (w - 4) * left, 1, 0x80FFB36B);
+        g.fill(ArfKit.CUT, h - 2, ArfKit.CUT + (int) ((w - 2 * ArfKit.CUT) * left), h - 1, ArfTokens.ACCENT);
         if (!played && timeSinceLastVisible > 0) {
             played = true;
             toasts.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, notice ? 0.9F : 1.4F, 0.8F));

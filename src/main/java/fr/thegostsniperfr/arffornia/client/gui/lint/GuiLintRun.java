@@ -1,0 +1,405 @@
+package fr.thegostsniperfr.arffornia.client.gui.lint;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.platform.Window;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.achievement.AchievementCatalogue;
+import fr.thegostsniperfr.arffornia.achievement.Achievements;
+import fr.thegostsniperfr.arffornia.api.WebsiteText;
+import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.client.ClientProgressionData;
+import fr.thegostsniperfr.arffornia.client.accelerator.PylonScreen;
+import fr.thegostsniperfr.arffornia.client.achievement.AchievementScreenTestRun;
+import fr.thegostsniperfr.arffornia.client.achievement.AchievementsScreen;
+import fr.thegostsniperfr.arffornia.client.crate.CratePreviewScreen;
+import fr.thegostsniperfr.arffornia.client.screen.CrafterScreen;
+import fr.thegostsniperfr.arffornia.client.screen.MachineScreen;
+import fr.thegostsniperfr.arffornia.client.screen.SettlingTankScreen;
+import fr.thegostsniperfr.arffornia.client.screen.SpaceElevatorScreen;
+import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialScreenTestRun;
+import fr.thegostsniperfr.arffornia.crate.CrateRarity;
+import fr.thegostsniperfr.arffornia.machine.MachineData;
+import fr.thegostsniperfr.arffornia.machine.MachineMenu;
+import fr.thegostsniperfr.arffornia.machine.MachineStatus;
+import fr.thegostsniperfr.arffornia.machine.SlotLayout;
+import fr.thegostsniperfr.arffornia.machine.accelerator.PylonRole;
+import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
+import fr.thegostsniperfr.arffornia.network.ClientboundCratePreviewPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundPylonScreenPacket;
+import fr.thegostsniperfr.arffornia.screen.CrafterMenu;
+import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
+import io.netty.buffer.Unpooled;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.lwjgl.glfw.GLFW;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * The GUI lint run ({@code make gui-lint}), inert unless {@code -Darffornia.guiLint=<dir>} is set: in a flat world, opens
+ * every Arffornia screen and the HUD with demo data, at GUI scales 1-4 on a 1920x1080 window, at scale 4 on 1280x960
+ * (the 320x240 canvas every screen must fit) and at auto scale on 3840x2160, and writes for each a screenshot and the
+ * layout {@link GuiLint} recorded in the same frame ({@code <dir>/<lang>/<config>/<screen>.png|json}), then halts.
+ */
+@EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
+public final class GuiLintRun {
+    private record Config(String name, int width, int height, int scale) {
+    }
+
+    private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
+            new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
+            new Config("4k-auto", 3840, 2160, 0));
+    private static final List<String> SCREENS = List.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
+            "achievements", "tutorial_menu", "tutorial_start", "hud", "hud_recipe", "toast");
+    private static final long SETTLE_MS = 900;
+    private static final long WORLD_MS = 6000;
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    private enum Phase { TITLE, LOADING, RESIZE, SETTLE, SHOOT }
+
+    private static Phase phase = Phase.TITLE;
+    private static int index;
+    private static long at;
+    private static boolean capturing;
+    private static BlockPos base;
+
+    private GuiLintRun() {
+    }
+
+    private static Config config() {
+        return CONFIGS.get(index / SCREENS.size());
+    }
+
+    private static String screen() {
+        return SCREENS.get(index % SCREENS.size());
+    }
+
+    @SubscribeEvent
+    public static void onFramePre(RenderFrameEvent.Pre event) {
+        if (GuiLint.on() && phase == Phase.SHOOT) {
+            GuiLint.beginFrame();
+            capturing = true;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFramePost(RenderFrameEvent.Post event) {
+        if (!GuiLint.on()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            step(mc);
+        } catch (Exception e) {
+            Arffornia.LOGGER.error("GUI lint run failed at {} {}", index < CONFIGS.size() * SCREENS.size() ? config().name() : "-",
+                    index < CONFIGS.size() * SCREENS.size() ? screen() : "-", e);
+            Runtime.getRuntime().halt(1);
+        }
+    }
+
+    private static void step(Minecraft mc) throws Exception {
+        switch (phase) {
+            case TITLE -> {
+                if (mc.getOverlay() == null && (mc.screen instanceof TitleScreen || mc.screen instanceof ArfTitleScreen)) {
+                    LevelSettings settings = new LevelSettings("arffornia-gui-lint", GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
+                            new GameRules(), WorldDataConfiguration.DEFAULT);
+                    mc.createWorldOpenFlows().createFreshLevel("arffornia-gui-lint", settings, new WorldOptions(0L, false, false),
+                            access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                            mc.screen);
+                    phase = Phase.LOADING;
+                }
+            }
+            case LOADING -> {
+                if (mc.player != null && mc.getSingleplayerServer() != null && mc.level != null) {
+                    if (at == 0) {
+                        at = Util.getMillis();
+                        build(mc);
+                    }
+                    if (Util.getMillis() - at > WORLD_MS) {
+                        phase = Phase.RESIZE;
+                    }
+                }
+            }
+            case RESIZE -> {
+                Config config = config();
+                Window window = mc.getWindow();
+                if (window.getWidth() != config.width() || window.getHeight() != config.height()) {
+                    GLFW.glfwSetWindowSize(window.getWindow(), config.width(), config.height());
+                    return;
+                }
+                if (mc.options.guiScale().get() != config.scale()) {
+                    mc.options.guiScale().set(config.scale());
+                    mc.resizeDisplay();
+                }
+                GLFW.glfwSetCursorPos(window.getWindow(), 0, 0);
+                prepare(mc, screen());
+                at = Util.getMillis();
+                phase = Phase.SETTLE;
+            }
+            case SETTLE -> {
+                if (Util.getMillis() - at > SETTLE_MS) {
+                    phase = Phase.SHOOT;
+                }
+            }
+            case SHOOT -> {
+                if (!capturing) {
+                    return;
+                }
+                capturing = false;
+                write(mc);
+                index++;
+                if (index >= CONFIGS.size() * SCREENS.size()) {
+                    Path out = Path.of(System.getProperty(GuiLint.PROPERTY), mc.options.languageCode);
+                    Files.writeString(out.resolve("done.txt"), "ok\n");
+                    Runtime.getRuntime().halt(0);
+                }
+                phase = Phase.RESIZE;
+            }
+        }
+    }
+
+    private static void build(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        base = mc.player.blockPosition();
+        server.execute(() -> {
+            var level = server.overworld();
+            level.setBlockAndUpdate(base.offset(-2, 0, -6), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
+            level.setBlockAndUpdate(base.offset(2, 0, -6), ModBlocks.CRAFTER_BLOCK.get().defaultBlockState());
+            level.setDayTime(6000);
+        });
+    }
+
+    private static Component say(String en, String fr) {
+        return WebsiteText.of(Minecraft.getInstance().options.languageCode.startsWith("fr") ? fr : en);
+    }
+
+    private static void prepare(Minecraft mc, String name) {
+        mc.setScreen(null);
+        mc.getToasts().clear();
+        mc.options.hideGui = !name.startsWith("hud") && !name.equals("toast");
+        TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
+        var inventory = mc.player.getInventory();
+        switch (name) {
+            case "space_elevator" -> {
+                BlockPos pos = base.offset(-2, 0, -6);
+                if (mc.level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
+                    elevator.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 64));
+                    elevator.itemHandler.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT, 20));
+                }
+                FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+                buf.writeBlockPos(pos);
+                buf.writeUtf(new Gson().toJson(demoMilestone()));
+                buf.writeBoolean(false);
+                open(mc, new SpaceElevatorScreen(new SpaceElevatorMenu(1, inventory, buf), inventory,
+                        Component.translatable("block.arffornia.space_elevator")));
+            }
+            case "crafter" -> {
+                FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+                buf.writeBlockPos(base.offset(2, 0, -6));
+                buf.writeCollection(Set.of("arffornia:stage/1", "arffornia:stage/2", "arffornia:stage/3"), FriendlyByteBuf::writeUtf);
+                CrafterMenu menu = new CrafterMenu(1, inventory, buf);
+                setData(menu, MachineData.PROGRESS, 450);
+                setData(menu, MachineData.ENERGY_LOW, MachineData.low(24_000));
+                setData(menu, MachineData.ENERGY_HIGH, MachineData.high(24_000));
+                setData(menu, MachineData.CAPACITY_LOW, MachineData.low(40_000));
+                setData(menu, MachineData.CAPACITY_HIGH, MachineData.high(40_000));
+                open(mc, new CrafterScreen(menu, inventory, Component.translatable("block.arffornia.crafter_block")));
+            }
+            case "machine" -> {
+                RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
+                buf.writeBlockPos(base);
+                SlotLayout.STREAM_CODEC.encode(buf, new SlotLayout(3, 2));
+                MachineMenu menu = new MachineMenu(1, inventory, buf);
+                setData(menu, MachineData.PROGRESS, 420);
+                setData(menu, MachineData.ENERGY_LOW, MachineData.low(12_000));
+                setData(menu, MachineData.ENERGY_HIGH, MachineData.high(12_000));
+                setData(menu, MachineData.CAPACITY_LOW, MachineData.low(40_000));
+                setData(menu, MachineData.CAPACITY_HIGH, MachineData.high(40_000));
+                setData(menu, MachineData.STATUS, MachineStatus.RUNNING.ordinal());
+                menu.getSlot(0).set(new ItemStack(Items.RAW_IRON, 12));
+                menu.getSlot(3).set(new ItemStack(Items.IRON_INGOT, 5));
+                open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.smelter")));
+            }
+            case "settling_tank" -> {
+                RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
+                buf.writeBlockPos(base);
+                SettlingTankMenu menu = new SettlingTankMenu(1, inventory, buf);
+                setData(menu, SettlingTankMenu.AMOUNT_LOW, MachineData.low(24_000));
+                setData(menu, SettlingTankMenu.AMOUNT_HIGH, MachineData.high(24_000));
+                setData(menu, SettlingTankMenu.CAPACITY_LOW, MachineData.low(64_000));
+                setData(menu, SettlingTankMenu.CAPACITY_HIGH, MachineData.high(64_000));
+                setData(menu, SettlingTankMenu.FLUID, BuiltInRegistries.FLUID.getId(Fluids.WATER));
+                setData(menu, SettlingTankMenu.PROGRESS, 300);
+                setData(menu, SettlingTankMenu.STATUS, MachineStatus.RUNNING.ordinal());
+                setData(menu, SettlingTankMenu.WIDTH, 5);
+                setData(menu, SettlingTankMenu.HEIGHT, 4);
+                setData(menu, SettlingTankMenu.DEPTH, 5);
+                open(mc, new SettlingTankScreen(menu, inventory, Component.translatable("block.arffornia.settling_tank")));
+            }
+            case "pylon" -> PylonScreen.show(new ClientboundPylonScreenPacket(base, Component.translatable("block.arffornia.accelerator_pylon_mk2"),
+                    PylonRole.BOOSTER, 3, 4, 60, Optional.of(base.offset(12, 0, 4)), List.of(base.offset(-8, 0, 0), base.offset(8, 0, 0)), 0b111));
+            case "crate_preview" -> CratePreviewScreen.open(demoCrate());
+            case "achievements" -> {
+                Achievements.useCatalogue(AchievementCatalogue.bundled());
+                AchievementsScreen.open(Achievements.screenFor(AchievementScreenTestRun.demoState(), mc.options.languageCode));
+            }
+            case "tutorial_menu" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenu("tutorials"), "tutorials"));
+            case "tutorial_start" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenu("start"), "start"));
+            case "hud_recipe" -> {
+                ClientProgressionData.currentMilestoneTarget = say("Basic Smelting", "Fonte de base");
+                TutorialClient.INSTANCE.showForTests(new ClientboundTutorialStepPacket("arffornia:first_steps", say("First steps", "Premiers pas"), 1, 4,
+                        say("Craft a piston", "Fabrique un piston"), Optional.of(say("The tracker lists what is missing.", "Le suivi liste ce qui manque.")),
+                        new ItemStack(net.minecraft.world.item.Items.PISTON), "item_crafted", true), 0, 0, 0);
+                TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"recipe:minecraft:piston\"}", Optional.empty()));
+            }
+            case "hud" -> {
+                ClientProgressionData.currentMilestoneTarget = say("Basic Smelting", "Fonte de base");
+                TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
+            }
+            case "toast" -> mc.getToasts().addToast(new fr.thegostsniperfr.arffornia.client.tutorial.TipToast(ItemStack.EMPTY,
+                    Component.translatable("gui.arffornia.tutorial.welcome.closed_tip",
+                    fr.thegostsniperfr.arffornia.client.tutorial.KeyText.key(fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.MENU.getName())), false));
+            default -> throw new IllegalStateException("unknown screen " + name);
+        }
+    }
+
+    private static void setData(AbstractContainerMenu menu, int id, int value) {
+        menu.setData(id, value);
+    }
+
+    private static void open(Minecraft mc, Screen screen) {
+        mc.setScreen(screen);
+    }
+
+    private static ArfforniaApiDtos.MilestoneDetails demoMilestone() {
+        return new ArfforniaApiDtos.MilestoneDetails(7, "basic_smelting", say("Basic Smelting", "Fonte de base").getString(), "", 2, 2, 40,
+                List.of(new ArfforniaApiDtos.MilestoneUnlock("minecraft:furnace", "Furnace", null),
+                        new ArfforniaApiDtos.MilestoneUnlock("minecraft:blast_furnace", "Blast Furnace", null),
+                        new ArfforniaApiDtos.MilestoneUnlock("minecraft:smoker", "Smoker", null),
+                        new ArfforniaApiDtos.MilestoneUnlock("minecraft:hopper", "Hopper", null),
+                        new ArfforniaApiDtos.MilestoneUnlock("minecraft:piston", "Piston", null)),
+                List.of(new ArfforniaApiDtos.MilestoneRequirement("minecraft:iron_ingot", "Iron Ingot", 64),
+                        new ArfforniaApiDtos.MilestoneRequirement("minecraft:copper_ingot", "Copper Ingot", 32),
+                        new ArfforniaApiDtos.MilestoneRequirement("minecraft:redstone", "Redstone", 16)));
+    }
+
+    private static ClientboundCratePreviewPacket demoCrate() {
+        List<ClientboundCratePreviewPacket.Entry> entries = List.of(
+                new ClientboundCratePreviewPacket.Entry(new ItemStack(Items.IRON_INGOT), 0.4f, 8, 16, CrateRarity.COMMON),
+                new ClientboundCratePreviewPacket.Entry(new ItemStack(Items.COPPER_INGOT), 0.25f, 16, 32, CrateRarity.COMMON),
+                new ClientboundCratePreviewPacket.Entry(new ItemStack(Items.REDSTONE), 0.15f, 16, 16, CrateRarity.UNCOMMON),
+                new ClientboundCratePreviewPacket.Entry(new ItemStack(Items.DIAMOND), 0.12f, 1, 3, CrateRarity.RARE),
+                new ClientboundCratePreviewPacket.Entry(new ItemStack(Items.EMERALD), 0.05f, 2, 4, CrateRarity.RARE),
+                new ClientboundCratePreviewPacket.Entry(new ItemStack(Items.NETHERITE_SCRAP), 0.025f, 1, 1, CrateRarity.LEGENDARY),
+                new ClientboundCratePreviewPacket.Entry(new ItemStack(Items.ELYTRA), 0.005f, 1, 1, CrateRarity.LEGENDARY));
+        List<ClientboundCratePreviewPacket.Day> week = new ArrayList<>();
+        for (int day = 1; day <= 7; day++) {
+            week.add(new ClientboundCratePreviewPacket.Day(day, day == 7 ? List.of(new ItemStack(Items.DIAMOND, 2), new ItemStack(Items.EMERALD, 4))
+                    : List.of(new ItemStack(day % 2 == 0 ? Items.GOLD_INGOT : Items.IRON_INGOT, 4 * day))));
+        }
+        return new ClientboundCratePreviewPacket(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "streak"),
+                say("Streak crate", "Caisse de série"), CrateRarity.RARE, entries, true,
+                Optional.of(new ClientboundCratePreviewPacket.Calendar(3, 5, 4, week)));
+    }
+
+    /** Clickable things nobody recorded while drawing: vanilla widgets and container slots. */
+    private static void targets(Screen screen) {
+        for (var child : screen.children()) {
+            if (child instanceof AbstractWidget widget && widget.visible) {
+                float fit = screen instanceof fr.thegostsniperfr.arffornia.client.gui.FitScreen fitted ? fitted.fitScale() : 1;
+                GuiLint.target("widget", widget.getX() * fit, widget.getY() * fit, widget.getWidth() * fit, widget.getHeight() * fit,
+                        widget.getMessage().getString());
+            }
+        }
+        if (screen instanceof AbstractContainerScreen<?> container) {
+            for (Slot slot : container.getMenu().slots) {
+                if (slot.isActive()) {
+                    GuiLint.target("slot", container.getGuiLeft() + slot.x, container.getGuiTop() + slot.y, 16, 16, "");
+                }
+            }
+        }
+    }
+
+    private static void write(Minecraft mc) throws Exception {
+        if (mc.screen != null) {
+            targets(mc.screen);
+        }
+        Config config = config();
+        Path dir = Path.of(System.getProperty(GuiLint.PROPERTY), mc.options.languageCode, config.name());
+        Files.createDirectories(dir);
+        try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+            image.writeToFile(dir.resolve(screen() + ".png"));
+        }
+        Window window = mc.getWindow();
+        JsonObject doc = new JsonObject();
+        doc.addProperty("screen", screen());
+        doc.addProperty("config", config.name());
+        doc.addProperty("lang", mc.options.languageCode);
+        doc.addProperty("windowWidth", window.getWidth());
+        doc.addProperty("windowHeight", window.getHeight());
+        doc.addProperty("guiScale", window.getGuiScale());
+        doc.addProperty("guiWidth", window.getGuiScaledWidth());
+        doc.addProperty("guiHeight", window.getGuiScaledHeight());
+        doc.addProperty("screenClass", mc.screen == null ? "hud" : mc.screen.getClass().getName());
+        JsonArray boxes = new JsonArray();
+        for (GuiLint.Box box : GuiLint.boxes()) {
+            boxes.add(GSON.toJsonTree(box));
+        }
+        doc.add("boxes", boxes);
+        JsonArray required = new JsonArray();
+        if (screen().startsWith("hud")) {
+            JsonObject menuKey = new JsonObject();
+            menuKey.addProperty("kind", "keycap");
+            menuKey.addProperty("text", fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.MENU.getTranslatedKeyMessage().getString());
+            menuKey.addProperty("why", "the tracker's menu key hint, the way back for a lost player (REC-01)");
+            required.add(menuKey);
+        }
+        doc.add("required", required);
+        Files.writeString(dir.resolve(screen() + ".json"), GSON.toJson(doc));
+        Arffornia.LOGGER.info("GUI lint: {} {} ({} boxes)", config.name(), screen(), boxes.size());
+    }
+}

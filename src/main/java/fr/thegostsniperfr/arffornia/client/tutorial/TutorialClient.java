@@ -315,7 +315,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     }
 
     /** For the screenshot harness: the state a packet would have set. */
-    void showForTests(@Nullable ClientboundTutorialStepPacket packet, long chipMillis, int queue, int minutes) {
+    public void showForTests(@Nullable ClientboundTutorialStepPacket packet, long chipMillis, int queue, int minutes) {
         reset();
         if (packet != null) {
             step(packet);

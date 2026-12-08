@@ -1,0 +1,641 @@
+{
+ "zone": "station",
+ "size": [
+  120,
+  256,
+  120
+ ],
+ "anchor": [
+  60,
+  4,
+  60
+ ],
+ "clear_height": 44,
+ "spawn": {
+  "pos": [
+   60,
+   4,
+   98
+  ],
+  "yaw": 180.0
+ },
+ "tiles": [
+  {
+   "id": "arffornia:zone/station/t_0_0_0",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_0_0_1",
+   "offset": [
+    0,
+    0,
+    48
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_0_0_2",
+   "offset": [
+    0,
+    0,
+    96
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_1_0_0",
+   "offset": [
+    48,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_1_0_1",
+   "offset": [
+    48,
+    0,
+    48
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_1_0_2",
+   "offset": [
+    48,
+    0,
+    96
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_1_1_1",
+   "offset": [
+    48,
+    48,
+    48
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_1_2_1",
+   "offset": [
+    48,
+    96,
+    48
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_1_3_1",
+   "offset": [
+    48,
+    144,
+    48
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_1_4_1",
+   "offset": [
+    48,
+    192,
+    48
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_1_5_1",
+   "offset": [
+    48,
+    240,
+    48
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_2_0_0",
+   "offset": [
+    96,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_2_0_1",
+   "offset": [
+    96,
+    0,
+    48
+   ]
+  },
+  {
+   "id": "arffornia:zone/station/t_2_0_2",
+   "offset": [
+    96,
+    0,
+    96
+   ]
+  }
+ ],
+ "slots": {
+  "guide": [
+   {
+    "pos": [
+     53,
+     4,
+     91
+    ],
+    "yaw": -45.0
+   }
+  ],
+  "gate": [
+   {
+    "pos": [
+     17,
+     5,
+     70
+    ],
+    "yaw": -90.0,
+    "block": "arffornia:tutorial_gate"
+   }
+  ],
+  "stall_sign": [
+   {
+    "pos": [
+     93,
+     6,
+     77
+    ],
+    "yaw": 180.0,
+    "stall": 1
+   },
+   {
+    "pos": [
+     97,
+     6,
+     77
+    ],
+    "yaw": 180.0,
+    "stall": 2
+   },
+   {
+    "pos": [
+     101,
+     6,
+     77
+    ],
+    "yaw": 180.0,
+    "stall": 3
+   },
+   {
+    "pos": [
+     105,
+     6,
+     77
+    ],
+    "yaw": 180.0,
+    "stall": 4
+   },
+   {
+    "pos": [
+     109,
+     6,
+     77
+    ],
+    "yaw": 180.0,
+    "stall": 5
+   },
+   {
+    "pos": [
+     93,
+     6,
+     63
+    ],
+    "yaw": 0.0,
+    "stall": 6
+   },
+   {
+    "pos": [
+     97,
+     6,
+     63
+    ],
+    "yaw": 0.0,
+    "stall": 7
+   },
+   {
+    "pos": [
+     101,
+     6,
+     63
+    ],
+    "yaw": 0.0,
+    "stall": 8
+   },
+   {
+    "pos": [
+     105,
+     6,
+     63
+    ],
+    "yaw": 0.0,
+    "stall": 9
+   },
+   {
+    "pos": [
+     109,
+     6,
+     63
+    ],
+    "yaw": 0.0,
+    "stall": 10
+   }
+  ],
+  "crate": [
+   {
+    "pos": [
+     85,
+     5,
+     26
+    ],
+    "yaw": 90.0,
+    "index": 1
+   },
+   {
+    "pos": [
+     73,
+     5,
+     26
+    ],
+    "yaw": -90.0,
+    "index": 2
+   },
+   {
+    "pos": [
+     85,
+     5,
+     21
+    ],
+    "yaw": 90.0,
+    "index": 3
+   },
+   {
+    "pos": [
+     73,
+     5,
+     21
+    ],
+    "yaw": -90.0,
+    "index": 4
+   },
+   {
+    "pos": [
+     85,
+     5,
+     16
+    ],
+    "yaw": 90.0,
+    "index": 5
+   },
+   {
+    "pos": [
+     73,
+     5,
+     16
+    ],
+    "yaw": -90.0,
+    "index": 6
+   }
+  ],
+  "crate_featured": [
+   {
+    "pos": [
+     79,
+     5,
+     13
+    ],
+    "yaw": 0.0
+   }
+  ],
+  "event_stage": [
+   {
+    "pos": [
+     41,
+     3,
+     13
+    ],
+    "yaw": 0.0
+   }
+  ],
+  "secret": [
+   {
+    "pos": [
+     106,
+     1,
+     15
+    ],
+    "yaw": 180.0
+   }
+  ]
+ },
+ "branches": [
+  {
+   "name": "arrivals",
+   "entrance": [
+    60,
+    4,
+    89
+   ],
+   "end": [
+    60,
+    4,
+    106
+   ],
+   "first_goal": false
+  },
+  {
+   "name": "simulator",
+   "entrance": [
+    30,
+    4,
+    70
+   ],
+   "end": [
+    13,
+    4,
+    70
+   ],
+   "first_goal": true
+  },
+  {
+   "name": "market",
+   "entrance": [
+    90,
+    4,
+    70
+   ],
+   "end": [
+    113,
+    4,
+    70
+   ],
+   "first_goal": false
+  },
+  {
+   "name": "hangar",
+   "entrance": [
+    79,
+    4,
+    34
+   ],
+   "end": [
+    79,
+    4,
+    16
+   ],
+   "first_goal": false
+  },
+  {
+   "name": "events",
+   "entrance": [
+    41,
+    4,
+    34
+   ],
+   "end": [
+    41,
+    3,
+    13
+   ],
+   "first_goal": false
+  }
+ ],
+ "landmarks": [
+  [
+   60.5,
+   13,
+   60.5
+  ],
+  [
+   60.5,
+   24,
+   60.5
+  ],
+  [
+   60.5,
+   44,
+   60.5
+  ],
+  [
+   60.5,
+   84,
+   60.5
+  ],
+  [
+   60.5,
+   144,
+   60.5
+  ],
+  [
+   60.5,
+   250,
+   60.5
+  ]
+ ],
+ "cameras": [
+  {
+   "name": "eye_spawn",
+   "eye": [
+    60.5,
+    5.62,
+    98.5
+   ],
+   "target": [
+    60.5,
+    26,
+    60.5
+   ]
+  },
+  {
+   "name": "eye_spawn_night",
+   "eye": [
+    60.5,
+    5.62,
+    98.5
+   ],
+   "target": [
+    60.5,
+    26,
+    60.5
+   ],
+   "time": 18000
+  },
+  {
+   "name": "end_arrivals",
+   "eye": [
+    60.5,
+    5.62,
+    106.5
+   ],
+   "target": [
+    60.5,
+    34,
+    60.5
+   ]
+  },
+  {
+   "name": "entrance_simulator",
+   "eye": [
+    40.5,
+    5.62,
+    70.5
+   ],
+   "target": [
+    29.5,
+    9,
+    70.5
+   ]
+  },
+  {
+   "name": "end_simulator",
+   "eye": [
+    13.5,
+    5.62,
+    70.5
+   ],
+   "target": [
+    41.0,
+    24,
+    40.5
+   ]
+  },
+  {
+   "name": "entrance_market",
+   "eye": [
+    79.5,
+    5.62,
+    70.5
+   ],
+   "target": [
+    93.5,
+    8,
+    70.5
+   ]
+  },
+  {
+   "name": "end_market",
+   "eye": [
+    113.5,
+    5.62,
+    70.5
+   ],
+   "target": [
+    50.0,
+    19,
+    70.5
+   ]
+  },
+  {
+   "name": "entrance_hangar",
+   "eye": [
+    79.5,
+    5.62,
+    45.5
+   ],
+   "target": [
+    79.5,
+    9,
+    28.5
+   ]
+  },
+  {
+   "name": "end_hangar",
+   "eye": [
+    79.5,
+    5.62,
+    15.5
+   ],
+   "target": [
+    79.5,
+    24,
+    65.0
+   ]
+  },
+  {
+   "name": "entrance_events",
+   "eye": [
+    41.5,
+    5.62,
+    44.5
+   ],
+   "target": [
+    41.5,
+    4,
+    22.5
+   ]
+  },
+  {
+   "name": "end_events",
+   "eye": [
+    41.5,
+    4.62,
+    13.5
+   ],
+   "target": [
+    22.5,
+    24,
+    61.0
+   ]
+  },
+  {
+   "name": "aerial_34",
+   "eye": [
+    128.0,
+    80,
+    150.0
+   ],
+   "target": [
+    60.0,
+    10,
+    55.0
+   ]
+  },
+  {
+   "name": "aerial_34_night",
+   "eye": [
+    128.0,
+    80,
+    150.0
+   ],
+   "target": [
+    60.0,
+    10,
+    55.0
+   ],
+   "time": 18000
+  },
+  {
+   "name": "top_down",
+   "eye": [
+    60.5,
+    170,
+    112.5
+   ],
+   "target": [
+    60.5,
+    0,
+    58.5
+   ]
+  },
+  {
+   "name": "skyline",
+   "eye": [
+    60.5,
+    14,
+    200.0
+   ],
+   "target": [
+    60.5,
+    110,
+    60.5
+   ]
+  }
+ ],
+ "entity_tag": "arffornia_zone_station"
+}

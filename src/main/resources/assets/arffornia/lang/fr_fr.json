@@ -701,5 +701,25 @@
   "chat.arffornia.accelerator.run.beam_loss": "Faisceau perdu, refroidissement",
   "chat.arffornia.accelerator.run_status": "%s : faisceau %s / %s, %s collisions, %s FE/t.",
   "jei.arffornia.accelerator.detector_unknown": "détecteur inconnu",
-  "fx.arffornia.accelerator.event": "Événement %s · %s"
+  "fx.arffornia.accelerator.event": "Événement %s · %s",
+
+  "commands.arffornia.zone.unknown": "Zone inconnue %s",
+  "commands.arffornia.zone.list": "%s zone(s) : %s",
+  "commands.arffornia.zone.failed": "La zone %s n'a pas pu être posée : %s",
+  "commands.arffornia.zone.placed": "Zone %s posée depuis %s (%s tuiles)",
+  "commands.arffornia.zone.clipped": "%s tuile(s) hors des limites de construction ont été ignorées",
+  "commands.arffornia.zone.spawn_set": "Point d'apparition du monde : %s (rayon 0)",
+  "commands.arffornia.zone.slot": "%s en %s, orienté %s",
+  "zone.arffornia.station.title": "ARFFORNIA STATION",
+  "zone.arffornia.station.arrivals": "ARRIVÉES",
+  "zone.arffornia.station.simulator": "SIMULATEUR",
+  "zone.arffornia.station.market": "MARCHÉ",
+  "zone.arffornia.station.hangar": "CAISSES",
+  "zone.arffornia.station.events": "ÉVÉNEMENTS",
+  "zone.arffornia.station.guide": "GUIDE",
+  "zone.arffornia.station.gate": "PORTAIL TUTORIEL",
+  "zone.arffornia.station.stall": "Stand",
+  "zone.arffornia.station.stall_free": "Libre",
+  "zone.arffornia.station.secret_1": "Sonde AR-0",
+  "zone.arffornia.station.secret_2": "Bien trouvé"
 }

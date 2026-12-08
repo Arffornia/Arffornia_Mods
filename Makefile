@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens playthrough
+.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens zone zone-preview spawn-preview playthrough
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -113,6 +113,31 @@ CREATE_JAR = $(SCENE_DIR)/mods/create-1.21.1-6.0.6.jar
 CREATE_URL = https://edge.forgecdn.net/files/6641/610/create-1.21.1-6.0.6.jar
 CREATE_SHA1 = 07453cffbd20bdc5acc8ea7afb472bf55538958b
 XVFB_RUN = $(shell command -v xvfb-run || echo nix run nixpkgs\#xvfb-run --)
+
+ZONE ?= station
+ZONE_OUT ?= $(CURDIR)/build/$(ZONE)-preview
+ZONE_DIR = run/zone
+
+## zone: generate a tools/build zone (structure tiles + manifest into src/main/resources, full and per-module .nbt into build/zones) and check it
+zone:
+	python3 tools/build/build.py $(ZONE)
+	python3 tools/build/check.py $(ZONE)
+
+## zone-preview: screenshots of a zone placed by /arffornia zone place in a flat world, from the manifest cameras, into ZONE_OUT (xvfb)
+zone-preview:
+	rm -rf $(ZONE_DIR)/saves $(ZONE_OUT)
+	mkdir -p $(ZONE_DIR)/mods $(ZONE_DIR)/config
+	test -f $(ZONE_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL -o $(ZONE_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
+	echo "$(WEBGUI_SHA1)  $(ZONE_DIR)/mods/$(notdir $(WEBGUI_JAR))" | sha1sum -c --quiet
+	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(ZONE_DIR)/config/fml.toml
+	printf 'onboardAccessibility:false\nrenderDistance:12\nsimulationDistance:6\npauseOnLostFocus:false\ntutorialStep:none\nlang:en_us\nfov:0.0\n' > $(ZONE_DIR)/options.txt
+	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientZone -Pzone=arffornia:$(ZONE) -PzoneOut=$(ZONE_OUT)
+	cat $(ZONE_OUT)/shots.txt $(ZONE_OUT)/audit.txt | head -n 30
+
+## spawn-preview: the Arffornia Station spawn (zone station): generate, check, then preview into build/spawn-preview
+spawn-preview:
+	$(MAKE) zone ZONE=station
+	$(MAKE) zone-preview ZONE=station ZONE_OUT=$(CURDIR)/build/spawn-preview
 
 ## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:

@@ -98,6 +98,17 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   then the structure's own `missing()`, then the Wrench), shoots fixed angles (`client/scene/SceneRun`) and halts.
   The alloy recipes come from `tools/scene/recipe-pack`, a copy of the website datapack format loaded through the
   real `recipe-pack.zip` path. Look at every PNG before claiming a visual change works.
+- Zones built by code (`tools/build`, rules in `tools/build/BUILD_RULES.md`): a zone file `tools/build/zones/<zone>.py`
+  draws the build with the DSL (`dsl.py`: palette roles, `wall` with depth, `pillar`, `arch`, `roof_gable`, `roof_barrel`,
+  paths, lamps, trees, text labels, slots, cameras). `make zone ZONE=<zone>` generates (auto-lighting until no monster can
+  spawn), writes 48-block structure tiles to `data/arffornia/structure/zone/<zone>/` and the manifest
+  `data/arffornia/arffornia_zone/<zone>.json` (spawn, slots, branches, cameras), the whole zone and one `.nbt` per module
+  to `build/zones/<zone>/`, then runs `check.py` (light, hazards near spawn, walk distances, guide, landmark sightlines;
+  exit 1 on P0). `python3 tools/build/plan.py <zone>` draws a top view without the game. `make zone-preview ZONE=<zone>`
+  (`make spawn-preview` for the spawn) places it in a flat world through `/arffornia zone place` and shoots the manifest
+  cameras into `build/<zone>-preview/` with `audit.txt` (the game's own dark-spawn count). On a server (op 3):
+  `/arffornia zone place arffornia:station <x y z> setspawn` (anchor = centre at walking level; sets the world spawn and
+  spawn radius 0), `/arffornia zone slots arffornia:station <x y z>` lists where the gate, guide, stalls and crates go.
 - Achievements (spec 024, `achievement/`): the website is the record and the catalogue's source
   (`GET /api/achievements/catalogue`, cached in `<game>/arffornia/achievements.json`; the jar ships the starting set in
   `assets/arffornia/achievements/catalogue.json`, a copy of Arffornia_Website `resources/achievements/catalogue.json`).

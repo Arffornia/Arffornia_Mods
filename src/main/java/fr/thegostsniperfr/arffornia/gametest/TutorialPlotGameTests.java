@@ -71,7 +71,7 @@ public final class TutorialPlotGameTests {
 
     // ------------------------------------------------------------------ helpers
 
-    private static ServerPlayer join(MinecraftServer server, GameProfile profile, ServerLevel level) {
+    static ServerPlayer join(MinecraftServer server, GameProfile profile, ServerLevel level) {
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -132,7 +132,7 @@ public final class TutorialPlotGameTests {
         return TutorialDimension.isIn(player) && Tutorials.sessionOf(player.getUUID()).map(s -> s.plot() != null).orElse(false);
     }
 
-    private static void leaveServer(ServerPlayer player) {
+    static void leaveServer(ServerPlayer player) {
         player.server.getPlayerList().remove(player);
     }
 

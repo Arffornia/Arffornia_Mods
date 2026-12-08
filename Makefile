@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens zone zone-preview spawn-preview playthrough gui-lint gui-lint-check
+.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview playthrough gui-lint gui-lint-check
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -109,6 +109,21 @@ gui-lint-check:
 	python3 tools/gui-lint/gui_lint.py $(GUI_LINT_OUT)/shots --report $(GUI_LINT_OUT)/report.md --json $(GUI_LINT_OUT)/violations.json
 
 PONDER_OUT ?= $(CURDIR)/build/ponder
+
+STATION_OUT ?= $(CURDIR)/build/station
+
+## station-screens: the Station Compass from the first-join kit, in hand and its tooltip, EN and FR, into STATION_OUT (xvfb)
+station-screens:
+	rm -rf $(STATION_OUT) run/screens/saves/arffornia-station
+	mkdir -p run/screens/mods run/screens/config/webgui/web
+	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
+	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
+	printf '<!doctype html>\n<style>html,body{background:transparent}</style>\n' > run/screens/config/webgui/web/hud.html
+	for lang in en_us fr_fr; do \
+		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:4\n' $$lang > run/screens/options.txt && \
+		rm -rf run/screens/saves/arffornia-station && \
+		env -u WAYLAND_DISPLAY -u DISPLAY $(XVFB_RUN) -a -s "-screen 0 1920x1080x24" $(GRADLE) $(GRADLE_ARGS) runClientStation -PstationOut=$(STATION_OUT) || exit 1; \
+	done
 
 ## ponder-screens: spec 023 Ponder scenes (several frames each), tooltips and rules page, EN and FR, into PONDER_OUT (needs a display)
 ponder-screens:

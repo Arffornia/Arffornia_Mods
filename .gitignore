@@ -28,3 +28,4 @@ run-data
 repo
 # editors
 .vscode
+logs/

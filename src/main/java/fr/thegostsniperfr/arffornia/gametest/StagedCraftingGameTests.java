@@ -28,6 +28,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -65,6 +66,7 @@ public final class StagedCraftingGameTests {
     private static final String PLATFORM = "platform";
     private static final String WATER_WHEEL_BATCH = "staged_water_wheel";
     private static final BlockPos TABLE = new BlockPos(2, 1, 2);
+    private static final GameProfile AUTOCRAFTER = new GameProfile(UUID.fromString("5f1d7a1e-0c2b-4f43-9a51-7e0d3c2b9a10"), "arffornia_autocrafter");
     private static final String MILESTONE_KEY = "test/staged_lock";
     private static final ResourceLocation MILESTONE_RECIPE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/staged_milestone");
     private static final ResourceLocation STAGE_RECIPE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/staged_stage");
@@ -123,13 +125,17 @@ public final class StagedCraftingGameTests {
         return id;
     }
 
-    /** What the crafting table's output slot shows for {@code player} with {@code grid} laid out left to right, top to bottom. */
-    private static ItemStack craftByHand(GameTestHelper helper, Player player, List<ItemStack> grid) {
+    private static CraftingMenu fillTable(GameTestHelper helper, Player player, List<ItemStack> grid) {
         CraftingMenu menu = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(TABLE)));
         for (int slot = 0; slot < grid.size(); slot++) {
             menu.getSlot(1 + slot).set(grid.get(slot).copy());
         }
-        return menu.getSlot(0).getItem();
+        return menu;
+    }
+
+    /** What the crafting table's output slot shows for {@code player} with {@code grid} laid out left to right, top to bottom. */
+    private static ItemStack craftByHand(GameTestHelper helper, Player player, List<ItemStack> grid) {
+        return fillTable(helper, player, grid).getSlot(0).getItem();
     }
 
     @GameTest(template = PLATFORM)
@@ -178,6 +184,55 @@ public final class StagedCraftingGameTests {
     }
 
     @GameTest(template = PLATFORM)
+    public static void stagedRecipe_refusesPlayer_inTheInventoryGrid(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        installTestRecipes(server);
+        ServerPlayer player = join(helper, progression(server, 1));
+
+        for (int slot = 0; slot < MILESTONE_GRID.size(); slot++) {
+            player.inventoryMenu.getSlot(InventoryMenu.CRAFT_SLOT_START + slot).set(MILESTONE_GRID.get(slot).copy());
+        }
+        ItemStack output = player.inventoryMenu.getSlot(InventoryMenu.RESULT_SLOT).getItem();
+
+        leave(player);
+        helper.assertTrue(output.isEmpty(), "the 2x2 grid is locked too, got " + output);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void stagedRecipe_shiftClickOnLockedOutput_givesNothing(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        installTestRecipes(server);
+        ServerPlayer player = join(helper, progression(server, 1));
+        CraftingMenu menu = fillTable(helper, player, MILESTONE_GRID);
+
+        ItemStack moved = menu.quickMoveStack(player, 0);
+        boolean anyEmerald = player.getInventory().contains(new ItemStack(Items.EMERALD));
+
+        leave(player);
+        helper.assertTrue(moved.isEmpty() && !anyEmerald, "shift-click crafts nothing while locked, got " + moved);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void stagedRecipe_openGridShowsTheResult_whenTheTeamDeliversTheMilestone(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        installTestRecipes(server);
+        long team = progression(server, 1);
+        ServerPlayer player = join(helper, team);
+        CraftingMenu menu = fillTable(helper, player, MILESTONE_GRID);
+        player.containerMenu = menu;
+
+        Progressions.store(server, new ProgressionSnapshot(team, Set.of(), null, false, Set.of(MILESTONE_KEY), 1));
+        ItemStack output = menu.getSlot(0).getItem();
+
+        player.containerMenu = player.inventoryMenu;
+        leave(player);
+        helper.assertTrue(output.is(Items.EMERALD), "the open table re-matches on unlock, got " + output);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
     public static void stagedRecipe_staysLockedForAnotherTeam(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         installTestRecipes(server);
@@ -200,7 +255,7 @@ public final class StagedCraftingGameTests {
 
         var crafterBlock = CrafterBlock.getPotentialResults(helper.getLevel(), input);
         var lookup = server.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
-        ItemStack fakePlayerOutput = craftByHand(helper, FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "autocrafter")), MILESTONE_GRID);
+        ItemStack fakePlayerOutput = craftByHand(helper, FakePlayerFactory.get(helper.getLevel(), AUTOCRAFTER), MILESTONE_GRID);
 
         helper.assertTrue(crafterBlock.map(RecipeHolder::id).filter(MILESTONE_RECIPE::equals).isPresent(),
                 "the vanilla Crafter (no player) crafts a staged recipe, got " + crafterBlock);

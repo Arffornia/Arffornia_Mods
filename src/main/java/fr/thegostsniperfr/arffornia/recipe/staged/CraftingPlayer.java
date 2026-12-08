@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.recipe.staged;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,8 +35,13 @@ public final class CraftingPlayer {
         }
     }
 
+    /** Ours, else NeoForge's crafting player (set while a result is taken, for the leftovers), never a fake player. */
     @Nullable
     public static ServerPlayer current() {
-        return CURRENT.get();
+        ServerPlayer player = CURRENT.get();
+        if (player != null) {
+            return player;
+        }
+        return CommonHooks.getCraftingPlayer() instanceof ServerPlayer crafting && !(crafting instanceof FakePlayer) ? crafting : null;
     }
 }

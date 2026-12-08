@@ -34,9 +34,13 @@ paths:
   with a `gate` (any gate form above) and an optional `title` (`{"en", "fr"}`, the milestone's name for messages).
   `matches()` refuses only when `CraftingPlayer` names a player whose active progression has not passed the gate; the
   player is set around `CraftingMenu.slotChangedCraftingGrid` (`mixin/CraftingMenuMixin`, crafting table and 2x2
-  grid). No player (Create mechanical crafter, AE2, vanilla Crafter, any fake player) passes: owner decision G1, the
+  grid), else NeoForge's `CommonHooks.getCraftingPlayer()` (taking a result). An open grid re-matches when its team
+  gains a milestone (`CraftingGrids.rematch` from `Progressions.store`). No player (Create mechanical crafter, AE2,
+  vanilla Crafter, any fake player) passes: owner decision G1, the
   stage gate on Arffornia materials (L1) holds those back. Other mods' player grids (backpack crafting upgrades,
-  AE2 crafting terminal) do not go through that method, so they pass too. A shaped inner recipe gives a
+  AE2 crafting terminal, Refined Storage grids) do not go through that method, so they pass too. A staged recipe must
+  replace the original under the original's id: a refused staged recipe lets the lookup go on, so a copy of the
+  original left in place would still craft. A shaped inner recipe gives a
   `StagedShapedRecipe` (a `ShapedRecipe`, so the recipe book lays it out), anything else a `StagedDelegatingRecipe`.
   Client: `client/recipe/LockedCraftPreview` draws the locked result dimmed under a padlock in the empty output slot
   with the reason on hover; JEI shows the requirement on the output and a padlock (`StagedCraftingExtension`).

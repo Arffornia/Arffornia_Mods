@@ -84,17 +84,14 @@ public final class AchievementToast implements Toast {
         int rim = 0xFF000000 | tier.colour();
         int w = width();
         int h = height();
-        if (expired) {
-            return Visibility.HIDE;
-        }
         long now = Util.getMillis();
         boolean placed = ToastClearance.place(graphics, w, h);
-        if (placed && lastFrameMs >= 0) {
+        if (placed && !expired && lastFrameMs >= 0) {
             shownMs += now - lastFrameMs;
         }
         lastFrameMs = now;
         if (!placed) {
-            return Visibility.SHOW;
+            return expired ? Visibility.HIDE : Visibility.SHOW;
         }
         graphics.fill(0, 0, w, h, rim);
         graphics.fillGradient(1, 1, w - 1, h - 1, 0xF2241A27, 0xF2140E16);
@@ -111,13 +108,13 @@ public final class AchievementToast implements Toast {
             graphics.drawString(font, packet.detail(), w - 6 - font.width(packet.detail()), 6, 0xFFB9ADB6, false);
         }
 
-        if (!playedSound && shownMs > 0) {
+        if (!playedSound && !expired && shownMs > 0) {
             playedSound = true;
             var sound = packet.kind() == ClientboundAchievementToastPacket.Kind.PROGRESS ? SoundEvents.EXPERIENCE_ORB_PICKUP
                     : tier.isHigh() ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP;
             toasts.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(sound, 1.0F, 0.6F));
         }
-        if (shownMs >= displayMs() * toasts.getNotificationDisplayTimeMultiplier()) {
+        if (expired || shownMs >= displayMs() * toasts.getNotificationDisplayTimeMultiplier()) {
             expired = true;
             return Visibility.HIDE;
         }

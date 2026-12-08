@@ -78,22 +78,21 @@ public final class TipToast implements Toast {
     public Visibility render(GuiGraphics g, ToastComponent toasts, long timeSinceLastVisible) {
         int w = width();
         int h = height();
-        if (expired) {
-            return Visibility.HIDE;
-        }
         long now = Util.getMillis();
         boolean placed = ToastClearance.place(g, w, h);
-        if (placed && lastFrameMs >= 0) {
+        if (placed && !expired && lastFrameMs >= 0) {
             shownMs += now - lastFrameMs;
         }
         lastFrameMs = now;
         if (!placed) {
             screenX = -1;
-            return closed ? expire() : Visibility.SHOW;
+            return expired || closed ? expire() : Visibility.SHOW;
         }
-        Vector3f corner = g.pose().last().pose().transformPosition(new Vector3f());
-        screenX = corner.x();
-        screenY = corner.y();
+        if (!expired) {
+            Vector3f corner = g.pose().last().pose().transformPosition(new Vector3f());
+            screenX = corner.x();
+            screenY = corner.y();
+        }
         ArfKit.panel(g, 0, 0, w, h);
         g.fill(0, ArfKit.CUT, 2, h - ArfKit.CUT, notice ? ArfKit.CONTROL_BORDER : ArfTokens.ACCENT);
         TutorialPaint.hexPlate(g, 20, h / 2f, 28, !notice, 0);
@@ -115,19 +114,20 @@ public final class TipToast implements Toast {
         long shown = (long) (DISPLAY_MS * toasts.getNotificationDisplayTimeMultiplier());
         float left = Math.clamp(1 - shownMs / (float) shown, 0, 1);
         g.fill(ArfKit.CUT, h - 2, ArfKit.CUT + (int) ((w - 2 * ArfKit.CUT) * left), h - 1, ArfTokens.ACCENT);
-        if (!played && shownMs > 0) {
+        if (!played && !expired && shownMs > 0) {
             played = true;
             toasts.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, notice ? 0.9F : 1.4F, 0.8F));
         }
-        if (closed || shownMs >= shown) {
+        if (expired || closed || shownMs >= shown) {
             return expire();
         }
         return Visibility.SHOW;
     }
 
-    /** Once hidden, never shown again: vanilla's slide-out can be interrupted by a SHOW. */
+    /** Once hidden, never shown again (a SHOW would stop vanilla's slide-out); it is still drawn while sliding out. */
     private Visibility expire() {
         expired = true;
+        screenX = -1;
         LIVE.remove(this);
         return Visibility.HIDE;
     }

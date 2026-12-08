@@ -738,9 +738,9 @@ public final class Tutorials {
             }
 
             @Override
-            public boolean teamHasBlock(String block) {
+            public boolean teamHasBlock(String block, int minPhase) {
                 return SPACE_ELEVATOR.equals(block)
-                        && PlacedElevators.get(player.server).has(player.getData(ModAttachments.ACTIVE_PROGRESSION));
+                        && PlacedElevators.get(player.server).phaseOf(player.getData(ModAttachments.ACTIVE_PROGRESSION)) >= minPhase;
             }
 
             @Override

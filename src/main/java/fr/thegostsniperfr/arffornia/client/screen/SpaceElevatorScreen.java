@@ -1,33 +1,52 @@
 package fr.thegostsniperfr.arffornia.client.screen;
 
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.client.gui.ArfButton;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
+import fr.thegostsniperfr.arffornia.network.ServerboundBuildElevatorPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.List;
+
 /**
- * The Space Elevator: its storage on the left, and on the right the targeted milestone (stage, name, what to deliver
- * with how much is inside, what it unlocks), the Launch button and the player's inventory. Two kit panels sized to
- * the 320x240 GUI canvas; the slots are where {@link SpaceElevatorMenu} puts them.
+ * The Space Elevator: its storage on the left; on the right two tabs, the goal (the targeted milestone, what to
+ * deliver with how much is inside, what it unlocks, Launch) and the build (the next phase, what it still needs, what
+ * it opens, Build), then the player's inventory. Two kit panels sized to the 320x240 GUI canvas; the slots are where
+ * {@link SpaceElevatorMenu} puts them. The build tab opens first while milestone deliveries are still closed.
  */
 public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMenu> implements TutorialWidgetHost {
     private static final int STORAGE_W = 140;
     private static final int SIDE_W = 176;
-    private static final int LABEL_Y = 34;
+    private static final int TAB_Y = 3;
+    private static final int NAME_Y = 23;
+    private static final int LABEL_Y = 38;
+    private static final int BUTTON_Y = 88;
+    private static final int BUILD_ROW_Y = 40;
+    private static final int BUILD_ROW_H = 17;
     private ArfButton launchButton;
+    private ArfButton buildButton;
     private boolean launchPacketSent = false;
+    private boolean buildTab;
+    private boolean tooltipShowsClosed;
+    private int goalTabX;
+    private int goalTabW;
+    private int buildTabX;
+    private int buildTabW;
 
     public SpaceElevatorScreen(SpaceElevatorMenu pMenu, Inventory pPlayerInventory, Component pTitle) {
         super(pMenu, pPlayerInventory, pTitle);
@@ -35,6 +54,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         this.imageHeight = 208;
         this.inventoryLabelX = SpaceElevatorMenu.SIDE_X + 8;
         this.inventoryLabelY = SpaceElevatorMenu.PLAYER_INVENTORY_Y - 12;
+        this.buildTab = !pMenu.blockEntity.deliveriesOpen();
     }
 
     @Override
@@ -44,17 +64,74 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         Component buttonText = this.menu.isMilestoneCompleted
                 ? Component.translatable("gui.arffornia.space_elevator.completed")
                 : Component.translatable("gui.arffornia.space_elevator.launch");
-        this.launchButton = this.addRenderableWidget(new ArfButton(this.leftPos + SpaceElevatorMenu.UNLOCKS_X - 1, this.topPos + 84, 72, ArfKit.BUTTON_H,
+        int buttonX = this.leftPos + SpaceElevatorMenu.UNLOCKS_X - 1;
+        this.launchButton = this.addRenderableWidget(new ArfButton(buttonX, this.topPos + BUTTON_Y, 72, ArfKit.BUTTON_H,
                 buttonText, ArfKit.Variant.PRIMARY, button -> {
                     PacketDistributor.sendToServer(new ServerboundLaunchElevatorPacket(this.menu.blockEntity.getBlockPos()));
                     this.launchPacketSent = true;
                 }));
+        this.buildButton = this.addRenderableWidget(new ArfButton(buttonX, this.topPos + BUTTON_Y, 72, ArfKit.BUTTON_H,
+                Component.translatable("gui.arffornia.space_elevator.build"), ArfKit.Variant.PRIMARY,
+                button -> PacketDistributor.sendToServer(new ServerboundBuildElevatorPacket(this.menu.blockEntity.getBlockPos()))));
+        this.goalTabX = SpaceElevatorMenu.SIDE_X + 8;
+        this.goalTabW = ArfKit.tabWidth(goalTabLabel());
+        this.buildTabX = this.goalTabX + this.goalTabW;
+        this.buildTabW = ArfKit.tabWidth(buildTabLabel());
+        syncTab();
+    }
+
+    private Component goalTabLabel() {
+        return Component.translatable("gui.arffornia.space_elevator.tab.goal");
+    }
+
+    private Component buildTabLabel() {
+        int phase = this.menu.blockEntity.phase();
+        return phase >= ElevatorPhases.LAST
+                ? Component.translatable("gui.arffornia.space_elevator.tab.built")
+                : Component.translatable("gui.arffornia.space_elevator.tab.build", phase, ElevatorPhases.LAST);
+    }
+
+    private void syncTab() {
+        this.menu.showingGoal = !buildTab;
+        this.launchButton.visible = !buildTab;
+        this.buildButton.visible = buildTab && this.menu.blockEntity.phase() < ElevatorPhases.LAST;
+    }
+
+    /** Opens the build tab ({@code true}) or the goal tab; for tutorials and screenshots. */
+    public void showBuildTab(boolean build) {
+        this.buildTab = build;
+        syncTab();
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        double x = mouseX - leftPos;
+        double y = mouseY - topPos;
+        if (button == 0 && y >= TAB_Y && y < TAB_Y + ArfKit.TAB_H) {
+            if (x >= goalTabX && x < goalTabX + goalTabW) {
+                showBuildTab(false);
+                return true;
+            }
+            if (x >= buildTabX && x < buildTabX + buildTabW) {
+                showBuildTab(true);
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public int[] tutorialWidget(String id) {
-        return "launch".equals(id) && launchButton != null
-                ? new int[] {launchButton.getX(), launchButton.getY(), launchButton.getWidth(), launchButton.getHeight()} : null;
+        return switch (id) {
+            case "launch" -> launchButton != null && launchButton.visible ? bounds(launchButton) : null;
+            case "build" -> buildButton != null && buildButton.visible ? bounds(buildButton) : null;
+            case "build_tab" -> new int[] {leftPos + buildTabX, topPos + TAB_Y, buildTabW, ArfKit.TAB_H};
+            default -> null;
+        };
+    }
+
+    private static int[] bounds(ArfButton button) {
+        return new int[] {button.getX(), button.getY(), button.getWidth(), button.getHeight()};
     }
 
     @Override
@@ -66,9 +143,20 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        this.launchButton.active = !this.launchPacketSent && !this.menu.isMilestoneCompleted
+        boolean open = this.menu.blockEntity.deliveriesOpen();
+        this.launchButton.active = open && !this.launchPacketSent && !this.menu.isMilestoneCompleted
                 && this.menu.blockEntity.areRequirementsMet(this.menu.initialDetails);
+        if (this.tooltipShowsClosed != !open) {
+            this.tooltipShowsClosed = !open;
+            this.launchButton.setTooltip(open ? null : Tooltip.create(Component.translatable("gui.arffornia.space_elevator.launch_closed",
+                    ElevatorPhases.name(ElevatorPhases.DELIVERY_PHASE))));
+        }
+        this.buildButton.visible = buildTab && this.menu.blockEntity.phase() < ElevatorPhases.LAST;
+        this.buildButton.active = this.menu.blockEntity.stillNeeded().isEmpty();
         super.render(g, mouseX, mouseY, partialTick);
+        if (buildTab) {
+            renderBuildTooltip(g, mouseX - leftPos, mouseY - topPos, mouseX, mouseY);
+        }
         this.renderTooltip(g, mouseX, mouseY);
     }
 
@@ -76,38 +164,100 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         ArfKit.containerTitle(g, Component.translatable("gui.arffornia.space_elevator.inventory"), 8, 5, STORAGE_W - 16);
         ArfKit.label(g, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, SIDE_W - 16);
+        boolean hoverGoal = isHovering(goalTabX, TAB_Y, goalTabW, ArfKit.TAB_H, mouseX, mouseY);
+        boolean hoverBuild = isHovering(buildTabX, TAB_Y, buildTabW, ArfKit.TAB_H, mouseX, mouseY);
+        ArfKit.tabRule(g, SpaceElevatorMenu.SIDE_X + 8, TAB_Y, SIDE_W - 16);
+        ArfKit.tab(g, goalTabX, TAB_Y, goalTabW, goalTabLabel(), !buildTab, hoverGoal);
+        ArfKit.tab(g, buildTabX, TAB_Y, buildTabW, buildTabLabel(), buildTab, hoverBuild);
+        if (buildTab) {
+            renderBuild(g);
+        } else {
+            renderGoal(g);
+        }
+    }
 
+    private void renderGoal(GuiGraphics g) {
         int x = SpaceElevatorMenu.SIDE_X + 8;
         ArfforniaApiDtos.MilestoneDetails details = this.menu.initialDetails;
         if (details == null) {
-            ArfKit.containerTitle(g, this.title, x, 5, SIDE_W - 16);
+            ArfKit.text(g, ArfKit.fit(this.title, ArfKit.Font.DISPLAY, ArfKit.TITLE, SIDE_W - 16), ArfKit.Font.DISPLAY, ArfKit.TITLE, x, NAME_Y,
+                    ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
             return;
         }
         Component stage = Component.translatable("gui.arffornia.space_elevator.stage",
                 details.stageNumber() != null
                         ? Component.translatable("gui.arffornia.space_elevator.stage_number", details.stageNumber())
                         : Component.translatable("gui.arffornia.space_elevator.stage_unknown"));
-        ArfKit.label(g, stage, x, 5, SIDE_W - 16);
+        int tabsEnd = buildTabX + buildTabW + 4;
+        int badgeW = ArfKit.snap(ArfKit.width(stage, ArfKit.Font.LABEL, ArfKit.CAPTION) + ArfTokens.SPACE_3);
+        int right = SpaceElevatorMenu.SIDE_X + SIDE_W - 8;
+        if (right - badgeW >= tabsEnd) {
+            ArfKit.badge(g, stage, right - badgeW, TAB_Y + 2, ArfTokens.SECOND);
+        }
         Component name = ArfKit.fit(Component.translatable("gui.arffornia.space_elevator.milestone", details.name()), ArfKit.Font.DISPLAY,
                 ArfKit.TITLE, SIDE_W - 16);
-        ArfKit.text(g, name, ArfKit.Font.DISPLAY, ArfKit.TITLE, x, 17, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+        ArfKit.text(g, name, ArfKit.Font.DISPLAY, ArfKit.TITLE, x, NAME_Y, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
 
         ArfKit.label(g, Component.translatable("gui.arffornia.space_elevator.requirements"), x, LABEL_Y, SpaceElevatorMenu.UNLOCKS_X - x - 8);
         ArfKit.label(g, Component.translatable("gui.arffornia.space_elevator.unlocks"), SpaceElevatorMenu.UNLOCKS_X - 1, LABEL_Y, 72);
         for (int i = 0; i < Math.min(details.requirements().size(), 3); i++) {
-            renderRequirementProgress(g, details.requirements().get(i), x, SpaceElevatorMenu.DETAILS_Y + i * 18);
+            ArfforniaApiDtos.MilestoneRequirement req = details.requirements().get(i);
+            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(req.itemId()));
+            renderProgress(g, this.menu.blockEntity.countItems(item), req.amount(), x, SpaceElevatorMenu.DETAILS_Y + i * 18);
         }
     }
 
-    private void renderRequirementProgress(GuiGraphics g, ArfforniaApiDtos.MilestoneRequirement req, int x, int y) {
-        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(req.itemId()));
-        int countInInventory = this.menu.blockEntity.countItems(item);
-        boolean done = countInInventory >= req.amount();
-        Component progressText = Component.translatable("gui.arffornia.progress_count", countInInventory, req.amount());
+    private void renderBuild(GuiGraphics g) {
+        int x = SpaceElevatorMenu.SIDE_X + 8;
+        int phase = this.menu.blockEntity.phase();
+        if (phase >= ElevatorPhases.LAST) {
+            ArfKit.text(g, ArfKit.fit(Component.translatable("gui.arffornia.space_elevator.complete"), ArfKit.Font.DISPLAY, ArfKit.TITLE, SIDE_W - 16),
+                    ArfKit.Font.DISPLAY, ArfKit.TITLE, x, NAME_Y, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+            List<net.minecraft.network.chat.FormattedText> lines = ArfKit.wrap(Component.translatable("gui.arffornia.space_elevator.complete_body"),
+                    ArfKit.Font.BODY, ArfKit.CAPTION, SIDE_W - 16, 4);
+            ArfKit.lines(g, lines, ArfKit.CAPTION, 12, x, LABEL_Y, ArfTokens.TEXT);
+            return;
+        }
+        int next = phase + 1;
+        Component title = ArfKit.fit(Component.translatable("gui.arffornia.space_elevator.phase_title", ElevatorPhases.name(next), next, ElevatorPhases.LAST),
+                ArfKit.Font.DISPLAY, ArfKit.TITLE, SIDE_W - 16);
+        ArfKit.text(g, title, ArfKit.Font.DISPLAY, ArfKit.TITLE, x, NAME_Y, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+        List<ElevatorPhases.Cost> costs = ElevatorPhases.cost(next);
+        for (int i = 0; i < costs.size(); i++) {
+            ElevatorPhases.Cost cost = costs.get(i);
+            int y = BUILD_ROW_Y + i * BUILD_ROW_H;
+            g.renderItem(new ItemStack(cost.item()), x, y);
+            renderProgress(g, this.menu.blockEntity.countItems(cost.item()), cost.count(), x, y);
+        }
+        int column = SpaceElevatorMenu.UNLOCKS_X - 1;
+        ArfKit.label(g, Component.translatable("gui.arffornia.space_elevator.opens"), column, LABEL_Y, 72);
+        List<net.minecraft.network.chat.FormattedText> opens = ArfKit.wrap(Component.translatable("gui.arffornia.space_elevator.opens." + next),
+                ArfKit.Font.BODY, ArfKit.CAPTION, 72, 3);
+        ArfKit.lines(g, opens, ArfKit.CAPTION, 11, column, LABEL_Y + 12, ArfTokens.TEXT);
+    }
+
+    private void renderBuildTooltip(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+        int phase = this.menu.blockEntity.phase();
+        if (phase >= ElevatorPhases.LAST) {
+            return;
+        }
+        int left = SpaceElevatorMenu.SIDE_X + 8;
+        List<ElevatorPhases.Cost> costs = ElevatorPhases.cost(phase + 1);
+        for (int i = 0; i < costs.size(); i++) {
+            int top = BUILD_ROW_Y + i * BUILD_ROW_H;
+            if (x >= left && x < left + 16 && y >= top && y < top + 16) {
+                g.renderTooltip(this.font, new ItemStack(costs.get(i).item()), mouseX, mouseY);
+            }
+        }
+    }
+
+    private void renderProgress(GuiGraphics g, int have, int need, int x, int y) {
+        boolean done = have >= need;
+        Component progressText = Component.translatable("gui.arffornia.progress_count", Math.min(have, need), need);
         int textX = x + 20;
         int barW = SpaceElevatorMenu.UNLOCKS_X - 8 - textX;
         ArfKit.text(g, ArfKit.fit(progressText, ArfKit.Font.LABEL, ArfKit.CAPTION, barW), ArfKit.Font.LABEL, ArfKit.CAPTION, textX, y - 1,
                 done ? ArfTokens.SECOND_TEXT : ArfTokens.TEXT, TutorialPaint.Align.LEFT);
-        ArfKit.progress(g, textX, y + 10, barW, 6, req.amount() > 0 ? countInInventory / (float) req.amount() : 1);
+        ArfKit.progress(g, textX, y + 11, barW, 4, need > 0 ? Math.min(1, have / (float) need) : 1);
     }
 }

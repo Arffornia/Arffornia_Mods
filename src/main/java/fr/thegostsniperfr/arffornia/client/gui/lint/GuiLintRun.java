@@ -13,6 +13,7 @@ import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.client.ClientProgressionData;
 import fr.thegostsniperfr.arffornia.client.accelerator.PylonScreen;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementScreenTestRun;
@@ -102,7 +103,8 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0));
-    private static final List<String> SCREENS = List.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview", "crafting_locked",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
+            "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_start", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     /**
@@ -253,18 +255,24 @@ public final class GuiLintRun {
         LockedCraftPreview.showForTests(null);
         var inventory = mc.player.getInventory();
         switch (name) {
-            case "space_elevator" -> {
+            case "space_elevator", "space_elevator_build" -> {
+                boolean build = name.equals("space_elevator_build");
                 BlockPos pos = base.offset(-2, 0, -6);
                 if (mc.level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
+                    elevator.assumeBuilt(build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
                     elevator.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 64));
                     elevator.itemHandler.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT, 20));
+                    elevator.itemHandler.setStackInSlot(2, new ItemStack(Items.IRON_BLOCK, build ? 8 : 0));
+                    elevator.itemHandler.setStackInSlot(3, new ItemStack(Items.SMOOTH_STONE, build ? 40 : 0));
                 }
                 FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
                 buf.writeBlockPos(pos);
                 buf.writeUtf(new Gson().toJson(demoMilestone()));
                 buf.writeBoolean(false);
-                open(mc, new SpaceElevatorScreen(new SpaceElevatorMenu(1, inventory, buf), inventory,
-                        Component.translatable("block.arffornia.space_elevator")));
+                SpaceElevatorScreen screen = new SpaceElevatorScreen(new SpaceElevatorMenu(1, inventory, buf), inventory,
+                        Component.translatable("block.arffornia.space_elevator"));
+                open(mc, screen);
+                screen.showBuildTab(build);
             }
             case "crafter" -> {
                 FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());

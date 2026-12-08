@@ -15,7 +15,7 @@ paths:
 
 # Dev scenes, zones, station hub and tether
 
-- Dev scene screenshots (on NixOS run everything through `nix develop -c`, the flake devShell carries JDK 21, xvfb-run and the X11/Mesa/OpenAL libraries GLFW needs): `nix develop -c make scene SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|all SCENE_OUT=<dir> SCENE_LANG=en_us|fr_fr` starts the dev client
+- Dev scene screenshots (on NixOS run everything through `nix develop -c`, the flake devShell carries JDK 21, xvfb-run and the X11/Mesa/OpenAL libraries GLFW needs): `nix develop -c make scene SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|elevator|all SCENE_OUT=<dir> SCENE_LANG=en_us|fr_fr` starts the dev client
   (this mod + its dev deps, WebGUI and Mekanism in `run/scene/mods`, not the full pack) under xvfb with
   `-Darffornia.scene`, creates a flat world, builds the scene the way a player would (`scene/SceneBuilder`: triggers,
   then the structure's own `missing()`, then the Wrench), shoots fixed angles (`client/scene/SceneRun`) and halts.

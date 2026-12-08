@@ -3,7 +3,7 @@
   "id": "arffornia:first_steps",
   "version": 1,
   "title": "tutorial.arffornia.first_steps.title",
-  "minutes": 20,
+  "minutes": 50,
   "space": {
     "type": "world"
   },
@@ -88,6 +88,49 @@
         {
           "type": "team_has",
           "block": "arffornia:space_elevator"
+        }
+      ]
+    },
+    {
+      "id": "build_foundation",
+      "objective": "tutorial.arffornia.first_steps.build_foundation.objective",
+      "hint": "tutorial.arffornia.first_steps.build_foundation.hint",
+      "on_enter": [
+        {
+          "type": "hud",
+          "icon": "minecraft:stone_bricks"
+        }
+      ],
+      "complete_when": {
+        "trigger": "elevator_built",
+        "phase": 1
+      },
+      "on_complete": [
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "build_elevator",
+          "phase": 1
+        }
+      ],
+      "skip_if": [
+        {
+          "type": "any",
+          "conditions": [
+            {
+              "type": "team_has",
+              "block": "arffornia:space_elevator",
+              "min_phase": 1
+            },
+            {
+              "type": "team_has",
+              "milestone": "tutorial/first_power"
+            }
+          ]
         }
       ]
     },

@@ -34,7 +34,7 @@ dans chaque tutoriel.
 ## Premiers pas
 
 Après la visite, après la page des règles ou quand tu fermes la carte d'accueil, le suivi t'accompagne dans ton
-monde jusqu'à ton premier vrai objectif livré : fabrique un ascenseur spatial, pose-le, cible le premier objectif,
+monde jusqu'à ton premier vrai objectif livré : fabrique un ascenseur spatial, pose-le, bâtis ses fondations, cible le premier objectif,
 livre. Une équipe qui a déjà un ascenseur spatial passe les premières étapes.
 
 ## Le guide de terrain

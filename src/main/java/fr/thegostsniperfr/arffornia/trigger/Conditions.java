@@ -45,8 +45,8 @@ public final class Conditions {
             return false;
         }
 
-        /** The team placed a block (a Space Elevator) somewhere in the world. */
-        default boolean teamHasBlock(String block) {
+        /** The team placed a block (a Space Elevator) somewhere in the world, built at least to {@code minPhase}. */
+        default boolean teamHasBlock(String block, int minPhase) {
             return false;
         }
     }
@@ -106,7 +106,8 @@ public final class Conditions {
             case "tutorial_status" -> context.tutorialStatus(condition.get("id").getAsString()).equals(condition.get("status").getAsString());
             case "team_has" -> condition.has("milestone")
                     ? context.teamHasMilestone(condition.get("milestone").getAsString())
-                    : condition.has("block") && context.teamHasBlock(condition.get("block").getAsString());
+                    : condition.has("block") && context.teamHasBlock(condition.get("block").getAsString(),
+                            condition.has("min_phase") ? condition.get("min_phase").getAsInt() : 0);
             default -> false;
         };
     }
@@ -132,6 +133,9 @@ public final class Conditions {
         }
         if ("team_has".equals(type) && condition.has("milestone") == condition.has("block")) {
             return Optional.of("condition 'team_has' needs exactly one of 'milestone' or 'block'");
+        }
+        if ("team_has".equals(type) && condition.has("min_phase") && !condition.has("block")) {
+            return Optional.of("condition 'team_has' takes 'min_phase' only with 'block'");
         }
         if ("tutorial_status".equals(type) && !STATUSES.contains(condition.get("status").getAsString())) {
             return Optional.of("condition 'tutorial_status' has an unknown status '" + condition.get("status").getAsString() + "'");

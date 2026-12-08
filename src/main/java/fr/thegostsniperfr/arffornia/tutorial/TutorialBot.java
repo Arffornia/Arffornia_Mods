@@ -5,7 +5,13 @@ import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventSender;
 import fr.thegostsniperfr.arffornia.progression.web.TargetMilestones;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -202,6 +208,7 @@ public final class TutorialBot {
                 }
             }
             case "break_block" -> player.gameMode.destroyBlock(pos(session, action));
+            case "build_elevator" -> buildElevator(player, action.integer("phase", ElevatorPhases.FOUNDATION));
             case "interact_block" -> {
                 BlockPos pos = pos(session, action);
                 if (action.args().has("item")) {
@@ -253,6 +260,25 @@ public final class TutorialBot {
                 Tutorials.clientReport(player, TriggerEvent.of(action.string("trigger"), args));
             }
             default -> throw new IllegalStateException("no bot for " + action.type());
+        }
+    }
+
+    /** Fills the team's Space Elevator with each phase's materials and builds it up to {@code phase}, as its screen does. */
+    private static void buildElevator(ServerPlayer player, int phase) {
+        GlobalPos at = PlacedElevators.get(player.server).first(Progressions.activeProgressionOf(player))
+                .orElseThrow(() -> new IllegalStateException("the team has no Space Elevator"));
+        ServerLevel level = player.server.getLevel(at.dimension());
+        if (level == null || !(level.getBlockEntity(at.pos()) instanceof SpaceElevatorBlockEntity elevator)) {
+            throw new IllegalStateException("no Space Elevator at " + at);
+        }
+        while (elevator.phase() < phase) {
+            for (ElevatorPhases.Cost cost : ElevatorPhases.cost(elevator.phase() + 1)) {
+                ItemHandlerHelper.insertItemStacked(elevator.itemHandler, new ItemStack(cost.item(), cost.count()), false);
+            }
+            SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(player);
+            if (status != SpaceElevatorBlockEntity.BuildStatus.BUILT) {
+                throw new IllegalStateException("the Space Elevator did not build: " + status);
+            }
         }
     }
 

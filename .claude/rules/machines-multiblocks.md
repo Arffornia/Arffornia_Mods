@@ -2,6 +2,8 @@
 paths:
   - "src/main/java/fr/thegostsniperfr/arffornia/machine/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/multiblock/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/block/spaceelevator/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/block/entity/SpaceElevatorBlockEntity.java"
   - "src/main/java/fr/thegostsniperfr/arffornia/client/accelerator/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/client/heliostat/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/client/multiblock/**"
@@ -78,3 +80,25 @@ paths:
   never edit them by hand. The master plays `working` while its status is RUNNING (synced in the update tag) and `idle` otherwise.
   A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
   it was built from (channels molten while working).
+- Space Elevator (spec 025, amendment 2026-12-08, `block/spaceelevator/`): the kit (`SpaceElevatorItem`, recipe chest +
+  4 iron + 4 copper ingots) places a controller facing the player plus the console above it; the tower stands behind
+  it, 11x11 by 32 (`ElevatorLayout`, local x -5..5, y 0..31, z 0..10). Placement is refused (`SpaceElevatorItem.refusal`,
+  red action bar) when the team already has one (`PlacedElevators`), a cell is not air or replaceable, or under 70 % of
+  the base stands on sturdy ground (`ElevatorSite`); the client draws the whole tower as a green or red ghost while
+  the kit is held (`client/multiblock/ElevatorPreview`). Three phases (`ElevatorPhases`: costs, `DELIVERY_PHASE`,
+  `MODULE_PHASE`) are paid from the Elevator's storage with the Build button (`ServerboundBuildElevatorPacket`,
+  `SpaceElevatorBlockEntity.buildNextPhase`) and raise `space_elevator_part_block` states whose `look` picks a vanilla
+  model; parts cannot be mined while their controller stands; breaking the controller removes the built phases and
+  drops the kit plus every material paid. G2: deliveries open at `ElevatorPhases.DELIVERY_PHASE` (FOUNDATION); set it to
+  `CROWN` to require the whole tower. Tutorial plots and sandbox progressions skip the site checks and count as fully
+  built. `elevator_built` (with `phase`) is published on the `TriggerBus`; `team_has` takes `min_phase`; the bot solution
+  is `build_elevator`. The stone-and-metal look is a throwaway placeholder: the owner wants a futuristic tripod with a
+  central pylon (concept round pending). Footprint, cells, looks and heights live only in `ElevatorLayout`, costs only in
+  `ElevatorPhases`; when the GeckoLib model lands, shrink the layout to the model's collision cells, point every
+  non-console `look` variant of `blockstates/space_elevator_part_block.json` at an empty model and draw the model from
+  the controller with one bone group per phase shown up to `phase()`. The client already has what the model needs:
+  `phase()` reaches it through the block entity update tag on every build, and each delivery fires block event
+  `SpaceElevatorBlockEntity.LAUNCH_EVENT`, read as `lastLaunchGameTime()` (play `launch` when it changes, `ring_sweep`
+  when `deliveriesOpen()`); the controller renderer must return `ElevatorLayout.renderBox(...)` from
+  `getRenderBoundingBox` and the controller's render shape becomes `ENTITYBLOCK_ANIMATED`. GameTests: `SpaceElevatorBuildGameTests`
+  (15x34x15 `platform_elevator`); screenshots: `make scene SCENE=elevator`.

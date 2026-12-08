@@ -93,7 +93,12 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "all");
+    }
+
+    /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
+    public static Optional<BlockPos> elevatorPreviewSite(Shot shot) {
+        return shot.name().startsWith(ElevatorScene.PREVIEW) ? Optional.of(ElevatorScene.previewSite(shot)) : Optional.empty();
     }
 
     public static List<Shot> build(MinecraftServer server, String scene) {
@@ -138,6 +143,9 @@ public final class SceneBuilder {
         }
         if (scene.startsWith("zone:")) {
             shots.addAll(ZoneScene.build(server, level, scene.substring("zone:".length())));
+        }
+        if (scene.equals("elevator")) {
+            shots.addAll(ElevatorScene.build(server, level, player, origin));
         }
         if (scene.equals("tour")) {
             shots.addAll(tour(server, level, player, new BlockPos(origin.getX(), 120, origin.getZ())));

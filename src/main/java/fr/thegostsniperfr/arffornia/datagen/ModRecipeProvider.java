@@ -151,8 +151,8 @@ public final class ModRecipeProvider extends RecipeProvider {
     }
 
     /**
-     * The Space Elevator needs SophisticatedStorage's iron chest, an item that does not exist when datagen runs, so
-     * the recipe is written as JSON, conditional on that mod.
+     * The Space Elevator kit (spec 025 amendment of 2026-12-08): a chest, four iron and four copper ingots. The big
+     * cost is paid later, phase by phase, into the placed Elevator. Written as JSON like the component recipes.
      */
     public static final class SpaceElevatorRecipe implements DataProvider {
         private final PackOutput output;
@@ -166,22 +166,15 @@ public final class ModRecipeProvider extends RecipeProvider {
             JsonObject json = new JsonObject();
             json.addProperty("type", "minecraft:crafting_shaped");
             json.addProperty("category", "misc");
-            JsonArray conditions = new JsonArray();
-            JsonObject condition = new JsonObject();
-            condition.addProperty("type", "neoforge:mod_loaded");
-            condition.addProperty("modid", "sophisticatedstorage");
-            conditions.add(condition);
-            json.add("neoforge:conditions", conditions);
             JsonArray pattern = new JsonArray();
-            for (String row : new String[]{"DID", "ICI", "BCB"}) {
+            for (String row : new String[]{"ICI", "CHC", "ICI"}) {
                 pattern.add(row);
             }
             json.add("pattern", pattern);
             JsonObject key = new JsonObject();
-            key.add("C", item("sophisticatedstorage:iron_chest"));
+            key.add("H", item("minecraft:chest"));
             key.add("I", item("minecraft:iron_ingot"));
-            key.add("B", item("minecraft:iron_block"));
-            key.add("D", item("minecraft:diamond"));
+            key.add("C", item("minecraft:copper_ingot"));
             json.add("key", key);
             JsonObject result = new JsonObject();
             result.addProperty("id", Arffornia.MODID + ":space_elevator");

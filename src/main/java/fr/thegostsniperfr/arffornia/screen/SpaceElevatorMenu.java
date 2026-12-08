@@ -23,10 +23,13 @@ import org.jetbrains.annotations.Nullable;
 public class SpaceElevatorMenu extends AbstractContainerMenu {
     private static final Gson GSON = new Gson();
     private static final int INVENTORY_SLOTS = 70;
-    /** The screen is two panels that fit the 320x240 GUI canvas: the storage (7 x 10) and, from {@code SIDE_X}, the milestone and the player. */
+    /**
+     * The screen is two panels that fit the 320x240 GUI canvas: the storage (7 x 10) and, from {@code SIDE_X}, a tab
+     * row (the goal, or the build), the selected tab and the player.
+     */
     public static final int STORAGE_COLUMNS = 7;
     public static final int SIDE_X = 144;
-    public static final int DETAILS_Y = 46;
+    public static final int DETAILS_Y = 50;
     public static final int UNLOCKS_X = SIDE_X + 98;
     public static final int PLAYER_INVENTORY_Y = 124;
     private static final int REQUIREMENT_SLOTS = 3;
@@ -37,6 +40,8 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
     public final boolean isMilestoneCompleted;
     private final Container requirementSlots;
     private final Container unlockSlots;
+    /** Client side: whether the goal tab shows, so its display slots are drawn and hovered. */
+    public boolean showingGoal = true;
 
     public SpaceElevatorMenu(int pContainerId, Inventory inv, FriendlyByteBuf extraData) {
         this(pContainerId, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()), extraData.readUtf(), extraData.readBoolean());
@@ -81,10 +86,10 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
         }
 
         for (int i = 0; i < REQUIREMENT_SLOTS; i++) {
-            this.addSlot(new DisplaySlot(this.requirementSlots, i, SIDE_X + 8, DETAILS_Y + i * 18));
+            this.addSlot(new GoalSlot(this.requirementSlots, i, SIDE_X + 8, DETAILS_Y + i * 18));
         }
         for (int i = 0; i < UNLOCK_SLOTS; i++) {
-            this.addSlot(new DisplaySlot(this.unlockSlots, i, UNLOCKS_X + (i % 4) * 18, DETAILS_Y + (i / 4) * 18));
+            this.addSlot(new GoalSlot(this.unlockSlots, i, UNLOCKS_X + (i % 4) * 18, DETAILS_Y + (i / 4) * 18));
         }
 
         populateDisplaySlots();
@@ -155,5 +160,16 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player pPlayer) {
         return stillValid(ContainerLevelAccess.create(blockEntity.getLevel(), blockEntity.getBlockPos()), pPlayer, ModBlocks.SPACE_ELEVATOR.get());
+    }
+
+    private final class GoalSlot extends DisplaySlot {
+        GoalSlot(Container container, int index, int x, int y) {
+            super(container, index, x, y);
+        }
+
+        @Override
+        public boolean isActive() {
+            return showingGoal;
+        }
     }
 }

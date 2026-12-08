@@ -4,20 +4,34 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 
-/** Draws block quads see-through: the block renderer always passes full alpha, this scales it. */
+/**
+ * Draws block quads see-through: the block renderer always passes full alpha, this scales it. The tint multiplies
+ * every quad, since the block renderer applies its own colour only to quads with a tint index.
+ */
 final class GhostVertexConsumer implements VertexConsumer {
     private final VertexConsumer delegate;
     private final float alpha;
+    private final float red;
+    private final float green;
+    private final float blue;
 
     GhostVertexConsumer(VertexConsumer delegate, float alpha) {
+        this(delegate, alpha, 1.0F, 1.0F, 1.0F);
+    }
+
+    GhostVertexConsumer(VertexConsumer delegate, float alpha, float red, float green, float blue) {
         this.delegate = delegate;
         this.alpha = alpha;
+        this.red = red;
+        this.green = green;
+        this.blue = blue;
     }
 
     @Override
     public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue, float alpha,
                             int[] lightmap, int packedOverlay, boolean readAlpha) {
-        delegate.putBulkData(pose, quad, brightness, red, green, blue, alpha * this.alpha, lightmap, packedOverlay, readAlpha);
+        delegate.putBulkData(pose, quad, brightness, red * this.red, green * this.green, blue * this.blue, alpha * this.alpha,
+                lightmap, packedOverlay, readAlpha);
     }
 
     @Override

@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.CrafterBlockEntity;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.datagen.TutorialPlotProvider;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
@@ -36,6 +37,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
@@ -228,13 +230,30 @@ public final class TutorialContentGameTests {
     public static void firstStepsStartsAtTheTeamsFirstUndoneStep(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         long team = player.getData(ModAttachments.ACTIVE_PROGRESSION);
-        PlacedElevators.get(player.server).add(team, GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 1))));
+        GlobalPos elevator = GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 1)));
+        PlacedElevators.get(player.server).add(team, elevator);
+        PlacedElevators.get(player.server).setPhase(elevator, ElevatorPhases.FOUNDATION);
 
         Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
 
         TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
-        helper.assertTrue("target_goal".equals(session.step().id()), "a team with a Space Elevator starts at target_goal, got " + session.step().id());
+        helper.assertTrue("target_goal".equals(session.step().id()), "a team with a built foundation starts at target_goal, got " + session.step().id());
         PlacedElevators.get(player.server).remove(GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 1))));
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void firstStepsAsksForTheFoundationWhenTheTeamOnlyPlacedTheKit(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        GlobalPos elevator = GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 3)));
+        PlacedElevators.get(player.server).add(player.getData(ModAttachments.ACTIVE_PROGRESSION), elevator);
+
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+
+        TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
+        helper.assertTrue("build_foundation".equals(session.step().id()), "a placed kit starts at build_foundation, got " + session.step().id());
+        PlacedElevators.get(player.server).remove(elevator);
         leaveServer(player);
         helper.succeed();
     }
@@ -264,10 +283,23 @@ public final class TutorialContentGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(result.get() != null, "the bot is playing"))
                 .thenExecute(() -> {
+                    takeDownBotElevator(player);
                     helper.assertTrue(result.get().passed(), "bot failed at " + result.get().step() + ": " + result.get().reason());
                     leaveServer(player);
                 })
                 .thenSucceed();
+    }
+
+    /** The bot's Elevator stands in the shared overworld: take it down without dropping its refund there. */
+    private static void takeDownBotElevator(ServerPlayer player) {
+        PlacedElevators.get(player.server).first(player.getData(ModAttachments.ACTIVE_PROGRESSION)).ifPresent(at -> {
+            ServerLevel level = player.server.getLevel(at.dimension());
+            if (level != null && level.getBlockEntity(at.pos()) instanceof SpaceElevatorBlockEntity elevator) {
+                elevator.dismantle();
+                level.removeBlock(at.pos(), false);
+            }
+            PlacedElevators.get(player.server).remove(at);
+        });
     }
 
     // ------------------------------------------------------------------ field guide

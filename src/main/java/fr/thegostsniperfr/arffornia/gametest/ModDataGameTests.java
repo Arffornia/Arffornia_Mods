@@ -29,10 +29,10 @@ public final class ModDataGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void spaceElevatorRecipeIsSkippedWithoutSophisticatedStorage(GameTestHelper helper) {
+    public static void spaceElevatorKitRecipeNeedsOnlyVanillaItems(GameTestHelper helper) {
         var recipe = helper.getLevel().getServer().getRecipeManager().byKey(id("space_elevator"));
 
-        helper.assertTrue(recipe.isEmpty(), "space_elevator recipe must not load without sophisticatedstorage");
+        helper.assertTrue(recipe.isPresent(), "the kit recipe loads without other mods");
         helper.succeed();
     }
 

@@ -31,6 +31,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
@@ -51,6 +52,7 @@ import java.util.stream.Stream;
 public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedBlock {
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final MapCodec<SpaceElevator> CODEC = simpleCodec(SpaceElevator::new);
     private static final Gson GSON = new Gson();
     private static final VoxelShape SHAPE = Stream.of(
@@ -69,12 +71,12 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                 .requiresCorrectToolForDrops()
                 .noOcclusion()
         );
-        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH));
     }
 
     public SpaceElevator(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH));
     }
 
     // --- Waterlogging ---
@@ -84,7 +86,8 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
             return null;
         }
         FluidState fluidState = ctx.getLevel().getFluidState(ctx.getClickedPos());
-        return this.defaultBlockState().setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+        return this.defaultBlockState().setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER)
+                .setValue(FACING, SpaceElevatorItem.facingFor(ctx));
     }
 
     @Override
@@ -137,7 +140,7 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(WATERLOGGED);
+        builder.add(WATERLOGGED, FACING);
     }
 
     @Override
@@ -229,6 +232,7 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                 for (int i = 0; i < be.itemHandler.getSlots(); i++) {
                     items.add(be.itemHandler.getStackInSlot(i));
                 }
+                items.addAll(be.dismantle());
 
                 Containers.dropContents(pLevel, pPos, items);
                 pLevel.updateNeighbourForOutputSignal(pPos, this);

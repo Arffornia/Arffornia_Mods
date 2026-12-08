@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:block/lightning_rod",
+  "render_type": "minecraft:cutout"
+}

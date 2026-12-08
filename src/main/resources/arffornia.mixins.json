@@ -6,7 +6,9 @@
   "client": [
     "GuiGraphicsTextMixin",
     "WebGuiBrowserBootMixin",
-    "GuiGraphicsLintMixin"
+    "GuiGraphicsLintMixin",
+    "BakedGlyphLintMixin",
+    "FontGlyphLintMixin"
   ],
   "injectors": {
     "defaultRequire": 1

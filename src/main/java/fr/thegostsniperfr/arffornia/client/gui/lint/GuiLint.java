@@ -43,7 +43,19 @@ public final class GuiLint {
                       float pixelScale) {
     }
 
+    /**
+     * One TTF glyph quad in physical pixels, with the size of its atlas cell in texels: drawn 1:1, a quad is exactly as many
+     * pixels as its cell has texels and starts on a pixel edge, otherwise the unfiltered sampling drops or doubles texels.
+     */
+    public record Glyph(String text, String font, float x0, float y0, float x1, float y1, float texelsWide, float texelsHigh, int rgb) {
+    }
+
+    private static final float FONT_ATLAS = 256;
     private static final List<Box> BOXES = new ArrayList<>();
+    private static final List<Glyph> GLYPHS = new ArrayList<>();
+    private static boolean recordingGlyphs;
+    private static int glyphCodePoint;
+    private static ResourceLocation glyphFont = Style.DEFAULT_FONT;
     private static final Deque<float[]> CLIPS = new ArrayDeque<>();
     private static final Map<ResourceLocation, int[]> TEXTURE_SIZES = new HashMap<>();
     private static String align = "left";
@@ -59,6 +71,8 @@ public final class GuiLint {
 
     public static void beginFrame() {
         BOXES.clear();
+        GLYPHS.clear();
+        recordingGlyphs = true;
         CLIPS.clear();
         centredDepth = 0;
         decorationDepth = 0;
@@ -67,6 +81,31 @@ public final class GuiLint {
 
     public static List<Box> boxes() {
         return List.copyOf(BOXES);
+    }
+
+    /** The frame's glyphs; glyph recording stops until the next {@link #beginFrame}. */
+    public static List<Glyph> takeGlyphs() {
+        recordingGlyphs = false;
+        List<Glyph> taken = List.copyOf(GLYPHS);
+        GLYPHS.clear();
+        return taken;
+    }
+
+    public static void nextGlyph(int codePoint, ResourceLocation font) {
+        glyphCodePoint = codePoint;
+        glyphFont = font;
+    }
+
+    /** A glyph quad in the pose {@code m}; {@code du}, {@code dv} its atlas cell less the 0.01 texel inset Minecraft leaves on each side. */
+    public static void glyph(Matrix4f m, float x1, float y1, float x2, float y2, float du, float dv, float red, float green, float blue) {
+        if (!recordingGlyphs || glyphFont.getNamespace().equals("minecraft")) {
+            return;
+        }
+        float[] r = rect(m, x1, y1, x2, y2);
+        float gui = guiScale();
+        int rgb = (Math.round(red * 255) << 16) | (Math.round(green * 255) << 8) | Math.round(blue * 255);
+        GLYPHS.add(new Glyph(new String(Character.toChars(glyphCodePoint)), glyphFont.toString(), r[0] * gui, r[1] * gui, (r[0] + r[2]) * gui,
+                (r[1] + r[3]) * gui, Math.round(du * FONT_ATLAS + 0.02f), Math.round(dv * FONT_ATLAS + 0.02f), rgb));
     }
 
     private static float guiScale() {

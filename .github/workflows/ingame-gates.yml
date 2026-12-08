@@ -16,7 +16,7 @@ on:
       - 'Makefile'
       - '.github/workflows/ingame-gates.yml'
   schedule:
-    - cron: '47 3 * * *'
+    - cron: '17 18 * * *'
   workflow_dispatch:
 
 permissions:
@@ -57,11 +57,25 @@ jobs:
             libxcomposite1 libxdamage1 libgbm1 libexpat1 libxkbcommon0 libpango-1.0-0 libcairo2 libasound2t64 \
             libglib2.0-0t64 libxrandr2 libxcursor1 libxi6 libxxf86vm1 libxtst6
 
+      - name: Probe staging
+        id: staging
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-all-errors --retry-delay 5 https://staging.arffornia.com/embed/progression || true)
+          echo "staging answered $code"
+          if [ "$code" = 503 ]; then
+            echo "asleep=true" >> "$GITHUB_OUTPUT"
+            echo "Playthrough ${{ matrix.tutorial }}: staging asleep (offhours-guard), playthrough skipped" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$code" != 200 ]; then
+            echo "staging answered $code instead of 200"
+            exit 1
+          fi
+
       - name: Playthrough ${{ matrix.tutorial }}
+        if: steps.staging.outputs.asleep != 'true'
         run: make playthrough TUT=${{ matrix.tutorial }} NO_SKIP=1
 
       - name: Report
-        if: always()
+        if: always() && steps.staging.outputs.asleep != 'true'
         run: |
           f=build/playthrough/${{ matrix.tutorial }}/report.md
           if [ -f "$f" ]; then
@@ -71,7 +85,7 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && steps.staging.outputs.asleep != 'true'
         with:
           name: playthrough-${{ matrix.tutorial }}-${{ github.sha }}
           path: build/playthrough/${{ matrix.tutorial }}

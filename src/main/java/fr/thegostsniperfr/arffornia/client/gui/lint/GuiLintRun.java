@@ -16,6 +16,7 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.client.ClientProgressionData;
 import fr.thegostsniperfr.arffornia.client.accelerator.PylonScreen;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementScreenTestRun;
+import fr.thegostsniperfr.arffornia.client.achievement.AchievementToast;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementsScreen;
 import fr.thegostsniperfr.arffornia.client.crate.CratePreviewScreen;
 import fr.thegostsniperfr.arffornia.client.screen.CrafterScreen;
@@ -35,6 +36,7 @@ import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.SlotLayout;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonRole;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
+import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundCratePreviewPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPylonScreenPacket;
 import fr.thegostsniperfr.arffornia.screen.CrafterMenu;
@@ -96,6 +98,8 @@ public final class GuiLintRun {
     private static final List<String> SCREENS = List.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_start", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
+    /** Container screens are shot under a tip and an achievement toast: a toast must not cover their controls (#159). */
+    private static final Set<String> UNDER_TOASTS = Set.of("space_elevator", "crafter", "machine", "settling_tank");
     private static final long SETTLE_MS = 900;
     private static final long WORLD_MS = 6000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -221,7 +225,8 @@ public final class GuiLintRun {
     private static void prepare(Minecraft mc, String name) {
         mc.setScreen(null);
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.equals("toast");
+        mc.options.hideGui = !name.startsWith("hud") && !name.equals("toast") && !UNDER_TOASTS.contains(name);
+        mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         var inventory = mc.player.getInventory();
         switch (name) {
@@ -311,6 +316,12 @@ public final class GuiLintRun {
                 }
                 mc.setScreen(new GlyphProbeScreen(name.substring(GlyphProbeScreen.PREFIX.length())));
             }
+        }
+        if (UNDER_TOASTS.contains(name)) {
+            mc.getToasts().addToast(new fr.thegostsniperfr.arffornia.client.tutorial.TipToast(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()),
+                    say("Place it on the pad, then open it to pick your first goal.", "Pose-le sur le socle, puis ouvre-le pour choisir ton premier objectif."), false));
+            mc.getToasts().addToast(new AchievementToast(new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.UNLOCKED,
+                    new ItemStack(Items.FURNACE), "gold", say("Some assembly required", "Montage requis"), Component.empty())));
         }
     }
 

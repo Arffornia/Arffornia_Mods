@@ -51,7 +51,7 @@
       "budget_s": 60,
       "clues": ["Place your Space Elevator where its preview shows green"],
       "actions": [
-        {"do": "walk_to", "target": "ahead:0,8", "within": 1.0},
+        {"do": "walk_to", "target": "ahead:-6,0", "within": 1.5},
         {"do": "place", "item": "arffornia:space_elevator", "target": "ahead:2,0"}
       ]
     },
@@ -64,9 +64,7 @@
         {"do": "use", "target": "block:arffornia:space_elevator"},
         {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
         {"do": "deposit", "items": ["minecraft:iron_block", "minecraft:stone_bricks"]},
-        {"do": "click_widget", "id": "build"},
-        {"do": "wait", "s": 2},
-        {"do": "escape"}
+        {"do": "click_widget", "id": "build"}
       ]
     },
     {

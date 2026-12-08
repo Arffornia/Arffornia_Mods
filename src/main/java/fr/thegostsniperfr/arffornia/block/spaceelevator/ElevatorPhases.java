@@ -18,8 +18,8 @@ public final class ElevatorPhases {
     public static final int LAST = CROWN;
 
     /**
-     * Decision G2 (recommended, pending Brian's confirmation): milestone deliveries open once the foundation stands.
-     * Set to {@link #CROWN} to ask for the whole tower before the first launch.
+     * Decision G2 (confirmed 2026-12-08): milestone deliveries open once the foundation stands. Set to {@link #CROWN}
+     * to ask for the whole tower before the first launch.
      */
     public static final int DELIVERY_PHASE = FOUNDATION;
 

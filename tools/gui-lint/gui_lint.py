@@ -32,7 +32,8 @@ clickable targets. Checks, with the rule they implement:
                             of a letter with fewer ink columns or rows than another copy of the same letter in the
                             same font and size, measured in the screenshot ("only" read as "orly")
   P0  toast-cover   GUI-02  a toast (ours: tips, notices, achievements) over a widget, button or slot of the open screen:
-                            the container shots carry a tip and an achievement toast; a toast must move clear or wait
+                            the container and kit screens are shot under a tip and an achievement toast; each must be
+                            drawn clear or recorded as waiting, and both drawn where there is room (1080p, scale 1-2)
       target-size   GUI-14  a clickable box under 24x24 px at GUI scale 2 (12x12 GUI px)
       near-miss     GUI-05  left edges in one panel 1 to 3 GUI px apart (meant to line up, missed)
 
@@ -467,6 +468,16 @@ def check(layout, image):
                               "detail": f"list of {content:.0f} GUI px in a {v['h']:.0f} px viewport; whole at pixel scale {scale}"})
                 break
 
+    if "toasts" in layout:
+        raw = layout["boxes"]
+        drawn = sum(1 for b in raw if b["kind"] == "toast")
+        held = sum(1 for b in raw if b["kind"] == "toast_held")
+        if drawn + held != layout["toasts"]:
+            found.append({"check": "toast-cover", "text": "", "kind": "toast", "rect": [0, 0, 0, 0],
+                          "detail": f"{drawn} drawn and {held} waiting of {layout['toasts']} toasts: one neither drew nor waited"})
+        if drawn < layout.get("toastsDrawn", 0):
+            found.append({"check": "toast-cover", "text": "", "kind": "toast", "rect": [0, 0, 0, 0],
+                          "detail": f"only {drawn} of {layout['toastsDrawn']} toasts drawn where there is room for them"})
     for toast in (b for b in boxes if b["kind"] == "toast"):
         for b in interactive:
             if intersection(toast, b) > 1:

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.accelerator;
 
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.ArfButton;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
@@ -43,6 +44,11 @@ public class PylonScreen extends FitScreen {
         } else {
             minecraft.setScreen(new PylonScreen(packet));
         }
+    }
+
+    @Override
+    protected ToastClearance.Area panel() {
+        return new ToastClearance.Area(left() - ArfKit.PAD, top() - 36, WIDTH + 2 * ArfKit.PAD, PANEL_H);
     }
 
     private int left() {

@@ -2,7 +2,6 @@ package fr.thegostsniperfr.arffornia.client.achievement;
 
 import fr.thegostsniperfr.arffornia.achievement.Tier;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
-import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -33,9 +32,10 @@ public final class AchievementToast implements Toast {
     private final int width;
     private final List<FormattedCharSequence> lines;
     private boolean playedSound;
-    /** Time spent waiting for a screen to close (no room beside its controls): it does not count as shown. */
-    private long heldMs;
+    /** Time actually on screen: a toast waiting for a screen to close (no room beside its controls) is not shown. */
+    private long shownMs;
     private long lastFrameMs = -1;
+    private boolean expired;
 
     public AchievementToast(ClientboundAchievementToastPacket packet) {
         this.packet = packet;
@@ -84,17 +84,18 @@ public final class AchievementToast implements Toast {
         int rim = 0xFF000000 | tier.colour();
         int w = width();
         int h = height();
+        if (expired) {
+            return Visibility.HIDE;
+        }
         long now = Util.getMillis();
         boolean placed = ToastClearance.place(graphics, w, h);
-        if (!placed && lastFrameMs >= 0) {
-            heldMs += now - lastFrameMs;
+        if (placed && lastFrameMs >= 0) {
+            shownMs += now - lastFrameMs;
         }
         lastFrameMs = now;
         if (!placed) {
             return Visibility.SHOW;
         }
-        long shownMs = timeSinceLastVisible - heldMs;
-        GuiLint.box(graphics, "toast", 0, 0, w, h, 0, 0, "", false);
         graphics.fill(0, 0, w, h, rim);
         graphics.fillGradient(1, 1, w - 1, h - 1, 0xF2241A27, 0xF2140E16);
         graphics.fill(1, 1, 3, h - 1, rim);
@@ -116,6 +117,10 @@ public final class AchievementToast implements Toast {
                     : tier.isHigh() ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP;
             toasts.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(sound, 1.0F, 0.6F));
         }
-        return shownMs >= displayMs() * toasts.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
+        if (shownMs >= displayMs() * toasts.getNotificationDisplayTimeMultiplier()) {
+            expired = true;
+            return Visibility.HIDE;
+        }
+        return Visibility.SHOW;
     }
 }

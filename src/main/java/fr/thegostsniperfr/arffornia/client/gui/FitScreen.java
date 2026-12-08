@@ -54,6 +54,14 @@ public abstract class FitScreen extends Screen {
         return fit;
     }
 
+    /** The drawn panel, in fitted px: toasts keep clear of it. */
+    protected abstract ToastClearance.Area panel();
+
+    public ToastClearance.Area toastKeepOut() {
+        ToastClearance.Area p = panel();
+        return new ToastClearance.Area(p.x() * fit, p.y() * fit, p.w() * fit, p.h() * fit);
+    }
+
     @Override
     public final void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         if (chooseFit() < fit) {

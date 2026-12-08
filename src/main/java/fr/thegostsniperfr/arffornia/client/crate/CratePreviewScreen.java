@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.crate;
 
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
@@ -68,6 +69,11 @@ public class CratePreviewScreen extends FitScreen {
     private int panelHeight() {
         int rows = (preview.entries().size() + COLUMNS - 1) / COLUMNS;
         return 32 + calendarHeight() + 16 + Math.max(1, rows) * CELL_H + 28;
+    }
+
+    @Override
+    protected ToastClearance.Area panel() {
+        return new ToastClearance.Area((width - WIDTH) / 2f, Math.max(4, (height - panelHeight()) / 2), WIDTH, panelHeight());
     }
 
     @Override

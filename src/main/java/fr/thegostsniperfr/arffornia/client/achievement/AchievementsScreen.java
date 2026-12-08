@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.achievement;
 
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.achievement.Tier;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
@@ -74,6 +75,11 @@ public class AchievementsScreen extends FitScreen {
     @Override
     protected int naturalHeight() {
         return 240;
+    }
+
+    @Override
+    protected ToastClearance.Area panel() {
+        return new ToastClearance.Area(left(), top(), panelWidth(), bottom() - top());
     }
 
     private int panelWidth() {

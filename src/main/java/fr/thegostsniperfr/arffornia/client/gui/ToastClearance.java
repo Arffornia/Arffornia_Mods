@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.gui;
 
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -7,6 +8,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Toasts sit top right, where a container screen at a large GUI scale has its buttons and slots (#159). While a screen
@@ -16,13 +20,18 @@ import org.joml.Vector3f;
 public final class ToastClearance {
     private static final int GAP = 2;
 
+    /** The toasts already placed in the frame being drawn, so two moved toasts never land on each other. */
+    private static final List<Area> PLACED = new ArrayList<>();
+    @Nullable
+    private static GuiGraphics frame;
+
     private ToastClearance() {
     }
 
-    /** The box toasts must stay out of, in GUI px. */
+    /** A box in GUI px. */
     public record Area(float x, float y, float w, float h) {
-        boolean overlaps(float ox, float oy, float ow, float oh) {
-            return ox < x + w && ox + ow > x && oy < y + h && oy + oh > y;
+        boolean overlaps(Area o) {
+            return o.x < x + w && o.x + o.w > x && o.y < y + h && o.y + o.h > y;
         }
     }
 
@@ -31,32 +40,52 @@ public final class ToastClearance {
      * must draw nothing this frame. The toast component's slide and stacking offsets are kept.
      */
     public static boolean place(GuiGraphics g, int w, int h) {
-        Minecraft mc = Minecraft.getInstance();
-        Area area = mc.screen == null ? null : keepOut(mc.screen);
-        if (area == null) {
-            return true;
+        if (frame != g) {
+            frame = g;
+            PLACED.clear();
         }
+        Minecraft mc = Minecraft.getInstance();
+        Area keepOut = mc.screen == null ? null : keepOut(mc.screen);
         Vector3f corner = g.pose().last().pose().transformPosition(new Vector3f());
         float settledX = g.guiWidth() - w;
+        float slide = corner.x() - settledX;
         float y = corner.y();
-        if (!area.overlaps(settledX, y, w, h)) {
-            return true;
+        Area spot = new Area(settledX, y, w, h);
+        float dx = 0;
+        float dy = 0;
+        if (keepOut != null && keepOut.overlaps(spot)) {
+            float belowY = keepOut.y() + keepOut.h() + GAP + y;
+            if (belowY + h <= g.guiHeight()) {
+                // Centred under the panel: the strip beside a container screen is JEI's item list.
+                float belowX = Math.clamp(keepOut.x() + (keepOut.w() - w) / 2, 0, g.guiWidth() - w);
+                spot = new Area(belowX, belowY, w, h);
+                dx = belowX - settledX;
+                dy = belowY - y;
+            } else if (keepOut.x() - 2 * GAP >= w) {
+                spot = new Area(GAP, y, w, h);
+                // Mirrored slide: from the left edge the toast comes in from the left, never across the screen.
+                dx = GAP - settledX - 2 * slide;
+            } else {
+                return held(g);
+            }
         }
-        float belowY = area.y() + area.h() + GAP + y;
-        if (belowY + h <= g.guiHeight()) {
-            // Centred under the panel: the strip beside a container screen is JEI's item list.
-            float belowX = Math.clamp(area.x() + (area.w() - w) / 2, 0, g.guiWidth() - w);
-            g.pose().translate(belowX - settledX, belowY - y, 0);
-            return true;
+        for (Area other : PLACED) {
+            if (other.overlaps(spot)) {
+                return held(g);
+            }
         }
-        if (area.x() - 2 * GAP >= w) {
-            g.pose().translate(GAP - settledX, 0, 0);
-            return true;
-        }
+        PLACED.add(spot);
+        g.pose().translate(dx, dy, 0);
+        GuiLint.box(g, "toast", 0, 0, w, h, 0, 0, "", false);
+        return true;
+    }
+
+    private static boolean held(GuiGraphics g) {
+        GuiLint.box(g, "toast_held", 0, 0, 1, 1, 0, 0, "", false);
         return false;
     }
 
-    /** The container panel and every visible widget of the screen; null when it has neither. */
+    /** The container panel or the fitted screen's panel, and every visible widget; null when the screen has none. */
     @Nullable
     public static Area keepOut(Screen screen) {
         float x0 = Float.MAX_VALUE;
@@ -69,7 +98,15 @@ public final class ToastClearance {
             x1 = x0 + container.getXSize();
             y1 = y0 + container.getYSize();
         }
-        float fit = screen instanceof FitScreen fitted ? fitted.fitScale() : 1;
+        float fit = 1;
+        if (screen instanceof FitScreen fitted) {
+            fit = fitted.fitScale();
+            Area panel = fitted.toastKeepOut();
+            x0 = Math.min(x0, panel.x());
+            y0 = Math.min(y0, panel.y());
+            x1 = Math.max(x1, panel.x() + panel.w());
+            y1 = Math.max(y1, panel.y() + panel.h());
+        }
         for (var child : screen.children()) {
             if (child instanceof AbstractWidget widget && widget.visible) {
                 x0 = Math.min(x0, widget.getX() * fit);

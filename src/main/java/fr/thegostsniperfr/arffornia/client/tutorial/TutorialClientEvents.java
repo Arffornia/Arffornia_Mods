@@ -22,6 +22,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
@@ -108,6 +109,13 @@ public final class TutorialClientEvents {
     @SubscribeEvent
     public static void onRenderHand(RenderHandEvent event) {
         if (TutorialCamera.active()) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
+        if (TutorialCamera.active() && event.getEntity() == Minecraft.getInstance().player) {
             event.setCanceled(true);
         }
     }

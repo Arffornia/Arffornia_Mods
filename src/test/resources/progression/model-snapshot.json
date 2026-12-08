@@ -1,0 +1,8244 @@
+{
+ "source": "https://arffornia.com/api/progression/model",
+ "schema_version": 1,
+ "version": 2,
+ "milestones": [
+  {
+   "key": "advanced_ae/quantum_unit",
+   "graph": "advanced_ae",
+   "stage": 7,
+   "requires": [
+    "ae2/condenser",
+    "ae2/dense_energy_cell",
+    "extendedae/crystal_assembler"
+   ],
+   "title": {
+    "en": "Quantum of Crafting",
+    "fr": "Le craft quantique"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "advanced_ae:quantum_upgrade_base",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/advanced_card",
+   "graph": "ae2",
+   "stage": 5,
+   "requires": [
+    "tutorial/first_storage"
+   ],
+   "title": {
+    "en": "Card Tricks",
+    "fr": "Tours de cartes"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:calculation_processor",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/cell_component_16k",
+   "graph": "ae2",
+   "stage": 7,
+   "requires": [
+    "ae2/cell_component_4k"
+   ],
+   "title": {
+    "en": "16k Components",
+    "fr": "Composants 16k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:calculation_processor",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/cell_component_256k",
+   "graph": "ae2",
+   "stage": 8,
+   "requires": [
+    "ae2/fluid_storage_cell_64k"
+   ],
+   "title": {
+    "en": "256k Components",
+    "fr": "Composants 256k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:calculation_processor",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/cell_component_4k",
+   "graph": "ae2",
+   "stage": 6,
+   "requires": [
+    "ae2/dense_energy_cell"
+   ],
+   "title": {
+    "en": "4k Components",
+    "fr": "Composants 4k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:calculation_processor",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/cell_component_64k",
+   "graph": "ae2",
+   "stage": 8,
+   "requires": [
+    "ae2/cell_component_16k"
+   ],
+   "title": {
+    "en": "64k Components",
+    "fr": "Composants 64k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:calculation_processor",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/charger",
+   "graph": "ae2",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "It's Over 9000 FE",
+    "fr": "Plus de 9000 FE !"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "ae2:monitor",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/condenser",
+   "graph": "ae2",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Honey, I Shrunk the Items",
+    "fr": "Chérie, j'ai tassé le stock"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "ae2:fluix_dust",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/crafting_terminal",
+   "graph": "ae2",
+   "stage": 5,
+   "requires": [
+    "ae2/advanced_card"
+   ],
+   "title": {
+    "en": "Craft From the Couch",
+    "fr": "Craft depuis le canapé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:calculation_processor",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/dense_energy_cell",
+   "graph": "ae2",
+   "stage": 4,
+   "requires": [
+    "tutorial/first_storage"
+   ],
+   "title": {
+    "en": "Brains and Batteries",
+    "fr": "Cerveau et batteries"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:level_emitter",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/fluid_storage_cell_16k",
+   "graph": "ae2",
+   "stage": 7,
+   "requires": [
+    "ae2/cell_component_16k"
+   ],
+   "title": {
+    "en": "ME Storage 16k",
+    "fr": "Stockage ME 16k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:item_cell_housing",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/fluid_storage_cell_1k",
+   "graph": "ae2",
+   "stage": 4,
+   "requires": [
+    "ae2/pattern_provider"
+   ],
+   "title": {
+    "en": "Pocket Network",
+    "fr": "Le réseau en poche"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:item_cell_housing",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/fluid_storage_cell_256k",
+   "graph": "ae2",
+   "stage": 8,
+   "requires": [
+    "ae2/cell_component_256k"
+   ],
+   "title": {
+    "en": "One Cell to Rule Them All",
+    "fr": "L'Anneau unique du stockage"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:item_cell_housing",
+      "count": 18000
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/fluid_storage_cell_4k",
+   "graph": "ae2",
+   "stage": 6,
+   "requires": [
+    "ae2/cell_component_4k"
+   ],
+   "title": {
+    "en": "ME Storage 4k",
+    "fr": "Stockage ME 4k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:item_cell_housing",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/fluid_storage_cell_64k",
+   "graph": "ae2",
+   "stage": 8,
+   "requires": [
+    "ae2/cell_component_64k"
+   ],
+   "title": {
+    "en": "Super Storage 64",
+    "fr": "Super Stockage 64"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:item_cell_housing",
+      "count": 18000
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/fluix_smart_cable",
+   "graph": "ae2",
+   "stage": 3,
+   "requires": [
+    "ae2/condenser",
+    "tutorial/first_storage"
+   ],
+   "title": {
+    "en": "Cable Guy",
+    "fr": "Le câbleur fou"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "ae2:fluix_covered_cable",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/pattern_provider",
+   "graph": "ae2",
+   "stage": 4,
+   "requires": [
+    "ae2/dense_energy_cell"
+   ],
+   "title": {
+    "en": "Pattern Recognition",
+    "fr": "Les patrons au boulot"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2:engineering_processor",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2/vibration_chamber",
+   "graph": "ae2",
+   "stage": 2,
+   "requires": [
+    "ae2/charger"
+   ],
+   "title": {
+    "en": "Good Vibrations Only",
+    "fr": "Que des bonnes vibes"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "ae2:fluix_crystal",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2things/disk_drive_16k",
+   "graph": "ae2things",
+   "stage": 8,
+   "requires": [
+    "ae2/cell_component_16k"
+   ],
+   "title": {
+    "en": "DISK Drive 16k",
+    "fr": "Disque DISK 16k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2things:disk_housing",
+      "count": 18000
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2things/disk_drive_1k",
+   "graph": "ae2things",
+   "stage": 6,
+   "requires": [
+    "tutorial/first_storage"
+   ],
+   "title": {
+    "en": "Floppy Disk Nostalgia",
+    "fr": "Nostalgie de la disquette"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2things:disk_housing",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2things/disk_drive_256k",
+   "graph": "ae2things",
+   "stage": 9,
+   "requires": [
+    "ae2/cell_component_256k",
+    "ae2things/disk_drive_64k"
+   ],
+   "title": {
+    "en": "DISK Drive 256k",
+    "fr": "Disque DISK 256k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2things:disk_housing",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2things/disk_drive_4k",
+   "graph": "ae2things",
+   "stage": 7,
+   "requires": [
+    "ae2/cell_component_4k"
+   ],
+   "title": {
+    "en": "DISK Drive 4k",
+    "fr": "Disque DISK 4k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2things:disk_housing",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "ae2things/disk_drive_64k",
+   "graph": "ae2things",
+   "stage": 9,
+   "requires": [
+    "ae2/cell_component_64k"
+   ],
+   "title": {
+    "en": "DISK Drive 64k",
+    "fr": "Disque DISK 64k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ae2things:disk_housing",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "apothic_enchanting/sightshelf_t2",
+   "graph": "apothic_enchanting",
+   "stage": 6,
+   "requires": [],
+   "title": {
+    "en": "I Can See Clearly Now",
+    "fr": "Je vois clair maintenant"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "apothic_enchanting:improved_scrap_tome",
+      "count": 16
+     }
+    ]
+   }
+  },
+  {
+   "key": "appflux/core_1k",
+   "graph": "appflux",
+   "stage": 5,
+   "requires": [
+    "tutorial/first_storage"
+   ],
+   "title": {
+    "en": "Flux Core",
+    "fr": "Cœur de flux"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appflux:redstone_crystal",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "appflux/fe_16k_cell",
+   "graph": "appflux",
+   "stage": 8,
+   "requires": [
+    "appflux/fe_4k_cell"
+   ],
+   "title": {
+    "en": "FE Cells 16k",
+    "fr": "Cellules FE 16k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appflux:energy_processor",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "appflux/fe_16m_cell",
+   "graph": "appflux",
+   "stage": 11,
+   "requires": [
+    "appflux/fe_4m_cell"
+   ],
+   "title": {
+    "en": "FE Cells 16M",
+    "fr": "Cellules FE 16M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appflux:fe_cell_housing",
+      "count": 690000
+     }
+    ]
+   }
+  },
+  {
+   "key": "appflux/fe_1k_cell",
+   "graph": "appflux",
+   "stage": 6,
+   "requires": [
+    "appflux/core_1k"
+   ],
+   "title": {
+    "en": "Bottled Lightning",
+    "fr": "L'éclair en bouteille"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appflux:fe_cell_housing",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "appflux/fe_1m_cell",
+   "graph": "appflux",
+   "stage": 10,
+   "requires": [
+    "ae2/dense_energy_cell",
+    "appflux/fe_256k_cell"
+   ],
+   "title": {
+    "en": "FE Cells 1M",
+    "fr": "Cellules FE 1M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appflux:fe_cell_housing",
+      "count": 340000
+     }
+    ]
+   }
+  },
+  {
+   "key": "appflux/fe_256k_cell",
+   "graph": "appflux",
+   "stage": 9,
+   "requires": [
+    "appflux/fe_64k_cell"
+   ],
+   "title": {
+    "en": "FE Cells 256k",
+    "fr": "Cellules FE 256k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appflux:energy_processor",
+      "count": 210000
+     }
+    ]
+   }
+  },
+  {
+   "key": "appflux/fe_256m_cell",
+   "graph": "appflux",
+   "stage": 11,
+   "requires": [
+    "appflux/fe_64m_cell"
+   ],
+   "title": {
+    "en": "Unlimited Power!",
+    "fr": "Puissance illimitée !"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appflux:fe_cell_housing",
+      "count": 690000
+     }
+    ]
+   }
+  },
+  {
+   "key": "appflux/fe_4k_cell",
+   "graph": "appflux",
+   "stage": 7,
+   "requires": [
+    "ae2/charger",
+    "appflux/core_1k"
+   ],
+   "title": {
+    "en": "FE Cells 4k",
+    "fr": "Cellules FE 4k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appflux:energy_processor",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "appflux/fe_4m_cell",
+   "graph": "appflux",
+   "stage": 10,
+   "requires": [
+    "appflux/fe_1m_cell"
+   ],
+   "title": {
+    "en": "FE Cells 4M",
+    "fr": "Cellules FE 4M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appflux:fe_cell_housing",
+      "count": 340000
+     }
+    ]
+   }
+  },
+  {
+   "key": "appflux/fe_64k_cell",
+   "graph": "appflux",
+   "stage": 9,
+   "requires": [
+    "appflux/fe_16k_cell"
+   ],
+   "title": {
+    "en": "FE Cells 64k",
+    "fr": "Cellules FE 64k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appflux:energy_processor",
+      "count": 210000
+     }
+    ]
+   }
+  },
+  {
+   "key": "appflux/fe_64m_cell",
+   "graph": "appflux",
+   "stage": 11,
+   "requires": [
+    "appflux/fe_16m_cell"
+   ],
+   "title": {
+    "en": "FE Cells 64M",
+    "fr": "Cellules FE 64M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appflux:fe_cell_housing",
+      "count": 690000
+     }
+    ]
+   }
+  },
+  {
+   "key": "appmek/chemical_storage_cell_16k",
+   "graph": "appmek",
+   "stage": 8,
+   "requires": [
+    "ae2/cell_component_16k"
+   ],
+   "title": {
+    "en": "Chemical Cells 16k",
+    "fr": "Cellules chimiques 16k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appmek:chemical_cell_housing",
+      "count": 18000
+     }
+    ]
+   }
+  },
+  {
+   "key": "appmek/chemical_storage_cell_1k",
+   "graph": "appmek",
+   "stage": 6,
+   "requires": [
+    "tutorial/first_storage"
+   ],
+   "title": {
+    "en": "Gas in a Box",
+    "fr": "Du gaz en boîte"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appmek:chemical_cell_housing",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "appmek/chemical_storage_cell_256k",
+   "graph": "appmek",
+   "stage": 9,
+   "requires": [
+    "ae2/cell_component_256k",
+    "appmek/chemical_storage_cell_64k"
+   ],
+   "title": {
+    "en": "Chemical Cells 256k",
+    "fr": "Cellules chimiques 256k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appmek:chemical_cell_housing",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "appmek/chemical_storage_cell_4k",
+   "graph": "appmek",
+   "stage": 7,
+   "requires": [
+    "ae2/cell_component_4k"
+   ],
+   "title": {
+    "en": "Chemical Cells 4k",
+    "fr": "Cellules chimiques 4k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appmek:chemical_cell_housing",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "appmek/chemical_storage_cell_64k",
+   "graph": "appmek",
+   "stage": 9,
+   "requires": [
+    "ae2/cell_component_64k"
+   ],
+   "title": {
+    "en": "Chemical Cells 64k",
+    "fr": "Cellules chimiques 64k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "appmek:chemical_cell_housing",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "ars_elemental/advanced_prism",
+   "graph": "ars_elemental",
+   "stage": 4,
+   "requires": [
+    "ars_nouveau/imbuement_chamber"
+   ],
+   "title": {
+    "en": "Bend the Spell",
+    "fr": "Courber le sort"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ars_elemental:lesser_water_focus",
+      "count": 16
+     }
+    ]
+   }
+  },
+  {
+   "key": "ars_nouveau/enchanting_apparatus",
+   "graph": "ars_nouveau",
+   "stage": 3,
+   "requires": [
+    "ars_nouveau/sourcestone"
+   ],
+   "title": {
+    "en": "Bibbidi-Bobbidi-Craft",
+    "fr": "Abracadacraft"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "ars_nouveau:water_essence",
+      "count": 3
+     }
+    ]
+   }
+  },
+  {
+   "key": "ars_nouveau/imbuement_chamber",
+   "graph": "ars_nouveau",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "You're a Wizard Now",
+    "fr": "T'es un sorcier, maintenant"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "ars_nouveau:archmage_spell_book",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "ars_nouveau/magebloom_block",
+   "graph": "ars_nouveau",
+   "stage": 2,
+   "requires": [
+    "ars_nouveau/imbuement_chamber"
+   ],
+   "title": {
+    "en": "Flower Power",
+    "fr": "Le pouvoir des fleurs"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "ars_nouveau:archmage_spell_book",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "ars_nouveau/sourcestone",
+   "graph": "ars_nouveau",
+   "stage": 3,
+   "requires": [
+    "ars_nouveau/imbuement_chamber"
+   ],
+   "title": {
+    "en": "Set in Sourcestone",
+    "fr": "Gravé dans la pierre"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "ars_nouveau:source_gem",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "bellsandwhistles/metro_casing",
+   "graph": "bellsandwhistles",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Mind the Gap",
+    "fr": "Attention à la marche"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "bellsandwhistles:andesite_pilot",
+      "count": 3
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/basic_turbinecasing",
+   "graph": "bigreactors",
+   "stage": 3,
+   "requires": [
+    "bigreactors/cyanite_ingot",
+    "bigreactors/reinforced_reactorfuelrod"
+   ],
+   "title": {
+    "en": "Turbine Shell",
+    "fr": "La coque de turbine"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "bigreactors:wrench",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/basic_turbinefluidport_forge_active",
+   "graph": "bigreactors",
+   "stage": 3,
+   "requires": [
+    "bigreactors/basic_turbinecasing"
+   ],
+   "title": {
+    "en": "Full Steam Ahead",
+    "fr": "En avant toute vapeur"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "bigreactors:wrench",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/cyanite_ingot",
+   "graph": "bigreactors",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Glow in the Dark Starter",
+    "fr": "Ça brille dans le noir"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "bigreactors:graphite_ingot",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/reinforced_reactorcasing",
+   "graph": "bigreactors",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Bigger Reactor, Bigger Glow",
+    "fr": "Plus gros, plus brillant"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "bigreactors:graphite_ingot",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/reinforced_reactorcomputerport",
+   "graph": "bigreactors",
+   "stage": 4,
+   "requires": [
+    "bigreactors/reinforced_reactorcasing"
+   ],
+   "title": {
+    "en": "Reactor Plumbing",
+    "fr": "La plomberie du réacteur"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "bigreactors:wrench",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/reinforced_reactorfluidport_mekanism_passive",
+   "graph": "bigreactors",
+   "stage": 4,
+   "requires": [
+    "bigreactors/reinforced_reactorcomputerport"
+   ],
+   "title": {
+    "en": "Mekanism Plug-In",
+    "fr": "Branché sur Mekanism"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "bigreactors:wrench",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/reinforced_reactorfuelrod",
+   "graph": "bigreactors",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Reinforced Core",
+    "fr": "Cœur renforcé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "bigreactors:graphite_ingot",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/reinforced_reactorpowertapfe_active",
+   "graph": "bigreactors",
+   "stage": 5,
+   "requires": [
+    "bigreactors/reinforced_reactorpowertapfe_passive"
+   ],
+   "title": {
+    "en": "Tap the Power",
+    "fr": "On tire le courant"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "bigreactors:wrench",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/reinforced_reactorpowertapfe_passive",
+   "graph": "bigreactors",
+   "stage": 5,
+   "requires": [
+    "bigreactors/cyanite_ingot",
+    "bigreactors/reinforced_reactorcasing"
+   ],
+   "title": {
+    "en": "Turbine, Supersized",
+    "fr": "Turbine format XXL"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "bigreactors:wrench",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/reinforced_reactorredstoneport",
+   "graph": "bigreactors",
+   "stage": 4,
+   "requires": [
+    "bigreactors/cyanite_ingot",
+    "bigreactors/reinforced_reactorfluidport_mekanism_passive"
+   ],
+   "title": {
+    "en": "Rotor and Redstone",
+    "fr": "Rotor et redstone"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "bigreactors:wrench",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/reinforced_turbinechargingportfe",
+   "graph": "bigreactors",
+   "stage": 5,
+   "requires": [
+    "bigreactors/reinforced_turbinecomputerport"
+   ],
+   "title": {
+    "en": "You Spin Me Right Round",
+    "fr": "Ça tourne rond"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "bigreactors:wrench",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/reinforced_turbinecomputerport",
+   "graph": "bigreactors",
+   "stage": 5,
+   "requires": [
+    "bigreactors/reinforced_reactorpowertapfe_active"
+   ],
+   "title": {
+    "en": "Turbine Online",
+    "fr": "Turbine connectée"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "bigreactors:wrench",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "bigreactors/reprocessorcasing",
+   "graph": "bigreactors",
+   "stage": 2,
+   "requires": [
+    "bigreactors/cyanite_ingot"
+   ],
+   "title": {
+    "en": "Reduce, Reuse, Reactor",
+    "fr": "Le recyclage atomique"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "bigreactors:wrench",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "computercraft/computer_advanced",
+   "graph": "computercraft",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Now in Technicolor",
+    "fr": "Maintenant en couleurs"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "computercraft:pocket_computer_normal",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "computercraft/turtle_advanced",
+   "graph": "computercraft",
+   "stage": 4,
+   "requires": [
+    "computercraft/computer_advanced"
+   ],
+   "title": {
+    "en": "Teenage Mining Turtle",
+    "fr": "Tortue Ninja des mines"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "computercraft:pocket_computer_normal",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "computercraft/wired_modem",
+   "graph": "computercraft",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Hello, World",
+    "fr": "Hello, World"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "computercraft:pocket_computer_normal",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "create/deployer",
+   "graph": "create",
+   "stage": 5,
+   "requires": [
+    "create/electron_tube"
+   ],
+   "title": {
+    "en": "Give Me a Hand",
+    "fr": "Un coup de main ?"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "create:brass_hand",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "create/display_board",
+   "graph": "create",
+   "stage": 4,
+   "requires": [
+    "create/electron_tube"
+   ],
+   "title": {
+    "en": "Assemble the Crafters!",
+    "fr": "Crafteurs, rassemblement !"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "create:andesite_alloy",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "create/electron_tube",
+   "graph": "create",
+   "stage": 4,
+   "requires": [
+    "create/sand_paper"
+   ],
+   "title": {
+    "en": "Tube Amp",
+    "fr": "Lampe électronique"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "create:polished_rose_quartz",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "create/encased_fan",
+   "graph": "create",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Big Fan of This",
+    "fr": "Fan de la première heure"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "create:propeller",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "create/item_drain",
+   "graph": "create",
+   "stage": 2,
+   "requires": [
+    "create/sand_paper"
+   ],
+   "title": {
+    "en": "Saw and Spill",
+    "fr": "Scie et vidange"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "create:wrench",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "create/millstone",
+   "graph": "create",
+   "stage": 2,
+   "requires": [
+    "create/item_drain"
+   ],
+   "title": {
+    "en": "Grind Never Stops",
+    "fr": "La meule ne dort jamais"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "create:wrench",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "create/sand_paper",
+   "graph": "create",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Crush It, Polish It",
+    "fr": "Broyer et faire briller"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "create:andesite_alloy",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "create/stock_link",
+   "graph": "create",
+   "stage": 2,
+   "requires": [
+    "create/millstone"
+   ],
+   "title": {
+    "en": "Stock Taking",
+    "fr": "Inventaire en direct"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "create:wrench",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "createrailwaysnavigator/advanced_display",
+   "graph": "createrailwaysnavigator",
+   "stage": 7,
+   "requires": [
+    "create/deployer",
+    "create/display_board"
+   ],
+   "title": {
+    "en": "Departure Board",
+    "fr": "Tableau des départs"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "create:sturdy_sheet",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "createrailwaysnavigator/advanced_display_block",
+   "graph": "createrailwaysnavigator",
+   "stage": 7,
+   "requires": [
+    "createrailwaysnavigator/advanced_display"
+   ],
+   "title": {
+    "en": "Station Screens",
+    "fr": "Écrans de gare"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "createrailwaysnavigator:navigator",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "createrailwaysnavigator/advanced_display_half_panel",
+   "graph": "createrailwaysnavigator",
+   "stage": 7,
+   "requires": [
+    "createrailwaysnavigator/advanced_display_block"
+   ],
+   "title": {
+    "en": "Every Platform Signed",
+    "fr": "Chaque quai affiché"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "createrailwaysnavigator:navigator",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "enderio/advanced_capacitor_bank",
+   "graph": "enderio",
+   "stage": 3,
+   "requires": [
+    "enderio/primitive_alloy_smelter"
+   ],
+   "title": {
+    "en": "Bank of Power",
+    "fr": "La banque d'énergie"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "enderio:double_layer_capacitor",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "enderio/advanced_filter",
+   "graph": "enderio",
+   "stage": 5,
+   "requires": [
+    "enderio/slice_and_splice"
+   ],
+   "title": {
+    "en": "Picky Conduits",
+    "fr": "Conduits difficiles"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "enderio:z_logic_controller",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "enderio/ensouled_chassis",
+   "graph": "enderio",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Soul Inside",
+    "fr": "Une âme dedans"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "enderio:soularium_ingot",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "enderio/painting_machine",
+   "graph": "enderio",
+   "stage": 2,
+   "requires": [
+    "enderio/void_chassis"
+   ],
+   "title": {
+    "en": "Ender IO Cheated",
+    "fr": "Ender IO, version triche"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "enderio:redstone_alloy_ingot",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "enderio/primitive_alloy_smelter",
+   "graph": "enderio",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Old-School Alloys",
+    "fr": "Alliages à l'ancienne"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "enderio:redstone_xnor_filter",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "enderio/slice_and_splice",
+   "graph": "enderio",
+   "stage": 5,
+   "requires": [
+    "enderio/ensouled_chassis"
+   ],
+   "title": {
+    "en": "Slice and Splice",
+    "fr": "Trancher et greffer"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "enderio:energized_gear",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "enderio/soul_binder",
+   "graph": "enderio",
+   "stage": 6,
+   "requires": [
+    "enderio/primitive_alloy_smelter",
+    "enderio/slice_and_splice"
+   ],
+   "title": {
+    "en": "Soul Bound",
+    "fr": "Liés à la vie, à la mort"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "enderio:z_logic_controller",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "enderio/void_chassis",
+   "graph": "enderio",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Crystal Clear",
+    "fr": "Cristal clair"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "enderio:pulsating_alloy_nugget",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "extendedae/crystal_assembler",
+   "graph": "extendedae",
+   "stage": 6,
+   "requires": [
+    "ae2/charger",
+    "ae2/crafting_terminal"
+   ],
+   "title": {
+    "en": "Crystal Clear Factory",
+    "fr": "Cristaux à la chaîne"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "extendedae:entro_ingot",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "extrastorage/advanced_exporter",
+   "graph": "extrastorage",
+   "stage": 8,
+   "requires": [
+    "refinedstorage/exporter"
+   ],
+   "title": {
+    "en": "Express Delivery",
+    "fr": "Livraison express"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "extrastorage:raw_neural_processor",
+      "count": 18000
+     }
+    ]
+   }
+  },
+  {
+   "key": "extrastorage/block_1048576b_fluid",
+   "graph": "extrastorage",
+   "stage": 10,
+   "requires": [
+    "extrastorage/disk_16384k"
+   ],
+   "title": {
+    "en": "A Sea in a Block",
+    "fr": "La mer dans un bloc"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "extrastorage:raw_neural_processor",
+      "count": 340000
+     }
+    ]
+   }
+  },
+  {
+   "key": "extrastorage/block_16384b_fluid",
+   "graph": "extrastorage",
+   "stage": 9,
+   "requires": [
+    "extrastorage/disk_256k",
+    "refinedstorage/machine_casing"
+   ],
+   "title": {
+    "en": "16384B Fluids",
+    "fr": "Fluides 16384B"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "extrastorage:raw_neural_processor",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "extrastorage/block_262144b_fluid",
+   "graph": "extrastorage",
+   "stage": 10,
+   "requires": [
+    "extrastorage/block_65536b_fluid",
+    "extrastorage/disk_4096k"
+   ],
+   "title": {
+    "en": "262144B Fluids",
+    "fr": "Fluides 262144B"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "extrastorage:raw_neural_processor",
+      "count": 340000
+     }
+    ]
+   }
+  },
+  {
+   "key": "extrastorage/block_65536b_fluid",
+   "graph": "extrastorage",
+   "stage": 9,
+   "requires": [
+    "extrastorage/disk_1024k"
+   ],
+   "title": {
+    "en": "65536B Fluids",
+    "fr": "Fluides 65536B"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "extrastorage:raw_neural_processor",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "extrastorage/disk_1024k",
+   "graph": "extrastorage",
+   "stage": 9,
+   "requires": [
+    "extrastorage/block_16384b_fluid"
+   ],
+   "title": {
+    "en": "Disk 1024k",
+    "fr": "Disque 1024k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "extrastorage:raw_neural_processor",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "extrastorage/disk_16384k",
+   "graph": "extrastorage",
+   "stage": 10,
+   "requires": [
+    "extrastorage/block_262144b_fluid"
+   ],
+   "title": {
+    "en": "Hoarder Final Form",
+    "fr": "Collectionneur, forme finale"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "extrastorage:raw_neural_processor",
+      "count": 340000
+     }
+    ]
+   }
+  },
+  {
+   "key": "extrastorage/disk_256k",
+   "graph": "extrastorage",
+   "stage": 9,
+   "requires": [
+    "refinedstorage/4096b_fluid_storage_part"
+   ],
+   "title": {
+    "en": "Disk 256k",
+    "fr": "Disque 256k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "extrastorage:raw_neural_processor",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "extrastorage/disk_4096k",
+   "graph": "extrastorage",
+   "stage": 10,
+   "requires": [
+    "extrastorage/disk_1024k"
+   ],
+   "title": {
+    "en": "Disk 4096k",
+    "fr": "Disque 4096k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "extrastorage:raw_neural_processor",
+      "count": 340000
+     }
+    ]
+   }
+  },
+  {
+   "key": "fargostalismans/talisman_base_advanced",
+   "graph": "fargostalismans",
+   "stage": 6,
+   "requires": [
+    "create/encased_fan"
+   ],
+   "title": {
+    "en": "Lucky Charm",
+    "fr": "Porte-bonheur"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "fargostalismans:talisman_base_normal",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "fargostalismans/talisman_base_ultimate",
+   "graph": "fargostalismans",
+   "stage": 7,
+   "requires": [
+    "fargostalismans/talisman_base_advanced"
+   ],
+   "title": {
+    "en": "Ultimate Lucky Charm",
+    "fr": "Le porte-bonheur ultime"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "fargostalismans:talisman_base_legendary",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "farmersdelight/canvas",
+   "graph": "farmersdelight",
+   "stage": 4,
+   "requires": [
+    "farmersdelight/cutting_board"
+   ],
+   "title": {
+    "en": "On Canvas",
+    "fr": "Sur la toile"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "farmersdelight:straw",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "farmersdelight/cutting_board",
+   "graph": "farmersdelight",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Let Him Cook",
+    "fr": "Laissez-le cuisiner"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "farmersdelight:milk_bottle",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "farmersdelight/safety_net",
+   "graph": "farmersdelight",
+   "stage": 3,
+   "requires": [
+    "farmersdelight/cutting_board"
+   ],
+   "title": {
+    "en": "Fall Guys Approved",
+    "fr": "Validé par Fall Guys"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "farmersdelight:sweet_berry_cheesecake_slice",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "forbidden_arcanus/deorum_ingot",
+   "graph": "forbidden_arcanus",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "All That Glitters",
+    "fr": "Tout ce qui brille"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "forbidden_arcanus:mundabitur_dust",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "forbidden_arcanus/deorum_nugget",
+   "graph": "forbidden_arcanus",
+   "stage": 2,
+   "requires": [
+    "forbidden_arcanus/deorum_ingot"
+   ],
+   "title": {
+    "en": "Gold Dust Dreams",
+    "fr": "Des pépites plein les poches"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "forbidden_arcanus:rune",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/alu_scaffolding_standard",
+   "graph": "immersiveengineering",
+   "stage": 2,
+   "requires": [
+    "immersiveengineering/light_bulb"
+   ],
+   "title": {
+    "en": "Pipes and Frames",
+    "fr": "Tuyaux et charpentes"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "immersiveengineering:wire_electrum",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/alu_scaffolding_wooden_top",
+   "graph": "immersiveengineering",
+   "stage": 2,
+   "requires": [
+    "immersiveengineering/steel_scaffolding_grate_top"
+   ],
+   "title": {
+    "en": "Up on the Scaffold",
+    "fr": "Sur l'échafaudage"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "immersiveengineering:wooden_grip",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/blastbrick_reinforced",
+   "graph": "immersiveengineering",
+   "stage": 4,
+   "requires": [
+    "immersiveengineering/concrete_reinforced"
+   ],
+   "title": {
+    "en": "Hotter Furnace",
+    "fr": "Un four plus chaud"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "immersiveengineering:plate_steel",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/blueprint",
+   "graph": "immersiveengineering",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Engineer Gaming",
+    "fr": "Ingénieur, à vos plans"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "immersiveengineering:plate_iron",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/cloche",
+   "graph": "immersiveengineering",
+   "stage": 2,
+   "requires": [
+    "immersiveengineering/coil_mv"
+   ],
+   "title": {
+    "en": "Bloom Under Glass",
+    "fr": "Ça pousse sous cloche"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "immersiveengineering:wire_aluminum",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/coil_mv",
+   "graph": "immersiveengineering",
+   "stage": 2,
+   "requires": [
+    "immersiveengineering/sheetmetal_steel"
+   ],
+   "title": {
+    "en": "Medium Voltage",
+    "fr": "Moyenne tension"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "immersiveengineering:wirecoil_electrum",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/concrete_reinforced",
+   "graph": "immersiveengineering",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Concrete Jungle",
+    "fr": "Jungle de béton"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "immersiveengineering:stick_netherite",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/hemp_fabric",
+   "graph": "immersiveengineering",
+   "stage": 5,
+   "requires": [
+    "immersiveengineering/cloche"
+   ],
+   "title": {
+    "en": "Fabric of Industry",
+    "fr": "L'étoffe des ingénieurs"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "immersiveengineering:hemp_fiber",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/light_bulb",
+   "graph": "immersiveengineering",
+   "stage": 2,
+   "requires": [
+    "immersiveengineering/blueprint"
+   ],
+   "title": {
+    "en": "Bright Idea",
+    "fr": "Une idée lumineuse"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "immersiveengineering:wire_copper",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/reinforced_crate",
+   "graph": "immersiveengineering",
+   "stage": 3,
+   "requires": [
+    "immersiveengineering/reinforced_window"
+   ],
+   "title": {
+    "en": "Heavy-Duty Crate",
+    "fr": "La caisse renforcée"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "immersiveengineering:stick_steel",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/reinforced_window",
+   "graph": "immersiveengineering",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Shatterproof View",
+    "fr": "Vue incassable"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "immersiveengineering:stick_netherite",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/sheetmetal_steel",
+   "graph": "immersiveengineering",
+   "stage": 2,
+   "requires": [
+    "immersiveengineering/alu_scaffolding_standard"
+   ],
+   "title": {
+    "en": "Conveyor Belt Life",
+    "fr": "La vie en convoyeur"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "immersiveengineering:plate_steel",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "immersiveengineering/steel_scaffolding_grate_top",
+   "graph": "immersiveengineering",
+   "stage": 2,
+   "requires": [
+    "immersiveengineering/cloche"
+   ],
+   "title": {
+    "en": "Steel Grating",
+    "fr": "Caillebotis d'acier"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "immersiveengineering:toolupgrade_railgun_scope",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "industrialforegoing/dissolution_chamber",
+   "graph": "industrialforegoing",
+   "stage": 3,
+   "requires": [
+    "industrialforegoing/machine_frame_pity"
+   ],
+   "title": {
+    "en": "Dissolve and Extract",
+    "fr": "Dissoudre et extraire"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "industrialforegoing:plastic",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "industrialforegoing/fluid_laser_base",
+   "graph": "industrialforegoing",
+   "stage": 3,
+   "requires": [
+    "industrialforegoing/dissolution_chamber"
+   ],
+   "title": {
+    "en": "Shoop Da Woop",
+    "fr": "Kamehamineur"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "industrialforegoing:plastic",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "industrialforegoing/machine_frame_pity",
+   "graph": "industrialforegoing",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Pity Party",
+    "fr": "On a pitié de toi"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "industrialforegoing:mob_imprisonment_tool",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "integrateddynamics/energy_battery",
+   "graph": "integrateddynamics",
+   "stage": 4,
+   "requires": [
+    "integrateddynamics/squeezer"
+   ],
+   "title": {
+    "en": "Menril Battery",
+    "fr": "La batterie de menril"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "integrateddynamics:crystalized_menril_chunk",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "integrateddynamics/mechanical_drying_basin",
+   "graph": "integrateddynamics",
+   "stage": 4,
+   "requires": [
+    "integrateddynamics/energy_battery"
+   ],
+   "title": {
+    "en": "Powered Pressing",
+    "fr": "Le pressage électrique"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "integrateddynamics:wrench",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "integrateddynamics/squeezer",
+   "graph": "integrateddynamics",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Squeeze the Day",
+    "fr": "Pressé comme un citron"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "integrateddynamics:proto_chorus",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "integrateddynamics/variable",
+   "graph": "integrateddynamics",
+   "stage": 5,
+   "requires": [
+    "integrateddynamics/squeezer"
+   ],
+   "title": {
+    "en": "Solve for X",
+    "fr": "Trouver X"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "integrateddynamics:crystalized_menril_chunk",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "ironjetpacks/advanced_coil",
+   "graph": "ironjetpacks",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Advanced Coil",
+    "fr": "Bobine avancée"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ironjetpacks:strap",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "ironjetpacks/basic_coil",
+   "graph": "ironjetpacks",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Basic Coil",
+    "fr": "Bobine de base"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "ironjetpacks:strap",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "ironjetpacks/elite_coil",
+   "graph": "ironjetpacks",
+   "stage": 5,
+   "requires": [],
+   "title": {
+    "en": "Elite Coil",
+    "fr": "Bobine élite"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ironjetpacks:strap",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "ironjetpacks/jetpack",
+   "graph": "ironjetpacks",
+   "stage": 5,
+   "requires": [
+    "ironjetpacks/advanced_coil",
+    "ironjetpacks/ultimate_coil"
+   ],
+   "title": {
+    "en": "Rocket Man",
+    "fr": "L'homme-fusée"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ironjetpacks:thruster",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "ironjetpacks/ultimate_coil",
+   "graph": "ironjetpacks",
+   "stage": 5,
+   "requires": [
+    "ironjetpacks/elite_coil"
+   ],
+   "title": {
+    "en": "Ultimate Coil",
+    "fr": "Bobine ultime"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "ironjetpacks:strap",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "irons_spellbooks/magic_cloth",
+   "graph": "irons_spellbooks",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Double Toil and Trouble",
+    "fr": "Potion magique"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "irons_spellbooks:mithril_scrap",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "justdirethings/coalblock_t1",
+   "graph": "justdirethings",
+   "stage": 6,
+   "requires": [
+    "justdirethings/gooblock_tier1"
+   ],
+   "title": {
+    "en": "Better Coal",
+    "fr": "Un meilleur charbon"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "justdirethings:coal_t1",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "justdirethings/coalblock_t2",
+   "graph": "justdirethings",
+   "stage": 8,
+   "requires": [
+    "justdirethings/coalblock_t1",
+    "justdirethings/gooblock_tier2"
+   ],
+   "title": {
+    "en": "Hotter Coal",
+    "fr": "Un charbon plus chaud"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "justdirethings:coal_t2",
+      "count": 18000
+     }
+    ]
+   }
+  },
+  {
+   "key": "justdirethings/coalblock_t3",
+   "graph": "justdirethings",
+   "stage": 9,
+   "requires": [
+    "justdirethings/gooblock_tier3"
+   ],
+   "title": {
+    "en": "Blazing Coal",
+    "fr": "Charbon ardent"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "justdirethings:coal_t3",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "justdirethings/coalblock_t4",
+   "graph": "justdirethings",
+   "stage": 9,
+   "requires": [
+    "justdirethings/coalblock_t3"
+   ],
+   "title": {
+    "en": "Peak Goo, Peak Coal",
+    "fr": "Gelée et charbon au sommet"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "justdirethings:coal_t3",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "justdirethings/gooblock_tier1",
+   "graph": "justdirethings",
+   "stage": 5,
+   "requires": [],
+   "title": {
+    "en": "Goo Lagoon",
+    "fr": "La gelée qui grignote"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "justdirethings:upgrade_waterbreathing",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "justdirethings/gooblock_tier2",
+   "graph": "justdirethings",
+   "stage": 7,
+   "requires": [
+    "justdirethings/gooblock_tier1"
+   ],
+   "title": {
+    "en": "Hungrier Goo",
+    "fr": "Une gelée plus gourmande"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "justdirethings:upgrade_decoy",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "justdirethings/gooblock_tier3",
+   "graph": "justdirethings",
+   "stage": 8,
+   "requires": [
+    "justdirethings/coalblock_t2"
+   ],
+   "title": {
+    "en": "Fearsome Goo",
+    "fr": "La gelée redoutable"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "justdirethings:upgrade_decoy",
+      "count": 18000
+     }
+    ]
+   }
+  },
+  {
+   "key": "laserio/laser_connector_advanced",
+   "graph": "laserio",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Laser Tag",
+    "fr": "Laser game"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "laserio:filter_basic",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "megacells/cell_component_16m",
+   "graph": "megacells",
+   "stage": 11,
+   "requires": [
+    "megacells/cell_component_4m"
+   ],
+   "title": {
+    "en": "16M Components",
+    "fr": "Composants 16M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "megacells:accumulation_processor",
+      "count": 2800000
+     }
+    ]
+   }
+  },
+  {
+   "key": "megacells/cell_component_1m",
+   "graph": "megacells",
+   "stage": 10,
+   "requires": [
+    "ae2/cell_component_256k",
+    "megacells/mega_crafting_unit"
+   ],
+   "title": {
+    "en": "1M Components",
+    "fr": "Composants 1M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "megacells:accumulation_processor",
+      "count": 1400000
+     }
+    ]
+   }
+  },
+  {
+   "key": "megacells/cell_component_256m",
+   "graph": "megacells",
+   "stage": 11,
+   "requires": [
+    "megacells/chemical_storage_cell_64m"
+   ],
+   "title": {
+    "en": "256M Components",
+    "fr": "Composants 256M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "megacells:accumulation_processor",
+      "count": 2800000
+     }
+    ]
+   }
+  },
+  {
+   "key": "megacells/cell_component_4m",
+   "graph": "megacells",
+   "stage": 10,
+   "requires": [
+    "megacells/chemical_storage_cell_1m"
+   ],
+   "title": {
+    "en": "4M Components",
+    "fr": "Composants 4M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "megacells:accumulation_processor",
+      "count": 1400000
+     }
+    ]
+   }
+  },
+  {
+   "key": "megacells/cell_component_64m",
+   "graph": "megacells",
+   "stage": 11,
+   "requires": [
+    "megacells/chemical_storage_cell_16m"
+   ],
+   "title": {
+    "en": "64M Components",
+    "fr": "Composants 64M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "megacells:accumulation_processor",
+      "count": 2800000
+     }
+    ]
+   }
+  },
+  {
+   "key": "megacells/chemical_storage_cell_16m",
+   "graph": "megacells",
+   "stage": 11,
+   "requires": [
+    "megacells/cell_component_16m"
+   ],
+   "title": {
+    "en": "16M Storage",
+    "fr": "Stockage 16M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "megacells:mega_item_cell_housing",
+      "count": 690000
+     }
+    ]
+   }
+  },
+  {
+   "key": "megacells/chemical_storage_cell_1m",
+   "graph": "megacells",
+   "stage": 10,
+   "requires": [
+    "megacells/cell_component_1m"
+   ],
+   "title": {
+    "en": "Millions Stored",
+    "fr": "Des millions en stock"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "megacells:mega_item_cell_housing",
+      "count": 340000
+     }
+    ]
+   }
+  },
+  {
+   "key": "megacells/chemical_storage_cell_256m",
+   "graph": "megacells",
+   "stage": 11,
+   "requires": [
+    "megacells/cell_component_256m"
+   ],
+   "title": {
+    "en": "Infinite Hoard",
+    "fr": "Le trésor sans fond"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "megacells:mega_item_cell_housing",
+      "count": 690000
+     }
+    ]
+   }
+  },
+  {
+   "key": "megacells/chemical_storage_cell_4m",
+   "graph": "megacells",
+   "stage": 10,
+   "requires": [
+    "megacells/cell_component_4m"
+   ],
+   "title": {
+    "en": "4M Storage",
+    "fr": "Stockage 4M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "megacells:mega_item_cell_housing",
+      "count": 340000
+     }
+    ]
+   }
+  },
+  {
+   "key": "megacells/chemical_storage_cell_64m",
+   "graph": "megacells",
+   "stage": 11,
+   "requires": [
+    "megacells/cell_component_64m"
+   ],
+   "title": {
+    "en": "64M Storage",
+    "fr": "Stockage 64M"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "megacells:mega_item_cell_housing",
+      "count": 690000
+     }
+    ]
+   }
+  },
+  {
+   "key": "megacells/mega_crafting_unit",
+   "graph": "megacells",
+   "stage": 9,
+   "requires": [
+    "ae2/charger",
+    "ae2/dense_energy_cell",
+    "ae2/fluix_smart_cable"
+   ],
+   "title": {
+    "en": "Galaxy Brain",
+    "fr": "Cerveau galactique"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "megacells:accumulation_processor",
+      "count": 210000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/advanced_bin",
+   "graph": "mekanism",
+   "stage": 6,
+   "requires": [
+    "mekanism/basic_bin",
+    "mekanism/basic_energy_cube",
+    "mekanism/pressurized_reaction_chamber"
+   ],
+   "title": {
+    "en": "Advanced Storage",
+    "fr": "Stockage avancé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:advanced_control_circuit",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/advanced_chemical_tank",
+   "graph": "mekanism",
+   "stage": 5,
+   "requires": [
+    "mekanism/basic_chemical_tank",
+    "mekanism/basic_universal_cable",
+    "mekanism/teleportation_core"
+   ],
+   "title": {
+    "en": "Advanced Lines",
+    "fr": "Réseau avancé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:alloy_infused",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/advanced_combining_factory",
+   "graph": "mekanism",
+   "stage": 7,
+   "requires": [
+    "mekanism/basic_combining_factory",
+    "mekanism/elite_pressurized_tube"
+   ],
+   "title": {
+    "en": "Advanced Factories",
+    "fr": "Usines avancées"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:advanced_control_circuit",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/advanced_induction_cell",
+   "graph": "mekanism",
+   "stage": 7,
+   "requires": [
+    "mekanism/mekasuit_bodyarmor"
+   ],
+   "title": {
+    "en": "More Induction",
+    "fr": "Plus d'induction"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:advanced_control_circuit",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/advanced_tier_installer",
+   "graph": "mekanism",
+   "stage": 5,
+   "requires": [
+    "mekanism/advanced_chemical_tank",
+    "mekanism/basic_pressurized_tube"
+   ],
+   "title": {
+    "en": "Advanced Plumbing",
+    "fr": "Plomberie avancée"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:advanced_control_circuit",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/atomic_disassembler",
+   "graph": "mekanism",
+   "stage": 4,
+   "requires": [
+    "mekanism/electrolytic_separator",
+    "oritech/foundry_block"
+   ],
+   "title": {
+    "en": "Atomic Pickaxe Go Brrr",
+    "fr": "La pioche atomique fait brrr"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:alloy_atomic",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/basic_bin",
+   "graph": "mekanism",
+   "stage": 3,
+   "requires": [
+    "mekanism/pigment_extractor"
+   ],
+   "title": {
+    "en": "Bins and Belts",
+    "fr": "Bacs et transporteurs"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "mekanism:basic_control_circuit",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/basic_chemical_tank",
+   "graph": "mekanism",
+   "stage": 4,
+   "requires": [
+    "mekanism/dynamic_tank"
+   ],
+   "title": {
+    "en": "Tanks a Lot",
+    "fr": "Plein les réservoirs"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:ingot_osmium",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/basic_combining_factory",
+   "graph": "mekanism",
+   "stage": 5,
+   "requires": [
+    "mekanism/chemical_injection_chamber",
+    "mekanism/precision_sawmill"
+   ],
+   "title": {
+    "en": "Factory Must Grow",
+    "fr": "L'usine doit grandir"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:basic_control_circuit",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/basic_energy_cube",
+   "graph": "mekanism",
+   "stage": 5,
+   "requires": [
+    "mekanism/digital_miner"
+   ],
+   "title": {
+    "en": "Power Bank",
+    "fr": "La batterie"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:scuba_mask",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/basic_induction_cell",
+   "graph": "mekanism",
+   "stage": 6,
+   "requires": [
+    "mekanism/pigment_mixer"
+   ],
+   "title": {
+    "en": "Induction Matrix",
+    "fr": "La matrice d'induction"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:dust_lithium",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/basic_pressurized_tube",
+   "graph": "mekanism",
+   "stage": 2,
+   "requires": [
+    "mekanism/basic_universal_cable"
+   ],
+   "title": {
+    "en": "Gas Lines",
+    "fr": "Conduites de gaz"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "mekanism:ingot_steel",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/basic_universal_cable",
+   "graph": "mekanism",
+   "stage": 2,
+   "requires": [
+    "tutorial/ore_doubling"
+   ],
+   "title": {
+    "en": "Wired Up",
+    "fr": "Tout est câblé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "mekanism:basic_control_circuit",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/boiler_casing",
+   "graph": "mekanism",
+   "stage": 9,
+   "requires": [],
+   "title": {
+    "en": "Boiling Point",
+    "fr": "Point d'ébullition"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:ingot_steel",
+      "count": 210000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/chemical_dissolution_chamber",
+   "graph": "mekanism",
+   "stage": 6,
+   "requires": [
+    "mekanism/basic_chemical_tank",
+    "oritech/foundry_block",
+    "tutorial/ore_doubling"
+   ],
+   "title": {
+    "en": "High Five Ores",
+    "fr": "Tope là, cinq lingots"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:ultimate_control_circuit",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/chemical_injection_chamber",
+   "graph": "mekanism",
+   "stage": 5,
+   "requires": [
+    "mekanism/basic_energy_cube",
+    "mekanism/purification_chamber"
+   ],
+   "title": {
+    "en": "Ore, Quadrupled",
+    "fr": "Quatre lingots, tranquille"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:elite_control_circuit",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/digital_miner",
+   "graph": "mekanism",
+   "stage": 5,
+   "requires": [
+    "mekanism/advanced_tier_installer",
+    "mekanism/energy_tablet"
+   ],
+   "title": {
+    "en": "Do the Mining for Me!",
+    "fr": "Mine à ma place !"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:robit",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/dynamic_tank",
+   "graph": "mekanism",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Tank You Very Much",
+    "fr": "Un réservoir, merci bien"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:ingot_steel",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/electrolytic_separator",
+   "graph": "mekanism",
+   "stage": 4,
+   "requires": [
+    "mekanism/jetpack"
+   ],
+   "title": {
+    "en": "Splitting Up With Water",
+    "fr": "H2O, divorce à l'amiable"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:alloy_reinforced",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/elite_chemical_tank",
+   "graph": "mekanism",
+   "stage": 7,
+   "requires": [
+    "mekanism/elite_thermodynamic_conductor"
+   ],
+   "title": {
+    "en": "Elite Gear",
+    "fr": "Matériel élite"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:elite_control_circuit",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/elite_combining_factory",
+   "graph": "mekanism",
+   "stage": 8,
+   "requires": [
+    "mekanism/advanced_combining_factory"
+   ],
+   "title": {
+    "en": "Elite Factories",
+    "fr": "Usines élite"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:elite_control_circuit",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/elite_induction_cell",
+   "graph": "mekanism",
+   "stage": 8,
+   "requires": [
+    "mekanism/advanced_induction_cell",
+    "mekanism/ultimate_logistical_transporter"
+   ],
+   "title": {
+    "en": "Elite Energy",
+    "fr": "Énergie élite"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:elite_control_circuit",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/elite_pressurized_tube",
+   "graph": "mekanism",
+   "stage": 7,
+   "requires": [
+    "mekanism/elite_chemical_tank"
+   ],
+   "title": {
+    "en": "Elite Gas Lines",
+    "fr": "Gaz en élite"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:alloy_reinforced",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/elite_thermodynamic_conductor",
+   "graph": "mekanism",
+   "stage": 7,
+   "requires": [
+    "mekanism/advanced_bin"
+   ],
+   "title": {
+    "en": "Elite Plumbing",
+    "fr": "Plomberie élite"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:elite_control_circuit",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/energy_tablet",
+   "graph": "mekanism",
+   "stage": 4,
+   "requires": [
+    "mekanism/basic_chemical_tank",
+    "tutorial/ore_doubling"
+   ],
+   "title": {
+    "en": "Mad Scientist Starter Kit",
+    "fr": "Le kit du savant fou"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:basic_control_circuit",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/induction_casing",
+   "graph": "mekanism",
+   "stage": 9,
+   "requires": [
+    "mekanism/boiler_casing",
+    "mekanism/energy_tablet"
+   ],
+   "title": {
+    "en": "The Big Battery Theory",
+    "fr": "The Big Battery Theory"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:ingot_steel",
+      "count": 210000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/jetpack",
+   "graph": "mekanism",
+   "stage": 4,
+   "requires": [
+    "mekanism/energy_tablet"
+   ],
+   "title": {
+    "en": "Hydrogen Jet Set",
+    "fr": "Jet-set à l'hydrogène"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:basic_control_circuit",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/meka_tool",
+   "graph": "mekanism",
+   "stage": 7,
+   "requires": [
+    "mekanism/atomic_disassembler",
+    "mekanism/basic_induction_cell",
+    "mekanism/solar_neutron_activator"
+   ],
+   "title": {
+    "en": "One Tool to Mine Them All",
+    "fr": "Un outil pour tout miner"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:pellet_polonium",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/mekasuit_bodyarmor",
+   "graph": "mekanism",
+   "stage": 7,
+   "requires": [
+    "mekanism/meka_tool",
+    "occultism/golden_sacrificial_bowl"
+   ],
+   "title": {
+    "en": "I Am Iron Miner",
+    "fr": "Je suis Iron Mineur"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:pellet_polonium",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/pigment_extractor",
+   "graph": "mekanism",
+   "stage": 3,
+   "requires": [
+    "oritech/foundry_block",
+    "tutorial/ore_doubling"
+   ],
+   "title": {
+    "en": "Salt and Colors",
+    "fr": "Sel et couleurs"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "mekanism:ultimate_control_circuit",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/pigment_mixer",
+   "graph": "mekanism",
+   "stage": 6,
+   "requires": [
+    "integrateddynamics/squeezer",
+    "mekanism/advanced_bin"
+   ],
+   "title": {
+    "en": "Mix the Colors",
+    "fr": "Mélange les couleurs"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:hdpe_rod",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/precision_sawmill",
+   "graph": "mekanism",
+   "stage": 2,
+   "requires": [
+    "mekanism/basic_pressurized_tube"
+   ],
+   "title": {
+    "en": "Mekanism Fundamentals",
+    "fr": "Les fondamentaux Mekanism"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "mekanism:elite_control_circuit",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/pressurized_reaction_chamber",
+   "graph": "mekanism",
+   "stage": 6,
+   "requires": [
+    "mekanism/chemical_dissolution_chamber"
+   ],
+   "title": {
+    "en": "Under Pressure",
+    "fr": "Sous pression"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:basic_control_circuit",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/purification_chamber",
+   "graph": "mekanism",
+   "stage": 3,
+   "requires": [
+    "mekanism/basic_bin"
+   ],
+   "title": {
+    "en": "Ore, Tripled",
+    "fr": "Minerai triplé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "mekanism:advanced_control_circuit",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/solar_neutron_activator",
+   "graph": "mekanism",
+   "stage": 7,
+   "requires": [
+    "integrateddynamics/squeezer",
+    "mekanism/advanced_combining_factory"
+   ],
+   "title": {
+    "en": "Here Comes the Polonium",
+    "fr": "Le soleil donne du polonium"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:hdpe_sheet",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/sps_casing",
+   "graph": "mekanism",
+   "stage": 9,
+   "requires": [
+    "mekanism/induction_casing",
+    "mekanism/solar_neutron_activator"
+   ],
+   "title": {
+    "en": "Antimatter? Antimatter.",
+    "fr": "Antimatière, rien que ça"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:pellet_polonium",
+      "count": 210000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/teleportation_core",
+   "graph": "mekanism",
+   "stage": 5,
+   "requires": [
+    "oritech/foundry_block",
+    "tutorial/ore_doubling"
+   ],
+   "title": {
+    "en": "Beam Me Up, Scotty",
+    "fr": "Téléporte-moi, Scotty"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:alloy_atomic",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/ultimate_chemical_tank",
+   "graph": "mekanism",
+   "stage": 8,
+   "requires": [
+    "mekanism/elite_combining_factory"
+   ],
+   "title": {
+    "en": "Ultimate Gear",
+    "fr": "Matériel ultime"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:ultimate_control_circuit",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/ultimate_combining_factory",
+   "graph": "mekanism",
+   "stage": 9,
+   "requires": [
+    "mekanism/elite_combining_factory",
+    "mekanism/sps_casing"
+   ],
+   "title": {
+    "en": "Ultimate Factory Fantasy",
+    "fr": "Final Factory Fantasy"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:ultimate_control_circuit",
+      "count": 210000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/ultimate_induction_cell",
+   "graph": "mekanism",
+   "stage": 9,
+   "requires": [
+    "mekanism/ultimate_combining_factory",
+    "mekanism/ultimate_thermodynamic_conductor"
+   ],
+   "title": {
+    "en": "Ultimate Induction",
+    "fr": "Induction ultime"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:ultimate_control_circuit",
+      "count": 210000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/ultimate_logistical_transporter",
+   "graph": "mekanism",
+   "stage": 8,
+   "requires": [
+    "mekanism/ultimate_chemical_tank"
+   ],
+   "title": {
+    "en": "Ultimate Transport",
+    "fr": "Transport ultime"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:alloy_atomic",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism/ultimate_thermodynamic_conductor",
+   "graph": "mekanism",
+   "stage": 8,
+   "requires": [
+    "mekanism/elite_induction_cell"
+   ],
+   "title": {
+    "en": "Top of the Line",
+    "fr": "Le haut de gamme"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:ultimate_control_circuit",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism_lasers/advanced_laser",
+   "graph": "mekanism_lasers",
+   "stage": 7,
+   "requires": [
+    "mekanism_lasers/basic_laser"
+   ],
+   "title": {
+    "en": "Sharper Beams",
+    "fr": "Des faisceaux plus fins"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism_lasers:remote_control",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism_lasers/basic_laser",
+   "graph": "mekanism_lasers",
+   "stage": 6,
+   "requires": [
+    "mekanism/electrolytic_separator"
+   ],
+   "title": {
+    "en": "Pew Pew",
+    "fr": "Piou piou"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism_lasers:remote_control",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism_lasers/elite_laser",
+   "graph": "mekanism_lasers",
+   "stage": 8,
+   "requires": [
+    "mekanism_lasers/advanced_laser"
+   ],
+   "title": {
+    "en": "Elite Beams",
+    "fr": "Faisceaux élite"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism_lasers:remote_control",
+      "count": 18000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism_lasers/ultimate_laser",
+   "graph": "mekanism_lasers",
+   "stage": 9,
+   "requires": [
+    "mekanism_lasers/elite_laser",
+    "oritech/foundry_block"
+   ],
+   "title": {
+    "en": "Ultimate Beams",
+    "fr": "Faisceaux ultimes"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism_lasers:remote_control",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism_turrets/advanced_laser_turret",
+   "graph": "mekanism_turrets",
+   "stage": 6,
+   "requires": [
+    "mekanism_turrets/basic_laser_turret"
+   ],
+   "title": {
+    "en": "More Firepower",
+    "fr": "Plus de puissance de feu"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism_turrets:electric_fence",
+      "count": 9
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism_turrets/basic_laser_turret",
+   "graph": "mekanism_turrets",
+   "stage": 5,
+   "requires": [
+    "mekanism/electrolytic_separator"
+   ],
+   "title": {
+    "en": "Tower Defense",
+    "fr": "Tower Defense"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism_turrets:electric_fence",
+      "count": 7
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism_turrets/elite_laser_turret",
+   "graph": "mekanism_turrets",
+   "stage": 7,
+   "requires": [
+    "mekanism_turrets/advanced_laser_turret"
+   ],
+   "title": {
+    "en": "I Need More Firepower",
+    "fr": "Encore plus de feu"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism_turrets:electric_fence",
+      "count": 10
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanism_turrets/ultimate_laser_turret",
+   "graph": "mekanism_turrets",
+   "stage": 7,
+   "requires": [
+    "mekanism_turrets/elite_laser_turret",
+    "oritech/foundry_block"
+   ],
+   "title": {
+    "en": "Fortress Mode",
+    "fr": "Mode forteresse"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism_turrets:electric_fence",
+      "count": 10
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanismgenerators/advanced_solar_generator",
+   "graph": "mekanismgenerators",
+   "stage": 6,
+   "requires": [
+    "mekanism/energy_tablet"
+   ],
+   "title": {
+    "en": "Bigger Solar",
+    "fr": "Le solaire en grand"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanismgenerators:solar_panel",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanismgenerators/fission_reactor_casing",
+   "graph": "mekanismgenerators",
+   "stage": 7,
+   "requires": [
+    "mekanismgenerators/turbine_casing",
+    "tutorial/ore_doubling"
+   ],
+   "title": {
+    "en": "Don't Go Here!!",
+    "fr": "N'y va pas !!"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanismgenerators:saturating_condenser",
+      "count": 10
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanismgenerators/fusion_reactor_controller",
+   "graph": "mekanismgenerators",
+   "stage": 7,
+   "requires": [
+    "mekanismgenerators/fusion_reactor_frame"
+   ],
+   "title": {
+    "en": "Star in a Box",
+    "fr": "Une étoile en boîte"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanismgenerators:solar_panel",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanismgenerators/fusion_reactor_frame",
+   "graph": "mekanismgenerators",
+   "stage": 7,
+   "requires": [
+    "mekanism/solar_neutron_activator",
+    "mekanismgenerators/fission_reactor_casing"
+   ],
+   "title": {
+    "en": "Fusion Frame",
+    "fr": "Le cadre de fusion"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanismgenerators:solar_panel",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "mekanismgenerators/turbine_casing",
+   "graph": "mekanismgenerators",
+   "stage": 7,
+   "requires": [],
+   "title": {
+    "en": "You Spin My Turbine Round",
+    "fr": "Turbine qui tourne, jackpot"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanismgenerators:saturating_condenser",
+      "count": 10
+     }
+    ]
+   }
+  },
+  {
+   "key": "minecolonies/blockhutcomposter",
+   "graph": "minecolonies",
+   "stage": 3,
+   "requires": [
+    "structurize/sceptergold"
+   ],
+   "title": {
+    "en": "Compost Champion",
+    "fr": "Le roi du compost"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "minecolonies:yogurt",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "mob_grinding_utils/tank",
+   "graph": "mob_grinding_utils",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "XP on Tap",
+    "fr": "L'XP au robinet"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "mob_grinding_utils:solid_xp_mould_baby",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "mob_grinding_utils/xpsolidifier",
+   "graph": "mob_grinding_utils",
+   "stage": 2,
+   "requires": [
+    "mob_grinding_utils/tank"
+   ],
+   "title": {
+    "en": "XP, Frozen Solid",
+    "fr": "L'XP en barre"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "mob_grinding_utils:solid_xp_mould_baby",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "morered/red_alloy_wire",
+   "graph": "morered",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Seeing Red",
+    "fr": "Le fil rouge"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "morered:stone_plate",
+      "count": 3
+     }
+    ]
+   }
+  },
+  {
+   "key": "mysticalagriculture/awakening_altar",
+   "graph": "mysticalagriculture",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Wake Up, Neo",
+    "fr": "Réveille-toi, Neo"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "mysticalagriculture:soul_dust",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "mysticalagriculture/imperium_essence",
+   "graph": "mysticalagriculture",
+   "stage": 4,
+   "requires": [
+    "mysticalagriculture/tertium_essence"
+   ],
+   "title": {
+    "en": "Imperium Harvest",
+    "fr": "Récolte d'imperium"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mysticalagriculture:infusion_crystal",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "mysticalagriculture/master_infusion_crystal",
+   "graph": "mysticalagriculture",
+   "stage": 4,
+   "requires": [
+    "mysticalagriculture/supremium_essence"
+   ],
+   "title": {
+    "en": "Harvest Diamond",
+    "fr": "Diamant des moissons"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mysticalagriculture:supremium_gemstone",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "mysticalagriculture/prudentium_essence",
+   "graph": "mysticalagriculture",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Prudentium Harvest",
+    "fr": "Récolte de prudentium"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "mysticalagriculture:infusion_crystal",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "mysticalagriculture/seed_reprocessor",
+   "graph": "mysticalagriculture",
+   "stage": 2,
+   "requires": [
+    "mysticalagriculture/awakening_altar"
+   ],
+   "title": {
+    "en": "A Seed.. Refined ??",
+    "fr": "Une graine.. raffinée ??"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "mysticalagriculture:soulium_dagger",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "mysticalagriculture/supremium_essence",
+   "graph": "mysticalagriculture",
+   "stage": 4,
+   "requires": [
+    "mysticalagriculture/imperium_essence"
+   ],
+   "title": {
+    "en": "Crème de la Crop",
+    "fr": "La crème des récoltes"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mysticalagriculture:infusion_crystal",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "mysticalagriculture/tertium_essence",
+   "graph": "mysticalagriculture",
+   "stage": 3,
+   "requires": [
+    "mysticalagriculture/prudentium_essence"
+   ],
+   "title": {
+    "en": "Tertium Harvest",
+    "fr": "Récolte de tertium"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "mysticalagriculture:infusion_crystal",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "occultism/golden_sacrificial_bowl",
+   "graph": "occultism",
+   "stage": 4,
+   "requires": [
+    "occultism/sacrificial_bowl"
+   ],
+   "title": {
+    "en": "Ritual Hour",
+    "fr": "L'heure du rituel"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "occultism:chalk_purple",
+      "count": 16
+     }
+    ]
+   }
+  },
+  {
+   "key": "occultism/sacrificial_bowl",
+   "graph": "occultism",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Set the Table",
+    "fr": "Mettre la table"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "occultism:lenses",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/advanced_augment_station",
+   "graph": "oritech",
+   "stage": 5,
+   "requires": [
+    "oritech/refinery_block"
+   ],
+   "title": {
+    "en": "Augmented",
+    "fr": "Augmenté"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "oritech:flux_gate",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/centrifuge_block",
+   "graph": "oritech",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Spin It",
+    "fr": "Ça tourne"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "oritech:motor",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/deep_drill_block",
+   "graph": "oritech",
+   "stage": 5,
+   "requires": [
+    "oritech/advanced_augment_station"
+   ],
+   "title": {
+    "en": "Journey to the Center",
+    "fr": "Voyage au centre de la Terre"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "oritech:heisenberg_compensator",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/exo_jetpack",
+   "graph": "oritech",
+   "stage": 5,
+   "requires": [
+    "oritech/deep_drill_block",
+    "oritech/jetpack"
+   ],
+   "title": {
+    "en": "Exo Flight",
+    "fr": "Vol exo"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "oritech:ion_thruster",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/foundry_block",
+   "graph": "oritech",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Hot Metal",
+    "fr": "Métal en fusion"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "oritech:plastic_sheet",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/item_pipe",
+   "graph": "oritech",
+   "stage": 2,
+   "requires": [
+    "oritech/foundry_block"
+   ],
+   "title": {
+    "en": "Pipes and Pulverizers",
+    "fr": "Tuyaux et pulvériseurs"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "oritech:motor",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/jetpack",
+   "graph": "oritech",
+   "stage": 2,
+   "requires": [
+    "oritech/item_pipe"
+   ],
+   "title": {
+    "en": "To Infinity and Beyond",
+    "fr": "Vers l'infini et au-delà"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "oritech:hand_drill",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/jetpack_elytra",
+   "graph": "oritech",
+   "stage": 6,
+   "requires": [
+    "oritech/exo_jetpack",
+    "oritech/particle_collector_block"
+   ],
+   "title": {
+    "en": "Wings and Boosters",
+    "fr": "Ailes et réacteurs"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "oritech:processing_unit",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/laser_arm_block",
+   "graph": "oritech",
+   "stage": 4,
+   "requires": [
+    "oritech/centrifuge_block",
+    "oritech/foundry_block"
+   ],
+   "title": {
+    "en": "Arm Me With Lasers",
+    "fr": "Bras laser, bras de fer"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "oritech:enderic_lens",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/machine_ultimate_addon",
+   "graph": "oritech",
+   "stage": 7,
+   "requires": [
+    "oritech/refinery_block"
+   ],
+   "title": {
+    "en": "Ultimate Add-on",
+    "fr": "Module ultime"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "oritech:heisenberg_compensator",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/particle_collector_block",
+   "graph": "oritech",
+   "stage": 6,
+   "requires": [
+    "oritech/refinery_block"
+   ],
+   "title": {
+    "en": "Large Block Collider",
+    "fr": "Le grand collisionneur"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "oritech:heisenberg_compensator",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/reactor_controller",
+   "graph": "oritech",
+   "stage": 8,
+   "requires": [
+    "oritech/centrifuge_block",
+    "oritech/foundry_block"
+   ],
+   "title": {
+    "en": "Oritech Goes Nuclear",
+    "fr": "Oritech passe au nucléaire"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "oritech:processing_unit",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "oritech/refinery_block",
+   "graph": "oritech",
+   "stage": 5,
+   "requires": [
+    "oritech/centrifuge_block",
+    "oritech/foundry_block"
+   ],
+   "title": {
+    "en": "Refine and Forge",
+    "fr": "Raffiner et forger"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "oritech:flux_gate",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "pipez/advanced_upgrade",
+   "graph": "pipez",
+   "stage": 5,
+   "requires": [
+    "pipez/basic_upgrade"
+   ],
+   "title": {
+    "en": "Pipe Dreams",
+    "fr": "Tuyaux de rêve"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "pipez:wrench",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "pipez/basic_upgrade",
+   "graph": "pipez",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Faster Pipes",
+    "fr": "Des tuyaux plus rapides"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "pipez:wrench",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "pipez/ultimate_upgrade",
+   "graph": "pipez",
+   "stage": 6,
+   "requires": [
+    "pipez/advanced_upgrade"
+   ],
+   "title": {
+    "en": "Gotta Go Fast",
+    "fr": "À toute berzingue"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "pipez:wrench",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "pneumaticcraft/advanced_air_compressor",
+   "graph": "pneumaticcraft",
+   "stage": 6,
+   "requires": [
+    "pneumaticcraft/assembly_controller",
+    "pneumaticcraft/thermopneumatic_processing_plant"
+   ],
+   "title": {
+    "en": "High Pressure",
+    "fr": "Haute pression"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "pneumaticcraft:air_canister",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "pneumaticcraft/assembly_controller",
+   "graph": "pneumaticcraft",
+   "stage": 5,
+   "requires": [
+    "pneumaticcraft/printed_circuit_board"
+   ],
+   "title": {
+    "en": "Robots on the Line",
+    "fr": "Les robots à la chaîne"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "pneumaticcraft:ingot_iron_compressed",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "pneumaticcraft/fluid_mixer",
+   "graph": "pneumaticcraft",
+   "stage": 4,
+   "requires": [
+    "pneumaticcraft/small_tank",
+    "pneumaticcraft/turbine_rotor"
+   ],
+   "title": {
+    "en": "Fluid Mixer",
+    "fr": "Mélangeur de fluides"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "pneumaticcraft:unassembled_pcb",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "pneumaticcraft/pressure_tube",
+   "graph": "pneumaticcraft",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Tubes and Chests",
+    "fr": "Tubes et coffres"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "pneumaticcraft:ingot_iron_compressed",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "pneumaticcraft/printed_circuit_board",
+   "graph": "pneumaticcraft",
+   "stage": 5,
+   "requires": [
+    "pneumaticcraft/pressure_tube"
+   ],
+   "title": {
+    "en": "Circuit Board",
+    "fr": "Le circuit imprimé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "pneumaticcraft:unassembled_pcb",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "pneumaticcraft/refinery",
+   "graph": "pneumaticcraft",
+   "stage": 2,
+   "requires": [
+    "pneumaticcraft/small_tank"
+   ],
+   "title": {
+    "en": "Black Gold",
+    "fr": "L'or noir"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "pneumaticcraft:gps_area_tool",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "pneumaticcraft/small_tank",
+   "graph": "pneumaticcraft",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Small Tank",
+    "fr": "Petit réservoir"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "pneumaticcraft:ingot_iron_compressed",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "pneumaticcraft/thermopneumatic_processing_plant",
+   "graph": "pneumaticcraft",
+   "stage": 3,
+   "requires": [
+    "pneumaticcraft/pressure_tube",
+    "pneumaticcraft/small_tank"
+   ],
+   "title": {
+    "en": "Feel the Pressure",
+    "fr": "Coup de pression"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "pneumaticcraft:cannon_barrel",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "pneumaticcraft/turbine_rotor",
+   "graph": "pneumaticcraft",
+   "stage": 4,
+   "requires": [
+    "pneumaticcraft/pressure_tube"
+   ],
+   "title": {
+    "en": "Rotor Ready",
+    "fr": "Rotor prêt"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "pneumaticcraft:turbine_blade",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/battery_hardened",
+   "graph": "powah",
+   "stage": 6,
+   "requires": [
+    "powah/capacitor_hardened"
+   ],
+   "title": {
+    "en": "Hardened Battery",
+    "fr": "Batterie durcie"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:battery_basic",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/capacitor_basic",
+   "graph": "powah",
+   "stage": 4,
+   "requires": [
+    "powah/dielectric_paste"
+   ],
+   "title": {
+    "en": "Capacitor Basics",
+    "fr": "Les bases du condensateur"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:steel_energized",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/capacitor_hardened",
+   "graph": "powah",
+   "stage": 6,
+   "requires": [
+    "powah/capacitor_basic"
+   ],
+   "title": {
+    "en": "Hardened Capacitor",
+    "fr": "Condensateur durci"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:capacitor_basic_large",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/capacitor_nitro",
+   "graph": "powah",
+   "stage": 6,
+   "requires": [
+    "powah/energizing_rod_hardened"
+   ],
+   "title": {
+    "en": "Nitro Express",
+    "fr": "Nitro, à fond"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:crystal_nitro",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/capacitor_spirited",
+   "graph": "powah",
+   "stage": 5,
+   "requires": [
+    "powah/dielectric_casing"
+   ],
+   "title": {
+    "en": "Spirited Capacitor",
+    "fr": "Condensateur fougueux"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:capacitor_basic_large",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/dielectric_casing",
+   "graph": "powah",
+   "stage": 5,
+   "requires": [
+    "powah/capacitor_basic"
+   ],
+   "title": {
+    "en": "Charged Casing",
+    "fr": "Le boîtier chargé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:capacitor_basic_large",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/dielectric_paste",
+   "graph": "powah",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Powah Overwhelming",
+    "fr": "Powah !!!"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "powah:steel_energized",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/ender_cell_hardened",
+   "graph": "powah",
+   "stage": 6,
+   "requires": [
+    "powah/energizing_orb",
+    "powah/energy_cable_hardened"
+   ],
+   "title": {
+    "en": "Cells, Hardened",
+    "fr": "Cellules durcies"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:ender_core",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/ender_gate_hardened",
+   "graph": "powah",
+   "stage": 6,
+   "requires": [
+    "powah/capacitor_nitro"
+   ],
+   "title": {
+    "en": "Stargate Powah",
+    "fr": "Stargate Powah"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:ender_core",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/energizing_orb",
+   "graph": "powah",
+   "stage": 5,
+   "requires": [
+    "powah/capacitor_spirited"
+   ],
+   "title": {
+    "en": "Orb of Power",
+    "fr": "L'orbe du pouvoir"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:capacitor_basic_large",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/energizing_rod_hardened",
+   "graph": "powah",
+   "stage": 6,
+   "requires": [
+    "powah/energy_hopper_hardened"
+   ],
+   "title": {
+    "en": "Energizing Rod II",
+    "fr": "Tige d'énergisation II"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:ender_core",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/energy_cable_hardened",
+   "graph": "powah",
+   "stage": 6,
+   "requires": [
+    "powah/battery_hardened"
+   ],
+   "title": {
+    "en": "Hardened Cable",
+    "fr": "Câble durci"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:battery_basic",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/energy_discharger_hardened",
+   "graph": "powah",
+   "stage": 6,
+   "requires": [
+    "powah/ender_cell_hardened"
+   ],
+   "title": {
+    "en": "Drain the Battery",
+    "fr": "Vide la batterie"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:battery_basic",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/energy_hopper_hardened",
+   "graph": "powah",
+   "stage": 6,
+   "requires": [
+    "powah/furnator_hardened"
+   ],
+   "title": {
+    "en": "Charging Hopper",
+    "fr": "L'entonnoir chargeur"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:ender_core",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/furnator_hardened",
+   "graph": "powah",
+   "stage": 6,
+   "requires": [
+    "powah/energy_discharger_hardened"
+   ],
+   "title": {
+    "en": "Everything Is Fuel",
+    "fr": "Tout est combustible"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:steel_energized",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/magmator_hardened",
+   "graph": "powah",
+   "stage": 7,
+   "requires": [
+    "powah/capacitor_hardened",
+    "powah/dielectric_casing"
+   ],
+   "title": {
+    "en": "The Floor Is Power",
+    "fr": "Le sol est de l'énergie"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:steel_energized",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/player_transmitter_hardened",
+   "graph": "powah",
+   "stage": 7,
+   "requires": [
+    "powah/reactor_hardened"
+   ],
+   "title": {
+    "en": "Charge on the Go",
+    "fr": "Recharge en route"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:battery_basic",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/reactor_hardened",
+   "graph": "powah",
+   "stage": 7,
+   "requires": [
+    "powah/solar_panel_hardened"
+   ],
+   "title": {
+    "en": "Powah Overload",
+    "fr": "Surcharge Powah"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:uraninite",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/solar_panel_hardened",
+   "graph": "powah",
+   "stage": 7,
+   "requires": [
+    "powah/magmator_hardened"
+   ],
+   "title": {
+    "en": "Powah in the Sun",
+    "fr": "Powah au soleil"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:steel_energized",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "powah/thermo_generator_hardened",
+   "graph": "powah",
+   "stage": 7,
+   "requires": [
+    "powah/energizing_orb",
+    "powah/player_transmitter_hardened"
+   ],
+   "title": {
+    "en": "Thermo Power",
+    "fr": "L'énergie thermique"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "powah:steel_energized",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "projectred_core/copper_coil",
+   "graph": "projectred_core",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Copper Coil",
+    "fr": "Bobine de cuivre"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "projectred_core:draw_plate",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "projectred_core/motor",
+   "graph": "projectred_core",
+   "stage": 2,
+   "requires": [
+    "projectred_core/copper_coil"
+   ],
+   "title": {
+    "en": "Little Motor",
+    "fr": "Petit moteur"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "projectred_core:red_silicon_comp",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/advanced_detector",
+   "graph": "railcraft",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Track Sensor",
+    "fr": "Capteur de voie"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "railcraft:steam_locomotive",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/advanced_item_loader",
+   "graph": "railcraft",
+   "stage": 3,
+   "requires": [
+    "railcraft/advanced_detector"
+   ],
+   "title": {
+    "en": "Load and Unload",
+    "fr": "Charger, décharger"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "railcraft:steel_shovel",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/control_track_kit",
+   "graph": "railcraft",
+   "stage": 4,
+   "requires": [
+    "railcraft/locomotive_track_kit"
+   ],
+   "title": {
+    "en": "Track Kits I",
+    "fr": "Kits de voie I"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "railcraft:track_parts",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/controller_circuit",
+   "graph": "railcraft",
+   "stage": 2,
+   "requires": [
+    "railcraft/manual_rolling_machine"
+   ],
+   "title": {
+    "en": "Signals Ahead",
+    "fr": "Signaux en vue"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "railcraft:steam_locomotive",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/crusher",
+   "graph": "railcraft",
+   "stage": 5,
+   "requires": [
+    "railcraft/stone_railbed"
+   ],
+   "title": {
+    "en": "Rock Crusher, Sparky Rails",
+    "fr": "Rails sous haute tension"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "railcraft:high_speed_rail",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/detector_track_kit",
+   "graph": "railcraft",
+   "stage": 4,
+   "requires": [
+    "railcraft/manual_rolling_machine"
+   ],
+   "title": {
+    "en": "Track Kits II",
+    "fr": "Kits de voie II"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "railcraft:track_parts",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/embarking_track_kit",
+   "graph": "railcraft",
+   "stage": 4,
+   "requires": [
+    "railcraft/control_track_kit"
+   ],
+   "title": {
+    "en": "Track Kits III",
+    "fr": "Kits de voie III"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "railcraft:track_parts",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/locomotive_track_kit",
+   "graph": "railcraft",
+   "stage": 4,
+   "requires": [
+    "railcraft/detector_track_kit"
+   ],
+   "title": {
+    "en": "Choo Choo Control",
+    "fr": "Tchou tchou aux commandes"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "railcraft:track_parts",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/manual_rolling_machine",
+   "graph": "railcraft",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Rock and Rolling",
+    "fr": "Laminoir and roll"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "railcraft:bronze_gear",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/reinforced_activator_track",
+   "graph": "railcraft",
+   "stage": 6,
+   "requires": [
+    "railcraft/detector_track_kit",
+    "railcraft/reinforced_track"
+   ],
+   "title": {
+    "en": "Reinforced Boost",
+    "fr": "Boost renforcé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "railcraft:turbine_rotor",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/reinforced_track",
+   "graph": "railcraft",
+   "stage": 6,
+   "requires": [
+    "railcraft/stone_railbed"
+   ],
+   "title": {
+    "en": "Reinforced Track",
+    "fr": "Voie renforcée"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "railcraft:reinforced_rail",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/routing_track_kit",
+   "graph": "railcraft",
+   "stage": 4,
+   "requires": [
+    "railcraft/embarking_track_kit"
+   ],
+   "title": {
+    "en": "All Aboard, Routed",
+    "fr": "Bon aiguillage"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "railcraft:track_parts",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/stone_railbed",
+   "graph": "railcraft",
+   "stage": 5,
+   "requires": [
+    "railcraft/manual_rolling_machine"
+   ],
+   "title": {
+    "en": "Stone Railbed",
+    "fr": "Ballast en pierre"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "railcraft:stone_tie",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/strap_iron_track",
+   "graph": "railcraft",
+   "stage": 4,
+   "requires": [
+    "railcraft/routing_track_kit",
+    "railcraft/wooden_railbed"
+   ],
+   "title": {
+    "en": "Strap Iron Rails",
+    "fr": "Rails en feuillard"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "railcraft:zinc_electrode",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "railcraft/wooden_railbed",
+   "graph": "railcraft",
+   "stage": 3,
+   "requires": [
+    "railcraft/advanced_item_loader",
+    "railcraft/manual_rolling_machine"
+   ],
+   "title": {
+    "en": "I Like Trains",
+    "fr": "J'aime les trains"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "railcraft:standard_rail",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/1024b_fluid_storage_block",
+   "graph": "refinedstorage",
+   "stage": 7,
+   "requires": [
+    "refinedstorage/1024b_fluid_storage_part",
+    "refinedstorage/machine_casing"
+   ],
+   "title": {
+    "en": "RS Storage 16k",
+    "fr": "Stockage RS 16k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "refinedstorage:quartz_enriched_iron",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/1024b_fluid_storage_part",
+   "graph": "refinedstorage",
+   "stage": 7,
+   "requires": [
+    "refinedstorage/256b_fluid_storage_part",
+    "refinedstorage/raw_advanced_processor"
+   ],
+   "title": {
+    "en": "RS Parts 16k",
+    "fr": "Pièces RS 16k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "refinedstorage:improved_processor",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/1k_storage_block",
+   "graph": "refinedstorage",
+   "stage": 4,
+   "requires": [
+    "refinedstorage/1k_storage_disk",
+    "refinedstorage/machine_casing"
+   ],
+   "title": {
+    "en": "Storage Blocks",
+    "fr": "Blocs de stockage"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "refinedstorage:quartz_enriched_iron",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/1k_storage_disk",
+   "graph": "refinedstorage",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "A Disk Refined ??",
+    "fr": "Un disque.. raffiné ??"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "refinedstorage:quartz_enriched_iron",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/256b_fluid_storage_block",
+   "graph": "refinedstorage",
+   "stage": 5,
+   "requires": [
+    "refinedstorage/256b_fluid_storage_part",
+    "refinedstorage/machine_casing"
+   ],
+   "title": {
+    "en": "RS Storage 4k",
+    "fr": "Stockage RS 4k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "refinedstorage:quartz_enriched_iron",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/256b_fluid_storage_part",
+   "graph": "refinedstorage",
+   "stage": 5,
+   "requires": [
+    "refinedstorage/1k_storage_disk"
+   ],
+   "title": {
+    "en": "RS Parts 4k",
+    "fr": "Pièces RS 4k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "refinedstorage:basic_processor",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/4096b_fluid_storage_block",
+   "graph": "refinedstorage",
+   "stage": 8,
+   "requires": [
+    "refinedstorage/4096b_fluid_storage_part",
+    "refinedstorage/machine_casing"
+   ],
+   "title": {
+    "en": "RS Storage 64k",
+    "fr": "Stockage RS 64k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "refinedstorage:quartz_enriched_iron",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/4096b_fluid_storage_part",
+   "graph": "refinedstorage",
+   "stage": 8,
+   "requires": [
+    "refinedstorage/1024b_fluid_storage_part"
+   ],
+   "title": {
+    "en": "RS Parts 64k",
+    "fr": "Pièces RS 64k"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "refinedstorage:advanced_processor",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/cable",
+   "graph": "refinedstorage",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Cable Network",
+    "fr": "Réseau câblé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "refinedstorage:quartz_enriched_copper",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/exporter",
+   "graph": "refinedstorage",
+   "stage": 6,
+   "requires": [
+    "refinedstorage/cable",
+    "refinedstorage/machine_casing",
+    "refinedstorage/raw_advanced_processor"
+   ],
+   "title": {
+    "en": "Import-Export Business",
+    "fr": "Import-export en gros"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "refinedstorage:improved_processor",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/machine_casing",
+   "graph": "refinedstorage",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Wreck-It and Fix-It",
+    "fr": "Casser pour mieux bâtir"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "refinedstorage:basic_processor",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage/raw_advanced_processor",
+   "graph": "refinedstorage",
+   "stage": 6,
+   "requires": [],
+   "title": {
+    "en": "Raw Processors",
+    "fr": "Processeurs bruts"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "refinedstorage:processor_binding",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage_mekanism_integration/1024b_chemical_storage_block",
+   "graph": "refinedstorage_mekanism_integration",
+   "stage": 7,
+   "requires": [
+    "refinedstorage/raw_advanced_processor",
+    "refinedstorage_mekanism_integration/256b_chemical_storage_block"
+   ],
+   "title": {
+    "en": "Chemicals 1024B",
+    "fr": "Chimie 1024B"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:alloy_reinforced",
+      "count": 19000
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage_mekanism_integration/256b_chemical_storage_block",
+   "graph": "refinedstorage_mekanism_integration",
+   "stage": 6,
+   "requires": [
+    "refinedstorage/machine_casing",
+    "refinedstorage_mekanism_integration/64b_chemical_storage_part",
+    "tutorial/ore_doubling"
+   ],
+   "title": {
+    "en": "Chemicals 256B",
+    "fr": "Chimie 256B"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:alloy_infused",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage_mekanism_integration/64b_chemical_storage_block",
+   "graph": "refinedstorage_mekanism_integration",
+   "stage": 5,
+   "requires": [
+    "refinedstorage/machine_casing",
+    "refinedstorage_mekanism_integration/64b_chemical_storage_part"
+   ],
+   "title": {
+    "en": "Chemical Block 64B",
+    "fr": "Bloc chimique 64B"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:ingot_osmium",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage_mekanism_integration/64b_chemical_storage_disk",
+   "graph": "refinedstorage_mekanism_integration",
+   "stage": 4,
+   "requires": [
+    "refinedstorage_mekanism_integration/64b_chemical_storage_part"
+   ],
+   "title": {
+    "en": "Chemical Disk 64B",
+    "fr": "Disque chimique 64B"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "xycraft_world:glass_viewer_rgb_glowing_white",
+      "count": 6
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage_mekanism_integration/64b_chemical_storage_part",
+   "graph": "refinedstorage_mekanism_integration",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Chemicals, Refined",
+    "fr": "Chimie bien rangée"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "xycraft_world:glass_viewer_rgb_glowing_white",
+      "count": 4
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage_mekanism_integration/8192b_chemical_storage_block",
+   "graph": "refinedstorage_mekanism_integration",
+   "stage": 9,
+   "requires": [
+    "refinedstorage_mekanism_integration/8192b_chemical_storage_part"
+   ],
+   "title": {
+    "en": "Chemicals 8192B",
+    "fr": "Chimie 8192B"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "xycraft_world:glass_viewer_rgb_glowing_white",
+      "count": 13
+     }
+    ]
+   }
+  },
+  {
+   "key": "refinedstorage_mekanism_integration/8192b_chemical_storage_part",
+   "graph": "refinedstorage_mekanism_integration",
+   "stage": 8,
+   "requires": [
+    "oritech/foundry_block",
+    "refinedstorage_mekanism_integration/1024b_chemical_storage_block"
+   ],
+   "title": {
+    "en": "Chemical Part 8192B",
+    "fr": "Pièce chimique 8192B"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "mekanism:alloy_atomic",
+      "count": 70000
+     }
+    ]
+   }
+  },
+  {
+   "key": "rftoolsbase/machine_frame",
+   "graph": "rftoolsbase",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "RFTools Basics",
+    "fr": "Les bases de RFTools"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "rftoolsbase:dimensionalshard",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "rftoolspower/dimensionalcell_advanced",
+   "graph": "rftoolspower",
+   "stage": 5,
+   "requires": [
+    "rftoolsbase/machine_frame"
+   ],
+   "title": {
+    "en": "Dimensional Battery",
+    "fr": "La batterie dimensionnelle"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "rftoolspower:power_core3",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "rftoolsutility/advanced_charged_porter",
+   "graph": "rftoolsutility",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Portal Without the Cake",
+    "fr": "Portail, sans le gâteau"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "rftoolsutility:charged_porter",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "simplemagnets/advanced_demagnetization_coil",
+   "graph": "simplemagnets",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "No Pull Zone",
+    "fr": "Zone sans aimant"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "simplemagnets:basic_demagnetization_coil",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "solargeneration/solar_core_advanced",
+   "graph": "solargeneration",
+   "stage": 6,
+   "requires": [],
+   "title": {
+    "en": "Solar Cores",
+    "fr": "Cœurs solaires"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "solargeneration:solar_core_leadstone",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "solargeneration/solar_core_ultimate",
+   "graph": "solargeneration",
+   "stage": 7,
+   "requires": [
+    "solargeneration/solar_core_advanced"
+   ],
+   "title": {
+    "en": "Ultimate Solar Core",
+    "fr": "Cœur solaire ultime"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "solargeneration:solar_core_resonant",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "solargeneration/solar_helmet_advanced",
+   "graph": "solargeneration",
+   "stage": 6,
+   "requires": [
+    "solargeneration/solar_panel_advanced"
+   ],
+   "title": {
+    "en": "Sunny Helmet",
+    "fr": "Casque ensoleillé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "solargeneration:solar_helmet_resonant",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "solargeneration/solar_helmet_ultimate",
+   "graph": "solargeneration",
+   "stage": 7,
+   "requires": [
+    "occultism/golden_sacrificial_bowl",
+    "solargeneration/solar_panel_ultimate"
+   ],
+   "title": {
+    "en": "Here Comes the Sun",
+    "fr": "Le soleil sur la tête"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "solargeneration:solar_helmet_resonant",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "solargeneration/solar_panel_advanced",
+   "graph": "solargeneration",
+   "stage": 6,
+   "requires": [
+    "solargeneration/solar_panel_hardened"
+   ],
+   "title": {
+    "en": "Advanced Solar",
+    "fr": "Solaire avancé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "solargeneration:solar_helmet_signalum",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "solargeneration/solar_panel_hardened",
+   "graph": "solargeneration",
+   "stage": 6,
+   "requires": [
+    "solargeneration/solar_core_advanced"
+   ],
+   "title": {
+    "en": "Hardened Solar",
+    "fr": "Solaire durci"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "solargeneration:photovoltaic_cell",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "solargeneration/solar_panel_ultimate",
+   "graph": "solargeneration",
+   "stage": 7,
+   "requires": [
+    "solargeneration/solar_core_ultimate",
+    "solargeneration/solar_panel_advanced"
+   ],
+   "title": {
+    "en": "Praise the Sun",
+    "fr": "Louez le soleil"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "solargeneration:solar_helmet_resonant",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedbackpacks/advanced_alchemy_upgrade",
+   "graph": "sophisticatedbackpacks",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Bag of Holding",
+    "fr": "Le sac sans fond"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedbackpacks:restock_upgrade",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedbackpacks/stack_downgrade_tier_1",
+   "graph": "sophisticatedbackpacks",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Smaller Stacks",
+    "fr": "Sac : piles réduites"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "sophisticatedbackpacks:upgrade_base",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedbackpacks/stack_downgrade_tier_2",
+   "graph": "sophisticatedbackpacks",
+   "stage": 5,
+   "requires": [],
+   "title": {
+    "en": "Smaller Stacks II",
+    "fr": "Sac : piles réduites II"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedbackpacks:upgrade_base",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedbackpacks/stack_downgrade_tier_3",
+   "graph": "sophisticatedbackpacks",
+   "stage": 6,
+   "requires": [],
+   "title": {
+    "en": "Smaller Stacks III",
+    "fr": "Sac : piles réduites III"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedbackpacks:upgrade_base",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedbackpacks/stack_upgrade_tier_2",
+   "graph": "sophisticatedbackpacks",
+   "stage": 6,
+   "requires": [
+    "sophisticatedbackpacks/advanced_alchemy_upgrade",
+    "sophisticatedbackpacks/stack_downgrade_tier_3"
+   ],
+   "title": {
+    "en": "Bigger Stacks II",
+    "fr": "Sac : grosses piles II"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedbackpacks:diamond_backpack",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedbackpacks/stack_upgrade_tier_3",
+   "graph": "sophisticatedbackpacks",
+   "stage": 7,
+   "requires": [
+    "sophisticatedbackpacks/stack_upgrade_tier_2"
+   ],
+   "title": {
+    "en": "Bigger Stacks III",
+    "fr": "Sac : grosses piles III"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedbackpacks:diamond_backpack",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedbackpacks/stack_upgrade_tier_4",
+   "graph": "sophisticatedbackpacks",
+   "stage": 8,
+   "requires": [
+    "sophisticatedbackpacks/stack_upgrade_tier_3"
+   ],
+   "title": {
+    "en": "Mary Poppins Mode",
+    "fr": "Mode Mary Poppins"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedbackpacks:diamond_backpack",
+      "count": 18000
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedstorage/advanced_alchemy_upgrade",
+   "graph": "sophisticatedstorage",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Chest Pro",
+    "fr": "Le coffre pro"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedstorage:pickup_upgrade",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedstorage/chest",
+   "graph": "sophisticatedstorage",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Treasure Chest Deluxe",
+    "fr": "Coffre au trésor deluxe"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "sophisticatedstorage:magnet_upgrade",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedstorage/stack_downgrade_tier_1",
+   "graph": "sophisticatedstorage",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Smaller Chest Stacks",
+    "fr": "Coffre : piles réduites"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "sophisticatedstorage:upgrade_base",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedstorage/stack_downgrade_tier_2",
+   "graph": "sophisticatedstorage",
+   "stage": 5,
+   "requires": [],
+   "title": {
+    "en": "Smaller Chest Stacks II",
+    "fr": "Coffre : piles réduites II"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedstorage:upgrade_base",
+      "count": 680
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedstorage/stack_downgrade_tier_3",
+   "graph": "sophisticatedstorage",
+   "stage": 6,
+   "requires": [],
+   "title": {
+    "en": "Smaller Chest Stacks III",
+    "fr": "Coffre : piles réduites III"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedstorage:upgrade_base",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedstorage/stack_upgrade_tier_1_plus",
+   "graph": "sophisticatedstorage",
+   "stage": 4,
+   "requires": [
+    "sophisticatedstorage/advanced_alchemy_upgrade"
+   ],
+   "title": {
+    "en": "Stacks 1 Plus",
+    "fr": "Piles 1 plus"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedstorage:chipped/glassblower_upgrade",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedstorage/stack_upgrade_tier_2",
+   "graph": "sophisticatedstorage",
+   "stage": 6,
+   "requires": [
+    "sophisticatedstorage/advanced_alchemy_upgrade",
+    "sophisticatedstorage/stack_downgrade_tier_3"
+   ],
+   "title": {
+    "en": "Chest Stacks II",
+    "fr": "Piles de coffre II"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedstorage:chipped/glassblower_upgrade",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedstorage/stack_upgrade_tier_3",
+   "graph": "sophisticatedstorage",
+   "stage": 7,
+   "requires": [
+    "sophisticatedstorage/stack_upgrade_tier_2"
+   ],
+   "title": {
+    "en": "Chest Stacks III",
+    "fr": "Piles de coffre III"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedstorage:chipped/glassblower_upgrade",
+      "count": 4800
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedstorage/stack_upgrade_tier_4",
+   "graph": "sophisticatedstorage",
+   "stage": 8,
+   "requires": [
+    "sophisticatedstorage/stack_upgrade_tier_3"
+   ],
+   "title": {
+    "en": "Chest Stacks IV",
+    "fr": "Piles de coffre IV"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedstorage:chipped/glassblower_upgrade",
+      "count": 18000
+     }
+    ]
+   }
+  },
+  {
+   "key": "sophisticatedstorage/stack_upgrade_tier_5",
+   "graph": "sophisticatedstorage",
+   "stage": 9,
+   "requires": [
+    "sophisticatedstorage/stack_upgrade_tier_4"
+   ],
+   "title": {
+    "en": "Tetris Champion",
+    "fr": "Champion de Tetris"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "sophisticatedstorage:chipped/glassblower_upgrade",
+      "count": 53000
+     }
+    ]
+   }
+  },
+  {
+   "key": "stellaris/base_module_tier_1",
+   "graph": "stellaris",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Rocket Module I",
+    "fr": "Module de fusée I"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "stellaris:heavy_metal_nugget",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "stellaris/base_module_tier_2",
+   "graph": "stellaris",
+   "stage": 6,
+   "requires": [],
+   "title": {
+    "en": "Kerbal Approved",
+    "fr": "Validé par les Kerbals"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "stellaris:tiny_rocket_upgrade",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "stellaris/cable_t2",
+   "graph": "stellaris",
+   "stage": 5,
+   "requires": [],
+   "title": {
+    "en": "Space Cables",
+    "fr": "Câbles spatiaux"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "stellaris:desh_ingot",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "stellaris/pipe_t1",
+   "graph": "stellaris",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Space Plumbing",
+    "fr": "Plomberie spatiale"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "stellaris:heavy_metal_nugget",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "stellaris/water_pump",
+   "graph": "stellaris",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Houston, We Have Fuel",
+    "fr": "Houston, on a du carburant"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "stellaris:heavy_metal_ingot",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "stevescarts/component_advanced_solar_panel",
+   "graph": "stevescarts",
+   "stage": 4,
+   "requires": [
+    "stevescarts/component_simple_pcb",
+    "stevescarts/module_advanced_sctank"
+   ],
+   "title": {
+    "en": "Solar Cart",
+    "fr": "Le wagon solaire"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "stevescarts:component_solar_panel_component",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "stevescarts/component_blank_upgrade",
+   "graph": "stevescarts",
+   "stage": 6,
+   "requires": [
+    "stevescarts/component_reinforced_wheels",
+    "stevescarts/module_advanced_crafter"
+   ],
+   "title": {
+    "en": "Reinforced Hull",
+    "fr": "Coque renforcée"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "stevescarts:component_reinforced_metal",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "stevescarts/component_hardened_mesh",
+   "graph": "stevescarts",
+   "stage": 5,
+   "requires": [],
+   "title": {
+    "en": "Hardened Mesh",
+    "fr": "Maille durcie"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "stevescarts:component_refined_hardener",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "stevescarts/component_hardened_saw_blade",
+   "graph": "stevescarts",
+   "stage": 5,
+   "requires": [
+    "stevescarts/component_reinforced_wheels"
+   ],
+   "title": {
+    "en": "Mine Cart Madness",
+    "fr": "Wagonnet de la mine folle"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "stevescarts:component_reinforced_metal",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "stevescarts/component_reinforced_wheels",
+   "graph": "stevescarts",
+   "stage": 5,
+   "requires": [
+    "enderio/primitive_alloy_smelter",
+    "stevescarts/component_hardened_mesh",
+    "stevescarts/component_simple_pcb"
+   ],
+   "title": {
+    "en": "Reinforced Ride",
+    "fr": "Le wagon renforcé"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "stevescarts:component_reinforced_metal",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "stevescarts/component_simple_pcb",
+   "graph": "stevescarts",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Cart Circuits",
+    "fr": "Circuits de wagon"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "stevescarts:component_sctank_pane",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "stevescarts/module_advanced_crafter",
+   "graph": "stevescarts",
+   "stage": 6,
+   "requires": [
+    "enderio/primitive_alloy_smelter",
+    "stevescarts/component_hardened_mesh",
+    "stevescarts/component_simple_pcb"
+   ],
+   "title": {
+    "en": "Workshop on Rails",
+    "fr": "Atelier sur rails"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "stevescarts:component_reinforced_metal",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "stevescarts/module_advanced_sctank",
+   "graph": "stevescarts",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Cart Tank",
+    "fr": "Wagon-citerne"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "stevescarts:component_huge_sctank_pane",
+      "count": 280
+     }
+    ]
+   }
+  },
+  {
+   "key": "stevescarts/module_advanced_smelter",
+   "graph": "stevescarts",
+   "stage": 6,
+   "requires": [
+    "stevescarts/component_blank_upgrade"
+   ],
+   "title": {
+    "en": "Smelt on Wheels",
+    "fr": "Le four sur roues"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "stevescarts:module_smelter",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "structurize/sceptergold",
+   "graph": "structurize",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Ctrl+V Scepter",
+    "fr": "Le sceptre Ctrl+V"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "structurize:shapetool",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "sushigocrafting/fermentation_barrel",
+   "graph": "sushigocrafting",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Soy Much Fun",
+    "fr": "Le bonheur fermenté"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "sushigocrafting:cleaver_knife",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "theurgy/distiller",
+   "graph": "theurgy",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Apprentice Alchemist",
+    "fr": "Apprenti alchimiste"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "theurgy:sal_ammoniac_crystal",
+      "count": 61
+     }
+    ]
+   }
+  },
+  {
+   "key": "theurgy/divination_rod_t1",
+   "graph": "theurgy",
+   "stage": 3,
+   "requires": [
+    "theurgy/sal_ammoniac_accumulator"
+   ],
+   "title": {
+    "en": "Dowsing Rod",
+    "fr": "La baguette de sourcier"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "theurgy:sal_ammoniac_crystal",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "theurgy/divination_rod_t2",
+   "graph": "theurgy",
+   "stage": 4,
+   "requires": [],
+   "title": {
+    "en": "Dowsing Rod II",
+    "fr": "Baguette de sourcier II"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "theurgy:sal_ammoniac_crystal",
+      "count": 1100
+     }
+    ]
+   }
+  },
+  {
+   "key": "theurgy/divination_rod_t3",
+   "graph": "theurgy",
+   "stage": 5,
+   "requires": [],
+   "title": {
+    "en": "Dowsing Rod III",
+    "fr": "Baguette de sourcier III"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "theurgy:sal_ammoniac_crystal",
+      "count": 2700
+     }
+    ]
+   }
+  },
+  {
+   "key": "theurgy/divination_rod_t4",
+   "graph": "theurgy",
+   "stage": 6,
+   "requires": [],
+   "title": {
+    "en": "Ore Whisperer",
+    "fr": "Le chuchoteur de minerais"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "theurgy:sal_ammoniac_crystal",
+      "count": 6900
+     }
+    ]
+   }
+  },
+  {
+   "key": "theurgy/sal_ammoniac_accumulator",
+   "graph": "theurgy",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Salt and Reform",
+    "fr": "Sel et réforme"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "theurgy:sal_ammoniac_crystal",
+      "count": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "trashcans/ultimate_trash_can",
+   "graph": "trashcans",
+   "stage": 6,
+   "requires": [],
+   "title": {
+    "en": "Yeet Into the Void",
+    "fr": "Direction le néant"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "trashcans:liquid_trash_can",
+      "count": 1700
+     }
+    ]
+   }
+  },
+  {
+   "key": "tutorial/first_automation",
+   "graph": "tutorial",
+   "stage": 1,
+   "requires": [
+    "tutorial/first_power"
+   ],
+   "title": {
+    "en": "First automation",
+    "fr": "Première automatisation"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:osmium_lattice",
+      "count": 47
+     },
+     {
+      "item": "arffornia:charged_lens",
+      "count": 47
+     },
+     {
+      "item": "create:shaft",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "key": "tutorial/first_electricity",
+   "graph": "tutorial",
+   "stage": 1,
+   "requires": [
+    "tutorial/first_automation"
+   ],
+   "title": {
+    "en": "First electricity",
+    "fr": "Première électricité"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:charged_lens",
+      "count": 47
+     },
+     {
+      "item": "arffornia:drive_core",
+      "count": 47
+     },
+     {
+      "item": "create:iron_sheet",
+      "count": 190
+     }
+    ]
+   }
+  },
+  {
+   "key": "tutorial/first_farm",
+   "graph": "tutorial",
+   "stage": 1,
+   "requires": [
+    "tutorial/first_storage"
+   ],
+   "title": {
+    "en": "Green thumb",
+    "fr": "La main verte"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:charged_lens",
+      "count": 47
+     },
+     {
+      "item": "arffornia:drive_core",
+      "count": 47
+     },
+     {
+      "item": "mysticalagriculture:inferium_essence",
+      "count": 190
+     }
+    ]
+   }
+  },
+  {
+   "key": "tutorial/first_power",
+   "graph": "tutorial",
+   "stage": 1,
+   "requires": [],
+   "title": {
+    "en": "First power",
+    "fr": "Première énergie"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:drive_core",
+      "count": 47
+     },
+     {
+      "item": "arffornia:osmium_lattice",
+      "count": 47
+     },
+     {
+      "item": "create:andesite_alloy",
+      "count": 190
+     }
+    ]
+   }
+  },
+  {
+   "key": "tutorial/first_storage",
+   "graph": "tutorial",
+   "stage": 1,
+   "requires": [
+    "tutorial/ore_doubling"
+   ],
+   "title": {
+    "en": "First storage network",
+    "fr": "Premier stockage en réseau"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:osmium_lattice",
+      "count": 47
+     },
+     {
+      "item": "arffornia:charged_lens",
+      "count": 47
+     },
+     {
+      "item": "mekanism:dust_osmium",
+      "count": 190
+     }
+    ]
+   }
+  },
+  {
+   "key": "tutorial/ore_doubling",
+   "graph": "tutorial",
+   "stage": 1,
+   "requires": [
+    "tutorial/first_electricity"
+   ],
+   "title": {
+    "en": "Ore doubling",
+    "fr": "Doubler ses minerais"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:drive_core",
+      "count": 47
+     },
+     {
+      "item": "arffornia:osmium_lattice",
+      "count": 47
+     },
+     {
+      "item": "mekanism:ingot_osmium",
+      "count": 190
+     }
+    ]
+   }
+  },
+  {
+   "key": "twilightforest/carminite",
+   "graph": "twilightforest",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "The Prime Creature",
+    "fr": "La créature primordiale"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "twilightforest:twilight_oak_chest_boat",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "waterframes/remote",
+   "graph": "waterframes",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Lights, Camera, Remote",
+    "fr": "Silence, on tourne"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:energy_lattice",
+      "count": 15
+     },
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "minecraft:copper_block",
+      "count": 3
+     }
+    ]
+   }
+  },
+  {
+   "key": "waystones/warp_stone",
+   "graph": "waystones",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "Fast Travel Unlocked",
+    "fr": "Voyage rapide débloqué"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:machine_core_pack",
+      "count": 15
+     },
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "waystones:dormant_shard",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "xnet/advanced_connector_blue",
+   "graph": "xnet",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Connect All the Things",
+    "fr": "Tout connecter, tout"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "xnet:connector_routing",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "xnet/advanced_connector_yellow",
+   "graph": "xnet",
+   "stage": 3,
+   "requires": [
+    "xnet/advanced_connector_blue"
+   ],
+   "title": {
+    "en": "Yellow Connector",
+    "fr": "Connecteur jaune"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:mob_matrix",
+      "count": 40
+     },
+     {
+      "item": "arffornia:pressure_frame",
+      "count": 40
+     },
+     {
+      "item": "xnet:connector_yellow",
+      "count": 40
+     }
+    ]
+   }
+  },
+  {
+   "key": "xycraft_machines/machine_base",
+   "graph": "xycraft_machines",
+   "stage": 2,
+   "requires": [],
+   "title": {
+    "en": "XyCraft Machines",
+    "fr": "Les machines XyCraft"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:growth_matrix",
+      "count": 15
+     },
+     {
+      "item": "arffornia:polymer_plate",
+      "count": 15
+     },
+     {
+      "item": "xycraft_machines:port_fluid",
+      "count": 15
+     }
+    ]
+   }
+  },
+  {
+   "key": "xycraft_world/glass_viewer_reinforced",
+   "graph": "xycraft_world",
+   "stage": 3,
+   "requires": [],
+   "title": {
+    "en": "Reinforced Viewer",
+    "fr": "Vitre renforcée"
+   },
+   "validation": {
+    "type": "deliver",
+    "items": [
+     {
+      "item": "arffornia:logic_module",
+      "count": 40
+     },
+     {
+      "item": "arffornia:power_pack",
+      "count": 40
+     },
+     {
+      "item": "xycraft_world:xychorium_gem_red",
+      "count": 160
+     }
+    ]
+   }
+  }
+ ]
+}

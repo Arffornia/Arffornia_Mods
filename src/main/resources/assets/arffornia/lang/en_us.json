@@ -44,9 +44,12 @@
   "gui.arffornia.space_elevator.stage_unknown": "N/A",
   "gui.arffornia.space_elevator.requirements": "Requirements:",
   "gui.arffornia.space_elevator.unlocks": "Unlocks:",
-  "gui.arffornia.space_elevator.inventory": "Space Elevator inventory:",
+  "gui.arffornia.space_elevator.stage_number": "%s",
+  "gui.arffornia.space_elevator.milestone": "%s",
+  "gui.arffornia.space_elevator.inventory": "Elevator storage",
 
   "hud.arffornia.target": "Milestone: %s",
+  "gui.arffornia.ellipsis": "%s…",
   "hud.arffornia.target.none": "None",
   "hud.arffornia.target.unknown": "Unknown target",
   "hud.arffornia.target.error": "Unavailable",

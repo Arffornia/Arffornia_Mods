@@ -1,0 +1,80 @@
+---
+paths:
+  - "src/main/java/fr/thegostsniperfr/arffornia/machine/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/multiblock/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/client/accelerator/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/client/heliostat/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/client/multiblock/**"
+  - "src/main/resources/assets/arffornia/geo/**"
+  - "src/main/resources/assets/arffornia/animations/**"
+  - "src/main/resources/data/arffornia/data_maps/**"
+  - "src/main/resources/data/arffornia/structure/**"
+---
+
+# Machines, multiblocks, heliostat and particle accelerator (spec 022)
+
+- Multiblock definitions declare either `structure` (a fixed NBT template) or a rule-based `shape` dispatched by `type`
+  (`MultiblockShapes`: `arffornia:cuboid`, a box of frame blocks between min and max width x height x depth, hollow
+  or solid, with port counts per `PortKind` and optional `windows` (glass) inside a face, see `CuboidShape`; `arffornia:linked_units`, 2..n copies of a fixed unit
+  whose trigger touches link blocks running level from the hub, see `LinkedUnitsShape`, used by the Alloy Furnace).
+  Rule failures reach the player through `MultiblockShape.problem`; the hologram shows the smallest valid box and the
+  ports still needed, or what each linked unit lacks. `Formation.units` is stored on the master (`units()`), and
+  `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
+  `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).
+  Fluid ports (`fluid_input`, `fluid_output`) reach `MultiblockMachineBlockEntity.fluidView`. A master refuses a
+  definition past its code caps in `MultiblockMasterBlock.checkShape` (spec 022 caps rule). The Settling Tank
+  (`machine/settling/`, `SettlingTankGameTests`, 12x11x12 `platform_tank`) sizes its tank from the interior volume.
+  `arffornia:line` (`LineShape`): an entry, a straight run of 3x3 casing rings around an open centre (windows allowed
+  in segment rings), then an exit block; ports sit in the end rings. The Tunnel Kiln (`machine/tunnel/`,
+  `TunnelKilnGameTests`, 7x6x30 `platform_tunnel`) runs single-ingredient `arffornia:machine` recipes: each lot stays
+  its recipe time inside, one lot per segment, and the kiln pauses unless every chunk it spans is block-ticking.
+  Rule-based shapes reach the client through `MultiblockShapes.STREAM_CODEC`.
+- Heliostat Field (spec 022, `machine/heliostat/`): free-placed `heliostat_mirror` blocks (no ticker) linked with the
+  Wrench (mirror, then `heliostat_receiver`; pending link in the `wrench_link` data component). Only the receiver
+  ticks, once per second: it rechecks one mirror (`MirrorCheck`: loaded, within 16 blocks, `canSeeSky`, clear line,
+  at most 17 block reads), reads sun and weather from `SkyConditions` (one computation per level per second) and caps
+  heat with `HeliostatMath.cappedHeat`. Water in, `arffornia:steam` (`c:steam`) out, pushed to neighbours; the
+  `steam_turbine` burns it into FE. Balance numbers are in the `arffornia:machine_stats` block data map
+  (`MachineStat` holds each default and code cap; a value above the cap is rejected). `ReceiverRenderer` draws every
+  mirror head of a field. GameTests: `HeliostatFieldGameTests` (35x10x35 `platform_field`; time and weather tests run
+  in their own batches), `SteamTurbineGameTests`.
+- Particle Accelerator ring (spec 022 items 5-6, `machine/accelerator/`): the Injector (`injector_controller` in a
+  3x3x3 template, master `particle_injector`) holds the only copy of its ring: pylons in beam order, linked segments,
+  each segment's last `RingValidator.checkSegment` (length 4-24, clear line, at most 24 block reads, unloaded cells are
+  never read and make it unknown), a ring id and a generation. `RingValidator.evaluate` judges the ring from those
+  cached checks without world reads (closed, level +-2, bend per Mk 45/60/90 and 45 at the Injector, 4-64 pylons,
+  48 blocks, 128-block span, 16 boosters, `min(12, L/40)` detectors one per segment, energy ceiling clamped to
+  `energy_cap`). Pylons (`accelerator_pylon_mk1..3`, three blocks, block entity on the head, no ticker) and detectors
+  (`spectrometer`, 5x5x5 with the core on the beam) never tick. `AcceleratorRings` (SavedData) indexes every ring so a
+  pylon belongs to one ring even while its Injector is unloaded; `NeighborNotifyEvent` on a segment's line or a broken
+  pylon reaches the Injector at once, or waits there as a notice it reads when it loads. Wrench: Injector, then each
+  pylon, then the Injector closes the ring; a ring pylon then a free pylon re-routes; two neighbours again unlink; sneak
+  on a pylon opens `PylonScreen` (role, boost, colour, unlink; checked by `PylonConfig.apply`), sneak on the Injector
+  lists the ring's problems. `InjectorRenderer` draws the guide beams. GameTests: `AcceleratorRingGameTests`
+  (72x8x40 `platform_ring`).
+- Particle Accelerator run (spec 022 item 7): `arffornia:accelerator` recipes (`AcceleratorRecipe`: items, optional
+  fluid, `detector` block id, `energy`, `focus`, results, stage) from the website datapack, shown in JEI. The Injector
+  (2 item slots, an 8000 mB tank behind the fluid port, FE) runs OPEN -> READY -> SPIN_UP -> COLLIDING -> DUMP/BEAM_LOSS:
+  it starts by itself on the first recipe (by id) the ring can run, gains `boost levels x booster_gain x min(1, L/L_ref)`
+  per lap of `L/64` s, draws `booster_fe_per_tick` per boost level, and collides once per detector every 20 ticks,
+  taking inputs and giving results in one step. A redstone signal or empty inputs dump the beam (half its energy is
+  kept); lost power, overheating (boost levels over `free_boost_levels + coolers x cooler_capacity`) or a broken ring
+  lose it: `BeamLoss` breaks the first block within `beam_loss_range` (code cap 16) as the ring's owner, never
+  unbreakable or accelerator blocks, never in unloaded chunks, then 30 s cool-down. The run reads no pylon; a detector
+  in an unloaded chunk idles. Detectors: Spectrometer, Calorimeter, Quantum Trap, Void Analyser (same 5x5x5 shell).
+  GameTests: `AcceleratorRunGameTests`.
+- Particle Accelerator FX (spec 022 item 8, `client/accelerator/`): client-only, animated from the Injector's state
+  sync (`InjectorBlockEntity.BeamView`: run state and its start tick, the recipe's detector for the beam colour, the
+  spin-up end tick, the ring's detectors, where a lost beam left and ended); nothing is sent per tick. `BeamFx` is pure
+  geometry (beam by stage colour, spin-up pulse, collision flash/arcs, event display, loss flare, cool-down) drawn
+  through `BeamBrush` into `AcceleratorRenderTypes` (additive `GLOW`, alpha-blended `SOOT`); `BeamEffects` adds sparks
+  and sounds once per event, scaled by the particle setting and capped at 160 particles per tick for all rings. Fades
+  by distance (beam 96-176 blocks, detector FX 48-112). Cost: `BeamFxCostTest` (5 full rings), server tick budget in
+  `AcceleratorRunGameTests`. Look at it with `make scene SCENE=accelerator_fx|accelerator_rings`; a `Shot` with
+  `frames > 1` writes `name_00.png`... every 2 ticks (turn them into a GIF with ImageMagick).
+- Formed multiblocks are drawn by GeckoLib (`MultiblockMachineRenderer`, required dependency, shipped by the pack): the
+  master block's id names `geo/block/<id>.geo.json`, `animations/block/<id>.animation.json` and `textures/block/<id>.png`
+  (+ `_glowmask`). They are exported by Arffornia_Assets `node tools/pix/geckolib.mjs <model> --name <id>` and copied in;
+  never edit them by hand. The master plays `working` while its status is RUNNING (synced in the update tag) and `idle` otherwise.
+  A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
+  it was built from (channels molten while working).

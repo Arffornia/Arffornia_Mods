@@ -1,0 +1,67 @@
+---
+paths:
+  - "src/main/java/fr/thegostsniperfr/arffornia/tutorial/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/command/tutorial/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/trigger/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/compat/ftbteams/**"
+  - "src/main/resources/data/**/arffornia_tutorial*/**"
+  - "src/main/resources/data/arffornia/dimension*/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/datagen/TutorialPlotProvider.java"
+  - "src/test/java/fr/thegostsniperfr/arffornia/**/*Tutorial*"
+---
+
+# Tutorials engine, plots, command, shipped files and telemetry (spec 023)
+
+- Tutorials (spec 023, `tutorial/`): files are `data/<ns>/arffornia_tutorial/<id>.json` (schema in docs
+  `specs/023-tutorials/tutorial.schema.json`), validated by `TutorialParser` against `TutorialFormat` (typed triggers,
+  actions, solution actions); a refused file is logged with its path and its previous version stays (`TutorialRegistry`).
+  Game events go through the `trigger/TriggerBus` (hooks publish there; `Tutorials` and `Achievements` subscribe), so a
+  new trigger is published once. `Tutorials` runs the sessions on the server thread and keeps the `arffornia:tutorials`
+  attachment; client UI and telemetry plug in through `TutorialHooks` (client actions arrive in `clientAction`), plots
+  through `TutorialSpaces`. A world tutorial (`first_steps`) runs while its player waits in the plot queue, stays in
+  progress while a plot runs and resumes when the player is home. Client reports (`screen_opened`, `cinematic_done`, `confirm`) only pace: they never complete
+  a server-trigger step, and a file cannot end a rewarded tutorial or give items on one. `TutorialBot` plays a file by
+  its `solution` steps through the real game paths (GameTests, `/tutorial admin test`). Skipping a step applies its
+  effect (no dead end): `Tutorials.skipStep` first plays the step's solution (`TutorialBot.playForSkip`), every action
+  in a plot (sandbox, inventory restored on exit), only `target_milestone` in the real world (a skip never gives items,
+  places blocks or completes a real milestone), then ends the step if the solution did not.
+  Previous step and Restart (menu and pause screen, `Tutorials.previousStep`/`restart`): in a plot the plot is pasted
+  again in one tick (`TutorialSpaces.rebuild`, tour items taken back, members at the spawn, 3 s cool-down), then the
+  steps before the target replay their solutions and their `set_block`/`power_on`/`give`/`clear` actions
+  (`TutorialFormat.REPLAYED_ON_REBUILD`) with triggers ignored, and the target starts with its `on_enter`. A machine the replay left holding items is marked `replayed` (`PlotMarkers.markReplayedMachines`): it fires no trigger (`machine_output`, `recipe_locked`, `machine_unpowered`) until something other than its own crafting changes its inputs (its unpowered timer and lock refusal then start over), so an echo of an earlier step never completes the target; a step completing on a machine trigger must therefore have the player load that machine's inputs. Only the party leader (`TutorialSession.leader`: the owner, else the first online member) rebuilds a plot; others get `NOT_LEADER` and a notice. In the real
+  world nothing is undone or given: the target is the nearest earlier step whose `skip_if` does not hold (a step whose
+  goal the world still shows is passed over; `NOTHING_BEFORE` otherwise), and Restart lets `skip_if` cascade from the
+  first step. So a step whose result can still be in the world needs a `skip_if` that sees it. Rewards stay granted once
+  (`rewarded`); the tour's Wrench is one of them, so it is given after the inventory comes back.
+- Tutorial plots (spec 023 item 3): dimension `arffornia:tutorial` (void, `data/arffornia/dimension*/tutorial.json`),
+  `PlotAllocator` (config `tutorial.maxPlots` 6, `warmPlots` 2 for `arffornia:new_player`; grid 1,024 blocks apart;
+  clear then paste over ticks; queue with a 30 s `roomReady` offer; plots of disconnected members held 2 min). Entering
+  writes `SavedInventory` into the `arffornia:tutorials` attachment **before** the swap (same player file as the
+  inventory, so a crash cannot split them); every way out (leave, disconnect, server stop, `/kill`, login with a save
+  present) goes through `PlotAllocator.restore`. `TutorialPlotGuards` refuse entry to non-members, any exit not made by
+  the allocator, blocked commands (`tutorial.blockedCommands`), drops, the ender chest, damage, mobs and blocks outside
+  the `arffornia:tutorial_editable` tag. Targeting and delivering in the dimension go to the session's sandbox
+  (`TutorialSandbox`), never to the website; achievements ignore the dimension except `tutorial_completed`. The
+  GameTest server has no data pack dimensions: `arffornia.tutorialDimension=minecraft:the_end` runs the plots in the End.
+- `/tutorial` (`command/tutorial/TutorialCommand`): begin/leave/skip/invite+join/tips for players
+  (`arffornia.tutorial.play`, `.invite`, everyone), `admin start|reset|status|plots|gate` (`.admin`, op 2) and
+  `admin goto|template save|test` (`.author`, op 2); `/tutorial` alone opens the client menu. The tutorial gate (`tutorial/gate/`) is unbreakable,
+  starts its tutorial after 3 s on the pad (`GateCountdowns`) and is bound with `/tutorial admin gate <pos> <id>`.
+- Shipped tutorials (spec 023 items 7 and 8): `data/arffornia/arffornia_tutorial/{new_player,first_steps,field_guide}.json`,
+  texts in the lang files (`ShippedTutorialsTest`: both languages, objective 60/72 and hint 100 characters). Milestone
+  keys are the website's (`tutorial/first_power`): `TutorialLintTest` checks every milestone, `%key:%` mapping and item a
+  tutorial names against `src/test/resources/progression/model-snapshot.json` (refresh with
+  `tools/progression/refresh-model-snapshot.sh`), `keys/pack-keys.txt` and `progression/pack-items.txt`. The tour's plot
+  `structure/tutorial/factory_v1.nbt` is generated by `datagen/TutorialPlotProvider` (`make data`); look at it with
+  `make scene SCENE=tour SCENE_LANG=en_us|fr_fr` (adds Create to `run/scene/mods`). Its data structure blocks are
+  replaced at paste by `PlotMarkers`: `spawn:<yaw>`, `power:<group>` (teal copper bulbs lit by `power_on`, server side in
+  `TutorialWorldHooks`), `ingredients:<item>` and `crafter:<recipe>` (filled from the recipes at paste time, D9),
+  `deliver:<milestone>`. Each session has a negative sandbox progression id (`TutorialSandbox`): inside a plot
+  `Progressions.activeProgressionOf` returns it and `Progressions.find` builds its snapshot, so the Crafter, the Space
+  Elevator (details from `data/<ns>/arffornia_tutorial_milestone/<key>.json`, `SandboxMilestones`, e.g.
+  `tutorial/first_power.json`) and multiblocks gate on the sandbox through their usual paths; machines pasted with the
+  plot are relinked on entry. Gate `arffornia:tutorial/<name>` opens only for a sandbox that delivered
+  `tutorial/<name>` (tour-only recipes, hidden in JEI). `PlacedElevators` (SavedData)
+  records placed Space Elevators per progression for `team_has block`. `machine_unpowered` fires
+  after 20 s without energy (`MachineBlockEntity`), `claim_entered` from FTB Chunks (`compat/ftbchunks/ClaimWatch`).
+- Tutorial telemetry (spec 023, `tutorial/telemetry/`): `TutorialTelemetry` is a `TutorialHooks` that counts Prometheus metrics (never labelled by player) and queues funnel events in `TutorialEventOutbox` (SavedData) for `POST /api/tutorial/events`, flushed every 20 s, bounded to 5000 events and 14 days. A server stop or a switch to another tutorial is not recorded as the player quitting. The welcome card and the tip category switch must call `TutorialTelemetry.welcomeChoice` and `tipCategoryChanged` from their serverbound packet handlers.

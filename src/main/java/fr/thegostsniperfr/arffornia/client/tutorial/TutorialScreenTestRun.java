@@ -160,7 +160,7 @@ public final class TutorialScreenTestRun {
         }
     }
 
-    private static ClientboundTutorialStepPacket demoStep() {
+    public static ClientboundTutorialStepPacket demoStep() {
         return new ClientboundTutorialStepPacket("arffornia:new_player", say("The tour", "La visite"), 4, 7,
                 say("Deliver: put the items in the Space Elevator", "Livre : mets les objets dans l'ascenseur spatial"),
                 Optional.of(say("Take them from the crate, then press Launch. Delivering is the only way to finish a goal.",
@@ -168,7 +168,7 @@ public final class TutorialScreenTestRun {
                 new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "milestone_delivered", true);
     }
 
-    private static ClientboundTutorialMenuPacket demoMenu(String tab) {
+    public static ClientboundTutorialMenuPacket demoMenu(String tab) {
         List<ClientboundTutorialMenuPacket.Row> rows = List.of(
                 new ClientboundTutorialMenuPacket.Row("arffornia:new_player", say("The tour", "La visite"), new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), 4,
                         "paused", 4, 7, false, false),

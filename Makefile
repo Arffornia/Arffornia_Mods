@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens zone zone-preview spawn-preview playthrough
+.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens zone zone-preview spawn-preview playthrough gui-lint gui-lint-check
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -87,6 +87,25 @@ tutorial-screens:
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\ntutorialStep:none\npauseOnLostFocus:false\n' $$lang > run/screens/options.txt && \
 		$(GRADLE) $(GRADLE_ARGS) runClientTutorials || exit 1; \
 	done
+
+GUI_LINT_OUT ?= $(CURDIR)/build/gui-lint
+
+## gui-lint: every Arffornia screen and the HUD at GUI scales 1-4 (1080p), 4 (1280x960) and auto (4K), EN and FR, then the checker (tools/gui-lint); report in GUI_LINT_OUT/report.md
+gui-lint:
+	rm -rf $(GUI_LINT_OUT)/shots run/screens/saves/arffornia-gui-lint*
+	mkdir -p run/screens/mods
+	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
+	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
+	for lang in en_us fr_fr; do \
+		rm -rf run/screens/saves/arffornia-gui-lint* && \
+		printf 'onboardAccessibility:false\nlang:%s\nguiScale:2\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\n' $$lang > run/screens/options.txt && \
+		$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots || exit 1; \
+	done
+	$(MAKE) gui-lint-check
+
+## gui-lint-check: rerun the checker on the last gui-lint shots (fails on a P0 violation)
+gui-lint-check:
+	python3 tools/gui-lint/gui_lint.py $(GUI_LINT_OUT)/shots --report $(GUI_LINT_OUT)/report.md --json $(GUI_LINT_OUT)/violations.json
 
 PONDER_OUT ?= $(CURDIR)/build/ponder
 

@@ -52,7 +52,7 @@
         in
         {
           default = pkgs.mkShell {
-            packages = with pkgs; [ jdk21 python3 curl coreutils xvfb-run xorg-server xdotool ];
+            packages = with pkgs; [ jdk21 (python3.withPackages (ps: [ ps.pillow ])) imagemagick curl coreutils xvfb-run xorg-server xdotool ];
             # GLFW and LWJGL dlopen these; software rendering (llvmpipe) comes from nixpkgs mesa, not the host driver.
             shellHook = ''
               export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (glfwLibs ++ cefLibs)}:${pkgs.jdk21}/lib/openjdk/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"

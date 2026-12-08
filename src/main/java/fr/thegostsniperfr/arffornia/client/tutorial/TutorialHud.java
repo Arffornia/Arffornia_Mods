@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.HudPlacement;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
@@ -235,6 +236,7 @@ public final class TutorialHud {
         TutorialPaint.text(g, Component.translatable("gui.arffornia.tutorial.close_mark"), "strong", 7, x + w - 8, y + 5.5f,
                 TutorialPaint.FAINT, TutorialPaint.Align.CENTER);
         chipBox = new float[] {x, y, w, h, x + w - 14};
+        GuiLint.target("chip", x, y, w, h, "");
     }
 
     private static void queue(GuiGraphics g, TutorialClient client) {

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.achievement;
 
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.achievement.Tier;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementsScreenPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementsScreenPacket.Entry;
@@ -175,6 +176,9 @@ public class AchievementsScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        if (GuiLint.on()) {
+            tabBoxes().forEach(b -> GuiLint.target("tab", b[0], b[1], b[2], TAB_H, ""));
+        }
         int left = left();
         int right = left + panelWidth();
         graphics.fill(left - 1, top() - 1, right + 1, bottom() + 1, 0xFF3A2C3E);

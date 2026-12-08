@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket;
@@ -152,6 +153,7 @@ public class TutorialMenuScreen extends Screen {
         List<Button> listButtons = new ArrayList<>(buttons.subList(firstListButton, buttons.size()));
         buttons.subList(firstListButton, buttons.size()).clear();
         listButtons.stream().filter(b -> b.y() + b.h() > listTop && b.y() < listBottom).forEach(buttons::add);
+        buttons.forEach(b -> GuiLint.target("button", b.x(), b.y(), b.w(), b.h(), ""));
         int maxScroll = Math.max(0, contentH - (listBottom - listTop));
         scroll = Mth.clamp(scroll, 0, maxScroll);
         if (maxScroll > 0) {

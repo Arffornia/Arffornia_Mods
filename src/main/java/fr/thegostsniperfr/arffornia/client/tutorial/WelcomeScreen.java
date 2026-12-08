@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
@@ -65,6 +66,11 @@ public class WelcomeScreen extends FitScreen {
     @Override
     protected int naturalHeight() {
         return panelH() + 16;
+    }
+
+    @Override
+    protected ToastClearance.Area panel() {
+        return new ToastClearance.Area(left(), top(), panelW(), panelH());
     }
 
     private int panelW() {

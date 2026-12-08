@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
@@ -116,6 +117,11 @@ public class TutorialMenuScreen extends FitScreen {
         if (!packet.tab().isEmpty() && TABS.contains(packet.tab())) {
             tab = packet.tab();
         }
+    }
+
+    @Override
+    protected ToastClearance.Area panel() {
+        return new ToastClearance.Area(left(), top(), panelW(), bottom() - top());
     }
 
     private int panelW() {

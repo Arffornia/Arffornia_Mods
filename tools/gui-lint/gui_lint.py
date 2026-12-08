@@ -31,6 +31,9 @@ clickable targets. Checks, with the rule they implement:
   P0  glyph-ink     GUI-12  on the glyph probe pages (one font family, flat background, the kit's text sizes): a copy
                             of a letter with fewer ink columns or rows than another copy of the same letter in the
                             same font and size, measured in the screenshot ("only" read as "orly")
+  P0  toast-cover   GUI-02  a toast (ours: tips, notices, achievements) over a widget, button or slot of the open screen:
+                            the container and kit screens are shot under a tip and an achievement toast; each must be
+                            drawn clear or recorded as waiting, and both drawn where there is room (1080p, scale 1-2)
       target-size   GUI-14  a clickable box under 24x24 px at GUI scale 2 (12x12 GUI px)
       near-miss     GUI-05  left edges in one panel 1 to 3 GUI px apart (meant to line up, missed)
 
@@ -46,7 +49,7 @@ from collections import defaultdict
 from PIL import Image
 
 P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing", "scroll-clip", "text-centre", "glyph-raster",
-      "glyph-ink"]
+      "glyph-ink", "toast-cover"]
 HUD_KINDS = {"panel", "card", "chip", "keycap", "badge"}
 VANILLA_HUD_HALF = 121
 VANILLA_HUD_H = 59
@@ -464,6 +467,21 @@ def check(layout, image):
                 found.append({"check": "scroll-clip", "text": "", "kind": "viewport", "rect": [v["x"], v["y"], v["w"], v["h"]],
                               "detail": f"list of {content:.0f} GUI px in a {v['h']:.0f} px viewport; whole at pixel scale {scale}"})
                 break
+
+    if "toasts" in layout:
+        raw = layout["boxes"]
+        drawn = sum(1 for b in raw if b["kind"] == "toast")
+        held = sum(1 for b in raw if b["kind"] == "toast_held")
+        if drawn + held != layout["toasts"]:
+            found.append({"check": "toast-cover", "text": "", "kind": "toast", "rect": [0, 0, 0, 0],
+                          "detail": f"{drawn} drawn and {held} waiting of {layout['toasts']} toasts: one neither drew nor waited"})
+        if drawn < layout.get("toastsDrawn", 0):
+            found.append({"check": "toast-cover", "text": "", "kind": "toast", "rect": [0, 0, 0, 0],
+                          "detail": f"only {drawn} of {layout['toastsDrawn']} toasts drawn where there is room for them"})
+    for toast in (b for b in boxes if b["kind"] == "toast"):
+        for b in interactive:
+            if intersection(toast, b) > 1:
+                report("toast-cover", toast, f"over {b['kind']} {b.get('text', '')[:30]!r}".rstrip())
 
     text_centre(layout, image, boxes, [b for b in boxes if b["kind"] == "text" and not scrolled_off(b)], report)
 

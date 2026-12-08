@@ -16,6 +16,7 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.client.ClientProgressionData;
 import fr.thegostsniperfr.arffornia.client.accelerator.PylonScreen;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementScreenTestRun;
+import fr.thegostsniperfr.arffornia.client.achievement.AchievementToast;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementsScreen;
 import fr.thegostsniperfr.arffornia.client.crate.CratePreviewScreen;
 import fr.thegostsniperfr.arffornia.client.screen.CrafterScreen;
@@ -27,6 +28,8 @@ import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
+import fr.thegostsniperfr.arffornia.client.tutorial.TipToast;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialScreenTestRun;
 import fr.thegostsniperfr.arffornia.crate.CrateRarity;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
@@ -35,6 +38,7 @@ import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.SlotLayout;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonRole;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
+import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundCratePreviewPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPylonScreenPacket;
 import fr.thegostsniperfr.arffornia.screen.CrafterMenu;
@@ -70,6 +74,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
@@ -96,6 +101,14 @@ public final class GuiLintRun {
     private static final List<String> SCREENS = List.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_start", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
+    /**
+     * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
+     * off in these shots (toasts only draw while the GUI is shown, so the HUD layers are cancelled instead).
+     */
+    private static final Set<String> UNDER_TOASTS = Set.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
+            "achievements", "tutorial_menu");
+    private static final int TOASTS = 2;
+    private static final long TOAST_SETTLE_MAX_MS = 5000;
     private static final long SETTLE_MS = 900;
     private static final long WORLD_MS = 6000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -124,6 +137,13 @@ public final class GuiLintRun {
         if (GuiLint.on() && phase == Phase.SHOOT) {
             GuiLint.beginFrame();
             capturing = true;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onGuiPre(RenderGuiEvent.Pre event) {
+        if (GuiLint.on() && index < CONFIGS.size() * SCREENS.size() && UNDER_TOASTS.contains(screen())) {
+            event.setCanceled(true);
         }
     }
 
@@ -182,7 +202,9 @@ public final class GuiLintRun {
                 phase = Phase.SETTLE;
             }
             case SETTLE -> {
-                if (Util.getMillis() - at > SETTLE_MS) {
+                long waited = Util.getMillis() - at;
+                // A slow frame can leave a toast mid-slide when the timer ends: its quads are off the pixel grid.
+                if (waited > SETTLE_MS && (!UNDER_TOASTS.contains(screen()) || !ToastClearance.sliding() || waited > TOAST_SETTLE_MAX_MS)) {
                     phase = Phase.SHOOT;
                 }
             }
@@ -221,7 +243,8 @@ public final class GuiLintRun {
     private static void prepare(Minecraft mc, String name) {
         mc.setScreen(null);
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.equals("toast");
+        mc.options.hideGui = !name.startsWith("hud") && !name.equals("toast") && !UNDER_TOASTS.contains(name);
+        mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         var inventory = mc.player.getInventory();
         switch (name) {
@@ -302,7 +325,7 @@ public final class GuiLintRun {
                 ClientProgressionData.currentMilestoneTarget = say("Basic Smelting", "Fonte de base");
                 TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
             }
-            case "toast" -> mc.getToasts().addToast(new fr.thegostsniperfr.arffornia.client.tutorial.TipToast(ItemStack.EMPTY,
+            case "toast" -> mc.getToasts().addToast(new TipToast(ItemStack.EMPTY,
                     Component.translatable("gui.arffornia.tutorial.welcome.closed_tip",
                     fr.thegostsniperfr.arffornia.client.tutorial.KeyText.key(fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.MENU.getName())), false));
             default -> {
@@ -311,6 +334,12 @@ public final class GuiLintRun {
                 }
                 mc.setScreen(new GlyphProbeScreen(name.substring(GlyphProbeScreen.PREFIX.length())));
             }
+        }
+        if (UNDER_TOASTS.contains(name)) {
+            mc.getToasts().addToast(new TipToast(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()),
+                    say("Place it on the pad, then open it to pick your first goal.", "Pose-le sur le socle, puis ouvre-le pour choisir ton premier objectif."), false));
+            mc.getToasts().addToast(new AchievementToast(new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.UNLOCKED,
+                    new ItemStack(Items.FURNACE), "gold", say("Some assembly required", "Montage requis"), Component.empty())));
         }
     }
 
@@ -411,6 +440,10 @@ public final class GuiLintRun {
             required.add(menuKey);
         }
         doc.add("required", required);
+        if (UNDER_TOASTS.contains(screen())) {
+            doc.addProperty("toasts", TOASTS);
+            doc.addProperty("toastsDrawn", config.width() == 1920 && config.scale() <= 2 ? TOASTS : 0);
+        }
         Files.writeString(dir.resolve(screen() + ".json"), GSON.toJson(doc));
         Arffornia.LOGGER.info("GUI lint: {} {} ({} boxes)", config.name(), screen(), boxes.size());
     }

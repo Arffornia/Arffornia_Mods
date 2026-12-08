@@ -2,6 +2,8 @@ package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
@@ -34,6 +36,10 @@ public final class TipToast implements Toast {
     private boolean played;
     private float screenX = -1;
     private float screenY = -1;
+    /** Time actually on screen: a toast waiting for a screen to close (no room beside its controls) is not shown. */
+    private long shownMs;
+    private long lastFrameMs = -1;
+    private boolean expired;
 
     public TipToast(ItemStack icon, Component text, boolean notice) {
         this.icon = icon;
@@ -70,11 +76,23 @@ public final class TipToast implements Toast {
 
     @Override
     public Visibility render(GuiGraphics g, ToastComponent toasts, long timeSinceLastVisible) {
-        Vector3f corner = g.pose().last().pose().transformPosition(new Vector3f());
-        screenX = corner.x();
-        screenY = corner.y();
         int w = width();
         int h = height();
+        long now = Util.getMillis();
+        boolean placed = ToastClearance.place(g, w, h);
+        if (placed && !expired && lastFrameMs >= 0) {
+            shownMs += now - lastFrameMs;
+        }
+        lastFrameMs = now;
+        if (!placed) {
+            screenX = -1;
+            return expired || closed ? expire() : Visibility.SHOW;
+        }
+        if (!expired) {
+            Vector3f corner = g.pose().last().pose().transformPosition(new Vector3f());
+            screenX = corner.x();
+            screenY = corner.y();
+        }
         ArfKit.panel(g, 0, 0, w, h);
         g.fill(0, ArfKit.CUT, 2, h - ArfKit.CUT, notice ? ArfKit.CONTROL_BORDER : ArfTokens.ACCENT);
         TutorialPaint.hexPlate(g, 20, h / 2f, 28, !notice, 0);
@@ -94,16 +112,23 @@ public final class TipToast implements Toast {
         }
         ArfKit.lines(g, lines, ArfKit.BODY, LINE, TEXT_X, y, ArfTokens.TEXT);
         long shown = (long) (DISPLAY_MS * toasts.getNotificationDisplayTimeMultiplier());
-        float left = 1 - Math.min(1, timeSinceLastVisible / (float) shown);
+        float left = Math.clamp(1 - shownMs / (float) shown, 0, 1);
         g.fill(ArfKit.CUT, h - 2, ArfKit.CUT + (int) ((w - 2 * ArfKit.CUT) * left), h - 1, ArfTokens.ACCENT);
-        if (!played && timeSinceLastVisible > 0) {
+        if (!played && !expired && shownMs > 0) {
             played = true;
             toasts.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, notice ? 0.9F : 1.4F, 0.8F));
         }
-        if (closed || timeSinceLastVisible >= shown) {
-            LIVE.remove(this);
-            return Visibility.HIDE;
+        if (expired || closed || shownMs >= shown) {
+            return expire();
         }
         return Visibility.SHOW;
+    }
+
+    /** Once hidden, never shown again (a SHOW would stop vanilla's slide-out); it is still drawn while sliding out. */
+    private Visibility expire() {
+        expired = true;
+        screenX = -1;
+        LIVE.remove(this);
+        return Visibility.HIDE;
     }
 }

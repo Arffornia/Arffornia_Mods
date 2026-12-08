@@ -14,12 +14,12 @@ class StagesTutorialGateTest {
 
     @Test
     void aTourRecipeOpensWhenTheSandboxDeliveredItsMilestone() {
-        assertTrue(Stages.isUnlocked(snapshot(-1000L, "first_power"), "arffornia:tutorial/first_power"));
+        assertTrue(Stages.isUnlocked(snapshot(-1000L, "tutorial/first_power"), "arffornia:tutorial/first_power"));
     }
 
     @Test
     void aTourRecipeStaysClosedForARealProgressionThatDeliveredTheSameMilestone() {
-        assertFalse(Stages.isUnlocked(snapshot(42L, "first_power"), "arffornia:tutorial/first_power"));
+        assertFalse(Stages.isUnlocked(snapshot(42L, "tutorial/first_power"), "arffornia:tutorial/first_power"));
     }
 
     @Test
@@ -29,11 +29,11 @@ class StagesTutorialGateTest {
 
     @Test
     void theSandboxListsItsTourGatesForTheCrafterMenu() {
-        assertTrue(Stages.unlockedStages(snapshot(-1001L, "first_power")).contains("arffornia:tutorial/first_power"));
+        assertTrue(Stages.unlockedStages(snapshot(-1001L, "tutorial/first_power")).contains("arffornia:tutorial/first_power"));
     }
 
     @Test
     void aRealProgressionListsNoTourGate() {
-        assertFalse(Stages.unlockedStages(snapshot(7L, "first_power")).contains("arffornia:tutorial/first_power"));
+        assertFalse(Stages.unlockedStages(snapshot(7L, "tutorial/first_power")).contains("arffornia:tutorial/first_power"));
     }
 }

@@ -211,7 +211,7 @@ public final class TutorialPlotProvider implements DataProvider {
         put(14, DECK + 1, 21, Blocks.CRAFTING_TABLE.defaultBlockState());
         markers.put(new BlockPos(13, DECK + 1, 21), "ingredients:" + Arffornia.MODID + ":space_elevator");
         put(13, DECK + 1, 22, Blocks.WAXED_OXIDIZED_CUT_COPPER_SLAB.defaultBlockState());
-        markers.put(new BlockPos(20, DECK + 1, 21), "deliver:first_power");
+        markers.put(new BlockPos(20, DECK + 1, 21), "deliver:tutorial/first_power");
         put(21, DECK + 1, 21, Blocks.BARREL.defaultBlockState());
         put(21, DECK + 1, 22, Blocks.WAXED_OXIDIZED_CUT_COPPER_SLAB.defaultBlockState());
     }
@@ -381,7 +381,7 @@ public final class TutorialPlotProvider implements DataProvider {
     }
 
     /**
-     * The Crafter recipe that {@code first_power} unlocks in the tour: the water wheel the real milestone unlocks. Its
+     * The Crafter recipe that {@code tutorial/first_power} unlocks in the tour: the water wheel the real milestone unlocks. Its
      * gate {@code arffornia:tutorial/first_power} only opens in a plot's sandbox, and JEI hides it.
      */
     private static JsonObject waterWheelRecipe() {

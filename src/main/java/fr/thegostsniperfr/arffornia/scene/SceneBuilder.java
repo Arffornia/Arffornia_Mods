@@ -409,7 +409,7 @@ public final class SceneBuilder {
                 level.setBlock(elevator, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState(), Block.UPDATE_ALL);
                 level.setBlock(elevator.above(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
                 if (level.getBlockEntity(elevator) instanceof SpaceElevatorBlockEntity be) {
-                    SandboxMilestones.get("first_power").ifPresent(milestone -> {
+                    SandboxMilestones.get("tutorial/first_power").ifPresent(milestone -> {
                         be.setCachedMilestoneDetails(milestone.details(player.clientInformation().language()));
                         for (int slot = 0; slot < milestone.deliver().size(); slot++) {
                             be.itemHandler.setStackInSlot(slot, milestone.deliver().get(slot).copy());

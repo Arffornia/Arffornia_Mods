@@ -126,7 +126,7 @@
         {
           "type": "highlight",
           "target": {
-            "viewer_card": "first_power"
+            "viewer_card": "tutorial/first_power"
           }
         },
         {
@@ -136,7 +136,7 @@
       ],
       "complete_when": {
         "trigger": "milestone_targeted",
-        "milestone": "first_power"
+        "milestone": "tutorial/first_power"
       },
       "on_complete": [
         {
@@ -147,7 +147,7 @@
       "solution": [
         {
           "type": "target_milestone",
-          "milestone": "first_power"
+          "milestone": "tutorial/first_power"
         }
       ]
     },
@@ -175,7 +175,7 @@
       ],
       "complete_when": {
         "trigger": "milestone_delivered",
-        "milestone": "first_power"
+        "milestone": "tutorial/first_power"
       },
       "on_complete": [
         {
@@ -195,7 +195,7 @@
       "solution": [
         {
           "type": "deliver_milestone",
-          "milestone": "first_power"
+          "milestone": "tutorial/first_power"
         }
       ]
     },

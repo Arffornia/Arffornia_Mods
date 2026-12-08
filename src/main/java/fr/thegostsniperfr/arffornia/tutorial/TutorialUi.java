@@ -41,12 +41,12 @@ public final class TutorialUi implements TutorialHooks {
     public static final TutorialUi INSTANCE = new TutorialUi();
     public static final ResourceLocation NEW_PLAYER = PlotAllocator.WARM_TUTORIAL;
     public static final ResourceLocation FIRST_STEPS = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "first_steps");
-    /** The Tutorial chip stays for the first 30 minutes of play. */
-    public static final long CHIP_TICKS = 30L * 60 * 20;
+    /** The Tutorial chip stays until the player starts a tutorial or closes it. */
+    public static final long CHIP_UNTIL_CLOSED = Long.MAX_VALUE;
     /** {@code welcome_choice} once the card was sent and not answered yet. */
     public static final String WELCOME_SHOWN = "shown";
     public static final Set<String> WELCOME_CHOICES = Set.of("tour", "rules", "friend", "build", "closed");
-    public static final Set<String> MENU_TABS = Set.of("", "tutorials", "rules", "tips", "settings");
+    public static final Set<String> MENU_TABS = Set.of("", "start", "tutorials", "rules", "tips", "settings");
     /** About how long one tour holds a room, reset included, for the queue estimate. */
     private static final int TOUR_SECONDS = 250;
 
@@ -84,6 +84,18 @@ public final class TutorialUi implements TutorialHooks {
     @Override
     public void started(TutorialSession session, ServerPlayer player, boolean resumed) {
         send(player, new ClientboundTutorialActionPacket(ClientboundTutorialActionPacket.STEP_DONE, "{}", Optional.empty()));
+        if (!session.def().id().equals(FIRST_STEPS)) {
+            closeChip(player);
+        }
+    }
+
+    /** {@code first_steps} starts by itself after the card, so only a tutorial the player starts closes the chip. */
+    private static void closeChip(ServerPlayer player) {
+        TutorialState state = player.getData(ModAttachments.TUTORIALS);
+        if (state.chipUntil() != 0) {
+            player.setData(ModAttachments.TUTORIALS, state.withChipUntil(0));
+            send(player, new ClientboundTutorialCardPacket(Card.CHIP, "", Component.empty(), 0, 0));
+        }
     }
 
     @Override
@@ -260,17 +272,18 @@ public final class TutorialUi implements TutorialHooks {
         return player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
     }
 
-    /** The welcome card on first join, the chip during the first 30 minutes of play, the resume offer after a crash. */
+    /** The welcome card on first join, the chip until a tutorial starts or the player closes it, the resume offer after a crash. */
     public static void onLogin(ServerPlayer player, Optional<Interrupted> interrupted) {
         TutorialState state = player.getData(ModAttachments.TUTORIALS);
         long played = playTicks(player);
         if (state.welcomeChoice().isEmpty()) {
-            state = state.withWelcome(WELCOME_SHOWN, played + CHIP_TICKS);
+            state = state.withWelcome(WELCOME_SHOWN, CHIP_UNTIL_CLOSED);
             player.setData(ModAttachments.TUTORIALS, state);
             send(player, ClientboundTutorialCardPacket.of(Card.WELCOME));
         }
         if (state.chipUntil() > played) {
-            send(player, new ClientboundTutorialCardPacket(Card.CHIP, "", Component.empty(), (int) ((state.chipUntil() - played) / 20), 0));
+            send(player, new ClientboundTutorialCardPacket(Card.CHIP, "", Component.empty(),
+                    (int) Math.min(Integer.MAX_VALUE, (state.chipUntil() - played) / 20), 0));
         }
         interrupted.ifPresent(i -> send(player, new ClientboundTutorialCardPacket(Card.RESUME, i.def().key(), i.def().title().render(language(player)), i.step(), 0)));
     }
@@ -290,7 +303,10 @@ public final class TutorialUi implements TutorialHooks {
                     send(player, menuPacket(player, arg));
                 }
             }
-            case BEGIN -> playable(arg).ifPresent(def -> notice(player, Tutorials.begin(player, def.id(), "menu")));
+            case BEGIN -> playable(arg).ifPresent(def -> {
+                closeChip(player);
+                notice(player, Tutorials.begin(player, def.id(), "menu"));
+            });
             case SKIP_TUTORIAL -> playable(arg).ifPresent(def -> {
                 Tutorials.skipTutorial(player, def.id());
                 send(player, menuPacket(player, "tutorials"));
@@ -330,13 +346,20 @@ public final class TutorialUi implements TutorialHooks {
                 : TutorialRegistry.get(location).filter(def -> def.space().type() != TutorialSpace.Type.TIPS);
     }
 
+    /**
+     * A choice of the welcome card, or of the menu's Start tab that repeats it. The first answer is the one recorded;
+     * a later choice from the menu still does what it says.
+     */
     private static void welcome(ServerPlayer player, String choice) {
         TutorialState state = player.getData(ModAttachments.TUTORIALS);
-        if (!WELCOME_SHOWN.equals(state.welcomeChoice()) || !WELCOME_CHOICES.contains(choice)) {
+        boolean unanswered = WELCOME_SHOWN.equals(state.welcomeChoice());
+        if (!WELCOME_CHOICES.contains(choice) || "closed".equals(choice) && !unanswered) {
             return;
         }
-        player.setData(ModAttachments.TUTORIALS, state.withWelcome(choice, state.chipUntil()));
-        TutorialTelemetry.welcomeChoice(player, choice);
+        if (unanswered || "closed".equals(state.welcomeChoice())) {
+            player.setData(ModAttachments.TUTORIALS, state.withWelcome(choice, state.chipUntil()));
+            TutorialTelemetry.welcomeChoice(player, choice);
+        }
         switch (choice) {
             case "tour" -> {
                 Tutorials.Begin begin = Tutorials.begin(player, NEW_PLAYER, "card");

@@ -28,6 +28,7 @@ import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.tutorial.TipToast;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialScreenTestRun;
 import fr.thegostsniperfr.arffornia.crate.CrateRarity;
@@ -107,6 +108,7 @@ public final class GuiLintRun {
     private static final Set<String> UNDER_TOASTS = Set.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
             "achievements", "tutorial_menu");
     private static final int TOASTS = 2;
+    private static final long TOAST_SETTLE_MAX_MS = 5000;
     private static final long SETTLE_MS = 900;
     private static final long WORLD_MS = 6000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -200,7 +202,9 @@ public final class GuiLintRun {
                 phase = Phase.SETTLE;
             }
             case SETTLE -> {
-                if (Util.getMillis() - at > SETTLE_MS) {
+                long waited = Util.getMillis() - at;
+                // A slow frame can leave a toast mid-slide when the timer ends: its quads are off the pixel grid.
+                if (waited > SETTLE_MS && (!UNDER_TOASTS.contains(screen()) || !ToastClearance.sliding() || waited > TOAST_SETTLE_MAX_MS)) {
                     phase = Phase.SHOOT;
                 }
             }

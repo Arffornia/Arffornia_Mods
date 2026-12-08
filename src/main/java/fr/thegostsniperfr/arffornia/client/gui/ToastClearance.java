@@ -24,6 +24,8 @@ public final class ToastClearance {
     private static final List<Area> PLACED = new ArrayList<>();
     @Nullable
     private static GuiGraphics frame;
+    private static boolean slidingThisFrame;
+    private static boolean sliding;
 
     private ToastClearance() {
     }
@@ -43,6 +45,8 @@ public final class ToastClearance {
         if (frame != g) {
             frame = g;
             PLACED.clear();
+            sliding = slidingThisFrame;
+            slidingThisFrame = false;
         }
         Minecraft mc = Minecraft.getInstance();
         Area keepOut = mc.screen == null ? null : keepOut(mc.screen);
@@ -50,6 +54,7 @@ public final class ToastClearance {
         float settledX = g.guiWidth() - w;
         float slide = corner.x() - settledX;
         float y = corner.y();
+        slidingThisFrame |= Math.abs(slide) > 0.01F;
         Area spot = new Area(settledX, y, w, h);
         float dx = 0;
         float dy = 0;
@@ -78,6 +83,11 @@ public final class ToastClearance {
         g.pose().translate(dx, dy, 0);
         GuiLint.box(g, "toast", 0, 0, w, h, 0, 0, "", false);
         return true;
+    }
+
+    /** Whether a toast was still sliding in or out in the last frame drawn. */
+    public static boolean sliding() {
+        return sliding;
     }
 
     private static boolean held(GuiGraphics g) {

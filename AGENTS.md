@@ -251,6 +251,12 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   `pack-key-conflicts.txt` (what the Controls screen flags after the defaults, by kind: `CONTEXT` never active
   together, `MODIFIER` a bare Ctrl/Shift/Alt against a chord, `KEY` real). `PackKeyDefaultsTest` fails on a stale
   snapshot or a `KEY` conflict that is not shared on purpose. Re-run it after a mod list change in Provisioning.
+- Other mods' client settings (`client/defaults/`): `ModSettingDefaults` gives a pack value once per install, on the first
+  tick after loading, then records the id in `arffornia/mod-setting-defaults.txt` and never runs it again; a default skips a
+  setting the player already changed (the PlayerEmotes wheel when any slot holds an emote, the FTB Chunks minimap when it is
+  not top right). Shipping the mod's config file from Provisioning would not do: the launcher rewrites every file it ships
+  on each start, so a player's own wheel or minimap choice would come back to the pack's. Classes that touch another mod
+  (`EmoteWheelDefault`, `MinimapCornerDefault`) are reached only after `ModList.isLoaded`.
 - Item icons for the website come from the client itself: `-Darffornia.exportItemIcons=<dir>` renders every item at
   the title screen by registry id (`client/icon/ItemIconExport`), writes `manifest.json` and quits. Run it through
   Arffornia_Website `scripts/icons/export.sh`; renders that need a level or player are listed as `failed`.

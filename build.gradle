@@ -328,6 +328,9 @@ dependencies {
     // Embedded browser for the progression screen (spec 018 D2 a); required on the client, provided by the pack.
     compileOnly "maven.modrinth:webgui:2.0.0+mc1.21.1-neoforge"
 
+    // Emote wheel default (client/defaults); the pack ships this exact file (Provisioning modList, Modrinth version L2nfs864).
+    compileOnly "maven.modrinth:player-emotes:L2nfs864"
+
     // Ponder scenes (spec 023): the pack ships Ponder and Flywheel inside Create 6.0.6. Dev runs get the same versions.
     compileOnly("net.createmod.ponder:Ponder-NeoForge-${minecraft_version}:1.0.56") { transitive = false }
     localRuntime("net.createmod.ponder:Ponder-NeoForge-${minecraft_version}:1.0.56") { transitive = false }

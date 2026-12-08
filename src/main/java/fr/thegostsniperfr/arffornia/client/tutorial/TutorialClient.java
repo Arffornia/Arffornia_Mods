@@ -200,7 +200,8 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
                 for (JsonElement point : args.getAsJsonArray("points")) {
                     points.add(Vec3.atCenterOf(at(point.getAsJsonArray(), origin)));
                 }
-                TutorialCamera.start(points, args.has("seconds") ? args.get("seconds").getAsFloat() : 8f);
+                Vec3 lookAt = args.has("look_at") ? Vec3.atCenterOf(at(args.getAsJsonArray("look_at"), origin)) : null;
+                TutorialCamera.start(points, lookAt, args.has("seconds") ? args.get("seconds").getAsFloat() : 8f);
             }
             default -> {
                 BiConsumer<JsonObject, Optional<BlockPos>> handler = EXTRA_ACTIONS.get(packet.action());

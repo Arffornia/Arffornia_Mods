@@ -1,3 +1,0 @@
-[02Dec2026 22:31:30.874] [Test worker/ERROR] [fr.thegostsniperfr.arffornia.Arffornia/]: Skipping a malformed achievement {"id":"a:bad","levels":[]}: no level
-[02Dec2026 22:31:32.567] [Test worker/INFO] [com.tngtech.archunit.core.PluginLoader/]: Detected Java version 21.0.9
-[02Dec2026 22:31:32.998] [Test worker/INFO] [com.tngtech.archunit.ArchConfiguration/]: Reading ArchUnit properties from file:/home/brian/Documents/arffornia/wt-mods-tuto-ui/build/resources/test/archunit.properties

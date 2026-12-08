@@ -71,7 +71,7 @@ public final class TutorialFormat {
             Map.entry("highlight", new Action(Args.of(Set.of("target"), NONE), true, false)),
             Map.entry("hologram", new Action(Args.of(Set.of("multiblock"), Set.of("pos")), true, false)),
             Map.entry("scene", new Action(Args.of(Set.of("id"), NONE), true, false)),
-            Map.entry("camera_path", new Action(Args.of(Set.of("points"), Set.of("seconds")), true, true)),
+            Map.entry("camera_path", new Action(Args.of(Set.of("points"), Set.of("seconds", "look_at")), true, true)),
             Map.entry("give", new Action(Args.of(Set.of("item"), Set.of("count")), false, true)),
             Map.entry("clear", new Action(Args.of(NONE, Set.of("item")), false, true)),
             Map.entry("set_block", new Action(Args.of(Set.of("pos", "block"), NONE), false, true)),

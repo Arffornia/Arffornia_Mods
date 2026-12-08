@@ -10,9 +10,12 @@ import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /**
  * The funnel of spec 023: metrics without any player id, and events with it through the outbox. It records which step
@@ -29,6 +32,9 @@ public final class TutorialTelemetry implements TutorialHooks {
     private static TutorialTelemetryClient client = new InMemoryTutorialTelemetryClient();
     private static boolean flushing;
     private static long ticks;
+
+    /** Steps already counted per session: a restart or a step back replays them, and the funnel counts each once. */
+    private final Map<TutorialSession, Set<String>> reportedSteps = new WeakHashMap<>();
 
     private TutorialTelemetry() {
     }
@@ -83,6 +89,9 @@ public final class TutorialTelemetry implements TutorialHooks {
 
     @Override
     public void stepDone(TutorialSession session, TutorialStep step, boolean skipped, long millis) {
+        if (!reportedSteps.computeIfAbsent(session, s -> new HashSet<>()).add(step.id())) {
+            return;
+        }
         TutorialDef def = session.def();
         String outcome = skipped ? "skipped" : "done";
         long seconds = Math.round(millis / 1000.0);

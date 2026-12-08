@@ -93,15 +93,15 @@ GUI_LINT_OUT ?= $(CURDIR)/build/gui-lint
 
 ## gui-lint: every Arffornia screen and the HUD at GUI scales 1-4 (1080p), 4 (1280x960) and auto (4K), EN and FR, then the checker (tools/gui-lint); report in GUI_LINT_OUT/report.md
 gui-lint:
-	rm -rf $(GUI_LINT_OUT)/shots run/screens/saves/arffornia-gui-lint*
+	rm -rf $(GUI_LINT_OUT)/shots $(GUI_LINT_OUT)/diagnostics $(GUI_LINT_OUT)/retries.md run/screens/saves/arffornia-gui-lint*
 	mkdir -p run/screens/mods
 	test -f $(WEBGUI_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
 	$(call webgui-config,run/screens)
 	for lang in en_us fr_fr; do \
-		rm -rf run/screens/saves/arffornia-gui-lint* && \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:2\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\n' $$lang > run/screens/options.txt && \
-		$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots || exit 1; \
+		tools/gui-lint/watch-client.sh $(GUI_LINT_OUT) $$lang \
+			$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots || exit 1; \
 	done
 	$(MAKE) gui-lint-check
 

@@ -119,7 +119,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb mesa-utils libgl1-mesa-dri libopenal1 python3-numpy python3-pil
 
+      # Each client run is watched by tools/gui-lint/watch-client.sh (killed on a mod loading failure, after 180 s
+      # without output or shot, or after 10 min; retried once). A healthy step takes about 6 min.
       - name: GUI lint
+        timeout-minutes: 30
         run: make gui-lint
 
       - name: Report
@@ -131,11 +134,18 @@ jobs:
           else
             echo "No report.md for gui-lint" >> "$GITHUB_STEP_SUMMARY"
           fi
+          r=build/gui-lint/retries.md
+          if [ -f "$r" ]; then
+            { echo "## GUI lint client retries"; cat "$r"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: gui-lint-${{ github.sha }}
-          path: build/gui-lint
+          path: |
+            build/gui-lint
+            run/screens/logs/latest.log
+            run/screens/hs_err_pid*.log
           if-no-files-found: warn
           retention-days: 14

@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.block.spaceelevator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,6 +64,11 @@ public final class ElevatorLayout {
         int x = d.getX() * right.getStepX() + d.getZ() * right.getStepZ();
         int z = d.getX() * back.getStepX() + d.getZ() * back.getStepZ();
         return new BlockPos(x, d.getY(), z);
+    }
+
+    /** What a block entity renderer drawing the whole Elevator from its controller must return as its render box. */
+    public static AABB renderBox(BlockPos controller, Direction facing) {
+        return AABB.of(footprint(controller, facing)).inflate(1);
     }
 
     /** The world box the finished Elevator of {@code controller} takes. */

@@ -80,6 +80,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     private int phase = ElevatorPhases.KIT;
     /** The last phase built from delivered materials; {@link #assumeBuilt} raises {@link #phase} only, so it refunds nothing. */
     private int paidPhase = ElevatorPhases.KIT;
+    private long lastLaunchGameTime = Long.MIN_VALUE;
+    public static final int LAUNCH_EVENT = 1;
 
     public enum BuildStatus { BUILT, COMPLETE, NOT_SERVING, MISSING, BLOCKED }
 
@@ -227,6 +229,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         setChanged();
 
         MilestoneAnnouncement.broadcast(server, player.getDisplayName(), milestoneKey, details.name());
+        signalLaunch();
 
         int stageNumber = details.stageNumber() != null ? details.stageNumber() : 1;
         for (int i = 0; i < stageNumber; i++) {
@@ -240,10 +243,32 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         MilestoneResult result = TutorialSandbox.deliver(player, milestoneKey);
         cachedMilestoneDetails = null;
         setChanged();
+        signalLaunch();
         for (int i = 0; i < 3; i++) {
             spawnFirework();
         }
         return result;
+    }
+
+    private void signalLaunch() {
+        level.blockEvent(worldPosition, getBlockState().getBlock(), LAUNCH_EVENT, 0);
+    }
+
+    /** Reaches every tracking client, so the renderer can play the launch animation from {@link #lastLaunchGameTime()}. */
+    @Override
+    public boolean triggerEvent(int id, int param) {
+        if (id != LAUNCH_EVENT) {
+            return super.triggerEvent(id, param);
+        }
+        if (level != null) {
+            lastLaunchGameTime = level.getGameTime();
+        }
+        return true;
+    }
+
+    /** {@link Long#MIN_VALUE} until a delivery launched since this block entity loaded. */
+    public long lastLaunchGameTime() {
+        return lastLaunchGameTime;
     }
 
     /**

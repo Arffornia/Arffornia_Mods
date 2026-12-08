@@ -116,7 +116,6 @@ public final class SpaceElevatorBuildGameTests {
         PlacedElevators.get(helper.getLevel().getServer()).remove(GlobalPos.of(helper.getLevel().dimension(), elevator.getBlockPos()));
     }
 
-    // ---- placement -------------------------------------------------------------------------------------------------
 
     @GameTest(template = PLATFORM)
     public static void placingTheKitRecordsAnUnbuiltElevatorForTheTeam(GameTestHelper helper) {
@@ -213,7 +212,6 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    // ---- phases ----------------------------------------------------------------------------------------------------
 
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void thePhasesRiseInOrderFromTheirMaterials(GameTestHelper helper) {
@@ -305,7 +303,6 @@ public final class SpaceElevatorBuildGameTests {
                 .filter(entity -> entity.getItem().is(item)).mapToInt(entity -> entity.getItem().getCount()).sum();
     }
 
-    // ---- deliveries (G2) -------------------------------------------------------------------------------------------
 
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void deliveriesOpenOnceTheFoundationStands(GameTestHelper helper) {
@@ -328,9 +325,11 @@ public final class SpaceElevatorBuildGameTests {
         MilestoneResult result = elevator.launch(player);
 
         helper.assertTrue(result != null && result.isCompleted(), "the foundation opens deliveries, got " + result);
+        long launchedAt = helper.getLevel().getGameTime();
         helper.succeedWhen(() -> {
             helper.assertTrue(fake().isCompleted(id, key), "the milestone is completed for the team");
             helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 0, "the goal's items are consumed");
+            helper.assertTrue(elevator.lastLaunchGameTime() >= launchedAt, "the launch event fired for the renderer");
             forget(helper, elevator);
         });
     }

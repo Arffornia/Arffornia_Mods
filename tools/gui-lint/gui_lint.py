@@ -239,7 +239,7 @@ def check(layout, image):
             elif b["kind"] in ("texture", "item") and b["order"] > a["order"] and intersection(a, b) > 4 and not is_backdrop(b, screen_w, screen_h):
                 report("text-overlap", a, f"covered by a later {b['kind']} {b.get('text', '')[:40]!r}")
 
-    if layout.get("screen") in ("hud", "toast"):
+    if layout.get("screen") in ("hud", "hud_recipe", "toast"):
         zone = {"x": 0.35 * screen_w, "y": 0.35 * screen_h, "w": 0.3 * screen_w, "h": 0.3 * screen_h}
         vanilla = {"x": screen_w / 2 - VANILLA_HUD_HALF, "y": screen_h - VANILLA_HUD_H, "w": 2 * VANILLA_HUD_HALF, "h": VANILLA_HUD_H}
         for b in boxes:
@@ -250,7 +250,7 @@ def check(layout, image):
                 report("hud-zone", b, "in the crosshair zone (middle 30 % x 30 %)")
             if intersection(b, vanilla) > 0:
                 report("hud-zone", b, "over vanilla's hotbar, XP bar, hearts, food, armor or air")
-            if layout.get("screen") == "hud" and b["kind"] == "panel" and b["w"] > 0.3 * screen_w + TOLERANCE:
+            if layout.get("screen").startswith("hud") and b["kind"] == "panel" and b["w"] > 0.3 * screen_w + TOLERANCE:
                 report("hud-zone", b, f"panel {b['w']:.0f} of {screen_w} GUI px wide (> 30 %)")
 
     for need in layout.get("required", []):

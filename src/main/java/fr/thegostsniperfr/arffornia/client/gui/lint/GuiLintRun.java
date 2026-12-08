@@ -24,6 +24,8 @@ import fr.thegostsniperfr.arffornia.client.screen.SettlingTankScreen;
 import fr.thegostsniperfr.arffornia.client.screen.SpaceElevatorScreen;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialScreenTestRun;
 import fr.thegostsniperfr.arffornia.crate.CrateRarity;
@@ -92,7 +94,7 @@ public final class GuiLintRun {
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0));
     private static final List<String> SCREENS = List.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
-            "achievements", "tutorial_menu", "hud", "toast");
+            "achievements", "tutorial_menu", "tutorial_start", "hud", "hud_recipe", "toast");
     private static final long SETTLE_MS = 900;
     private static final long WORLD_MS = 6000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -218,7 +220,7 @@ public final class GuiLintRun {
     private static void prepare(Minecraft mc, String name) {
         mc.setScreen(null);
         mc.getToasts().clear();
-        mc.options.hideGui = !name.equals("hud") && !name.equals("toast");
+        mc.options.hideGui = !name.startsWith("hud") && !name.equals("toast");
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         var inventory = mc.player.getInventory();
         switch (name) {
@@ -286,12 +288,21 @@ public final class GuiLintRun {
                 AchievementsScreen.open(Achievements.screenFor(AchievementScreenTestRun.demoState(), mc.options.languageCode));
             }
             case "tutorial_menu" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenu("tutorials"), "tutorials"));
+            case "tutorial_start" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenu("start"), "start"));
+            case "hud_recipe" -> {
+                ClientProgressionData.currentMilestoneTarget = say("Basic Smelting", "Fonte de base");
+                TutorialClient.INSTANCE.showForTests(new ClientboundTutorialStepPacket("arffornia:first_steps", say("First steps", "Premiers pas"), 1, 4,
+                        say("Craft a piston", "Fabrique un piston"), Optional.of(say("The tracker lists what is missing.", "Le suivi liste ce qui manque.")),
+                        new ItemStack(net.minecraft.world.item.Items.PISTON), "item_crafted", true), 0, 0, 0);
+                TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"recipe:minecraft:piston\"}", Optional.empty()));
+            }
             case "hud" -> {
                 ClientProgressionData.currentMilestoneTarget = say("Basic Smelting", "Fonte de base");
                 TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
             }
             case "toast" -> mc.getToasts().addToast(new fr.thegostsniperfr.arffornia.client.tutorial.TipToast(ItemStack.EMPTY,
-                    Component.translatable("gui.arffornia.tutorial.tips.empty"), false));
+                    Component.translatable("gui.arffornia.tutorial.welcome.closed_tip",
+                    fr.thegostsniperfr.arffornia.client.tutorial.KeyText.key(fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.MENU.getName())), false));
             default -> throw new IllegalStateException("unknown screen " + name);
         }
     }
@@ -380,7 +391,7 @@ public final class GuiLintRun {
         }
         doc.add("boxes", boxes);
         JsonArray required = new JsonArray();
-        if ("hud".equals(screen())) {
+        if (screen().startsWith("hud")) {
             JsonObject menuKey = new JsonObject();
             menuKey.addProperty("kind", "keycap");
             menuKey.addProperty("text", fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.MENU.getTranslatedKeyMessage().getString());

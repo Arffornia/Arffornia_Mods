@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitleFonts;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import net.minecraft.client.Minecraft;
@@ -22,20 +23,20 @@ import java.util.List;
  * {@link TitleFonts}. Sizes are in GUI pixels.
  */
 public final class TutorialPaint {
-    public static final int INK = 0xFFFFFFFF;
-    public static final int SOFT = 0xFFD8CCD6;
-    public static final int MUTED = 0xFFB9ADB6;
-    public static final int FAINT = 0xFF8F7D8A;
-    public static final int HOT = 0xFFFF7300;
-    public static final int ORANGE = 0xFFFF8C2E;
-    public static final int PEACH = 0xFFFFB36B;
-    public static final int TEAL = 0xFF4FD1C5;
-    public static final int GREEN = 0xFF42D392;
-    public static final int RIM = 0xFF3A2C3E;
-    public static final int CARD = 0xFF2E2233;
-    public static final int CARD_DIM = 0xFF231A26;
-    public static final int PANEL_TOP = 0xF0201722;
-    public static final int PANEL_BOTTOM = 0xF0150F17;
+    public static final int INK = ArfTokens.TEXT;
+    public static final int SOFT = ArfTokens.PLUM_200;
+    public static final int MUTED = ArfTokens.TEXT_MUTED;
+    public static final int FAINT = ArfTokens.TEXT_MUTED;
+    public static final int HOT = ArfTokens.ACCENT;
+    public static final int ORANGE = ArfTokens.ACCENT;
+    public static final int PEACH = ArfTokens.ACCENT_TEXT;
+    public static final int TEAL = ArfTokens.SECOND;
+    public static final int GREEN = ArfTokens.STATE_SUCCESS;
+    public static final int RIM = ArfTokens.BORDER;
+    public static final int CARD = ArfTokens.SURFACE_RAISED;
+    public static final int CARD_DIM = ArfTokens.PLUM_900;
+    public static final int PANEL_TOP = 0xF0000000 | (ArfTokens.SURFACE & 0xFFFFFF);
+    public static final int PANEL_BOTTOM = 0xF0000000 | (ArfTokens.PLUM_900 & 0xFFFFFF);
 
     public enum Align { LEFT, CENTER, RIGHT }
 
@@ -72,11 +73,17 @@ public final class TutorialPaint {
         };
         var pose = g.pose();
         pose.pushPose();
-        pose.translate(left, top, 0);
+        pose.translate(snap(left), snap(top), 0);
         pose.scale(scale, scale, 1);
         g.drawString(font(), Language.getInstance().getVisualOrder(line), 0, 0, argb, false);
         pose.popPose();
         return width;
+    }
+
+    /** {@code v} on the physical pixel grid: glyphs are sampled without filtering, so a fractional origin smears them. */
+    static float snap(float v) {
+        double scale = Minecraft.getInstance().getWindow().getGuiScale();
+        return (float) (Math.round(v * scale) / scale);
     }
 
     /** Word-wrapped lines of at most {@code maxWidth} GUI pixels, at most {@code maxLines}. */
@@ -95,7 +102,7 @@ public final class TutorialPaint {
             float left = align == Align.CENTER ? x - width / 2 : align == Align.RIGHT ? x - width : x;
             var pose = g.pose();
             pose.pushPose();
-            pose.translate(left, y, 0);
+            pose.translate(snap(left), snap(y), 0);
             pose.scale(scale, scale, 1);
             FormattedCharSequence sequence = Language.getInstance().getVisualOrder(line);
             g.drawString(font(), sequence, 0, 0, argb, false);
@@ -118,8 +125,8 @@ public final class TutorialPaint {
         float w = textW + size * 0.9f;
         float h = size * 1.45f;
         float left = align == Align.CENTER ? x - w / 2 : align == Align.RIGHT ? x - w : x;
-        TitlePainter.roundedBar(g, left, top - h * 0.18f, w, h, 0xFF6D5A72);
-        TitlePainter.roundedBar(g, left + 0.75f, top - h * 0.18f + 0.75f, w - 1.5f, h - 1.5f, 0xFF1E1520);
+        TitlePainter.roundedBar(g, left, top - h * 0.18f, w, h, ArfTokens.PLUM_500);
+        TitlePainter.roundedBar(g, left + 0.75f, top - h * 0.18f + 0.75f, w - 1.5f, h - 1.5f, ArfTokens.PLUM_900);
         text(g, key, "label", size, left + w / 2, top + size * 0.04f, PEACH, Align.CENTER);
         return w;
     }
@@ -141,15 +148,15 @@ public final class TutorialPaint {
     public static void hexPlate(GuiGraphics g, float cx, float cy, float w, boolean lit, float glow) {
         float h = w * 0.866f;
         if (glow > 0) {
-            TitlePainter.disc(g, cx, cy, w * 0.85f, TitlePainter.alpha(0.35f * glow, 0xff7300), TitlePainter.alpha(0, 0xff7300));
+            TitlePainter.disc(g, cx, cy, w * 0.85f, TitlePainter.alpha(0.35f * glow, ArfTokens.ACCENT), TitlePainter.alpha(0, ArfTokens.ACCENT));
         }
-        TitlePainter.hex(g, cx, cy + w * 0.05f, w, h, 0xFF120A19, 0xFF07040A);
+        TitlePainter.hex(g, cx, cy + w * 0.05f, w, h, ArfTokens.PLUM_900, ArfTokens.PLUM_950);
         if (lit) {
-            TitlePainter.hex(g, cx, cy, w, h, 0xFFFFB36B, 0xFFA34400);
+            TitlePainter.hex(g, cx, cy, w, h, 0xFFFFB36B, ArfTokens.BRAND_ORANGE_DEEP);
         } else {
             TitlePainter.hex(g, cx, cy, w, h, TitlePainter.alpha(0.62f, 0xd6c4ec), TitlePainter.alpha(0.85f, 0x0a0410));
         }
-        TitlePainter.hex(g, cx, cy, w - 3.5f, h - 3f, 0xFF2F2140, 0xFF1A1025);
+        TitlePainter.hex(g, cx, cy, w - 3.5f, h - 3f, ArfTokens.PLUM_800, ArfTokens.PLUM_900);
     }
 
     public static float clamp01(float v) {

@@ -129,14 +129,21 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   through `TutorialSpaces`. A world tutorial (`first_steps`) runs while its player waits in the plot queue, stays in
   progress while a plot runs and resumes when the player is home. Client reports (`screen_opened`, `cinematic_done`, `confirm`) only pace: they never complete
   a server-trigger step, and a file cannot end a rewarded tutorial or give items on one. `TutorialBot` plays a file by
-  its `solution` steps through the real game paths (GameTests, `/tutorial admin test`).
+  its `solution` steps through the real game paths (GameTests, `/tutorial admin test`). Skipping a step applies its
+  effect (no dead end): `Tutorials.skipStep` first plays the step's solution (`TutorialBot.playForSkip`), every action
+  in a plot (sandbox, inventory restored on exit), only `target_milestone` in the real world (a skip never gives items,
+  places blocks or completes a real milestone), then ends the step if the solution did not.
 - Tutorial playthrough (`client/playthrough/`): `nix develop -c make playthrough TUT=new_player|first_steps` plays a tutorial
   as a player would under Xvfb: real key and mouse events through `xdotool` (current bindings, modifiers included),
   container clicks through the client game mode, walking along a path of visible blocks, text found where it is drawn
   (`ScreenText`, fed by `GuiGraphicsTextMixin` only during a run) and on the viewer page (`PlaythroughWeb`, read-only).
   The player solution is `src/test/playthrough/<id>.json` (actions, clues that must have been on screen, budgets of
-  twice the spec targets; `fixtures` only stand for vanilla play the tutorial assumes). A failed step is skipped only
-  with the tracker's hold-to-skip. Output: screenshots, `report.json`, `report.md` (with the arrival camera's
+  twice the spec targets; `fixtures` only stand for play the tutorial assumes: `chest`, `progression` (the website
+  account), `model_snapshot` (milestones with their real cost from the committed model snapshot), `page_state` (the
+  page gets the player's state from the dev backend, since staging refuses the dev token)). `start.after_escape` checks
+  the closed welcome card: tip on screen, tracker on the HUD, choices back within `max_inputs`. A failed step is skipped
+  only with the tracker's hold-to-skip; `NO_SKIP=1` ends the run instead, so a pass means no skip at all. Dev client runs
+  get the pack's WebGUI config (`webgui-config` in the Makefile), so WebGUI's developer HUD stays off. Output: screenshots, `report.json`, `report.md` (with the arrival camera's
   per-frame metrics) in `build/playthrough/<id>`; exit 1 when a step fails. The viewer page is staging
   (`-PembedUrl`); the dev backend's token is refused there, so the page has no player state.
 - Tutorial plots (spec 023 item 3): dimension `arffornia:tutorial` (void, `data/arffornia/dimension*/tutorial.json`),
@@ -156,9 +163,10 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 - Tutorial client UI (spec 023 item 5): `tutorial/TutorialUi` is the server side (a `TutorialHooks`: tracker, client
   actions, welcome card on first join, queue and room cards, resume offer, menu; answers through
   `ServerboundTutorialRequestPacket`, client reports through `ServerboundTutorialReportPacket`, client triggers only).
-  `client/tutorial/` draws it in the title screen's look (`TutorialPaint`: TTF families, hex plates): `WelcomeScreen`,
-  `TutorialHud` (tracker next to the target line, chip, queue), `TipToast`, `TutorialMenuScreen` (tutorials, rules,
-  tips log, settings), `TutorialCardScreen`, `TutorialCamera` (`camera_path`), `TutorialHighlights` (block outline and
+  `client/tutorial/` draws it in the title screen's look (`TutorialPaint`: TTF families, hex plates): `WelcomeScreen`
+  (Esc shows a tip naming the menu key and `/tutorial`), `TutorialHud` (tracker next to the target line with a recipe's
+  needs and 3x3 grid, the chip until a tutorial starts or the player closes it, queue), `TipToast`, `TutorialMenuScreen`
+  (Start: the welcome choices again, tutorials, rules, tips log, settings), `TutorialCardScreen`, `TutorialCamera` (`camera_path`), `TutorialHighlights` (block outline and
   beam, slot and `TutorialWidgetHost` widget outlines). Texts expand `%key:<mapping>%` and `%item:<id>%` (`KeyText`).
   Join a friend (item 9): `tutorial/TutorialFriends` (team request, answer, one teleport) through
   `compat/ftbteams/FTBTeamsJoin` (FTB Teams' own invite and join; the friend's party or a new one), client `FriendScreen`.
@@ -166,16 +174,20 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   Ctrl+H (`TutorialKeyDefaults`, checked against `src/test/resources/keys/pack-keys.txt`). Screenshots: `make tutorial-screens` (EN and FR into `build/tutorials`);
   on NixOS run it as `nix develop -c make tutorial-screens` (the devShell sets `LD_LIBRARY_PATH` and `__GLX_VENDOR_LIBRARY_NAME=mesa` for `Xvfb`).
 - Shipped tutorials (spec 023 items 7 and 8): `data/arffornia/arffornia_tutorial/{new_player,first_steps,field_guide}.json`,
-  texts in the lang files (`ShippedTutorialsTest`: both languages, objective 60/72 and hint 100 characters). The tour's plot
+  texts in the lang files (`ShippedTutorialsTest`: both languages, objective 60/72 and hint 100 characters). Milestone
+  keys are the website's (`tutorial/first_power`): `TutorialLintTest` checks every milestone, `%key:%` mapping and item a
+  tutorial names against `src/test/resources/progression/model-snapshot.json` (refresh with
+  `tools/progression/refresh-model-snapshot.sh`), `keys/pack-keys.txt` and `progression/pack-items.txt`. The tour's plot
   `structure/tutorial/factory_v1.nbt` is generated by `datagen/TutorialPlotProvider` (`make data`); look at it with
   `make scene SCENE=tour SCENE_LANG=en_us|fr_fr` (adds Create to `run/scene/mods`). Its data structure blocks are
   replaced at paste by `PlotMarkers`: `spawn:<yaw>`, `power:<group>` (teal copper bulbs lit by `power_on`, server side in
   `TutorialWorldHooks`), `ingredients:<item>` and `crafter:<recipe>` (filled from the recipes at paste time, D9),
   `deliver:<milestone>`. Each session has a negative sandbox progression id (`TutorialSandbox`): inside a plot
   `Progressions.activeProgressionOf` returns it and `Progressions.find` builds its snapshot, so the Crafter, the Space
-  Elevator (details from `data/<ns>/arffornia_tutorial_milestone/<key>.json`, `SandboxMilestones`) and multiblocks gate on
-  the sandbox through their usual paths; machines pasted with the plot are relinked on entry. Gate
-  `arffornia:tutorial/<key>` opens only for a sandbox (tour-only recipes, hidden in JEI). `PlacedElevators` (SavedData)
+  Elevator (details from `data/<ns>/arffornia_tutorial_milestone/<key>.json`, `SandboxMilestones`, e.g.
+  `tutorial/first_power.json`) and multiblocks gate on the sandbox through their usual paths; machines pasted with the
+  plot are relinked on entry. Gate `arffornia:tutorial/<name>` opens only for a sandbox that delivered
+  `tutorial/<name>` (tour-only recipes, hidden in JEI). `PlacedElevators` (SavedData)
   records placed Space Elevators per progression for `team_has block`. `machine_unpowered` fires
   after 20 s without energy (`MachineBlockEntity`), `claim_entered` from FTB Chunks (`compat/ftbchunks/ClaimWatch`).
 - Ponder scenes (spec 023, `client/ponder/`): Ponder 1.0.56 and Flywheel 1.0.4 come inside the pack's Create 6.0.6, so they are `compileOnly` + `localRuntime` here and optional at runtime: only `PonderBridge`, `ArfforniaPonderPlugin` and `ArfforniaScenes` touch Ponder classes, reached through `ArfforniaPonder` after `ModList.isLoaded("ponder")` (`openScene(id)`, `openFor(stack)`). Scene text is read from `arffornia.ponder.<scene>.header` / `.text_<n>` in the lang files (numbered in `text(...)` call order; the English in code is only for Ponder's editing mode). Schematics are generated by `datagen/PonderSchematicProvider` into `assets/arffornia/ponder/` (`make data`). The tutorial action `scene` opens `ArfforniaPonder.openScene`. The rules tab of the tutorial menu draws `client/rules/RulePictures` (live block and item models; a click opens the rule's scene). Screenshots: `xvfb-run -a -s "-screen 0 1920x1080x24" make ponder-screens` (in a flat world: scenes at several times, the [W] tooltips, the rules tab, EN and FR, into `build/ponder`); Ponder needs a client level, so scenes cannot open over the title screen.

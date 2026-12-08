@@ -193,6 +193,8 @@ neoForge {
             systemProperty 'arffornia.playthrough', providers.gradleProperty('tutorial').getOrElse('new_player')
             systemProperty 'arffornia.playthroughOut', providers.gradleProperty('playthroughOut').getOrElse(project.file('build/playthrough').absolutePath)
             systemProperty 'arffornia.playthroughSolution', project.file('src/test/playthrough').absolutePath
+            systemProperty 'arffornia.playthroughModel', project.file('src/test/resources/progression/model-snapshot.json').absolutePath
+            systemProperty 'arffornia.playthroughNoSkip', providers.gradleProperty('noSkip').getOrElse('false')
             systemProperty 'arffornia.backend', 'fake'
             systemProperty 'arffornia.embedUrl', providers.gradleProperty('embedUrl').getOrElse('https://staging.arffornia.com/embed/progression')
             jvmArguments.add('-Xmx4G')

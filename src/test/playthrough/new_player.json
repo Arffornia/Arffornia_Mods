@@ -1,6 +1,7 @@
 {
   "tutorial": "arffornia:new_player",
   "about": "What a new player does in the tour, using only what the screen shows. Budgets are twice the spec 023 targets.",
+  "fixtures": {"progression": 1, "page_state": true},
   "start": {"click": "Show me around"},
   "steps": [
     {
@@ -15,8 +16,7 @@
       "id": "craft_elevator",
       "target_s": 40,
       "budget_s": 80,
-      "clues": ["left barrel", "Space Elevator"],
-      "knowledge": ["the Space Elevator's 3x3 pattern (JEI [R] on the item, modpack knowledge; this step's text does not show it)"],
+      "clues": ["left barrel", "Space Elevator", "3x3 grid: Diamond, Iron Ingot, Diamond"],
       "actions": [
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
@@ -51,7 +51,7 @@
       "id": "deliver",
       "target_s": 45,
       "budget_s": 90,
-      "clues": ["right barrel", "launch"],
+      "clues": ["right barrel", "launch", "what the Space Elevator shows"],
       "actions": [
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},

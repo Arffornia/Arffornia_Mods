@@ -41,6 +41,9 @@ SCREENS_DIRS = earlywindow/build/screens build/screens
 WEBGUI_JAR = run/screens/mods/webgui-neoforge-2.0.0+mc1.21.1.jar
 WEBGUI_URL = https://cdn.modrinth.com/data/tDw1xQja/versions/Vq4172Jo/webgui-neoforge-2.0.0%2Bmc1.21.1.jar
 WEBGUI_SHA1 = 415479a12c8a541f3cb7604bc29d9aefc811fd22
+# The pack's own WebGUI client config (Provisioning config/launcher/storage/config/webgui/server.json): without it a
+# singleplayer dev world shows WebGUI's developer HUD over every screenshot.
+webgui-config = mkdir -p $(1)/config/webgui && printf '{\n  "autoHudOnJoin": false,\n  "mainMenuUrl": ""\n}\n' > $(1)/config/webgui/server.json
 
 ## screens: spec 007 screen tests (needs a display: xvfb-run -a -s "-screen 0 1920x1080x24" make screens)
 screens:
@@ -50,6 +53,7 @@ screens:
 	cp earlywindow/build/libs/arffornia-earlywindow.jar run/screens/mods/
 	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
+	$(call webgui-config,run/screens)
 	printf 'earlyWindowProvider = "arffornia"\nearlyWindowFBScale = 2\nearlyWindowWidth = 1920\nearlyWindowHeight = 1080\n' > run/screens/config/fml.toml
 	mkdir -p run/screens/arffornia
 	printf '{"id":1,"title":"Season 2 opens Friday","date":"2026-11-20","url":"http://127.0.0.1:8000/news/1"}' > run/screens/arffornia/news.en.json
@@ -66,6 +70,7 @@ achievement-screens:
 	mkdir -p run/screens/mods
 	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
+	$(call webgui-config,run/screens)
 	for lang in en_us fr_fr; do \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\n' $$lang > run/screens/options.txt && \
 		$(GRADLE) $(GRADLE_ARGS) runClientAchievements || exit 1; \
@@ -77,6 +82,7 @@ tutorial-screens:
 	mkdir -p run/screens/mods
 	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
+	$(call webgui-config,run/screens)
 	for lang in en_us fr_fr; do \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\ntutorialStep:none\npauseOnLostFocus:false\n' $$lang > run/screens/options.txt && \
 		$(GRADLE) $(GRADLE_ARGS) runClientTutorials || exit 1; \
@@ -90,6 +96,7 @@ ponder-screens:
 	mkdir -p run/screens/mods
 	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
+	$(call webgui-config,run/screens)
 	for lang in en_us fr_fr; do \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:4\n' $$lang > run/screens/options.txt && \
 		rm -rf run/screens/saves/arffornia-ponder && \
@@ -145,6 +152,7 @@ scene:
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia
 	test -f $(SCENE_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL -o $(SCENE_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(SCENE_DIR)/mods/$(notdir $(WEBGUI_JAR))" | sha1sum -c --quiet
+	$(call webgui-config,$(SCENE_DIR))
 	test -f $(MEKANISM_JAR) || curl -fsSL -o $(MEKANISM_JAR) $(MEKANISM_URL)
 	echo "$(MEKANISM_SHA1)  $(MEKANISM_JAR)" | sha1sum -c --quiet
 	if [ "$(SCENE)" = tour ]; then \
@@ -158,6 +166,8 @@ scene:
 	cat $(SCENE_OUT)/shots.txt
 
 TUT ?= new_player
+# NO_SKIP=1: a failed step ends the run instead of being skipped, so a pass means the tutorial was played without a skip.
+NO_SKIP ?=
 PLAYTHROUGH_OUT ?= $(CURDIR)/build/playthrough/$(TUT)
 PLAYTHROUGH_DIR = run/playthrough
 SOPHCORE_JAR = $(PLAYTHROUGH_DIR)/mods/sophisticatedcore-1.21.1-1.3.45.992.jar
@@ -167,12 +177,13 @@ SOPHSTORAGE_JAR = $(PLAYTHROUGH_DIR)/mods/sophisticatedstorage-1.21.1-1.4.34.115
 SOPHSTORAGE_URL = https://edge.forgecdn.net/files/6538/426/sophisticatedstorage-1.21.1-1.4.34.1156.jar
 SOPHSTORAGE_SHA1 = ad5e962d1834525bb9be3f81a6497ace08e911dc
 
-## playthrough: plays tutorial TUT (new_player|first_steps) as a player would, screenshots and report into PLAYTHROUGH_OUT; run through `nix develop -c` (xdotool, Chromium libraries)
+## playthrough: plays tutorial TUT (new_player|first_steps) as a player would, screenshots and report into PLAYTHROUGH_OUT (NO_SKIP=1: no skip allowed); run through `nix develop -c` (xdotool, Chromium libraries)
 playthrough:
 	rm -rf $(PLAYTHROUGH_DIR)/saves $(PLAYTHROUGH_OUT)
 	mkdir -p $(PLAYTHROUGH_DIR)/mods $(PLAYTHROUGH_DIR)/config
 	test -f $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL -o $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR))" | sha1sum -c --quiet
+	$(call webgui-config,$(PLAYTHROUGH_DIR))
 	test -f $(PLAYTHROUGH_DIR)/mods/$(notdir $(CREATE_JAR)) || curl -fsSL -o $(PLAYTHROUGH_DIR)/mods/$(notdir $(CREATE_JAR)) $(CREATE_URL)
 	echo "$(CREATE_SHA1)  $(PLAYTHROUGH_DIR)/mods/$(notdir $(CREATE_JAR))" | sha1sum -c --quiet
 	test -f $(SOPHCORE_JAR) || curl -fsSL -o $(SOPHCORE_JAR) $(SOPHCORE_URL)
@@ -181,4 +192,4 @@ playthrough:
 	echo "$(SOPHSTORAGE_SHA1)  $(SOPHSTORAGE_JAR)" | sha1sum -c --quiet
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(PLAYTHROUGH_DIR)/config/fml.toml
 	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\npauseOnLostFocus:false\ntutorialStep:none\nguiScale:3\nlang:en_us\n' > $(PLAYTHROUGH_DIR)/options.txt
-	env -u WAYLAND_DISPLAY -u DISPLAY $(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientPlaythrough -Ptutorial=$(TUT) -PplaythroughOut=$(PLAYTHROUGH_OUT)
+	env -u WAYLAND_DISPLAY -u DISPLAY $(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientPlaythrough -Ptutorial=$(TUT) -PplaythroughOut=$(PLAYTHROUGH_OUT) $(if $(NO_SKIP),-PnoSkip=true)

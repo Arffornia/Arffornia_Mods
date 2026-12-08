@@ -104,11 +104,17 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   spawn), writes 48-block structure tiles to `data/arffornia/structure/zone/<zone>/` and the manifest
   `data/arffornia/arffornia_zone/<zone>.json` (spawn, slots, branches, cameras), the whole zone and one `.nbt` per module
   to `build/zones/<zone>/`, then runs `check.py` (light, hazards near spawn, walk distances, guide, landmark sightlines;
-  exit 1 on P0). `python3 tools/build/plan.py <zone>` draws a top view without the game. `make zone-preview ZONE=<zone>`
-  (`make spawn-preview` for the spawn) places it in a flat world through `/arffornia zone place` and shoots the manifest
-  cameras into `build/<zone>-preview/` with `audit.txt` (the game's own dark-spawn count). On a server (op 3):
-  `/arffornia zone place arffornia:station <x y z> setspawn` (anchor = centre at walking level; sets the world spawn and
-  spawn radius 0), `/arffornia zone slots arffornia:station <x y z>` lists where the gate, guide, stalls and crates go.
+  exit 1 on P0). `python3 tools/build/plan.py <zone>` draws a top view without the game. The zone marks its footprint
+  with `ground_at` (manifest `terrain`: ground top per column and a `blend` ring width); placement is terrain-aware
+  (`zone/ZoneGround`, plan in the pure `GroundPlan`): it reads the terrain around the zone, clears the footprint (trees
+  whose trunk stood there go whole), places the tiles, fills under the footprint down to the ground and grades the ring
+  from the build's edge to the terrain (natural top blocks, rock where a step is 3+ blocks). `make zone-preview ZONE=<zone>`
+  (`make spawn-preview` for the spawn) creates a vanilla world with real terrain (seed 20261208), picks a dry temperate
+  site with about 12 blocks of relief, places the zone through `/arffornia zone place` and shoots the manifest cameras
+  (lifted above the ground outside the footprint) into `build/<zone>-preview/` with `audit.txt` (the game's own
+  dark-spawn count over the footprint). On a server (op 3):
+  `/arffornia zone place arffornia:station <x y z> setspawn` (anchor = centre at walking level, so y = the local ground
+  top + 1; sets the world spawn and spawn radius 0), `/arffornia zone slots arffornia:station <x y z>` lists where the gate, guide, stalls and crates go.
 - Achievements (spec 024, `achievement/`): the website is the record and the catalogue's source
   (`GET /api/achievements/catalogue`, cached in `<game>/arffornia/achievements.json`; the jar ships the starting set in
   `assets/arffornia/achievements/catalogue.json`, a copy of Arffornia_Website `resources/achievements/catalogue.json`).

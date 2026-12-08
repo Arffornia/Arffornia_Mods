@@ -150,7 +150,7 @@ zone:
 	python3 tools/build/build.py $(ZONE)
 	python3 tools/build/check.py $(ZONE)
 
-## zone-preview: screenshots of a zone placed by /arffornia zone place in a flat world, from the manifest cameras, into ZONE_OUT (xvfb)
+## zone-preview: screenshots of a zone placed by /arffornia zone place on real terrain (fixed seed, a site with relief), from the manifest cameras, into ZONE_OUT (xvfb)
 zone-preview:
 	rm -rf $(ZONE_DIR)/saves $(ZONE_OUT)
 	mkdir -p $(ZONE_DIR)/mods $(ZONE_DIR)/config

@@ -11,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import fr.thegostsniperfr.arffornia.crate.StageKeys;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import java.util.HashSet;
 import java.util.Map;
@@ -168,9 +169,13 @@ public final class Progressions {
         ProgressionStore store = ProgressionStore.get(server);
         Optional<ProgressionSnapshot> previous = store.find(snapshot.id());
         store.put(snapshot);
+        StageKeys.rememberRoster(server, snapshot.id());
         boolean moreAvailable = previous.map(before -> mayHaveMoreAvailable(before, snapshot)).orElse(true);
         previous.filter(before -> before.isKeyedStateKnown() && snapshot.isKeyedStateKnown() && snapshot.openStage() > Math.max(1, before.openStage()))
-                .ifPresent(before -> stageOpened(server, snapshot));
+                .ifPresent(before -> {
+                    stageOpened(server, snapshot);
+                    StageKeys.stagesCompleted(server, snapshot.id(), Math.max(1, before.openStage()), snapshot.openStage());
+                });
         if (moreAvailable) {
             ProgressionEventSender.forgetRefusals(snapshot.id());
         }

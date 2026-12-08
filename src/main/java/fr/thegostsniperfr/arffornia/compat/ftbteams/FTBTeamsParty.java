@@ -23,6 +23,14 @@ public final class FTBTeamsParty {
                 .map(team -> new Party(team.getId().toString(), Set.copyOf(team.getMembers())));
     }
 
+    /** The current members of a party team, read even while they are all offline. */
+    public static Optional<Set<UUID>> members(UUID partyId) {
+        if (!FTBTeamsAPI.api().isManagerLoaded()) {
+            return Optional.empty();
+        }
+        return FTBTeamsAPI.api().getManager().getTeamByID(partyId).filter(Team::isPartyTeam).map(team -> Set.copyOf(team.getMembers()));
+    }
+
     public static Optional<String> name(UUID player) {
         if (!FTBTeamsAPI.api().isManagerLoaded()) {
             return Optional.empty();

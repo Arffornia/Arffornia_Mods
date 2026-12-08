@@ -489,6 +489,7 @@
   "gui.arffornia.tutorial.restart.confirm": "Restart",
   "gui.arffornia.tutorial.notice.no_previous": "No step to go back to: the earlier ones are already done in your world.",
   "gui.arffornia.tutorial.notice.rewind_too_soon": "Wait a moment before going back again.",
+  "gui.arffornia.tutorial.notice.rewind_leader_only": "Only the party leader, %s, can go back or restart: the room is rebuilt for everyone.",
   "gui.arffornia.tutorial.menu.start": "Start",
   "gui.arffornia.tutorial.menu.resume": "Resume",
   "gui.arffornia.tutorial.menu.replay": "Replay",

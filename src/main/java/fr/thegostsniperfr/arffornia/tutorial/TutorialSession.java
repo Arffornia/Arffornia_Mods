@@ -139,6 +139,19 @@ public final class TutorialSession {
         return List.copyOf(members.keySet());
     }
 
+    /**
+     * Who may rebuild the party's plot: the player who started the tour, or while they are away the member who joined
+     * first among those online.
+     */
+    public java.util.Optional<ServerPlayer> leader(MinecraftServer server) {
+        List<ServerPlayer> online = online(server);
+        return online.stream().filter(member -> member.getUUID().equals(owner)).findFirst().or(() -> online.stream().findFirst());
+    }
+
+    public boolean isLeader(ServerPlayer player) {
+        return leader(player.server).map(leader -> leader.getUUID().equals(player.getUUID())).orElse(false);
+    }
+
     public boolean isMember(UUID player) {
         return members.containsKey(player);
     }

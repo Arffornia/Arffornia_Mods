@@ -112,6 +112,31 @@ public final class PlotMarkers {
         }
     }
 
+    /**
+     * After a step back the plot is fresh from its template, so a machine holding items got them from the replay: its
+     * crafts are echoes of earlier steps and must not complete the step gone back to.
+     */
+    static void markReplayedMachines(ServerLevel level, BlockPos origin, Vec3i size) {
+        for (int cx = origin.getX() >> 4; cx <= (origin.getX() + size.getX()) >> 4; cx++) {
+            for (int cz = origin.getZ() >> 4; cz <= (origin.getZ() + size.getZ()) >> 4; cz++) {
+                for (BlockEntity entity : List.copyOf(level.getChunk(cx, cz).getBlockEntities().values())) {
+                    if (entity instanceof MachineBlockEntity machine && holdsItems(machine)) {
+                        machine.markReplayed();
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean holdsItems(MachineBlockEntity machine) {
+        for (int slot = 0; slot < machine.items().getSlots(); slot++) {
+            if (!machine.items().getStackInSlot(slot).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The ingredients of the first crafting-table recipe that makes {@code item}, one stack per ingredient kind. */
     static List<ItemStack> ingredientsOf(ServerLevel level, ResourceLocation item) {
         for (RecipeHolder<?> holder : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {

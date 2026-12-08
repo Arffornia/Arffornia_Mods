@@ -51,7 +51,7 @@ screens:
 	$(GRADLE) $(GRADLE_ARGS) :earlywindow:jar :earlywindow:visualTest
 	mkdir -p run/screens/mods run/screens/config
 	cp earlywindow/build/libs/arffornia-earlywindow.jar run/screens/mods/
-	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
+	test -f $(WEBGUI_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
 	$(call webgui-config,run/screens)
 	printf 'earlyWindowProvider = "arffornia"\nearlyWindowFBScale = 2\nearlyWindowWidth = 1920\nearlyWindowHeight = 1080\n' > run/screens/config/fml.toml
@@ -68,7 +68,7 @@ screens:
 achievement-screens:
 	rm -rf build/achievements
 	mkdir -p run/screens/mods
-	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
+	test -f $(WEBGUI_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
 	$(call webgui-config,run/screens)
 	for lang in en_us fr_fr; do \
@@ -80,7 +80,7 @@ achievement-screens:
 tutorial-screens:
 	rm -rf build/tutorials run/screens/saves/arffornia-tutorial-screens*
 	mkdir -p run/screens/mods
-	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
+	test -f $(WEBGUI_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
 	$(call webgui-config,run/screens)
 	for lang in en_us fr_fr; do \
@@ -94,7 +94,7 @@ GUI_LINT_OUT ?= $(CURDIR)/build/gui-lint
 gui-lint:
 	rm -rf $(GUI_LINT_OUT)/shots run/screens/saves/arffornia-gui-lint*
 	mkdir -p run/screens/mods
-	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
+	test -f $(WEBGUI_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
 	$(call webgui-config,run/screens)
 	for lang in en_us fr_fr; do \
@@ -129,7 +129,7 @@ station-screens:
 ponder-screens:
 	rm -rf $(PONDER_OUT) run/screens/saves/arffornia-ponder
 	mkdir -p run/screens/mods
-	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
+	test -f $(WEBGUI_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
 	$(call webgui-config,run/screens)
 	for lang in en_us fr_fr; do \
@@ -169,7 +169,7 @@ zone:
 zone-preview:
 	rm -rf $(ZONE_DIR)/saves $(ZONE_OUT)
 	mkdir -p $(ZONE_DIR)/mods $(ZONE_DIR)/config
-	test -f $(ZONE_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL -o $(ZONE_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
+	test -f $(ZONE_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(ZONE_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(ZONE_DIR)/mods/$(notdir $(WEBGUI_JAR))" | sha1sum -c --quiet
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(ZONE_DIR)/config/fml.toml
 	$(call webgui-config,$(ZONE_DIR))
@@ -203,13 +203,13 @@ capsule-preview:
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia
-	test -f $(SCENE_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL -o $(SCENE_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
+	test -f $(SCENE_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(SCENE_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(SCENE_DIR)/mods/$(notdir $(WEBGUI_JAR))" | sha1sum -c --quiet
 	$(call webgui-config,$(SCENE_DIR))
-	test -f $(MEKANISM_JAR) || curl -fsSL -o $(MEKANISM_JAR) $(MEKANISM_URL)
+	test -f $(MEKANISM_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(MEKANISM_JAR) $(MEKANISM_URL)
 	echo "$(MEKANISM_SHA1)  $(MEKANISM_JAR)" | sha1sum -c --quiet
 	if [ "$(SCENE)" = tour ]; then \
-		test -f $(CREATE_JAR) || curl -fsSL -o $(CREATE_JAR) $(CREATE_URL); \
+		test -f $(CREATE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(CREATE_JAR) $(CREATE_URL); \
 		echo "$(CREATE_SHA1)  $(CREATE_JAR)" | sha1sum -c --quiet; \
 	else rm -f $(CREATE_JAR); fi
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(SCENE_DIR)/config/fml.toml
@@ -234,14 +234,14 @@ SOPHSTORAGE_SHA1 = ad5e962d1834525bb9be3f81a6497ace08e911dc
 playthrough:
 	rm -rf $(PLAYTHROUGH_DIR)/saves $(PLAYTHROUGH_OUT)
 	mkdir -p $(PLAYTHROUGH_DIR)/mods $(PLAYTHROUGH_DIR)/config
-	test -f $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL -o $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
+	test -f $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR))" | sha1sum -c --quiet
 	$(call webgui-config,$(PLAYTHROUGH_DIR))
-	test -f $(PLAYTHROUGH_DIR)/mods/$(notdir $(CREATE_JAR)) || curl -fsSL -o $(PLAYTHROUGH_DIR)/mods/$(notdir $(CREATE_JAR)) $(CREATE_URL)
+	test -f $(PLAYTHROUGH_DIR)/mods/$(notdir $(CREATE_JAR)) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(PLAYTHROUGH_DIR)/mods/$(notdir $(CREATE_JAR)) $(CREATE_URL)
 	echo "$(CREATE_SHA1)  $(PLAYTHROUGH_DIR)/mods/$(notdir $(CREATE_JAR))" | sha1sum -c --quiet
-	test -f $(SOPHCORE_JAR) || curl -fsSL -o $(SOPHCORE_JAR) $(SOPHCORE_URL)
+	test -f $(SOPHCORE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(SOPHCORE_JAR) $(SOPHCORE_URL)
 	echo "$(SOPHCORE_SHA1)  $(SOPHCORE_JAR)" | sha1sum -c --quiet
-	test -f $(SOPHSTORAGE_JAR) || curl -fsSL -o $(SOPHSTORAGE_JAR) $(SOPHSTORAGE_URL)
+	test -f $(SOPHSTORAGE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(SOPHSTORAGE_JAR) $(SOPHSTORAGE_URL)
 	echo "$(SOPHSTORAGE_SHA1)  $(SOPHSTORAGE_JAR)" | sha1sum -c --quiet
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(PLAYTHROUGH_DIR)/config/fml.toml
 	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\npauseOnLostFocus:false\ntutorialStep:none\nguiScale:3\nlang:en_us\n' > $(PLAYTHROUGH_DIR)/options.txt

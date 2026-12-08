@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -137,6 +138,19 @@ public final class TutorialSession {
 
     public List<UUID> memberIds() {
         return List.copyOf(members.keySet());
+    }
+
+    /**
+     * Who may rebuild the party's plot: the player who started the tour, or while they are away the member who joined
+     * first among those online.
+     */
+    public Optional<ServerPlayer> leader(MinecraftServer server) {
+        List<ServerPlayer> online = online(server);
+        return online.stream().filter(member -> member.getUUID().equals(owner)).findFirst().or(() -> online.stream().findFirst());
+    }
+
+    public boolean isLeader(ServerPlayer player) {
+        return leader(player.server).map(leader -> leader.getUUID().equals(player.getUUID())).orElse(false);
     }
 
     public boolean isMember(UUID player) {

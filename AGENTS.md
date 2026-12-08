@@ -173,7 +173,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
   Previous step and Restart (menu and pause screen, `Tutorials.previousStep`/`restart`): in a plot the plot is pasted
   again in one tick (`TutorialSpaces.rebuild`, tour items taken back, members at the spawn, 3 s cool-down), then the
   steps before the target replay their solutions and their `set_block`/`power_on`/`give`/`clear` actions
-  (`TutorialFormat.REPLAYED_ON_REBUILD`) with triggers ignored, and the target starts with its `on_enter`. In the real
+  (`TutorialFormat.REPLAYED_ON_REBUILD`) with triggers ignored, and the target starts with its `on_enter`. A machine the replay left holding items is marked `replayed` (`PlotMarkers.markReplayedMachines`): it fires no trigger (`machine_output`, `recipe_locked`, `machine_unpowered`) until something other than its own crafting changes its inputs (its unpowered timer and lock refusal then start over), so an echo of an earlier step never completes the target; a step completing on a machine trigger must therefore have the player load that machine's inputs. Only the party leader (`TutorialSession.leader`: the owner, else the first online member) rebuilds a plot; others get `NOT_LEADER` and a notice. In the real
   world nothing is undone or given: the target is the nearest earlier step whose `skip_if` does not hold (a step whose
   goal the world still shows is passed over; `NOTHING_BEFORE` otherwise), and Restart lets `skip_if` cascade from the
   first step. So a step whose result can still be in the world needs a `skip_if` that sees it. Rewards stay granted once

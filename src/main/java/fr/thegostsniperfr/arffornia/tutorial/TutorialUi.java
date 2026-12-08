@@ -389,17 +389,28 @@ public final class TutorialUi implements TutorialHooks {
                 Tutorials.Rewind result = Tutorials.previousStep(player);
                 if (result == Tutorials.Rewind.TOO_SOON) {
                     notice(player, ServerLang.translatable("gui.arffornia.tutorial.notice.rewind_too_soon"));
+                } else if (result == Tutorials.Rewind.NOT_LEADER) {
+                    notice(player, leaderOnly(player));
                 } else if (result == Tutorials.Rewind.NOTHING_BEFORE && before > 0 && !TutorialDimension.isIn(player)) {
                     notice(player, ServerLang.translatable("gui.arffornia.tutorial.notice.no_previous"));
                 }
             }
             case RESTART -> {
-                if (Tutorials.restart(player) == Tutorials.Rewind.TOO_SOON) {
+                Tutorials.Rewind result = Tutorials.restart(player);
+                if (result == Tutorials.Rewind.TOO_SOON) {
                     notice(player, ServerLang.translatable("gui.arffornia.tutorial.notice.rewind_too_soon"));
+                } else if (result == Tutorials.Rewind.NOT_LEADER) {
+                    notice(player, leaderOnly(player));
                 }
             }
             case PREVIEW -> replayPreview(player);
         }
+    }
+
+    static Component leaderOnly(ServerPlayer player) {
+        String leader = Tutorials.sessionOf(player.getUUID()).flatMap(session -> session.leader(player.server))
+                .map(member -> member.getGameProfile().getName()).orElse("?");
+        return ServerLang.translatable("gui.arffornia.tutorial.notice.rewind_leader_only", leader);
     }
 
     /** The tour's preview: its first {@code camera_tour}, the one a step plays on entry. */

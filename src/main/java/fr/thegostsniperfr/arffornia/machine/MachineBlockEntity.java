@@ -74,8 +74,15 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     };
     private long linkedProgressionId = ModAttachments.NO_PROGRESSION;
     /** Spec 023 {@code machine_unpowered}: fired once when a machine has waited this long for power. */
-    static final int UNPOWERED_TICKS = 20 * 20;
+    public static final int UNPOWERED_TICKS = 20 * 20;
     private int unpoweredTicks;
+    /**
+     * Its items were put there by a tutorial step back replaying earlier steps (spec 023): what it makes of them is not
+     * the player's doing, so it fires no trigger until something other than its own crafting changes its inputs
+     * (taking out what the replay made is not an answer).
+     */
+    private boolean replayed;
+    private boolean processing;
 
     protected MachineBlockEntity(BlockEntityType<?> blockEntityType, MachineType type, BlockPos pos, BlockState state) {
         this(blockEntityType, type, pos, state, null);
@@ -92,18 +99,29 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
             @Override
             protected void onContentsChanged(int slot) {
                 processor.onInventoryChanged();
+                if (replayed && !processing && slot < type.layout().inputs()) {
+                    replayed = false;
+                    unpoweredTicks = 0;
+                    processor.forgetLock();
+                }
                 setChanged();
             }
         };
     }
 
     public void serverTick(ServerLevel level) {
-        boolean changed = canOperate() ? processor.tick(level, items, energy, linkedProgressionId) : processor.halt(MachineStatus.NOT_FORMED);
+        boolean changed;
+        processing = true;
+        try {
+            changed = canOperate() ? processor.tick(level, items, energy, linkedProgressionId, !replayed) : processor.halt(MachineStatus.NOT_FORMED);
+        } finally {
+            processing = false;
+        }
         if (changed) {
             setChanged();
         }
         unpoweredTicks = processor.status() == MachineStatus.NO_ENERGY ? unpoweredTicks + 1 : 0;
-        if (unpoweredTicks == UNPOWERED_TICKS) {
+        if (unpoweredTicks == UNPOWERED_TICKS && !replayed) {
             TriggerBus.fireForProgression(level.getServer(), linkedProgressionId, TriggerEvent.of("machine_unpowered",
                     Map.of("machine", type.id().toString(), "seconds", UNPOWERED_TICKS / 20)).at(worldPosition));
         }
@@ -204,6 +222,15 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
 
     public MachineType type() {
         return type;
+    }
+
+    /** A tutorial plot was rebuilt around this machine and the replay left items in it. */
+    public void markReplayed() {
+        replayed = true;
+    }
+
+    public boolean replayed() {
+        return replayed;
     }
 
     public ItemStackHandler items() {

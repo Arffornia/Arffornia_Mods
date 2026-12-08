@@ -83,6 +83,13 @@ public final class RecipeProcessor {
         return selected;
     }
 
+    /** A refusal made while the machine was not reporting is reported again on the next try. */
+    public void forgetLock() {
+        if (status == MachineStatus.LOCKED) {
+            status = MachineStatus.IDLE;
+        }
+    }
+
     public void onInventoryChanged() {
         inventoryChanged = true;
     }
@@ -95,8 +102,11 @@ public final class RecipeProcessor {
         return changed;
     }
 
-    /** One server tick; returns true when the saved state changed. */
-    public boolean tick(ServerLevel level, IItemHandlerModifiable items, MachineEnergyStorage energy, long progressionId) {
+    /**
+     * One server tick; returns true when the saved state changed. {@code reportsTriggers} false keeps this machine off
+     * the trigger bus (a replayed tutorial machine).
+     */
+    public boolean tick(ServerLevel level, IItemHandlerModifiable items, MachineEnergyStorage energy, long progressionId, boolean reportsTriggers) {
         MinecraftServer server = level.getServer();
         if (!Progressions.isServing(server, progressionId)) {
             return halt(MachineStatus.STOPPED);
@@ -122,7 +132,7 @@ public final class RecipeProcessor {
             current = null;
             boolean newlyLocked = status != MachineStatus.LOCKED;
             boolean changed = halt(MachineStatus.LOCKED);
-            if (newlyLocked) {
+            if (newlyLocked && reportsTriggers) {
                 // Once per refusal, not on every retry: a joke badge for meeting many locks (spec 024 access_denied).
                 TriggerBus.fireForProgression(server, progressionId, TriggerEvent.of("recipe_locked", Map.of("machine", machine.toString())));
             }
@@ -137,7 +147,7 @@ public final class RecipeProcessor {
         progress++;
         if (progress >= maxProgress) {
             progress = 0;
-            if (commit(items, recipe.times(batch))) {
+            if (commit(items, recipe.times(batch)) && reportsTriggers) {
                 TriggerBus.fireForProgression(server, progressionId,
                         TriggerEvent.of("machine_output", Map.of("machine", machine.toString())).withAmount(batch));
             }

@@ -3,29 +3,36 @@ package fr.thegostsniperfr.arffornia.gametest;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.web.TargetMilestones;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialBot;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDef;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialRegistry;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialStatus;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.leaveServer;
@@ -167,6 +174,122 @@ public final class TutorialRewindGameTests {
                     helper.assertTrue(player.getInventory().countItem(ModItems.WRENCH.get()) == 1, "still one Wrench after a replay");
                     helper.assertTrue(player.getInventory().countItem(ModItems.CRATE_KEY.get()) == 1, "still one crate key after a replay");
                     leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    /** The tour's factory, where an earlier step loads the Crafter and the next one waits for what it makes. */
+    private static TutorialDef echoTour() {
+        return TutorialEngineGameTests.register("arffornia_test:rewind_echo_" + GameTestIds.next(), """
+                {"format": "arffornia.tutorial/1", "id": "$ID", "version": 1, "title": {"en": "Echo"}, "minutes": 1,
+                 "space": {"type": "instanced", "template": "arffornia:tutorial/factory_v1", "party_max": 4},
+                 "steps": [
+                   {"id": "place", "objective": {"en": "Place"}, "complete_when": {"trigger": "place_block", "block": "arffornia:space_elevator"},
+                    "solution": [{"type": "place_block", "pos": [17, 6, 13], "block": "arffornia:space_elevator"}]},
+                   {"id": "pick", "objective": {"en": "Pick"}, "complete_when": {"trigger": "milestone_targeted", "milestone": "tutorial/first_power"},
+                    "solution": [{"type": "target_milestone", "milestone": "tutorial/first_power"}]},
+                   {"id": "deliver", "objective": {"en": "Deliver"}, "complete_when": {"trigger": "milestone_delivered", "milestone": "tutorial/first_power"},
+                    "solution": [{"type": "deliver_milestone", "milestone": "tutorial/first_power"}]},
+                   {"id": "load", "objective": {"en": "Load"}, "complete_when": {"trigger": "confirm"},
+                    "solution": [{"type": "insert_item", "pos": [7, 5, 7], "item": "minecraft:oak_planks", "count": 4},
+                                 {"type": "insert_item", "pos": [7, 5, 7], "item": "create:shaft", "count": 1},
+                                 {"type": "client_report", "trigger": "confirm"}]},
+                   {"id": "use", "objective": {"en": "Use"}, "complete_when": {"trigger": "machine_output", "machine": "arffornia:crafter"},
+                    "solution": [{"type": "insert_item", "pos": [7, 5, 7], "item": "minecraft:oak_planks", "count": 4},
+                                 {"type": "insert_item", "pos": [7, 5, 7], "item": "create:shaft", "count": 1},
+                                 {"type": "wait", "seconds": 4}]},
+                   {"id": "end", "objective": {"en": "End"}, "complete_when": {"trigger": "confirm"},
+                    "solution": [{"type": "client_report", "trigger": "confirm"}]}
+                 ]}
+                """);
+    }
+
+    private static boolean holds(MachineBlockEntity machine, Item item) {
+        for (int slot = 0; slot < machine.items().getSlots(); slot++) {
+            if (machine.items().getStackInSlot(slot).is(item)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 1200, batch = "tutorial_rewind_echo")
+    public static void whatAReplayedMachineMakesAfterAStepBackDoesNotCompleteTheStepUntilThePlayerUsesIt(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        TutorialDef def = echoTour();
+        Item waterWheel = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:water_wheel"));
+        Item shaft = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:shaft"));
+        AtomicReference<MachineBlockEntity> crafter = new AtomicReference<>();
+        Tutorials.begin(player, def.id(), "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenIdle(70)
+                .thenExecute(() -> {
+                    Tutorials.goTo(player, "end");
+                    TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
+
+                    Tutorials.Rewind rewind = Tutorials.previousStep(player);
+
+                    helper.assertTrue(rewind == Tutorials.Rewind.DONE, "went back, got " + rewind);
+                    helper.assertTrue("use".equals(stepOf(player)), "back on use, got " + stepOf(player));
+                    MachineBlockEntity machine = (MachineBlockEntity) session.plot().level().getBlockEntity(session.origin().offset(7, 5, 7));
+                    helper.assertTrue(machine != null && machine.replayed(), "the Crafter the replay loaded is marked");
+                    crafter.set(machine);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(holds(crafter.get(), waterWheel), "the replayed craft runs"))
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    helper.assertTrue("use".equals(stepOf(player)), "the replay's craft is no answer, got " + stepOf(player));
+                    ItemHandlerHelper.insertItem(crafter.get().items(), new ItemStack(Items.OAK_PLANKS, 4), false);
+                    ItemHandlerHelper.insertItem(crafter.get().items(), new ItemStack(shaft), false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue("end".equals(stepOf(player)), "the player's own craft moves on, got " + stepOf(player)))
+                .thenExecute(() -> {
+                    TutorialRegistry.remove(Set.of(def.id()));
+                    Tutorials.onReload();
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_rewind_leader")
+    public static void onlyThePartyLeaderRebuildsTheSharedPlot(GameTestHelper helper) {
+        ServerPlayer owner = playerOn(helper);
+        ServerPlayer friend = playerOn(helper);
+        Tutorials.begin(owner, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(owner), "in the plot"))
+                .thenIdle(70)
+                .thenExecute(() -> {
+                    TutorialSession session = Tutorials.sessionOf(owner.getUUID()).orElseThrow();
+                    helper.assertTrue(Tutorials.join(friend, session), "friend joined");
+                    Tutorials.goTo(owner, "deliver");
+                    owner.getInventory().add(new ItemStack(Items.DIRT, 3));
+
+                    Tutorials.Rewind friendBack = Tutorials.previousStep(friend);
+                    Tutorials.Rewind friendRestart = Tutorials.restart(friend);
+
+                    helper.assertTrue(friendBack == Tutorials.Rewind.NOT_LEADER, "a member cannot step back, got " + friendBack);
+                    helper.assertTrue(friendRestart == Tutorials.Rewind.NOT_LEADER, "a member cannot restart, got " + friendRestart);
+                    helper.assertTrue("deliver".equals(stepOf(owner)), "the plot was not rebuilt, got " + stepOf(owner));
+                    helper.assertTrue(owner.getInventory().countItem(Items.DIRT) == 3, "nothing was taken back: no rebuild ran");
+
+                    Tutorials.Rewind ownerBack = Tutorials.previousStep(owner);
+
+                    helper.assertTrue(ownerBack == Tutorials.Rewind.DONE, "the leader steps back, got " + ownerBack);
+                    helper.assertTrue("pick_goal".equals(stepOf(friend)), "for everyone, got " + stepOf(friend));
+                    leaveServer(owner);
+                    helper.assertTrue(session.isLeader(friend), "the member who stays leads when the owner is gone");
+                })
+                .thenIdle(Tutorials.REBUILD_COOLDOWN_TICKS + 1)
+                .thenExecute(() -> {
+                    Tutorials.Rewind restart = Tutorials.restart(friend);
+
+                    helper.assertTrue(restart == Tutorials.Rewind.DONE, "the new leader restarts, got " + restart);
+                    helper.assertTrue("arrival".equals(stepOf(friend)), "on the first step, got " + stepOf(friend));
+                    leaveServer(friend);
                 })
                 .thenSucceed();
     }

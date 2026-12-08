@@ -94,6 +94,8 @@ public final class Tutorials {
         NOTHING_BEFORE,
         /** A step back or a restart ran less than {@link #REBUILD_COOLDOWN_TICKS} ago. */
         TOO_SOON,
+        /** In a plot, only the party leader rebuilds it for everyone ({@link TutorialSession#leader}). */
+        NOT_LEADER,
         /** The player plays no tutorial. */
         NO_SESSION
     }
@@ -372,6 +374,9 @@ public final class Tutorials {
         if (index == 0) {
             return Rewind.NOTHING_BEFORE;
         }
+        if (inPlot(session, player) && !session.isLeader(player)) {
+            return Rewind.NOT_LEADER;
+        }
         if (tooSoon(session)) {
             return Rewind.TOO_SOON;
         }
@@ -398,6 +403,9 @@ public final class Tutorials {
         TutorialSession session = SESSIONS.get(player.getUUID());
         if (session == null || session.ended()) {
             return Rewind.NO_SESSION;
+        }
+        if (inPlot(session, player) && !session.isLeader(player)) {
+            return Rewind.NOT_LEADER;
         }
         if (tooSoon(session)) {
             return Rewind.TOO_SOON;
@@ -437,6 +445,7 @@ public final class Tutorials {
                 TutorialBot.replay(player, session, step);
                 TutorialActions.run(step.onComplete(), session, members, TutorialFormat.REPLAYED_ON_REBUILD);
             }
+            PlotMarkers.markReplayedMachines(session.plot().level(), session.origin(), PlotAllocator.MAX_SIZE);
         } finally {
             rebuilding = null;
         }

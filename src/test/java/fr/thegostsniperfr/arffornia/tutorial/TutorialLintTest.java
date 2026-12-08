@@ -175,4 +175,104 @@ class TutorialLintTest {
 
         assertEquals(Set.of(), missing, "no such item in this mod, vanilla or progression/pack-items.txt");
     }
+
+    private static final Set<String> SOLUTION_AT_A_BLOCK = Set.of("place_block", "interact_block", "break_block", "insert_item");
+    private static final int NEAR_A_HIGHLIGHT = 3;
+
+    private static List<int[]> positions(JsonObject step, String list, Set<String> types) {
+        List<int[]> out = new ArrayList<>();
+        if (step.has(list)) {
+            for (JsonElement element : step.getAsJsonArray(list)) {
+                JsonObject action = element.getAsJsonObject();
+                if (types.contains(action.get("type").getAsString()) && action.has("pos")) {
+                    var pos = action.getAsJsonArray("pos");
+                    out.add(new int[] {pos.get(0).getAsInt(), pos.get(1).getAsInt(), pos.get(2).getAsInt()});
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A player who only sees the screen must see where to go: every block a plot step expects them to act on (its
+     * solution's positions, its hologram) is within 3 blocks of a block highlight of that step, and that highlight keeps
+     * its guidance trail.
+     */
+    @Test
+    void everyWorldTargetOfAPlotStepIsHighlightedWithATrail() throws IOException {
+        Set<String> unmarked = new TreeSet<>();
+
+        for (Path file : files(TUTORIALS)) {
+            JsonObject tutorial = read(file);
+            if (!"instanced".equals(tutorial.getAsJsonObject("space").get("type").getAsString())) {
+                continue;
+            }
+            for (JsonElement element : tutorial.getAsJsonArray("steps")) {
+                JsonObject step = element.getAsJsonObject();
+                List<int[]> highlights = new ArrayList<>();
+                boolean trailOff = false;
+                for (JsonElement action : step.has("on_enter") ? step.getAsJsonArray("on_enter") : new com.google.gson.JsonArray()) {
+                    JsonObject a = action.getAsJsonObject();
+                    if ("highlight".equals(a.get("type").getAsString()) && a.getAsJsonObject("target").has("block")) {
+                        JsonObject target = a.getAsJsonObject("target");
+                        if (target.has("trail") && !target.get("trail").getAsBoolean()) {
+                            trailOff = true;
+                            continue;
+                        }
+                        var pos = target.getAsJsonArray("block");
+                        highlights.add(new int[] {pos.get(0).getAsInt(), pos.get(1).getAsInt(), pos.get(2).getAsInt()});
+                    }
+                }
+                List<int[]> targets = new ArrayList<>(positions(step, "solution", SOLUTION_AT_A_BLOCK));
+                targets.addAll(positions(step, "on_enter", Set.of("hologram")));
+                for (int[] target : targets) {
+                    boolean near = highlights.stream().anyMatch(h -> Math.max(Math.abs(h[0] - target[0]), Math.max(Math.abs(h[1] - target[1]),
+                            Math.abs(h[2] - target[2]))) <= NEAR_A_HIGHLIGHT);
+                    if (!near) {
+                        unmarked.add(file.getFileName() + " " + step.get("id").getAsString() + ": " + target[0] + "," + target[1] + "," + target[2]
+                                + (trailOff ? " (its highlight has the trail turned off)" : ""));
+                    }
+                }
+            }
+        }
+
+        assertEquals(Set.of(), unmarked, "a step target with no block highlight and trail within " + NEAR_A_HIGHLIGHT + " blocks");
+    }
+
+    /** An item handed to the player is named with %item:<id>% in the step's objective or hint, so the tracker shows its icon. */
+    @Test
+    void everyItemAStepGivesIsNamedWithItsIcon() throws IOException {
+        Map<String, Map<String, String>> langs = Map.of("en_us", lang("en_us"), "fr_fr", lang("fr_fr"));
+        Set<String> unnamed = new TreeSet<>();
+
+        for (Path file : files(TUTORIALS)) {
+            for (JsonElement element : read(file).getAsJsonArray("steps")) {
+                JsonObject step = element.getAsJsonObject();
+                for (String code : List.of("en_us", "fr_fr")) {
+                    String text = stepText(step, "objective", code, langs.get(code)) + " " + stepText(step, "hint", code, langs.get(code));
+                    for (JsonElement action : step.has("on_enter") ? step.getAsJsonArray("on_enter") : new com.google.gson.JsonArray()) {
+                        JsonObject a = action.getAsJsonObject();
+                        if ("give".equals(a.get("type").getAsString()) && !text.contains("%item:" + a.get("item").getAsString() + "%")) {
+                            unnamed.add(file.getFileName() + " " + step.get("id").getAsString() + " " + code + ": " + a.get("item").getAsString());
+                        }
+                    }
+                }
+            }
+        }
+
+        assertEquals(Set.of(), unnamed, "a given item the step's text does not name with %item:<id>%");
+    }
+
+    private static String stepText(JsonObject step, String field, String code, Map<String, String> lang) {
+        if (!step.has(field)) {
+            return "";
+        }
+        JsonElement text = step.get(field);
+        if (text.isJsonPrimitive()) {
+            return lang.getOrDefault(text.getAsString(), "");
+        }
+        JsonObject literal = text.getAsJsonObject();
+        String language = code.substring(0, 2);
+        return literal.has(language) ? literal.get(language).getAsString() : literal.get("en").getAsString();
+    }
 }

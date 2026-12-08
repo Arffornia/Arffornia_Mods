@@ -74,11 +74,12 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     };
     private long linkedProgressionId = ModAttachments.NO_PROGRESSION;
     /** Spec 023 {@code machine_unpowered}: fired once when a machine has waited this long for power. */
-    static final int UNPOWERED_TICKS = 20 * 20;
+    public static final int UNPOWERED_TICKS = 20 * 20;
     private int unpoweredTicks;
     /**
      * Its items were put there by a tutorial step back replaying earlier steps (spec 023): what it makes of them is not
-     * the player's doing, so it fires no trigger until something other than its own crafting changes its inventory.
+     * the player's doing, so it fires no trigger until something other than its own crafting changes its inputs
+     * (taking out what the replay made is not an answer).
      */
     private boolean replayed;
     private boolean processing;
@@ -98,8 +99,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
             @Override
             protected void onContentsChanged(int slot) {
                 processor.onInventoryChanged();
-                if (!processing) {
+                if (replayed && !processing && slot < type.layout().inputs()) {
                     replayed = false;
+                    unpoweredTicks = 0;
+                    processor.forgetLock();
                 }
                 setChanged();
             }

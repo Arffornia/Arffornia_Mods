@@ -83,6 +83,13 @@ public final class RecipeProcessor {
         return selected;
     }
 
+    /** A refusal made while the machine was not reporting is reported again on the next try. */
+    public void forgetLock() {
+        if (status == MachineStatus.LOCKED) {
+            status = MachineStatus.IDLE;
+        }
+    }
+
     public void onInventoryChanged() {
         inventoryChanged = true;
     }
@@ -95,8 +102,10 @@ public final class RecipeProcessor {
         return changed;
     }
 
-    /** One server tick; returns true when the saved state changed. */
-    /** {@code reportsTriggers} false keeps this machine off the trigger bus (a replayed tutorial machine). */
+    /**
+     * One server tick; returns true when the saved state changed. {@code reportsTriggers} false keeps this machine off
+     * the trigger bus (a replayed tutorial machine).
+     */
     public boolean tick(ServerLevel level, IItemHandlerModifiable items, MachineEnergyStorage energy, long progressionId, boolean reportsTriggers) {
         MinecraftServer server = level.getServer();
         if (!Progressions.isServing(server, progressionId)) {

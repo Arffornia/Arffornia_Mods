@@ -489,7 +489,7 @@
   "gui.arffornia.tutorial.restart.confirm": "Recommencer",
   "gui.arffornia.tutorial.notice.no_previous": "Pas d'étape où revenir : les précédentes sont déjà faites dans ton monde.",
   "gui.arffornia.tutorial.notice.rewind_too_soon": "Attends un instant avant de revenir encore en arrière.",
-  "gui.arffornia.tutorial.notice.rewind_leader_only": "Seul le chef du groupe, %s, peut revenir en arrière ou recommencer : la salle est reconstruite pour tout le monde.",
+  "gui.arffornia.tutorial.notice.rewind_leader_only": "Seul %s, qui mène la visite, peut revenir en arrière ou recommencer : la salle est reconstruite pour tout le monde.",
   "gui.arffornia.tutorial.menu.start": "Commencer",
   "gui.arffornia.tutorial.menu.resume": "Reprendre",
   "gui.arffornia.tutorial.menu.replay": "Rejouer",

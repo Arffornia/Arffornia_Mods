@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineBlock;
+import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
@@ -19,16 +20,19 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.Stages;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -59,6 +63,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The Smelter multiblock end to end: formation with the Wrench in every orientation, disassembly, ports, recipe
@@ -543,6 +548,59 @@ public final class SmelterGameTests {
             helper.assertTrue(machine.items().getStackInSlot(0).getCount() == 4, "Inputs must not be consumed");
             helper.succeed();
         });
+    }
+
+    /** The {@code machine_unpowered} triggers each listened player received. */
+    private static final Map<UUID, AtomicInteger> UNPOWERED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static {
+        TriggerBus.subscribe(new TriggerBus.Listener() {
+            @Override
+            public boolean listens(String trigger) {
+                return "machine_unpowered".equals(trigger);
+            }
+
+            @Override
+            public void on(ServerPlayer player, TriggerEvent event) {
+                AtomicInteger count = UNPOWERED.get(player.getUUID());
+                if (count != null) {
+                    count.incrementAndGet();
+                }
+            }
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 1200, batch = "replayed_machine")
+    public static void aReplayedMachineReportsNoStarvingUntilItsInputsChangeThenStartsCountingAgain(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        registerRecipe(helper, id, ironRecipe(id, Items.RAW_COPPER));
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        ServerPlayer player = TutorialContentGameTests.playerOn(helper);
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) id);
+        AtomicInteger heard = new AtomicInteger();
+        UNPOWERED.put(player.getUUID(), heard);
+        machine.items().setStackInSlot(0, new ItemStack(Items.RAW_COPPER, 4));
+        machine.items().setStackInSlot(MachineTypes.SMELTER.layout().outputSlot(0), new ItemStack(Items.IRON_INGOT, 2));
+        machine.markReplayed();
+
+        helper.startSequence()
+                .thenIdle(MachineBlockEntity.UNPOWERED_TICKS + 40)
+                .thenExecute(() -> {
+                    helper.assertTrue(machine.status() == MachineStatus.NO_ENERGY, "starving, got " + machine.status());
+                    helper.assertTrue(heard.get() == 0, "a replayed machine reports nothing, heard " + heard.get());
+                    machine.items().extractItem(MachineTypes.SMELTER.layout().outputSlot(0), 1, false);
+                    helper.assertTrue(machine.replayed(), "taking from an output is no answer");
+                    machine.items().insertItem(0, new ItemStack(Items.RAW_COPPER), false);
+                    helper.assertTrue(!machine.replayed(), "loading its inputs is");
+                })
+                .thenIdle(MachineBlockEntity.UNPOWERED_TICKS - 40)
+                .thenExecute(() -> helper.assertTrue(heard.get() == 0, "the 20 s start over, heard " + heard.get()))
+                .thenWaitUntil(() -> helper.assertTrue(heard.get() == 1, "then it reports once, heard " + heard.get()))
+                .thenExecute(() -> {
+                    UNPOWERED.remove(player.getUUID());
+                    TutorialContentGameTests.leaveServer(player);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)

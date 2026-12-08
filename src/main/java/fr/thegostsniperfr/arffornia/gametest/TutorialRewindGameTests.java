@@ -266,6 +266,7 @@ public final class TutorialRewindGameTests {
                     TutorialSession session = Tutorials.sessionOf(owner.getUUID()).orElseThrow();
                     helper.assertTrue(Tutorials.join(friend, session), "friend joined");
                     Tutorials.goTo(owner, "deliver");
+                    owner.getInventory().add(new ItemStack(Items.DIRT, 3));
 
                     Tutorials.Rewind friendBack = Tutorials.previousStep(friend);
                     Tutorials.Rewind friendRestart = Tutorials.restart(friend);
@@ -273,6 +274,7 @@ public final class TutorialRewindGameTests {
                     helper.assertTrue(friendBack == Tutorials.Rewind.NOT_LEADER, "a member cannot step back, got " + friendBack);
                     helper.assertTrue(friendRestart == Tutorials.Rewind.NOT_LEADER, "a member cannot restart, got " + friendRestart);
                     helper.assertTrue("deliver".equals(stepOf(owner)), "the plot was not rebuilt, got " + stepOf(owner));
+                    helper.assertTrue(owner.getInventory().countItem(Items.DIRT) == 3, "nothing was taken back: no rebuild ran");
 
                     Tutorials.Rewind ownerBack = Tutorials.previousStep(owner);
 

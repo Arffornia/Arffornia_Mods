@@ -137,6 +137,7 @@ zone-preview:
 	test -f $(ZONE_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL -o $(ZONE_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(ZONE_DIR)/mods/$(notdir $(WEBGUI_JAR))" | sha1sum -c --quiet
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(ZONE_DIR)/config/fml.toml
+	$(call webgui-config,$(ZONE_DIR))
 	printf 'onboardAccessibility:false\nrenderDistance:12\nsimulationDistance:6\npauseOnLostFocus:false\ntutorialStep:none\nlang:en_us\nfov:0.0\n' > $(ZONE_DIR)/options.txt
 	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientZone -Pzone=arffornia:$(ZONE) -PzoneOut=$(ZONE_OUT)
 	cat $(ZONE_OUT)/shots.txt $(ZONE_OUT)/audit.txt | head -n 30

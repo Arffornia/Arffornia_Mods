@@ -21,6 +21,7 @@ public class ModCreativeTabs {
                     .title(Component.translatable("creativetab.arffornia_tab"))
                     .displayItems((displayParameters, output) -> {
                         output.accept(ModItems.WRENCH.get());
+                        output.accept(ModItems.STATION_COMPASS.get());
                         output.accept(ModBlocks.CRAFTER_BLOCK.get());
                         output.accept(ModBlocks.SPACE_ELEVATOR.get());
                         output.accept(ModBlocks.SMELTER_CONTROLLER.get());

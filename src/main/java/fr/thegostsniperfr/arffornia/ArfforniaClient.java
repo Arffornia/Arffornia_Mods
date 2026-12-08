@@ -34,6 +34,10 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import fr.thegostsniperfr.arffornia.item.StationCompassItem;
+import fr.thegostsniperfr.arffornia.item.ModItems;
+import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
+import net.minecraft.client.renderer.item.ItemProperties;
 
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public class ArfforniaClient {
@@ -60,6 +64,9 @@ public class ArfforniaClient {
 
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.SPACE_ELEVATOR.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get(), RenderType.cutout());
+
+            ItemProperties.register(ModItems.STATION_COMPASS.get(), ResourceLocation.withDefaultNamespace("angle"),
+                    new CompassItemPropertyFunction((level, stack, entity) -> StationCompassItem.target(stack).orElse(null)));
         });
     }
 

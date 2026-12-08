@@ -11,6 +11,28 @@
   "rewards": [],
   "steps": [
     {
+      "id": "station_left",
+      "objective": "tutorial.arffornia.field_guide.station_left.text",
+      "category": "station",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "station_left"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.station_left.text",
+          "icon": "arffornia:station_compass"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
       "id": "recipe_locked",
       "objective": "tutorial.arffornia.field_guide.recipe_locked.text",
       "category": "factory",

@@ -1,0 +1,328 @@
+package fr.thegostsniperfr.arffornia.client.gui;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import org.joml.Matrix4f;
+
+import java.util.List;
+
+/**
+ * The in-game component kit in the website's art direction ({@link ArfTokens}): chamfered plum panels, orange primary
+ * buttons, bordered secondary and ghost buttons, underlined tabs, wells for slots and gauges, badges and key caps.
+ * Positions and sizes are GUI pixels on a 4 px grid (slot geometry keeps vanilla's 18 px pitch). Shapes are drawn as
+ * polygons and text with the TTF families at the oversample tier of its physical size ({@link TutorialPaint}), so both
+ * stay sharp at every GUI scale and at 4K. Every box is reported to {@link GuiLint} when the lint runs.
+ */
+public final class ArfKit {
+    /** Text sizes (em, GUI pixels): nothing below {@link #CAPTION}, 18 px tall at GUI scale 2 (rulebook GUI-08). */
+    public static final float CAPTION = 9;
+    public static final float BODY = 10;
+    public static final float TITLE = 12;
+    public static final float DISPLAY = 16;
+
+    public static final int GRID = ArfTokens.SPACE_1;
+    public static final int PAD = ArfTokens.SPACE_2;
+    public static final int CUT = ArfTokens.RADIUS_SM;
+    public static final int BUTTON_H = 20;
+    public static final int TAB_H = 16;
+    public static final int SLOT = 18;
+
+    /** Borders that identify a control: 3:1 against {@link ArfTokens#SURFACE} (WCAG 1.4.11). */
+    public static final int CONTROL_BORDER = ArfTokens.PLUM_500;
+    public static final int WELL = ArfTokens.PLUM_950;
+    public static final int PANEL_FILL = 0xF5000000 | (ArfTokens.SURFACE & 0xFFFFFF);
+    public static final int GOLD = 0xFFFFCF7A;
+
+    public enum Variant { PRIMARY, SECONDARY, GHOST }
+
+    public enum Font {
+        DISPLAY("display"), UI("ui"), LABEL("label"), BODY("body"), STRONG("strong");
+
+        final String family;
+
+        Font(String family) {
+            this.family = family;
+        }
+    }
+
+    private ArfKit() {
+    }
+
+    // ------------------------------------------------------------------ shapes
+
+    /** A convex polygon (x, y pairs) in one colour, rasterised at the window's resolution. */
+    public static void polygon(GuiGraphics g, int colour, float... xy) {
+        Matrix4f m = g.pose().last().pose();
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 2; i + 3 < xy.length; i += 2) {
+            b.addVertex(m, xy[0], xy[1], 0).setColor(colour);
+            b.addVertex(m, xy[i], xy[i + 1], 0).setColor(colour);
+            b.addVertex(m, xy[i + 2], xy[i + 3], 0).setColor(colour);
+        }
+        g.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        var mesh = b.build();
+        if (mesh != null) {
+            BufferUploader.drawWithShader(mesh);
+        }
+        RenderSystem.enableCull();
+    }
+
+    /** A rectangle with its corners cut: top-left, top-right, bottom-right, bottom-left. */
+    public static void chamfer(GuiGraphics g, float x, float y, float w, float h, float tl, float tr, float br, float bl, int colour) {
+        polygon(g, colour, x + tl, y, x + w - tr, y, x + w, y + tr, x + w, y + h - br, x + w - br, y + h, x + bl, y + h, x, y + h - bl, x, y + tl);
+    }
+
+    private static final float INSET = (float) (Math.sqrt(2) - 1);
+
+    /** {@link #chamfer} with a one pixel border of {@code border}. */
+    public static void framed(GuiGraphics g, float x, float y, float w, float h, float tl, float tr, float br, float bl, int border, int fill) {
+        chamfer(g, x, y, w, h, tl, tr, br, bl, border);
+        chamfer(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, tl - INSET), Math.max(0, tr - INSET), Math.max(0, br - INSET), Math.max(0, bl - INSET), fill);
+    }
+
+    // ------------------------------------------------------------------ text
+
+    /** Text with the top of its em box at {@code top}, snapped to the physical pixel grid. Returns its width. */
+    public static float text(GuiGraphics g, Component text, Font font, float size, float x, float top, int argb, TutorialPaint.Align align) {
+        GuiLint.align(align.name().toLowerCase(java.util.Locale.ROOT));
+        return TutorialPaint.text(g, text, font.family, size, x, top, argb, align);
+    }
+
+    public static float width(Component text, Font font, float size) {
+        return TutorialPaint.width(text, font.family, size);
+    }
+
+    public static List<FormattedText> wrap(Component text, Font font, float size, float maxWidth, int maxLines) {
+        return TutorialPaint.wrap(text, font.family, size, maxWidth, maxLines);
+    }
+
+    public static float lines(GuiGraphics g, List<FormattedText> lines, float size, float lineHeight, float x, float top, int argb) {
+        return TutorialPaint.lines(g, lines, size, lineHeight, x, top, argb, TutorialPaint.Align.LEFT);
+    }
+
+    /** Text vertically centred in a box of height {@code h} starting at {@code y}. */
+    public static float centredText(GuiGraphics g, Component text, Font font, float size, float x, float y, float h, int argb,
+                                    TutorialPaint.Align align) {
+        return text(g, text, font, size, x, y + (h - size) / 2f + size * 0.04f, argb, align);
+    }
+
+    /** Shortens {@code text} with an ellipsis until it fits {@code maxWidth}. */
+    public static Component fit(Component text, Font font, float size, float maxWidth) {
+        if (width(text, font, size) <= maxWidth) {
+            return text;
+        }
+        String s = text.getString();
+        while (s.length() > 1 && width(Component.translatable("gui.arffornia.ellipsis", s), font, size) > maxWidth) {
+            s = s.substring(0, s.length() - 1);
+        }
+        return Component.translatable("gui.arffornia.ellipsis", s.stripTrailing()).withStyle(text.getStyle());
+    }
+
+    // ------------------------------------------------------------------ components
+
+    /** A panel: chamfered plum surface, quiet border, the orange rule along its top edge. */
+    public static void panel(GuiGraphics g, int x, int y, int w, int h) {
+        framed(g, x, y, w, h, CUT, CUT, CUT, CUT, ArfTokens.BORDER, PANEL_FILL);
+        g.fill(x + CUT, y, x + w - CUT, y + 2, ArfTokens.ACCENT);
+        GuiLint.box(g, "panel", x, y, w, h, ArfTokens.BORDER, 0, "", false);
+    }
+
+    /** A raised card inside a panel; {@code accent} is the colour of its left rule, 0 for none. */
+    public static void card(GuiGraphics g, int x, int y, int w, int h, boolean hovered, int accent) {
+        framed(g, x, y, w, h, 0, CUT, 0, CUT, hovered ? CONTROL_BORDER : ArfTokens.BORDER, ArfTokens.SURFACE_RAISED);
+        if (accent != 0) {
+            g.fill(x, y, x + 2, y + h, accent);
+        }
+        GuiLint.box(g, "card", x, y, w, h, ArfTokens.BORDER, ArfTokens.SURFACE, "", false);
+    }
+
+    /**
+     * A panel header: the title in the display family and an optional subtitle under it, from {@code y}. Returns its
+     * height, a multiple of the grid.
+     */
+    public static int header(GuiGraphics g, int x, int y, int w, Component title, Component subtitle) {
+        text(g, fit(title, Font.DISPLAY, DISPLAY, w), Font.DISPLAY, DISPLAY, x, y, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+        if (subtitle == null || subtitle.getString().isEmpty()) {
+            return 20;
+        }
+        text(g, fit(subtitle, Font.BODY, CAPTION, w), Font.BODY, CAPTION, x, y + 20, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+        return 32;
+    }
+
+    /** A section label: small caps-free label in the muted colour. */
+    public static void label(GuiGraphics g, Component text, int x, int y, int maxWidth) {
+        text(g, fit(text, Font.LABEL, CAPTION, maxWidth), Font.LABEL, CAPTION, x, y, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+    }
+
+    /**
+     * A button in the website's style: chamfered top-left and bottom-right. Primary is the orange gradient with dark
+     * text; secondary a raised plum plate with a control border; ghost only the border. Disabled buttons keep a legible
+     * label on a flat plate.
+     */
+    public static void button(GuiGraphics g, int x, int y, int w, int h, Component label, Variant variant, boolean hovered, boolean active) {
+        int text;
+        int boundary;
+        if (!active) {
+            framed(g, x, y, w, h, CUT, 0, CUT, 0, ArfTokens.BORDER, ArfTokens.SURFACE);
+            text = ArfTokens.TEXT_MUTED;
+            boundary = ArfTokens.BORDER;
+        } else if (variant == Variant.PRIMARY) {
+            chamfer(g, x, y, w, h, CUT, 0, CUT, 0, hovered ? ArfTokens.ACCENT_HOVER : ArfTokens.ACCENT);
+            if (!hovered) {
+                chamfer(g, x, y, w, h / 2f, CUT, 0, 0, 0, 0x40FFFFFF);
+            }
+            text = ArfTokens.ON_ACCENT;
+            boundary = ArfTokens.ACCENT;
+        } else {
+            int fill = variant == Variant.SECONDARY ? (hovered ? ArfTokens.PLUM_700 : ArfTokens.SURFACE_RAISED) : (hovered ? ArfTokens.SURFACE_RAISED : 0);
+            framed(g, x, y, w, h, CUT, 0, CUT, 0, hovered ? ArfTokens.PLUM_300 : CONTROL_BORDER, fill == 0 ? ArfTokens.SURFACE : fill);
+            text = variant == Variant.GHOST && !hovered ? ArfTokens.TEXT_MUTED : ArfTokens.TEXT;
+            boundary = CONTROL_BORDER;
+        }
+        Component shown = fit(label, Font.UI, BODY, w - 2 * PAD);
+        centredText(g, shown, Font.UI, BODY, x + w / 2f, y, h, text, TutorialPaint.Align.CENTER);
+        GuiLint.box(g, "button", x, y, w, h, boundary, ArfTokens.SURFACE, label.getString(), true);
+    }
+
+    /** The width a button needs for {@code label}, rounded up to the grid. */
+    public static int buttonWidth(Component label) {
+        return snap(width(label, Font.UI, BODY) + 2 * ArfTokens.SPACE_3);
+    }
+
+    /** One tab: the label, and under it the orange rule when selected. Returns its width. */
+    public static int tab(GuiGraphics g, int x, int y, Component label, boolean selected, boolean hovered) {
+        int w = tabWidth(label);
+        tab(g, x, y, w, label, selected, hovered);
+        return w;
+    }
+
+    public static int tabWidth(Component label) {
+        return snap(width(label, Font.UI, BODY) + 2 * ArfTokens.SPACE_3);
+    }
+
+    /** A tab of a given width (rows of tabs stretched to a panel). */
+    public static void tab(GuiGraphics g, int x, int y, int w, Component label, boolean selected, boolean hovered) {
+        if (selected || hovered) {
+            g.fill(x, y, x + w, y + TAB_H, selected ? ArfTokens.SURFACE_RAISED : 0x80000000 | (ArfTokens.SURFACE_RAISED & 0xFFFFFF));
+        }
+        if (selected || hovered) {
+            g.fill(x, y + TAB_H - 2, x + w, y + TAB_H, selected ? ArfTokens.ACCENT : CONTROL_BORDER);
+        }
+        centredText(g, fit(label, Font.UI, BODY, w - 4), Font.UI, BODY, x + w / 2f, y, TAB_H - 2, selected || hovered ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED,
+                TutorialPaint.Align.CENTER);
+        GuiLint.box(g, "tab", x, y, w, TAB_H, selected ? ArfTokens.ACCENT : ArfTokens.TEXT_MUTED, ArfTokens.SURFACE, label.getString(), true);
+    }
+
+    /** The rule under a tab row, from {@code x} to {@code x + w}. */
+    public static void tabRule(GuiGraphics g, int x, int y, int w) {
+        g.fill(x, y + TAB_H - 1, x + w, y + TAB_H, ArfTokens.BORDER);
+    }
+
+    /** A recessed well: slots, gauges, fields. */
+    public static void well(GuiGraphics g, int x, int y, int w, int h) {
+        g.fill(x, y, x + w, y + h, ArfTokens.PLUM_700);
+        g.fill(x + 1, y + 1, x + w, y + h, WELL);
+        GuiLint.box(g, "well", x, y, w, h, ArfTokens.PLUM_700, ArfTokens.SURFACE, "", false);
+    }
+
+    /** The 18x18 frame of a vanilla slot whose item sits at ({@code slotX}, {@code slotY}). */
+    public static void slot(GuiGraphics g, int slotX, int slotY) {
+        well(g, slotX - 1, slotY - 1, SLOT, SLOT);
+    }
+
+    /** A selected or highlighted slot frame: the orange border. */
+    public static void slotSelected(GuiGraphics g, int slotX, int slotY) {
+        int x = slotX - 1;
+        int y = slotY - 1;
+        g.fill(x, y, x + SLOT, y + SLOT, ArfTokens.ACCENT);
+        g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, 0xFF2A1A12);
+    }
+
+    /** A horizontal progress bar: a well and its gold-to-orange fill, ends cut like the website's meters. */
+    public static void progress(GuiGraphics g, int x, int y, int w, int h, float fraction) {
+        float cut = h / 2f;
+        chamfer(g, x, y, w, h, cut, cut, cut, cut, ArfTokens.PLUM_700);
+        chamfer(g, x + 1, y + 1, w - 2, h - 2, cut - 1, cut - 1, cut - 1, cut - 1, WELL);
+        float k = TutorialPaint.clamp01(fraction);
+        if (k > 0) {
+            float fw = Math.max(h, (w - 2) * k);
+            chamfer(g, x + 1, y + 1, fw, h - 2, cut - 1, cut - 1, cut - 1, cut - 1, ArfTokens.ACCENT);
+            chamfer(g, x + 1, y + 1, fw, (h - 2) / 2f, cut - 1, cut - 1, 0, 0, 0x50FFCF7A);
+        }
+        GuiLint.box(g, "well", x, y, w, h, ArfTokens.PLUM_700, ArfTokens.SURFACE, "", false);
+    }
+
+    /** A vertical gauge filling from the bottom, in {@code colour}. */
+    public static void gauge(GuiGraphics g, int x, int y, int w, int h, float fraction, int colour) {
+        well(g, x, y, w, h);
+        int filled = Math.round((h - 2) * TutorialPaint.clamp01(fraction));
+        if (filled > 0) {
+            g.fill(x + 1, y + h - 1 - filled, x + w - 1, y + h - 1, colour);
+            g.fill(x + 1, y + h - 1 - filled, x + 2, y + h - 1, 0x40FFFFFF);
+        }
+    }
+
+    /** A small pill with dark text: {@code colour} is the fill. Returns its width. */
+    public static int badge(GuiGraphics g, Component text, int x, int y, int colour) {
+        int w = snap(width(text, Font.LABEL, CAPTION) + ArfTokens.SPACE_3);
+        int h = 12;
+        chamfer(g, x, y, w, h, 3, 3, 3, 3, colour);
+        centredText(g, text, Font.LABEL, CAPTION, x + w / 2f, y, h, ArfTokens.ON_ACCENT, TutorialPaint.Align.CENTER);
+        GuiLint.box(g, "badge", x, y, w, h, colour, ArfTokens.SURFACE, text.getString(), false);
+        return w;
+    }
+
+    /** A key cap such as {@code Ctrl + U}: dark plate, control border, the key in accent. Returns its width. */
+    public static int keyCap(GuiGraphics g, Component key, int x, int y) {
+        int w = snap(width(key, Font.LABEL, CAPTION) + ArfTokens.SPACE_2);
+        int h = 12;
+        framed(g, x, y, w, h, 2, 2, 2, 2, CONTROL_BORDER, ArfTokens.PLUM_900);
+        centredText(g, key, Font.LABEL, CAPTION, x + w / 2f, y, h, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.CENTER);
+        GuiLint.box(g, "keycap", x, y, w, h, CONTROL_BORDER, ArfTokens.SURFACE, key.getString(), false);
+        return w;
+    }
+
+    public static int keyCapWidth(Component key) {
+        return snap(width(key, Font.LABEL, CAPTION) + ArfTokens.SPACE_2);
+    }
+
+    /** Frames for every active slot of a container screen whose image starts at ({@code left}, {@code top}). */
+    public static void slots(GuiGraphics g, int left, int top, List<net.minecraft.world.inventory.Slot> slots) {
+        for (var slot : slots) {
+            if (slot.isActive()) {
+                slot(g, left + slot.x, top + slot.y);
+            }
+        }
+    }
+
+    /** A container screen's title, in its image's coordinates. */
+    public static void containerTitle(GuiGraphics g, Component title, int x, int y, int maxWidth) {
+        text(g, fit(title, Font.UI, BODY, maxWidth), Font.UI, BODY, x, y, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+    }
+
+    /** Rounds a length up to the 4 px grid. */
+    public static int snap(float length) {
+        return (int) Math.ceil(length / GRID) * GRID;
+    }
+
+    /** Rounds a GUI coordinate to the nearest physical pixel. */
+    public static float pixel(float v) {
+        double scale = Minecraft.getInstance().getWindow().getGuiScale();
+        return (float) (Math.round(v * scale) / scale);
+    }
+}

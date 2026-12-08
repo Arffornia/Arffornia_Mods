@@ -1,12 +1,15 @@
 package fr.thegostsniperfr.arffornia.client.accelerator;
 
+import fr.thegostsniperfr.arffornia.client.gui.ArfButton;
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonRole;
 import fr.thegostsniperfr.arffornia.network.ClientboundPylonScreenPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundConfigurePylonPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.CommonComponents;
@@ -20,10 +23,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * sent to the server at once, which checks it and answers with the screen's new state.
  */
 public class PylonScreen extends Screen {
-    private static final int WIDTH = 220;
+    private static final int WIDTH = 224;
     private static final int LINE = 12;
-    private static final int TEXT = 0xFFE0E0E0;
-    private static final int MUTED = 0xFFA0A0A0;
+    private static final int PANEL_H = 188;
 
     private ClientboundPylonScreenPacket state;
 
@@ -47,33 +49,34 @@ public class PylonScreen extends Screen {
     }
 
     private int top() {
-        return height / 2 - 70;
+        return (height - PANEL_H) / 2 + 36;
     }
 
     @Override
     protected void init() {
         int x = left();
-        int y = top() + 4 * LINE + 6;
-        addRenderableWidget(Button.builder(Component.translatable("gui.arffornia.pylon.role", Component.translatable(state.role().translationKey())),
-                button -> send(nextRole(), state.boost(), state.colour(), false)).bounds(x, y, WIDTH, 20).build());
+        int y = top() + 3 * LINE + 8;
+        addRenderableWidget(new ArfButton(x, y, WIDTH, ArfKit.BUTTON_H, Component.translatable("gui.arffornia.pylon.role", Component.translatable(state.role().translationKey())),
+                ArfKit.Variant.SECONDARY, button -> send(nextRole(), state.boost(), state.colour(), false)));
         y += 24;
-        Button less = addRenderableWidget(Button.builder(Component.translatable("gui.arffornia.pylon.less"), button -> send(state.role(), state.boost() - 1, state.colour(), false))
-                .bounds(x, y, 20, 20).build());
-        Button more = addRenderableWidget(Button.builder(Component.translatable("gui.arffornia.pylon.more"), button -> send(state.role(), state.boost() + 1, state.colour(), false))
-                .bounds(x + WIDTH - 20, y, 20, 20).build());
+        ArfButton less = addRenderableWidget(new ArfButton(x, y, 20, ArfKit.BUTTON_H, Component.translatable("gui.arffornia.pylon.less"), ArfKit.Variant.SECONDARY,
+                button -> send(state.role(), state.boost() - 1, state.colour(), false)));
+        ArfButton more = addRenderableWidget(new ArfButton(x + WIDTH - 20, y, 20, ArfKit.BUTTON_H, Component.translatable("gui.arffornia.pylon.more"),
+                ArfKit.Variant.SECONDARY, button -> send(state.role(), state.boost() + 1, state.colour(), false)));
         boolean booster = state.role() == PylonRole.BOOSTER;
         less.active = booster && state.boost() > PylonBlockEntity.MIN_BOOST;
         more.active = booster && state.boost() < PylonBlockEntity.MAX_BOOST;
         y += 24;
         DyeColor colour = DyeColor.byId(state.colour());
-        addRenderableWidget(Button.builder(Component.translatable("gui.arffornia.pylon.colour", Component.translatable("color.minecraft." + colour.getName())),
-                button -> send(state.role(), state.boost(), (state.colour() + 1) % 16, false)).bounds(x, y, WIDTH, 20).build());
-        y += 24;
-        Button unlink = addRenderableWidget(Button.builder(Component.translatable("gui.arffornia.pylon.unlink"),
-                button -> send(state.role(), state.boost(), state.colour(), true)).bounds(x, y, WIDTH / 2 - 2, 20).build());
+        addRenderableWidget(new ArfButton(x, y, WIDTH, ArfKit.BUTTON_H, Component.translatable("gui.arffornia.pylon.colour",
+                Component.translatable("color.minecraft." + colour.getName())), ArfKit.Variant.SECONDARY,
+                button -> send(state.role(), state.boost(), (state.colour() + 1) % 16, false)));
+        y += 32;
+        ArfButton unlink = addRenderableWidget(new ArfButton(x, y, WIDTH / 2 - 4, ArfKit.BUTTON_H, Component.translatable("gui.arffornia.pylon.unlink"),
+                ArfKit.Variant.GHOST, button -> send(state.role(), state.boost(), state.colour(), true)));
         unlink.active = state.injector().isPresent();
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-                .bounds(x + WIDTH / 2 + 2, y, WIDTH / 2 - 2, 20).build());
+        addRenderableWidget(new ArfButton(x + WIDTH / 2 + 4, y, WIDTH / 2 - 4, ArfKit.BUTTON_H, CommonComponents.GUI_DONE, ArfKit.Variant.PRIMARY,
+                button -> onClose()));
     }
 
     private PylonRole nextRole() {
@@ -93,18 +96,26 @@ public class PylonScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         int x = left();
         int y = top();
-        graphics.drawCenteredString(font, title, width / 2, y - LINE - 4, 0xFFFFFFFF);
-        graphics.drawString(font, ring(), x, y, TEXT);
-        graphics.drawString(font, links(), x, y + LINE, MUTED);
-        graphics.drawString(font, Component.translatable("gui.arffornia.pylon.max_bend", state.maxBend()), x, y + 2 * LINE, MUTED);
-        int boostY = top() + 4 * LINE + 6 + 24 + 6;
+        ArfKit.panel(graphics, x - ArfKit.PAD, y - 36, WIDTH + 2 * ArfKit.PAD, PANEL_H);
+        ArfKit.header(graphics, x, y - 28, WIDTH, title, null);
+        ArfKit.text(graphics, ArfKit.fit(ring(), ArfKit.Font.UI, ArfKit.BODY, WIDTH), ArfKit.Font.UI, ArfKit.BODY, x, y, ArfTokens.TEXT,
+                TutorialPaint.Align.LEFT);
+        ArfKit.text(graphics, ArfKit.fit(links(), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH), ArfKit.Font.BODY, ArfKit.CAPTION, x, y + LINE,
+                ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+        ArfKit.text(graphics, ArfKit.fit(Component.translatable("gui.arffornia.pylon.max_bend", state.maxBend()), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH),
+                ArfKit.Font.BODY, ArfKit.CAPTION, x, y + 2 * LINE, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+        int boostY = top() + 3 * LINE + 8 + 24;
         Component boost = state.role() == PylonRole.BOOSTER
                 ? Component.translatable("gui.arffornia.pylon.boost", state.boost(), PylonBlockEntity.MAX_BOOST)
                 : Component.translatable("gui.arffornia.pylon.boost_booster_only");
-        graphics.drawCenteredString(font, boost, width / 2, boostY, state.role() == PylonRole.BOOSTER ? TEXT : MUTED);
+        ArfKit.centredText(graphics, ArfKit.fit(boost, ArfKit.Font.UI, ArfKit.BODY, WIDTH - 56), ArfKit.Font.UI, ArfKit.BODY, width / 2f, boostY,
+                ArfKit.BUTTON_H, state.role() == PylonRole.BOOSTER ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED, TutorialPaint.Align.CENTER);
+        for (var renderable : renderables) {
+            renderable.render(graphics, mouseX, mouseY, partialTick);
+        }
     }
 
     private Component ring() {

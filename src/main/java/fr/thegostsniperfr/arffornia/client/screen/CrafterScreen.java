@@ -65,6 +65,7 @@ public class CrafterScreen extends AbstractContainerScreen<CrafterMenu> implemen
     @Override
     protected void init() {
         super.init();
+        this.topPos = ArfKit.clearOfSidebar(this.leftPos, this.topPos, this.imageHeight, this.height);
         int x = this.leftPos;
         int y = this.topPos;
 

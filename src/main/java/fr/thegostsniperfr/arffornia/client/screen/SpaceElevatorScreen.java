@@ -40,6 +40,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     @Override
     protected void init() {
         super.init();
+        this.topPos = ArfKit.clearOfSidebar(this.leftPos, this.topPos, this.imageHeight, this.height);
         Component buttonText = this.menu.isMilestoneCompleted
                 ? Component.translatable("gui.arffornia.space_elevator.completed")
                 : Component.translatable("gui.arffornia.space_elevator.launch");

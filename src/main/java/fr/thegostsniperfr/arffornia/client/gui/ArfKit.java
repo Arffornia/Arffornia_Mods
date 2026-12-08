@@ -194,9 +194,9 @@ public final class ArfKit {
             text = variant == Variant.GHOST && !hovered ? ArfTokens.TEXT_MUTED : ArfTokens.TEXT;
             boundary = CONTROL_BORDER;
         }
-        Component shown = fit(label, Font.UI, BODY, w - 2 * PAD);
+        Component shown = fit(label, Font.UI, BODY, w - (w >= 40 ? 2 * PAD : 4));
         centredText(g, shown, Font.UI, BODY, x + w / 2f, y, h, text, TutorialPaint.Align.CENTER);
-        GuiLint.box(g, "button", x, y, w, h, boundary, ArfTokens.SURFACE, label.getString(), true);
+        GuiLint.box(g, "button", x, y, w, h, boundary, ArfTokens.SURFACE, label.getString(), active);
     }
 
     /** The width a button needs for {@code label}, rounded up to the grid. */

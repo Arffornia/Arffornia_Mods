@@ -40,8 +40,16 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
     }
 
+    private static int gap() {
+        return MachineMenu.OUTPUT_X - MachineMenu.INPUT_X - MachineMenu.COLUMNS * 18;
+    }
+
+    private static int barWidth() {
+        return Math.max(8, Math.min(BAR_WIDTH, gap() - 8));
+    }
+
     private static int barX() {
-        return (MachineMenu.INPUT_X + MachineMenu.COLUMNS * 18 + MachineMenu.OUTPUT_X) / 2 - BAR_WIDTH / 2 - 1;
+        return MachineMenu.INPUT_X + MachineMenu.COLUMNS * 18 - 1 + (gap() - barWidth()) / 2;
     }
 
     @Override
@@ -51,7 +59,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         int capacity = MachineData.capacity(menu.data());
         float energy = capacity > 0 ? Math.min(MachineData.energy(menu.data()), capacity) / (float) capacity : 0;
         ArfKit.gauge(graphics, leftPos + GAUGE_X, topPos + GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, energy, ArfTokens.ACCENT);
-        ArfKit.progress(graphics, leftPos + barX(), topPos + MachineMenu.SLOTS_Y + 4, BAR_WIDTH, BAR_HEIGHT,
+        ArfKit.progress(graphics, leftPos + barX(), topPos + MachineMenu.SLOTS_Y + 4, barWidth(), BAR_HEIGHT,
                 menu.data().get(MachineData.PROGRESS) / (float) MachineData.PROGRESS_SCALE);
     }
 

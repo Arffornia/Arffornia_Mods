@@ -142,7 +142,7 @@ public class CratePreviewScreen extends Screen {
                 graphics.fill(x, y, x + DAY_W, y + 2, ArfTokens.ACCENT);
             }
             ArfKit.text(graphics, Component.translatable("gui.arffornia.crate.day_short", day.day()), ArfKit.Font.LABEL, ArfKit.CAPTION, x + DAY_W / 2f,
-                    y + 4, today ? ArfTokens.ACCENT_TEXT : ArfTokens.TEXT, TutorialPaint.Align.CENTER);
+                    y + 4, ArfTokens.TEXT, TutorialPaint.Align.CENTER);
             for (int i = 0; i < Math.min(2, day.contents().size()); i++) {
                 ItemStack icon = day.contents().get(i);
                 int iconX = x + DAY_W / 2 - 8 + (day.contents().size() > 1 ? (i == 0 ? -7 : 7) : 0);

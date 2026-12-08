@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.gui.lint;
 
 import fr.thegostsniperfr.arffornia.client.gui.FitScale;
+import fr.thegostsniperfr.arffornia.client.gui.FontMetrics;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.Minecraft;
@@ -33,10 +34,13 @@ public final class GuiLint {
 
     /**
      * One drawn box. {@code size} is the em size in GUI pixels for text; {@code texel} the physical pixels per texel for
-     * pixel art (textures, items, the bitmap font), 0 when it does not apply; {@code clip} the scissor, or null.
+     * pixel art (textures, items, the bitmap font), 0 when it does not apply; {@code clip} the scissor, or null. For text,
+     * {@code baseline} is where the font puts the baseline and {@code cap} its cap height, both in GUI pixels, and
+     * {@code pixelScale} the physical pixels per GUI pixel of the screen's own layout ({@link FitScale}).
      */
     public record Box(int order, String kind, float x, float y, float w, float h, int fg, int bg, String text, float size,
-                      boolean interactive, String align, float texel, float[] clip, String font) {
+                      boolean interactive, String align, float texel, float[] clip, String font, float baseline, float cap,
+                      float pixelScale) {
     }
 
     private static final List<Box> BOXES = new ArrayList<>();
@@ -77,9 +81,14 @@ public final class GuiLint {
 
     private static void add(String kind, float[] r, int fg, int bg, String text, float size, boolean interactive, String boxAlign, float texel,
                             String font) {
+        add(kind, r, fg, bg, text, size, interactive, boxAlign, texel, font, 0, 0);
+    }
+
+    private static void add(String kind, float[] r, int fg, int bg, String text, float size, boolean interactive, String boxAlign, float texel,
+                            String font, float baseline, float cap) {
         float[] clip = CLIPS.peek();
         BOXES.add(new Box(BOXES.size(), kind, r[0], r[1], r[2], r[3], fg, bg, text, size, interactive, boxAlign, texel,
-                clip == null ? null : clip.clone(), font));
+                clip == null ? null : clip.clone(), font, baseline, cap, (float) FitScale.pixelScale()));
     }
 
     /** A box of the component kit, in the current pose. {@code bg} is the surface the box sits on (for borders). */
@@ -136,11 +145,14 @@ public final class GuiLint {
         boolean ttf = !family[0].getNamespace().equals("minecraft");
         float width = font.getSplitter().stringWidth(text);
         float scale = m.m00();
-        float[] r = rect(m, x, y, x + width, y + (ttf ? 12 : 8));
+        float emTop = ttf ? y - FontMetrics.ORIGIN_DROP : y;
+        float[] r = rect(m, x, emTop, x + width, emTop + (ttf ? 12 : 8));
         float size = (ttf ? 12 : 9) * m.m11();
         String kind = decorationDepth > 0 ? "item_count" : "text";
         String textAlign = centredDepth > 0 ? "center" : align;
-        add(kind, r, fg, 0, content.toString(), size, false, textAlign, ttf ? 0 : scale * guiScale(), family[0].toString());
+        float baseline = m.transformPosition(new Vector3f(x, y + FontMetrics.BASELINE, 0)).y;
+        float cap = (ttf ? FontMetrics.TTF_CAP_HEIGHT : FontMetrics.BITMAP_CAP_HEIGHT) * m.m11();
+        add(kind, r, fg, 0, content.toString(), size, false, textAlign, ttf ? 0 : scale * guiScale(), family[0].toString(), baseline, cap);
         align = "left";
     }
 

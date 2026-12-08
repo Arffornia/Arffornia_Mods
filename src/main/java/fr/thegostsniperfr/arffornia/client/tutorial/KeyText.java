@@ -12,6 +12,10 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -27,13 +31,38 @@ public final class KeyText {
     private KeyText() {
     }
 
-    public static Component expand(Component text) {
-        String raw;
+    @Nullable
+    private static String raw(Component text) {
         if (text.getContents() instanceof TranslatableContents translatable && translatable.getArgs().length == 0) {
-            raw = Language.getInstance().getOrDefault(translatable.getKey(), translatable.getFallback() == null ? translatable.getKey() : translatable.getFallback());
-        } else if (text.getContents() instanceof PlainTextContents && text.getSiblings().isEmpty()) {
-            raw = text.getString();
-        } else {
+            return Language.getInstance().getOrDefault(translatable.getKey(), translatable.getFallback() == null ? translatable.getKey() : translatable.getFallback());
+        }
+        if (text.getContents() instanceof PlainTextContents && text.getSiblings().isEmpty()) {
+            return text.getString();
+        }
+        return null;
+    }
+
+    /** The items a text names with {@code %item:<id>%}, in order, once each: the tracker shows their icons. */
+    public static List<ItemStack> items(Component text) {
+        String raw = raw(text);
+        List<ItemStack> items = new ArrayList<>();
+        if (raw == null) {
+            return items;
+        }
+        Matcher matcher = PLACEHOLDER.matcher(raw);
+        while (matcher.find()) {
+            ResourceLocation location = ResourceLocation.tryParse(matcher.group(2));
+            if ("item".equals(matcher.group(1)) && location != null && BuiltInRegistries.ITEM.containsKey(location)
+                    && items.stream().noneMatch(stack -> stack.is(BuiltInRegistries.ITEM.get(location)))) {
+                items.add(new ItemStack(BuiltInRegistries.ITEM.get(location)));
+            }
+        }
+        return items;
+    }
+
+    public static Component expand(Component text) {
+        String raw = raw(text);
+        if (raw == null) {
             return text;
         }
         Matcher matcher = PLACEHOLDER.matcher(raw);

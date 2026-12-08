@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -49,6 +50,37 @@ public record ZoneManifest(String zone, Vec3i size, BlockPos anchor, Slot spawn,
 
     public BlockPos origin(BlockPos anchorInWorld) {
         return anchorInWorld.subtract(anchor);
+    }
+
+    /**
+     * The blocks the zone owns once placed from {@code origin}: its footprint columns (the whole size without a ground)
+     * widened by the blend ring, from {@code blend} blocks under the origin up to the top of the zone.
+     */
+    public BoundingBox protectedBox(BlockPos origin) {
+        int minX = 0, minZ = 0, maxX = size.getX() - 1, maxZ = size.getZ() - 1, blend = 0;
+        if (ground.isPresent()) {
+            Ground g = ground.get();
+            blend = g.blend();
+            minX = size.getX();
+            minZ = size.getZ();
+            maxX = -1;
+            maxZ = -1;
+            for (int z = 0; z < size.getZ(); z++) {
+                for (int x = 0; x < size.getX(); x++) {
+                    if (g.footprint(x, z)) {
+                        minX = Math.min(minX, x);
+                        maxX = Math.max(maxX, x);
+                        minZ = Math.min(minZ, z);
+                        maxZ = Math.max(maxZ, z);
+                    }
+                }
+            }
+            if (maxX < 0) {
+                throw new IllegalStateException("Zone " + zone + " has a ground with no footprint");
+            }
+        }
+        return new BoundingBox(origin.getX() + minX - blend, origin.getY() - blend, origin.getZ() + minZ - blend,
+                origin.getX() + maxX + blend, origin.getY() + size.getY() - 1, origin.getZ() + maxZ + blend);
     }
 
     public static ResourceLocation file(ResourceLocation zone) {

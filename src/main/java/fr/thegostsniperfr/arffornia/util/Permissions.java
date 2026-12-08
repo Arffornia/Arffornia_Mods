@@ -63,9 +63,23 @@ public class Permissions {
             (player, uuid, context) -> player.hasPermissions(2)
     );
 
+    /** {@code /station} and the Station Compass: back to the station's spawn point. */
+    public static final PermissionNode<Boolean> STATION_TELEPORT = new PermissionNode<>(
+            ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "station.teleport"),
+            PermissionTypes.BOOLEAN,
+            (player, uuid, context) -> true
+    );
+
+    /** Breaking, placing and explosions inside a placed zone (the station). */
+    public static final PermissionNode<Boolean> STATION_BUILD = new PermissionNode<>(
+            ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "station.build"),
+            PermissionTypes.BOOLEAN,
+            (player, uuid, context) -> player != null && player.hasPermissions(2)
+    );
+
     @SubscribeEvent
     public static void onGatherPermissions(PermissionGatherEvent.Nodes event) {
         event.addNodes(CLAIM_REWARD_OTHERS, MANAGE_PROGRESSION, ACHIEVEMENTS_VIEW, ACHIEVEMENTS_ADMIN, TUTORIAL_PLAY, TUTORIAL_INVITE, TUTORIAL_ADMIN,
-                TUTORIAL_AUTHOR);
+                TUTORIAL_AUTHOR, STATION_TELEPORT, STATION_BUILD);
     }
 }

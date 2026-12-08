@@ -21,9 +21,31 @@ public abstract class FitScreen extends Screen {
 
     protected abstract int naturalHeight();
 
+    /**
+     * The height that shows a scrolled list whole, or 0. The screen draws smaller to show it when that keeps at least
+     * {@link #MIN_CONTENT_PIXEL_SCALE} physical pixels per GUI pixel; past that the list scrolls.
+     */
+    protected int contentHeight() {
+        return 0;
+    }
+
+    public static final int MIN_CONTENT_PIXEL_SCALE = 2;
+
+    private float chooseFit() {
+        float base = FitScale.of(naturalWidth(), naturalHeight());
+        int content = contentHeight();
+        if (content <= naturalHeight()) {
+            return base;
+        }
+        float whole = FitScale.of(naturalWidth(), content);
+        double guiScale = minecraft.getWindow().getGuiScale();
+        int wholeH = (int) Math.ceil(content * whole * guiScale);
+        return wholeH <= minecraft.getWindow().getHeight() && whole * guiScale >= MIN_CONTENT_PIXEL_SCALE ? Math.min(base, whole) : base;
+    }
+
     /** Call first in {@code init()}. */
     protected void fitInit() {
-        fit = FitScale.of(naturalWidth(), naturalHeight());
+        fit = chooseFit();
         width = Math.round(minecraft.getWindow().getGuiScaledWidth() / fit);
         height = Math.round(minecraft.getWindow().getGuiScaledHeight() / fit);
     }
@@ -34,6 +56,9 @@ public abstract class FitScreen extends Screen {
 
     @Override
     public final void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (chooseFit() < fit) {
+            rebuildWidgets();
+        }
         g.pose().pushPose();
         g.pose().scale(fit, fit, 1);
         FitScale.enter(fit);

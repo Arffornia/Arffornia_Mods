@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.gui.lint;
 
+import fr.thegostsniperfr.arffornia.client.gui.FitScale;
+
 import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -84,6 +86,15 @@ public final class GuiLint {
     public static void box(GuiGraphics g, String kind, float x, float y, float w, float h, int fg, int bg, String text, boolean interactive) {
         if (ENABLED) {
             add(kind, rect(g.pose().last().pose(), x, y, x + w, y + h), fg, bg, text, 0, interactive, "", 0, "");
+        }
+    }
+
+    /** A scrolled list: its visible rect and the whole content's height, both in the current pose. */
+    public static void viewport(GuiGraphics g, float x, float y, float w, float h, float contentHeight) {
+        if (ENABLED) {
+            float[] r = rect(g.pose().last().pose(), x, y, x + w, y + h);
+            float content = contentHeight * r[3] / Math.max(1, h);
+            add("viewport", r, 0, 0, String.format(java.util.Locale.ROOT, "%.2f %.2f", content, FitScale.pixelScale()), 0, false, "", 0, "");
         }
     }
 

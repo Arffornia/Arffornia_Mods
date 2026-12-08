@@ -96,6 +96,7 @@ gui-lint:
 	mkdir -p run/screens/mods
 	test -f $(WEBGUI_JAR) || curl -fsSL -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
+	$(call webgui-config,run/screens)
 	for lang in en_us fr_fr; do \
 		rm -rf run/screens/saves/arffornia-gui-lint* && \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:2\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\n' $$lang > run/screens/options.txt && \

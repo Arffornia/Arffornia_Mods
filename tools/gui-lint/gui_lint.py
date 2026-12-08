@@ -18,6 +18,8 @@ clickable targets. Checks, with the rule they implement:
   P0  text-overlap  GUI-02  text over other text, a progress bar or a clickable box it is not part of; or under a later texture
   P0  hud-zone      GUI-28  a HUD panel or its text in the middle 30 % x 30 % (the crosshair), over vanilla's bottom HUD
                             (hotbar, XP, hearts, food, armor, air), or wider than 30 % (persistent HUD only, not toasts)
+  P0  scroll-clip   GUI-01  a scrolled list cut by its viewport while a smaller whole scale (2 physical px per GUI px or
+                            more) would show the panel with the whole list
   P0  missing       REC-01  a box the layout requires is not drawn (the tracker's menu key hint)
       target-size   GUI-14  a clickable box under 24x24 px at GUI scale 2 (12x12 GUI px)
       near-miss     GUI-05  left edges in one panel 1 to 3 GUI px apart (meant to line up, missed)
@@ -25,6 +27,7 @@ clickable targets. Checks, with the rule they implement:
 Exit status 1 when a P0 check fails (any check with --strict).
 """
 import argparse
+import math
 import json
 import pathlib
 import sys
@@ -32,7 +35,7 @@ from collections import defaultdict
 
 from PIL import Image
 
-P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing"]
+P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing", "scroll-clip"]
 HUD_KINDS = {"panel", "card", "chip", "keycap", "badge"}
 VANILLA_HUD_HALF = 121
 VANILLA_HUD_H = 59
@@ -71,6 +74,11 @@ def bottom(b):
 def inside(point, b, pad=0.0):
     x, y = point
     return b["x"] - pad <= x <= right(b) + pad and b["y"] - pad <= y <= bottom(b) + pad
+
+
+def contains(outer, inner):
+    return (outer["x"] - 1 <= inner["x"] and outer["y"] - 1 <= inner["y"]
+            and right(inner) <= right(outer) + 1 and bottom(inner) <= bottom(outer) + 1)
 
 
 def intersection(a, b):
@@ -252,6 +260,23 @@ def check(layout, image):
                 report("hud-zone", b, "over vanilla's hotbar, XP bar, hearts, food, armor or air")
             if layout.get("screen").startswith("hud") and b["kind"] == "panel" and b["w"] > 0.3 * screen_w + TOLERANCE:
                 report("hud-zone", b, f"panel {b['w']:.0f} of {screen_w} GUI px wide (> 30 %)")
+
+    gui_scale = layout["guiScale"]
+    for v in boxes:
+        if v["kind"] != "viewport":
+            continue
+        content, pixel_scale = (float(t) for t in v["text"].split())
+        if content <= v["h"] + 1:
+            continue
+        panels = [b for b in boxes if b["kind"] == "panel" and contains(b, v)]
+        panel = max(panels, key=lambda b: b["w"] * b["h"]) if panels else v
+        natural_h = (panel["h"] + content - v["h"] + 16) * gui_scale / pixel_scale
+        natural_w = (panel["w"] + 16) * gui_scale / pixel_scale
+        for scale in range(int(math.ceil(pixel_scale)) - 1, 1, -1):
+            if natural_h * scale <= layout["windowHeight"] and natural_w * scale <= layout["windowWidth"]:
+                found.append({"check": "scroll-clip", "text": "", "kind": "viewport", "rect": [v["x"], v["y"], v["w"], v["h"]],
+                              "detail": f"list of {content:.0f} GUI px in a {v['h']:.0f} px viewport; whole at pixel scale {scale}"})
+                break
 
     for need in layout.get("required", []):
         if not any(b["kind"] == need["kind"] and b.get("text") == need["text"] for b in boxes):

@@ -186,13 +186,18 @@ public class AchievementsScreen extends FitScreen {
                 : Component.translatable("gui.arffornia.achievements.category." + categories.get(index - 1));
     }
 
-    private int contentHeight() {
+    @Override
+    protected int contentHeight() {
+        return listTop() + listHeight() + 8 + 8;
+    }
+
+    private int listHeight() {
         int rows = (visible().size() + columns() - 1) / columns();
         return Math.max(0, rows * (CARD_H + GAP) - GAP);
     }
 
     private int maxScroll() {
-        return Math.max(0, contentHeight() - (bottom() - 8 - listTop()));
+        return Math.max(0, listHeight() - (bottom() - 8 - listTop()));
     }
 
     @Override
@@ -247,6 +252,7 @@ public class AchievementsScreen extends FitScreen {
             ArfKit.text(graphics, Component.translatable("gui.arffornia.achievements.empty"), ArfKit.Font.BODY, ArfKit.BODY, width / 2f, listTop + 20,
                     ArfTokens.TEXT_MUTED, TutorialPaint.Align.CENTER);
         }
+        GuiLint.viewport(graphics, left, listTop, right - left, listBottom - listTop, listHeight());
         if (maxScroll() > 0) {
             int track = listBottom - listTop;
             int thumb = Math.max(16, track * track / (track + maxScroll()));

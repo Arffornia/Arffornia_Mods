@@ -98,6 +98,11 @@ public class TutorialMenuScreen extends FitScreen {
     }
 
     @Override
+    protected int contentHeight() {
+        return contentHeight >= Integer.MAX_VALUE / 4 ? 0 : listTop() + contentHeight + 12 + 8;
+    }
+
+    @Override
     protected void init() {
         fitInit();
         if (data == null) {
@@ -188,6 +193,7 @@ public class TutorialMenuScreen extends FitScreen {
         buttons.subList(firstListButton, buttons.size()).clear();
         listButtons.stream().filter(b -> b.y() + b.h() > listTop && b.y() < visibleBottom).forEach(buttons::add);
         buttons.forEach(b -> GuiLint.target(g, "button", b.x(), b.y(), b.w(), b.h(), ""));
+        GuiLint.viewport(g, left, listTop, right - left, listBottom - listTop, contentH);
         int maxScroll = Math.max(0, contentH - (listBottom - listTop));
         scroll = Mth.clamp(scroll, 0, maxScroll);
         if (maxScroll > 0) {

@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.crate;
 
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.network.ClientboundCratePreviewPacket;
 import net.minecraft.ChatFormatting;
@@ -17,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** A crate's contents with exact odds and, for the streak crate, the week strip (spec 020, D4 and "Streak calendar"). */
-public class CratePreviewScreen extends Screen {
+public class CratePreviewScreen extends FitScreen {
     private static final int WIDTH = 304;
     private static final int COLUMNS = 5;
     private static final int CELL_W = 56;
@@ -42,6 +43,21 @@ public class CratePreviewScreen extends Screen {
         return new BigDecimal(chance * 100.0).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     }
 
+    @Override
+    protected void init() {
+        fitInit();
+    }
+
+    @Override
+    protected int naturalWidth() {
+        return WIDTH + 8;
+    }
+
+    @Override
+    protected int naturalHeight() {
+        return panelHeight() + 8;
+    }
+
     private int calendarHeight() {
         if (!preview.hasCalendar()) {
             return 0;
@@ -55,7 +71,7 @@ public class CratePreviewScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void fitRender(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         int left = (width - WIDTH) / 2;
         int top = Math.max(4, (height - panelHeight()) / 2);

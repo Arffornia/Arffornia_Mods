@@ -87,6 +87,13 @@ public final class GuiLint {
         }
     }
 
+    /** Text the kit cut short (an ellipsis, or wrapped lines past the limit): {@code role} is label or body. */
+    public static void truncated(String original, String role) {
+        if (ENABLED) {
+            add("truncated", new float[] {0, 0, 0, 0}, 0, 0, original, 0, false, role, 0, "");
+        }
+    }
+
     /** Alignment of the kit's next text run; vanilla text is left unless drawn by {@code drawCenteredString}. */
     public static void align(String next) {
         align = next;
@@ -184,6 +191,13 @@ public final class GuiLint {
     public static void target(String kind, float x, float y, float w, float h, String text) {
         if (ENABLED) {
             add(kind, new float[] {x, y, w, h}, 0, 0, text, 0, true, "", 0, "");
+        }
+    }
+
+    /** A click target in the current pose (a fitted screen or the HUD). */
+    public static void target(GuiGraphics g, String kind, float x, float y, float w, float h, String text) {
+        if (ENABLED) {
+            add(kind, rect(g.pose().last().pose(), x, y, x + w, y + h), 0, 0, text, 0, true, "", 0, "");
         }
     }
 }

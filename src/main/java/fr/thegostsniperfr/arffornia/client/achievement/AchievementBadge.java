@@ -2,7 +2,7 @@ package fr.thegostsniperfr.arffornia.client.achievement;
 
 import fr.thegostsniperfr.arffornia.achievement.Tier;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
-import net.minecraft.client.Minecraft;
+import fr.thegostsniperfr.arffornia.client.gui.FitScale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 
@@ -24,7 +24,7 @@ public final class AchievementBadge {
         int face = 0xFF1A121C;
         graphics.fill(x + cut, y + inset, x + size - cut, y + size - inset, face);
         graphics.fill(x + inset, y + cut, x + size - inset, y + size - cut, face);
-        double guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+        double guiScale = FitScale.pixelScale();
         float scale = (float) (Math.max(1, Math.floor((size - 2f * inset - 4f) / 16f * guiScale)) / guiScale);
         graphics.pose().pushPose();
         graphics.pose().translate(ArfKit.pixel(x + size / 2f - 8 * scale), ArfKit.pixel(y + size / 2f - 8 * scale), 0);

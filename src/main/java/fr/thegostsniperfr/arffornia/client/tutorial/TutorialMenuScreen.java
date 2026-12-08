@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
@@ -34,13 +35,15 @@ import java.util.Locale;
  * status and Start, Resume, Replay or Skip; the rules on one page (six pictures, one line each); the tips log; the
  * tip categories and the tracker's compact mode. Same frame as the Achievements screen.
  */
-public class TutorialMenuScreen extends Screen {
+public class TutorialMenuScreen extends FitScreen {
     private static final List<String> TABS = List.of("start", "tutorials", "rules", "tips", "settings");
     private static final int MAX_WIDTH = 480;
     private static final int TAB_H = ArfKit.TAB_H;
     private static final int ROW_H = 48;
     private static final int TIP_H = 40;
     private static final int PAD = 12;
+    /** The narrowest panel that keeps every tab, title, meta line and button whole in French. */
+    private static final int NATURAL_WIDTH = 424;
 
     /** The six rules: a {@link RulePictures} picture, then {@code gui.arffornia.tutorial.rules.<id>} and {@code .line}. */
     private static final List<String> RULES = List.of("elevator", "goals", "delivery", "stages", "locked", "teams");
@@ -77,7 +80,18 @@ public class TutorialMenuScreen extends Screen {
     }
 
     @Override
+    protected int naturalWidth() {
+        return NATURAL_WIDTH;
+    }
+
+    @Override
+    protected int naturalHeight() {
+        return 240;
+    }
+
+    @Override
     protected void init() {
+        fitInit();
         if (data == null) {
             TutorialClient.request(Request.OPEN_MENU, tab);
         }
@@ -113,8 +127,8 @@ public class TutorialMenuScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    protected void fitRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.fitRender(g, mouseX, mouseY, partialTick);
         buttons.clear();
         int left = left();
         int right = left + panelW();
@@ -123,7 +137,7 @@ public class TutorialMenuScreen extends Screen {
         Component menuKey = TutorialKeys.MENU.getTranslatedKeyMessage();
         float hintW = ArfKit.width(keyHint, ArfKit.Font.BODY, ArfKit.CAPTION);
         int capW = ArfKit.keyCapWidth(menuKey);
-        ArfKit.header(g, left + PAD, top() + 8, (int) (panelW() - 3 * PAD - hintW - capW - 4), title,
+        ArfKit.header(g, left + PAD, top() + 8, (int) (panelW() - 3 * PAD - hintW - capW - 4), panelW() - 2 * PAD, title,
                 Component.translatable("gui.arffornia.tutorial.menu.subtitle"));
         ArfKit.text(g, keyHint, ArfKit.Font.BODY, ArfKit.CAPTION, right - PAD, top() + 12, ArfTokens.TEXT_MUTED, TutorialPaint.Align.RIGHT);
         ArfKit.keyCap(g, menuKey, (int) (right - PAD - hintW - 4 - capW), top() + 10);
@@ -153,7 +167,7 @@ public class TutorialMenuScreen extends Screen {
         int listTop = listTop();
         int listBottom = height - 8 - 12;
         int firstListButton = buttons.size();
-        g.enableScissor(left, listTop, right, listBottom);
+        ArfKit.scissor(g, left, listTop, right, listBottom);
         int contentH = switch (tab) {
             case "rules" -> rules(g, mouseX, mouseY, listTop - (int) scroll);
             case "tips" -> tips(g, listTop - (int) scroll);
@@ -168,7 +182,7 @@ public class TutorialMenuScreen extends Screen {
         List<Button> listButtons = new ArrayList<>(buttons.subList(firstListButton, buttons.size()));
         buttons.subList(firstListButton, buttons.size()).clear();
         listButtons.stream().filter(b -> b.y() + b.h() > listTop && b.y() < visibleBottom).forEach(buttons::add);
-        buttons.forEach(b -> GuiLint.target("button", b.x(), b.y(), b.w(), b.h(), ""));
+        buttons.forEach(b -> GuiLint.target(g, "button", b.x(), b.y(), b.w(), b.h(), ""));
         int maxScroll = Math.max(0, contentH - (listBottom - listTop));
         scroll = Mth.clamp(scroll, 0, maxScroll);
         if (maxScroll > 0) {
@@ -227,8 +241,7 @@ public class TutorialMenuScreen extends Screen {
         }
         for (Row row : data.tutorials()) {
             boolean current = row.id().equals(data.current());
-            drawRow(g, row, current, x, y, w, mouseX, mouseY);
-            y += ROW_H + 4;
+            y += drawRow(g, row, current, x, y, w, mouseX, mouseY) + 4;
         }
         y += 4;
         Component join = Component.translatable("gui.arffornia.tutorial.friend.title");
@@ -239,42 +252,57 @@ public class TutorialMenuScreen extends Screen {
         return y + ArfKit.BUTTON_H - y0;
     }
 
-    private void drawRow(GuiGraphics g, Row row, boolean current, int x, int y, int w, int mouseX, int mouseY) {
+    /** Draws one tutorial row and returns its height: the meta line wraps rather than being cut. */
+    private int drawRow(GuiGraphics g, Row row, boolean current, int x, int y, int w, int mouseX, int mouseY) {
         boolean done = "completed".equals(row.status());
-        ArfKit.card(g, x, y, w, ROW_H, false, current ? ArfTokens.ACCENT : done ? ArfTokens.SECOND : 0);
-        TutorialPaint.hexPlate(g, x + 24, y + ROW_H / 2f, 32, current || !done, current ? 0.6f : 0);
-        if (row.icon().isEmpty()) {
-            ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.TITLE, x + 24, y + ROW_H / 2f - 6,
-                    ArfTokens.TEXT, TutorialPaint.Align.CENTER);
-        } else {
-            TutorialPaint.item(g, row.icon(), x + 24, y + ROW_H / 2f, 16);
-        }
-        int textX = x + 48;
         String action = current ? "" : switch (row.status()) {
             case "paused", "in_progress" -> "resume";
             case "completed" -> "replay";
             default -> "start";
         };
         boolean started = current || "paused".equals(row.status()) || "in_progress".equals(row.status());
-        int bx = x + w - PAD;
-        int by = y + (ROW_H - ArfKit.BUTTON_H) / 2;
+        List<Component> labels = new ArrayList<>();
         if (current) {
-            bx = button(g, mouseX, mouseY, bx, by, Component.translatable("gui.arffornia.tutorial.menu.leave"), ArfKit.Variant.SECONDARY,
-                    () -> act(Request.LEAVE, ""));
-            bx = button(g, mouseX, mouseY, bx - 4, by, Component.translatable("gui.arffornia.tutorial.menu.skip_step"), ArfKit.Variant.PRIMARY,
-                    () -> act(Request.SKIP_STEP, ""));
+            labels.add(Component.translatable("gui.arffornia.tutorial.menu.leave"));
+            labels.add(Component.translatable("gui.arffornia.tutorial.menu.skip_step"));
         } else {
-            bx = button(g, mouseX, mouseY, bx, by, Component.translatable("gui.arffornia.tutorial.menu." + action),
-                    done ? ArfKit.Variant.SECONDARY : ArfKit.Variant.PRIMARY, () -> act(Request.BEGIN, row.id()));
+            labels.add(Component.translatable("gui.arffornia.tutorial.menu." + action));
             if (started) {
-                bx = button(g, mouseX, mouseY, bx - 4, by, Component.translatable("gui.arffornia.tutorial.menu.skip_all"), ArfKit.Variant.GHOST,
-                        () -> {
-                            TutorialClient.request(Request.SKIP_TUTORIAL, row.id());
-                            click();
-                        });
+                labels.add(Component.translatable("gui.arffornia.tutorial.menu.skip_all"));
             }
         }
-        int textW = bx - 8 - textX;
+        int buttonsW = labels.stream().mapToInt(ArfKit::buttonWidth).sum() + 4 * (labels.size() - 1);
+        int textX = x + 48;
+        int textW = x + w - PAD - buttonsW - 8 - textX;
+        Component meta = Component.translatable(row.world() ? "gui.arffornia.tutorial.menu.meta_world" : "gui.arffornia.tutorial.menu.meta",
+                minutes(row.minutes()), Component.translatable("gui.arffornia.tutorial.status." + (current ? "playing" : row.status())));
+        List<FormattedText> metaLines = ArfKit.wrap(meta, ArfKit.Font.BODY, ArfKit.CAPTION, textW, 2);
+        boolean hasSteps = row.steps() > 0 && (started || done);
+        int h = Math.max(ROW_H, ArfKit.snap(27 + metaLines.size() * 11 + (hasSteps ? 13 : 0)));
+
+        ArfKit.card(g, x, y, w, h, false, current ? ArfTokens.ACCENT : done ? ArfTokens.SECOND : 0);
+        TutorialPaint.hexPlate(g, x + 24, y + h / 2f, 32, current || !done, current ? 0.6f : 0);
+        if (row.icon().isEmpty()) {
+            ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.TITLE, x + 24, y + h / 2f - 6,
+                    ArfTokens.TEXT, TutorialPaint.Align.CENTER);
+        } else {
+            TutorialPaint.item(g, row.icon(), x + 24, y + h / 2f, 16);
+        }
+        int bx = x + w - PAD;
+        int by = y + (h - ArfKit.BUTTON_H) / 2;
+        if (current) {
+            bx = button(g, mouseX, mouseY, bx, by, labels.get(0), ArfKit.Variant.SECONDARY, () -> act(Request.LEAVE, ""));
+            button(g, mouseX, mouseY, bx - 4, by, labels.get(1), ArfKit.Variant.PRIMARY, () -> act(Request.SKIP_STEP, ""));
+        } else {
+            bx = button(g, mouseX, mouseY, bx, by, labels.get(0), done ? ArfKit.Variant.SECONDARY : ArfKit.Variant.PRIMARY,
+                    () -> act(Request.BEGIN, row.id()));
+            if (started) {
+                button(g, mouseX, mouseY, bx - 4, by, labels.get(1), ArfKit.Variant.GHOST, () -> {
+                    TutorialClient.request(Request.SKIP_TUTORIAL, row.id());
+                    click();
+                });
+            }
+        }
         Component tag = Component.translatable("gui.arffornia.tutorial.menu.new");
         boolean showNew = row.isNew() && !done;
         int tagW = showNew ? ArfKit.snap(ArfKit.width(tag, ArfKit.Font.LABEL, ArfKit.CAPTION) + 12) + 4 : 0;
@@ -283,18 +311,20 @@ public class TutorialMenuScreen extends Screen {
         if (showNew) {
             ArfKit.badge(g, tag, (int) Math.ceil(textX + titleW + 4), y + 6, ArfTokens.SECOND);
         }
-        Component meta = Component.translatable(row.world() ? "gui.arffornia.tutorial.menu.meta_world" : "gui.arffornia.tutorial.menu.meta",
-                minutes(row.minutes()), Component.translatable("gui.arffornia.tutorial.status." + (current ? "playing" : row.status())));
-        ArfKit.text(g, ArfKit.fit(meta, ArfKit.Font.BODY, ArfKit.CAPTION, textW), ArfKit.Font.BODY, ArfKit.CAPTION, textX, y + 21,
-                current ? ArfTokens.ACCENT_TEXT : ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
-        if (row.steps() > 0 && (started || done)) {
+        float ty = y + 21 + ArfKit.lines(g, metaLines, ArfKit.CAPTION, 11, textX, y + 21, current ? ArfTokens.ACCENT_TEXT : ArfTokens.TEXT_MUTED);
+        if (hasSteps) {
             Component steps = Component.translatable("gui.arffornia.tutorial.menu.steps", done && !current ? row.steps() : row.step(), row.steps());
             float stepsW = ArfKit.width(steps, ArfKit.Font.LABEL, ArfKit.CAPTION);
-            int barW = (int) Math.max(24, Math.min(112, textW - stepsW - 8));
+            int barW = (int) Math.min(112, textW - stepsW - 6);
             float k = done && !current ? 1 : Math.max(0, row.step() - 1) / (float) row.steps();
-            ArfKit.progress(g, textX, y + 35, barW, 6, k);
-            ArfKit.text(g, steps, ArfKit.Font.LABEL, ArfKit.CAPTION, textX + barW + 6, y + 33, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+            if (barW >= 24) {
+                ArfKit.progress(g, textX, (int) ty + 3, barW, 6, k);
+                ArfKit.text(g, steps, ArfKit.Font.LABEL, ArfKit.CAPTION, textX + barW + 6, ty + 1, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+            } else {
+                ArfKit.text(g, steps, ArfKit.Font.LABEL, ArfKit.CAPTION, textX, ty + 1, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+            }
         }
+        return h;
     }
 
     private static Component minutes(float minutes) {
@@ -481,7 +511,7 @@ public class TutorialMenuScreen extends Screen {
     // ------------------------------------------------------------------ input
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    protected boolean fitClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
             for (Button b : List.copyOf(buttons)) {
                 if (b.contains(mouseX, mouseY)) {
@@ -490,11 +520,11 @@ public class TutorialMenuScreen extends Screen {
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.fitClicked(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    protected boolean fitScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         scroll = Math.max(0, scroll - scrollY * 20);
         return true;
     }

@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.accelerator;
 import fr.thegostsniperfr.arffornia.client.gui.ArfButton;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonRole;
@@ -22,7 +23,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * booster, its colour tag, its ring and its two links, and a button that takes it out of its ring. Every change is
  * sent to the server at once, which checks it and answers with the screen's new state.
  */
-public class PylonScreen extends Screen {
+public class PylonScreen extends FitScreen {
     private static final int WIDTH = 224;
     private static final int LINE = 12;
     private static final int PANEL_H = 188;
@@ -53,7 +54,18 @@ public class PylonScreen extends Screen {
     }
 
     @Override
+    protected int naturalWidth() {
+        return WIDTH + 2 * ArfKit.PAD + 16;
+    }
+
+    @Override
+    protected int naturalHeight() {
+        return PANEL_H + 16;
+    }
+
+    @Override
     protected void init() {
+        fitInit();
         int x = left();
         int y = top() + 3 * LINE + 8;
         addRenderableWidget(new ArfButton(x, y, WIDTH, ArfKit.BUTTON_H, Component.translatable("gui.arffornia.pylon.role", Component.translatable(state.role().translationKey())),
@@ -72,10 +84,12 @@ public class PylonScreen extends Screen {
                 Component.translatable("color.minecraft." + colour.getName())), ArfKit.Variant.SECONDARY,
                 button -> send(state.role(), state.boost(), (state.colour() + 1) % 16, false)));
         y += 32;
-        ArfButton unlink = addRenderableWidget(new ArfButton(x, y, WIDTH / 2 - 4, ArfKit.BUTTON_H, Component.translatable("gui.arffornia.pylon.unlink"),
+        Component unlinkLabel = Component.translatable("gui.arffornia.pylon.unlink");
+        int unlinkW = Math.max(WIDTH / 2 - 4, ArfKit.buttonWidth(unlinkLabel));
+        ArfButton unlink = addRenderableWidget(new ArfButton(x, y, unlinkW, ArfKit.BUTTON_H, unlinkLabel,
                 ArfKit.Variant.GHOST, button -> send(state.role(), state.boost(), state.colour(), true)));
         unlink.active = state.injector().isPresent();
-        addRenderableWidget(new ArfButton(x + WIDTH / 2 + 4, y, WIDTH / 2 - 4, ArfKit.BUTTON_H, CommonComponents.GUI_DONE, ArfKit.Variant.PRIMARY,
+        addRenderableWidget(new ArfButton(x + unlinkW + 8, y, WIDTH - unlinkW - 8, ArfKit.BUTTON_H, CommonComponents.GUI_DONE, ArfKit.Variant.PRIMARY,
                 button -> onClose()));
     }
 
@@ -95,7 +109,7 @@ public class PylonScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void fitRender(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         int x = left();
         int y = top();

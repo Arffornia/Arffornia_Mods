@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.achievement.Tier;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementsScreenPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementsScreenPacket.Entry;
@@ -29,7 +30,7 @@ import java.util.Set;
  * category, one card per achievement with its badge, name, description, progress bar, unlock date and rarity.
  * Locked badges are grey; hidden ones show their hint until earned.
  */
-public class AchievementsScreen extends Screen {
+public class AchievementsScreen extends FitScreen {
     private static final int MAX_WIDTH = 480;
     private static final int CARD_H = 52;
     private static final int GAP = 4;
@@ -56,6 +57,21 @@ public class AchievementsScreen extends Screen {
 
     public static void open(ClientboundAchievementsScreenPacket data) {
         Minecraft.getInstance().setScreen(new AchievementsScreen(data));
+    }
+
+    @Override
+    protected void init() {
+        fitInit();
+    }
+
+    @Override
+    protected int naturalWidth() {
+        return 424;
+    }
+
+    @Override
+    protected int naturalHeight() {
+        return 240;
     }
 
     private int panelWidth() {
@@ -180,10 +196,10 @@ public class AchievementsScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    protected void fitRender(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.fitRender(graphics, mouseX, mouseY, partialTick);
         if (GuiLint.on()) {
-            tabBoxes().forEach(b -> GuiLint.target("tab", b[0], b[1], b[2], TAB_H, ""));
+            tabBoxes().forEach(b -> GuiLint.target(graphics, "tab", b[0], b[1], b[2], TAB_H, ""));
         }
         int left = left();
         int right = left + panelWidth();
@@ -211,7 +227,7 @@ public class AchievementsScreen extends Screen {
         int listBottom = bottom() - 8;
         List<Entry> entries = visible();
         Entry hovered = null;
-        graphics.enableScissor(left, listTop, right, listBottom);
+        ArfKit.scissor(graphics, left, listTop, right, listBottom);
         int columns = columns();
         int cardW = (panelWidth() - 16 - (columns - 1) * GAP) / columns;
         for (int i = 0; i < entries.size(); i++) {
@@ -313,7 +329,7 @@ public class AchievementsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    protected boolean fitClicked(double mouseX, double mouseY, int button) {
         List<int[]> boxes = tabBoxes();
         for (int i = 0; i < boxes.size(); i++) {
             int[] b = boxes.get(i);
@@ -323,11 +339,11 @@ public class AchievementsScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.fitClicked(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    protected boolean fitScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         scroll = Mth.clamp(scroll - scrollY * (CARD_H + GAP) / 2.0, 0, maxScroll());
         return true;
     }

@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.FitScale;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitleFonts;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import net.minecraft.client.Minecraft;
@@ -48,7 +49,7 @@ public final class TutorialPaint {
     }
 
     private static ResourceLocation fontFor(String family, float size) {
-        return TitleFonts.font(family, size * (float) Minecraft.getInstance().getWindow().getGuiScale());
+        return TitleFonts.font(family, size * (float) FitScale.pixelScale());
     }
 
     private static FormattedText styled(Component text, String family, float size) {
@@ -82,7 +83,7 @@ public final class TutorialPaint {
 
     /** {@code v} on the physical pixel grid: glyphs are sampled without filtering, so a fractional origin smears them. */
     static float snap(float v) {
-        double scale = Minecraft.getInstance().getWindow().getGuiScale();
+        double scale = FitScale.pixelScale();
         return (float) (Math.round(v * scale) / scale);
     }
 

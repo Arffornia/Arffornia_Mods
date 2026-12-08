@@ -8,12 +8,12 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.List;
 
@@ -32,6 +32,8 @@ public final class ArfKit {
     public static final float DISPLAY = 16;
 
     public static final int GRID = ArfTokens.SPACE_1;
+    private static final int SIDEBAR_W = 72;
+    private static final int SIDEBAR_H = 32;
     public static final int PAD = ArfTokens.SPACE_2;
     public static final int CUT = ArfTokens.RADIUS_SM;
     public static final int BUTTON_H = 20;
@@ -108,7 +110,12 @@ public final class ArfKit {
     }
 
     public static List<FormattedText> wrap(Component text, Font font, float size, float maxWidth, int maxLines) {
-        return TutorialPaint.wrap(text, font.family, size, maxWidth, maxLines);
+        List<FormattedText> all = TutorialPaint.wrap(text, font.family, size, maxWidth, Integer.MAX_VALUE);
+        if (all.size() > maxLines) {
+            GuiLint.truncated(text.getString(), "body");
+            return all.subList(0, maxLines);
+        }
+        return all;
     }
 
     public static float lines(GuiGraphics g, List<FormattedText> lines, float size, float lineHeight, float x, float top, int argb) {
@@ -121,12 +128,31 @@ public final class ArfKit {
         return text(g, text, font, size, x, y + (h - size) / 2f + size * 0.04f, argb, align);
     }
 
+    /** A scissor in the current pose: vanilla's ignores it, so a {@link FitScreen} would clip in the wrong place. */
+    public static void scissor(GuiGraphics g, int x1, int y1, int x2, int y2) {
+        Vector3f a = g.pose().last().pose().transformPosition(new Vector3f(x1, y1, 0));
+        Vector3f b = g.pose().last().pose().transformPosition(new Vector3f(x2, y2, 0));
+        g.enableScissor(Math.round(a.x), Math.round(a.y), Math.round(b.x), Math.round(b.y));
+    }
+
+    /**
+     * Where a container panel's top goes so it clears the icon sidebar FTB Library draws at the top left of container
+     * screens, when the screen has the room.
+     */
+    public static int clearOfSidebar(int left, int top, int imageHeight, int screenHeight) {
+        if (left >= SIDEBAR_W || top >= SIDEBAR_H) {
+            return top;
+        }
+        return Math.max(top, Math.min(SIDEBAR_H, screenHeight - imageHeight));
+    }
+
     /** Shortens {@code text} with an ellipsis until it fits {@code maxWidth}. */
     public static Component fit(Component text, Font font, float size, float maxWidth) {
         if (width(text, font, size) <= maxWidth) {
             return text;
         }
         String s = text.getString();
+        GuiLint.truncated(s, "label");
         while (s.length() > 1 && width(Component.translatable("gui.arffornia.ellipsis", s), font, size) > maxWidth) {
             s = s.substring(0, s.length() - 1);
         }
@@ -156,11 +182,16 @@ public final class ArfKit {
      * height, a multiple of the grid.
      */
     public static int header(GuiGraphics g, int x, int y, int w, Component title, Component subtitle) {
+        return header(g, x, y, w, w, title, subtitle);
+    }
+
+    /** A header whose subtitle runs under whatever sits right of the title, {@code subtitleWidth} wide. */
+    public static int header(GuiGraphics g, int x, int y, int w, int subtitleWidth, Component title, Component subtitle) {
         text(g, fit(title, Font.DISPLAY, DISPLAY, w), Font.DISPLAY, DISPLAY, x, y, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
         if (subtitle == null || subtitle.getString().isEmpty()) {
             return 20;
         }
-        text(g, fit(subtitle, Font.BODY, CAPTION, w), Font.BODY, CAPTION, x, y + 20, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+        text(g, fit(subtitle, Font.BODY, CAPTION, subtitleWidth), Font.BODY, CAPTION, x, y + 20, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
         return 32;
     }
 
@@ -264,7 +295,7 @@ public final class ArfKit {
             chamfer(g, x + 1, y + 1, fw, h - 2, cut - 1, cut - 1, cut - 1, cut - 1, ArfTokens.ACCENT);
             chamfer(g, x + 1, y + 1, fw, (h - 2) / 2f, cut - 1, cut - 1, 0, 0, 0x50FFCF7A);
         }
-        GuiLint.box(g, "well", x, y, w, h, ArfTokens.PLUM_700, ArfTokens.SURFACE, "", false);
+        GuiLint.box(g, "progress", x, y, w, h, ArfTokens.PLUM_700, ArfTokens.SURFACE, "", false);
     }
 
     /** A vertical gauge filling from the bottom, in {@code colour}. */
@@ -322,7 +353,7 @@ public final class ArfKit {
 
     /** Rounds a GUI coordinate to the nearest physical pixel. */
     public static float pixel(float v) {
-        double scale = Minecraft.getInstance().getWindow().getGuiScale();
+        double scale = FitScale.pixelScale();
         return (float) (Math.round(v * scale) / scale);
     }
 }

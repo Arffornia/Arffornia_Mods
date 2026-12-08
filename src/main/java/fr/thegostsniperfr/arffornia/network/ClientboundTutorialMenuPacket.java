@@ -23,7 +23,8 @@ public record ClientboundTutorialMenuPacket(List<Row> tutorials, List<Tip> tips,
     public static final Type<ClientboundTutorialMenuPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial_menu"));
 
     /** @param status a {@code TutorialStatus} serialized name; {@code step} and {@code steps} count from 1 */
-    public record Row(String id, Component title, ItemStack icon, float minutes, String status, int step, int steps, boolean isNew, boolean world) {
+    public record Row(String id, Component title, ItemStack icon, float minutes, String status, int step, int steps, boolean isNew, boolean world,
+                      boolean preview) {
         static final StreamCodec<RegistryFriendlyByteBuf, Row> STREAM_CODEC = StreamCodec.of((buf, r) -> {
             buf.writeUtf(r.id);
             ComponentSerialization.STREAM_CODEC.encode(buf, r.title);
@@ -34,8 +35,9 @@ public record ClientboundTutorialMenuPacket(List<Row> tutorials, List<Tip> tips,
             buf.writeVarInt(r.steps);
             buf.writeBoolean(r.isNew);
             buf.writeBoolean(r.world);
+            buf.writeBoolean(r.preview);
         }, buf -> new Row(buf.readUtf(), ComponentSerialization.STREAM_CODEC.decode(buf), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readFloat(),
-                buf.readUtf(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean()));
+                buf.readUtf(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean()));
     }
 
     public record Tip(ItemStack icon, Component text, Component hint, String category) {

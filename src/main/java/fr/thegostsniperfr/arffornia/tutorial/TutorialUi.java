@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
+import com.google.gson.JsonObject;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialCardPacket;
@@ -49,6 +50,8 @@ public final class TutorialUi implements TutorialHooks {
     public static final Set<String> MENU_TABS = Set.of("", "start", "tutorials", "rules", "tips", "settings");
     /** About how long one tour holds a room, reset included, for the queue estimate. */
     private static final int TOUR_SECONDS = 250;
+    /** The camera waits up to 2.5 s for the world to mesh before its first frame. */
+    private static final float CINEMATIC_WARMUP_SECONDS = 3f;
 
     /** Players already told about the queue since they joined it: the rules page opens once. */
     private static final Set<UUID> QUEUE_NOTICED = new HashSet<>();
@@ -113,6 +116,11 @@ public final class TutorialUi implements TutorialHooks {
     }
 
     @Override
+    public void rewound(TutorialSession session, int from, int to) {
+        stepDone(session, session.step(), false, 0);
+    }
+
+    @Override
     public void left(TutorialDef def, ServerPlayer player, String stepId, LeaveReason reason) {
         send(player, ClientboundTutorialStepPacket.HIDDEN);
         if (def.id().equals(NEW_PLAYER) && (reason == LeaveReason.LEAVE || reason == LeaveReason.SKIP_TUTORIAL)) {
@@ -132,6 +140,43 @@ public final class TutorialUi implements TutorialHooks {
     public void clientAction(ServerPlayer player, @Nullable TutorialSession session, TutorialAction action) {
         send(player, new ClientboundTutorialActionPacket(action.type(), action.args().toString(),
                 Optional.ofNullable(session == null ? null : session.origin())));
+        float seconds = cinematicSeconds(action);
+        if (seconds > 0) {
+            hideBody(player, seconds + CINEMATIC_WARMUP_SECONDS);
+        }
+    }
+
+    /** How long a camera action keeps the player's view away from their body; 0 for any other action. */
+    static float cinematicSeconds(TutorialAction action) {
+        return switch (action.type()) {
+            case "camera_path" -> action.args().has("seconds") ? Math.min(10f, action.args().get("seconds").getAsFloat()) : 8f;
+            case "camera_tour" -> {
+                float total = 0;
+                for (var shot : action.args().getAsJsonArray("shots")) {
+                    total += shot.getAsJsonObject().get("seconds").getAsFloat();
+                }
+                yield total;
+            }
+            default -> 0f;
+        };
+    }
+
+    /**
+     * While a player watches a cinematic their body stands where the camera ends: the players who can see it stop
+     * drawing it, its name and its effect particles for that long, or until {@link #cinematicEnded}. No potion effect is
+     * used, so nothing shows a swirl or reaches the server's effect rules.
+     */
+    static void hideBody(ServerPlayer player, float seconds) {
+        JsonObject args = new JsonObject();
+        args.addProperty("player", player.getUUID().toString());
+        args.addProperty("seconds", seconds);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                new ClientboundTutorialActionPacket(ClientboundTutorialActionPacket.CINEMATIC_BODY, args.toString(), Optional.empty()));
+    }
+
+    /** The cinematic ended or was skipped: the body shows again for everyone. */
+    public static void cinematicEnded(ServerPlayer player) {
+        hideBody(player, 0);
     }
 
     @Override
@@ -219,7 +264,8 @@ public final class TutorialUi implements TutorialHooks {
             int step = progress.step().isEmpty() ? 0 : def.indexOf(progress.step()) + 1;
             rows.add(new ClientboundTutorialMenuPacket.Row(def.key(), def.title().render(language), tutorialIcon(def), (float) def.minutes(),
                     progress.status().getSerializedName(), Math.max(0, step), def.steps().size(),
-                    progress.status() == TutorialStatus.COMPLETED && progress.version() < def.version(), !def.space().isInstanced()));
+                    progress.status() == TutorialStatus.COMPLETED && progress.version() < def.version(), !def.space().isInstanced(),
+                    preview(def).isPresent()));
         }
         rows.sort((a, b) -> Boolean.compare(a.world(), b.world()));
         List<ClientboundTutorialMenuPacket.Tip> tips = new ArrayList<>();
@@ -337,7 +383,43 @@ public final class TutorialUi implements TutorialHooks {
             case FRIEND -> TutorialFriends.ask(player, arg);
             case FRIEND_ACCEPT, FRIEND_DECLINE -> TutorialFriends.answer(player, arg, request == Request.FRIEND_ACCEPT);
             case TELEPORT -> TutorialFriends.teleport(player, arg);
+            case PREVIOUS_STEP -> {
+                int before = Tutorials.sessionOf(player.getUUID()).map(TutorialSession::stepIndex).orElse(0);
+                if (Tutorials.previousStep(player) == Tutorials.Rewind.NOTHING_BEFORE && before > 0 && !TutorialDimension.isIn(player)) {
+                    notice(player, ServerLang.translatable("gui.arffornia.tutorial.notice.no_previous"));
+                }
+            }
+            case RESTART -> Tutorials.restart(player);
+            case PREVIEW -> replayPreview(player);
         }
+    }
+
+    /** The tour's preview: its first {@code camera_tour}, the one a step plays on entry. */
+    static Optional<TutorialAction> preview(TutorialDef def) {
+        for (TutorialStep step : def.steps()) {
+            for (TutorialAction action : step.onEnter()) {
+                if ("camera_tour".equals(action.type())) {
+                    return Optional.of(action);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Watch the preview again, from the menu: only inside the session's plot, whose blocks the shots look at. It is a
+     * replay, so it never reports {@code cinematic_done} and paces nothing.
+     */
+    static void replayPreview(ServerPlayer player) {
+        Optional<TutorialSession> session = Tutorials.sessionOf(player.getUUID()).filter(s -> s.plot() != null && TutorialDimension.isIn(player));
+        Optional<TutorialAction> preview = session.flatMap(s -> preview(s.def()));
+        if (preview.isEmpty()) {
+            return;
+        }
+        JsonObject args = preview.get().args().deepCopy();
+        args.addProperty("replay", true);
+        send(player, new ClientboundTutorialActionPacket("camera_tour", args.toString(), Optional.of(session.get().origin())));
+        hideBody(player, cinematicSeconds(preview.get()) + CINEMATIC_WARMUP_SECONDS);
     }
 
     private static Optional<TutorialDef> playable(String id) {

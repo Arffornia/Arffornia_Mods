@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -163,6 +164,27 @@ public final class TutorialBot {
         }
     }
 
+    /**
+     * Plays a step's solution in a rebuilt plot to bring the factory to where that step left it (a step back): every
+     * action but the waits and client reports, which only pace. Only called while the engine ignores triggers.
+     */
+    static void replay(ServerPlayer player, TutorialSession session, TutorialStep step) {
+        for (TutorialAction action : step.solution()) {
+            if ("wait".equals(action.type()) || "client_report".equals(action.type())) {
+                continue;
+            }
+            try {
+                perform(player, session, action);
+                if ("place_block".equals(action.type())) {
+                    Item placed = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(action.string("block"))).asItem();
+                    player.getInventory().clearOrCountMatchingItems(stack -> stack.is(placed), 1, player.inventoryMenu.getCraftSlots());
+                }
+            } catch (RuntimeException e) {
+                fr.thegostsniperfr.arffornia.Arffornia.LOGGER.warn("Tutorial {}: replaying step {}, {} failed: {}", session.def().id(), step.id(), action.type(), e.toString());
+            }
+        }
+    }
+
     private static void perform(ServerPlayer player, TutorialSession session, TutorialAction action) {
         ServerLevel level = session.plot() != null ? session.plot().level() : player.serverLevel();
         switch (action.type()) {
@@ -174,6 +196,9 @@ public final class TutorialBot {
                 level.setBlockAndUpdate(pos, block.defaultBlockState());
                 if (EventHooks.onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, pos), Direction.UP)) {
                     level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                } else {
+                    // A block that builds itself when placed (the Space Elevator's upper part and its progression link) needs the item's own hook.
+                    block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block));
                 }
             }
             case "break_block" -> player.gameMode.destroyBlock(pos(session, action));

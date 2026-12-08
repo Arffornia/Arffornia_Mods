@@ -12,24 +12,35 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The {@code camera_path} action (spec 023 arrival): the view glides along a spline through the points for up to 10 s
- * over the plot, letterboxed, while the player stands still and the hand is hidden. The jump key ({@code Space}, shown) skips it; either way the client
- * reports {@code cinematic_done}, which only paces the tour.
+ * The {@code camera_path} and {@code camera_tour} actions (spec 023 arrival and preview): the view glides along a
+ * spline through each shot's points, letterboxed, while the player stands still and their hand, body and name are
+ * hidden. A tour cuts through black between shots and captions each one. The jump key ({@code Space}, shown) skips
+ * it; either way the client reports {@code cinematic_done}, which only paces the tour, unless it is a replay.
  */
 public final class TutorialCamera {
     /** The world under the path may still be meshing right after the plot paste: wait behind black, never longer. */
     private static final long MAX_WARMUP_NANOS = 2_500_000_000L;
     private static final long FADE_NANOS = 450_000_000L;
+    private static final long CUT_NANOS = 280_000_000L;
 
-    @Nullable
-    private static CameraPath path;
-    private static List<Vec3> points = List.of();
+    /** One glide: its spline, how long it lasts, and the line shown under it. */
+    public record Shot(List<Vec3> points, @Nullable Vec3 lookAt, float seconds, Component caption) {
+        long nanos() {
+            return (long) (seconds * 1_000_000_000L);
+        }
+    }
+
+    private static List<Shot> shots = List.of();
+    private static List<CameraPath> paths = List.of();
+    private static boolean report;
     private static long warmupStartedAt;
     private static long startedAt;
     private static long durationNanos;
+    private static int shotIndex;
     @Nullable
     private static Entity eye;
 
@@ -40,33 +51,50 @@ public final class TutorialCamera {
         return eye != null;
     }
 
+    /** The shot on screen, for the playthrough's per-shot camera metrics: a cut is not a jump. */
+    public static int shotIndex() {
+        return shotIndex;
+    }
+
     static void start(List<Vec3> pathPoints, @Nullable Vec3 lookAt, float seconds) {
+        play(List.of(new Shot(pathPoints, lookAt, Mth.clamp(seconds, 1f, 10f), Component.empty())), true);
+    }
+
+    static void play(List<Shot> tour, boolean reportDone) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || pathPoints.size() < 2) {
+        List<Shot> valid = tour.stream().filter(s -> s.points().size() >= 2).toList();
+        if (mc.level == null || valid.isEmpty()) {
             return;
         }
-        points = List.copyOf(pathPoints);
-        path = new CameraPath(points, lookAt);
-        durationNanos = (long) (Mth.clamp(seconds, 1f, 10f) * 1_000_000_000L);
+        shots = valid;
+        List<CameraPath> built = new ArrayList<>();
+        long total = 0;
+        for (Shot shot : valid) {
+            built.add(new CameraPath(shot.points(), shot.lookAt()));
+            total += shot.nanos();
+        }
+        paths = built;
+        durationNanos = total;
+        report = reportDone;
         warmupStartedAt = Util.getNanos();
         startedAt = 0;
+        shotIndex = 0;
         eye = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, mc.level);
-        place(0);
+        place(0, 0);
         mc.setCameraEntity(eye);
     }
 
-    /** Back to the player's own view; {@code report} tells the server the arrival is over. */
-    static void stop(boolean report) {
+    /** Back to the player's own view; {@code done} (skipped or finished) tells the server, unless this is a replay. */
+    static void stop(boolean done) {
         if (eye == null) {
             return;
         }
         eye = null;
-        path = null;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
             mc.setCameraEntity(mc.player);
         }
-        if (report) {
+        if (done && report) {
             TutorialClient.report("cinematic_done", "");
         }
     }
@@ -78,30 +106,40 @@ public final class TutorialCamera {
         long now = Util.getNanos();
         if (startedAt == 0) {
             if (!worldReady() && now - warmupStartedAt < MAX_WARMUP_NANOS) {
-                place(0);
+                place(0, 0);
                 return;
             }
             startedAt = now;
         }
-        double t = (now - startedAt) / (double) durationNanos;
-        if (t >= 1) {
+        long elapsed = now - startedAt;
+        if (elapsed >= durationNanos) {
             stop(true);
             return;
         }
-        place(CameraPath.ease(t));
+        int index = 0;
+        long shotStart = 0;
+        while (index < shots.size() - 1 && elapsed >= shotStart + shots.get(index).nanos()) {
+            shotStart += shots.get(index).nanos();
+            index++;
+        }
+        shotIndex = index;
+        place(index, CameraPath.ease((elapsed - shotStart) / (double) shots.get(index).nanos()));
     }
 
     private static boolean worldReady() {
         Minecraft mc = Minecraft.getInstance();
-        for (Vec3 point : points) {
-            if (!mc.levelRenderer.isSectionCompiled(BlockPos.containing(point))) {
-                return false;
+        for (Shot shot : shots) {
+            for (Vec3 point : shot.points()) {
+                if (!mc.levelRenderer.isSectionCompiled(BlockPos.containing(point))) {
+                    return false;
+                }
             }
         }
         return mc.levelRenderer.hasRenderedAllSections();
     }
 
-    private static void place(double u) {
+    private static void place(int index, double u) {
+        CameraPath path = paths.get(index);
         Vec3 at = path.at(u);
         float[] rotation = CameraPath.rotation(at, path.focus(u));
         eye.setPos(at);
@@ -114,22 +152,35 @@ public final class TutorialCamera {
         eye.xRotO = rotation[1];
     }
 
-    /** 1 while waiting for the world, then fading to 0, so the first frame shown is already meshed. */
+    /**
+     * How black the frame is: 1 while waiting for the world, then fading in, and a dip through black at each cut so a
+     * new shot never pops in.
+     */
     private static float blackout() {
         if (startedAt == 0) {
             return 1;
         }
-        return 1 - Mth.clamp((Util.getNanos() - startedAt) / (float) FADE_NANOS, 0, 1);
+        long elapsed = Util.getNanos() - startedAt;
+        float black = 1 - Mth.clamp(elapsed / (float) FADE_NANOS, 0, 1);
+        long boundary = 0;
+        for (int i = 0; i < shots.size() - 1; i++) {
+            boundary += shots.get(i).nanos();
+            long distance = Math.abs(elapsed - boundary);
+            if (distance < CUT_NANOS) {
+                black = Math.max(black, 1 - distance / (float) CUT_NANOS);
+            }
+        }
+        return black;
     }
 
-    /** Letterbox bars and the skip key, over the world, while the HUD is hidden. */
+    /** Letterbox bars, the caption and the skip key, over the world, while the HUD is hidden. */
     static void overlay(GuiGraphics g) {
         float black = blackout();
+        float t = startedAt == 0 ? 0 : Mth.clamp((Util.getNanos() - startedAt) / (float) durationNanos, 0, 1);
+        float bars = TutorialPaint.easeOut(Math.min(t * 6 * Math.max(1, durationNanos / 8_000_000_000f), 1)) * g.guiHeight() * 0.11f;
         if (black > 0) {
             g.fill(0, 0, g.guiWidth(), g.guiHeight(), ((int) (black * 255) << 24));
         }
-        float t = startedAt == 0 ? 0 : Mth.clamp((Util.getNanos() - startedAt) / (float) durationNanos, 0, 1);
-        float bars = TutorialPaint.easeOut(Math.min(t * 6, 1)) * g.guiHeight() * 0.11f;
         g.fill(0, 0, g.guiWidth(), (int) bars, 0xFF000000);
         g.fill(0, g.guiHeight() - (int) bars, g.guiWidth(), g.guiHeight(), 0xFF000000);
         g.fill(0, (int) bars - 1, (int) (g.guiWidth() * t), (int) bars, TutorialPaint.HOT);
@@ -143,5 +194,23 @@ public final class TutorialCamera {
         if (TutorialClient.INSTANCE.step() != null) {
             TutorialPaint.text(g, TutorialClient.INSTANCE.objective(), "display", 11, 14, bars / 2 - 5, TutorialPaint.INK, TutorialPaint.Align.LEFT);
         }
+        Component caption = shots.isEmpty() || startedAt == 0 ? Component.empty() : shots.get(Math.min(shotIndex, shots.size() - 1)).caption();
+        if (!caption.getString().isEmpty() && black < 0.6f) {
+            caption(g, caption, g.guiHeight() - bars - 8, 1 - black / 0.6f);
+        }
+    }
+
+    /** One line on a dark plate, centred above the bottom bar (CIN-04, CIN-05). */
+    private static void caption(GuiGraphics g, Component caption, float bottom, float alpha) {
+        float size = 11;
+        float w = TutorialPaint.width(caption, "ui", size);
+        float cx = g.guiWidth() / 2f;
+        int padX = 8;
+        int h = 18;
+        int top = (int) bottom - h;
+        int plate = ((int) (alpha * 0xC8) << 24) | 0x0E0A12;
+        g.fill((int) (cx - w / 2 - padX), top, (int) Math.ceil(cx + w / 2 + padX), (int) bottom, plate);
+        int ink = ((int) (alpha * 255) << 24) | (TutorialPaint.INK & 0xFFFFFF);
+        TutorialPaint.text(g, caption, "ui", size, cx, top + (h - size) / 2f, ink, TutorialPaint.Align.CENTER);
     }
 }

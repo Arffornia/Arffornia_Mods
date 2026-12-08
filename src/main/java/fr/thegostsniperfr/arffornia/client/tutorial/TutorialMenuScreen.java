@@ -282,6 +282,7 @@ public class TutorialMenuScreen extends FitScreen {
                 labels.add(Component.translatable("gui.arffornia.tutorial.menu.skip_all"));
             }
         }
+        List<Component> rewind = current ? rewindLabels(row) : List.of();
         int buttonsW = labels.stream().mapToInt(ArfKit::buttonWidth).sum() + 4 * (labels.size() - 1);
         int textX = x + 48;
         int textW = x + w - PAD - buttonsW - 8 - textX;
@@ -289,21 +290,30 @@ public class TutorialMenuScreen extends FitScreen {
                 minutes(row.minutes()), Component.translatable("gui.arffornia.tutorial.status." + (current ? "playing" : row.status())));
         List<FormattedText> metaLines = ArfKit.wrap(meta, ArfKit.Font.BODY, ArfKit.CAPTION, textW, 2);
         boolean hasSteps = row.steps() > 0 && (started || done);
-        int h = Math.max(ROW_H, ArfKit.snap(27 + metaLines.size() * 11 + (hasSteps ? 13 : 0)));
+        int head = Math.max(ROW_H, ArfKit.snap(27 + metaLines.size() * 11 + (hasSteps ? 13 : 0)));
+        int h = current ? head + ArfKit.BUTTON_H + 8 : head;
 
         ArfKit.card(g, x, y, w, h, false, current ? ArfTokens.ACCENT : done ? ArfTokens.SECOND : 0);
-        TutorialPaint.hexPlate(g, x + 24, y + h / 2f, 32, current || !done, current ? 0.6f : 0);
+        TutorialPaint.hexPlate(g, x + 24, y + head / 2f, 32, current || !done, current ? 0.6f : 0);
         if (row.icon().isEmpty()) {
-            ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.TITLE, x + 24, y + h / 2f - 6,
+            ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.TITLE, x + 24, y + head / 2f - 6,
                     ArfTokens.TEXT, TutorialPaint.Align.CENTER);
         } else {
-            TutorialPaint.item(g, row.icon(), x + 24, y + h / 2f, 16);
+            TutorialPaint.item(g, row.icon(), x + 24, y + head / 2f, 16);
         }
         int bx = x + w - PAD;
-        int by = y + (h - ArfKit.BUTTON_H) / 2;
+        int by = y + (head - ArfKit.BUTTON_H) / 2;
         if (current) {
             bx = button(g, mouseX, mouseY, bx, by, labels.get(0), ArfKit.Variant.SECONDARY, () -> act(Request.LEAVE, ""));
             button(g, mouseX, mouseY, bx - 4, by, labels.get(1), ArfKit.Variant.PRIMARY, () -> act(Request.SKIP_STEP, ""));
+            int rx = x + w - PAD;
+            int bottomY = y + head;
+            rx = button(g, mouseX, mouseY, rx, bottomY, rewind.get(0), ArfKit.Variant.GHOST, true,
+                    () -> RestartConfirm.open(this, row.title(), data.inPlot()));
+            rx = button(g, mouseX, mouseY, rx - 4, bottomY, rewind.get(1), ArfKit.Variant.SECONDARY, row.step() > 1, () -> act(Request.PREVIOUS_STEP, ""));
+            if (rewind.size() > 2) {
+                button(g, mouseX, mouseY, rx - 4, bottomY, rewind.get(2), ArfKit.Variant.SECONDARY, true, () -> act(Request.PREVIEW, ""));
+            }
         } else {
             bx = button(g, mouseX, mouseY, bx, by, labels.get(0), done ? ArfKit.Variant.SECONDARY : ArfKit.Variant.PRIMARY,
                     () -> act(Request.BEGIN, row.id()));
@@ -322,7 +332,7 @@ public class TutorialMenuScreen extends FitScreen {
         if (showNew) {
             ArfKit.badge(g, tag, (int) Math.ceil(textX + titleW + 4), y + 6, ArfTokens.SECOND);
         }
-        float ty = y + 21 + ArfKit.lines(g, metaLines, ArfKit.CAPTION, 11, textX, y + 21, current ? ArfTokens.ACCENT_TEXT : ArfTokens.TEXT_MUTED);
+        float ty = y + 21 + ArfKit.lines(g, metaLines, ArfKit.CAPTION, 11, textX, y + 21, current ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED);
         if (hasSteps) {
             Component steps = Component.translatable("gui.arffornia.tutorial.menu.steps", done && !current ? row.steps() : row.step(), row.steps());
             float stepsW = ArfKit.width(steps, ArfKit.Font.LABEL, ArfKit.CAPTION);
@@ -344,13 +354,29 @@ public class TutorialMenuScreen extends FitScreen {
 
     /** A button whose right edge is {@code right}; returns its left edge. */
     private int button(GuiGraphics g, int mouseX, int mouseY, int right, int y, Component label, ArfKit.Variant variant, Runnable action) {
+        return button(g, mouseX, mouseY, right, y, label, variant, true, action);
+    }
+
+    private int button(GuiGraphics g, int mouseX, int mouseY, int right, int y, Component label, ArfKit.Variant variant, boolean active, Runnable action) {
         int w = ArfKit.buttonWidth(label);
         int x = right - w;
         int h = ArfKit.BUTTON_H;
-        boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-        ArfKit.button(g, x, y, w, h, label, variant, hover, true);
-        buttons.add(new Button(x, y, w, h, action));
+        boolean hover = active && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+        ArfKit.button(g, x, y, w, h, label, variant, hover, active);
+        if (active) {
+            buttons.add(new Button(x, y, w, h, action));
+        }
         return x;
+    }
+
+    /** Restart, Previous step and, in the tour's plot, Watch the preview: right to left on a line under the current row's text. */
+    private List<Component> rewindLabels(Row row) {
+        List<Component> rewind = new ArrayList<>(List.of(Component.translatable("gui.arffornia.tutorial.menu.restart"),
+                Component.translatable("gui.arffornia.tutorial.menu.previous_step")));
+        if (row.preview() && data != null && data.inPlot()) {
+            rewind.add(Component.translatable("gui.arffornia.tutorial.menu.preview"));
+        }
+        return rewind;
     }
 
     private void act(Request request, String arg) {

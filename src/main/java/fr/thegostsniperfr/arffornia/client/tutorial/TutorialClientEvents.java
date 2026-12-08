@@ -12,9 +12,11 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
@@ -22,10 +24,12 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
+import java.util.List;
 import java.util.Map;
 
 /** Wires the tutorial client into the game: keys, ticks, the HUD, the world and screen highlights, the pause menu. */
@@ -116,8 +120,15 @@ public final class TutorialClientEvents {
 
     @SubscribeEvent
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
-        if (TutorialCamera.active() && event.getEntity() == Minecraft.getInstance().player) {
+        if (CinematicBodies.hidden(event.getEntity())) {
             event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderNameTag(RenderNameTagEvent event) {
+        if (event.getEntity() instanceof Player player && CinematicBodies.hidden(player)) {
+            event.setCanRender(TriState.FALSE);
         }
     }
 
@@ -202,16 +213,34 @@ public final class TutorialClientEvents {
         if (!(event.getScreen() instanceof PauseScreen pause) || !pause.showsPauseMenu() || !tracking()) {
             return;
         }
-        int y = event.getScreen().height - 48;
-        event.addListener(Button.builder(Component.translatable("gui.arffornia.tutorial.menu.skip_step"), b -> {
+        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+        Minecraft mc = Minecraft.getInstance();
+        List<Component> labels = List.of(Component.translatable("gui.arffornia.tutorial.menu.skip_step"),
+                Component.translatable("gui.arffornia.tutorial.pause.previous_step"), Component.translatable("gui.arffornia.tutorial.pause.restart"),
+                Component.translatable("gui.arffornia.tutorial.pause.leave"));
+        int w = 110;
+        for (Component label : labels) {
+            w = Math.max(w, mc.font.width(label) + 16);
+        }
+        int height = event.getScreen().height;
+        int right = event.getScreen().width - 6 - w;
+        event.addListener(Button.builder(labels.get(0), b -> {
             TutorialClient.send(ServerboundTutorialRequestPacket.of(Request.SKIP_STEP));
-            Minecraft.getInstance().setScreen(null);
-        }).bounds(6, y, 110, 20).build());
-        if (TutorialClient.INSTANCE.step().inPlot()) {
-            event.addListener(Button.builder(Component.translatable("gui.arffornia.tutorial.pause.leave"), b -> {
+            mc.setScreen(null);
+        }).bounds(6, height - 48, w, 20).build());
+        Button previous = Button.builder(labels.get(1), b -> {
+            TutorialClient.send(ServerboundTutorialRequestPacket.of(Request.PREVIOUS_STEP));
+            mc.setScreen(null);
+        }).bounds(6, height - 70, w, 20).build();
+        previous.active = step.step() > 1;
+        event.addListener(previous);
+        event.addListener(Button.builder(labels.get(2), b -> RestartConfirm.open(pause, step.title(), step.inPlot()))
+                .bounds(right, height - (step.inPlot() ? 48 : 26), w, 20).build());
+        if (step.inPlot()) {
+            event.addListener(Button.builder(labels.get(3), b -> {
                 TutorialClient.send(ServerboundTutorialRequestPacket.of(Request.LEAVE));
-                Minecraft.getInstance().setScreen(null);
-            }).bounds(6, y - 22, 110, 20).build());
+                mc.setScreen(null);
+            }).bounds(right, height - 26, w, 20).build());
         }
     }
 

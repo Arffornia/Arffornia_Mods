@@ -121,6 +121,15 @@ public final class TutorialSession {
         return java.util.Collections.unmodifiableSet(sandboxDelivered);
     }
 
+    /** The engine tick of the last plot rebuild, so a held button cannot paste the plot every few ticks. */
+    long rebuiltAt = Long.MIN_VALUE / 2;
+
+    /** A rebuilt plot starts again with nothing targeted or delivered. */
+    void resetSandbox() {
+        sandboxTarget = null;
+        sandboxDelivered.clear();
+    }
+
     /** False when the milestone was already delivered in this session. */
     boolean sandboxDeliver(String milestoneKey) {
         return sandboxDelivered.add(milestoneKey);

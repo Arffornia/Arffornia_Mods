@@ -78,7 +78,7 @@ achievement-screens:
 
 ## tutorial-screens: spec 023 welcome card, HUD, menu and cards, EN and FR, into build/tutorials (needs a display)
 tutorial-screens:
-	rm -rf build/tutorials run/screens/saves/arffornia-tutorial-screens*
+	rm -rf build/tutorials
 	mkdir -p run/screens/mods
 	test -f $(WEBGUI_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(WEBGUI_JAR) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet

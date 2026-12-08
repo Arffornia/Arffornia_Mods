@@ -50,10 +50,12 @@ import java.util.Optional;
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class TutorialScreenTestRun {
     static final String PROPERTY = "arffornia.tutorial.screens";
-    private static final List<String> SHOTS = List.of("welcome", "tracker", "tracker-compact", "tracker-recipe", "highlight", "chip", "queue", "tip",
+    private static final List<String> SHOTS = List.of("welcome", "tracker", "tracker-compact", "tracker-recipe", "highlight", "trail", "trail-night", "chip", "queue", "tip",
             "notice", "menu-tutorials", "menu-rules", "menu-tips", "menu-settings", "card-room", "card-resume", "card-confirm", "friend-list", "card-friend", "card-teleport", "camera",
             "pause", "guide", "guide-tutorials", "guide-rules");
     private static final long SETTLE_MS = 1800;
+    /** Off to the right and far enough that the trail shows (it hides near the target or while the player looks at it). */
+    private static final int[] TRAIL_TARGET = {6, 0, -14};
     private static final long WORLD_MS = 6000;
 
     private enum Phase { TITLE, LOADING, SHOOTING }
@@ -127,6 +129,8 @@ public final class TutorialScreenTestRun {
             server.overworld().setBlockAndUpdate(base.offset(-2, 0, -6), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
             server.overworld().setBlockAndUpdate(base.offset(2, 0, -6), ModBlocks.CRAFTER_BLOCK.get().defaultBlockState());
             server.overworld().setBlockAndUpdate(base.offset(0, 0, -6), Blocks.CRAFTING_TABLE.defaultBlockState());
+            server.overworld().setBlockAndUpdate(base.offset(TRAIL_TARGET[0], TRAIL_TARGET[1], TRAIL_TARGET[2]),
+                    ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState());
             server.overworld().setDayTime(6000);
         });
     }
@@ -227,7 +231,22 @@ public final class TutorialScreenTestRun {
                 client.action(new ClientboundTutorialActionPacket("highlight", "{\"target\":{\"block\":[-2,0,-6]}}", Optional.of(base)));
                 client.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"1 / 1\"}", Optional.of(base)));
             }
-            case "chip" -> client.showForTests(null, 600_000, 0, 0);
+            case "trail", "trail-night" -> {
+                long time = name.equals("trail") ? 6000 : 18000;
+                mc.getSingleplayerServer().execute(() -> mc.getSingleplayerServer().overworld().setDayTime(time));
+                client.showForTests(new ClientboundTutorialStepPacket("arffornia:new_player", say("The tour", "La visite"), 7, 9,
+                        say("Press %key:key.use% on the %item:arffornia:smelter_controller% with the %item:arffornia:wrench%",
+                                "Fais %key:key.use% sur le %item:arffornia:smelter_controller% avec la %item:arffornia:wrench%"),
+                        Optional.of(say("The Wrench joins the blocks into one working machine.", "La clé à molette assemble les blocs en une seule machine.")),
+                        new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), "multiblock_formed", true), 0, 0, 0);
+                BlockPos base = mc.player.blockPosition();
+                client.action(new ClientboundTutorialActionPacket("highlight", "{\"target\":{\"block\":[" + TRAIL_TARGET[0] + "," + TRAIL_TARGET[1] + ","
+                        + TRAIL_TARGET[2] + "]}}", Optional.of(base)));
+            }
+            case "chip" -> {
+                mc.getSingleplayerServer().execute(() -> mc.getSingleplayerServer().overworld().setDayTime(6000));
+                client.showForTests(null, 600_000, 0, 0);
+            }
             case "queue" -> client.showForTests(null, 0, 2, 3);
             case "tip" -> {
                 client.showForTests(null, 0, 0, 0);

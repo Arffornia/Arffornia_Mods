@@ -18,6 +18,7 @@ import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.RecipeProgress;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialTrail;
 import fr.thegostsniperfr.arffornia.client.web.PlaythroughWeb;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
@@ -126,6 +127,9 @@ public final class PlaythroughRun {
         final List<String> shots = new ArrayList<>();
         final List<String> knowledge = new ArrayList<>();
         String page = "";
+        String whereToGo = "";
+        String startShot = "";
+        String startScreen = "";
 
         StepLog(String id, int index) {
             this.id = id;
@@ -275,6 +279,11 @@ public final class PlaythroughRun {
         StringBuilder text = new StringBuilder();
         text.append(step.step()).append('/').append(step.total()).append(" ").append(TutorialClient.INSTANCE.objective().getString());
         TutorialClient.INSTANCE.hint().ifPresent(hint -> text.append(" | ").append(hint.getString()));
+        List<ItemStack> named = TutorialClient.INSTANCE.namedItems();
+        if (!named.isEmpty()) {
+            text.append(" | icons:");
+            named.forEach(item -> text.append(' ').append(item.getHoverName().getString()).append(';'));
+        }
         String progress = TutorialClient.INSTANCE.progress();
         if (RecipeProgress.isRecipe(progress) && mc.player != null) {
             for (RecipeProgress.Need need : RecipeProgress.of(progress, mc.player)) {
@@ -649,10 +658,25 @@ public final class PlaythroughRun {
         stepStart = System.currentTimeMillis();
         hands.frames(5);
         shot("start");
+        log.startShot = log.shots.isEmpty() ? "" : log.shots.getLast();
+        log.startScreen = hands.client(this::screenName);
         String failure = null;
         JsonArray actions = spec.getAsJsonArray("actions");
+        String first = actions.isEmpty() ? "" : actions.get(0).getAsJsonObject().get("do").getAsString();
+        boolean waitStep = first.equals("wait") || first.equals("watch_camera");
+        if (!waitStep && advanced(hands, index)) {
+            failure = "the step completed before the player did anything (zero player input)";
+        }
+        if (log.startScreen.equals("none")) {
+            failure = checkWhereToGo(hands, log, failure, "");
+        }
         try {
-            for (int a = 0; a < actions.size(); a++) {
+            if (failure == null && !log.startScreen.equals("none") && Set.of("walk_to", "use", "select", "place", "place_ghosts").contains(first)) {
+                hands.escape();
+                failure = checkWhereToGo(hands, log, failure, " (after closing the screen it opened on)");
+                shot("a00-escape-after");
+            }
+            for (int a = 0; failure == null && a < actions.size(); a++) {
                 JsonObject action = actions.get(a).getAsJsonObject();
                 String name = String.format(Locale.ROOT, "a%02d-%s", a + 1, action.get("do").getAsString());
                 shot(name + "-before");
@@ -661,9 +685,13 @@ public final class PlaythroughRun {
                 if (advanced(hands, index)) {
                     break;
                 }
+                if (log.whereToGo.isEmpty() && hands.client(this::screenName).equals("none")) {
+                    failure = checkWhereToGo(hands, log, failure, " (after closing the screen it opened on)");
+                    shot(name + "-escape-after");
+                }
             }
             long budgetLeft = log.budgetS * 1000 - (System.currentTimeMillis() - stepStart);
-            if (!waitAdvanced(hands, index, Math.max(0, budgetLeft))) {
+            if (failure == null && !waitAdvanced(hands, index, Math.max(0, budgetLeft))) {
                 failure = "the step did not complete within its budget of " + log.budgetS + " s after the player did everything the screen asks";
             }
         } catch (Hands.Blocked blocked) {
@@ -671,6 +699,9 @@ public final class PlaythroughRun {
             shot("blocked");
         }
         log.ms = System.currentTimeMillis() - stepStart;
+        if (log.whereToGo.isEmpty()) {
+            log.whereToGo = "n/a: the step is played in a screen (" + log.startScreen + ")";
+        }
         if (failure == null && log.ms > log.budgetS * 1000) {
             failure = "completed in " + log.ms + " ms, over the budget of " + log.budgetS + " s";
         }
@@ -691,6 +722,50 @@ public final class PlaythroughRun {
         boolean goOn = advanced(hands, index) || !noSkip() && skip(hands, index, log);
         current = null;
         return goOn;
+    }
+
+    /** Records where the screen says to go, and fails the step when nothing on screen says it. */
+    private String checkWhereToGo(Hands hands, StepLog log, String failure, String when) {
+        log.whereToGo = whereToGo(hands) + when;
+        return failure == null && log.whereToGo.startsWith("nothing") ? "not discoverable: " + log.whereToGo : failure;
+    }
+
+    /**
+     * Where a player who only sees the screen would go: a highlighted block in view, the guidance trail in view, or the
+     * screen-edge pointer toward the target. Steps with no block highlight point elsewhere (a key, a screen widget) and
+     * pass. Waits up to 2 s for the trail.
+     */
+    private String whereToGo(Hands hands) {
+        long until = System.currentTimeMillis() + 2000;
+        while (true) {
+            String seen = hands.client(() -> {
+                LocalPlayer player = Minecraft.getInstance().player;
+                List<TutorialClient.Highlight> blocks = TutorialClient.INSTANCE.highlights().stream()
+                        .filter(h -> h.kind() == TutorialClient.Kind.BLOCK && h.box() != null).toList();
+                if (blocks.isEmpty() || player == null) {
+                    return "n/a: the step targets no block";
+                }
+                for (TutorialClient.Highlight h : blocks) {
+                    Vec3 to = h.box().getCenter().subtract(player.getEyePosition());
+                    double degrees = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, to.normalize().dot(player.getLookAngle())))));
+                    if (degrees < 30 && to.length() < 64) {
+                        return String.format(Locale.ROOT, "target in view: highlight %.0f blocks away, %.0f degrees off the crosshair", to.length(), degrees);
+                    }
+                }
+                int motes = TutorialTrail.lastVisible();
+                if (motes > 0) {
+                    return "trail in view: " + motes + " motes toward " + Hands.fmt(TutorialTrail.target().getCenter());
+                }
+                return TutorialTrail.pointerShown() ? "edge pointer toward " + Hands.fmt(TutorialTrail.target().getCenter()) : "";
+            });
+            if (!seen.isEmpty()) {
+                return seen;
+            }
+            if (System.currentTimeMillis() > until) {
+                return "nothing on screen says where to go: no highlighted block in view, no trail in view and no edge pointer";
+            }
+            Hands.sleep(100);
+        }
     }
 
     private boolean advanced(Hands hands, int index) {
@@ -990,6 +1065,7 @@ public final class PlaythroughRun {
                 s.addProperty("budget_s", step.budgetS);
                 s.addProperty("actions", step.actions);
                 s.addProperty("skip_needed", step.skipNeeded);
+                s.addProperty("where_to_go", step.whereToGo);
                 s.add("screens", GSON.toJsonTree(step.screens));
                 s.add("hud", GSON.toJsonTree(step.hud));
                 s.add("knowledge_assumed", GSON.toJsonTree(step.knowledge));
@@ -1006,12 +1082,50 @@ public final class PlaythroughRun {
             Files.createDirectories(out);
             Files.writeString(out.resolve("report.json"), GSON.toJson(report), StandardCharsets.UTF_8);
             Files.writeString(out.resolve("report.md"), markdown(report), StandardCharsets.UTF_8);
+            comprehensionBundles();
             Arffornia.LOGGER.info("Playthrough {} finished: {}", tutorial, ok ? "PASS" : "FAIL");
             Runtime.getRuntime().halt(ok ? 0 : 1);
         } catch (Throwable t) {
             Arffornia.LOGGER.error("Playthrough report failed", t);
             Runtime.getRuntime().halt(2);
         }
+    }
+
+    /**
+     * The comprehension gate's input: per step, only what a newcomer would have, the screenshot at the step's start and
+     * one where the player reached the target, with the tracker text. A reviewer who sees nothing else must be able to
+     * say the next action and where to go; {@code comprehension.md} is the table they fill.
+     */
+    private void comprehensionBundles() throws java.io.IOException {
+        Path root = out.resolve("comprehension");
+        Files.createDirectories(root);
+        StringBuilder index = new StringBuilder("# Comprehension gate: ").append(tutorial).append("\n\n")
+                .append("Look only at each bundle. Fill (a) the next action and (b) where to go; a step passes when both are stated without guessing.\n\n")
+                .append("| # | Step | Tracker text | Where to go (harness) | (a) next action | (b) where to go | Verdict |\n|---|---|---|---|---|---|---|\n");
+        for (StepLog step : steps) {
+            if (step.shots.isEmpty()) {
+                continue;
+            }
+            Path dir = root.resolve(String.format(Locale.ROOT, "%02d-%s", step.index, step.id));
+            Files.createDirectories(dir);
+            List<String> picked = new ArrayList<>();
+            String start = step.startShot.isEmpty() ? step.shots.getFirst() : step.startShot;
+            if (!step.startScreen.equals("none")) {
+                start = step.shots.stream().filter(f -> f.contains("-escape-after")).findFirst().orElse(start);
+            }
+            picked.add(start);
+            step.shots.stream().filter(f -> f.contains("-use-before") || f.contains("-place-before") || f.contains("-place_ghosts-before"))
+                    .findFirst().ifPresent(picked::add);
+            for (String file : picked) {
+                Files.copy(out.resolve(file), dir.resolve(file), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            String tracker = step.hud.isEmpty() ? "(no tracker)" : step.hud.getFirst();
+            Files.writeString(dir.resolve("bundle.md"), "# " + step.index + ". " + step.id + "\n\nTracker: " + tracker + "\n\nWhere to go (harness): "
+                    + step.whereToGo + "\n\nScreenshots: " + String.join(", ", picked) + "\n\n(a) Next action:\n\n(b) Where to go:\n", StandardCharsets.UTF_8);
+            index.append("| ").append(step.index).append(" | ").append(step.id).append(" | ").append(tracker.replace("|", "/")).append(" | ")
+                    .append(step.whereToGo.replace("|", "/")).append(" |  |  |  |\n");
+        }
+        Files.writeString(root.resolve("comprehension.md"), index.toString(), StandardCharsets.UTF_8);
     }
 
     private static String markdown(JsonObject report) {

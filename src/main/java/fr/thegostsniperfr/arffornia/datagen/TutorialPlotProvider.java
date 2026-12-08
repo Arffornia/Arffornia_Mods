@@ -49,9 +49,10 @@ public final class TutorialPlotProvider implements DataProvider {
     /** The pad's dais; the Space Elevator goes on top of it. */
     public static final BlockPos ELEVATOR = new BlockPos(17, DECK + 2, 13);
     public static final BlockPos CRAFTER = new BlockPos(7, DECK + 1, 7);
+    /** The Crafter's ingredients, in front of it on the arrival side. */
+    public static final BlockPos CRAFTER_BARREL = new BlockPos(9, DECK + 1, 9);
     /** The Smelter's controller, at the front (south) of the 3x3x3 structure whose west corner is x 26. */
     public static final BlockPos SMELTER_CONTROLLER = new BlockPos(27, DECK + 2, 8);
-    public static final BlockPos SMELTER_INPUT = new BlockPos(26, DECK + 2, 7);
     public static final BlockPos SMELTER_OUTPUT = new BlockPos(28, DECK + 2, 7);
 
     private final PackOutput output;
@@ -220,6 +221,7 @@ public final class TutorialPlotProvider implements DataProvider {
     private void crafterBay() {
         floor(4, 4, 10, 10, Blocks.POLISHED_BLACKSTONE);
         markers.put(CRAFTER, "crafter:" + Arffornia.MODID + ":tutorial/water_wheel");
+        markers.put(CRAFTER_BARREL, "crafter_ingredients:" + Arffornia.MODID + ":tutorial/water_wheel");
         put(5, DECK + 1, 7, Blocks.BLAST_FURNACE.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
         put(9, DECK + 1, 7, Blocks.SMOKER.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
         markers.put(new BlockPos(4, DECK + 1, 4), "power:crafter");
@@ -227,7 +229,7 @@ public final class TutorialPlotProvider implements DataProvider {
         chimney(5, 5, 6);
     }
 
-    /** Step 5: a Smelter missing its two side ports, which the player places. */
+    /** The Smelter steps: a Smelter missing its item output port, which the player places, then forms with the Wrench. */
     private void smelterBay() {
         floor(24, 4, 30, 10, Blocks.POLISHED_BLACKSTONE);
         String[][] layers = {
@@ -239,13 +241,14 @@ public final class TutorialPlotProvider implements DataProvider {
             for (int z = 0; z < 3; z++) {
                 for (int x = 0; x < 3; x++) {
                     BlockPos pos = new BlockPos(26 + x, DECK + 1 + y, 6 + z);
-                    if (pos.equals(SMELTER_INPUT) || pos.equals(SMELTER_OUTPUT)) {
+                    if (pos.equals(SMELTER_OUTPUT)) {
                         continue;
                     }
                     put(pos.getX(), pos.getY(), pos.getZ(), switch (layers[y][z].charAt(x)) {
                         case 'C' -> ModBlocks.MACHINE_CASING.get().defaultBlockState();
                         case 'B' -> Blocks.BRICKS.defaultBlockState();
                         case '#' -> Blocks.MAGMA_BLOCK.defaultBlockState();
+                        case 'I' -> ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState();
                         case 'E' -> ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState();
                         case 'K' -> ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH);
                         default -> throw new IllegalStateException("smelter key " + layers[y][z].charAt(x));

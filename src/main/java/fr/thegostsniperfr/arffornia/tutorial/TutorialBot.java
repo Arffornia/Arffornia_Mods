@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
 import com.google.gson.JsonElement;
+import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventSender;
 import fr.thegostsniperfr.arffornia.progression.web.TargetMilestones;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
@@ -21,6 +22,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -177,6 +179,13 @@ public final class TutorialBot {
             case "break_block" -> player.gameMode.destroyBlock(pos(session, action));
             case "interact_block" -> {
                 BlockPos pos = pos(session, action);
+                if (action.args().has("item")) {
+                    int slot = player.getInventory().findSlotMatchingItem(stack(action));
+                    if (slot < 0) {
+                        throw new IllegalStateException("the player has no " + action.string("item"));
+                    }
+                    player.getInventory().pickSlot(slot);
+                }
                 player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
                         new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
             }
@@ -184,6 +193,16 @@ public final class TutorialBot {
                 ItemStack crafted = stack(action);
                 EventHooks.firePlayerCraftingEvent(player, crafted.copy(), new SimpleContainer(9));
                 player.getInventory().placeItemBackInInventory(crafted);
+            }
+            case "insert_item" -> {
+                BlockPos pos = pos(session, action);
+                if (!(level.getBlockEntity(pos) instanceof MachineBlockEntity machine)) {
+                    throw new IllegalStateException("no machine at " + pos.toShortString());
+                }
+                ItemStack rest = ItemHandlerHelper.insertItem(machine.items(), stack(action), false);
+                if (!rest.isEmpty()) {
+                    throw new IllegalStateException("the machine at " + pos.toShortString() + " has no room for " + rest);
+                }
             }
             case "obtain_item" -> {
                 ItemEntity item = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), stack(action));

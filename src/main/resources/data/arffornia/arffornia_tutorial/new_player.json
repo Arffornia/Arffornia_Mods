@@ -208,6 +208,16 @@
           "type": "highlight",
           "target": {
             "block": [
+              9,
+              5,
+              9
+            ]
+          }
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
               7,
               5,
               7
@@ -216,14 +226,19 @@
         },
         {
           "type": "hud",
-          "icon": "arffornia:crafter_block"
+          "icon": "create:water_wheel"
         }
       ],
       "complete_when": {
-        "trigger": "interact_block",
-        "block": "arffornia:crafter_block"
+        "trigger": "machine_output",
+        "machine": "arffornia:crafter"
       },
       "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.new_player.use_unlock.toast",
+          "icon": "create:water_wheel"
+        },
         {
           "type": "sound",
           "id": "minecraft:block.note_block.chime"
@@ -231,12 +246,28 @@
       ],
       "solution": [
         {
-          "type": "interact_block",
+          "type": "insert_item",
           "pos": [
             7,
             5,
             7
-          ]
+          ],
+          "item": "minecraft:oak_planks",
+          "count": 4
+        },
+        {
+          "type": "insert_item",
+          "pos": [
+            7,
+            5,
+            7
+          ],
+          "item": "create:shaft",
+          "count": 1
+        },
+        {
+          "type": "wait",
+          "seconds": 4
         }
       ]
     },
@@ -245,14 +276,6 @@
       "objective": "tutorial.arffornia.new_player.build_smelter.objective",
       "hint": "tutorial.arffornia.new_player.build_smelter.hint",
       "on_enter": [
-        {
-          "type": "give",
-          "item": "arffornia:wrench"
-        },
-        {
-          "type": "give",
-          "item": "arffornia:item_input_port"
-        },
         {
           "type": "give",
           "item": "arffornia:item_output_port"
@@ -265,6 +288,71 @@
             6,
             8
           ]
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              28,
+              6,
+              7
+            ]
+          }
+        },
+        {
+          "type": "hud",
+          "icon": "arffornia:smelter_controller"
+        }
+      ],
+      "complete_when": {
+        "trigger": "place_block",
+        "block": "arffornia:item_output_port"
+      },
+      "on_complete": [
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "place_block",
+          "pos": [
+            28,
+            6,
+            7
+          ],
+          "block": "arffornia:item_output_port"
+        }
+      ]
+    },
+    {
+      "id": "form_smelter",
+      "objective": "tutorial.arffornia.new_player.form_smelter.objective",
+      "hint": "tutorial.arffornia.new_player.form_smelter.hint",
+      "on_enter": [
+        {
+          "type": "give",
+          "item": "arffornia:wrench"
+        },
+        {
+          "type": "hologram",
+          "multiblock": "arffornia:smelter",
+          "pos": [
+            27,
+            6,
+            8
+          ]
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              27,
+              6,
+              8
+            ]
+          }
         },
         {
           "type": "hud",
@@ -287,30 +375,13 @@
       ],
       "solution": [
         {
-          "type": "place_block",
-          "pos": [
-            26,
-            6,
-            7
-          ],
-          "block": "arffornia:item_input_port"
-        },
-        {
-          "type": "place_block",
-          "pos": [
-            28,
-            6,
-            7
-          ],
-          "block": "arffornia:item_output_port"
-        },
-        {
           "type": "interact_block",
           "pos": [
             27,
             6,
             8
-          ]
+          ],
+          "item": "arffornia:wrench"
         }
       ]
     },

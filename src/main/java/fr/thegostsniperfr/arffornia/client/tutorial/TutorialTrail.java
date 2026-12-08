@@ -1,0 +1,260 @@
+package fr.thegostsniperfr.arffornia.client.tutorial;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.accelerator.AcceleratorRenderTypes;
+import fr.thegostsniperfr.arffornia.client.accelerator.BeamBrush;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The guidance trail of a block highlight: glowing motes drifting along the walk from the player to the target, so a
+ * player who cannot see the beam still knows which way to go. One target at a time, in the step's order: once the
+ * player has been near a target, the trail moves on to the next. It fades out within {@link #NEAR} blocks of the
+ * target or while the player looks at it, and comes back when they turn away.
+ */
+public final class TutorialTrail {
+    static final double NEAR = 3.0;
+    private static final double LOOK_DEGREES = 10;
+    private static final int RADIUS = 48;
+    private static final int REPATH_TICKS = 5;
+    private static final double SPACING = 1.6;
+    private static final double SPEED = 2.6;
+    private static final double MAX_LENGTH = 22;
+    private static final double VIEW_DEGREES = 32;
+    private static final double POINTER_DEGREES = 38;
+
+    private static List<TutorialClient.Highlight> seen = List.of();
+    private static final Set<AABB> reached = new HashSet<>();
+    @Nullable
+    private static AABB target;
+    private static List<TrailPath.Point> path = List.of();
+    private static BlockPos pathFrom = BlockPos.ZERO;
+    private static int repathIn;
+    private static float shown;
+    private static boolean wanted;
+    private static int lastDrawn;
+    private static int lastVisible;
+    private static boolean pointerShown;
+    private static long lastFrameAt;
+
+    private TutorialTrail() {
+    }
+
+    /** The block the trail leads to now, if any. */
+    @Nullable
+    public static AABB target() {
+        return target;
+    }
+
+    /** Motes drawn in the last frame inside the middle of the view, for the playthrough's comprehension check. */
+    public static int lastVisible() {
+        return lastVisible;
+    }
+
+    /** Whether the screen-edge pointer toward an off-view target was drawn in the last frame. */
+    public static boolean pointerShown() {
+        return pointerShown;
+    }
+
+    /** Motes drawn in the last frame, for the playthrough's comprehension check. */
+    public static int lastDrawn() {
+        return lastDrawn;
+    }
+
+    static void tick(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        ClientLevel level = mc.level;
+        List<TutorialClient.Highlight> highlights = TutorialClient.INSTANCE.highlights();
+        if (!highlights.equals(seen)) {
+            seen = List.copyOf(highlights);
+            reached.clear();
+            target = null;
+            path = List.of();
+            shown = 0;
+        }
+        if (player == null || level == null || TutorialCamera.active()) {
+            wanted = false;
+            return;
+        }
+        List<AABB> targets = new ArrayList<>();
+        for (TutorialClient.Highlight h : highlights) {
+            if (h.kind() == TutorialClient.Kind.BLOCK && h.trail() && h.box() != null) {
+                targets.add(h.box());
+            }
+        }
+        for (AABB box : targets) {
+            if (horizontal(player.position(), box) <= NEAR) {
+                reached.add(box);
+            }
+        }
+        AABB next = targets.stream().filter(b -> !reached.contains(b)).findFirst().orElse(targets.isEmpty() ? null : targets.getLast());
+        if (next != target) {
+            target = next;
+            path = List.of();
+            repathIn = 0;
+        }
+        if (target == null) {
+            wanted = false;
+            return;
+        }
+        wanted = horizontal(player.position(), target) > NEAR && !lookingAt(player, target);
+        BlockPos feet = player.blockPosition();
+        if (--repathIn <= 0 && (path.isEmpty() || !feet.equals(pathFrom))) {
+            repathIn = REPATH_TICKS;
+            pathFrom = feet;
+            AABB box = target;
+            path = TrailPath.find((x, y, z) -> standable(level, x, y, z), feet.getX(), feet.getY(), feet.getZ(),
+                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, 1.3, RADIUS);
+            if (path.isEmpty()) {
+                path = List.of(new TrailPath.Point(player.getX(), player.getY(), player.getZ()),
+                        new TrailPath.Point(box.getCenter().x, box.minY, box.getCenter().z));
+            }
+        }
+    }
+
+    private static boolean standable(ClientLevel level, int x, int y, int z) {
+        BlockPos pos = new BlockPos(x, y, z);
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+                && !level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty();
+    }
+
+    static double horizontal(Vec3 at, AABB box) {
+        double dx = Math.max(0, Math.max(box.minX - at.x, at.x - box.maxX));
+        double dz = Math.max(0, Math.max(box.minZ - at.z, at.z - box.maxZ));
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    private static boolean lookingAt(LocalPlayer player, AABB box) {
+        Vec3 eye = player.getEyePosition();
+        if (box.clip(eye, eye.add(player.getLookAngle().scale(64))).isPresent()) {
+            return true;
+        }
+        Vec3 to = box.getCenter().subtract(eye).normalize();
+        return Math.toDegrees(Math.acos(Mth.clamp(to.dot(player.getLookAngle()), -1, 1))) < LOOK_DEGREES;
+    }
+
+    static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+            return;
+        }
+        long now = Util.getMillis();
+        float frame = Math.min(0.25f, (now - lastFrameAt) / 1000f);
+        lastFrameAt = now;
+        shown = Mth.clamp(shown + (wanted ? 1 : -1) * frame * 4f, 0, 1);
+        lastDrawn = 0;
+        lastVisible = 0;
+        if (shown <= 0 || path.size() < 2) {
+            return;
+        }
+        Vec3 camera = event.getCamera().getPosition();
+        Vec3 look = new Vec3(event.getCamera().getLookVector());
+        PoseStack pose = event.getPoseStack();
+        Matrix4f matrix = pose.last().pose();
+        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        BeamBrush glow = new BeamBrush(buffers.getBuffer(AcceleratorRenderTypes.GLOW), matrix, 0, 0, 0);
+        double seconds = Util.getMillis() / 1000.0;
+        List<TrailPath.Mote> motes = TrailPath.motes(TrailPath.length(path), seconds, SPACING, SPEED, MAX_LENGTH);
+        List<float[]> cores = new ArrayList<>();
+        for (TrailPath.Mote mote : motes) {
+            float alpha = mote.alpha() * shown;
+            if (alpha <= 0.01f) {
+                continue;
+            }
+            TrailPath.Point p = TrailPath.at(path, mote.s());
+            float bob = (float) (0.06 * Math.sin(seconds * 3 + mote.s()));
+            float x = (float) (p.x() - camera.x);
+            float y = (float) (p.y() + 0.45 + bob - camera.y);
+            float z = (float) (p.z() - camera.z);
+            glow.dot(x, y, z, 0.34f, 1f, 0.5f, 0.12f, 0.55f * alpha);
+            glow.dot(x, (float) (p.y() + 0.04 - camera.y), z, 0.22f, 1f, 0.45f, 0.1f, 0.25f * alpha);
+            cores.add(new float[] {x, y, z, alpha});
+            lastDrawn++;
+            if (degreesOff(look, new Vec3(x, y, z)) < VIEW_DEGREES) {
+                lastVisible++;
+            }
+        }
+        buffers.endBatch(AcceleratorRenderTypes.GLOW);
+        BeamBrush core = new BeamBrush(buffers.getBuffer(TrailRenderTypes.CORE), matrix, 0, 0, 0);
+        for (float[] c : cores) {
+            core.disc(c[0], c[1], c[2], 0.075f, 1f, 0.86f, 0.62f, 0.95f * c[3]);
+        }
+        buffers.endBatch(TrailRenderTypes.CORE);
+    }
+
+    private static double degreesOff(Vec3 look, Vec3 to) {
+        return Math.toDegrees(Math.acos(Mth.clamp(to.normalize().dot(look), -1, 1)));
+    }
+
+    /**
+     * A chevron at the screen edge pointing toward the target while it is well out of view, since the trail starts at
+     * the player's feet and runs behind them when they face away. It stays in the middle band of the screen, clear of
+     * the toasts above and the tracker below; a target behind the player points to the nearer side to turn to.
+     */
+    static void renderPointer(GuiGraphics g, Minecraft mc) {
+        pointerShown = false;
+        LocalPlayer player = mc.player;
+        if (shown <= 0 || target == null || player == null) {
+            return;
+        }
+        Vec3 look = player.getLookAngle();
+        Vec3 to = target.getCenter().subtract(player.getEyePosition());
+        if (degreesOff(look, to) < POINTER_DEGREES) {
+            return;
+        }
+        Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
+        Vec3 up = right.cross(look).normalize();
+        double sx = to.dot(right);
+        double sy = to.dot(up);
+        if (Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
+            sx = Math.copySign(to.length(), sx == 0 ? 1 : sx);
+        }
+        double angle = Math.atan2(-sy * 0.5, sx);
+        int w = g.guiWidth();
+        int h = g.guiHeight();
+        float cx = (float) (w / 2.0 + Math.cos(angle) * w * 0.40);
+        float cy = (float) (h * 0.40 + Math.sin(angle) * h * 0.04);
+        float pulse = 0.75f + 0.25f * (float) Math.sin(Util.getMillis() / 220.0);
+        int alpha = (int) (255 * shown * pulse);
+        g.pose().pushPose();
+        g.pose().translate(cx, cy, 0);
+        g.pose().mulPose(Axis.ZP.rotation((float) angle));
+        chevron(g, 13, (alpha << 24) | 0x1A1020);
+        chevron(g, 10, (alpha << 24) | (ArfTokens.ACCENT & 0xFFFFFF));
+        g.pose().popPose();
+        pointerShown = true;
+    }
+
+    private static void chevron(GuiGraphics g, int size, int colour) {
+        for (int i = 0; i <= size; i++) {
+            g.fill(i - size / 2, -(size - i), i - size / 2 + 1, size - i + 1, colour);
+        }
+    }
+
+    static void reset() {
+        seen = List.of();
+        reached.clear();
+        target = null;
+        path = List.of();
+        shown = 0;
+        wanted = false;
+        pointerShown = false;
+    }
+}

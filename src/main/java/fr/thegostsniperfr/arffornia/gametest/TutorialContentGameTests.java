@@ -5,7 +5,9 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.block.entity.CrafterBlockEntity;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.datagen.TutorialPlotProvider;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -38,6 +40,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
@@ -151,6 +154,32 @@ public final class TutorialContentGameTests {
                     helper.assertTrue(Progressions.find(player.server, real).map(s -> !s.isCompleted("tutorial/first_power")).orElse(false),
                             "the real progression is untouched");
                     helper.assertTrue(fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox.get(player.server).pendingKeys(real).isEmpty(), "nothing for the website");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 800, batch = "tutorial_content")
+    public static void theTourCrafterStartsEmptyWithItsIngredientsInTheBarrelBesideIt(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(Tutorials.sessionOf(player.getUUID()).map(s -> s.plot() != null
+                        && player.serverLevel().getBlockEntity(s.origin().offset(TutorialPlotProvider.CRAFTER)) instanceof CrafterBlockEntity).orElse(false),
+                        "the plot is pasted"))
+                .thenExecute(() -> {
+                    TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
+                    CrafterBlockEntity crafter = (CrafterBlockEntity) player.serverLevel().getBlockEntity(session.origin().offset(TutorialPlotProvider.CRAFTER));
+                    BarrelBlockEntity barrel = (BarrelBlockEntity) player.serverLevel().getBlockEntity(session.origin().offset(TutorialPlotProvider.CRAFTER_BARREL));
+
+                    helper.assertTrue(crafter.isRecipeSelected(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial/water_wheel")),
+                            "the water wheel recipe is selected");
+                    for (int slot = 0; slot < crafter.items().getSlots(); slot++) {
+                        helper.assertTrue(crafter.items().getStackInSlot(slot).isEmpty(), "the Crafter starts empty, slot " + slot);
+                    }
+                    helper.assertTrue(barrel.countItem(net.minecraft.world.item.Items.OAK_PLANKS) == 4, "4 planks in the barrel");
                     leaveServer(player);
                 })
                 .thenSucceed();

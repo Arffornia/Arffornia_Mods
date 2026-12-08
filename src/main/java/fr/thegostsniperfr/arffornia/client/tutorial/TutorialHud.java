@@ -145,8 +145,9 @@ public final class TutorialHud {
     private static final int GRID_CELL = 18;
     private static final int GRID_H = 3 * GRID_CELL + 4;
 
-    private static int[] trackerLayout(GuiGraphics g, List<FormattedText> objective, List<FormattedText> hint, int needs, boolean grid) {
-        int h = PAD + 12 + objective.size() * 12 + (hint.isEmpty() ? 0 : 2 + hint.size() * 11) + needs * NEED_ROW + (grid ? GRID_H : 0)
+    private static int[] trackerLayout(GuiGraphics g, List<FormattedText> objective, List<FormattedText> hint, int chips, int needs, boolean grid) {
+        int h = PAD + 12 + objective.size() * 12 + (hint.isEmpty() ? 0 : 2 + hint.size() * 11) + (chips == 0 ? 0 : 2 + chips * NEED_ROW)
+                + needs * NEED_ROW + (grid ? GRID_H : 0)
                 + 6 + 4 + 6 + keysHeight() + PAD;
         h = Math.max(h, PAD * 2 + ICON + 26);
         int[] at = place(g, WIDTH, h);
@@ -162,7 +163,8 @@ public final class TutorialHud {
         List<RecipeProgress.Need> needs = RecipeProgress.isRecipe(client.progress()) && Minecraft.getInstance().player != null
                 ? RecipeProgress.of(client.progress(), Minecraft.getInstance().player) : List.of();
         List<ItemStack> grid = needs.isEmpty() ? List.of() : RecipeProgress.grid(client.progress(), Minecraft.getInstance().player);
-        int[] box = trackerLayout(g, objectiveLines, hintLines, needRows(needs), !grid.isEmpty());
+        List<ItemStack> named = client.namedItems();
+        int[] box = trackerLayout(g, objectiveLines, hintLines, chipRows(named), needRows(needs), !grid.isEmpty());
         int x = box[0];
         int y = box[1];
         int h = box[2];
@@ -203,6 +205,11 @@ public final class TutorialHud {
             ty += 2;
             ty += ArfKit.lines(g, hintLines, ArfKit.CAPTION, 11, x + TEXT_X, ty, ArfTokens.TEXT_MUTED);
         }
+        if (!named.isEmpty()) {
+            ty += 2;
+            chipRow(g, named, x + TEXT_X, ty);
+            ty += chipRows(named) * NEED_ROW;
+        }
         if (!needs.isEmpty()) {
             ty += 2;
             needRow(g, needs, x + TEXT_X, ty);
@@ -229,6 +236,41 @@ public final class TutorialHud {
             if (!grid.get(i).isEmpty()) {
                 g.renderItem(grid.get(i), cx + 1, cy + 1);
             }
+        }
+    }
+
+    /** An item the step's text names, as its icon and name, so the player can spot it in their hotbar. */
+    private static int chipWidth(ItemStack item) {
+        return 18 + (int) Math.ceil(ArfKit.width(item.getHoverName(), ArfKit.Font.LABEL, ArfKit.CAPTION)) + 8;
+    }
+
+    private static int chipRows(List<ItemStack> items) {
+        int rows = items.isEmpty() ? 0 : 1;
+        int used = 0;
+        for (ItemStack item : items) {
+            int w = chipWidth(item);
+            if (used > 0 && used + w - 8 > WIDTH - TEXT_X - PAD) {
+                rows++;
+                used = 0;
+            }
+            used += w;
+        }
+        return rows;
+    }
+
+    private static void chipRow(GuiGraphics g, List<ItemStack> items, float x, float y) {
+        float cx = x;
+        float cy = y;
+        for (ItemStack item : items) {
+            int w = chipWidth(item);
+            if (cx > x && cx - x + w - 8 > WIDTH - TEXT_X - PAD) {
+                cx = x;
+                cy += NEED_ROW;
+            }
+            TutorialPaint.item(g, item, cx + 8, cy + 8, 16);
+            ArfKit.text(g, ArfKit.fit(item.getHoverName(), ArfKit.Font.LABEL, ArfKit.CAPTION, WIDTH - TEXT_X - PAD - 18), ArfKit.Font.LABEL,
+                    ArfKit.CAPTION, cx + 18, cy + 4, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+            cx += w;
         }
     }
 

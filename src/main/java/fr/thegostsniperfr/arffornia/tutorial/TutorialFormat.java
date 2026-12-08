@@ -90,9 +90,10 @@ public final class TutorialFormat {
             Map.entry("deliver_milestone", Args.of(Set.of("milestone"), NONE)),
             Map.entry("place_block", Args.of(Set.of("pos", "block"), NONE)),
             Map.entry("break_block", Args.of(Set.of("pos"), NONE)),
-            Map.entry("interact_block", Args.of(Set.of("pos"), NONE)),
+            Map.entry("interact_block", Args.of(Set.of("pos"), Set.of("item"))),
             Map.entry("craft_item", Args.of(Set.of("item"), Set.of("count"))),
             Map.entry("obtain_item", Args.of(Set.of("item"), Set.of("count"))),
+            Map.entry("insert_item", Args.of(Set.of("pos", "item"), Set.of("count"))),
             Map.entry("move_to", Args.of(Set.of("pos"), NONE)),
             Map.entry("wait", Args.of(Set.of("seconds"), NONE)),
             Map.entry("client_report", Args.of(Set.of("trigger"), Set.of("screen"))));

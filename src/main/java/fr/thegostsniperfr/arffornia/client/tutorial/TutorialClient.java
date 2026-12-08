@@ -47,8 +47,8 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
 
     public enum Kind { BLOCK, SLOT, WIDGET }
 
-    /** A highlight of the current step; {@code box} is in world coordinates. */
-    public record Highlight(Kind kind, @Nullable AABB box, int slot, String widget) {
+    /** A highlight of the current step; {@code box} is in world coordinates; {@code trail} leads the player to a block. */
+    public record Highlight(Kind kind, @Nullable AABB box, int slot, String widget, boolean trail) {
     }
 
     private static final Map<String, BiConsumer<JsonObject, Optional<BlockPos>>> EXTRA_ACTIONS = new HashMap<>();
@@ -101,6 +101,23 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
 
     public Optional<Component> hint() {
         return step == null ? Optional.empty() : step.hint().map(KeyText::expand);
+    }
+
+    /** The items the objective and hint name, but the tracker's own icon: drawn as icon chips under the text. */
+    public List<ItemStack> namedItems() {
+        List<ItemStack> items = new ArrayList<>();
+        if (step == null) {
+            return items;
+        }
+        List<ItemStack> named = new ArrayList<>(KeyText.items(hudText != null ? hudText : step.objective()));
+        step.hint().ifPresent(hint -> named.addAll(KeyText.items(hint)));
+        ItemStack icon = icon();
+        for (ItemStack stack : named) {
+            if (!(!icon.isEmpty() && stack.is(icon.getItem())) && items.stream().noneMatch(known -> known.is(stack.getItem()))) {
+                items.add(stack);
+            }
+        }
+        return items;
     }
 
     public String progress() {
@@ -215,20 +232,21 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     }
 
     private void highlight(JsonObject target, Optional<BlockPos> origin) {
+        boolean trail = !target.has("trail") || target.get("trail").getAsBoolean();
         if (target.has("viewer_card")) {
             viewerCard = target.get("viewer_card").getAsString();
             WebProgression.highlight(viewerCard);
         } else if (target.has("slot")) {
-            highlights.add(new Highlight(Kind.SLOT, null, target.get("slot").getAsInt(), ""));
+            highlights.add(new Highlight(Kind.SLOT, null, target.get("slot").getAsInt(), "", false));
         } else if (target.has("widget")) {
-            highlights.add(new Highlight(Kind.WIDGET, null, -1, target.get("widget").getAsString()));
+            highlights.add(new Highlight(Kind.WIDGET, null, -1, target.get("widget").getAsString(), false));
         } else if (origin.isPresent() && target.has("block")) {
-            highlights.add(new Highlight(Kind.BLOCK, new AABB(at(target.getAsJsonArray("block"), origin)), -1, ""));
+            highlights.add(new Highlight(Kind.BLOCK, new AABB(at(target.getAsJsonArray("block"), origin)), -1, "", trail));
         } else if (origin.isPresent() && target.has("area")) {
             JsonArray area = target.getAsJsonArray("area");
             BlockPos from = at(area.get(0).getAsJsonArray(), origin);
             BlockPos to = at(area.get(1).getAsJsonArray(), origin);
-            highlights.add(new Highlight(Kind.BLOCK, AABB.encapsulatingFullBlocks(from, to), -1, ""));
+            highlights.add(new Highlight(Kind.BLOCK, AABB.encapsulatingFullBlocks(from, to), -1, "", trail));
         }
     }
 
@@ -306,6 +324,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
 
     public void reset() {
         step = null;
+        TutorialTrail.reset();
         clear();
         chipUntil = 0;
         queuePosition = 0;

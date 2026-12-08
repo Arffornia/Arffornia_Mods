@@ -266,6 +266,10 @@ public final class TutorialParser {
             if ("highlight".equals(type) && !args.get("target").isJsonObject()) {
                 throw new TutorialFormatException(at + ".target: an object such as {\"viewer_card\": \"tutorial/first_power\"}");
             }
+            if ("highlight".equals(type) && args.getAsJsonObject("target").has("trail")
+                    && !(args.getAsJsonObject("target").get("trail") instanceof JsonPrimitive trail && trail.isBoolean())) {
+                throw new TutorialFormatException(at + ".target.trail: expected true or false");
+            }
             actions.add(new TutorialAction(type, args));
         }
         return List.copyOf(actions);

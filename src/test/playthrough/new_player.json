@@ -71,25 +71,40 @@
       "id": "use_unlock",
       "target_s": 45,
       "budget_s": 90,
-      "clues": ["Crafter"],
+      "clues": ["barrel", "Water Wheel", "Crafter Block"],
       "actions": [
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "ContainerScreen"},
+        {"do": "take_all"},
+        {"do": "escape"},
+        {"do": "walk_to", "target": "highlight:1", "within": 2.5},
+        {"do": "use", "target": "highlight:1"},
         {"do": "wait_screen", "screen": "CrafterScreen"},
-        {"do": "wait", "s": 1},
+        {"do": "deposit", "items": ["minecraft:oak_planks", "create:shaft"]},
+        {"do": "wait", "s": 4},
         {"do": "escape"}
       ]
     },
     {
       "id": "build_smelter",
-      "target_s": 45,
-      "budget_s": 90,
-      "clues": ["ghost", "wrench"],
+      "target_s": 30,
+      "budget_s": 60,
+      "clues": ["Item Output Port", "ghost", "Smelter"],
       "actions": [
-        {"do": "place_ghosts"},
+        {"do": "escape"},
+        {"do": "place_ghosts"}
+      ]
+    },
+    {
+      "id": "form_smelter",
+      "target_s": 20,
+      "budget_s": 40,
+      "clues": ["Wrench", "Smelter Controller", "key:key.use"],
+      "actions": [
         {"do": "select", "item": "arffornia:wrench"},
-        {"do": "walk_to", "target": "hologram", "within": 2.5},
-        {"do": "use", "target": "hologram"}
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"}
       ]
     },
     {

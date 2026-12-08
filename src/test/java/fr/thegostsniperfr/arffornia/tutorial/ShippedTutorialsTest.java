@@ -35,9 +35,21 @@ class ShippedTutorialsTest {
         return map;
     }
 
-    /** What the player reads: a key placeholder renders as one short key name. */
-    private static int visibleLength(String text) {
-        return text.replaceAll("%key:[^%]+%", "[G]").length();
+    private static final java.util.regex.Pattern ITEM = java.util.regex.Pattern.compile("%item:([a-z0-9_.-]+):([a-z0-9_./-]+)%");
+    /** Width budgeted for an item of another mod, whose name is not in our lang files. */
+    private static final String OTHER_ITEM = "x".repeat(16);
+
+    /** What the player reads: a key placeholder renders as one short key name, an item as its name in that language. */
+    private static int visibleLength(String text, Map<String, String> lang) {
+        java.util.regex.Matcher matcher = ITEM.matcher(text);
+        StringBuilder out = new StringBuilder();
+        while (matcher.find()) {
+            String name = lang.getOrDefault("block." + matcher.group(1) + "." + matcher.group(2),
+                    lang.getOrDefault("item." + matcher.group(1) + "." + matcher.group(2), OTHER_ITEM));
+            matcher.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(name));
+        }
+        matcher.appendTail(out);
+        return out.toString().replaceAll("%key:[^%]+%", "[G]").length();
     }
 
     private static void keys(JsonElement element, String field, List<String[]> out) {
@@ -70,10 +82,10 @@ class ShippedTutorialsTest {
             String key = text[1];
             assertTrue(en.containsKey(key) && fr.containsKey(key), key + " is missing in a language");
             if (text[0].equals("objective") && !key.endsWith(".text")) {
-                assertTrue(visibleLength(en.get(key)) <= OBJECTIVE_EN, key + " is too long in English");
-                assertTrue(visibleLength(fr.get(key)) <= OBJECTIVE_FR, key + " is too long in French");
+                assertTrue(visibleLength(en.get(key), en) <= OBJECTIVE_EN, key + " is too long in English");
+                assertTrue(visibleLength(fr.get(key), fr) <= OBJECTIVE_FR, key + " is too long in French");
             } else if (text[0].equals("hint") || key.endsWith(".text")) {
-                assertTrue(visibleLength(en.get(key)) <= HINT && visibleLength(fr.get(key)) <= HINT, key + " is too long");
+                assertTrue(visibleLength(en.get(key), en) <= HINT && visibleLength(fr.get(key), fr) <= HINT, key + " is too long");
             }
         }
     }

@@ -60,6 +60,7 @@ public final class TutorialClientEvents {
         }
         TutorialClient.INSTANCE.tick(mc);
         TutorialHighlights.tick(mc);
+        TutorialTrail.tick(mc);
         if (TutorialCamera.active()) {
             while (mc.options.keyJump.consumeClick()) {
                 TutorialCamera.stop(true);
@@ -138,6 +139,7 @@ public final class TutorialClientEvents {
             return;
         }
         if (!mc.options.hideGui && (mc.screen == null || mc.screen instanceof ChatScreen)) {
+            TutorialTrail.renderPointer(event.getGuiGraphics(), mc);
             TutorialHud.render(event.getGuiGraphics(), holdProgress());
         }
     }
@@ -145,6 +147,7 @@ public final class TutorialClientEvents {
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
         TutorialHighlights.renderWorld(event);
+        TutorialTrail.render(event);
     }
 
     @SubscribeEvent

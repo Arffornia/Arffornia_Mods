@@ -230,7 +230,7 @@ public final class TutorialTrail {
         int w = g.guiWidth();
         int h = g.guiHeight();
         float cx = (float) (w / 2.0 + Math.cos(angle) * w * 0.40);
-        float cy = (float) (h / 2.0 + Math.sin(angle) * h * 0.09);
+        float cy = (float) (h * 0.40 + Math.sin(angle) * h * 0.04);
         float pulse = 0.75f + 0.25f * (float) Math.sin(Util.getMillis() / 220.0);
         int alpha = (int) (255 * shown * pulse);
         g.pose().pushPose();

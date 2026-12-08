@@ -55,7 +55,7 @@ public final class TutorialScreenTestRun {
             "pause", "guide", "guide-tutorials", "guide-rules");
     private static final long SETTLE_MS = 1800;
     /** Off to the right and far enough that the trail shows (it hides near the target or while the player looks at it). */
-    private static final int[] TRAIL_TARGET = {12, 0, -16};
+    private static final int[] TRAIL_TARGET = {6, 0, -14};
     private static final long WORLD_MS = 6000;
 
     private enum Phase { TITLE, LOADING, SHOOTING }

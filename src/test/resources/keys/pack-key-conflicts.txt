@@ -1,4 +1,4 @@
-# pack-defaults sha256 96659d135911c732edbc3e58c5d0052604378694f2a35d90b6f5f20d3387edcd
+# pack-defaults sha256 f1d72d787f834cef4c06e452a1fc6a9db4e22b8c4098395e3dcf9c631c7d5dde
 CONTEXT key.ae2.mouse_wheel_item_modifier key.keyboard.left.shift NONE | key.mekanism.details key.keyboard.left.shift NONE
 CONTEXT key.arffornia.tutorial_menu key.keyboard.u CONTROL | key.jei.showUses key.keyboard.u NONE
 CONTEXT key.attack key.mouse.left NONE | key.jei.cheatItemStack key.mouse.left SHIFT
@@ -111,6 +111,7 @@ KEY key.jei.clearSearchBar key.mouse.right NONE | key.use key.mouse.right NONE
 KEY key.jei.focusSearch key.keyboard.f CONTROL | key.swapOffhand key.keyboard.f NONE
 KEY key.jei.maxTransferRecipeBookmark key.mouse.left CONTROL | key.jei.toggleHideIngredient key.mouse.left CONTROL
 KEY key.jei.showUses2 key.mouse.right NONE | key.use key.mouse.right NONE
+KEY key.jei.toggleOverlay key.keyboard.o CONTROL | key.playeremotes.wheel key.keyboard.o NONE
 KEY key.jei.toggleWildcardHideIngredient key.mouse.right CONTROL | key.use key.mouse.right NONE
 KEY key.jump key.keyboard.space NONE | pneumaticcraft.boots.jet_boots key.keyboard.space NONE
 KEY key.mekanism.details key.keyboard.left.shift NONE | key.relics.research_relic key.keyboard.left.shift NONE

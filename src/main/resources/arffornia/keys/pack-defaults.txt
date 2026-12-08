@@ -120,8 +120,9 @@ key.kubejs.kubedex key.keyboard.unknown                       # KubeJS dev tool
 key.craftingtweaks.compress_all key.keyboard.unknown          # the crafting grid has Crafting Tweaks buttons
 key.craftingtweaks.compress_one key.keyboard.unknown
 key.craftingtweaks.compress_stack key.keyboard.unknown
-# O: JEI overlay toggle
+# O: PlayerEmotes wheel in game (JEI's overlay toggle is Ctrl+O in screens)
 iris.keybind.shaderPackSelection key.keyboard.unknown         # Video Settings opens the shader screen
+key.playeremotes.wheel key.keyboard.o                         # defaults to B, the backpack key
 # Building Gadgets 2 keys only work with a gadget in hand; they leave G, H, R and U (the tutorial keys use Ctrl+H
 # and Ctrl+U, which clash with a bare H or U in game)
 key.buildinggadgets2.settings_menu key.keyboard.semicolon

@@ -21,11 +21,12 @@ class PackKeyDefaultsTest {
     private static final Path KEYS = Path.of("src/test/resources/keys/pack-keys.txt");
     private static final Path CONFLICTS = Path.of("src/test/resources/keys/pack-key-conflicts.txt");
     private static final Set<String> HELD_MODIFIER_KEYS = Set.of("key.keyboard.left.shift", "key.keyboard.left.control", "key.keyboard.left.alt");
-    /** Shared on purpose: jet boots fire with jump, Create's "hold W" works in tooltips, JEI's Ctrl+F only in screens. */
+    /** Shared on purpose: jet boots fire with jump, Create's "hold W" works in tooltips, JEI's Ctrl+F and Ctrl+O only in screens. */
     private static final Set<Set<String>> SHARED_ON_PURPOSE = Set.of(
             Set.of("key.jump", "pneumaticcraft.boots.jet_boots"),
             Set.of("key.forward", "ponder.keyinfo.ponder"),
-            Set.of("key.jei.focusSearch", "key.swapOffhand"));
+            Set.of("key.jei.focusSearch", "key.swapOffhand"),
+            Set.of("key.jei.toggleOverlay", "key.playeremotes.wheel"));
 
     private static Map<String, PackKeys.Key> defaults() throws IOException {
         return PackKeys.parseDefaults(Files.readAllLines(DEFAULTS));

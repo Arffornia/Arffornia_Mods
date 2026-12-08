@@ -33,7 +33,7 @@ public final class TutorialTelemetry implements TutorialHooks {
     private static boolean flushing;
     private static long ticks;
 
-    /** Steps already counted per session: a restart or a step back replays them, and the funnel counts each once. */
+    /** Steps already counted per session: a restart or a step back replays them, and only the first report of a step stands. */
     private final Map<TutorialSession, Set<String>> reportedSteps = new WeakHashMap<>();
 
     private TutorialTelemetry() {

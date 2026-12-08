@@ -660,7 +660,7 @@
   "gui.arffornia.pylon.ring": "Ring of the Injector at %s, %s, %s",
   "gui.arffornia.pylon.no_links": "No links yet",
   "gui.arffornia.pylon.links": "From %s, %s, %s to %s, %s, %s",
-  "gui.arffornia.pylon.less": "-",
+  "gui.arffornia.pylon.less": "\u2212",
   "gui.arffornia.pylon.more": "+",
   "chat.arffornia.accelerator.problem_line": " - %s",
 

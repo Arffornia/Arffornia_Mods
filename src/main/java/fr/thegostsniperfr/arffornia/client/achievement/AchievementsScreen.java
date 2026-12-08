@@ -35,6 +35,8 @@ public class AchievementsScreen extends FitScreen {
     private static final int CARD_H = 52;
     private static final int GAP = 4;
     private static final int TAB_H = ArfKit.TAB_H;
+    private static final int HEADER_TOP = 6;
+    private static final int HEADER_H = 32;
     private static final int TAB_GAP = 4;
 
     private final ClientboundAchievementsScreenPacket data;
@@ -90,8 +92,12 @@ public class AchievementsScreen extends FitScreen {
         return height - 8;
     }
 
+    private int tabsTop() {
+        return top() + HEADER_TOP + HEADER_H + 2;
+    }
+
     private int listTop() {
-        return top() + 36 + tabRows() * (TAB_H + 4) + 4;
+        return tabsTop() + tabRows() * (TAB_H + 4) + 4;
     }
 
     private int columns() {
@@ -133,7 +139,7 @@ public class AchievementsScreen extends FitScreen {
             rows = balanced(rows.size(), count, pad, available).orElse(rows);
         }
         List<int[]> boxes = new ArrayList<>();
-        int y = top() + 36;
+        int y = tabsTop();
         for (List<Integer> r : rows) {
             int natural = 0;
             for (int i : r) {
@@ -178,7 +184,7 @@ public class AchievementsScreen extends FitScreen {
 
     private int tabRows() {
         List<int[]> boxes = tabBoxes();
-        return boxes.isEmpty() ? 1 : (boxes.getLast()[1] - (top() + 36)) / (TAB_H + 4) + 1;
+        return boxes.isEmpty() ? 1 : (boxes.getLast()[1] - tabsTop()) / (TAB_H + 4) + 1;
     }
 
     private Component tabLabel(int index) {
@@ -215,7 +221,7 @@ public class AchievementsScreen extends FitScreen {
         float scoreW = Math.max(ArfKit.width(score, ArfKit.Font.DISPLAY, ArfKit.TITLE), ArfKit.width(scoreHint, ArfKit.Font.BODY, ArfKit.CAPTION));
         Component summary = Component.translatable("gui.arffornia.achievements.summary", data.earnedLevels())
                 .append(data.secretsLeft() > 0 ? Component.translatable("gui.arffornia.achievements.secrets", data.secretsLeft()) : Component.empty());
-        ArfKit.header(graphics, left + 8, top() + 6, (int) (panelWidth() - 24 - scoreW), title, summary);
+        ArfKit.header(graphics, left + 8, top() + HEADER_TOP, (int) (panelWidth() - 24 - scoreW), title, summary);
         ArfKit.text(graphics, score, ArfKit.Font.DISPLAY, ArfKit.TITLE, right - 8, top() + 8, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.RIGHT);
         ArfKit.text(graphics, scoreHint, ArfKit.Font.BODY, ArfKit.CAPTION, right - 8, top() + 22, ArfTokens.TEXT_MUTED, TutorialPaint.Align.RIGHT);
 

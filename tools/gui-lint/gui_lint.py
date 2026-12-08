@@ -21,6 +21,9 @@ clickable targets. Checks, with the rule they implement:
   P0  scroll-clip   GUI-01  a scrolled list cut by its viewport while a smaller whole scale (2 physical px per GUI px or
                             more) would show the panel with the whole list
   P0  missing       REC-01  a box the layout requires is not drawn (the tracker's menu key hint)
+  P0  text-centre   GUI-02  a one-line label in a small box (button, tab, chip, badge, key cap, row, bar, toast) whose
+                            ink is not vertically centred: the centre of its cap-height band, found in the screenshot,
+                            more than 1 layout px (2 physical px at GUI scale 2) from the box's centre
       target-size   GUI-14  a clickable box under 24x24 px at GUI scale 2 (12x12 GUI px)
       near-miss     GUI-05  left edges in one panel 1 to 3 GUI px apart (meant to line up, missed)
 
@@ -35,7 +38,7 @@ from collections import defaultdict
 
 from PIL import Image
 
-P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing", "scroll-clip"]
+P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing", "scroll-clip", "text-centre"]
 HUD_KINDS = {"panel", "card", "chip", "keycap", "badge"}
 VANILLA_HUD_HALF = 121
 VANILLA_HUD_H = 59
@@ -138,12 +141,100 @@ def sample_background(image, box, scale, fg):
         return None
     crop = image.crop((x0, y0, x1, y1))
     step = max(1, (crop.width * crop.height) // 4000)
-    pixels = list(crop.getdata())[::step]
+    pixels = list(crop.get_flattened_data() if hasattr(crop, 'get_flattened_data') else crop.getdata())[::step]
     others = [p for p in pixels if sum((p[i] - fg[i]) ** 2 for i in range(3)) > 70 ** 2]
     if len(others) < len(pixels) * 0.2:
         others = pixels
     channels = list(zip(*[p[:3] for p in others]))
     return tuple(sorted(c)[len(c) // 2] for c in channels)
+
+
+CENTRED_KINDS = CONTAINERS | {"fill", "texture"}
+CENTRED_MAX_CAPS = 3.2
+
+
+def ink_rows(image, x0, x1, y0, y1, fg, bg):
+    """Per physical row of the rectangle, how many pixels are closer to the text colour than to the background."""
+    d = [fg[i] - bg[i] for i in range(3)]
+    norm = sum(v * v for v in d)
+    if norm < 40 ** 2:
+        return None
+    crop = image.crop((x0, y0, x1, y1))
+    width = crop.width
+    data = list(crop.get_flattened_data() if hasattr(crop, 'get_flattened_data') else crop.getdata())
+    rows = []
+    for r in range(crop.height):
+        count = 0
+        for p in data[r * width:(r + 1) * width]:
+            if sum((p[i] - bg[i]) * d[i] for i in range(3)) >= 0.5 * norm:
+                count += 1
+        rows.append(count)
+    return rows
+
+
+def cap_band_centre(rows, cap_px, letters, expected_baseline):
+    """Centre (in rows) of the cap-height band that ends on the baseline. The baseline is a sharp fall of ink going down
+    (letter bodies end there; descenders are few, accents sit above); crossbars make other sharp falls, so among the
+    falls at least half the sharpest, the one nearest where the font metrics put the baseline. Text without letters or
+    digits (a minus, a cross) has no baseline to speak of: the centre of its ink then."""
+    inked = [i for i, c in enumerate(rows) if c > 0]
+    if not inked:
+        return None
+    if not letters:
+        return (inked[0] + inked[-1] + 1) / 2
+    padded = rows + [0]
+    falls = [padded[r] - padded[r + 1] for r in range(len(rows))]
+    sharp = [r for r in range(len(rows)) if falls[r] >= 0.5 * max(falls)]
+    fall = min(sharp, key=lambda r: (abs(r + 1 - expected_baseline), -r))
+    return fall + 1 - cap_px / 2
+
+
+def text_centre(layout, image, boxes, texts, report):
+    gui = layout["guiScale"]
+    screen_w, screen_h = layout["guiWidth"], layout["guiHeight"]
+    candidates = [b for b in boxes if b["kind"] in CENTRED_KINDS and b["w"] * b["h"] > 0 and not is_backdrop(b, screen_w, screen_h)]
+    measured = fallback = 0
+    for t in texts:
+        cap = t.get("cap", 0)
+        if cap <= 0 or not t.get("text", "").strip():
+            continue
+        band_top, band_bottom = t["baseline"] - cap, t["baseline"]
+        holders = [b for b in candidates if (b["order"] < t["order"] or b["kind"] in CONTAINERS)
+                   and b["x"] - 1 <= t["x"] and right(t) <= right(b) + 1
+                   and b["y"] - 1 <= band_top and band_bottom <= bottom(b) + 1
+                   and b["h"] <= CENTRED_MAX_CAPS * cap]
+        if not holders:
+            continue
+        box = min(holders, key=lambda b: b["w"] * b["h"])
+        lines = [o for o in texts if o is not t and o.get("cap", 0) > 0 and o.get("text", "").strip()
+                 and abs(o["baseline"] - t["baseline"]) > cap / 2 and intersection(o, box) > 0
+                 and box["y"] <= o["baseline"] - o["cap"] / 2 <= bottom(box)]
+        if lines:
+            continue
+        x0, x1 = max(t["x"], box["x"]), min(right(t), right(box))
+        px0, px1 = int(math.floor(x0 * gui)), int(math.ceil(x1 * gui))
+        py0, py1 = int(math.floor((box["y"] + 1) * gui)), int(math.ceil((bottom(box) - 1) * gui))
+        px0, py0 = max(0, px0), max(0, py0)
+        px1, py1 = min(image.width, px1), min(image.height, py1)
+        centre = None
+        if px1 > px0 and py1 > py0:
+            fg = argb(t["fg"])
+            bg = sample_background(image, box, gui, fg)
+            rows = ink_rows(image, px0, px1, py0, py1, fg, bg) if bg else None
+            row = cap_band_centre(rows, cap * gui, any(c.isalnum() for c in t["text"]), t["baseline"] * gui - py0) if rows else None
+            if row is not None:
+                centre = (py0 + row) / gui
+                measured += 1
+        if centre is None:
+            centre = t["baseline"] - cap / 2
+            fallback += 1
+        offset = centre - (box["y"] + box["h"] / 2)
+        unit = t.get("pixelScale", gui) / gui
+        if abs(offset) > unit + 1e-3:
+            where = "high" if offset < 0 else "low"
+            report("text-centre", t, f"ink {abs(offset) / unit:.1f} px too {where} in its {box['kind']} "
+                                     f"{box['w'] / unit:.0f}x{box['h'] / unit:.0f} {box.get('text', '')[:24]!r}".rstrip())
+    return measured, fallback
 
 
 def check(layout, image):
@@ -277,6 +368,8 @@ def check(layout, image):
                 found.append({"check": "scroll-clip", "text": "", "kind": "viewport", "rect": [v["x"], v["y"], v["w"], v["h"]],
                               "detail": f"list of {content:.0f} GUI px in a {v['h']:.0f} px viewport; whole at pixel scale {scale}"})
                 break
+
+    text_centre(layout, image, boxes, [b for b in boxes if b["kind"] == "text" and not scrolled_off(b)], report)
 
     for need in layout.get("required", []):
         if not any(b["kind"] == need["kind"] and b.get("text") == need["text"] for b in boxes):

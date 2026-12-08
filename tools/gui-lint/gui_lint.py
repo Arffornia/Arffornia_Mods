@@ -12,8 +12,13 @@ clickable targets. Checks, with the rule they implement:
   P0  overlap       GUI-02  two clickable boxes overlap
   P0  fit           GUI-01  a panel or clickable box past the screen (the 960p-s4 run is the 320x240 canvas)
   P0  contrast      GUI-06  text under 4.5:1 against the pixels behind it (3:1 for large text), kit borders under 3:1
-  P0  text-size     GUI-08  text under 18 px tall at GUI scale 2 (em under 9 GUI px)
+  P0  text-size     GUI-08  text under 18 physical px (9 at GUI scale 1, the player's choice of small text)
   P0  pixel-scale   GUI-12  pixel art (textures, items, the bitmap font) drawn at a non-integer texel size
+  P0  truncated     GUI-02  a label cut with an ellipsis, or wrapped text past its line limit (the kit records both)
+  P0  text-overlap  GUI-02  text over other text, a progress bar or a clickable box it is not part of; or under a later texture
+  P0  hud-zone      GUI-28  a HUD panel or its text in the middle 30 % x 30 % (the crosshair), over vanilla's bottom HUD
+                            (hotbar, XP, hearts, food, armor, air), or wider than 30 %
+  P0  missing       REC-01  a box the layout requires is not drawn (the tracker's menu key hint)
       target-size   GUI-14  a clickable box under 24x24 px at GUI scale 2 (12x12 GUI px)
       near-miss     GUI-05  left edges in one panel 1 to 3 GUI px apart (meant to line up, missed)
 
@@ -27,7 +32,10 @@ from collections import defaultdict
 
 from PIL import Image
 
-P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale"]
+P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing"]
+HUD_KINDS = {"panel", "card", "chip", "keycap", "badge"}
+VANILLA_HUD_HALF = 121
+VANILLA_HUD_H = 59
 ADVISORY = ["target-size", "near-miss"]
 CONTAINERS = {"panel", "card", "button", "tab", "badge", "keycap", "field", "widget", "well", "chip"}
 KIT_BORDERED = {"button", "tab", "field", "chip"}
@@ -181,8 +189,9 @@ def check(layout, image):
                 report("fit", b, f"{b['kind']} past the {screen_w}x{screen_h} screen")
 
     for t in texts:
-        if t["size"] < 9 - 1e-3:
-            report("text-size", t, f"em {t['size']:.1f} GUI px = {t['size'] * 2:.0f} px at scale 2 (< 18)")
+        need_px = 9 * min(scale, 2)
+        if t["size"] * scale < need_px - 1e-3:
+            report("text-size", t, f"em {t['size'] * scale:.1f} physical px at GUI scale {scale:g} (< {need_px:g})")
         fg = argb(t["fg"])
         bg = sample_background(image, t, scale, fg)
         if bg is None:
@@ -208,6 +217,46 @@ def check(layout, image):
         if texel and abs(texel - round(texel)) > 0.02 and not is_backdrop(b, screen_w, screen_h):
             what = "bitmap text" if b["kind"] in ("text", "item_count") else b["kind"]
             report("pixel-scale", b, f"{what} at {texel:.2f} px per texel")
+
+    for b in boxes:
+        if b["kind"] == "truncated":
+            report("truncated", b, f"{b.get('align', 'label')} cut short")
+
+    def scrolled_off(t):
+        clip = t.get("clip")
+        return bool(clip) and (t["y"] < clip[1] - TOLERANCE or bottom(t) > clip[1] + clip[3] + TOLERANCE)
+
+    shown = [t for t in texts if t["w"] > 0.5 and t.get("text", "").strip() and not scrolled_off(t)]
+    for i, a in enumerate(shown):
+        for b in shown[i + 1:]:
+            if intersection(a, b) > 1:
+                report("text-overlap", a, f"overlaps text {b.get('text', '')[:30]!r}")
+        for b in boxes:
+            if b["kind"] == "progress" and intersection(a, b) > 1:
+                report("text-overlap", a, "overlaps a progress bar")
+            elif b["interactive"] and intersection(a, b) > 1 and intersection(a, b) < a["w"] * a["h"] - 2 * a["h"]:
+                report("text-overlap", a, f"runs into {b['kind']} {b.get('text', '')[:30]!r}")
+            elif b["kind"] in ("texture", "item") and b["order"] > a["order"] and intersection(a, b) > 4 and not is_backdrop(b, screen_w, screen_h):
+                report("text-overlap", a, f"covered by a later {b['kind']} {b.get('text', '')[:40]!r}")
+
+    if layout.get("screen") in ("hud", "toast"):
+        zone = {"x": 0.35 * screen_w, "y": 0.35 * screen_h, "w": 0.3 * screen_w, "h": 0.3 * screen_h}
+        vanilla = {"x": screen_w / 2 - VANILLA_HUD_HALF, "y": screen_h - VANILLA_HUD_H, "w": 2 * VANILLA_HUD_HALF, "h": VANILLA_HUD_H}
+        for b in boxes:
+            ours = b["kind"] in HUD_KINDS or (b["kind"] == "text" and "arffornia" in b.get("font", ""))
+            if not ours:
+                continue
+            if intersection(b, zone) > 0:
+                report("hud-zone", b, "in the crosshair zone (middle 30 % x 30 %)")
+            if intersection(b, vanilla) > 0:
+                report("hud-zone", b, "over vanilla's hotbar, XP bar, hearts, food, armor or air")
+            if b["kind"] == "panel" and b["w"] > 0.3 * screen_w + TOLERANCE:
+                report("hud-zone", b, f"panel {b['w']:.0f} of {screen_w} GUI px wide (> 30 %)")
+
+    for need in layout.get("required", []):
+        if not any(b["kind"] == need["kind"] and b.get("text") == need["text"] for b in boxes):
+            found.append({"check": "missing", "text": need["text"], "kind": need["kind"], "rect": [0, 0, 0, 0],
+                          "detail": need.get("why", "required by the layout")})
 
     by_panel = defaultdict(set)
     for b in boxes:

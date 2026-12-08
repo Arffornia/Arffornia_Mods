@@ -1,6 +1,8 @@
 ---
 paths:
   - "src/main/java/fr/thegostsniperfr/arffornia/recipe/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/mixin/CraftingMenuMixin.java"
+  - "src/main/java/fr/thegostsniperfr/arffornia/client/recipe/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/progression/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/api/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/block/**"
@@ -28,4 +30,15 @@ paths:
   ETag into `ProgressionModels`); the Elevator consumes items only on `COMPLETED`. `arffornia:milestone/*` advancements
   in an older website datapack are inert (craft ones fail to parse and are skipped). The event waits in `ProgressionEventOutbox` (SavedData)
   until `POST /progressions/{id}/events` acknowledges it, with retry. Stages are opened by the website only.
+- Milestone lock (L2, machines plan v2 section 1): `arffornia:staged` (`recipe/staged/`) wraps one crafting recipe
+  with a `gate` (any gate form above) and an optional `title` (`{"en", "fr"}`, the milestone's name for messages).
+  `matches()` refuses only when `CraftingPlayer` names a player whose active progression has not passed the gate; the
+  player is set around `CraftingMenu.slotChangedCraftingGrid` (`mixin/CraftingMenuMixin`, crafting table and 2x2
+  grid). No player (Create mechanical crafter, AE2, vanilla Crafter, any fake player) passes: owner decision G1, the
+  stage gate on Arffornia materials (L1) holds those back. Other mods' player grids (backpack crafting upgrades,
+  AE2 crafting terminal) do not go through that method, so they pass too. A shaped inner recipe gives a
+  `StagedShapedRecipe` (a `ShapedRecipe`, so the recipe book lays it out), anything else a `StagedDelegatingRecipe`.
+  Client: `client/recipe/LockedCraftPreview` draws the locked result dimmed under a padlock in the empty output slot
+  with the reason on hover; JEI shows the requirement on the output and a padlock (`StagedCraftingExtension`).
+  GameTests: `StagedCraftingGameTests`.
 - Mod-owned recipes, block loot tables and block tags are generated (`make data`, `datagen/`) into `src/generated/resources`; `space_elevator` is conditional on SophisticatedStorage. The Arffornia component recipes (`ComponentRecipeProvider`, `recipe/component/`) are JSON with a `neoforge:mod_loaded` condition per input mod; their textures come from Arffornia_Assets `npm run items:components`. Component inputs from other mods must stay ungated in the generated progression (docs `make progression-generate DUMP=<dump> GEN_ARGS="--basics <file>"`, verdict `clean`). Crate loot tables and crate definitions stay hand-written. `make data` needs the WebGUI jar in `run/mods/`. FTB Teams/SophisticatedStorage are not declared in `mods.toml`.

@@ -58,7 +58,7 @@ public final class Stages {
                 .orElse(false);
     }
 
-    static boolean isUnlocked(ProgressionSnapshot snapshot, String gate) {
+    public static boolean isUnlocked(ProgressionSnapshot snapshot, String gate) {
         if (gate.startsWith(TUTORIAL_PREFIX)) {
             return TutorialSandbox.isSandboxId(snapshot.id()) && snapshot.isCompleted(TUTORIAL_KEY_PREFIX + gate.substring(TUTORIAL_PREFIX.length()));
         }
@@ -74,6 +74,33 @@ public final class Stages {
             return MILESTONE_KEY.matcher(milestone).matches() && snapshot.isCompleted(milestone);
         }
         return false;
+    }
+
+    /** What a gate waits for, to tell the player; tutorial gates name their {@code tutorial/<name>} milestone. */
+    public sealed interface Requirement {
+        record Stage(int number) implements Requirement {
+        }
+
+        record Milestone(String key) implements Requirement {
+        }
+    }
+
+    /** The requirement {@code gate} names, empty when it is not one of the gate forms (such a gate never opens). */
+    public static Optional<Requirement> requirement(String gate) {
+        if (gate.startsWith(TUTORIAL_PREFIX)) {
+            String key = TUTORIAL_KEY_PREFIX + gate.substring(TUTORIAL_PREFIX.length());
+            return MILESTONE_KEY.matcher(key).matches() ? Optional.of(new Requirement.Milestone(key)) : Optional.empty();
+        }
+        if (gate.startsWith(STAGE_PREFIX)) {
+            String number = gate.substring(STAGE_PREFIX.length());
+            return STAGE_NUMBER.matcher(number).matches() ? Optional.of(new Requirement.Stage(Integer.parseInt(number))) : Optional.empty();
+        }
+        if (gate.startsWith(MILESTONE_PREFIX)) {
+            String milestone = gate.substring(MILESTONE_PREFIX.length());
+            return LEGACY_ID.matcher(milestone).matches() || MILESTONE_KEY.matcher(milestone).matches()
+                    ? Optional.of(new Requirement.Milestone(milestone)) : Optional.empty();
+        }
+        return Optional.empty();
     }
 
     /** Every gate key the progression has unlocked, for menus that filter recipes on the client. */

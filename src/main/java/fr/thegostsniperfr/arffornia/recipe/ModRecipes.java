@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.recipe;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.recipe.staged.StagedRecipeSerializer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -22,6 +23,9 @@ public final class ModRecipes {
             TYPES.register("accelerator", () -> RecipeType.simple(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "accelerator")));
     public static final DeferredHolder<RecipeSerializer<?>, AcceleratorRecipe.Serializer> ACCELERATOR_SERIALIZER =
             SERIALIZERS.register("accelerator", AcceleratorRecipe.Serializer::new);
+
+    public static final DeferredHolder<RecipeSerializer<?>, StagedRecipeSerializer> STAGED_SERIALIZER =
+            SERIALIZERS.register("staged", StagedRecipeSerializer::new);
 
     private ModRecipes() {
     }

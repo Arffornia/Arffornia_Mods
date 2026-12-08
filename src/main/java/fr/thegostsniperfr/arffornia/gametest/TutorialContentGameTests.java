@@ -64,12 +64,12 @@ public final class TutorialContentGameTests {
         return ProgressionBackends.fake();
     }
 
-    /** A joined survival player on its own progression, where stage 1 with {@code first_power} is open. */
+    /** A joined survival player on its own progression, where stage 1 with {@code tutorial/first_power} is open. */
     private static ServerPlayer playerOn(GameTestHelper helper, String... done) {
         int id = GameTestIds.next();
         MinecraftServer server = helper.getLevel().getServer();
         backend().createProgression(id);
-        backend().putModelMilestone("first_power", 1);
+        backend().putModelMilestone("tutorial/first_power", 1);
         ProgressionModels.apply(server, ProgressionModel.of(backend().model(), "content-" + id));
         Progressions.store(server, new ProgressionSnapshot(id, Set.of(), null, false, Set.of(done), 1));
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "content" + id), false);
@@ -111,7 +111,7 @@ public final class TutorialContentGameTests {
                     helper.assertTrue(player.getInventory().countItem(ModItems.CRATE_KEY.get()) == 1, "one crate key");
                     helper.assertTrue(player.getInventory().countItem(ModItems.WRENCH.get()) == 0, "nothing from the plot");
                     helper.assertTrue(Progressions.find(player.server, player.getData(ModAttachments.ACTIVE_PROGRESSION))
-                            .map(s -> !s.isCompleted("first_power")).orElse(false), "the real progression is untouched (D2)");
+                            .map(s -> !s.isCompleted("tutorial/first_power")).orElse(false), "the real progression is untouched (D2)");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(status(player, TutorialUi.FIRST_STEPS) == TutorialStatus.IN_PROGRESS,
                         "first_steps starts after the tour"))
@@ -135,8 +135,8 @@ public final class TutorialContentGameTests {
                     player.serverLevel().setBlockAndUpdate(pad, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
                     SpaceElevatorBlockEntity elevator = (SpaceElevatorBlockEntity) player.serverLevel().getBlockEntity(pad);
                     elevator.linkToProgression(Progressions.activeProgressionOf(player));
-                    TutorialSandbox.target(player, "first_power");
-                    SandboxMilestones.Milestone milestone = SandboxMilestones.get("first_power").orElseThrow();
+                    TutorialSandbox.target(player, "tutorial/first_power");
+                    SandboxMilestones.Milestone milestone = SandboxMilestones.get("tutorial/first_power").orElseThrow();
                     elevator.setCachedMilestoneDetails(milestone.details("fr_fr"));
                     helper.assertTrue("Première énergie".equals(elevator.getCachedMilestoneDetails().name()), "the title follows the language");
                     for (int slot = 0; slot < milestone.deliver().size(); slot++) {
@@ -146,14 +146,51 @@ public final class TutorialContentGameTests {
                     MilestoneResult launched = elevator.launch(player);
 
                     helper.assertTrue(launched == MilestoneResult.COMPLETED, "delivered in the sandbox, got " + launched);
-                    helper.assertTrue(session.sandboxDelivered().contains("first_power"), "the sandbox has first_power");
+                    helper.assertTrue(session.sandboxDelivered().contains("tutorial/first_power"), "the sandbox has tutorial/first_power");
                     helper.assertTrue(elevator.countItems(milestone.deliver().getFirst().getItem()) == 0, "the items are consumed");
-                    helper.assertTrue(Progressions.find(player.server, real).map(s -> !s.isCompleted("first_power")).orElse(false),
+                    helper.assertTrue(Progressions.find(player.server, real).map(s -> !s.isCompleted("tutorial/first_power")).orElse(false),
                             "the real progression is untouched");
                     helper.assertTrue(fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox.get(player.server).pendingKeys(real).isEmpty(), "nothing for the website");
                     leaveServer(player);
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 800, batch = "tutorial_content")
+    public static void skippingPickAGoalInTheTourStillTargetsItSoTheDeliveryCanBeDone(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(Tutorials.sessionOf(player.getUUID()).map(s -> s.plot() != null).orElse(false), "in a plot"))
+                .thenExecute(() -> {
+                    TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
+                    Tutorials.goTo(player, "pick_goal");
+
+                    Tutorials.skipStep(player);
+
+                    helper.assertTrue("tutorial/first_power".equals(session.sandboxTarget()), "the skip set the target, got " + session.sandboxTarget());
+                    helper.assertTrue("deliver".equals(session.step().id()), "on to deliver, got " + session.step().id());
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void skippingTheDeliveryInTheWorldNeverCompletesTheRealMilestone(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        long team = player.getData(ModAttachments.ACTIVE_PROGRESSION);
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+        Tutorials.goTo(player, "deliver_goal");
+
+        Tutorials.skipStep(player);
+
+        helper.assertTrue(status(player, TutorialUi.FIRST_STEPS) == TutorialStatus.COMPLETED, "the last step is skipped");
+        helper.assertTrue(Progressions.find(player.server, team).map(s -> !s.isCompleted("tutorial/first_power")).orElse(false), "not completed");
+        helper.assertTrue(fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox.get(player.server).pendingKeys(team).isEmpty(), "nothing for the website");
+        leaveServer(player);
+        helper.succeed();
     }
 
     // ------------------------------------------------------------------ first steps
@@ -175,7 +212,7 @@ public final class TutorialContentGameTests {
 
     @GameTest(template = "platform", timeoutTicks = 200)
     public static void firstStepsIsDoneAtOnceForATeamThatDeliveredFirstPower(GameTestHelper helper) {
-        ServerPlayer player = playerOn(helper, "first_power");
+        ServerPlayer player = playerOn(helper, "tutorial/first_power");
         PlacedElevators.get(player.server).add(player.getData(ModAttachments.ACTIVE_PROGRESSION),
                 GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 2))));
 

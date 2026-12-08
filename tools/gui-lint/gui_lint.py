@@ -79,6 +79,23 @@ def visible(b):
     return intersection(b, {"x": cx, "y": cy, "w": cw, "h": ch}) > 0
 
 
+def same_target(a, b):
+    """The kit's drawn button and the click box the screen registers for it: one target, maybe cut differently by a scissor."""
+    smaller = min(a["w"] * a["h"], b["w"] * b["h"])
+    return smaller > 0 and intersection(a, b) >= 0.8 * smaller and abs(a["x"] - b["x"]) < 0.5 and abs(a["w"] - b["w"]) < 0.5
+
+
+def clipped(b):
+    """The part of a box its scissor lets through: a scrolled card or a tiled fluid sprite ends at the scissor."""
+    clip = b.get("clip")
+    if not clip or b["kind"] == "text":
+        return b
+    cx, cy, cw, ch = clip
+    x0, y0 = max(b["x"], cx), max(b["y"], cy)
+    x1, y1 = min(right(b), cx + cw), min(bottom(b), cy + ch)
+    return dict(b, x=x0, y=y0, w=max(0.0, x1 - x0), h=max(0.0, y1 - y0))
+
+
 def is_container(b, screen_w, screen_h):
     kind = b["kind"]
     if kind in CONTAINERS:
@@ -115,7 +132,7 @@ def sample_background(image, box, scale, fg):
 
 def check(layout, image):
     screen_w, screen_h, scale = layout["guiWidth"], layout["guiHeight"], layout["guiScale"]
-    boxes = [b for b in layout["boxes"] if visible(b)]
+    boxes = [clipped(b) for b in layout["boxes"] if visible(b)]
     containers = [b for b in boxes if is_container(b, screen_w, screen_h) and not is_backdrop(b, screen_w, screen_h)]
     found = []
 
@@ -137,6 +154,8 @@ def check(layout, image):
         if clip and (t["x"] < clip[0] - TOLERANCE or right(t) > clip[0] + clip[2] + TOLERANCE):
             report("overflow", t, "cut by its scissor")
             continue
+        if clip and (t["y"] < clip[1] or bottom(t) > clip[1] + clip[3]):
+            continue
         owner = container_of(t)
         if owner is not None:
             over = max(owner["x"] - t["x"], right(t) - right(owner), owner["y"] - t["y"], bottom(t) - bottom(owner))
@@ -145,8 +164,7 @@ def check(layout, image):
 
     interactive = []
     for b in boxes:
-        if b["interactive"] and not any(abs(b["x"] - o["x"]) < 0.5 and abs(b["y"] - o["y"]) < 0.5 and abs(b["w"] - o["w"]) < 0.5
-                                        and abs(b["h"] - o["h"]) < 0.5 for o in interactive):
+        if b["interactive"] and b["w"] * b["h"] > 0 and not any(same_target(b, o) for o in interactive):
             interactive.append(b)
     for i, a in enumerate(interactive):
         for b in interactive[i + 1:]:
@@ -180,14 +198,14 @@ def check(layout, image):
             report("contrast", t, f"{ratio:.2f}:1 on #{bg[0]:02x}{bg[1]:02x}{bg[2]:02x} (needs {need}:1)")
 
     for b in boxes:
-        if b["kind"] in KIT_BORDERED and b["bg"] and b["fg"]:
+        if b["kind"] in KIT_BORDERED and b["interactive"] and b["bg"] and b["fg"]:
             ratio = contrast(argb(b["fg"]), argb(b["bg"]))
             if ratio < 3:
                 report("contrast", b, f"boundary {ratio:.2f}:1 against its surface (needs 3:1)")
 
     for b in boxes:
         texel = b.get("texel", 0)
-        if texel and abs(texel - round(texel)) > 0.02:
+        if texel and abs(texel - round(texel)) > 0.02 and not is_backdrop(b, screen_w, screen_h):
             what = "bitmap text" if b["kind"] in ("text", "item_count") else b["kind"]
             report("pixel-scale", b, f"{what} at {texel:.2f} px per texel")
 

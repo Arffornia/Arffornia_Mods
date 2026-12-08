@@ -135,6 +135,32 @@ public final class TutorialBot {
         return Optional.empty();
     }
 
+    /**
+     * A skipped step gets its effect (spec 023 never blocking): the bot plays its solution for the player before the
+     * engine moves on, so a skipped "pick a goal" still leaves a target. In a plot everything is the sandbox's and the
+     * inventory goes back on the way out, so every action runs. In the real world only a target is set: a skip never
+     * gives items, places blocks or completes a milestone there (milestones complete only by a delivery, ADR 0017).
+     * Waits and client reports only pace, and the skip itself ends the step.
+     */
+    static void playForSkip(ServerPlayer player, TutorialSession session) {
+        boolean inPlot = session.plot() != null && TutorialDimension.isIn(player);
+        int index = session.stepIndex();
+        for (TutorialAction action : session.step().solution()) {
+            String type = action.type();
+            if ("wait".equals(type) || "client_report".equals(type) || !inPlot && !"target_milestone".equals(type)) {
+                continue;
+            }
+            try {
+                perform(player, session, action);
+            } catch (RuntimeException e) {
+                fr.thegostsniperfr.arffornia.Arffornia.LOGGER.warn("Tutorial {}: skipping step {}, {} failed: {}", session.def().id(), session.step().id(), type, e.toString());
+            }
+            if (session.ended() || session.stepIndex() != index) {
+                return;
+            }
+        }
+    }
+
     private static void perform(ServerPlayer player, TutorialSession session, TutorialAction action) {
         ServerLevel level = session.plot() != null ? session.plot().level() : player.serverLevel();
         switch (action.type()) {

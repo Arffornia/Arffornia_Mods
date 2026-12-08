@@ -1,6 +1,6 @@
 {
   "tutorial": "arffornia:first_steps",
-  "about": "First steps in the real world after closing the welcome card. Spec 023 gives these steps no target time: the targets are the tour's for the same action (craft 60 s with the items at hand, place 30 s, target 30 s, deliver 45 s); budgets are twice that. The fixture chest stands for vanilla mining the tutorial assumes (D8); the dev backend gets the player's website progression (stage 1 open), which the website creates for a real player.",
+  "about": "First steps in the real world after closing the welcome card. Spec 023 gives these steps no target time: the targets are the tour's for the same action (craft 60 s with the items at hand, place 30 s, target 30 s, deliver 45 s); budgets are twice that. The fixture chest stands for the play the tutorial assumes (D8): the Space Elevator's ingredients and what the website's First power goal asks today (model_snapshot: the committed snapshot of GET /api/progression/model, real cost). The dev backend gets the player's website progression (stage 1 open), which the website creates for a real player; page_state gives the page that state, because staging refuses the dev token. after_escape: the welcome card closed with Esc must say how to get it back, and its choices must come back in at most 3 inputs.",
   "fixtures": {
     "chest": {
       "minecraft:diamond": 2,
@@ -8,19 +8,27 @@
       "sophisticatedstorage:iron_chest": 2,
       "minecraft:iron_block": 2,
       "minecraft:crafting_table": 1,
-      "create:andesite_alloy": 8
+      "arffornia:drive_core": 47,
+      "arffornia:osmium_lattice": 47,
+      "create:andesite_alloy": 190
     },
-    "model": ["first_power"],
-    "progression": 1
+    "model_snapshot": ["tutorial/first_power"],
+    "progression": 1,
+    "page_state": true
   },
-  "start": {"escape": true},
+  "start": {"escape": true, "after_escape": {
+    "tip": "/tutorial",
+    "tracker": "arffornia:first_steps",
+    "reopen": [{"do": "key", "key": "key.arffornia.tutorial_menu"}],
+    "choices": ["Show me around", "Just the rules", "Join a friend", "I'm here to build"],
+    "max_inputs": 3
+  }},
   "steps": [
     {
       "id": "craft_elevator",
       "target_s": 60,
       "budget_s": 120,
-      "clues": ["Space Elevator"],
-      "knowledge": ["the Space Elevator's 3x3 pattern from JEI (the hint names the JEI recipe key)"],
+      "clues": ["Space Elevator", "3x3 grid: Diamond, Iron Ingot, Diamond"],
       "actions": [
         {"do": "walk_to", "target": "block:minecraft:chest", "within": 2.5},
         {"do": "use", "target": "block:minecraft:chest"},
@@ -63,11 +71,11 @@
       "id": "deliver_goal",
       "target_s": 45,
       "budget_s": 90,
-      "clues": ["Space Elevator"],
+      "clues": ["what your Space Elevator shows"],
       "actions": [
         {"do": "use", "target": "block:arffornia:space_elevator"},
         {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
-        {"do": "deposit", "items": ["create:andesite_alloy"]},
+        {"do": "deposit", "items": ["arffornia:drive_core", "arffornia:osmium_lattice", "create:andesite_alloy"]},
         {"do": "click_widget", "id": "launch"},
         {"do": "wait", "s": 2},
         {"do": "escape"}

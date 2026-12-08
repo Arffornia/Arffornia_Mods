@@ -1,0 +1,5 @@
+# Items of other pack mods that the shipped tutorials and the tour's sandbox milestones name. They are not in the dev
+# registry of this repo's unit tests; Provisioning ships their mods. One id per line.
+create:andesite_alloy
+create:water_wheel
+sophisticatedstorage:iron_chest

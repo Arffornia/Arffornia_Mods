@@ -24,6 +24,8 @@ import net.neoforged.neoforge.server.permission.PermissionAPI;
 import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import net.neoforged.neoforge.server.permission.nodes.PermissionTypes;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -50,6 +52,10 @@ public final class Tutorials {
     private static volatile Set<String> listened = Set.of();
     private static TutorialSpaces spaces = TutorialSpaces.NONE;
     private static long ticks;
+    /** The step a player is skipping, so the solution that completes it still counts as a skip. */
+    @Nullable
+    private static TutorialSession skipping;
+    private static int skippingIndex = -1;
 
     /** The engine's subscription to the {@link TriggerBus}. */
     public static final TriggerBus.Listener LISTENER = new TriggerBus.Listener() {
@@ -302,13 +308,26 @@ public final class Tutorials {
         return TutorialRegistry.get(id).isPresent();
     }
 
-    /** {@code /tutorial skip}: the current step is done for the party, its {@code on_complete} actions run. */
+    /**
+     * {@code /tutorial skip}, the held hint key, the menu: the current step is done for the party with its effect (its
+     * solution is played for the player, see {@link TutorialBot#playForSkip}), and its {@code on_complete} actions run.
+     */
     public static boolean skipStep(ServerPlayer player) {
         TutorialSession session = SESSIONS.get(player.getUUID());
         if (session == null || session.ended()) {
             return false;
         }
-        completeStep(session, true, player.server);
+        int index = session.stepIndex();
+        skipping = session;
+        skippingIndex = index;
+        try {
+            TutorialBot.playForSkip(player, session);
+            if (!session.ended() && session.stepIndex() == index) {
+                completeStep(session, true, player.server);
+            }
+        } finally {
+            skipping = null;
+        }
         return true;
     }
 
@@ -347,7 +366,8 @@ public final class Tutorials {
         int index = session.stepIndex();
         TutorialActions.run(step.onComplete(), session, session.online(server), false);
         long millis = System.currentTimeMillis() - session.stepStartedAt();
-        HOOKS.forEach(h -> h.stepDone(session, step, skipped, millis));
+        boolean wasSkipped = skipped || session == skipping && index == skippingIndex;
+        HOOKS.forEach(h -> h.stepDone(session, step, wasSkipped, millis));
         if (session.ended() || session.stepIndex() != index) {
             return;
         }

@@ -10,6 +10,9 @@ import com.mojang.blaze3d.platform.NativeImage;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.RecipeProgress;
@@ -76,6 +79,10 @@ public final class PlaythroughRun {
     static final String PROPERTY = "arffornia.playthrough";
     static final String OUT_PROPERTY = "arffornia.playthroughOut";
     static final String SOLUTION_PROPERTY = "arffornia.playthroughSolution";
+    /** The website model snapshot ({@code src/test/resources/progression/model-snapshot.json}) for {@code model_snapshot} fixtures. */
+    static final String MODEL_PROPERTY = "arffornia.playthroughModel";
+    /** Set: a failed step ends the run instead of being skipped, so a pass means no skip at all. */
+    static final String NO_SKIP_PROPERTY = "arffornia.playthroughNoSkip";
     private static final long WATCHDOG_MS = 20 * 60_000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
@@ -273,6 +280,13 @@ public final class PlaythroughRun {
             for (RecipeProgress.Need need : RecipeProgress.of(progress, mc.player)) {
                 text.append(" | ").append(need.icon().getHoverName().getString()).append(' ').append(need.have()).append('/').append(need.need());
             }
+            List<ItemStack> grid = RecipeProgress.grid(progress, mc.player);
+            if (!grid.isEmpty()) {
+                text.append(" | 3x3 grid:");
+                for (int i = 0; i < grid.size(); i++) {
+                    text.append(i % 3 == 0 ? (i == 0 ? " " : " / ") : ", ").append(grid.get(i).isEmpty() ? "-" : grid.get(i).getHoverName().getString());
+                }
+            }
         } else if (!progress.isEmpty()) {
             text.append(" | ").append(progress);
         }
@@ -338,6 +352,11 @@ public final class PlaythroughRun {
     }
 
     private volatile long stepStart;
+    private JsonObject solution = new JsonObject();
+
+    private static boolean noSkip() {
+        return Boolean.getBoolean(NO_SKIP_PROPERTY);
+    }
 
     // ------------------------------------------------------------------ the playthrough thread
 
@@ -345,6 +364,10 @@ public final class PlaythroughRun {
         Hands hands = new Hands(this);
         try {
             JsonObject solution = loadSolution();
+            this.solution = solution;
+            if (noSkip()) {
+                runNotes.add("no-skip run: a failed step ends the run, the hold-to-skip is never used");
+            }
             hands.waitFor(() -> TutorialClient.INSTANCE.step() != null || Minecraft.getInstance().screen != null, 15_000);
             hands.focus();
             shot("joined");
@@ -398,7 +421,12 @@ public final class PlaythroughRun {
                     if (server.overworld().getBlockEntity(at) instanceof Container chest) {
                         int slot = 0;
                         for (Map.Entry<String, JsonElement> entry : fixtures.getAsJsonObject("chest").entrySet()) {
-                            chest.setItem(slot++, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(entry.getKey())), entry.getValue().getAsInt()));
+                            var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(entry.getKey()));
+                            for (int left = entry.getValue().getAsInt(); left > 0; ) {
+                                int count = Math.min(left, new ItemStack(item).getMaxStackSize());
+                                chest.setItem(slot++, new ItemStack(item, count));
+                                left -= count;
+                            }
                         }
                     }
                 }
@@ -412,6 +440,11 @@ public final class PlaythroughRun {
                         backend.putModelMilestone(key.getAsString(), 1);
                     }
                 }
+                if (fixtures.has("model_snapshot") && ProgressionBackends.get() instanceof InMemoryProgressionBackend backend) {
+                    modelFromSnapshot(backend, fixtures.getAsJsonArray("model_snapshot"));
+                    ProgressionModels.apply(server, ProgressionModel.of(backend.model(), "playthrough"));
+                    Progressions.refreshPlayer(player);
+                }
                 done.complete(null);
             } catch (Throwable t) {
                 done.completeExceptionally(t);
@@ -419,6 +452,85 @@ public final class PlaythroughRun {
         });
         done.join();
         hands.frames(10);
+    }
+
+    /**
+     * The website's milestones, as published (the snapshot of {@code GET /api/progression/model}), in the dev backend:
+     * the model for rule 3 and the details the Space Elevator shows, with their real cost.
+     */
+    private static void modelFromSnapshot(InMemoryProgressionBackend backend, JsonArray keys) throws Exception {
+        Path file = Path.of(System.getProperty(MODEL_PROPERTY, "src/test/resources/progression/model-snapshot.json"));
+        JsonArray milestones = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonArray("milestones");
+        int id = 9000;
+        for (JsonElement wanted : keys) {
+            JsonObject milestone = null;
+            for (JsonElement m : milestones) {
+                if (m.getAsJsonObject().get("key").getAsString().equals(wanted.getAsString())) {
+                    milestone = m.getAsJsonObject();
+                }
+            }
+            if (milestone == null) {
+                throw new IllegalStateException("model snapshot has no milestone " + wanted.getAsString());
+            }
+            List<String> requires = new ArrayList<>();
+            milestone.getAsJsonArray("requires").forEach(r -> requires.add(r.getAsString()));
+            int stage = milestone.get("stage").getAsInt();
+            backend.putModelMilestone(wanted.getAsString(), stage, requires.toArray(String[]::new));
+            List<ArfforniaApiDtos.MilestoneRequirement> needs = new ArrayList<>();
+            for (JsonElement item : milestone.getAsJsonObject("validation").getAsJsonArray("items")) {
+                String itemId = item.getAsJsonObject().get("item").getAsString();
+                needs.add(new ArfforniaApiDtos.MilestoneRequirement(itemId,
+                        new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId))).getHoverName().getString(),
+                        item.getAsJsonObject().get("count").getAsInt()));
+            }
+            backend.putMilestone(new ArfforniaApiDtos.MilestoneDetails(id++, wanted.getAsString(),
+                    milestone.getAsJsonObject("title").get("en").getAsString(), "", stage, stage, 0, List.of(), needs));
+        }
+    }
+
+    /** The website's answer for this player: their progression in the dev backend, as the embed state endpoint shapes it. */
+    private String playerState(Hands hands) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        CompletableFuture<String> state = new CompletableFuture<>();
+        server.execute(() -> {
+            var player = server.getPlayerList().getPlayers().getFirst();
+            long progression = player.getData(fr.thegostsniperfr.arffornia.progression.ModAttachments.ACTIVE_PROGRESSION);
+            var snapshot = Progressions.find(server, progression);
+            JsonObject json = new JsonObject();
+            json.addProperty("open_stage", snapshot.map(s -> Math.max(1, s.openStage())).orElse(1));
+            JsonArray completed = new JsonArray();
+            snapshot.ifPresent(s -> s.completedKeys().forEach(key -> {
+                JsonObject done = new JsonObject();
+                done.addProperty("key", key);
+                completed.add(done);
+            }));
+            json.add("completed", completed);
+            JsonArray stages = new JsonArray();
+            JsonObject stage = new JsonObject();
+            stage.addProperty("number", json.get("open_stage").getAsInt());
+            stage.add("module", new JsonArray());
+            stages.add(stage);
+            json.add("stages", stages);
+            JsonObject who = new JsonObject();
+            who.addProperty("name", player.getGameProfile().getName());
+            json.add("player", who);
+            state.complete(snapshot.isPresent() ? json.toString() : "");
+        });
+        return state.join();
+    }
+
+    /** {@code fixtures.page_state}: the page gets the player's website state (staging refuses the dev token). */
+    private void pageStateFixture(Hands hands, StepLog log) {
+        JsonObject fixtures = solution.has("fixtures") ? solution.getAsJsonObject("fixtures") : new JsonObject();
+        if (!fixtures.has("page_state") || !fixtures.get("page_state").getAsBoolean()) {
+            return;
+        }
+        String state = playerState(hands);
+        if (state.isEmpty()) {
+            throw new Hands.Blocked("page_state fixture: the player has no website progression in the dev backend");
+        }
+        hands.webPlayerState(state);
+        note("fixture: the page got the website's player state from the dev backend " + state);
     }
 
     private void start(Hands hands, JsonObject start) {
@@ -440,6 +552,9 @@ public final class PlaythroughRun {
                 hands.frames(30);
                 shot("before");
                 hands.escape();
+                if (start.has("after_escape")) {
+                    afterEscape(hands, start.getAsJsonObject("after_escape"), log);
+                }
             }
             shot("after");
             log.verdict = "pass";
@@ -449,6 +564,46 @@ public final class PlaythroughRun {
         }
         log.ms = System.currentTimeMillis() - stepStart;
         steps.add(log);
+    }
+
+    /**
+     * The player closed the welcome card: what is on screen must tell them how to get it back ({@code tip}), the
+     * choices must come back in at most {@code max_inputs} inputs ({@code reopen}, then {@code choices} on screen),
+     * and the {@code tracker} tutorial must show on the HUD.
+     */
+    private void afterEscape(Hands hands, JsonObject spec, StepLog log) {
+        String tip = spec.get("tip").getAsString().toLowerCase(Locale.ROOT);
+        if (!hands.waitFor(() -> ScreenText.lastFrame().stream().anyMatch(d -> d.text().toLowerCase(Locale.ROOT).contains(tip)), 5000)) {
+            throw new Hands.Blocked("after Esc no tip says \"" + spec.get("tip").getAsString() + "\"");
+        }
+        shot("escape-tip");
+        String tracker = spec.get("tracker").getAsString();
+        if (!hands.waitFor(() -> {
+            ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+            return step != null && step.tutorial().equals(tracker);
+        }, 10_000)) {
+            throw new Hands.Blocked("after Esc the HUD shows no " + tracker + " tracker");
+        }
+        shot("escape-tracker");
+        int before = log.actions;
+        for (JsonElement action : spec.getAsJsonArray("reopen")) {
+            perform(hands, action.getAsJsonObject(), log);
+        }
+        int inputs = log.actions - before;
+        int max = spec.get("max_inputs").getAsInt();
+        for (JsonElement choice : spec.getAsJsonArray("choices")) {
+            String want = choice.getAsString().toLowerCase(Locale.ROOT);
+            if (!hands.waitFor(() -> ScreenText.lastFrame().stream().anyMatch(d -> d.text().toLowerCase(Locale.ROOT).contains(want)), 5000)) {
+                shot("reopen-missing");
+                throw new Hands.Blocked("the welcome choice \"" + choice.getAsString() + "\" is not back on screen after " + inputs + " inputs");
+            }
+        }
+        shot("reopened");
+        if (inputs > max) {
+            throw new Hands.Blocked("the welcome choices came back after " + inputs + " inputs, more than " + max);
+        }
+        note("welcome choices back after " + inputs + " input(s) (at most " + max + ")");
+        hands.closeScreens();
     }
 
     private ClientboundTutorialStepPacket hudStep(Hands hands) {
@@ -533,7 +688,7 @@ public final class PlaythroughRun {
         log.verdict = "fail";
         log.reason = failure;
         Arffornia.LOGGER.warn("Playthrough step {} failed: {}", log.id, failure);
-        boolean goOn = advanced(hands, index) || skip(hands, index, log);
+        boolean goOn = advanced(hands, index) || !noSkip() && skip(hands, index, log);
         current = null;
         return goOn;
     }
@@ -639,6 +794,7 @@ public final class PlaythroughRun {
                 }
                 try {
                     hands.webWaitReady((long) (action.get("timeout_s").getAsDouble() * 1000));
+                    pageStateFixture(hands, log);
                 } finally {
                     capturePage(hands, log);
                     shot("page");

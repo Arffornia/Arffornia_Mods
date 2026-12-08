@@ -20,14 +20,15 @@ import java.util.function.Supplier;
 
 /**
  * The welcome card of spec 023, once on first join over the spawn view: the tour, the rules on one page, joining a
- * friend, or building. {@code Esc} closes it without choosing; the Tutorial chip stays for 30 minutes.
+ * friend, or building. {@code Esc} closes it without choosing: a tip says the tutorial key and {@code /tutorial} bring the
+ * choices back (the menu's Start tab), and the Tutorial chip stays until the player starts a tutorial or closes it.
  */
 public class WelcomeScreen extends Screen {
     /** One path of the card; {@code choice} is what the server records. */
     public record Path(String choice, Supplier<ItemStack> icon, String key, boolean recommended, Runnable then) {
     }
 
-    private static final List<Path> PATHS = List.of(
+    static final List<Path> PATHS = List.of(
             new Path("tour", () -> new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "tour", true, () -> Minecraft.getInstance().setScreen(null)),
             new Path("rules", () -> new ItemStack(Items.TARGET), "rules", false,
                     () -> Minecraft.getInstance().setScreen(new TutorialMenuScreen(null, "rules"))),
@@ -38,7 +39,7 @@ public class WelcomeScreen extends Screen {
                 TutorialGuide.open("getting-started/building.md");
             }));
 
-    private static final int TILE_H = 132;
+    static final int TILE_H = 132;
     private static final int GAP = 6;
 
     private final long openedAt = Util.getMillis();
@@ -109,7 +110,7 @@ public class WelcomeScreen extends Screen {
             pose.popPose();
         }
 
-        Component esc = Component.translatable("gui.arffornia.tutorial.welcome.later");
+        Component esc = Component.translatable("gui.arffornia.tutorial.welcome.later", KeyText.key(TutorialKeys.MENU.getName()));
         float escW = TutorialPaint.width(esc, "body", 7.5f);
         float capW = TutorialPaint.width(Component.translatable("gui.arffornia.tutorial.welcome.esc"), "label", 6.5f) + 6;
         float x = width / 2f - (escW + capW + 5) / 2;
@@ -118,7 +119,7 @@ public class WelcomeScreen extends Screen {
         pose.popPose();
     }
 
-    private void drawTile(GuiGraphics g, Path path, int[] r, boolean hover, float appear, float t) {
+    static void drawTile(GuiGraphics g, Path path, int[] r, boolean hover, float appear, float t) {
         int x = r[0];
         int y = r[1];
         int w = r[2];
@@ -174,7 +175,11 @@ public class WelcomeScreen extends Screen {
 
     private void choose(Path path) {
         chosen = true;
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        choose(minecraft, path);
+    }
+
+    static void choose(Minecraft mc, Path path) {
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         TutorialClient.request(Request.WELCOME, path.choice());
         path.then().run();
     }
@@ -183,6 +188,8 @@ public class WelcomeScreen extends Screen {
     public void removed() {
         if (!chosen) {
             TutorialClient.request(Request.WELCOME, "closed");
+            minecraft.getToasts().addToast(new TipToast(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()),
+                    Component.translatable("gui.arffornia.tutorial.welcome.closed_tip", KeyText.key(TutorialKeys.MENU.getName())), false));
         }
     }
 

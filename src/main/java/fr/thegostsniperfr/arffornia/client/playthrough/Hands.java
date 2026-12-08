@@ -325,6 +325,24 @@ final class Hands {
         }
     }
 
+    /**
+     * Stands in for the website's answer to {@code /api/embed/progression/state} (a fixture: staging refuses the dev
+     * backend's token, so the page would show no player): the page's own fetch of that URL gets {@code stateJson},
+     * then the page refreshes as it does when the game shows it.
+     */
+    void webPlayerState(String stateJson) {
+        String answer = web("(() => { window.__arfforniaPlayerState = " + stateJson + ";"
+                + " if (!window.__arfforniaFetch) { window.__arfforniaFetch = window.fetch;"
+                + "  window.fetch = (url, init) => String(url).includes('/api/embed/progression/state')"
+                + "   ? Promise.resolve(new Response(JSON.stringify(window.__arfforniaPlayerState), {status: 200, headers: {'Content-Type': 'application/json'}}))"
+                + "   : window.__arfforniaFetch(url, init); }"
+                + " window.dispatchEvent(new Event('arffornia:shown')); return 'ok'; })()", 5000);
+        if (!"ok".equals(answer)) {
+            throw new Blocked("player state fixture not installed: " + answer);
+        }
+        frames(20);
+    }
+
     /** What the page shows: its loading state and visible text. */
     JsonObject webState() {
         String answer = web("JSON.stringify({url: location.href, ready: document.getElementById('progression-root')?.dataset.ready ?? null,"

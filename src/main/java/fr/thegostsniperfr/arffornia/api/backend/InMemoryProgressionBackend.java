@@ -136,8 +136,18 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
             return CompletableFuture.completedFuture(null);
         }
         return CompletableFuture.completedFuture(
-                new ArfforniaApiDtos.ProgressionData((int) progressionId, new ArrayList<>(completed), null,
+                new ArfforniaApiDtos.ProgressionData((int) progressionId, new ArrayList<>(completed), targetOf(progressionId),
                         retiredProgressions.contains(progressionId)));
+    }
+
+    /** The website answers the target of the progression's players as {@code current_milestone_id}. */
+    @Nullable
+    private Integer targetOf(long progressionId) {
+        return activeProgressionByPlayer.entrySet().stream()
+                .filter(e -> e.getValue() == progressionId)
+                .map(e -> targetByPlayer.get(e.getKey()))
+                .filter(java.util.Objects::nonNull)
+                .findFirst().orElse(null);
     }
 
     @Override
@@ -210,6 +220,8 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     public CompletableFuture<Boolean> setTargetMilestoneKey(UUID playerUuid, String milestoneKey) {
         targetKeyByPlayer.put(compact(playerUuid), milestoneKey);
         targetByPlayer.remove(compact(playerUuid));
+        milestones.values().stream().filter(details -> milestoneKey.equals(details.key())).findFirst()
+                .ifPresent(details -> targetByPlayer.put(compact(playerUuid), details.id()));
         return CompletableFuture.completedFuture(true);
     }
 

@@ -22,14 +22,14 @@ public final class TutorialUiGameTests {
     }
 
     @GameTest(template = "platform")
-    public static void firstLoginMarksTheWelcomeCardShownAndStartsTheChip(GameTestHelper helper) {
+    public static void firstLoginMarksTheWelcomeCardShownAndShowsTheChipUntilClosed(GameTestHelper helper) {
         FakePlayer player = TutorialEngineGameTests.player(helper, "newcomer");
 
         TutorialUi.onLogin(player, Optional.empty());
 
         TutorialState state = player.getData(ModAttachments.TUTORIALS);
         helper.assertTrue(TutorialUi.WELCOME_SHOWN.equals(state.welcomeChoice()), "welcome shown, got " + state.welcomeChoice());
-        helper.assertTrue(state.chipUntil() >= TutorialUi.CHIP_TICKS, "chip for 30 minutes of play, got " + state.chipUntil());
+        helper.assertTrue(state.chipUntil() == TutorialUi.CHIP_UNTIL_CLOSED, "chip with no timer, got " + state.chipUntil());
         helper.succeed();
     }
 
@@ -47,7 +47,7 @@ public final class TutorialUiGameTests {
     }
 
     @GameTest(template = "platform")
-    public static void aSecondWelcomeAnswerIsIgnored(GameTestHelper helper) {
+    public static void aLaterChoiceFromTheStartTabActsButTheFirstAnswerStaysRecorded(GameTestHelper helper) {
         FakePlayer player = TutorialEngineGameTests.player(helper, "twice");
         TutorialUi.onLogin(player, Optional.empty());
         TutorialUi.request(player, Request.WELCOME, "rules");
@@ -55,7 +55,34 @@ public final class TutorialUiGameTests {
         TutorialUi.request(player, Request.WELCOME, "build");
 
         TutorialState state = player.getData(ModAttachments.TUTORIALS);
-        helper.assertTrue("rules".equals(state.welcomeChoice()) && state.categoryOn("factory"), "first answer kept, got " + state.welcomeChoice());
+        helper.assertTrue("rules".equals(state.welcomeChoice()), "first answer kept, got " + state.welcomeChoice());
+        helper.assertTrue(state.categoryOn("builder") && !state.categoryOn("factory"), "the build choice still applies");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void aChoiceAfterClosingTheCardIsRecordedAndCloseIsNotRepeated(GameTestHelper helper) {
+        FakePlayer player = TutorialEngineGameTests.player(helper, "closer");
+        TutorialUi.onLogin(player, Optional.empty());
+        TutorialUi.request(player, Request.WELCOME, "closed");
+
+        TutorialUi.request(player, Request.WELCOME, "build");
+        TutorialUi.request(player, Request.WELCOME, "closed");
+
+        helper.assertTrue("build".equals(player.getData(ModAttachments.TUTORIALS).welcomeChoice()),
+                "the choice made from the Start tab, got " + player.getData(ModAttachments.TUTORIALS).welcomeChoice());
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void startingATutorialFromTheMenuClosesTheChip(GameTestHelper helper) {
+        FakePlayer player = TutorialEngineGameTests.player(helper, "starter");
+        TutorialUi.onLogin(player, Optional.empty());
+
+        TutorialUi.request(player, Request.BEGIN, TutorialUi.FIRST_STEPS.toString());
+
+        helper.assertTrue(player.getData(ModAttachments.TUTORIALS).chipUntil() == 0, "chip closed");
+        fr.thegostsniperfr.arffornia.tutorial.Tutorials.leave(player, fr.thegostsniperfr.arffornia.tutorial.TutorialHooks.LeaveReason.LEAVE);
         helper.succeed();
     }
 

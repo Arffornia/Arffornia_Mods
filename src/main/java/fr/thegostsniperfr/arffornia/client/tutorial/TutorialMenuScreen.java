@@ -26,12 +26,13 @@ import java.util.Optional;
 import java.util.Locale;
 
 /**
- * The tutorial menu of spec 023 ({@code /tutorial}, the menu key, the chip): the tutorials with their length and
+ * The tutorial menu of spec 023 ({@code /tutorial}, the menu key, the chip): the welcome card's four choices, so
+ * closing the card loses nothing; the tutorials with their length and
  * status and Start, Resume, Replay or Skip; the rules on one page (six pictures, one line each); the tips log; the
  * tip categories and the tracker's compact mode. Same frame as the Achievements screen.
  */
 public class TutorialMenuScreen extends Screen {
-    private static final List<String> TABS = List.of("tutorials", "rules", "tips", "settings");
+    private static final List<String> TABS = List.of("start", "tutorials", "rules", "tips", "settings");
     private static final int MAX_WIDTH = 480;
     private static final int TAB_H = 15;
     private static final int ROW_H = 46;
@@ -56,7 +57,13 @@ public class TutorialMenuScreen extends Screen {
     public TutorialMenuScreen(@Nullable ClientboundTutorialMenuPacket data, String tab) {
         super(Component.translatable("gui.arffornia.tutorial.menu.title"));
         this.data = data;
-        this.tab = TABS.contains(tab) ? tab : "tutorials";
+        this.tab = TABS.contains(tab) ? tab : defaultTab();
+    }
+
+    /** In a plot the player wants Skip and Leave; anywhere else, the ways to start. */
+    private static String defaultTab() {
+        var step = TutorialClient.INSTANCE.step();
+        return step != null && step.visible() && step.inPlot() ? "tutorials" : "start";
     }
 
     /** Opens on a tab and asks the server for the player's tutorials. */
@@ -138,6 +145,7 @@ public class TutorialMenuScreen extends Screen {
             case "rules" -> rules(g, mouseX, mouseY, listTop - (int) scroll);
             case "tips" -> tips(g, listTop - (int) scroll);
             case "settings" -> settings(g, mouseX, mouseY, listTop - (int) scroll);
+            case "start" -> start(g, mouseX, mouseY, listTop - (int) scroll);
             default -> tutorials(g, mouseX, mouseY, listTop - (int) scroll);
         };
         g.disableScissor();
@@ -163,6 +171,26 @@ public class TutorialMenuScreen extends Screen {
         Component label = Component.translatable("gui.arffornia.tutorial.menu.loading");
         TutorialPaint.text(g, label, "body", 8, width / 2f, y + 20, TitlePainter.lerp(TutorialPaint.FAINT, TutorialPaint.SOFT, Mth.sin(k * Mth.PI)),
                 TutorialPaint.Align.CENTER);
+    }
+
+    // ------------------------------------------------------------------ start
+
+    private int start(GuiGraphics g, int mouseX, int mouseY, int y0) {
+        int count = WelcomeScreen.PATHS.size();
+        int gap = 6;
+        int w = (innerW() - gap * (count - 1)) / count;
+        float t = (Util.getMillis() - openedAt) / 1000f;
+        TutorialPaint.text(g, Component.translatable("gui.arffornia.tutorial.welcome.title"), "ui", 10, width / 2f, y0 + 2, TutorialPaint.INK,
+                TutorialPaint.Align.CENTER);
+        int y = y0 + 18;
+        for (int i = 0; i < count; i++) {
+            WelcomeScreen.Path path = WelcomeScreen.PATHS.get(i);
+            int[] r = {left() + 10 + i * (w + gap), y, w, WelcomeScreen.TILE_H};
+            boolean hover = mouseX >= r[0] && mouseX < r[0] + r[2] && mouseY >= r[1] && mouseY < r[1] + r[3];
+            WelcomeScreen.drawTile(g, path, r, hover, 1, t);
+            buttons.add(new Button(r[0], r[1], r[2], r[3], () -> WelcomeScreen.choose(minecraft, path)));
+        }
+        return y + WelcomeScreen.TILE_H + 6 - y0;
     }
 
     // ------------------------------------------------------------------ tutorials

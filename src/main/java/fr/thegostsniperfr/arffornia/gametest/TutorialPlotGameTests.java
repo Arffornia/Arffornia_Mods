@@ -355,11 +355,11 @@ public final class TutorialPlotGameTests {
     public static void anInstancedTutorialPassesWithItsSolutionBotAndRewardsAtHome(GameTestHelper helper) {
         ServerPlayer player = equipped(helper);
         TutorialDef def = instanced("""
-                [{"id": "pick_goal", "objective": {"en": "Target"}, "complete_when": {"trigger": "milestone_targeted", "milestone": "first_power"},
+                [{"id": "pick_goal", "objective": {"en": "Target"}, "complete_when": {"trigger": "milestone_targeted", "milestone": "tutorial/first_power"},
                   "on_complete": [{"type": "set_block", "pos": [2, 4, 2], "block": "minecraft:sea_lantern"}],
-                  "solution": [{"type": "target_milestone", "milestone": "first_power"}]},
-                 {"id": "deliver", "objective": {"en": "Deliver"}, "complete_when": {"trigger": "milestone_delivered", "milestone": "first_power"},
-                  "solution": [{"type": "deliver_milestone", "milestone": "first_power"}]},
+                  "solution": [{"type": "target_milestone", "milestone": "tutorial/first_power"}]},
+                 {"id": "deliver", "objective": {"en": "Deliver"}, "complete_when": {"trigger": "milestone_delivered", "milestone": "tutorial/first_power"},
+                  "solution": [{"type": "deliver_milestone", "milestone": "tutorial/first_power"}]},
                  {"id": "build", "objective": {"en": "Build"}, "complete_when": {"trigger": "place_block", "block": "arffornia:machine_casing"},
                   "on_enter": [{"type": "give", "item": "arffornia:machine_casing"}],
                   "solution": [{"type": "place_block", "pos": [1, 5, 1], "block": "arffornia:machine_casing"}]},

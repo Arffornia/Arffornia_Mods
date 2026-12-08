@@ -23,7 +23,7 @@ final class GlyphProbeScreen extends Screen {
     private final ArfKit.Font family;
 
     GlyphProbeScreen(String family) {
-        super(Component.literal("glyph probe " + family));
+        super(Component.empty());
         this.family = ArfKit.Font.valueOf(family.toUpperCase(Locale.ROOT));
     }
 

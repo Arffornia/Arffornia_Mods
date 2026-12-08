@@ -47,7 +47,9 @@ class ArchitectureTest {
             // Website text the API already translated into the reader's language (ADR 0009).
             BASE + ".api.WebsiteText",
             // Lang text whose %key:...% and %item:...% placeholders were replaced by the player's binding or item name.
-            BASE + ".client.tutorial.KeyText");
+            BASE + ".client.tutorial.KeyText",
+            // The GUI lint's glyph probe pages (fixed test strings), opened only under -Darffornia.guiLint.
+            BASE + ".client.gui.lint.GlyphProbeScreen");
 
     static final JavaClasses CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)

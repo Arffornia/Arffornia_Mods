@@ -166,8 +166,7 @@ public class CratePreviewScreen extends FitScreen {
                 graphics.renderItemDecorations(font, icon, iconX, y + 16);
             }
             if (done) {
-                ArfKit.text(graphics, ArfKit.fit(Component.translatable("gui.arffornia.crate.done"), ArfKit.Font.LABEL, ArfKit.CAPTION, DAY_W - 4),
-                        ArfKit.Font.LABEL, ArfKit.CAPTION, x + DAY_W / 2f, y + DAY_H - 11, ArfTokens.SECOND_TEXT, TutorialPaint.Align.CENTER);
+                ArfKit.check(graphics, x + DAY_W / 2f, y + DAY_H - 6.5f, 7, ArfTokens.SECOND_TEXT);
             }
             if (mouseX >= x && mouseX < x + DAY_W && mouseY >= y && mouseY < y + DAY_H) {
                 tooltip = dayTooltip(day, done, today);

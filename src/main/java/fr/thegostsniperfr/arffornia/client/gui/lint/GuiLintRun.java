@@ -94,7 +94,8 @@ public final class GuiLintRun {
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0));
     private static final List<String> SCREENS = List.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
-            "achievements", "tutorial_menu", "tutorial_start", "hud", "hud_recipe", "toast");
+            "achievements", "tutorial_menu", "tutorial_start", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     private static final long SETTLE_MS = 900;
     private static final long WORLD_MS = 6000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -303,7 +304,12 @@ public final class GuiLintRun {
             case "toast" -> mc.getToasts().addToast(new fr.thegostsniperfr.arffornia.client.tutorial.TipToast(ItemStack.EMPTY,
                     Component.translatable("gui.arffornia.tutorial.welcome.closed_tip",
                     fr.thegostsniperfr.arffornia.client.tutorial.KeyText.key(fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.MENU.getName())), false));
-            default -> throw new IllegalStateException("unknown screen " + name);
+            default -> {
+                if (!name.startsWith(GlyphProbeScreen.PREFIX)) {
+                    throw new IllegalStateException("unknown screen " + name);
+                }
+                mc.setScreen(new GlyphProbeScreen(name.substring(GlyphProbeScreen.PREFIX.length())));
+            }
         }
     }
 
@@ -390,6 +396,11 @@ public final class GuiLintRun {
             boxes.add(GSON.toJsonTree(box));
         }
         doc.add("boxes", boxes);
+        JsonArray glyphs = new JsonArray();
+        for (GuiLint.Glyph glyph : GuiLint.takeGlyphs()) {
+            glyphs.add(GSON.toJsonTree(glyph));
+        }
+        doc.add("glyphs", glyphs);
         JsonArray required = new JsonArray();
         if (screen().startsWith("hud")) {
             JsonObject menuKey = new JsonObject();

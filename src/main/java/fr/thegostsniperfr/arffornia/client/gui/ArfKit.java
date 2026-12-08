@@ -84,6 +84,22 @@ public final class ArfKit {
         RenderSystem.enableCull();
     }
 
+    /** A straight stroke {@code width} wide from (x1, y1) to (x2, y2). */
+    public static void stroke(GuiGraphics g, int colour, float x1, float y1, float x2, float y2, float width) {
+        float dx = x2 - x1, dy = y2 - y1;
+        float len = (float) Math.sqrt(dx * dx + dy * dy);
+        float nx = -dy / len * width / 2, ny = dx / len * width / 2;
+        polygon(g, colour, x1 + nx, y1 + ny, x2 + nx, y2 + ny, x2 - nx, y2 - ny, x1 - nx, y1 - ny);
+    }
+
+    /** A check mark {@code size} GUI px wide centred on (cx, cy): no kit font has one, and a fallback bitmap glyph is resampled. */
+    public static void check(GuiGraphics g, float cx, float cy, float size, int colour) {
+        float width = Math.max(1.5f, size * 0.18f);
+        float kx = cx - size * 0.12f, ky = cy + size * 0.28f;
+        stroke(g, colour, cx - size * 0.45f, cy, kx, ky, width);
+        stroke(g, colour, kx, ky, cx + size * 0.45f, cy - size * 0.32f, width);
+    }
+
     /** A rectangle with its corners cut: top-left, top-right, bottom-right, bottom-left. */
     public static void chamfer(GuiGraphics g, float x, float y, float w, float h, float tl, float tr, float br, float bl, int colour) {
         polygon(g, colour, x + tl, y, x + w - tr, y, x + w, y + tr, x + w, y + h - br, x + w - br, y + h, x + bl, y + h, x, y + h - bl, x, y + tl);

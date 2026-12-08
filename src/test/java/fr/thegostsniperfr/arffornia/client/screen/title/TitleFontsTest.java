@@ -33,4 +33,28 @@ class TitleFontsTest {
             }
         }
     }
+
+    @ParameterizedTest(name = "{0} px per em -> raster {1} px")
+    @CsvSource({ "9, 9", "10, 10", "9.4, 9", "1, 6", "81, 81", "90, 90", "128, 128", "131, 128", "133, 136", "144, 144", "900, 256" })
+    void picksTheWholeRasterSizeClosestToThePhysicalSize(float pixelsPerEm, int raster) {
+        assertEquals(raster, TitleFonts.pixelTier(pixelsPerEm));
+    }
+
+    @Test
+    void everyPixelTierRastersAtExactlyItsSizeSoGlyphsAreDrawnTexelForPixel() throws Exception {
+        for (String family : TitleFonts.FAMILIES) {
+            for (int pixels : TitleFonts.PIXEL_TIERS) {
+                String path = "/assets/arffornia/font/" + family + "/p" + pixels + ".json";
+                try (var in = TitleFontsTest.class.getResourceAsStream(path)) {
+                    assertNotNull(in, path + " is missing: run tools/fonts/title_fonts.py");
+                    JsonObject ttf = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                            .getAsJsonObject().getAsJsonArray("providers").get(0).getAsJsonObject();
+                    float size = ttf.get("size").getAsFloat();
+                    float oversample = ttf.get("oversample").getAsFloat();
+                    assertEquals(pixels, Math.round(size * oversample), path);
+                    assertEquals(pixels, size * oversample, 1e-4f, path);
+                }
+            }
+        }
+    }
 }

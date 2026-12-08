@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Writes the title screen's font definitions: one per family and oversample tier (see TitleFonts.java).
+"""Writes the TTF font definitions (see TitleFonts.java): per family, one per oversample tier for the title screen
+(o<tier>.json) and one per whole raster size in physical pixels per em for the component kit (p<n>.json).
 
 usage: tools/fonts/title_fonts.py   (from the repository root; rewrites src/main/resources/assets/arffornia/font/)
 """
@@ -8,6 +9,7 @@ import pathlib
 import shutil
 
 FONT_DIR = pathlib.Path("src/main/resources/assets/arffornia/font")
+PIXEL_TIERS = list(range(6, 129)) + list(range(136, 257, 8))
 TIERS = [0.5, 0.625, 0.8, 1, 1.25, 1.6, 2, 2.5, 3.2, 4, 5, 6.4, 8, 10, 12.5, 16, 20]
 FAMILIES = {
     "display": "chakra_petch_bold.ttf",
@@ -30,3 +32,8 @@ for family, ttf in FAMILIES.items():
         provider = {"type": "ttf", "file": f"arffornia:{ttf}", "size": 12, "oversample": tier, "shift": [0, 0]}
         doc = {"providers": [provider, {"type": "reference", "id": "minecraft:default"}]}
         (out / f"{tier_name(tier)}.json").write_text(json.dumps(doc) + "\n")
+    for pixels in PIXEL_TIERS:
+        provider = {"type": "ttf", "file": f"arffornia:{ttf}", "size": 12, "oversample": pixels / 12, "shift": [0, 0]}
+        # Not minecraft:default: its unifont adds ~57k code points that every font set indexes at each resource reload.
+        doc = {"providers": [provider, {"type": "reference", "id": "minecraft:include/default"}]}
+        (out / f"p{pixels}.json").write_text(json.dumps(doc) + "\n")

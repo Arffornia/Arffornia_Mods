@@ -24,6 +24,13 @@ clickable targets. Checks, with the rule they implement:
   P0  text-centre   GUI-02  a one-line label in a small box (button, tab, chip, badge, key cap, row, bar, toast) whose
                             ink is not vertically centred: the centre of its cap-height band, found in the screenshot,
                             more than 1 layout px (2 physical px at GUI scale 2) from the box's centre
+  P0  glyph-raster  GUI-12  a TTF glyph not drawn texel for pixel: its quad is not as many physical px as its atlas cell
+                            has texels, or does not start on a pixel edge. Glyph textures are sampled without
+                            filtering, so a cell drawn smaller drops texel columns or rows (a stem, an ascender)
+                            and a larger one doubles some
+  P0  glyph-ink     GUI-12  on the glyph probe pages (one font family, flat background, the kit's text sizes): a copy
+                            of a letter with fewer ink columns or rows than another copy of the same letter in the
+                            same font and size, measured in the screenshot ("only" read as "orly")
       target-size   GUI-14  a clickable box under 24x24 px at GUI scale 2 (12x12 GUI px)
       near-miss     GUI-05  left edges in one panel 1 to 3 GUI px apart (meant to line up, missed)
 
@@ -38,7 +45,8 @@ from collections import defaultdict
 
 from PIL import Image
 
-P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing", "scroll-clip", "text-centre"]
+P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing", "scroll-clip", "text-centre", "glyph-raster",
+      "glyph-ink"]
 HUD_KINDS = {"panel", "card", "chip", "keycap", "badge"}
 VANILLA_HUD_HALF = 121
 VANILLA_HUD_H = 59
@@ -237,6 +245,91 @@ def text_centre(layout, image, boxes, texts, report):
     return measured, fallback
 
 
+GLYPH_TOLERANCE = 0.01
+
+
+def off_grid(v):
+    return abs(v - round(v)) > GLYPH_TOLERANCE
+
+
+def glyph_raster(layout, report):
+    gui = layout["guiScale"]
+    bad = defaultdict(list)
+    for g in layout.get("glyphs", []):
+        w, h = g["x1"] - g["x0"], g["y1"] - g["y0"]
+        sx, sy = w / g["texelsWide"], h / g["texelsHigh"]
+        if abs(sx - 1) > GLYPH_TOLERANCE or abs(sy - 1) > GLYPH_TOLERANCE or off_grid(g["x0"]) or off_grid(g["y0"]):
+            bad[g["font"]].append((g, sx, sy))
+    for font, glyphs in bad.items():
+        worst = min(glyphs, key=lambda e: min(e[1], e[2]))
+        g, sx, sy = worst
+        text = "".join(e[0]["text"] for e in glyphs)
+        effect = "texels dropped" if min(sx, sy) < 1 - GLYPH_TOLERANCE else "texels doubled" if max(sx, sy) > 1 + GLYPH_TOLERANCE \
+            else "quads off the pixel grid"
+        report("glyph-raster", {"text": text, "kind": "glyph", "x": g["x0"] / gui, "y": g["y0"] / gui, "w": (g["x1"] - g["x0"]) / gui,
+                                "h": (g["y1"] - g["y0"]) / gui},
+               f"{font}: {len(glyphs)} glyphs not 1:1, worst {g['text']!r} at {sx:.3f} x {sy:.3f} px per texel ({effect})")
+
+
+def ink_extent(image, g, fg, bg):
+    """Ink columns and rows of one glyph quad in the screenshot: pixels at least half way from the background to the text colour."""
+    x0, y0 = max(0, math.floor(g["x0"] + 1e-3)), max(0, math.floor(g["y0"] + 1e-3))
+    x1, y1 = min(image.width, math.ceil(g["x1"] - 1e-3)), min(image.height, math.ceil(g["y1"] - 1e-3))
+    if x1 <= x0 or y1 <= y0:
+        return None
+    d = [fg[i] - bg[i] for i in range(3)]
+    norm = sum(v * v for v in d)
+    px = image.load()
+    cols, rows = set(), set()
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            p = px[x, y]
+            if sum((p[i] - bg[i]) * d[i] for i in range(3)) >= 0.5 * norm:
+                cols.add(x)
+                rows.add(y)
+    return len(cols), len(rows)
+
+
+def glyph_ink(layout, image, report):
+    if not layout["screen"].startswith("glyph_probe_"):
+        return
+    gui = layout["guiScale"]
+    glyphs = [g for g in layout.get("glyphs", []) if g["text"].isalpha()]
+    counts = defaultdict(int)
+    for p in (image.get_flattened_data() if hasattr(image, "get_flattened_data") else image.getdata()):
+        counts[p] += 1
+    bg = max(counts, key=counts.get)
+
+    def overlaps(a, b):
+        return a is not b and a["x0"] < b["x1"] and b["x0"] < a["x1"] and a["y0"] < b["y1"] and b["y0"] < a["y1"]
+
+    groups = defaultdict(list)
+    for g in glyphs:
+        if any(overlaps(g, o) for o in glyphs):
+            continue
+        fg = ((g["rgb"] >> 16) & 255, (g["rgb"] >> 8) & 255, g["rgb"] & 255)
+        extent = ink_extent(image, g, fg, bg)
+        if extent:
+            groups[(g["font"], g["text"])].append((g, extent))
+    lost = defaultdict(list)
+    for (font, letter), copies in groups.items():
+        if len(copies) < 2:
+            continue
+        most_cols = max(e[0] for _, e in copies)
+        most_rows = max(e[1] for _, e in copies)
+        for g, (cols, rows) in copies:
+            if cols < most_cols or rows < most_rows:
+                lost[font].append((letter, most_cols - cols, most_rows - rows, g))
+    for font, items in lost.items():
+        letters = "".join(sorted({i[0] for i in items}))
+        worst = max(items, key=lambda i: i[1] + i[2])
+        g = worst[3]
+        report("glyph-ink", {"text": letters, "kind": "glyph", "x": g["x0"] / gui, "y": g["y0"] / gui, "w": (g["x1"] - g["x0"]) / gui,
+                             "h": (g["y1"] - g["y0"]) / gui},
+               f"{font}: {len(items)} letter copies lost ink against another copy, worst {worst[0]!r} "
+               f"{worst[1]} column(s) and {worst[2]} row(s)")
+
+
 def check(layout, image):
     screen_w, screen_h, scale = layout["guiWidth"], layout["guiHeight"], layout["guiScale"]
     boxes = [clipped(b) for b in layout["boxes"] if visible(b)]
@@ -324,6 +417,9 @@ def check(layout, image):
     def scrolled_off(t):
         clip = t.get("clip")
         return bool(clip) and (t["y"] < clip[1] - TOLERANCE or bottom(t) > clip[1] + clip[3] + TOLERANCE)
+
+    glyph_raster(layout, report)
+    glyph_ink(layout, image, report)
 
     shown = [t for t in texts if t["w"] > 0.5 and t.get("text", "").strip() and not scrolled_off(t)]
     for i, a in enumerate(shown):

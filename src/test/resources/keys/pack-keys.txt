@@ -247,6 +247,13 @@ key.openManual key.keyboard.f1 NONE GUI key.categories.mcjtylib
 key.open_muffler_gui key.keyboard.unknown NONE UNIVERSAL key.categories.misc
 key.oritech.augment_screen key.keyboard.g NONE UNIVERSAL key.categories.misc
 key.pickItem key.mouse.middle NONE UNIVERSAL key.categories.gameplay
+key.playeremotes.accept key.keyboard.unknown NONE UNIVERSAL category.playeremotes
+key.playeremotes.reload key.keyboard.unknown NONE UNIVERSAL category.playeremotes
+key.playeremotes.slot_1 key.keyboard.unknown NONE UNIVERSAL category.playeremotes
+key.playeremotes.slot_2 key.keyboard.unknown NONE UNIVERSAL category.playeremotes
+key.playeremotes.slot_3 key.keyboard.unknown NONE UNIVERSAL category.playeremotes
+key.playeremotes.slot_4 key.keyboard.unknown NONE UNIVERSAL category.playeremotes
+key.playeremotes.wheel key.keyboard.b NONE UNIVERSAL category.playeremotes
 key.playerlist key.keyboard.tab NONE IN_GAME key.categories.multiplayer
 key.prevDestination key.keyboard.left.bracket NONE IN_GAME key.categories.rftools
 key.railcraft.change_aura key.keyboard.g NONE IN_GAME key.railcraft.category

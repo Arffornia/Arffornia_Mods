@@ -173,6 +173,18 @@ neoForge {
             programArgument('--username=SceneTest')
         }
 
+        // Zone preview (make spawn-preview): places a tools/build zone with /arffornia zone place and shoots its cameras.
+        clientZone {
+            client()
+            gameDirectory = project.file('run/zone')
+            systemProperty 'arffornia.scene', 'zone:' + providers.gradleProperty('zone').getOrElse('arffornia:station')
+            systemProperty 'arffornia.scene.out', providers.gradleProperty('zoneOut').getOrElse(project.file('build/zone-preview').absolutePath)
+            systemProperty 'arffornia.scene.timeoutMs', '1200000'
+            systemProperty 'arffornia.backend', 'fake'
+            jvmArgument '-Xmx4G'
+            programArguments.addAll '--username=SceneTest', '--width=1600', '--height=900'
+        }
+
         server {
             server()
             programArgument '--nogui'

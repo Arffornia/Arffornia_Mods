@@ -15,7 +15,9 @@ out
 
 # gradle
 build
+!tools/build/
 .gradle
+__pycache__/
 
 # other
 eclipse

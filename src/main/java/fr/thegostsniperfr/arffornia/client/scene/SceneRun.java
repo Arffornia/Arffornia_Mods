@@ -54,7 +54,7 @@ public final class SceneRun {
     private static final int SETTLE_TICKS = 40;
     private static final int MIN_SHOT_TICKS = 30;
     private static final int MAX_SHOT_TICKS = 20 * 60;
-    private static final long TIMEOUT_MS = 8 * 60 * 1000;
+    private static final long TIMEOUT_MS = Long.getLong("arffornia.scene.timeoutMs", 8 * 60 * 1000);
 
     public static boolean active() {
         return System.getProperty(PROPERTY) != null;

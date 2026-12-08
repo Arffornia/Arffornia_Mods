@@ -701,5 +701,25 @@
   "chat.arffornia.accelerator.run.beam_loss": "Beam lost, cooling down",
   "chat.arffornia.accelerator.run_status": "%s: beam %s / %s, %s collisions, %s FE/t.",
   "jei.arffornia.accelerator.detector_unknown": "unknown detector",
-  "fx.arffornia.accelerator.event": "Event %s · %s"
+  "fx.arffornia.accelerator.event": "Event %s · %s",
+
+  "commands.arffornia.zone.unknown": "Unknown zone %s",
+  "commands.arffornia.zone.list": "%s zone(s): %s",
+  "commands.arffornia.zone.failed": "Zone %s could not be placed: %s",
+  "commands.arffornia.zone.placed": "Zone %s placed from %s (%s tiles)",
+  "commands.arffornia.zone.clipped": "%s tile(s) were above or below the build limit and were skipped",
+  "commands.arffornia.zone.spawn_set": "World spawn set to %s (spawn radius 0)",
+  "commands.arffornia.zone.slot": "%s at %s, facing %s",
+  "zone.arffornia.station.title": "ARFFORNIA STATION",
+  "zone.arffornia.station.arrivals": "ARRIVALS",
+  "zone.arffornia.station.simulator": "SIMULATOR",
+  "zone.arffornia.station.market": "MARKET",
+  "zone.arffornia.station.hangar": "CRATES",
+  "zone.arffornia.station.events": "EVENTS",
+  "zone.arffornia.station.guide": "GUIDE",
+  "zone.arffornia.station.gate": "TUTORIAL GATE",
+  "zone.arffornia.station.stall": "Stall",
+  "zone.arffornia.station.stall_free": "Free",
+  "zone.arffornia.station.secret_1": "Probe AR-0",
+  "zone.arffornia.station.secret_2": "You found it"
 }

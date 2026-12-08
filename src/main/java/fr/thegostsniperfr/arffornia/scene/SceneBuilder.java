@@ -136,6 +136,9 @@ public final class SceneBuilder {
         if (scene.equals("accelerator_rings")) {
             shots.addAll(AcceleratorFxScene.fiveRings(level, player, origin));
         }
+        if (scene.startsWith("zone:")) {
+            shots.addAll(ZoneScene.build(server, level, scene.substring("zone:".length())));
+        }
         if (scene.equals("tour")) {
             shots.addAll(tour(server, level, player, new BlockPos(origin.getX(), 120, origin.getZ())));
         }

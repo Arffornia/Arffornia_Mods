@@ -1,0 +1,116 @@
+{
+  "tutorial": "arffornia:new_player",
+  "about": "What a new player does in the tour, using only what the screen shows. Budgets are twice the spec 023 targets.",
+  "start": {"click": "Show me around"},
+  "steps": [
+    {
+      "id": "arrival",
+      "target_s": 10,
+      "budget_s": 20,
+      "actions": [
+        {"do": "watch_camera", "timeout_s": 12}
+      ]
+    },
+    {
+      "id": "craft_elevator",
+      "target_s": 40,
+      "budget_s": 80,
+      "clues": ["left barrel", "Space Elevator"],
+      "knowledge": ["the Space Elevator's 3x3 pattern (JEI [R] on the item, modpack knowledge; this step's text does not show it)"],
+      "actions": [
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "ContainerScreen"},
+        {"do": "take_all"},
+        {"do": "escape"},
+        {"do": "use", "target": "block:minecraft:crafting_table"},
+        {"do": "wait_screen", "screen": "CraftingScreen"},
+        {"do": "craft", "pattern": ["DID", "ICI", "BCB"],
+          "key": {"D": "minecraft:diamond", "I": "minecraft:iron_ingot", "C": "sophisticatedstorage:iron_chest", "B": "minecraft:iron_block"},
+          "result": "arffornia:space_elevator"},
+        {"do": "escape"},
+        {"do": "walk_to", "target": "highlight:1", "within": 2.5},
+        {"do": "place", "item": "arffornia:space_elevator", "target": "highlight:1"}
+      ]
+    },
+    {
+      "id": "pick_goal",
+      "target_s": 30,
+      "budget_s": 60,
+      "clues": ["key:key.arffornia.open_graph", "glowing goal"],
+      "actions": [
+        {"do": "key", "key": "key.arffornia.open_graph"},
+        {"do": "wait_screen", "screen": "WebProgressionScreen"},
+        {"do": "page_ready", "timeout_s": 25},
+        {"do": "page_click", "text": "First power"},
+        {"do": "page_click", "text": "Target"},
+        {"do": "escape"}
+      ]
+    },
+    {
+      "id": "deliver",
+      "target_s": 45,
+      "budget_s": 90,
+      "clues": ["right barrel", "launch"],
+      "actions": [
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "ContainerScreen"},
+        {"do": "take_all"},
+        {"do": "escape"},
+        {"do": "walk_to", "target": "block:arffornia:space_elevator", "within": 2.5},
+        {"do": "use", "target": "block:arffornia:space_elevator"},
+        {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
+        {"do": "deposit", "items": ["create:andesite_alloy"]},
+        {"do": "click_widget", "id": "launch"},
+        {"do": "wait", "s": 2},
+        {"do": "escape"}
+      ]
+    },
+    {
+      "id": "use_unlock",
+      "target_s": 45,
+      "budget_s": 90,
+      "clues": ["Crafter"],
+      "actions": [
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "CrafterScreen"},
+        {"do": "wait", "s": 1},
+        {"do": "escape"}
+      ]
+    },
+    {
+      "id": "build_smelter",
+      "target_s": 45,
+      "budget_s": 90,
+      "clues": ["ghost", "wrench"],
+      "actions": [
+        {"do": "place_ghosts"},
+        {"do": "select", "item": "arffornia:wrench"},
+        {"do": "walk_to", "target": "hologram", "within": 2.5},
+        {"do": "use", "target": "hologram"}
+      ]
+    },
+    {
+      "id": "launch",
+      "target_s": 20,
+      "budget_s": 40,
+      "clues": ["Space Elevator"],
+      "actions": [
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait", "s": 1},
+        {"do": "escape"}
+      ]
+    },
+    {
+      "id": "liftoff",
+      "target_s": 5,
+      "budget_s": 15,
+      "actions": [
+        {"do": "wait", "s": 6}
+      ]
+    }
+  ]
+}

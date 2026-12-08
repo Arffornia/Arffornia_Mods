@@ -1,0 +1,907 @@
+package fr.thegostsniperfr.arffornia.client.playthrough;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.NativeImage;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
+import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
+import fr.thegostsniperfr.arffornia.client.tutorial.RecipeProgress;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
+import fr.thegostsniperfr.arffornia.client.web.PlaythroughWeb;
+import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * Plays a tutorial the way a player would ({@code -Darffornia.playthrough=<tutorial id>},
+ * {@code -Darffornia.playthroughOut=<dir>}, {@code make playthrough TUT=<id>}): a fresh survival world, a new player,
+ * then only {@link Hands}, driven by the player solution file {@code src/test/playthrough/<id>.json}. Each step passes
+ * when the tracker moves on within its human budget and every clue the solution relies on was on screen. Writes
+ * screenshots, {@code report.json} and {@code report.md}, then halts with 0 only when every step passed.
+ */
+@EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
+public final class PlaythroughRun {
+    static final String PROPERTY = "arffornia.playthrough";
+    static final String OUT_PROPERTY = "arffornia.playthroughOut";
+    static final String SOLUTION_PROPERTY = "arffornia.playthroughSolution";
+    private static final long WATCHDOG_MS = 20 * 60_000;
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    private static PlaythroughRun instance;
+
+    private enum Phase { TITLE, LOADING, PLAYING }
+
+    private final Path out;
+    private final String tutorial;
+    private Phase phase = Phase.TITLE;
+    private final AtomicLong frames = new AtomicLong();
+    private final ConcurrentLinkedQueue<Shot> shots = new ConcurrentLinkedQueue<>();
+    private final CameraMetrics camera = new CameraMetrics();
+    private final long startedAt = System.currentTimeMillis();
+    private int shotCount;
+    private String lastScreen = "";
+
+    private volatile StepLog current;
+    private final List<StepLog> steps = new ArrayList<>();
+    private final List<String> runNotes = new ArrayList<>();
+
+    private record Shot(String name, CompletableFuture<Path> done) {
+    }
+
+    /** What happened in one step, as the report shows it. */
+    static final class StepLog {
+        final String id;
+        final int index;
+        String verdict = "pending";
+        String reason = "";
+        long ms;
+        int actions;
+        boolean skipNeeded;
+        boolean skippedByTutorial;
+        long targetS;
+        long budgetS;
+        final Set<String> screens = new LinkedHashSet<>();
+        final Set<String> seenText = new LinkedHashSet<>();
+        final List<String> hud = new ArrayList<>();
+        final List<String> log = new ArrayList<>();
+        final List<String> shots = new ArrayList<>();
+        final List<String> knowledge = new ArrayList<>();
+        String page = "";
+
+        StepLog(String id, int index) {
+            this.id = id;
+            this.index = index;
+        }
+    }
+
+    private PlaythroughRun(String tutorial, Path out) {
+        this.tutorial = tutorial;
+        this.out = out;
+    }
+
+    private static PlaythroughRun get() {
+        String id = System.getProperty(PROPERTY);
+        if (id == null || id.isBlank()) {
+            return null;
+        }
+        if (instance == null) {
+            instance = new PlaythroughRun(id.contains(":") ? id : Arffornia.MODID + ":" + id,
+                    Path.of(System.getProperty(OUT_PROPERTY, "build/playthrough/" + id)).toAbsolutePath());
+        }
+        return instance;
+    }
+
+    // ------------------------------------------------------------------ client thread hooks
+
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post event) {
+        PlaythroughRun run = get();
+        if (run != null) {
+            run.tick(Minecraft.getInstance());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFrameStart(RenderFrameEvent.Pre event) {
+        if (get() != null) {
+            ScreenText.frameStart();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFrameEnd(RenderFrameEvent.Post event) {
+        PlaythroughRun run = get();
+        if (run != null) {
+            run.frames.incrementAndGet();
+            run.takeShots(Minecraft.getInstance());
+            StepLog step = run.current;
+            if (step != null && step.seenText.size() < 400) {
+                for (ScreenText.Drawn drawn : ScreenText.lastFrame()) {
+                    step.seenText.add(drawn.text().trim());
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderLevel(RenderLevelStageEvent event) {
+        PlaythroughRun run = get();
+        if (run == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) {
+            return;
+        }
+        if (TutorialCamera.active()) {
+            run.camera.frame(System.nanoTime(), event.getCamera().getPosition());
+        } else if (run.camera.recorded()) {
+            run.camera.finish();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderHand(RenderHandEvent event) {
+        PlaythroughRun run = get();
+        if (run != null && TutorialCamera.active()) {
+            run.camera.handRendered();
+        }
+    }
+
+    private void tick(Minecraft mc) {
+        try {
+            switch (phase) {
+                case TITLE -> {
+                    if (mc.getOverlay() == null && (mc.screen instanceof TitleScreen || mc.screen instanceof ArfTitleScreen)) {
+                        Files.createDirectories(out);
+                        ScreenText.capturing = true;
+                        PlaythroughWeb.install();
+                        String name = "arffornia-playthrough";
+                        LevelSettings settings = new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.PEACEFUL, false,
+                                new GameRules(), WorldDataConfiguration.DEFAULT);
+                        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(0L, false, false),
+                                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                                mc.screen);
+                        phase = Phase.LOADING;
+                    }
+                }
+                case LOADING -> {
+                    if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null && mc.player.tickCount > 20) {
+                        phase = Phase.PLAYING;
+                        Thread driver = new Thread(this::play, "arffornia-playthrough");
+                        driver.setDaemon(true);
+                        driver.start();
+                        Thread watchdog = new Thread(() -> {
+                            Hands.sleep(WATCHDOG_MS);
+                            runNotes.add("watchdog: the run took more than " + WATCHDOG_MS / 60000 + " minutes");
+                            finish();
+                        }, "arffornia-playthrough-watchdog");
+                        watchdog.setDaemon(true);
+                        watchdog.start();
+                    }
+                }
+                case PLAYING -> {
+                    String screen = screenName();
+                    if (!screen.equals(lastScreen)) {
+                        lastScreen = screen;
+                        StepLog step = current;
+                        if (step != null) {
+                            step.screens.add(screen);
+                        }
+                        if (!screen.equals("none")) {
+                            shot("screen-" + screen);
+                        }
+                    }
+                    StepLog step = current;
+                    if (step != null) {
+                        String hud = hudText(mc);
+                        if (!hud.isEmpty() && (step.hud.isEmpty() || !step.hud.getLast().equals(hud))) {
+                            step.hud.add(hud);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Arffornia.LOGGER.error("Playthrough failed", e);
+            Runtime.getRuntime().halt(2);
+        }
+    }
+
+    String screenName() {
+        var screen = Minecraft.getInstance().screen;
+        return screen == null ? "none" : screen.getClass().getSimpleName();
+    }
+
+    private static String hudText(Minecraft mc) {
+        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+        if (step == null || step.tutorial().isEmpty()) {
+            return "";
+        }
+        StringBuilder text = new StringBuilder();
+        text.append(step.step()).append('/').append(step.total()).append(" ").append(TutorialClient.INSTANCE.objective().getString());
+        TutorialClient.INSTANCE.hint().ifPresent(hint -> text.append(" | ").append(hint.getString()));
+        String progress = TutorialClient.INSTANCE.progress();
+        if (RecipeProgress.isRecipe(progress) && mc.player != null) {
+            for (RecipeProgress.Need need : RecipeProgress.of(progress, mc.player)) {
+                text.append(" | ").append(need.icon().getHoverName().getString()).append(' ').append(need.have()).append('/').append(need.need());
+            }
+        } else if (!progress.isEmpty()) {
+            text.append(" | ").append(progress);
+        }
+        return text.toString();
+    }
+
+    long frameCount() {
+        return frames.get();
+    }
+
+    // ------------------------------------------------------------------ screenshots
+
+    /** Taken after the next rendered frame; returns once written (or after 10 s). */
+    void shot(String name) {
+        Shot shot = new Shot(name, new CompletableFuture<>());
+        shots.add(shot);
+        if (!Minecraft.getInstance().isSameThread()) {
+            try {
+                shot.done().get(10, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                note("screenshot " + name + " not taken: " + e);
+            }
+        }
+    }
+
+    private void takeShots(Minecraft mc) {
+        Shot shot;
+        while ((shot = shots.poll()) != null) {
+            StepLog step = current;
+            String file = String.format(Locale.ROOT, "%03d-%s-%s.png", ++shotCount, step == null ? "setup" : step.id, shot.name().replaceAll("[^A-Za-z0-9_.-]", "_"));
+            try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                Path path = out.resolve(file);
+                image.writeToFile(path);
+                if (step != null) {
+                    step.shots.add(file);
+                }
+                shot.done().complete(path);
+            } catch (Exception e) {
+                shot.done().completeExceptionally(e);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ logging from Hands
+
+    void action(String what) {
+        StepLog step = current;
+        if (step != null) {
+            step.actions++;
+            step.log.add(String.format(Locale.ROOT, "+%5d ms  %s", System.currentTimeMillis() - stepStart, what));
+        }
+        Arffornia.LOGGER.info("Playthrough action: {}", what);
+    }
+
+    void note(String what) {
+        StepLog step = current;
+        if (step != null) {
+            step.log.add(String.format(Locale.ROOT, "+%5d ms  note: %s", System.currentTimeMillis() - stepStart, what));
+        } else {
+            runNotes.add(what);
+        }
+        Arffornia.LOGGER.info("Playthrough note: {}", what);
+    }
+
+    private volatile long stepStart;
+
+    // ------------------------------------------------------------------ the playthrough thread
+
+    private void play() {
+        Hands hands = new Hands(this);
+        try {
+            JsonObject solution = loadSolution();
+            hands.waitFor(() -> TutorialClient.INSTANCE.step() != null || Minecraft.getInstance().screen != null, 15_000);
+            hands.focus();
+            shot("joined");
+            fixtures(hands, solution);
+            start(hands, solution.getAsJsonObject("start"));
+            JsonArray list = solution.getAsJsonArray("steps");
+            for (int i = 0; i < list.size(); i++) {
+                JsonObject step = list.get(i).getAsJsonObject();
+                if (!playStep(hands, step, i + 1, i == 0 ? 90_000 : 20_000)) {
+                    for (int j = i + 1; j < list.size(); j++) {
+                        StepLog left = new StepLog(list.get(j).getAsJsonObject().get("id").getAsString(), j + 1);
+                        left.verdict = "not_reached";
+                        left.reason = "an earlier step failed with no player-visible skip";
+                        steps.add(left);
+                    }
+                    break;
+                }
+            }
+            Hands.sleep(1000);
+        } catch (Throwable t) {
+            Arffornia.LOGGER.error("Playthrough driver failed", t);
+            runNotes.add("driver error: " + t);
+        }
+        finish();
+    }
+
+    private JsonObject loadSolution() throws Exception {
+        String id = tutorial.substring(tutorial.indexOf(':') + 1);
+        Path dir = Path.of(System.getProperty(SOLUTION_PROPERTY, "src/test/playthrough"));
+        return JsonParser.parseString(Files.readString(dir.resolve(id + ".json"))).getAsJsonObject();
+    }
+
+    /**
+     * World set-up that stands for vanilla play the tutorial assumes (D8): a chest of what the player would have
+     * mined, and the website's stage-1 model in the dev backend. Never used by the tour.
+     */
+    private void fixtures(Hands hands, JsonObject solution) {
+        if (!solution.has("fixtures")) {
+            return;
+        }
+        JsonObject fixtures = solution.getAsJsonObject("fixtures");
+        runNotes.add("fixtures (before the tutorial starts, not player actions): " + fixtures);
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        server.execute(() -> {
+            try {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                if (fixtures.has("chest")) {
+                    BlockPos at = player.blockPosition().relative(player.getDirection(), 3);
+                    server.overworld().setBlockAndUpdate(at, Blocks.CHEST.defaultBlockState());
+                    if (server.overworld().getBlockEntity(at) instanceof Container chest) {
+                        int slot = 0;
+                        for (Map.Entry<String, JsonElement> entry : fixtures.getAsJsonObject("chest").entrySet()) {
+                            chest.setItem(slot++, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(entry.getKey())), entry.getValue().getAsInt()));
+                        }
+                    }
+                }
+                if (fixtures.has("progression") && ProgressionBackends.get() instanceof InMemoryProgressionBackend backend) {
+                    long id = fixtures.get("progression").getAsLong();
+                    backend.createProgression(id).linkPlayer(player.getUUID(), id).setOpenStage(id, 1);
+                    Progressions.refreshPlayer(player);
+                }
+                if (fixtures.has("model") && ProgressionBackends.get() instanceof InMemoryProgressionBackend backend) {
+                    for (JsonElement key : fixtures.getAsJsonArray("model")) {
+                        backend.putModelMilestone(key.getAsString(), 1);
+                    }
+                }
+                done.complete(null);
+            } catch (Throwable t) {
+                done.completeExceptionally(t);
+            }
+        });
+        done.join();
+        hands.frames(10);
+    }
+
+    private void start(Hands hands, JsonObject start) {
+        StepLog log = new StepLog("start", 0);
+        current = log;
+        stepStart = System.currentTimeMillis();
+        try {
+            if (start.has("click")) {
+                if (!hands.waitFor(() -> Minecraft.getInstance().screen != null, 15_000)) {
+                    throw new Hands.Blocked("no card opened after joining");
+                }
+                hands.frames(30);
+                shot("before");
+                hands.clickText(start.get("click").getAsString(), 5000);
+            } else if (start.has("escape")) {
+                if (!hands.waitFor(() -> Minecraft.getInstance().screen != null, 15_000)) {
+                    throw new Hands.Blocked("no card opened after joining");
+                }
+                hands.frames(30);
+                shot("before");
+                hands.escape();
+            }
+            shot("after");
+            log.verdict = "pass";
+        } catch (Hands.Blocked blocked) {
+            log.verdict = "fail";
+            log.reason = blocked.getMessage();
+        }
+        log.ms = System.currentTimeMillis() - stepStart;
+        steps.add(log);
+    }
+
+    private ClientboundTutorialStepPacket hudStep(Hands hands) {
+        return hands.client(() -> {
+            ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+            return step == null || step.tutorial().isEmpty() ? null : step;
+        });
+    }
+
+    private boolean ours(ClientboundTutorialStepPacket step) {
+        return step != null && step.tutorial().equals(tutorial);
+    }
+
+    /** True when the run can go on to the next step. */
+    private boolean playStep(Hands hands, JsonObject spec, int index, long arriveMs) {
+        StepLog log = new StepLog(spec.get("id").getAsString(), index);
+        log.targetS = spec.has("target_s") ? spec.get("target_s").getAsLong() : 0;
+        log.budgetS = spec.get("budget_s").getAsLong();
+        if (spec.has("knowledge")) {
+            spec.getAsJsonArray("knowledge").forEach(k -> log.knowledge.add(k.getAsString()));
+        }
+        steps.add(log);
+        long waitFrom = System.currentTimeMillis();
+        while (true) {
+            ClientboundTutorialStepPacket hud = hudStep(hands);
+            if (ours(hud) && hud.step() >= index) {
+                if (hud.step() > index) {
+                    log.verdict = "skipped_by_tutorial";
+                    log.skippedByTutorial = true;
+                    log.reason = "the tracker went straight to step " + hud.step();
+                    return true;
+                }
+                break;
+            }
+            if (System.currentTimeMillis() - waitFrom > arriveMs) {
+                log.verdict = "fail";
+                log.reason = "the tracker never showed this step (shows: " + (hud == null ? "nothing" : hud.tutorial() + " " + hud.step() + "/" + hud.total()) + ")";
+                return false;
+            }
+            Hands.sleep(100);
+        }
+        current = log;
+        stepStart = System.currentTimeMillis();
+        hands.frames(5);
+        shot("start");
+        String failure = null;
+        JsonArray actions = spec.getAsJsonArray("actions");
+        try {
+            for (int a = 0; a < actions.size(); a++) {
+                JsonObject action = actions.get(a).getAsJsonObject();
+                String name = String.format(Locale.ROOT, "a%02d-%s", a + 1, action.get("do").getAsString());
+                shot(name + "-before");
+                perform(hands, action, log);
+                shot(name + "-after");
+                if (advanced(hands, index)) {
+                    break;
+                }
+            }
+            long budgetLeft = log.budgetS * 1000 - (System.currentTimeMillis() - stepStart);
+            if (!waitAdvanced(hands, index, Math.max(0, budgetLeft))) {
+                failure = "the step did not complete within its budget of " + log.budgetS + " s after the player did everything the screen asks";
+            }
+        } catch (Hands.Blocked blocked) {
+            failure = blocked.getMessage();
+            shot("blocked");
+        }
+        log.ms = System.currentTimeMillis() - stepStart;
+        if (failure == null && log.ms > log.budgetS * 1000) {
+            failure = "completed in " + log.ms + " ms, over the budget of " + log.budgetS + " s";
+        }
+        if (failure == null) {
+            String missing = missingClue(hands, spec, log);
+            if (missing != null) {
+                failure = "not discoverable: " + missing;
+            }
+        }
+        if (failure == null) {
+            log.verdict = "pass";
+            current = null;
+            return true;
+        }
+        log.verdict = "fail";
+        log.reason = failure;
+        Arffornia.LOGGER.warn("Playthrough step {} failed: {}", log.id, failure);
+        boolean goOn = advanced(hands, index) || skip(hands, index, log);
+        current = null;
+        return goOn;
+    }
+
+    private boolean advanced(Hands hands, int index) {
+        ClientboundTutorialStepPacket hud = hudStep(hands);
+        return !ours(hud) || hud.step() > index;
+    }
+
+    private boolean waitAdvanced(Hands hands, int index, long timeoutMs) {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (true) {
+            if (advanced(hands, index)) {
+                return true;
+            }
+            if (System.currentTimeMillis() >= deadline) {
+                return false;
+            }
+            Hands.sleep(100);
+        }
+    }
+
+    /** The skip a player can see: hold the hint key, as the tracker's key line says. */
+    private boolean skip(Hands hands, int index, StepLog log) {
+        try {
+            while (hands.client(() -> Minecraft.getInstance().screen != null)) {
+                hands.escape();
+            }
+            hands.frames(5);
+            String hintKey = hands.keyLabel("key.arffornia.tutorial_hint");
+            boolean visible = hands.client(() -> ScreenText.lastFrame().stream().anyMatch(d -> d.text().toLowerCase(Locale.ROOT).contains("skip")));
+            if (!visible) {
+                log.reason += "; no Skip shown on screen";
+                return false;
+            }
+            shot("skip-before");
+            hands.hold("key.arffornia.tutorial_hint", 1600);
+            log.skipNeeded = waitAdvanced(hands, index, 5000);
+            shot("skip-after");
+            log.reason += log.skipNeeded ? "; skipped with " + hintKey + " held (shown on the tracker)" : "; holding " + hintKey + " did not skip";
+            return log.skipNeeded;
+        } catch (Hands.Blocked blocked) {
+            log.reason += "; skip failed: " + blocked.getMessage();
+            return false;
+        }
+    }
+
+    /** A clue is something the solution relied on; it must have been on screen in this step. */
+    private String missingClue(Hands hands, JsonObject spec, StepLog log) {
+        if (!spec.has("clues")) {
+            return null;
+        }
+        String seen = (String.join("\n", log.hud) + "\n" + String.join("\n", log.seenText) + "\n" + log.page).toLowerCase(Locale.ROOT);
+        for (JsonElement clue : spec.getAsJsonArray("clues")) {
+            String text = clue.getAsString();
+            if (text.startsWith("key:")) {
+                String label = hands.keyLabel(text.substring(4));
+                if (!String.join("\n", log.hud).toLowerCase(Locale.ROOT).contains(label.toLowerCase(Locale.ROOT))) {
+                    return "the tracker never names the key " + label + " (" + text.substring(4) + ")";
+                }
+            } else if (!seen.contains(text.toLowerCase(Locale.ROOT))) {
+                return "\"" + text + "\" was never shown";
+            }
+        }
+        return null;
+    }
+
+    private void perform(Hands hands, JsonObject action, StepLog log) {
+        String kind = action.get("do").getAsString();
+        switch (kind) {
+            case "wait" -> {
+                action("wait " + action.get("s").getAsDouble() + " s");
+                Hands.sleep((long) (action.get("s").getAsDouble() * 1000));
+            }
+            case "watch_camera" -> {
+                action("watch the arrival camera");
+                long timeout = (long) (action.get("timeout_s").getAsDouble() * 1000);
+                if (!hands.waitFor(TutorialCamera::active, 3000)) {
+                    throw new Hands.Blocked("the arrival camera never started");
+                }
+                shot("camera-start");
+                Hands.sleep(timeout / 3);
+                shot("camera-mid");
+                if (!hands.waitFor(() -> !TutorialCamera.active(), timeout)) {
+                    throw new Hands.Blocked("the arrival camera did not end within " + timeout + " ms");
+                }
+            }
+            case "key" -> hands.press(action.get("key").getAsString());
+            case "hold_key" -> hands.hold(action.get("key").getAsString(), action.get("ms").getAsLong());
+            case "escape" -> hands.escape();
+            case "wait_screen" -> {
+                String screen = action.get("screen").getAsString();
+                if (!hands.waitFor(() -> screenName().equals(screen), (long) (action.has("timeout_s") ? action.get("timeout_s").getAsDouble() * 1000 : 5000))) {
+                    throw new Hands.Blocked("screen " + screen + " did not open (screen: " + screenName() + ")");
+                }
+                hands.frames(10);
+            }
+            case "click_text" -> hands.clickText(action.get("text").getAsString(), 5000);
+            case "click_widget" -> hands.clickWidget(action.get("id").getAsString());
+            case "page_ready" -> {
+                if (!hands.client(PlaythroughWeb::usable)) {
+                    throw new Hands.Blocked("the progression screen shows its browser error (WebGUI's Chromium did not start)");
+                }
+                try {
+                    hands.webWaitReady((long) (action.get("timeout_s").getAsDouble() * 1000));
+                } finally {
+                    capturePage(hands, log);
+                    shot("page");
+                }
+            }
+            case "page_click" -> {
+                try {
+                    hands.webClick(action.get("text").getAsString(), 5000);
+                } finally {
+                    capturePage(hands, log);
+                }
+            }
+            case "walk_to" -> hands.walkTo(Vec3.atCenterOf(target(hands, action.get("target").getAsString())),
+                    action.has("within") ? action.get("within").getAsDouble() : 2.5);
+            case "use" -> hands.use(target(hands, action.get("target").getAsString()));
+            case "select" -> hands.select(action.get("item").getAsString());
+            case "place" -> {
+                hands.select(action.get("item").getAsString());
+                hands.place(target(hands, action.get("target").getAsString()));
+            }
+            case "place_ghosts" -> placeGhosts(hands);
+            case "take_all" -> hands.takeAll();
+            case "deposit" -> {
+                List<String> items = new ArrayList<>();
+                action.getAsJsonArray("items").forEach(i -> items.add(i.getAsString()));
+                hands.deposit(items);
+            }
+            case "craft" -> {
+                List<String> pattern = new ArrayList<>();
+                action.getAsJsonArray("pattern").forEach(p -> pattern.add(p.getAsString()));
+                Map<Character, String> key = new LinkedHashMap<>();
+                action.getAsJsonObject("key").entrySet().forEach(e -> key.put(e.getKey().charAt(0), e.getValue().getAsString()));
+                hands.craft(pattern, key, action.get("result").getAsString());
+            }
+            case "type_command" -> {
+                String command = action.get("text").getAsString();
+                boolean told = hands.client(() -> hudText(Minecraft.getInstance()).contains(command));
+                if (!told) {
+                    throw new Hands.Blocked("the tutorial text never tells the player to type " + command);
+                }
+                hands.press("key.command");
+                hands.type(command.startsWith("/") ? command.substring(1) : command);
+            }
+            default -> throw new IllegalArgumentException("unknown solution action " + kind);
+        }
+    }
+
+    private void capturePage(Hands hands, StepLog log) {
+        try {
+            JsonObject state = hands.webState();
+            String card = hands.client(() -> String.valueOf(TutorialClient.INSTANCE.viewerCard()));
+            log.page = state.get("url").getAsString() + " :: tutorial card asked by the game: " + card + ", cards drawn highlighted: "
+                    + state.get("marked").getAsInt() + " :: " + state.get("text").getAsString();
+        } catch (Hands.Blocked blocked) {
+            log.page = "(page unreadable: " + blocked.getMessage() + ")";
+        }
+    }
+
+    /**
+     * What the solution may point at, all of it drawn for the player: the n-th block highlight of the step, the
+     * nearest block of a kind in view, the block in front of the player's feet, or the hologram's trigger.
+     */
+    private BlockPos target(Hands hands, String target) {
+        if (target.startsWith("highlight:")) {
+            int n = Integer.parseInt(target.substring("highlight:".length()));
+            var highlights = hands.blockHighlights();
+            if (highlights.size() <= n) {
+                throw new Hands.Blocked("the step shows " + highlights.size() + " block highlight(s), the solution needs #" + n);
+            }
+            var box = highlights.get(n).box();
+            return BlockPos.containing(box.getCenter());
+        }
+        if (target.startsWith("block:")) {
+            ResourceLocation id = ResourceLocation.parse(target.substring("block:".length()));
+            var block = BuiltInRegistries.BLOCK.get(id);
+            return hands.client(() -> {
+                LocalPlayer player = Minecraft.getInstance().player;
+                ClientLevel level = Minecraft.getInstance().level;
+                BlockPos best = null;
+                double bestDistance = Double.MAX_VALUE;
+                for (BlockPos pos : BlockPos.betweenClosed(player.blockPosition().offset(-24, -8, -24), player.blockPosition().offset(24, 8, 24))) {
+                    if (level.getBlockState(pos).is(block)) {
+                        double d = pos.distToCenterSqr(player.position());
+                        if (d < bestDistance) {
+                            bestDistance = d;
+                            best = pos.immutable();
+                        }
+                    }
+                }
+                if (best == null) {
+                    throw new Hands.Blocked("no " + id + " within 24 blocks");
+                }
+                return best;
+            });
+        }
+        if (target.startsWith("ahead")) {
+            String[] offsets = target.contains(":") ? target.substring(target.indexOf(':') + 1).split(",") : new String[] {"2", "0"};
+            int forward = Integer.parseInt(offsets[0].trim());
+            int left = Integer.parseInt(offsets[1].trim());
+            return hands.client(() -> {
+                LocalPlayer player = Minecraft.getInstance().player;
+                ClientLevel level = Minecraft.getInstance().level;
+                BlockPos wanted = player.blockPosition().relative(player.getDirection(), forward).relative(player.getDirection().getCounterClockWise(), left);
+                BlockPos best = null;
+                for (BlockPos pos : BlockPos.withinManhattan(wanted, 3, 0, 3)) {
+                    boolean open = level.getBlockState(pos).canBeReplaced() && level.getBlockState(pos.above()).canBeReplaced()
+                            && !level.getBlockState(pos.below()).canBeReplaced();
+                    if (open && !pos.equals(player.blockPosition()) && (best == null || pos.distManhattan(wanted) < best.distManhattan(wanted))) {
+                        best = pos.immutable();
+                    }
+                }
+                if (best == null) {
+                    throw new Hands.Blocked("no free ground near " + wanted.toShortString());
+                }
+                return best;
+            });
+        }
+        if (target.equals("hologram")) {
+            BlockPos pinned = pinnedHologram();
+            if (pinned == null) {
+                throw new Hands.Blocked("no hologram is shown");
+            }
+            return pinned;
+        }
+        throw new IllegalArgumentException("unknown target " + target);
+    }
+
+    private static BlockPos pinnedHologram() {
+        try {
+            Field field = MultiblockHologram.class.getDeclaredField("pinned");
+            field.setAccessible(true);
+            return (BlockPos) field.get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new Hands.Blocked("harness: cannot read the hologram: " + e);
+        }
+    }
+
+    /** Places every ghost block the hologram draws with the matching item from the inventory. */
+    @SuppressWarnings("unchecked")
+    private void placeGhosts(Hands hands) {
+        BlockPos trigger = pinnedHologram();
+        if (trigger == null) {
+            throw new Hands.Blocked("no hologram is shown");
+        }
+        List<BlockPlacement> ghosts;
+        try {
+            Method missing = MultiblockHologram.class.getDeclaredMethod("missing", ClientLevel.class, BlockPos.class, LocalPlayer.class);
+            missing.setAccessible(true);
+            ghosts = hands.client(() -> {
+                try {
+                    return List.copyOf((List<BlockPlacement>) missing.invoke(null, Minecraft.getInstance().level, trigger, Minecraft.getInstance().player));
+                } catch (ReflectiveOperationException e) {
+                    throw new Hands.Blocked("harness: cannot read the ghosts: " + e);
+                }
+            });
+        } catch (NoSuchMethodException e) {
+            throw new Hands.Blocked("harness: cannot read the ghosts: " + e);
+        }
+        if (ghosts.isEmpty()) {
+            throw new Hands.Blocked("the hologram shows no ghost block");
+        }
+        action("the hologram shows " + ghosts.size() + " ghost(s): " + ghosts.stream().map(g -> BuiltInRegistries.BLOCK.getKey(g.state().getBlock()) + "@" + g.pos().toShortString()).toList());
+        for (BlockPlacement ghost : ghosts) {
+            String item = BuiltInRegistries.ITEM.getKey(ghost.state().getBlock().asItem()).toString();
+            hands.walkTo(Vec3.atCenterOf(ghost.pos()), 3);
+            hands.select(item);
+            hands.place(ghost.pos());
+        }
+    }
+
+    // ------------------------------------------------------------------ the report
+
+    private synchronized void finish() {
+        try {
+            JsonObject report = new JsonObject();
+            report.addProperty("tutorial", tutorial);
+            report.addProperty("started", java.time.Instant.ofEpochMilli(startedAt).toString());
+            report.addProperty("total_ms", System.currentTimeMillis() - startedAt);
+            report.addProperty("embed_url", System.getProperty("arffornia.embedUrl", ""));
+            JsonArray notes = new JsonArray();
+            runNotes.forEach(notes::add);
+            report.add("notes", notes);
+            JsonArray list = new JsonArray();
+            boolean ok = true;
+            for (StepLog step : steps) {
+                JsonObject s = new JsonObject();
+                s.addProperty("index", step.index);
+                s.addProperty("id", step.id);
+                s.addProperty("verdict", step.verdict);
+                s.addProperty("reason", step.reason);
+                s.addProperty("ms", step.ms);
+                s.addProperty("target_s", step.targetS);
+                s.addProperty("budget_s", step.budgetS);
+                s.addProperty("actions", step.actions);
+                s.addProperty("skip_needed", step.skipNeeded);
+                s.add("screens", GSON.toJsonTree(step.screens));
+                s.add("hud", GSON.toJsonTree(step.hud));
+                s.add("knowledge_assumed", GSON.toJsonTree(step.knowledge));
+                s.addProperty("page", step.page);
+                s.add("log", GSON.toJsonTree(step.log));
+                s.add("screenshots", GSON.toJsonTree(step.shots));
+                s.add("text_on_screen", GSON.toJsonTree(step.seenText));
+                list.add(s);
+                ok &= step.verdict.equals("pass") || step.verdict.equals("skipped_by_tutorial");
+            }
+            report.add("steps", list);
+            report.add("camera", camera.summary());
+            report.addProperty("passed", ok);
+            Files.createDirectories(out);
+            Files.writeString(out.resolve("report.json"), GSON.toJson(report), StandardCharsets.UTF_8);
+            Files.writeString(out.resolve("report.md"), markdown(report), StandardCharsets.UTF_8);
+            Arffornia.LOGGER.info("Playthrough {} finished: {}", tutorial, ok ? "PASS" : "FAIL");
+            Runtime.getRuntime().halt(ok ? 0 : 1);
+        } catch (Throwable t) {
+            Arffornia.LOGGER.error("Playthrough report failed", t);
+            Runtime.getRuntime().halt(2);
+        }
+    }
+
+    private static String markdown(JsonObject report) {
+        StringBuilder md = new StringBuilder();
+        md.append("# Playthrough of ").append(report.get("tutorial").getAsString()).append("\n\n");
+        md.append("Result: **").append(report.get("passed").getAsBoolean() ? "PASS" : "FAIL").append("**, ")
+                .append(report.get("total_ms").getAsLong() / 1000).append(" s in all. Viewer page: `").append(report.get("embed_url").getAsString()).append("`\n\n");
+        for (JsonElement note : report.getAsJsonArray("notes")) {
+            md.append("- ").append(note.getAsString()).append('\n');
+        }
+        md.append("\n| # | Step | Verdict | Time | Target | Budget | Actions | Skip | Reason |\n|---|---|---|---|---|---|---|---|---|\n");
+        for (JsonElement e : report.getAsJsonArray("steps")) {
+            JsonObject s = e.getAsJsonObject();
+            md.append("| ").append(s.get("index").getAsInt()).append(" | ").append(s.get("id").getAsString()).append(" | ").append(s.get("verdict").getAsString())
+                    .append(" | ").append(String.format(Locale.ROOT, "%.1f s", s.get("ms").getAsLong() / 1000.0)).append(" | ").append(s.get("target_s").getAsLong())
+                    .append(" s | ").append(s.get("budget_s").getAsLong()).append(" s | ").append(s.get("actions").getAsInt()).append(" | ")
+                    .append(s.get("skip_needed").getAsBoolean() ? "yes" : "").append(" | ").append(s.get("reason").getAsString().replace("|", "/")).append(" |\n");
+        }
+        for (JsonElement e : report.getAsJsonArray("steps")) {
+            JsonObject s = e.getAsJsonObject();
+            md.append("\n## ").append(s.get("index").getAsInt()).append(". ").append(s.get("id").getAsString()).append(" (").append(s.get("verdict").getAsString()).append(")\n\n");
+            md.append("Screens: ").append(s.get("screens")).append("\n\n");
+            for (JsonElement h : s.getAsJsonArray("hud")) {
+                md.append("- HUD: ").append(h.getAsString()).append('\n');
+            }
+            for (JsonElement k : s.getAsJsonArray("knowledge_assumed")) {
+                md.append("- Assumes the player knows: ").append(k.getAsString()).append('\n');
+            }
+            if (!s.get("page").getAsString().isEmpty()) {
+                md.append("- Page: ").append(s.get("page").getAsString()).append('\n');
+            }
+            md.append("\n```\n");
+            for (JsonElement l : s.getAsJsonArray("log")) {
+                md.append(l.getAsString()).append('\n');
+            }
+            md.append("```\n");
+            md.append("\nScreenshots: ").append(s.getAsJsonArray("screenshots").size()).append(" (first ")
+                    .append(s.getAsJsonArray("screenshots").isEmpty() ? "-" : s.getAsJsonArray("screenshots").get(0).getAsString()).append(")\n");
+        }
+        JsonObject camera = report.getAsJsonObject("camera");
+        md.append("\n## Arrival camera\n\n| Metric | Value |\n|---|---|\n");
+        for (Map.Entry<String, JsonElement> entry : camera.entrySet()) {
+            if (!entry.getKey().startsWith("samples")) {
+                md.append("| ").append(entry.getKey()).append(" | ").append(entry.getValue()).append(" |\n");
+            }
+        }
+        return md.toString();
+    }
+}

@@ -28,13 +28,34 @@
             libxau
             libxdmcp
           ];
+          # WebGUI's Chromium (libcef.so, jcef_helper) for the progression viewer in `make playthrough`.
+          cefLibs = with pkgs; [
+            glib
+            nss
+            nspr
+            dbus
+            atk
+            at-spi2-atk
+            at-spi2-core
+            cups
+            libxcomposite
+            libxdamage
+            libgbm
+            expat
+            libxkbcommon
+            pango
+            cairo
+            systemdMinimal
+            alsa-lib
+            stdenv.cc.cc.lib
+          ];
         in
         {
           default = pkgs.mkShell {
-            packages = with pkgs; [ jdk21 python3 curl coreutils xvfb-run xorg-server ];
+            packages = with pkgs; [ jdk21 python3 curl coreutils xvfb-run xorg-server xdotool ];
             # GLFW and LWJGL dlopen these; software rendering (llvmpipe) comes from nixpkgs mesa, not the host driver.
             shellHook = ''
-              export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath glfwLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+              export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (glfwLibs ++ cefLibs)}:${pkgs.jdk21}/lib/openjdk/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
               export LIBGL_DRIVERS_PATH="${pkgs.mesa}/lib/dri"
               export __GLX_VENDOR_LIBRARY_NAME=mesa
               export LIBGL_ALWAYS_SOFTWARE=1

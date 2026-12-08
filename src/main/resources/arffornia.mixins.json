@@ -4,6 +4,7 @@
   "package": "fr.thegostsniperfr.arffornia.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "GuiGraphicsTextMixin",
     "WebGuiBrowserBootMixin"
   ],
   "injectors": {

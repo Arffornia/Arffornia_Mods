@@ -9,7 +9,7 @@ import java.util.List;
 
 /** Fills the first page of the PlayerEmotes wheel, which ships empty, unless the player already put an emote on it. */
 final class EmoteWheelDefault {
-    /** Clockwise from the top slot. Solo emotes only: the two-player ones need a partner to accept. */
+    /** In slot order. Solo emotes only: the two-player ones need a partner to accept. */
     static final List<String> WHEEL = List.of(
             "wave", "clap", "laugh", "robot_dance", "sit_rest", "bow", "facepalm", "jotaro_point");
 

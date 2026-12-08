@@ -47,18 +47,25 @@ public final class ModSettingDefaults {
         }
         done = true;
         Path ledger = FMLPaths.GAMEDIR.get().resolve(Arffornia.MODID).resolve("mod-setting-defaults.txt");
+        Set<String> applied = new LinkedHashSet<>();
         try {
-            Set<String> applied = Files.isRegularFile(ledger)
-                    ? parse(Files.readAllLines(ledger, StandardCharsets.UTF_8))
-                    : new LinkedHashSet<>();
-            int before = applied.size();
-            applyPending(DEFAULTS, applied, ModList.get()::isLoaded);
-            if (applied.size() != before) {
-                Files.createDirectories(ledger.getParent());
-                Files.write(ledger, applied, StandardCharsets.UTF_8);
+            if (Files.isRegularFile(ledger)) {
+                applied = parse(Files.readAllLines(ledger, StandardCharsets.UTF_8));
             }
         } catch (IOException e) {
-            Arffornia.LOGGER.error("Mod setting defaults: cannot use {}, nothing applied", ledger, e);
+            // Starting over only touches settings still at their mod's own default, so a lost ledger costs little.
+            Arffornia.LOGGER.warn("Mod setting defaults: cannot read {}, checking every default again", ledger, e);
+        }
+        int before = applied.size();
+        applyPending(DEFAULTS, applied, ModList.get()::isLoaded);
+        if (applied.size() == before) {
+            return;
+        }
+        try {
+            Files.createDirectories(ledger.getParent());
+            Files.write(ledger, applied, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            Arffornia.LOGGER.error("Mod setting defaults: applied but cannot record them in {}", ledger, e);
         }
     }
 

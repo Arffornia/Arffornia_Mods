@@ -40,7 +40,7 @@ import java.util.List;
 
 /**
  * Dev screenshot harness ({@code make scene SCENE=<name>}), inert unless {@code -Darffornia.scene=<name>} is set (the
- * {@code clientScene} run): creates a flat creative world, has {@link SceneBuilder} build the scene on the integrated
+ * {@code clientScene} run): creates a flat creative world (real terrain for a zone preview), has {@link SceneBuilder} build the scene on the integrated
  * server, then for each shot moves the camera, waits until the chunks are compiled and the server condition holds,
  * screenshots to {@code -Darffornia.scene.out} and halts. Halting skips the WebGUI font teardown that crashes on quit
  * (see {@code ScreenTestRun}).
@@ -51,6 +51,8 @@ public final class SceneRun {
     /** A shot whose name ends with this opens JEI on the Particle Accelerator recipes. */
     public static final String JEI_SUFFIX = "_jei";
     private static final String WORLD = "arffornia-scene";
+    private static final String ZONE_PREFIX = "zone:";
+    private static final long ZONE_SEED = 20261208L;
     private static final int SETTLE_TICKS = 40;
     private static final int MIN_SHOT_TICKS = 30;
     private static final int MAX_SHOT_TICKS = 20 * 60;
@@ -99,7 +101,7 @@ public final class SceneRun {
         switch (phase) {
             case TITLE -> {
                 if (mc.getOverlay() == null && (mc.screen instanceof TitleScreen || mc.screen instanceof ArfTitleScreen)) {
-                    createWorld(mc);
+                    createWorld(mc, scene);
                     phase = Phase.LOADING;
                     ticks = 0;
                 }
@@ -192,11 +194,15 @@ public final class SceneRun {
         }
     }
 
-    private static void createWorld(Minecraft mc) {
+    /** Zone previews get real terrain from a fixed seed, so placement is tested where a server would place it. */
+    private static void createWorld(Minecraft mc, String scene) {
         LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
                 new GameRules(), WorldDataConfiguration.DEFAULT);
-        mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(0L, false, false),
-                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+        boolean terrain = scene.startsWith(ZONE_PREFIX);
+        long seed = terrain ? Long.getLong("arffornia.scene.seed", ZONE_SEED) : 0L;
+        mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(terrain ? WorldPresets.NORMAL : WorldPresets.FLAT)
+                        .value().createWorldDimensions(),
                 mc.screen);
     }
 

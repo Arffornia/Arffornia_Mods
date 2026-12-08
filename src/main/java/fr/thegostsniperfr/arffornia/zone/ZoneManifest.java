@@ -12,18 +12,21 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 
 /**
  * A zone built by {@code tools/build} ({@code data/<ns>/arffornia_zone/<zone>.json}): its size, the anchor an admin
  * points at (the centre of the zone at walking level), the structure tiles that make it, the spawn point, named slots
- * (guide spot, tutorial gate, stall signs, crates) and preview cameras. Positions are relative to the zone's origin.
+ * (guide spot, tutorial gate, stall signs, crates), preview cameras and, for a zone that sits in the landscape, its
+ * footprint and ground ({@link Ground}). Positions are relative to the zone's origin.
  */
 public record ZoneManifest(String zone, Vec3i size, BlockPos anchor, Slot spawn, List<Tile> tiles,
-                           Map<String, List<Slot>> slots, List<Camera> cameras, String entityTag) {
+                           Map<String, List<Slot>> slots, List<Camera> cameras, String entityTag, Optional<Ground> ground) {
     /** Vanilla structure blocks save at most 48 blocks per axis; tiles stay within it so any tool can read them. */
     public static final int MAX_TILE = 48;
     public static final String FOLDER = "arffornia_zone";
+    public static final int MAX_BLEND = 16;
 
     public record Tile(ResourceLocation id, BlockPos offset) {
     }
@@ -32,6 +35,16 @@ public record ZoneManifest(String zone, Vec3i size, BlockPos anchor, Slot spawn,
     }
 
     public record Camera(String name, Vec3 eye, Vec3 target, OptionalLong time) {
+    }
+
+    /**
+     * The zone's footprint and its ground top per column ({@code surface[z][x]}, relative to the origin,
+     * {@link GroundPlan#OUTSIDE} off the footprint), and how many columns of terrain around it are graded to meet it.
+     */
+    public record Ground(int blend, int[][] surface) {
+        public boolean footprint(int x, int z) {
+            return surface[z][x] != GroundPlan.OUTSIDE;
+        }
     }
 
     public BlockPos origin(BlockPos anchorInWorld) {
@@ -75,8 +88,35 @@ public record ZoneManifest(String zone, Vec3i size, BlockPos anchor, Slot spawn,
         if (!inside(size, anchor) || !inside(size, spawn.pos())) {
             throw new IllegalArgumentException("Anchor or spawn outside the zone");
         }
+        Optional<Ground> ground = json.has("terrain") ? Optional.of(ground(json.getAsJsonObject("terrain"), size)) : Optional.empty();
         return new ZoneManifest(json.get("zone").getAsString(), size, anchor, spawn, List.copyOf(tiles), slots,
-                List.copyOf(cameras), json.get("entity_tag").getAsString());
+                List.copyOf(cameras), json.get("entity_tag").getAsString(), ground);
+    }
+
+    private static Ground ground(JsonObject json, Vec3i size) {
+        int blend = json.get("blend").getAsInt();
+        if (blend < 0 || blend > MAX_BLEND) {
+            throw new IllegalArgumentException("Blend ring of " + blend + " columns, at most " + MAX_BLEND);
+        }
+        JsonArray rows = json.getAsJsonArray("surface");
+        if (rows.size() != size.getZ()) {
+            throw new IllegalArgumentException("Surface has " + rows.size() + " rows for a zone " + size.getZ() + " deep");
+        }
+        int[][] surface = new int[size.getZ()][size.getX()];
+        for (int z = 0; z < size.getZ(); z++) {
+            String row = rows.get(z).getAsString();
+            if (row.length() != size.getX()) {
+                throw new IllegalArgumentException("Surface row " + z + " has " + row.length() + " columns");
+            }
+            for (int x = 0; x < size.getX(); x++) {
+                char c = row.charAt(x);
+                if (c != '.' && (c < '0' || c - '0' >= size.getY())) {
+                    throw new IllegalArgumentException("Surface row " + z + " has an invalid height '" + c + "'");
+                }
+                surface[z][x] = c == '.' ? GroundPlan.OUTSIDE : c - '0';
+            }
+        }
+        return new Ground(blend, surface);
     }
 
     private static boolean inside(Vec3i size, BlockPos pos) {

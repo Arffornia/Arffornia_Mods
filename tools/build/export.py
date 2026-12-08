@@ -48,17 +48,15 @@ def _entity(e):
     }
 
 
-def structure(zone, lo, hi, with_air_below=None, entities=True):
-    """NBT root for the box lo..hi (inclusive); air is written only below y=with_air_below (to clear terrain)."""
+def structure(zone, lo, hi, entities=True):
+    """NBT root for the box lo..hi (inclusive); air is never written, placement clears the footprint first."""
     palette, index, blocks = [], {}, []
     for x in range(lo[0], hi[0] + 1):
         for y in range(lo[1], hi[1] + 1):
             for z in range(lo[2], hi[2] + 1):
                 state = zone.blocks.get((x, y, z))
                 if state is None or state == "minecraft:air":
-                    if with_air_below is None or y >= with_air_below:
-                        continue
-                    state = "minecraft:air"
+                    continue
                 if state not in index:
                     name, props = parse(state)
                     entry = {"Name": name}
@@ -91,6 +89,14 @@ def structure(zone, lo, hi, with_air_below=None, entities=True):
     }, len(blocks)
 
 
+def surface_rows(zone):
+    """One string per z row, one character per x: '.' outside the footprint, else chr(48 + ground top y)."""
+    rows = []
+    for z in range(zone.size[2]):
+        rows.append("".join(chr(48 + zone.surface[(x, z)]) if (x, z) in zone.surface else "." for x in range(zone.size[0])))
+    return rows
+
+
 def export(zone, build_dir, resources_dir, namespace="arffornia"):
     out = os.path.join(build_dir, zone.name)
     os.makedirs(os.path.join(out, "modules"), exist_ok=True)
@@ -106,14 +112,13 @@ def export(zone, build_dir, resources_dir, namespace="arffornia"):
     for f in os.listdir(tile_dir):
         if f.endswith(".nbt"):
             os.remove(os.path.join(tile_dir, f))
-    clear = zone.meta.get("clear_height", 0)
     tiles = []
     for tx in range(math.ceil(sx / TILE)):
         for ty in range(math.ceil(sy / TILE)):
             for tz in range(math.ceil(sz / TILE)):
                 lo = (tx * TILE, ty * TILE, tz * TILE)
                 hi = (min(sx, lo[0] + TILE) - 1, min(sy, lo[1] + TILE) - 1, min(sz, lo[2] + TILE) - 1)
-                troot, count = structure(zone, lo, hi, with_air_below=clear)
+                troot, count = structure(zone, lo, hi)
                 if count == 0 and not troot["entities"].value[1]:
                     continue
                 tile_id = f"t_{tx}_{ty}_{tz}"
@@ -124,7 +129,7 @@ def export(zone, build_dir, resources_dir, namespace="arffornia"):
         "zone": zone.name,
         "size": list(zone.size),
         "anchor": zone.meta["anchor"],
-        "clear_height": clear,
+        "terrain": {"blend": zone.meta.get("blend", 7), "surface": surface_rows(zone)},
         "spawn": spawn,
         "tiles": tiles,
         "slots": {k: v for k, v in zone.slots.items() if k != zone.meta["spawn_slot"]},

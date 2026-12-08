@@ -1,7 +1,7 @@
 """Block-grid analysis shared by the generator (auto lighting) and check.py: light, spawnable surfaces, walking, sight.
 
-The block model is a conservative approximation of Java 1.21 rules: slabs and stairs stop light (the game lets some
-through), so a surface this module calls lit is lit in game. Positions are (x, y, z) tuples; `blocks` maps them to
+The block model follows Java 1.21 rules closely enough to match the in-game audit: slabs and stairs hold light and only
+their full faces stop it (a bottom slab's underside, a stair's back), like the game's shape-based light occlusion. Positions are (x, y, z) tuples; `blocks` maps them to
 block state strings, absent means air.
 """
 import heapq
@@ -41,6 +41,7 @@ _PARTIAL = ("slab", "stairs", "chest", "anvil", "cauldron", "hopper", "campfire"
 _NOT_FLOOR = ("fence", "_wall", "pane", "iron_bars", "chain", "lantern", "end_rod", "lightning_rod", "leaves", "door")
 
 _cache = {}
+_faces = {}
 
 
 def _name(state):
@@ -51,6 +52,31 @@ def _props(state):
     if "[" not in state:
         return {}
     return dict(p.split("=", 1) for p in state.split("[", 1)[1].rstrip("]").split(",") if p)
+
+
+def full_faces(state):
+    """Directions (dx, dy, dz) of the faces of a slab or stairs that fully cover the block side and so stop light."""
+    hit = _faces.get(state)
+    if hit is not None:
+        return hit
+    name = _name(state)
+    props = _props(state)
+    faces = ()
+    if "slab" in name:
+        faces = {"bottom": ((0, -1, 0),), "top": ((0, 1, 0),)}.get(props.get("type"), ())
+    elif "stairs" in name:
+        faces = ((0, 1, 0),) if props.get("half") == "top" else ((0, -1, 0),)
+        if not props.get("shape", "straight").startswith("outer"):
+            dx, dz = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}.get(props.get("facing"), (0, 0))
+            if dx or dz:
+                faces += ((dx, 0, dz),)
+    _faces[state] = faces
+    return faces
+
+
+def blocks_sight(state):
+    name = _name(state)
+    return "slab" in name or "stairs" in name
 
 
 def classify(state):
@@ -87,8 +113,8 @@ def classify(state):
             emission = 15
         if name in ("redstone_lamp",) and props.get("lit") == "true":
             emission = 15
-        if name in ("slab", "stairs") or "slab" in name or "stairs" in name:
-            transparent = False
+        if "slab" in name or "stairs" in name:
+            transparent = props.get("type") != "double"
         result = (transparent, passable, spawn_top, floor, emission)
     _cache[state] = result
     return result
@@ -111,6 +137,14 @@ class Grid:
     def passable(self, p):
         return classify(self.state(p))[1]
 
+    def light_passes(self, p, q, d):
+        """Light can go from p into its neighbour q = p + d."""
+        if not self.transparent(q):
+            return False
+        if d in full_faces(self.state(p)):
+            return False
+        return (-d[0], -d[1], -d[2]) not in full_faces(self.state(q))
+
 
 NEIGHBOURS = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 
@@ -130,7 +164,7 @@ def block_light(grid, sources=None):
         else:
             for d in NEIGHBOURS:
                 q = (p[0] + d[0], p[1] + d[1], p[2] + d[2])
-                if grid.inside(q) and grid.transparent(q) and light.get(q, 0) < level - 1:
+                if grid.inside(q) and light.get(q, 0) < level - 1 and grid.light_passes(p, q, d):
                     light[q] = level - 1
                     buckets[level - 1].append(q)
     for level in range(15, 1, -1):
@@ -139,7 +173,7 @@ def block_light(grid, sources=None):
                 continue
             for d in NEIGHBOURS:
                 q = (p[0] + d[0], p[1] + d[1], p[2] + d[2])
-                if grid.inside(q) and light.get(q, 0) < level - 1 and grid.transparent(q):
+                if grid.inside(q) and light.get(q, 0) < level - 1 and grid.light_passes(p, q, d):
                     light[q] = level - 1
                     buckets[level - 1].append(q)
     return light
@@ -165,7 +199,7 @@ def dark_spawn_surfaces(grid, light, y_min=0):
 def sky_access(grid, p):
     x, y, z = p
     for yy in range(y + 1, grid.size[1]):
-        if not grid.transparent((x, yy, z)):
+        if not grid.transparent((x, yy, z)) or blocks_sight(grid.state((x, yy, z))):
             return False
     return True
 
@@ -230,7 +264,7 @@ def first_hit(grid, a, b, step=0.25):
         if cell == start_cell or not grid.inside(cell):
             continue
         state = grid.state(cell)
-        if not classify(state)[0] or "leaves" in _name(state):
+        if not classify(state)[0] or "leaves" in _name(state) or blocks_sight(state):
             return cell
     return None
 

@@ -63,6 +63,28 @@ class ZoneManifestTest {
     }
 
     @Test
+    void stationSeatsItsSpawnOnItsOwnGround() throws IOException {
+        ZoneManifest station = read(DATA.resolve(ZoneManifest.FOLDER).resolve("station.json"));
+        ZoneManifest.Ground ground = station.ground().orElseThrow();
+        int sx = station.spawn().pos().getX();
+        int sz = station.spawn().pos().getZ();
+
+        assertTrue(ground.footprint(sx, sz));
+        assertEquals(station.spawn().pos().getY() - 1, ground.surface()[sz][sx]);
+        assertFalse(ground.footprint(0, 0), "the outline should not fill the zone's square corners");
+    }
+
+    @Test
+    void surfaceWithAMissingRowIsRefused() {
+        JsonObject json = JsonParser.parseString("""
+                {"zone": "z", "size": [2, 10, 2], "anchor": [1, 1, 1], "spawn": {"pos": [1, 1, 1], "yaw": 0},
+                 "tiles": [], "slots": {}, "entity_tag": "t", "terrain": {"blend": 4, "surface": ["00"]}}
+                """).getAsJsonObject();
+
+        assertThrows(IllegalArgumentException.class, () -> ZoneManifest.parse(json));
+    }
+
+    @Test
     void tileOffTheGridIsRefused() {
         JsonObject json = JsonParser.parseString("""
                 {"zone": "z", "size": [96, 10, 96], "anchor": [1, 1, 1], "spawn": {"pos": [1, 1, 1], "yaw": 0},

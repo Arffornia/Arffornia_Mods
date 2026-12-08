@@ -165,6 +165,7 @@ class Zone:
         self.landmarks = []
         self.modules = {}
         self.meta = {}
+        self.surface = {}
         self._tf = [((0, 0, 0), 0)]
         self._open_modules = []
 
@@ -237,6 +238,12 @@ class Zone:
             box = self.modules[name]
             box[0] = pos if box[0] is None else tuple(min(a, b) for a, b in zip(box[0], pos))
             box[1] = pos if box[1] is None else tuple(max(a, b) for a, b in zip(box[1], pos))
+
+    def ground_at(self, x, z, y):
+        """Marks column (x, z) as part of the footprint, its natural ground top at y; placement blends terrain to it."""
+        wx, wy, wz = self.world(x, y, z)
+        if 0 <= wx < self.size[0] and 0 <= wz < self.size[2]:
+            self.surface[(wx, wz)] = wy
 
     def get(self, x, y, z):
         return self.blocks.get(self.world(x, y, z), "minecraft:air")

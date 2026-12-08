@@ -11,7 +11,8 @@ SIZE = (120, 256, 120)
 G = 3
 F = 4
 C = (60, 60)
-TETHER_TOP = 250
+TETHER_TOP = 232
+HALFWAY = 118
 
 ACCENTS = {
     "arrivals": {"inlay": "waxed_cut_copper", "light": "shroomlight", "color": "#FF8A1F"},
@@ -61,28 +62,105 @@ def palette(seed):
 
 # ---- terrain -------------------------------------------------------------------------------------------------------
 
+BUILT = [(46, 87, 74, 114), (6, 60, 30, 80), (90, 56, 116, 84), (66, 8, 92, 34), (27, 8, 55, 34), (103, 13, 109, 20)]
+
+
+def in_footprint(seed, x, zz):
+    """Organic outline: a disc whose radius wanders with the angle, grown around every module by a noisy margin."""
+    dx, dz = x + 0.5 - C[0], zz + 0.5 - C[1]
+    a = math.atan2(dz, dx)
+    radius = 44 + 13 * value_noise(seed + 40, 50 + 7 * math.cos(a), 50 + 7 * math.sin(a), 2.2)
+    if math.hypot(dx, dz) <= radius:
+        return True
+    margin = 2 + 4 * value_noise(seed + 41, x, zz, 5)
+    return any(x0 - margin <= x <= x1 + margin and z0 - margin <= zz <= z1 + margin for x0, z0, x1, z1 in BUILT)
+
+
+def edge_distance(mask):
+    """Blocks from each footprint column to the nearest column outside it (4-neighbour BFS)."""
+    dist = {}
+    queue = []
+    for (x, zz) in mask:
+        if any((x + dx, zz + dz) not in mask for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            dist[(x, zz)] = 1
+            queue.append((x, zz))
+    for p in queue:
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (p[0] + dx, p[1] + dz)
+            if q in mask and q not in dist:
+                dist[q] = dist[p] + 1
+                queue.append(q)
+    return dist
+
+
 def terrain(z):
-    for x in range(SIZE[0]):
-        for zz in range(SIZE[2]):
-            for y in range(0, G):
-                z.set(x, y, zz, "stone")
-            n = value_noise(z.seed, x, zz, 9)
-            m = value_noise(z.seed + 3, x, zz, 4)
-            top = "grass_block[snowy=false]"
-            if n > 0.68:
-                top = "moss_block"
-            elif n < 0.22:
-                top = "coarse_dirt"
-            elif m > 0.8:
-                top = "podzol[snowy=false]"
-            z.set(x, G, zz, top)
-            edge = min(x, zz, SIZE[0] - 1 - x, SIZE[2] - 1 - zz)
-            if 1 < edge < 14:
-                h = int(value_noise(z.seed + 11, x, zz, 6) * 3.4 * math.sin(math.pi * (edge - 1) / 13))
-                for y in range(G, G + h):
-                    z.set(x, y, zz, "dirt" if y < G + h - 1 else "stone")
-                if h:
-                    z.set(x, G + h, zz, top)
+    mask = {(x, zz) for x in range(SIZE[0]) for zz in range(SIZE[2]) if in_footprint(z.seed, x, zz)}
+    z.edge = edge_distance(mask)
+    for (x, zz) in mask:
+        n = value_noise(z.seed, x, zz, 9)
+        m = value_noise(z.seed + 3, x, zz, 4)
+        top = "grass_block[snowy=false]"
+        if n > 0.68:
+            top = "moss_block"
+        elif n < 0.22:
+            top = "coarse_dirt"
+        elif m > 0.8:
+            top = "podzol[snowy=false]"
+        y_top = G
+        if z.edge[(x, zz)] <= 3 and value_noise(z.seed + 42, x, zz, 6) > 0.5:
+            y_top = G - 1
+        for y in range(0, y_top):
+            z.set(x, y, zz, "stone" if y < y_top - 1 else "dirt")
+        z.set(x, y_top, zz, top)
+        z.ground_at(x, zz, y_top)
+    for (x, zz) in mask:
+        if z.surface[(x, zz)] == G and any(z.surface.get((x + dx, zz + dz)) == G - 1 for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            r = hash3(z.seed + 43, x, 0, zz)
+            z.set(x, G, zz, "mossy_cobblestone" if r < 0.12 else "moss_block" if r < 0.3 else z.get(x, G, zz))
+
+
+def outcrops(z):
+    """Rock outcrops on the outline: half-sunk mossy boulders that carry the build's edge into the hills."""
+    spots = sorted((p for p, d in z.edge.items() if d == 2), key=lambda p: hash3(z.seed + 44, p[0], 0, p[1]))
+    placed = []
+    for x, zz in spots:
+        if len(placed) >= 6:
+            break
+        if any(math.dist((x, zz), q) < 30 for q in placed) or not natural(z, x, zz, 3):
+            continue
+        placed.append((x, zz))
+        r = 2.6 + hash3(z.seed + 45, x, 1, zz) * 1.8
+        for dx in range(-5, 6):
+            for dz in range(-5, 6):
+                for dy in range(-2, 5):
+                    d = math.sqrt(dx * dx + dz * dz + (dy * 1.5) ** 2) + hash3(z.seed + 46, x + dx, dy, zz + dz) * 0.9
+                    if d >= r:
+                        continue
+                    k = hash3(z.seed + 47, x + dx, dy, zz + dz)
+                    top = dy >= 0 and d > r - 1.2
+                    block = "moss_block" if top and k < 0.55 else "mossy_cobblestone" if k < 0.2 else "andesite" if k < 0.45 \
+                        else "tuff" if k < 0.6 else "stone"
+                    z.set(x + dx, G + dy, zz + dz, block)
+
+
+def trails(z):
+    """Paths that leave the station and fade into the grass before the outline: gravel, then coarse dirt, then gaps."""
+    for x0, z0, x1, z1 in ((60.5, 37.5, 60.5, 1.5), (47.5, 108.5, 25.5, 118.5), (76.5, 106.5, 104.5, 116.5),
+                           (33.5, 52.5, 6.5, 40.5), (100.5, 48.5, 118.5, 34.5)):
+        length = math.hypot(x1 - x0, z1 - z0)
+
+        def paint(x, zz, side, along, length=length):
+            if (x, zz) not in z.surface or z.surface[(x, zz)] != G:
+                return
+            here = z.get(x, G, zz)
+            if not any(k in here for k in ("grass_block", "moss_block", "podzol", "coarse_dirt")) or not z.is_air(x, F, zz):
+                return
+            t = along / length + (abs(side) - 0.6) * 0.25
+            r = hash3(z.seed + 48, x, 0, zz)
+            if r < t * 1.15 - 0.15:
+                return
+            z.set(x, G, zz, "dirt_path" if t < 0.35 and r < 0.6 else "gravel" if r < 0.45 else "coarse_dirt")
+        z.brush_line((x0, z0), (x1, z1), 3, paint)
 
 
 def scatter_plants(z):
@@ -127,7 +205,8 @@ def hub(z):
             if z.in_octagon(cx, cz, 23, x, zz, cut=14):
                 border = not z.in_octagon(cx, cz, 22, x, zz, cut=14)
                 ring = z.in_octagon(cx, cz, 18, x, zz, cut=11) and not z.in_octagon(cx, cz, 17, x, zz, cut=11)
-                z.set(x, G, zz, "pave_border" if border or ring else "pave")
+                glow = ring and hash3(z.seed + 50, x, 0, zz) < 0.22
+                z.set(x, G, zz, "shroomlight" if glow else "pave_border" if border or ring else "pave")
                 for y in range(F, F + 4):
                     z.set(x, y, zz, "air")
     for x in range(cx - 13, cx + 14):
@@ -228,7 +307,7 @@ def core(z, y0):
                     continue
                 edge = ax == r or az == r
                 if edge and (ax == 0 or az == 0):
-                    z.set(x, y, zz, "metal")
+                    z.set(x, y, zz, "metal" if (y - y0) % 12 in (5, 6, 7) else "shroomlight")
                 else:
                     z.set(x, y, zz, "core", t=t)
         if (y - y0) % 12 == 6:
@@ -242,7 +321,7 @@ def core(z, y0):
                 z.set(cx + dx * (r + 1), y, cz + dz * (r + 1), "waxed_copper_bulb[lit=true,powered=false]")
         if (y - y0) % 48 == 30:
             collar(z, y, r + 4)
-    capsule(z, 108)
+    halfway(z, HALFWAY)
     cap(z, top)
 
 
@@ -262,32 +341,47 @@ def collar(z, y, r):
         z.set(int(x), y - 3, int(zz), "lantern[hanging=true,waterlogged=false]")
 
 
-def capsule(z, y0):
+def halfway(z, y):
+    """The halfway platform: a ring deck on eight spokes, its underside studded with light so it reads from the ground
+    at night, lanterns hanging off the rim and four glazed pods."""
     cx, cz = C
-    r = 4
-    for y in range(y0, y0 + 7):
-        for x in range(cx - r, cx + r + 1):
-            for zz in range(cz - r, cz + r + 1):
-                ax, az = abs(x - cx), abs(zz - cz)
-                if max(ax, az) == r:
-                    corner = ax == r and az == r
-                    if y in (y0, y0 + 6) or corner:
-                        z.set(x, y, zz, "frame")
-                    elif y == y0 + 3 and (ax == 0 or az == 0):
-                        z.set(x, y, zz, "shroomlight")
-                    else:
-                        z.set(x, y, zz, "black_stained_glass")
-                elif y in (y0, y0 + 6) and max(ax, az) > 1:
-                    z.set(x, y, zz, "polished_deepslate")
-    for x in range(cx - r - 1, cx + r + 2):
-        for zz in range(cz - r - 1, cz + r + 2):
-            if max(abs(x - cx), abs(zz - cz)) == r + 1:
-                z.slab(x, y0 + 6, zz, "metal")
-                z.slab(x, y0 - 1, zz, "metal", "top")
-    for x in range(cx - r, cx + r + 1):
-        for zz in range(cz - r, cz + r + 1):
-            if max(abs(x - cx), abs(zz - cz)) < r and max(abs(x - cx), abs(zz - cz)) > 1:
-                z.slab(x, y0 + 7, zz, "trim")
+    for x in range(cx - 15, cx + 16):
+        for zz in range(cz - 15, cz + 16):
+            dx, dz = x - cx, zz - cz
+            d = math.hypot(dx, dz)
+            ang = (math.degrees(math.atan2(dx, -dz)) + 360) % 360
+            spoke = d > 2.5 and min(abs(ang - k * 45) % 360 for k in range(9)) * math.pi / 180 * d < 1.1
+            if 9.5 < d <= 14.4 or (spoke and d <= 9.5):
+                rim = d > 13.5
+                z.set(x, y, zz, "frame" if rim or spoke and d <= 9.5 else "pave")
+                if rim:
+                    z.slab(x, y + 1, zz, "metal")
+                if 10.5 < d <= 12.5 and (int(ang) // 6) % 4 == 0:
+                    z.set(x, y - 1, zz, "shroomlight")
+                elif spoke and d <= 9.5 and int(d) % 3 == 0:
+                    z.set(x, y - 1, zz, "shroomlight")
+                elif d <= 13.5 and 9.5 < d:
+                    z.slab(x, y - 1, zz, "trim", "top")
+    for k in range(16):
+        x, zz = polar(k * 22.5 + 11.25, 14.0)
+        for dy in (1, 2):
+            z.set(int(x), y - dy, int(zz), "chain[axis=y]")
+        z.set(int(x), y - 3, int(zz), "lantern[hanging=true,waterlogged=false]")
+    for k in range(4):
+        px, pz = polar(k * 90 + 45, 11.5)
+        px, pz = int(px), int(pz)
+        for dx in range(-1, 2):
+            for dz in range(-1, 2):
+                for dy in range(1, 4):
+                    corner = abs(dx) == 1 and abs(dz) == 1
+                    z.set(px + dx, y + dy, pz + dz, "frame" if corner or dy == 3 else "black_stained_glass")
+        z.set(px, y + 1, pz, "shroomlight")
+        z.slab(px, y + 4, pz, "metal")
+    for dy in range(-4, 0):
+        for x in range(cx - 4, cx + 5):
+            for zz in range(cz - 4, cz + 5):
+                if max(abs(x - cx), abs(zz - cz)) == 3 + (dy == -1) and z.is_air(x, y + dy, zz) and dy >= -2:
+                    z.stairs(x, y + dy, zz, "frame", "north" if zz < cz else "south" if zz > cz else "west" if x < cx else "east", "top")
 
 
 def cap(z, top):
@@ -311,13 +405,25 @@ def cap(z, top):
         for zz in range(cz - 1, cz + 2):
             z.set(x, top, zz, "iron_block")
     for k in range(4):
-        x, zz = polar(k * 90 + 45, 4.5)
-        for y in range(top + 2, top + 5):
-            z.set(int(x), y, int(zz), "lightning_rod[facing=up,powered=false,waterlogged=false]" if y == top + 4 else "end_rod[facing=up]")
+        for h in range(0, 12):
+            r = 5.6 - h * 0.22
+            x, zz = polar(k * 90 + 45, r)
+            z.set(int(x), top + 2 + h, int(zz), "frame" if h < 11 else "metal")
+        x, zz = polar(k * 90 + 45, 5.6 - 11 * 0.22)
+        z.set(int(x), top + 14, int(zz), "end_rod[facing=up]")
+        z.set(int(x), top + 15, int(zz), "lightning_rod[facing=up,powered=false,waterlogged=false]")
     for k in range(8):
         x, zz = polar(k * 45 + 22, 4)
-        z.set(int(x), top + 2, int(zz), "lantern[hanging=false,waterlogged=false]")
-    z.landmarks = [[cx + 0.5, y, cz + 0.5] for y in (F + 9, F + 20, F + 40, F + 80, F + 140, top)]
+        z.set(int(x), top + 2, int(zz), "end_rod[facing=up]")
+    for x in range(cx - 7, cx + 8):
+        for zz in range(cz - 7, cz + 8):
+            d = math.hypot(x - cx, zz - cz)
+            if 4.4 < d <= 6.4:
+                z.set(x, top - 1, zz, "shroomlight" if d > 5.4 else "trim")
+            elif 6.4 < d <= 7.4:
+                z.stairs(x, top - 1, zz, "trim", "north" if abs(zz - cz) >= abs(x - cx) and zz < cz else "south" if abs(zz - cz) >= abs(x - cx)
+                         else "west" if x < cx else "east", "top")
+    z.landmarks = [[cx + 0.5, y, cz + 0.5] for y in (F + 9, F + 20, F + 40, F + 80, HALFWAY, top)]
 
 
 # ---- branches -------------------------------------------------------------------------------------------------------
@@ -406,7 +512,7 @@ def gantry(z, cx, zz):
             z.set(x, F + 10, zz, "chain[axis=y]")
             z.set(x, F + 9, zz, "lantern[hanging=true,waterlogged=false]")
     z.text(cx, F + 11.0, zz + 2.62, "zone.arffornia.station.title", "ARFFORNIA STATION", color="#FF8A1F", scale=2.2, billboard="fixed", facing="south", background=0)
-    z.text(cx, F + 13.2, zz + 1, "zone.arffornia.station.arrivals", "ARRIVALS", color="#FFFFFF", scale=1.6, billboard="fixed", facing="north", background=0)
+    z.text(cx, F + 15.0, zz + 1, "zone.arffornia.station.arrivals", "ARRIVALS", color="#FFFFFF", scale=2.0, billboard="vertical", background=0)
 
 
 def kiosk(z, x, zz, sx, sz):
@@ -456,10 +562,14 @@ def simulator(z):
                 for y in range(F + 14, F + 20):
                     if "stairs" in z.get(x, y, zz) or "slab" in z.get(x, y, zz):
                         z.set(x, y, zz, "gray_stained_glass" if zz % 4 else "frame")
-        for x in range(-2, 3):
-            for y in range(F + 11, F + 14):
-                if math.hypot(x, y - (F + 12)) <= 1.6:
-                    z.set(x, y, 1, "cyan_stained_glass")
+        for x in range(-7, 8):
+            for y in range(F + 11, F + 18):
+                if "wall" not in z.get(x, y, 1) and not any(k in z.get(x, y, 1) for k in ("deepslate", "tuff", "blackstone")):
+                    continue
+                if abs(x) >= 1 and y < F + 9 + 8 - abs(x) and abs(x) % 4 != 0:
+                    z.set(x, y, 1, "glass")
+                elif abs(x) == 0 and y < F + 16:
+                    z.set(x, y, 1, "cyan_stained_glass" if y % 4 == 0 else "glass")
         for x in range(-5, 6, 5):
             for zz in range(4, 19, 5):
                 hang(z, x, F + 6, zz)
@@ -479,9 +589,9 @@ def simulator(z):
         mast(z, 6, 21)
         entrance_text(z, 0, F + 10.5, -1, "simulator")
         z.camera("entrance_simulator", (0.5, F + 1.62, -9.5), (0.5, F + 5, 1.5))
-        z.camera("end_simulator", (0.5, F + 1.62, 17.5), (0.5 - 30, F + 20, -10))
+        z.camera("end_simulator", (4.5, F + 1.62, 17.5), (-9.5, F + 40, -47))
         wx, wy, wz = z.world(0, F, 0)
-        ex2, _, ez2 = z.world(0, F, 17)
+        ex2, _, ez2 = z.world(4, F, 17)
         z.branches.append({"name": "simulator", "entrance": [wx, wy, wz], "end": [ex2, F, ez2], "first_goal": True})
 
 
@@ -765,7 +875,7 @@ def light_mast(z, x, zz, acc):
 
 # ---- paths ----------------------------------------------------------------------------------------------------------
 
-def path(z, points, width, inlay, lamp_every=9, dashed=True):
+def path(z, points, width, inlay, lamp_every=7, dashed=True, glow=None):
     half = width / 2.0
     total = 0.0
     lamp_i = 0
@@ -784,7 +894,7 @@ def path(z, points, width, inlay, lamp_every=9, dashed=True):
             if abs(side) > half - 1.0:
                 z.set(x, G, zz, "pave_border")
             elif dashed and abs(side) < 0.5 and int(base + along) % 3 != 2:
-                z.set(x, G, zz, inlay)
+                z.set(x, G, zz, glow if glow and int(base + along) % 9 == 0 else inlay)
             else:
                 z.set(x, G, zz, "pave")
         z.brush_line(p0, p1, width, paint)
@@ -813,9 +923,9 @@ def paths(z):
         "simulator": [polar(252, hub_r), (33.5, 70.5), (30.5, 70.5)],
     }
     for name, pts in routes.items():
-        path(z, pts, 5, ACCENTS[name]["inlay"])
-    path(z, [(53.5, 91.5), (36.5, 73.5)], 3, ACCENTS["simulator"]["inlay"], lamp_every=8)
-    path(z, [(67.5, 91.5), (85.5, 74.5)], 3, ACCENTS["market"]["inlay"], lamp_every=8)
+        path(z, pts, 5, ACCENTS[name]["inlay"], glow=ACCENTS[name]["light"])
+    path(z, [(53.5, 91.5), (36.5, 73.5)], 3, ACCENTS["simulator"]["inlay"], lamp_every=6)
+    path(z, [(67.5, 91.5), (85.5, 74.5)], 3, ACCENTS["market"]["inlay"], lamp_every=6)
 
 
 def planters(z):
@@ -852,18 +962,46 @@ def natural(z, x, zz, radius):
 
 
 def trees(z):
-    """Groves where a low-frequency noise is high, boulders where it is low; nothing within 4 blocks of a build."""
-    for gx in range(4, SIZE[0] - 3, 7):
-        for gz in range(4, SIZE[2] - 3, 7):
-            x = gx + int(hash3(z.seed + 21, gx, 0, gz) * 5) - 2
-            zz = gz + int(hash3(z.seed + 22, gx, 0, gz) * 5) - 2
-            grove = value_noise(z.seed + 30, x, zz, 22)
-            if grove > 0.5 and natural(z, x, zz, 4):
-                y = ground_y(z, x, zz)
-                kind = "dark_oak" if hash3(z.seed + 23, x, 0, zz) < 0.65 else "spruce"
-                z.tree(x, y, zz, kind, 5 + int(hash3(z.seed + 24, x, 0, zz) * 4), 3)
-            elif grove < 0.3 and hash3(z.seed + 25, x, 0, zz) < 0.5 and natural(z, x, zz, 3):
-                boulder(z, x, ground_y(z, x, zz), zz)
+    """Groves, not a scatter: a few clusters of mixed trees and azalea bushes, mostly toward the outline so the station
+    reads as cut into a wood. Nothing within 4 blocks of a build."""
+    spots = sorted((p for p, d in z.edge.items() if 4 <= d <= 16), key=lambda p: hash3(z.seed + 21, p[0], 0, p[1]))
+    groves, trunks = [], []
+    for gx, gz in spots:
+        if len(groves) >= 8:
+            break
+        if any(math.dist((gx, gz), q) < 24 for q in groves) or not natural(z, gx, gz, 4):
+            continue
+        groves.append((gx, gz))
+        count = 3 + int(hash3(z.seed + 22, gx, 0, gz) * 4)
+        for k in range(count * 3):
+            if count == 0:
+                break
+            a = hash3(z.seed + 23, gx, k, gz) * 2 * math.pi
+            d = 1.5 + hash3(z.seed + 24, gx, k, gz) * 6
+            x, zz = int(round(gx + math.cos(a) * d)), int(round(gz + math.sin(a) * d))
+            if any(math.dist((x, zz), t) < 4 for t in trunks) or not natural(z, x, zz, 3):
+                continue
+            trunks.append((x, zz))
+            count -= 1
+            spruce = hash3(z.seed + 25, x, 0, zz) < 0.35
+            h = (7 + int(hash3(z.seed + 26, x, 0, zz) * 4)) if spruce else (5 + int(hash3(z.seed + 26, x, 0, zz) * 3))
+            z.tree(x, ground_y(z, x, zz), zz, "spruce" if spruce else "dark_oak", h, 2 if spruce else 3)
+        for k in range(4):
+            a = hash3(z.seed + 27, gx, k, gz) * 2 * math.pi
+            x, zz = int(round(gx + math.cos(a) * 8)), int(round(gz + math.sin(a) * 8))
+            if natural(z, x, zz, 1):
+                bush(z, x, ground_y(z, x, zz), zz)
+
+
+def bush(z, x, y, zz):
+    leaves = S("azalea_leaves", persistent=True, distance=1, waterlogged=False)
+    flowering = S("flowering_azalea_leaves", persistent=True, distance=1, waterlogged=False)
+    for dx in range(-2, 3):
+        for dz in range(-2, 3):
+            for dy in range(0, 2):
+                if math.sqrt(dx * dx + dz * dz + (dy * 1.8) ** 2) + hash3(z.seed + 28, x + dx, dy, zz + dz) * 0.7 < 2.1 \
+                        and z.is_air(x + dx, y + dy, zz + dz):
+                    z.set(x + dx, y + dy, zz + dz, flowering if hash3(z.seed + 29, x + dx, dy, zz + dz) < 0.3 else leaves)
 
 
 def boulder(z, x, y, zz):
@@ -950,13 +1088,21 @@ def build():
     hangar(z)
     events(z)
     paths(z)
+    trails(z)
+    outcrops(z)
     trees(z)
     secret(z)
     scatter_plants(z)
-    z.meta = {"anchor": [C[0], F, C[1]], "clear_height": F + 40, "spawn_slot": "spawn"}
+    z.meta = {"anchor": [C[0], F, C[1]], "blend": 10, "spawn_slot": "spawn"}
     z.camera("aerial_34", (128, 80, 150), (60, 10, 55))
     z.camera("aerial_34_night", (128, 80, 150), (60, 10, 55), time=18000)
-    z.camera("top_down", (60.5, 170, 112.5), (60.5, 0, 58.5))
+    z.camera("top_down", (60.5, 125, 100.5), (60.5, 0, 58.5))
     clear_around_cameras(z)
     z.camera("skyline", (60.5, 14, 200), (60.5, 110, 60.5))
+    z.camera("skyline_night", (60.5, 14, 200), (60.5, 110, 60.5), time=18000)
+    z.camera("summit", (84.5, TETHER_TOP + 6, 84.5), (60.5, TETHER_TOP + 4, 60.5))
+    z.camera("summit_night", (84.5, TETHER_TOP + 6, 84.5), (60.5, TETHER_TOP + 4, 60.5), time=18000)
+    z.camera("end_arrivals_night", (60.5, F + 1.62, 106.5), (60.5, F + 30, 60.5), time=18000)
+    z.camera("edge_southwest", (-6.5, F + 14, 130.5), (24.5, F, 98.5))
+    z.camera("edge_northeast", (128.5, F + 14, -10.5), (98.5, F, 22.5))
     return z, garden_lamp

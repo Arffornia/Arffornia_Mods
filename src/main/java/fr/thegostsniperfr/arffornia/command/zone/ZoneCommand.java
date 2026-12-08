@@ -73,6 +73,8 @@ public final class ZoneCommand {
         }
         source.sendSuccess(() -> Component.translatable("commands.arffornia.zone.placed", manifest.zone(),
                 placed.origin().toShortString(), placed.tiles()).withStyle(ChatFormatting.GREEN), true);
+        placed.ground().ifPresent(ground -> source.sendSuccess(() -> Component.translatable("commands.arffornia.zone.ground",
+                ground.filled(), ground.graded()), true));
         if (placed.clippedTiles() > 0) {
             source.sendFailure(Component.translatable("commands.arffornia.zone.clipped", placed.clippedTiles()));
         }

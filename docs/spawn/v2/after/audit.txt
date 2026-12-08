@@ -1,0 +1,4 @@
+zone station origin -700, 70, -828
+scope footprint (the blend ring around it is natural terrain)
+dark_spawnable 0
+world_spawn -640, 74, -730

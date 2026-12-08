@@ -712,6 +712,7 @@
   "commands.arffornia.zone.list": "%s zone(s): %s",
   "commands.arffornia.zone.failed": "Zone %s could not be placed: %s",
   "commands.arffornia.zone.placed": "Zone %s placed from %s (%s tiles)",
+  "commands.arffornia.zone.ground": "Seated in the terrain: %s blocks filled under the build, %s columns graded around it",
   "commands.arffornia.zone.clipped": "%s tile(s) were above or below the build limit and were skipped",
   "commands.arffornia.zone.spawn_set": "World spawn set to %s (spawn radius 0)",
   "commands.arffornia.zone.slot": "%s at %s, facing %s",

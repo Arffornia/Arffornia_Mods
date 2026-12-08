@@ -712,6 +712,7 @@
   "commands.arffornia.zone.list": "%s zone(s) : %s",
   "commands.arffornia.zone.failed": "La zone %s n'a pas pu être posée : %s",
   "commands.arffornia.zone.placed": "Zone %s posée depuis %s (%s tuiles)",
+  "commands.arffornia.zone.ground": "Posée sur le terrain : %s blocs comblés sous la construction, %s colonnes nivelées autour",
   "commands.arffornia.zone.clipped": "%s tuile(s) hors des limites de construction ont été ignorées",
   "commands.arffornia.zone.spawn_set": "Point d'apparition du monde : %s (rayon 0)",
   "commands.arffornia.zone.slot": "%s en %s, orienté %s",

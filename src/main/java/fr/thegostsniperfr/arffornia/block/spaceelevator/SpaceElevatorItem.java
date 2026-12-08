@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.block.spaceelevator;
 
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
@@ -45,10 +46,16 @@ public class SpaceElevatorItem extends BlockItem {
         if (isTourPlot(level)) {
             return Optional.empty();
         }
-        if (!level.isClientSide() && context.getPlayer() instanceof ServerPlayer player) {
+        if (!level.isClientSide()) {
+            if (!(context.getPlayer() instanceof ServerPlayer player)) {
+                return Optional.of(Component.translatable("chat.arffornia.machine.no_progression"));
+            }
             long progressionId = Progressions.activeProgressionOf(player);
             if (TutorialSandbox.isSandboxId(progressionId)) {
                 return Optional.empty();
+            }
+            if (progressionId == ModAttachments.NO_PROGRESSION) {
+                return Optional.of(Component.translatable("chat.arffornia.machine.no_progression"));
             }
             Optional<GlobalPos> existing = PlacedElevators.get(player.server).first(progressionId);
             if (existing.isPresent()) {

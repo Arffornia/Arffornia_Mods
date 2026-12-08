@@ -10,6 +10,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
@@ -40,6 +41,11 @@ public final class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.SPECTROMETER.get(), ModBlocks.CALORIMETER_CORE.get(), ModBlocks.CALORIMETER.get(),
                 ModBlocks.QUANTUM_TRAP_CORE.get(), ModBlocks.QUANTUM_TRAP.get(), ModBlocks.VOID_ANALYSER_CORE.get(), ModBlocks.VOID_ANALYSER.get(),
                 ModBlocks.PYLON_MK1.get(), ModBlocks.PYLON_MK2.get(), ModBlocks.PYLON_MK3.get());
+        // The Elevator's controller holds the only record of its tower: nothing may move it or blow holes in the tower.
+        tag(BlockTags.WITHER_IMMUNE).add(ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());
+        tag(BlockTags.DRAGON_IMMUNE).add(ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());
+        tag(Tags.Blocks.RELOCATION_NOT_SUPPORTED).add(ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());
+        tag(CREATE_NON_MOVABLE).add(ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());
         // What the tour has the player place: the Space Elevator on its pad and the missing Smelter blocks.
         tag(TutorialDimension.EDITABLE).add(
                 ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get(),
@@ -51,6 +57,9 @@ public final class ModBlockTagProvider extends BlockTagsProvider {
             workbenches.addOptional(ResourceLocation.fromNamespaceAndPath("chipped", table));
         }
     }
+
+    private static final TagKey<Block> CREATE_NON_MOVABLE = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath("create", "non_movable"));
 
     public static final TagKey<Block> DECORATION_WORKBENCHES = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "decoration_workbenches"));

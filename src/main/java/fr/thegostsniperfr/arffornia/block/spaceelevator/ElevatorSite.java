@@ -3,7 +3,12 @@ package fr.thegostsniperfr.arffornia.block.spaceelevator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -51,7 +56,7 @@ public final class ElevatorSite {
     private ElevatorSite() {
     }
 
-    public static Check check(BlockGetter level, BlockPos controller, Direction facing) {
+    public static Check check(Level level, BlockPos controller, Direction facing) {
         List<BlockPos> blocked = new ArrayList<>();
         if (!isFree(level, controller)) {
             blocked.add(controller);
@@ -66,6 +71,12 @@ public final class ElevatorSite {
                 blocked.add(pos);
             }
         }
+        BoundingBox footprint = ElevatorLayout.footprint(controller, facing);
+        for (SpaceElevatorBlockEntity other : elevatorsNear(level, controller, 2 * ElevatorLayout.DEPTH)) {
+            if (!other.getBlockPos().equals(controller) && ElevatorLayout.footprint(other.getBlockPos(), other.facing()).intersects(footprint)) {
+                blocked.add(other.getBlockPos());
+            }
+        }
         List<BlockPos> unsupported = new ArrayList<>();
         int base = 0;
         for (int x = -ElevatorLayout.HALF_WIDTH; x <= ElevatorLayout.HALF_WIDTH; x++) {
@@ -78,6 +89,23 @@ public final class ElevatorSite {
             }
         }
         return new Check(List.copyOf(blocked), List.copyOf(unsupported), base);
+    }
+
+    /** The Space Elevators whose controller stands in a loaded chunk within {@code reach} blocks of {@code pos}, horizontally. */
+    public static List<SpaceElevatorBlockEntity> elevatorsNear(Level level, BlockPos pos, int reach) {
+        List<SpaceElevatorBlockEntity> found = new ArrayList<>();
+        for (int cx = SectionPos.blockToSectionCoord(pos.getX() - reach); cx <= SectionPos.blockToSectionCoord(pos.getX() + reach); cx++) {
+            for (int cz = SectionPos.blockToSectionCoord(pos.getZ() - reach); cz <= SectionPos.blockToSectionCoord(pos.getZ() + reach); cz++) {
+                if (level.hasChunk(cx, cz)) {
+                    for (BlockEntity entity : level.getChunk(cx, cz).getBlockEntities().values()) {
+                        if (entity instanceof SpaceElevatorBlockEntity elevator) {
+                            found.add(elevator);
+                        }
+                    }
+                }
+            }
+        }
+        return found;
     }
 
     /** A block the Elevator may build over: air, plants, snow layers, fluids. */

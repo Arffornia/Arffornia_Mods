@@ -184,6 +184,35 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = PLATFORM)
+    public static void aKitIsRefusedWhereAnotherTeamsElevatorWillStand(GameTestHelper helper) {
+        FakePlayer first = builder(helper, GameTestIds.next());
+        SpaceElevatorBlockEntity elevator = placed(helper, first);
+        FakePlayer second = builder(helper, GameTestIds.next());
+        BlockPos besideFloor = FLOOR.east(3);
+        BlockPos floor = helper.absolutePos(besideFloor);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false);
+
+        InteractionResult result = second.getMainHandItem().useOn(new UseOnContext(second, InteractionHand.MAIN_HAND, hit));
+
+        helper.assertTrue(result == InteractionResult.FAIL, "an overlapping footprint is refused, got " + result);
+        helper.assertBlockNotPresent(ModBlocks.SPACE_ELEVATOR.get(), besideFloor.above());
+        forget(helper, elevator);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void theKitIsRefusedToAPlayerWithoutAProgression(GameTestHelper helper) {
+        FakePlayer player = builder(helper, GameTestIds.next());
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, ModAttachments.NO_PROGRESSION);
+
+        InteractionResult result = useKit(helper, player);
+
+        helper.assertTrue(result == InteractionResult.FAIL, "no progression, no Elevator, got " + result);
+        helper.assertBlockNotPresent(ModBlocks.SPACE_ELEVATOR.get(), CONTROLLER);
+        helper.succeed();
+    }
+
     // ---- phases ----------------------------------------------------------------------------------------------------
 
     @GameTest(template = PLATFORM, timeoutTicks = 200)

@@ -5,7 +5,6 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -27,7 +26,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
@@ -191,20 +189,6 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
      * Elevator's reach, on either side.
      */
     public static Optional<SpaceElevatorBlockEntity> controllerOf(Level level, BlockPos pos) {
-        int reach = ElevatorLayout.DEPTH;
-        for (int cx = SectionPos.blockToSectionCoord(pos.getX() - reach); cx <= SectionPos.blockToSectionCoord(pos.getX() + reach); cx++) {
-            for (int cz = SectionPos.blockToSectionCoord(pos.getZ() - reach); cz <= SectionPos.blockToSectionCoord(pos.getZ() + reach); cz++) {
-                if (!level.hasChunk(cx, cz)) {
-                    continue;
-                }
-                LevelChunk chunk = level.getChunk(cx, cz);
-                for (BlockEntity entity : chunk.getBlockEntities().values()) {
-                    if (entity instanceof SpaceElevatorBlockEntity elevator && elevator.covers(pos)) {
-                        return Optional.of(elevator);
-                    }
-                }
-            }
-        }
-        return Optional.empty();
+        return ElevatorSite.elevatorsNear(level, pos, ElevatorLayout.DEPTH).stream().filter(elevator -> elevator.covers(pos)).findFirst();
     }
 }

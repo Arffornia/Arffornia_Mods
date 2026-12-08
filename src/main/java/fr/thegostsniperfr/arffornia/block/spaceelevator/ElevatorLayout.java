@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.block.spaceelevator;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -62,6 +63,12 @@ public final class ElevatorLayout {
         int x = d.getX() * right.getStepX() + d.getZ() * right.getStepZ();
         int z = d.getX() * back.getStepX() + d.getZ() * back.getStepZ();
         return new BlockPos(x, d.getY(), z);
+    }
+
+    /** The world box the finished Elevator of {@code controller} takes. */
+    public static BoundingBox footprint(BlockPos controller, Direction facing) {
+        return BoundingBox.fromCorners(toWorld(controller, facing, new BlockPos(-HALF_WIDTH, 0, 0)),
+                toWorld(controller, facing, new BlockPos(HALF_WIDTH, HEIGHT - 1, DEPTH - 1)));
     }
 
     public static boolean inFootprint(BlockPos local) {

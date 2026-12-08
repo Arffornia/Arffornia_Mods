@@ -62,6 +62,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -277,7 +278,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (phase() >= ElevatorPhases.LAST) {
             return List.of();
         }
-        List<ElevatorPhases.Cost> missing = new java.util.ArrayList<>();
+        List<ElevatorPhases.Cost> missing = new ArrayList<>();
         for (ElevatorPhases.Cost cost : ElevatorPhases.cost(phase() + 1)) {
             int lacking = cost.count() - countItems(cost.item());
             if (lacking > 0) {
@@ -292,14 +293,24 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (level == null || phase() >= ElevatorPhases.LAST) {
             return List.of();
         }
-        List<BlockPos> blocked = new java.util.ArrayList<>();
+        List<BlockPos> blocked = new ArrayList<>();
+        List<SpaceElevatorBlockEntity> others = otherElevatorsNear();
         for (ElevatorLayout.Cell cell : ElevatorLayout.cells(phase() + 1)) {
             BlockPos pos = ElevatorLayout.toWorld(worldPosition, facing(), cell.local());
-            if (!ElevatorSite.isFree(level, pos) && !level.getBlockState(pos).is(ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get())) {
+            boolean ownPart = level.getBlockState(pos).is(ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get()) && !coveredByAnother(others, pos);
+            if (!ElevatorSite.isFree(level, pos) && !ownPart) {
                 blocked.add(pos);
             }
         }
         return blocked;
+    }
+
+    private List<SpaceElevatorBlockEntity> otherElevatorsNear() {
+        return ElevatorSite.elevatorsNear(level, worldPosition, 2 * ElevatorLayout.DEPTH).stream().filter(other -> other != this).toList();
+    }
+
+    private static boolean coveredByAnother(List<SpaceElevatorBlockEntity> others, BlockPos pos) {
+        return others.stream().anyMatch(other -> other.covers(pos));
     }
 
     /**
@@ -365,6 +376,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     /** Marks phases as standing without materials or blocks: GameTests of delivery, and scenes. */
     public void assumeBuilt(int builtPhase) {
         this.phase = builtPhase;
+        this.paidPhase = Math.min(paidPhase, builtPhase);
         setChanged();
         if (level instanceof ServerLevel serverLevel) {
             PlacedElevators.get(serverLevel.getServer()).setPhase(GlobalPos.of(level.dimension(), worldPosition), builtPhase);
@@ -380,18 +392,19 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (level == null || level.isClientSide()) {
             return List.of();
         }
+        List<SpaceElevatorBlockEntity> others = otherElevatorsNear();
         for (int built = ElevatorPhases.LAST; built >= ElevatorPhases.FOUNDATION; built--) {
             if (built > phase) {
                 continue;
             }
             for (ElevatorLayout.Cell cell : ElevatorLayout.cells(built)) {
                 BlockPos pos = ElevatorLayout.toWorld(worldPosition, facing(), cell.local());
-                if (level.getBlockState(pos).is(ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get())) {
+                if (level.getBlockState(pos).is(ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get()) && !coveredByAnother(others, pos)) {
                     level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 }
             }
         }
-        List<ItemStack> refund = new java.util.ArrayList<>();
+        List<ItemStack> refund = new ArrayList<>();
         for (int paid = ElevatorPhases.FOUNDATION; paid <= paidPhase; paid++) {
             for (ElevatorPhases.Cost cost : ElevatorPhases.cost(paid)) {
                 int left = cost.count();

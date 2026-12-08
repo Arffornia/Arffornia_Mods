@@ -81,7 +81,15 @@ public class TutorialMenuScreen extends FitScreen {
 
     @Override
     protected int naturalWidth() {
-        return NATURAL_WIDTH;
+        return Math.max(NATURAL_WIDTH, tabsWidth() + 2 * PAD + 16);
+    }
+
+    private static int tabsWidth() {
+        int tabsW = 4 * (TABS.size() - 1);
+        for (String id : TABS) {
+            tabsW += ArfKit.tabWidth(Component.translatable("gui.arffornia.tutorial.menu.tab." + id));
+        }
+        return tabsW;
     }
 
     @Override
@@ -106,7 +114,7 @@ public class TutorialMenuScreen extends FitScreen {
     }
 
     private int panelW() {
-        return Math.min(width - 16, MAX_WIDTH);
+        return Math.min(width - 16, Math.max(MAX_WIDTH, tabsWidth() + 2 * PAD));
     }
 
     private int left() {
@@ -145,10 +153,7 @@ public class TutorialMenuScreen extends FitScreen {
         int x = left + PAD;
         int tabY = top() + 40;
         ArfKit.tabRule(g, x, tabY, panelW() - 2 * PAD);
-        int tabsW = 4 * (TABS.size() - 1);
-        for (String id : TABS) {
-            tabsW += ArfKit.tabWidth(Component.translatable("gui.arffornia.tutorial.menu.tab." + id));
-        }
+        int tabsW = tabsWidth();
         boolean squeeze = tabsW > panelW() - 2 * PAD;
         int squeezedW = (panelW() - 2 * PAD - 4 * (TABS.size() - 1)) / TABS.size();
         for (String id : TABS) {
@@ -208,20 +213,20 @@ public class TutorialMenuScreen extends FitScreen {
 
     private int start(GuiGraphics g, int mouseX, int mouseY, int y0) {
         int count = WelcomeScreen.PATHS.size();
-        int gap = 6;
+        int gap = 8;
         int w = (innerW() - gap * (count - 1)) / count;
         float t = (Util.getMillis() - openedAt) / 1000f;
-        TutorialPaint.text(g, Component.translatable("gui.arffornia.tutorial.welcome.title"), "ui", 10, width / 2f, y0 + 2, TutorialPaint.INK,
+        ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.welcome.title"), ArfKit.Font.UI, ArfKit.TITLE, width / 2f, y0 + 2, ArfTokens.TEXT,
                 TutorialPaint.Align.CENTER);
-        int y = y0 + 18;
+        int y = y0 + 20;
         for (int i = 0; i < count; i++) {
             WelcomeScreen.Path path = WelcomeScreen.PATHS.get(i);
-            int[] r = {left() + 10 + i * (w + gap), y, w, WelcomeScreen.TILE_H};
+            int[] r = {left() + PAD + i * (w + gap), y, w, WelcomeScreen.tileHeight(w)};
             boolean hover = mouseX >= r[0] && mouseX < r[0] + r[2] && mouseY >= r[1] && mouseY < r[1] + r[3];
             WelcomeScreen.drawTile(g, path, r, hover, 1, t);
             buttons.add(new Button(r[0], r[1], r[2], r[3], () -> WelcomeScreen.choose(minecraft, path)));
         }
-        return y + WelcomeScreen.TILE_H + 6 - y0;
+        return y + WelcomeScreen.tileHeight(w) + 4 - y0;
     }
 
     // ------------------------------------------------------------------ tutorials

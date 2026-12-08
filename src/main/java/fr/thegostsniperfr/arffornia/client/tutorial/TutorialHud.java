@@ -14,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.Optional;
@@ -141,8 +142,11 @@ public final class TutorialHud {
 
     private static final int NEED_ROW = 16;
 
-    private static int[] trackerLayout(GuiGraphics g, List<FormattedText> objective, List<FormattedText> hint, int needs) {
-        int h = PAD + 12 + objective.size() * 12 + (hint.isEmpty() ? 0 : 2 + hint.size() * 11) + (needs > 0 ? NEED_ROW : 0)
+    private static final int GRID_CELL = 18;
+    private static final int GRID_H = 3 * GRID_CELL + 4;
+
+    private static int[] trackerLayout(GuiGraphics g, List<FormattedText> objective, List<FormattedText> hint, int needs, boolean grid) {
+        int h = PAD + 12 + objective.size() * 12 + (hint.isEmpty() ? 0 : 2 + hint.size() * 11) + needs * NEED_ROW + (grid ? GRID_H : 0)
                 + 6 + 4 + 6 + keysHeight() + PAD;
         h = Math.max(h, PAD * 2 + ICON + 26);
         int[] at = place(g, WIDTH, h);
@@ -157,7 +161,8 @@ public final class TutorialHud {
         List<FormattedText> hintLines = hint.map(h -> ArfKit.wrap(h, ArfKit.Font.BODY, ArfKit.CAPTION, textW, 4)).orElse(List.of());
         List<RecipeProgress.Need> needs = RecipeProgress.isRecipe(client.progress()) && Minecraft.getInstance().player != null
                 ? RecipeProgress.of(client.progress(), Minecraft.getInstance().player) : List.of();
-        int[] box = trackerLayout(g, objectiveLines, hintLines, needs.size());
+        List<ItemStack> grid = needs.isEmpty() ? List.of() : RecipeProgress.grid(client.progress(), Minecraft.getInstance().player);
+        int[] box = trackerLayout(g, objectiveLines, hintLines, needRows(needs), !grid.isEmpty());
         int x = box[0];
         int y = box[1];
         int h = box[2];
@@ -201,7 +206,12 @@ public final class TutorialHud {
         if (!needs.isEmpty()) {
             ty += 2;
             needRow(g, needs, x + TEXT_X, ty);
-            ty += NEED_ROW - 2;
+            ty += needRows(needs) * NEED_ROW - 2;
+        }
+        if (!grid.isEmpty()) {
+            ty += 4;
+            recipeGrid(g, grid, x + TEXT_X, (int) ty);
+            ty += GRID_H - 4;
         }
         ty = Math.max(ty, y + PAD + ICON + 8) + 6;
         segments(g, x + PAD, ty, WIDTH - 2 * PAD, step.step(), step.total());
@@ -210,14 +220,52 @@ public final class TutorialHud {
         pose.popPose();
     }
 
+    /** The recipe's 3x3 pattern, so the player can lay it out without knowing it. */
+    private static void recipeGrid(GuiGraphics g, List<ItemStack> grid, int x, int y) {
+        for (int i = 0; i < grid.size(); i++) {
+            int cx = x + (i % 3) * GRID_CELL;
+            int cy = y + (i / 3) * GRID_CELL;
+            ArfKit.slot(g, cx, cy);
+            if (!grid.get(i).isEmpty()) {
+                g.renderItem(grid.get(i), cx + 1, cy + 1);
+            }
+        }
+    }
+
     /** What the recipe still needs: each ingredient's icon and "have / need", teal once there is enough. */
+    private static int needWidth(RecipeProgress.Need need) {
+        Component count = Component.translatable("gui.arffornia.tutorial.need", need.have(), need.need());
+        return 18 + (int) Math.ceil(ArfKit.width(count, ArfKit.Font.LABEL, ArfKit.CAPTION)) + 8;
+    }
+
+    private static int needRows(List<RecipeProgress.Need> needs) {
+        int rows = needs.isEmpty() ? 0 : 1;
+        int used = 0;
+        for (RecipeProgress.Need need : needs) {
+            int w = needWidth(need);
+            if (used > 0 && used + w - 8 > WIDTH - TEXT_X - PAD) {
+                rows++;
+                used = 0;
+            }
+            used += w;
+        }
+        return rows;
+    }
+
     private static void needRow(GuiGraphics g, List<RecipeProgress.Need> needs, float x, float y) {
         float cx = x;
+        float cy = y;
         for (RecipeProgress.Need need : needs) {
-            TutorialPaint.item(g, need.icon(), cx + 8, y + 8, 16);
+            int w = needWidth(need);
+            if (cx > x && cx - x + w - 8 > WIDTH - TEXT_X - PAD) {
+                cx = x;
+                cy += NEED_ROW;
+            }
+            TutorialPaint.item(g, need.icon(), cx + 8, cy + 8, 16);
             Component count = Component.translatable("gui.arffornia.tutorial.need", need.have(), need.need());
-            cx += 18 + ArfKit.text(g, count, ArfKit.Font.LABEL, ArfKit.CAPTION, cx + 18, y + 4, need.done() ? ArfTokens.SECOND_TEXT : ArfTokens.ACCENT_TEXT,
-                    TutorialPaint.Align.LEFT) + 8;
+            ArfKit.text(g, count, ArfKit.Font.LABEL, ArfKit.CAPTION, cx + 18, cy + 4, need.done() ? ArfTokens.SECOND_TEXT : ArfTokens.ACCENT_TEXT,
+                    TutorialPaint.Align.LEFT);
+            cx += w;
         }
     }
 

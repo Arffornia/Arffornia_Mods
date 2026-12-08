@@ -1,12 +1,14 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import net.minecraft.client.Minecraft;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -23,7 +25,7 @@ import java.util.function.Supplier;
  * friend, or building. {@code Esc} closes it without choosing: a tip says the tutorial key and {@code /tutorial} bring the
  * choices back (the menu's Start tab), and the Tutorial chip stays until the player starts a tutorial or closes it.
  */
-public class WelcomeScreen extends Screen {
+public class WelcomeScreen extends FitScreen {
     /** One path of the card; {@code choice} is what the server records. */
     public record Path(String choice, Supplier<ItemStack> icon, String key, boolean recommended, Runnable then) {
     }
@@ -39,7 +41,7 @@ public class WelcomeScreen extends Screen {
                 TutorialGuide.open("getting-started/building.md");
             }));
 
-    static final int TILE_H = 132;
+    private static final int TILE_W = 96;
     private static final int GAP = 6;
 
     private final long openedAt = Util.getMillis();
@@ -50,12 +52,27 @@ public class WelcomeScreen extends Screen {
         super(Component.translatable("gui.arffornia.tutorial.welcome.title"));
     }
 
+    @Override
+    protected void init() {
+        fitInit();
+    }
+
+    @Override
+    protected int naturalWidth() {
+        return 424;
+    }
+
+    @Override
+    protected int naturalHeight() {
+        return panelH() + 16;
+    }
+
     private int panelW() {
         return Math.min(width - 24, 96 * PATHS.size() + GAP * (PATHS.size() - 1) + 28);
     }
 
     private int panelH() {
-        return 78 + TILE_H + 30;
+        return 78 + tileHeight(tileW()) + 30;
     }
 
     private int left() {
@@ -66,35 +83,55 @@ public class WelcomeScreen extends Screen {
         return Math.max(8, (height - panelH()) / 2);
     }
 
+    private int tileW() {
+        return (panelW() - 28 - GAP * (PATHS.size() - 1)) / PATHS.size();
+    }
+
     private int[] tile(int i) {
-        int inner = panelW() - 28;
-        int w = (inner - GAP * (PATHS.size() - 1)) / PATHS.size();
-        return new int[] {left() + 14 + i * (w + GAP), top() + 78, w, TILE_H};
+        int w = tileW();
+        return new int[] {left() + 14 + i * (w + GAP), top() + 78, w, tileHeight(w)};
+    }
+
+    private static List<FormattedText> nameLines(Path path, int w) {
+        return ArfKit.wrap(Component.translatable("gui.arffornia.tutorial.welcome." + path.key()), ArfKit.Font.UI, ArfKit.BODY, w - 8, 3);
+    }
+
+    private static List<FormattedText> bodyLines(Path path, int w) {
+        return ArfKit.wrap(Component.translatable("gui.arffornia.tutorial.welcome." + path.key() + ".line"), ArfKit.Font.BODY, ArfKit.CAPTION, w - 12,
+                12);
+    }
+
+    /** The tallest tile's content at width {@code w}, so every tile shows its whole text. */
+    static int tileHeight(int w) {
+        int h = 0;
+        for (Path path : PATHS) {
+            h = Math.max(h, 56 + nameLines(path, w).size() * 12 + 2 + bodyLines(path, w).size() * 11 + 6 + 12 + 4);
+        }
+        return ArfKit.snap(h);
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    protected void fitRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.fitRender(g, mouseX, mouseY, partialTick);
         float t = (Util.getMillis() - openedAt) / 1000f;
         float appear = TutorialPaint.easeOut(t / 0.45f);
         int left = left();
         int top = top();
-        int right = left + panelW();
         int bottom = top + panelH();
         var pose = g.pose();
         pose.pushPose();
-        pose.translate(0, (1 - appear) * 14, 0);
-        TitlePainter.disc(g, width / 2f, top + 30, panelW() * 0.6f, TitlePainter.alpha(0.22f * appear, 0xff7300), TitlePainter.alpha(0, 0xff7300));
-        TutorialPaint.panel(g, left, top, right, bottom);
+        pose.translate(0, Math.round((1 - appear) * 14), 0);
+        TitlePainter.disc(g, width / 2f, top + 30, panelW() * 0.6f, TitlePainter.alpha(0.22f * appear, ArfTokens.ACCENT & 0xFFFFFF),
+                TitlePainter.alpha(0, ArfTokens.ACCENT & 0xFFFFFF));
+        ArfKit.panel(g, left, top, panelW(), panelH());
 
-        TutorialPaint.text(g, Component.translatable("gui.arffornia.tutorial.welcome.eyebrow"), "label", 7.5f, width / 2f, top + 12,
-                TutorialPaint.PEACH, TutorialPaint.Align.CENTER);
-        TutorialPaint.text(g, title, "display", 17, width / 2f, top + 24, TutorialPaint.INK, TutorialPaint.Align.CENTER);
+        ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.welcome.eyebrow"), ArfKit.Font.LABEL, ArfKit.CAPTION, width / 2f, top + 12,
+                ArfTokens.ACCENT_TEXT, TutorialPaint.Align.CENTER);
+        ArfKit.text(g, ArfKit.fit(title, ArfKit.Font.DISPLAY, ArfKit.DISPLAY, panelW() - 2 * ArfKit.PAD), ArfKit.Font.DISPLAY, ArfKit.DISPLAY,
+                width / 2f, top + 26, ArfTokens.TEXT, TutorialPaint.Align.CENTER);
         Component safe = Component.translatable("gui.arffornia.tutorial.welcome.safe");
-        float safeW = TutorialPaint.width(safe, "body", 8) + 14;
-        TitlePainter.roundedBar(g, width / 2f - safeW / 2 - 4, top + 50, safeW + 8, 13, 0xFF15302E);
-        TitlePainter.disc(g, width / 2f - safeW / 2 + 5, top + 56.5f, 3, TutorialPaint.TEAL, TutorialPaint.TEAL);
-        TutorialPaint.text(g, safe, "body", 8, width / 2f - safeW / 2 + 12, top + 53, 0xFFB8F2EC, TutorialPaint.Align.LEFT);
+        int safeW = ArfKit.snap(ArfKit.width(safe, ArfKit.Font.LABEL, ArfKit.CAPTION) + ArfTokens.SPACE_3);
+        ArfKit.badge(g, safe, (int) (width / 2f - safeW / 2f), top + 52, ArfTokens.SECOND);
 
         hovered = -1;
         for (int i = 0; i < PATHS.size(); i++) {
@@ -105,17 +142,18 @@ public class WelcomeScreen extends Screen {
                 hovered = i;
             }
             pose.pushPose();
-            pose.translate(0, (1 - tileAppear) * 10 - (hover ? 2 : 0), 0);
+            pose.translate(0, Math.round((1 - tileAppear) * 10) - (hover ? 2 : 0), 0);
             drawTile(g, PATHS.get(i), r, hover, tileAppear, t);
             pose.popPose();
         }
 
+        Component escKey = Component.translatable("gui.arffornia.tutorial.welcome.esc");
         Component esc = Component.translatable("gui.arffornia.tutorial.welcome.later", KeyText.key(TutorialKeys.MENU.getName()));
-        float escW = TutorialPaint.width(esc, "body", 7.5f);
-        float capW = TutorialPaint.width(Component.translatable("gui.arffornia.tutorial.welcome.esc"), "label", 6.5f) + 6;
-        float x = width / 2f - (escW + capW + 5) / 2;
-        TutorialPaint.keyCap(g, Component.translatable("gui.arffornia.tutorial.welcome.esc"), 6.5f, x, bottom - 18, TutorialPaint.Align.LEFT);
-        TutorialPaint.text(g, esc, "body", 7.5f, x + capW + 5, bottom - 18.5f, TutorialPaint.FAINT, TutorialPaint.Align.LEFT);
+        int capW = ArfKit.keyCapWidth(escKey);
+        float escW = ArfKit.width(esc, ArfKit.Font.BODY, ArfKit.CAPTION);
+        int x = (int) (width / 2f - (escW + capW + 6) / 2);
+        ArfKit.keyCap(g, escKey, x, bottom - 20);
+        ArfKit.centredText(g, esc, ArfKit.Font.BODY, ArfKit.CAPTION, x + capW + 6, bottom - 20, 12, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
         pose.popPose();
     }
 
@@ -125,42 +163,34 @@ public class WelcomeScreen extends Screen {
         int w = r[2];
         int h = r[3];
         boolean lit = hover || path.recommended();
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, hover ? TutorialPaint.HOT : path.recommended() ? 0xFF9A3C00 : TutorialPaint.RIM);
-        if (hover) {
-            g.fillGradient(x, y, x + w, y + h, 0xFF4A2414, 0xFF26151A);
-        } else {
-            g.fillGradient(x, y, x + w, y + h, TutorialPaint.CARD, TutorialPaint.CARD_DIM);
-        }
+        ArfKit.card(g, x, y, w, h, hover, path.recommended() ? ArfTokens.ACCENT : 0);
         if (path.recommended()) {
             Component ribbon = Component.translatable("gui.arffornia.tutorial.welcome.recommended");
-            float rw = TutorialPaint.width(ribbon, "label", 6) + 8;
-            g.fill(x + w - (int) rw, y, x + w, y + 10, TutorialPaint.HOT);
-            TutorialPaint.text(g, ribbon, "label", 6, x + w - rw / 2, y + 2.2f, 0xFF1A0900, TutorialPaint.Align.CENTER);
+            int rw = ArfKit.snap(ArfKit.width(ribbon, ArfKit.Font.LABEL, ArfKit.CAPTION) + ArfTokens.SPACE_3);
+            ArfKit.badge(g, ribbon, x + w - rw - 4, y + 4, ArfTokens.ACCENT);
         }
         float cx = x + w / 2f;
         float glow = hover ? 1 : path.recommended() ? 0.45f + 0.25f * (float) Math.sin(t * 2.4) : 0;
-        TutorialPaint.hexPlate(g, cx, y + 30, 40, lit, glow);
-        TutorialPaint.item(g, path.icon().get(), cx, y + 30, hover ? 26 : 24);
+        TutorialPaint.hexPlate(g, cx, y + 34, 36, lit, glow);
+        TutorialPaint.item(g, path.icon().get(), cx, y + 34, 16);
 
         String base = "gui.arffornia.tutorial.welcome." + path.key();
-        Component name = Component.translatable(base);
-        float size = Math.max(7.5f, Math.min(10, 10 * (w - 10) / TutorialPaint.width(name, "ui", 10)));
-        TutorialPaint.text(g, name, "ui", size, cx, y + 58 + (10 - size) / 2, TutorialPaint.INK, TutorialPaint.Align.CENTER);
-        List<FormattedText> lines = TutorialPaint.wrap(Component.translatable(base + ".line"), "body", 7.5f, w - 12, 4);
-        TutorialPaint.lines(g, lines, 7.5f, 9, cx, y + 72, hover ? TutorialPaint.SOFT : TutorialPaint.MUTED, TutorialPaint.Align.CENTER);
+        List<FormattedText> name = nameLines(path, w);
+        TutorialPaint.lines(g, name, ArfKit.BODY, 12, cx, y + 56, ArfTokens.TEXT, TutorialPaint.Align.CENTER);
+        TutorialPaint.lines(g, bodyLines(path, w), ArfKit.CAPTION, 11, cx, y + 58 + name.size() * 12, hover ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED,
+                TutorialPaint.Align.CENTER);
         Component time = Component.translatable(base + ".time");
-        float tw = TutorialPaint.width(time, "label", 6.5f) + 10;
-        TitlePainter.roundedBar(g, cx - tw / 2, y + h - 16, tw, 10, hover ? 0xFFFF8C2E : 0xFF3A2C3E);
-        TutorialPaint.text(g, time, "label", 6.5f, cx, y + h - 14, hover ? 0xFF1A0900 : TutorialPaint.PEACH, TutorialPaint.Align.CENTER);
+        int tw = ArfKit.snap(ArfKit.width(time, ArfKit.Font.LABEL, ArfKit.CAPTION) + ArfTokens.SPACE_3);
+        ArfKit.badge(g, time, (int) (cx - tw / 2f), y + h - 16, hover ? ArfTokens.ACCENT : ArfTokens.PLUM_300);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    protected boolean fitClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && hovered >= 0) {
             choose(PATHS.get(hovered));
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.fitClicked(mouseX, mouseY, button);
     }
 
     @Override

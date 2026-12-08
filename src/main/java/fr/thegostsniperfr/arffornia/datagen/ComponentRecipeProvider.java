@@ -20,8 +20,10 @@ import java.util.concurrent.CompletableFuture;
  * item makes every milestone delivering it depend on that milestone. A stage shows in the chain instead: each stage's
  * components consume the previous stage's.
  * <p>
- * Each stage 1 basic part also has a machine route in a pack machine that costs about 20 % fewer pack items (spec 026
- * rule N3). The machines' own recipe types are used, so JEI and the recipe dump list them with the machine.
+ * Each stage 1 basic part also has a machine route in a pack machine that costs about 20 % fewer pack items. The
+ * machines' own recipe types are used, so JEI and the recipe dump list them with the machine. The Drive Core hand
+ * recipe ends in {@code _manual_only}: Create's mixer also runs shapeless recipes, and a basin fed one item at a time
+ * fills the cheaper-looking 3-item hand recipe before the 5-item mixing one, which would silently cancel the discount.
  */
 public final class ComponentRecipeProvider implements DataProvider {
     private static final JsonElement IRON_PLATE = anyOf(item("create:iron_sheet"), tag("c:plates/iron"));
@@ -39,7 +41,8 @@ public final class ComponentRecipeProvider implements DataProvider {
 
     private static List<Recipe> recipes() {
         List<Recipe> list = new ArrayList<>();
-        list.add(recipe("drive_core", List.of("create"), times(2, item("create:andesite_alloy")), IRON_PLATE));
+        list.add(new Recipe("drive_core_manual_only", own("drive_core"), List.of("create"),
+                flatten(times(2, item("create:andesite_alloy")), IRON_PLATE)));
         list.add(recipe("osmium_lattice", List.of("mekanism", "create"), times(2, tag("c:ingots/osmium")), REDSTONE, IRON_PLATE));
         list.add(recipe("charged_lens", List.of("ae2"), item("ae2:certus_quartz_crystal"), REDSTONE, times(2, GLASS)));
         list.add(new Recipe("charged_lens_from_prosperity_shard", own("charged_lens"), List.of("mysticalagriculture"),

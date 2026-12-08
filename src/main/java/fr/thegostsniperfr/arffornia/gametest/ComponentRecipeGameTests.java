@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -148,6 +149,7 @@ public final class ComponentRecipeGameTests {
         helper.assertFalse((boolean) invoke(helper, itemInput, "test", new ItemStack(osmium, 1)), "one osmium ingot must not be enough");
         helper.assertFalse(((List<?>) invoke(helper, chemicalInput, "getRepresentations")).isEmpty(),
                 "the mekanism:redstone chemical tag resolves to no chemical");
+        helper.assertValueEqual(invoke(helper, chemicalInput, "amount"), 10L, "redstone infusion per lattice, in mB");
         helper.succeed();
     }
 
@@ -166,6 +168,24 @@ public final class ComponentRecipeGameTests {
 
         assertPressMode(helper, recipe);
         assertInputs(helper, recipe, "mysticalagriculture:prosperity_shard", "minecraft:glass", "minecraft:redstone");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void createAutomationSkipsTheDriveCoreHandRecipe(GameTestHelper helper) {
+        var id = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "component/drive_core_manual_only");
+        var holder = helper.getLevel().getRecipeManager().byKey(id);
+        helper.assertTrue(holder.isPresent(), id + " is not loaded");
+
+        Object ignored = null;
+        try {
+            ignored = Class.forName("com.simibubi.create.AllRecipeTypes").getMethod("shouldIgnoreInAutomation", RecipeHolder.class)
+                    .invoke(null, holder.get());
+        } catch (ReflectiveOperationException e) {
+            helper.fail("Create's AllRecipeTypes.shouldIgnoreInAutomation is unavailable: " + e);
+        }
+
+        helper.assertValueEqual(ignored, true, "the mixer must not run the Drive Core hand recipe");
         helper.succeed();
     }
 
@@ -238,7 +258,7 @@ public final class ComponentRecipeGameTests {
 
     private static Object invoke(GameTestHelper helper, Object target, String method, Object... args) {
         for (Method candidate : target.getClass().getMethods()) {
-            if (candidate.getName().equals(method) && candidate.getParameterCount() == args.length) {
+            if (candidate.getName().equals(method) && !candidate.isBridge() && accepts(candidate, args)) {
                 try {
                     return candidate.invoke(target, args);
                 } catch (ReflectiveOperationException | IllegalArgumentException e) {
@@ -248,6 +268,19 @@ public final class ComponentRecipeGameTests {
         }
         helper.fail(target.getClass().getName() + " has no " + method + " with " + args.length + " arguments");
         return null;
+    }
+
+    private static boolean accepts(Method method, Object[] args) {
+        Class<?>[] types = method.getParameterTypes();
+        if (types.length != args.length) {
+            return false;
+        }
+        for (int i = 0; i < types.length; i++) {
+            if (!types[i].isInstance(args[i])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static CraftingInput grid(GameTestHelper helper, List<String> ingredients) {

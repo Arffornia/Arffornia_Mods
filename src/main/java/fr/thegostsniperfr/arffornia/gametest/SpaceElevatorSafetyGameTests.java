@@ -343,14 +343,14 @@ public final class SpaceElevatorSafetyGameTests {
 
         BlockState under = helper.getBlockState(BlockPos.containing(standing));
         int bricks = elevator.countItems(Items.STONE_BRICKS);
-        Vec3 pigAt = helper.relativeVec(pig.position());
+        Vec3 pigAt = pig.position();
         walled.forEach((pos, state) -> helper.getLevel().setBlock(pos, state, Block.UPDATE_CLIENTS));
         forget(helper, elevator);
         helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.OCCUPIED, "the build waits, got " + status);
         helper.assertTrue(elevator.phase() == ElevatorPhases.KIT, "nothing is built");
         helper.assertTrue(bricks == 192, "nothing is consumed, " + bricks + " bricks left");
         helper.assertTrue(under.isAir(), "no part where the pig stands, got " + under);
-        helper.assertTrue(pigAt.distanceToSqr(standing) < 0.01, "the pig stays put, at " + pigAt);
+        helper.assertTrue(pigAt.distanceToSqr(helper.absoluteVec(standing)) < 0.01, "the pig stays put, at " + pigAt);
         helper.succeed();
     }
 
@@ -399,10 +399,10 @@ public final class SpaceElevatorSafetyGameTests {
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
 
-        BlockPos landedOn = helper.relativePos(pig.blockPosition().below());
+        BlockPos landedOn = pig.blockPosition().below();
         forget(helper, elevator);
         helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises, got " + status);
-        helper.assertFalse(landedOn.equals(magma), "the pig is not put on the magma");
+        helper.assertFalse(landedOn.equals(helper.absolutePos(magma)), "the pig is not put on the magma");
         assertClearOfTheTower(helper, elevator, pig, "the pig");
         helper.succeed();
     }
@@ -427,11 +427,11 @@ public final class SpaceElevatorSafetyGameTests {
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
 
-        BlockPos at = helper.relativePos(squid.blockPosition());
+        BlockPos at = squid.blockPosition();
         forget(helper, elevator);
         helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises, got " + status);
         helper.assertFalse(squid.isRemoved(), "the squid is kept");
-        helper.assertTrue(at.equals(pool), "the squid is in the pool, at " + at);
+        helper.assertTrue(at.equals(helper.absolutePos(pool)), "the squid is in the pool, at " + at);
         helper.succeed();
     }
 
@@ -468,8 +468,7 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aMobInsideTheTowerLegsIsMovedOutWhenTheTowerRises(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = elevatorWithFoundation(helper);
-        BlockPos leg = world(elevator, new BlockPos(3, 1, ElevatorLayout.CENTRE_Z + 3));
-        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, helper.relativeVec(Vec3.atBottomCenterOf(leg)));
+        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, Vec3.atBottomCenterOf(CONTROLLER.offset(3, 1, ElevatorLayout.CENTRE_Z + 3)));
         stock(elevator, ElevatorPhases.TOWER);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));

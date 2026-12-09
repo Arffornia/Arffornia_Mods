@@ -142,10 +142,13 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         return true;
     }
 
-    public void openMenu(ServerPlayer player) {
-        if (MachineProgressions.checkServing(player, linkedProgressionId)) {
-            player.openMenu(this, this::writeMenuData);
+    /** @return false when {@code player} may not use this machine; they were told why. */
+    public boolean openMenu(ServerPlayer player) {
+        if (!MachineProgressions.checkUse(player, linkedProgressionId)) {
+            return false;
         }
+        player.openMenu(this, this::writeMenuData);
+        return true;
     }
 
     /** What the client menu needs to build itself; read back by the menu type's factory. */
@@ -166,7 +169,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
 
     public boolean stillValid(Player player) {
         return level != null && level.getBlockEntity(worldPosition) == this && canOperate()
-                && player.distanceToSqr(worldPosition.getCenter()) <= MAX_MENU_DISTANCE_SQR;
+                && player.distanceToSqr(worldPosition.getCenter()) <= MAX_MENU_DISTANCE_SQR
+                && (!(player instanceof ServerPlayer serverPlayer) || MachineProgressions.isOwner(serverPlayer, linkedProgressionId));
     }
 
     @Nullable

@@ -101,7 +101,8 @@ public final class RingValidator {
 
     /**
      * Checks the segment from {@code from} to {@code to}: its length, then a clear line between them. Air, blocks
-     * without collision, this Injector's own blocks and formed detectors let the beam through.
+     * without collision, this Injector's own blocks and formed detectors of the Injector's team let the beam through;
+     * another team's detector blocks it (decision D9).
      */
     public static SegmentCheck checkSegment(BlockGetter level, Predicate<BlockPos> loaded, BlockPos injector, BlockPos from, BlockPos to) {
         double length = length(from, to);
@@ -128,7 +129,8 @@ public final class RingValidator {
         if (!state.hasBlockEntity()) {
             return false;
         }
-        if (level.getBlockEntity(cell) instanceof DetectorBlockEntity detector && detector.isFormed()) {
+        if (level.getBlockEntity(cell) instanceof DetectorBlockEntity detector && detector.isFormed()
+                && level.getBlockEntity(injector) instanceof InjectorBlockEntity owner && detector.linkedProgressionId() == owner.linkedProgressionId()) {
             detectors.add(cell.immutable());
             return true;
         }

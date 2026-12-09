@@ -45,6 +45,11 @@ public record ServerboundSelectRecipePacket(BlockPos blockPos, Optional<Resource
      * @return true if the selection was applied.
      */
     public static boolean processOnServer(ServerPlayer player, ServerboundSelectRecipePacket packet) {
+        if (player.containerMenu instanceof CrafterMenu menu && !ServerPayloadChecks.mayUseMachine(player, menu.blockEntity, packet.blockPos(), menu.blockEntity.linkedProgressionId())) {
+            Arffornia.LOGGER.warn("Rejected Crafter recipe request from {} at {}: the machine is not usable by this player (another team's, or unlinked, loading or retired).",
+                    player.getName().getString(), packet.blockPos());
+            return false;
+        }
         if (!(player.containerMenu instanceof CrafterMenu menu)
                 || !ServerPayloadChecks.isInteractingWith(player, menu, menu.blockEntity, packet.blockPos())) {
             Arffornia.LOGGER.warn("Rejected recipe selection from {} at {}: Crafter menu not open or out of reach.",

@@ -30,6 +30,7 @@ import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundPlaceRecipePacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundSelectRecipePacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
+import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.PlayerRefreshRetries;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox;
@@ -43,6 +44,12 @@ import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.screen.CrafterMenu;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.GlobalPos;
+import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -555,25 +562,21 @@ public final class ArfforniaGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void elevatorLaunchCreditsItsProgression(GameTestHelper helper) {
+    public static void elevatorLaunchByATeammateCreditsTheTeam(GameTestHelper helper) {
         int id = GameTestIds.next();
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
         SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
         be.setCachedMilestoneDetails(milestone(helper, id, 3));
         be.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 5));
-
-        // Another player, on another progression, launches the elevator.
         FakePlayer teammate = playerNearMachine(helper, "mate" + id);
-        long launcherProgression = GameTestIds.next();
-        knowProgression(helper, launcherProgression);
-        setActiveProgression(teammate, launcherProgression);
+        setActiveProgression(teammate, id);
         openElevator(teammate, be);
 
-        helper.assertTrue(ServerboundLaunchElevatorPacket.processOnServer(teammate, new ServerboundLaunchElevatorPacket(be.getBlockPos())),
-                "Launch from the open menu nearby should be accepted");
+        boolean accepted = ServerboundLaunchElevatorPacket.processOnServer(teammate, new ServerboundLaunchElevatorPacket(be.getBlockPos()));
+
+        helper.assertTrue(accepted, "Launch from the open menu nearby should be accepted");
         helper.succeedWhen(() -> {
             helper.assertTrue(fake().isCompleted(id, elevatorKey(id)), "Milestone should be completed in the elevator's progression");
-            helper.assertFalse(fake().isCompleted(launcherProgression, elevatorKey(id)), "The launcher's own progression must not be credited");
             helper.assertTrue(be.countItems(Items.IRON_INGOT) == 2, "Requirements should be consumed, left=" + be.countItems(Items.IRON_INGOT));
         });
     }
@@ -970,5 +973,193 @@ public final class ArfforniaGameTests {
             helper.assertTrue(Progressions.find(helper.getLevel().getServer(), id).isPresent(), "Progression should be fetched");
             helper.assertTrue(be.items().getStackInSlot(CrafterBlockEntity.INPUT_SLOTS).is(Items.STONE), "Crafter should craft once its progression is known");
         });
+    }
+
+    // ---- Team ownership (D9): a machine serves only the team it was placed for ------------------------------------
+
+    /** A player of a team of their own, which the server knows, standing next to the machine. */
+    private static FakePlayer stranger(GameTestHelper helper, int id) {
+        FakePlayer stranger = playerNearMachine(helper, "stranger" + id);
+        long otherTeam = GameTestIds.next();
+        knowProgression(helper, otherTeam);
+        setActiveProgression(stranger, otherTeam);
+        return stranger;
+    }
+
+    private static InteractionResult use(GameTestHelper helper, ServerPlayer player, BlockPos relative) {
+        BlockPos pos = helper.absolutePos(relative);
+        return helper.getBlockState(relative).useWithoutItem(helper.getLevel(), player,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false));
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void anotherTeamCannotOpenTheElevator(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        FakePlayer owner = playerNearMachine(helper, "owner" + id);
+        SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
+        FakePlayer stranger = stranger(helper, id);
+
+        InteractionResult fromController = use(helper, stranger, MACHINE);
+        InteractionResult fromPart = use(helper, stranger, MACHINE.above());
+
+        helper.assertTrue(fromController == MachineProgressions.REFUSED, "Another team's player must not open the Elevator, got " + fromController);
+        helper.assertTrue(fromPart == MachineProgressions.REFUSED, "Nor through its upper block, got " + fromPart);
+        PlacedElevators.get(helper.getLevel().getServer()).remove(GlobalPos.of(helper.getLevel().dimension(), be.getBlockPos()));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void anotherTeamCannotLaunchTheElevatorWithItsMaterials(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        FakePlayer owner = playerNearMachine(helper, "owner" + id);
+        SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
+        be.setCachedMilestoneDetails(milestone(helper, id, 3));
+        be.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 5));
+        FakePlayer stranger = stranger(helper, id);
+        openElevator(stranger, be);
+
+        boolean accepted = ServerboundLaunchElevatorPacket.processOnServer(stranger, new ServerboundLaunchElevatorPacket(be.getBlockPos()));
+
+        helper.assertFalse(accepted, "Another team's launch must be refused");
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(be.countItems(Items.IRON_INGOT) == 5, "The owners' materials must stay, left=" + be.countItems(Items.IRON_INGOT));
+            helper.assertFalse(fake().isCompleted(id, elevatorKey(id)), "The owners' milestone must not be completed");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void elevatorStorageStaysClosedToAnotherTeam(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        FakePlayer owner = playerNearMachine(helper, "owner" + id);
+        SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
+        FakePlayer stranger = stranger(helper, id);
+
+        SpaceElevatorMenu theirs = openElevator(stranger, be);
+
+        helper.assertFalse(theirs.stillValid(stranger), "Another team's player must not keep the Elevator's storage open");
+        helper.assertTrue(openElevator(owner, be).stillValid(owner), "The owner keeps it open");
+        PlacedElevators.get(helper.getLevel().getServer()).remove(GlobalPos.of(helper.getLevel().dimension(), be.getBlockPos()));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void anotherTeamCannotOpenTheCrafter(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
+        FakePlayer stranger = stranger(helper, id);
+
+        InteractionResult fromController = use(helper, stranger, MACHINE);
+        InteractionResult fromPart = use(helper, stranger, MACHINE.above());
+
+        helper.assertTrue(fromController == MachineProgressions.REFUSED, "Another team's player must not open the Crafter, got " + fromController);
+        helper.assertTrue(fromPart == MachineProgressions.REFUSED, "Nor through its upper block, got " + fromPart);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void crafterMenuStaysClosedToAnotherTeam(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        FakePlayer owner = playerNearMachine(helper, "owner" + id);
+        CrafterBlockEntity be = placeCrafter(helper, owner, id);
+        FakePlayer stranger = stranger(helper, id);
+
+        CrafterMenu theirs = openCrafter(stranger, be);
+
+        helper.assertFalse(theirs.stillValid(stranger), "Another team's player must not keep the Crafter's slots open");
+        helper.assertTrue(openCrafter(owner, be).stillValid(owner), "The owner keeps it open");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void anotherTeamCannotSelectACrafterRecipe(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
+        CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
+        unlock(helper, id, id);
+        FakePlayer stranger = stranger(helper, id);
+        openCrafter(stranger, be);
+
+        boolean accepted = ServerboundSelectRecipePacket.processOnServer(stranger, new ServerboundSelectRecipePacket(be.getBlockPos(), Optional.of(recipeId)));
+
+        helper.assertFalse(accepted, "Another team's selection must be refused");
+        helper.assertTrue(be.selectedRecipeId() == null, "No recipe must be selected");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void anotherTeamCannotPlaceACrafterRecipe(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
+        CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
+        unlock(helper, id, id);
+        FakePlayer stranger = stranger(helper, id);
+        stranger.getInventory().setItem(5, new ItemStack(Items.COBBLESTONE, 10));
+        openCrafter(stranger, be);
+
+        boolean accepted = ServerboundPlaceRecipePacket.processOnServer(stranger, new ServerboundPlaceRecipePacket(be.getBlockPos(), recipeId));
+
+        helper.assertFalse(accepted, "Another team's placement must be refused");
+        helper.assertTrue(be.items().getStackInSlot(0).isEmpty(), "Nothing must enter the grid");
+        helper.assertTrue(stranger.getInventory().countItem(Items.COBBLESTONE) == 10, "The stranger keeps their items");
+        helper.succeed();
+    }
+
+    /** A player that keeps the chat messages it is sent, so a test can read the reason of a refusal. */
+    private static final class ListeningPlayer extends FakePlayer {
+        private final List<String> keys = new ArrayList<>();
+
+        ListeningPlayer(GameTestHelper helper, String name) {
+            super(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
+            Vec3 at = helper.absoluteVec(new Vec3(0.5, 1, 0.5));
+            moveTo(at.x, at.y, at.z, 0, 0);
+        }
+
+        @Override
+        public void sendSystemMessage(Component message) {
+            if (message.getContents() instanceof TranslatableContents contents) {
+                keys.add(contents.getKey());
+            }
+        }
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aRefusedPlayerIsToldWhyInTheirLanguage(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
+        ListeningPlayer stranger = new ListeningPlayer(helper, "stranger" + id);
+        long otherTeam = GameTestIds.next();
+        knowProgression(helper, otherTeam);
+        setActiveProgression(stranger, otherTeam);
+        ListeningPlayer unsynced = new ListeningPlayer(helper, "unsynced" + id);
+
+        use(helper, stranger, MACHINE);
+        use(helper, unsynced, MACHINE);
+        Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(), null, true));
+        use(helper, stranger, MACHINE);
+
+        helper.assertTrue(stranger.keys.equals(List.of("chat.arffornia.machine.other_team", "chat.arffornia.machine.retired")),
+                "Another team is told so, then that the machine's team is gone, got " + stranger.keys);
+        helper.assertTrue(unsynced.keys.equals(List.of("chat.arffornia.machine.player_loading")),
+                "A player whose progression is not loaded yet is told to wait, got " + unsynced.keys);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aRefusedClickDoesNotUseTheHeldItemOnTheMachine(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
+        FakePlayer stranger = stranger(helper, id);
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE, 4));
+        BlockPos machine = helper.absolutePos(MACHINE);
+
+        InteractionResult result = stranger.gameMode.useItemOn(stranger, helper.getLevel(), stranger.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(machine), Direction.NORTH, machine, false));
+
+        helper.assertTrue(result == MachineProgressions.REFUSED && result.consumesAction(),
+                "The refusal must end the click before the held item is used, got " + result);
+        helper.assertTrue(stranger.getMainHandItem().getCount() == 4, "The held block must not be used, left " + stranger.getMainHandItem().getCount());
+        helper.assertBlockNotPresent(Blocks.COBBLESTONE, MACHINE.north());
+        helper.succeed();
     }
 }

@@ -37,6 +37,11 @@ public record ServerboundLaunchElevatorPacket(BlockPos pos) implements CustomPac
      * @return true if the launch was handed to the block entity.
      */
     public static boolean processOnServer(ServerPlayer player, ServerboundLaunchElevatorPacket packet) {
+        if (player.containerMenu instanceof SpaceElevatorMenu menu && !ServerPayloadChecks.mayUseMachine(player, menu.blockEntity, packet.pos(), menu.blockEntity.getLinkedProgressionId())) {
+            Arffornia.LOGGER.warn("Rejected Space Elevator launch from {} at {}: the machine is not usable by this player (another team's, or unlinked, loading or retired).",
+                    player.getName().getString(), packet.pos());
+            return false;
+        }
         if (!(player.containerMenu instanceof SpaceElevatorMenu menu)
                 || !ServerPayloadChecks.isInteractingWith(player, menu, menu.blockEntity, packet.pos())) {
             Arffornia.LOGGER.warn("Rejected Space Elevator launch from {} at {}: menu not open or out of reach.",

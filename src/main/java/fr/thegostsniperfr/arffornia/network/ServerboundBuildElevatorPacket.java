@@ -37,6 +37,11 @@ public record ServerboundBuildElevatorPacket(BlockPos pos) implements CustomPack
      * @return true if the build was handed to the block entity.
      */
     public static boolean processOnServer(ServerPlayer player, ServerboundBuildElevatorPacket packet) {
+        if (player.containerMenu instanceof SpaceElevatorMenu menu && !ServerPayloadChecks.mayUseMachine(player, menu.blockEntity, packet.pos(), menu.blockEntity.getLinkedProgressionId())) {
+            Arffornia.LOGGER.warn("Rejected Space Elevator build from {} at {}: the machine is not usable by this player (another team's, or unlinked, loading or retired).",
+                    player.getName().getString(), packet.pos());
+            return false;
+        }
         if (!(player.containerMenu instanceof SpaceElevatorMenu menu)
                 || !ServerPayloadChecks.isInteractingWith(player, menu, menu.blockEntity, packet.pos())) {
             Arffornia.LOGGER.warn("Rejected Space Elevator build from {} at {}: menu not open or out of reach.",

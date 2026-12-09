@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.machine.heliostat;
 
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -19,9 +20,20 @@ public class MirrorBlockEntity extends BlockEntity {
     @Nullable
     private BlockPos receiver;
     private long fieldId;
+    private long progressionId = ModAttachments.NO_PROGRESSION;
 
     public MirrorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.HELIOSTAT_MIRROR_BE.get(), pos, state);
+    }
+
+    /** The team the mirror belongs to; {@link ModAttachments#NO_PROGRESSION} for a mirror placed before ownership. */
+    public long progressionId() {
+        return progressionId;
+    }
+
+    public void claim(long progressionId) {
+        this.progressionId = progressionId;
+        setChanged();
     }
 
     public Optional<BlockPos> receiver() {
@@ -54,6 +66,7 @@ public class MirrorBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        tag.putLong("progressionId", progressionId);
         if (receiver != null) {
             tag.putLong("receiver", receiver.asLong());
             tag.putLong("fieldId", fieldId);
@@ -65,5 +78,6 @@ public class MirrorBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         receiver = tag.contains("receiver") ? BlockPos.of(tag.getLong("receiver")) : null;
         fieldId = tag.getLong("fieldId");
+        progressionId = tag.contains("progressionId") ? tag.getLong("progressionId") : ModAttachments.NO_PROGRESSION;
     }
 }

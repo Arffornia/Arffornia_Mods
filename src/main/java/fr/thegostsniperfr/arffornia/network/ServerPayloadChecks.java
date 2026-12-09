@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.network;
 
+import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import net.minecraft.core.BlockPos;
@@ -47,6 +48,14 @@ public final class ServerPayloadChecks {
             return false;
         }
         return player.distanceToSqr(Vec3.atCenterOf(claimedPos)) <= MAX_INTERACTION_DISTANCE * MAX_INTERACTION_DISTANCE;
+    }
+
+    /**
+     * Decision D9: the machine of the open menu is usable by {@code player} (their team's, linked, known, not retired);
+     * otherwise tells them why. A payload naming another block passes here and is refused by {@link #isInteractingWith}.
+     */
+    public static boolean mayUseMachine(ServerPlayer player, @Nullable BlockEntity machine, BlockPos claimedPos, long machineProgressionId) {
+        return machine == null || !machine.getBlockPos().equals(claimedPos) || MachineProgressions.checkUse(player, machineProgressionId);
     }
 
     /** True when {@code player} is within {@link #MAX_INTERACTION_DISTANCE} of the centre of {@code pos}, in its level. */

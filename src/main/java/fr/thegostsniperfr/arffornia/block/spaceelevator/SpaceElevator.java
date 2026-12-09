@@ -151,8 +151,8 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                     return InteractionResult.CONSUME;
                 }
                 long progressionId = be.getLinkedProgressionId();
-                if (!MachineProgressions.checkServing(serverPlayer, progressionId)) {
-                    return InteractionResult.FAIL;
+                if (!MachineProgressions.checkUse(serverPlayer, progressionId)) {
+                    return MachineProgressions.REFUSED;
                 }
 
                 if (TutorialSandbox.isSandboxId(progressionId)) {

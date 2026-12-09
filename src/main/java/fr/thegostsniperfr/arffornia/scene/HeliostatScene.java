@@ -3,7 +3,9 @@ package fr.thegostsniperfr.arffornia.scene;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.heliostat.HeliostatLinks;
+import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlockEntity;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -44,10 +46,13 @@ final class HeliostatScene {
         level.setBlock(receiverPos, ModBlocks.HELIOSTAT_RECEIVER.get().defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(ground.above().east(), ModBlocks.STEAM_TURBINE.get().defaultBlockState(), Block.UPDATE_ALL);
         ReceiverBlockEntity receiver = (ReceiverBlockEntity) level.getBlockEntity(receiverPos);
+        long team = Progressions.activeProgressionOf(player);
+        receiver.claim(team);
         ItemStack wrench = new ItemStack(ModItems.WRENCH.get());
         for (int[] offset : MIRRORS) {
             BlockPos mirror = ground.offset(offset[0], 1, offset[1]);
             level.setBlock(mirror, ModBlocks.HELIOSTAT_MIRROR.get().defaultBlockState(), Block.UPDATE_ALL);
+            ((MirrorBlockEntity) level.getBlockEntity(mirror)).claim(team);
             HeliostatLinks.selectMirror(wrench, player, mirror);
             HeliostatLinks.linkTo(wrench, player, receiver);
         }

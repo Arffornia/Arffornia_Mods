@@ -593,7 +593,7 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
         if (!detectorLoaded.test(level, pos) || !(level.getBlockEntity(pos) instanceof DetectorBlockEntity detector)) {
             return null;
         }
-        return detector.isFormed() && detector.detects(recipe.detector()) ? detector : null;
+        return detector.isFormed() && detector.linkedProgressionId() == linkedProgressionId() && detector.detects(recipe.detector()) ? detector : null;
     }
 
     private boolean inputsPresent(AcceleratorRecipe recipe) {
@@ -843,6 +843,12 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
 
     // ---- saving ----------------------------------------------------------------------------------------------------
 
+    /**
+     * Version of the rules a saved segment check was made with. A save from older rules rechecks every linked segment on
+     * load; version 1: another team's Detector blocks the beam (decision D9).
+     */
+    private static final int SEGMENT_RULES = 1;
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -884,6 +890,7 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
             segmentList.add(entry);
         }
         tag.put("segments", segmentList);
+        tag.putInt("segmentRules", SEGMENT_RULES);
     }
 
     @Override
@@ -913,10 +920,11 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
         }
         segments.clear();
         anyDirty = false;
+        boolean olderRules = tag.getInt("segmentRules") < SEGMENT_RULES;
         for (Tag element : tag.getList("segments", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) element;
             SegmentState segment = new SegmentState(entry.getBoolean("linked"), entry.contains("check") ? loadCheck(entry.getCompound("check")) : null);
-            segment.dirty = entry.getBoolean("dirty");
+            segment.dirty = entry.getBoolean("dirty") || olderRules && segment.linked;
             anyDirty |= segment.dirty;
             segments.add(segment);
         }

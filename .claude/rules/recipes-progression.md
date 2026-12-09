@@ -23,6 +23,13 @@ paths:
 - A machine belongs to the progression it was placed for (#18): linked synchronously from the placer's synced
   progression, it keeps it across team changes and stops while that progression is retired (team soft-deleted).
   `-1` (pre-#18 saves) means unlinked: pick it up and place it again. Gameplay reads `Progressions`, never HTTP.
+- Only the owning team uses a machine (decision D9, #205): opening its menu, every payload on it (Elevator build and
+  launch, Crafter recipe select and place), keeping its menu open (`stillValid`) and the Wrench go through
+  `MachineProgressions.checkUse`/`isOwner` against the player's active progression; a refused click returns
+  `MachineProgressions.REFUSED` (consumes it, so the held item is not used). Heliostat mirrors and receivers belong to
+  their placer's team and need a known progression to be placed; one placed before that is linked by nobody (pick it
+  up and place it again). Another team's Detector on a ring's beam blocks it like any block (saves from before are rechecked on load). Giving items between teams is not
+  controlled.
 - Spec 017 milestones are keyed by **key**, never row id. Gates are `arffornia:stage/<n>`, `arffornia:milestone/<key>`
   or the legacy `arffornia:milestone/<id>` (all digits, what today's datapack emits). A milestone is completed through
   one path only: the player targets it and delivers its items in the Space Elevator (or an admin runs

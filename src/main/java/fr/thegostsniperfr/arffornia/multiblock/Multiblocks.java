@@ -98,11 +98,7 @@ public final class Multiblocks {
 
     /** Only a player on the progression a machine belongs to may change its faces. */
     public static boolean mayConfigure(ServerPlayer player, MachineBlockEntity machine) {
-        if (Progressions.activeProgressionOf(player) != machine.linkedProgressionId()) {
-            player.sendSystemMessage(Component.translatable("chat.arffornia.multiblock.not_yours").withStyle(ChatFormatting.RED));
-            return false;
-        }
-        return MachineProgressions.checkServing(player, machine.linkedProgressionId());
+        return MachineProgressions.checkUse(player, machine.linkedProgressionId());
     }
 
     private static void form(ServerLevel level, MultiblockDefinition definition, Formation formation, long progressionId) {

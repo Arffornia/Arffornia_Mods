@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.machine.accelerator.BeamLoss;
 import fr.thegostsniperfr.arffornia.machine.accelerator.DetectorBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.accelerator.RingValidator;
 import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlockEntity.RunState;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonConfig;
@@ -14,6 +15,7 @@ import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import fr.thegostsniperfr.arffornia.recipe.AcceleratorRecipe;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipeInput;
 import net.minecraft.core.BlockPos;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -637,5 +639,48 @@ public final class AcceleratorRunGameTests {
             helper.assertTrue(injector.runState() == RunState.COLLIDING, "fixture: still colliding after the timing, " + injector.runStatus().getString());
             helper.assertTrue(perRing < 20_000, "A running ring must cost under 0.02 ms per tick, took " + perRing / 1_000 + " us");
         });
+    }
+
+    /** D9: a Detector formed by another team on the beam line blocks it, like any block in the way. */
+    @GameTest(batch = BATCH, template = PLATFORM)
+    public static void anotherTeamsDetectorOnTheBeamIsNotUsed(GameTestHelper helper) {
+        registerRecipe(helper);
+        FakePlayer owner = AcceleratorRingGameTests.player(helper, 8);
+        FakePlayer stranger = AcceleratorRingGameTests.player(helper, 8);
+        InjectorBlockEntity injector = AcceleratorRingGameTests.injector(helper, owner);
+        DetectorBlockEntity theirs = detector(helper, CORE, stranger);
+        List<BlockPos> heads = AcceleratorRingGameTests.octagon(helper, owner);
+
+        List<RingValidator.Issue> refusals = new ArrayList<>();
+        BlockPos from = AcceleratorRingGameTests.INJECTOR;
+        for (BlockPos node : heads) {
+            Optional.ofNullable(injector.link(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(node)).issue()).ifPresent(refusals::add);
+            from = node;
+        }
+        Optional.ofNullable(injector.link(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(AcceleratorRingGameTests.INJECTOR)).issue())
+                .ifPresent(refusals::add);
+
+        helper.assertTrue(injector.ringState().detectors().isEmpty(), "Another team's detector must not join the ring, got " + injector.ringState());
+        helper.assertTrue(refusals.stream().anyMatch(issue -> issue.problem() == RingValidator.Problem.BLOCKED),
+                "It blocks the beam, got " + refusals);
+        helper.assertFalse(injector.ringState().valid(), "The ring cannot run through it");
+        helper.assertTrue(theirs.isFormed(), "fixture: their detector is formed");
+        helper.succeed();
+    }
+
+    /** A ring saved before the Detector team rule is checked again on load, so another team's Detector stops counting. */
+    @GameTest(batch = BATCH, template = PLATFORM, timeoutTicks = 100)
+    public static void aRingSavedBeforeTheDetectorRuleIsRecheckedOnLoad(GameTestHelper helper) {
+        Rig rig = rig(helper, 0);
+        InjectorBlockEntity injector = rig.injector();
+        CompoundTag saved = injector.saveWithoutMetadata(helper.getLevel().registryAccess());
+        saved.remove("segmentRules");
+        long otherTeam = AcceleratorRingGameTests.player(helper, 8).getData(ModAttachments.ACTIVE_PROGRESSION);
+        rig.detector().linkToProgression(otherTeam);
+
+        injector.loadWithComponents(saved, helper.getLevel().registryAccess());
+
+        helper.succeedWhen(() -> helper.assertTrue(injector.ringState().detectors().isEmpty() && !injector.ringState().valid(),
+                "The old save must be rechecked and the other team's Detector must block the beam, got " + injector.ringState()));
     }
 }

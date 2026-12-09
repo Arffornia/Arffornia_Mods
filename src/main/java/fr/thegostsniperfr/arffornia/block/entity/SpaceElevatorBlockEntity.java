@@ -209,7 +209,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         final long progressionId = this.linkedProgressionId;
         final String milestoneKey = details.key();
         MinecraftServer server = player.server;
-        if (milestoneKey == null || !MachineProgressions.checkServing(player, progressionId)) {
+        if (milestoneKey == null || !MachineProgressions.checkUse(player, progressionId)) {
             return null;
         }
         if (TutorialSandbox.isSandboxId(progressionId)) {
@@ -359,7 +359,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (level == null || level.isClientSide() || phase() >= ElevatorPhases.LAST) {
             return BuildStatus.COMPLETE;
         }
-        if (!MachineProgressions.checkServing(player, linkedProgressionId)) {
+        if (!MachineProgressions.checkUse(player, linkedProgressionId)) {
             return BuildStatus.NOT_SERVING;
         }
         int next = phase() + 1;

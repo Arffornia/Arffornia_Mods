@@ -15,6 +15,7 @@ import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
+import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
@@ -668,6 +669,32 @@ public final class SmelterGameTests {
         helper.assertTrue(copy.linkedProgressionId() == id, "Progression should round-trip");
         helper.assertTrue(copy.parts().equals(machine.parts()), "Parts should round-trip");
         helper.assertTrue(copy.original().is(ModBlocks.SMELTER_CONTROLLER.get()), "The replaced controller should round-trip");
+        helper.succeed();
+    }
+
+    // ---- team ownership (D9) ------------------------------------------------------------------------------------
+
+    private static InteractionResult use(GameTestHelper helper, FakePlayer player, BlockPos relative) {
+        BlockPos pos = helper.absolutePos(relative);
+        return helper.getBlockState(relative).useWithoutItem(helper.getLevel(), player,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false));
+    }
+
+    /** One test for every framework machine: they all open through {@code MachineBlockEntity.openMenu}. */
+    @GameTest(template = PLATFORM)
+    public static void anotherTeamCannotOpenTheSmelter(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity smelter = formed(helper, id);
+        FakePlayer stranger = playerOnProgression(helper, GameTestIds.next());
+        BlockPos controller = CENTRE.offset(CONTROLLER);
+
+        InteractionResult fromController = use(helper, stranger, controller);
+        InteractionResult fromPart = use(helper, stranger, CENTRE.offset(BRICK));
+
+        helper.assertTrue(fromController == MachineProgressions.REFUSED, "Another team's player must not open the Smelter, got " + fromController);
+        helper.assertTrue(fromPart == MachineProgressions.REFUSED, "Nor through one of its parts, got " + fromPart);
+        helper.assertFalse(smelter.stillValid(stranger), "Nor keep its menu open");
+        helper.assertTrue(use(helper, playerOnProgression(helper, id), controller) != MachineProgressions.REFUSED, "The owning team opens it");
         helper.succeed();
     }
 }

@@ -695,7 +695,7 @@ final class Hands {
                     xdo("keyup", forward);
                     lookAt(new Vec3(centre.x, eye().y, centre.z));
                     xdo("keydown", forward);
-                    lastProgress = now;
+                    lastProgress = System.currentTimeMillis();
                 }
                 if (System.currentTimeMillis() - began > budgetMs) {
                     throw new Blocked("walking took longer than a human budget (" + budgetMs + " ms), still " + (path.size() - index) + " blocks to go");

@@ -43,11 +43,12 @@ import java.util.stream.Stream;
 /**
  * A block of a built Space Elevator other than its controller: the console above the controller, and every block a
  * build phase adds. Phase blocks cannot be broken while their controller stands (the Elevator is taken down from the
- * controller, which refunds it); a block left without one breaks like any other.
+ * controller, which refunds it).
  * <p>
- * The block's hardness is -1, the unbreakable value Create drills, digital miners and other block breakers check;
- * players mine the console and orphan parts at {@link #MINING_HARDNESS} through {@link #getDestroyProgress}, and
- * {@link ElevatorPartGuard} stops creative players.
+ * The block's hardness is -1, the unbreakable value Create drills, digital miners and other block breakers check, so
+ * machines never break any state of it, the console and parts left without a controller included. Players mine those
+ * by hand at {@link #MINING_HARDNESS} through {@link #getDestroyProgress}; {@link ElevatorPartGuard} stops creative
+ * players on the parts of a standing Elevator.
  */
 public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBlock {
 

@@ -204,12 +204,13 @@ public final class SpaceElevatorBuildGameTests {
         List<BlockPos> taken = ElevatorLayout.all().stream().map(cell -> ElevatorLayout.toWorld(secondController, secondFacing, cell.local()))
                 .filter(pos -> !ElevatorSite.isFree(helper.getLevel(), pos)).toList();
         boolean supported = ElevatorSite.check(helper.getLevel(), secondController, secondFacing).supported();
+        boolean controllerAndConsoleFree = ElevatorSite.isFree(helper.getLevel(), secondController)
+                && ElevatorSite.isFree(helper.getLevel(), ElevatorLayout.toWorld(secondController, secondFacing, ElevatorLayout.consoleLocal()));
         BlockPos firstController = elevator.getBlockPos();
 
         InteractionResult result = second.getMainHandItem().useOn(new UseOnContext(second, InteractionHand.MAIN_HAND, hit));
 
-        helper.assertTrue(taken.isEmpty() && supported && ElevatorSite.isFree(helper.getLevel(), secondController)
-                        && ElevatorSite.isFree(helper.getLevel(), ElevatorLayout.toWorld(secondController, secondFacing, ElevatorLayout.consoleLocal())),
+        helper.assertTrue(taken.isEmpty() && supported && controllerAndConsoleFree,
                 "the second site must be free and on ground, so only the overlap can refuse it: taken " + taken + ", supported " + supported);
         Component expected = Component.translatable("chat.arffornia.space_elevator.site_blocked", 1,
                 firstController.getX(), firstController.getY(), firstController.getZ());
@@ -412,12 +413,16 @@ public final class SpaceElevatorBuildGameTests {
         stock(elevator, ElevatorPhases.FOUNDATION);
         openMenu(player, elevator);
         Vec3 near = player.position();
-        Vec3 far = helper.absoluteVec(new Vec3(7.5, 2, -40.5));
+        // 8.3 blocks from the controller's centre: past the payload's 8, yet within the menu's own reach (interaction
+        // range + 4 from the eyes), so only the payload check can refuse it.
+        Vec3 far = helper.absoluteVec(new Vec3(7.5, 2, -5.8));
         player.moveTo(far.x, far.y, far.z);
 
         boolean accepted = requestBuild(player, elevator.getBlockPos());
 
-        helper.assertFalse(accepted, "a build request from 40 blocks away must be refused");
+        helper.assertTrue(player.containerMenu.stillValid(player), "the menu itself still accepts the player at this distance");
+        helper.assertFalse(accepted, "a build request from " + String.format("%.1f", Math.sqrt(player.distanceToSqr(Vec3.atCenterOf(elevator.getBlockPos()))))
+                + " blocks away must be refused");
         assertUntouched(helper, elevator);
         player.moveTo(near.x, near.y, near.z);
         helper.assertTrue(requestBuild(player, elevator.getBlockPos()) && elevator.phase() == ElevatorPhases.FOUNDATION,
@@ -426,9 +431,13 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    /** A player with their own Elevator's menu open claims another team's Elevator, standing within reach of both. */
+    /**
+     * A player with their own Elevator's menu open names another team's Elevator, standing within reach of both. The
+     * request is refused because it does not name the open menu's Elevator; opening the other team's menu is not
+     * refused (machines serve whoever uses them, credited to their own progression).
+     */
     @GameTest(template = PLATFORM)
-    public static void aBuildRequestForAnotherTeamsElevatorIsRefused(GameTestHelper helper) {
+    public static void aBuildRequestNamingAnotherTeamsElevatorFromYourOwnMenuIsRefused(GameTestHelper helper) {
         FakePlayer owner = builder(helper, GameTestIds.next());
         SpaceElevatorBlockEntity theirs = placed(helper, owner);
         stock(theirs, ElevatorPhases.FOUNDATION);

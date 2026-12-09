@@ -30,12 +30,15 @@ import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -202,6 +205,59 @@ public final class TutorialPlotGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
                 .thenExecute(() -> {
                     player.inventoryMenu.getSlot(net.minecraft.world.inventory.InventoryMenu.CRAFT_SLOT_START).set(new ItemStack(Items.STICK, 3));
+
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    boolean gridEmpty = player.inventoryMenu.getCraftSlots().isEmpty();
+                    int sticks = player.getInventory().countItem(Items.STICK);
+
+                    leaveServer(player);
+                    helper.assertTrue(gridEmpty && sticks == 0, "no plot item goes home in the 2x2 grid, grid empty: " + gridEmpty + ", sticks: " + sticks);
+                })
+                .thenSucceed();
+    }
+
+    /** A vanilla client sends no close for the inventory screen, so the server can open a menu over a filled 2x2 grid. */
+    private static void openChestOverTheGrid(ServerPlayer player) {
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> ChestMenu.threeRows(id, inventory),
+                Component.literal("chest")));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void enteringAPlotWithAChestOpenKeepsTheCraftingGridItemsHome(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        player.inventoryMenu.getSlot(net.minecraft.world.inventory.InventoryMenu.CRAFT_SLOT_START).set(new ItemStack(Items.STICK, 3));
+        openChestOverTheGrid(player);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    boolean gridEmptyInPlot = player.inventoryMenu.getCraftSlots().isEmpty();
+                    int sticksInPlot = player.getInventory().countItem(Items.STICK);
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    int sticksHome = player.getInventory().countItem(Items.STICK);
+
+                    leaveServer(player);
+                    helper.assertTrue(gridEmptyInPlot && sticksInPlot == 0 && sticksHome == 3,
+                            "the grid's home items stay home, grid empty in the plot: " + gridEmptyInPlot + ", sticks in the plot: " + sticksInPlot
+                                    + ", sticks back home: " + sticksHome);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void leavingAPlotWithAChestOpenSendsNoCraftingGridItemHome(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    player.inventoryMenu.getSlot(net.minecraft.world.inventory.InventoryMenu.CRAFT_SLOT_START).set(new ItemStack(Items.STICK, 3));
+                    openChestOverTheGrid(player);
 
                     Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
                     boolean gridEmpty = player.inventoryMenu.getCraftSlots().isEmpty();

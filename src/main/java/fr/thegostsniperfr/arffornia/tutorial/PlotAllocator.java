@@ -269,7 +269,7 @@ public final class PlotAllocator implements TutorialSpaces {
 
     @Override
     public void exit(TutorialSession session, ServerPlayer player, boolean goHome) {
-        player.closeContainer();
+        closeMenus(player);
         restore(player, goHome);
         if (goHome) {
             Progressions.sendCachedState(player);
@@ -675,6 +675,7 @@ public final class PlotAllocator implements TutorialSpaces {
 
     /** The save is written before the swap, and never over an older save that was not given back yet. */
     private void moveIn(Plot plot, ServerPlayer player) {
+        closeMenus(player);
         TutorialState state = player.getData(ModAttachments.TUTORIALS);
         if (state.savedInventory().filter(SavedInventory::hasItems).isEmpty()) {
             SavedInventory saved = SavedInventory.capture(player);
@@ -682,7 +683,6 @@ public final class PlotAllocator implements TutorialSpaces {
             Arffornia.LOGGER.info("Tutorial: saved {} item stacks and {} XP levels of {} before plot {}", saved.itemStacks(), player.experienceLevel,
                     player.getName().getString(), plot.index);
         }
-        player.closeContainer();
         player.getInventory().clearContent();
         player.experienceLevel = 0;
         player.experienceProgress = 0;
@@ -690,6 +690,15 @@ public final class PlotAllocator implements TutorialSpaces {
         player.inventoryMenu.broadcastChanges();
         teleport(player, level(), plot.spawn.getX() + 0.5, plot.spawn.getY(), plot.spawn.getZ() + 0.5,
                 Float.isNaN(plot.spawnYaw) ? player.getYRot() : plot.spawnYaw, Float.isNaN(plot.spawnYaw) ? player.getXRot() : 10f);
+    }
+
+    /**
+     * Empties the 2x2 grid into the inventory before a swap. {@code closeContainer} only empties the menu on top, and
+     * the grid keeps its items behind any other menu: a vanilla client sends no close for the inventory screen.
+     */
+    private static void closeMenus(ServerPlayer player) {
+        player.closeContainer();
+        player.inventoryMenu.removed(player);
     }
 
     /**

@@ -1,0 +1,35 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "arffornia:staged",
+  "gate": "arffornia:milestone/tutorial/first_power",
+  "recipe": {
+    "type": "minecraft:crafting_shaped",
+    "category": "misc",
+    "key": {
+      "C": {
+        "item": "create:shaft"
+      },
+      "S": {
+        "tag": "minecraft:planks"
+      }
+    },
+    "pattern": [
+      "SSS",
+      "SCS",
+      "SSS"
+    ],
+    "result": {
+      "count": 1,
+      "id": "create:water_wheel"
+    }
+  },
+  "title": {
+    "en": "First power",
+    "fr": "Première énergie"
+  }
+}

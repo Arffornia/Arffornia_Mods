@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * The sandbox progression of a plot (spec 023 D2): targeting and delivering inside the tutorial dimension go to the
  * session, never to the real progression or the website, and still fire the triggers the tutorial waits for. Each
- * session has a negative progression id that machines in its plot are linked to, so the Crafter, the Space Elevator
+ * session has a negative progression id that machines in its plot are linked to, so the Space Elevator
  * and multiblocks gate on the sandbox through the same {@code Progressions} paths as in the real world.
  */
 public final class TutorialSandbox {

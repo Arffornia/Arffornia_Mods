@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.screen;
 
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.client.gui.ArfButton;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
@@ -13,9 +14,7 @@ import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -202,8 +201,8 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         ArfKit.label(g, Component.translatable("gui.arffornia.space_elevator.unlocks"), SpaceElevatorMenu.UNLOCKS_X - 1, LABEL_Y, 72);
         for (int i = 0; i < Math.min(details.requirements().size(), 3); i++) {
             ArfforniaApiDtos.MilestoneRequirement req = details.requirements().get(i);
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(req.itemId()));
-            renderProgress(g, this.menu.blockEntity.countItems(item), req.amount(), x, SpaceElevatorMenu.DETAILS_Y + i * 18);
+            Item item = SpaceElevatorBlockEntity.requiredItem(req.itemId());
+            renderProgress(g, item == null ? 0 : this.menu.blockEntity.countItems(item), req.amount(), x, SpaceElevatorMenu.DETAILS_Y + i * 18);
         }
     }
 

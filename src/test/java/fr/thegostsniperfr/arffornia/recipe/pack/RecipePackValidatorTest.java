@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RecipePackValidatorTest {
 
     private static final String META = "{\"pack\":{\"pack_format\":48,\"description\":\"Arffornia\"}}";
-    private static final String RECIPE = "{\"type\":\"arffornia:machine\",\"machine\":\"arffornia:crafter\"}";
+    private static final String RECIPE = "{\"type\":\"arffornia:machine\",\"machine\":\"arffornia:smelter\"}";
     private static final String BAN = "{\"neoforge:conditions\":[{\"type\":\"neoforge:false\"}]}";
 
     private static byte[] zip(Map<String, String> files) throws IOException {

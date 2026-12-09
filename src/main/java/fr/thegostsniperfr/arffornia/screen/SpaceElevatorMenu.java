@@ -104,9 +104,8 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
         for (int i = 0; i < REQUIREMENT_SLOTS; i++) {
             if (i < initialDetails.requirements().size()) {
                 ArfforniaApiDtos.MilestoneRequirement req = initialDetails.requirements().get(i);
-                Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(req.itemId()));
-                ItemStack stack = new ItemStack(item, 1);
-                this.requirementSlots.setItem(i, stack);
+                Item item = SpaceElevatorBlockEntity.requiredItem(req.itemId());
+                this.requirementSlots.setItem(i, item == null ? ItemStack.EMPTY : new ItemStack(item, 1));
             } else {
                 this.requirementSlots.setItem(i, ItemStack.EMPTY);
             }

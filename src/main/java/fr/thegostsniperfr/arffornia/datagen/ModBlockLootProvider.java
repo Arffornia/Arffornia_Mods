@@ -11,7 +11,7 @@ import java.util.Set;
 
 public final class ModBlockLootProvider extends BlockLootSubProvider {
     private static final List<Block> SELF_DROPPING = List.of(
-            ModBlocks.CRAFTER_BLOCK.get(), ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.MACHINE_CASING.get(),
+            ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.MACHINE_CASING.get(),
             ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.ITEM_INPUT_PORT.get(), ModBlocks.ITEM_OUTPUT_PORT.get(),
             ModBlocks.ENERGY_INPUT_PORT.get(), ModBlocks.ALLOY_CRUCIBLE.get(), ModBlocks.MOLTEN_CHANNEL.get(),
             ModBlocks.STEAM_TURBINE.get(), ModBlocks.HELIOSTAT_RECEIVER.get(), ModBlocks.HELIOSTAT_MIRROR.get(),

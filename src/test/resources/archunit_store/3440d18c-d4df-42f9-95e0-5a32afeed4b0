@@ -1,4 +1,2 @@
-Method <fr.thegostsniperfr.arffornia.client.screen.CrafterScreen.init()> calls method <net.minecraft.network.chat.Component.literal(java.lang.String)> in (CrafterScreen.java:84)
-Method <fr.thegostsniperfr.arffornia.client.screen.CrafterScreen.init()> calls method <net.minecraft.network.chat.Component.literal(java.lang.String)> in (CrafterScreen.java:91)
 Method <fr.thegostsniperfr.arffornia.command.management.ListMilestonesCommand.register()> calls method <net.minecraft.network.chat.Component.literal(java.lang.String)> in (ListMilestonesCommand.java:39)
 Static Initializer <fr.thegostsniperfr.arffornia.Arffornia.<clinit>()> calls method <net.minecraft.network.chat.Component.literal(java.lang.String)> in (Arffornia.java:45)

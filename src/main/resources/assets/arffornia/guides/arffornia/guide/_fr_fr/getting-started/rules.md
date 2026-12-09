@@ -38,7 +38,7 @@ Les objectifs remplissent la barre de palier. À 80 %, construis le module Noyau
 
 ## Recettes bloquées
 
-<ItemImage id="arffornia:crafter_block" scale="2" />
+<ItemImage id="minecraft:crafting_table" scale="2" />
 
 Certaines recettes sont bloquées. La recette dit quel objectif la débloque.
 

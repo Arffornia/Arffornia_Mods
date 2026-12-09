@@ -22,10 +22,6 @@ public class ModMenuTypes {
             MENUS.register("space_elevator_menu",
                     () -> IMenuTypeExtension.create(SpaceElevatorMenu::new));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<CrafterMenu>> CRAFTER_MENU =
-            MENUS.register("crafter_menu",
-                    () -> IMenuTypeExtension.create(CrafterMenu::new));
-
     public static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> MACHINE_MENU =
             MENUS.register("machine_menu",
                     () -> IMenuTypeExtension.create(MachineMenu::new));

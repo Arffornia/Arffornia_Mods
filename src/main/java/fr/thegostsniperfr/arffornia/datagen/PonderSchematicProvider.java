@@ -31,18 +31,13 @@ public final class PonderSchematicProvider implements DataProvider {
         return Map.of(
                 "space_elevator", new String[][] {
                         plate(5, 5),
-                        {"     ", "     ", "  E  ", "     ", "C    "},
-                        {"     ", "     ", "  e  ", "     ", "c    "},
+                        {"     ", "     ", "  E  ", "     ", "T    "},
+                        {"     ", "     ", "  e  ", "     ", "     "},
                 },
                 "stage_band", new String[][] {
                         plate(12, 5),
                         {"            ", " gggggggggg ", "            ", "          E ", "            "},
                         {"            ", "            ", "            ", "          e ", "            "},
-                },
-                "crafter", new String[][] {
-                        plate(5, 5),
-                        {"     ", "     ", "  C  ", "     ", "     "},
-                        {"     ", "     ", "  c  ", "     ", "     "},
                 },
                 "smelter", smelter());
     }
@@ -81,8 +76,7 @@ public final class PonderSchematicProvider implements DataProvider {
         keys.put('q', Blocks.WHITE_CONCRETE.defaultBlockState());
         keys.put('E', ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
         keys.put('e', ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get().defaultBlockState());
-        keys.put('C', ModBlocks.CRAFTER_BLOCK.get().defaultBlockState());
-        keys.put('c', ModBlocks.CRAFTER_PART_BLOCK.get().defaultBlockState());
+        keys.put('T', Blocks.CRAFTING_TABLE.defaultBlockState());
         keys.put('g', Blocks.GRAY_CONCRETE.defaultBlockState());
         return keys;
     }

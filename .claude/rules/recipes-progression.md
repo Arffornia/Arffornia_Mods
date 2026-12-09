@@ -24,7 +24,7 @@ paths:
   progression, it keeps it across team changes and stops while that progression is retired (team soft-deleted).
   `-1` (pre-#18 saves) means unlinked: pick it up and place it again. Gameplay reads `Progressions`, never HTTP.
 - Only the owning team uses a machine (decision D9, #205): opening its menu, every payload on it (Elevator build and
-  launch, Crafter recipe select and place), keeping its menu open (`stillValid`) and the Wrench go through
+  launch), keeping its menu open (`stillValid`) and the Wrench go through
   `MachineProgressions.checkUse`/`isOwner` against the player's active progression; a refused click returns
   `MachineProgressions.REFUSED` (consumes it, so the held item is not used). Heliostat mirrors and receivers belong to
   their placer's team and need a known progression to be placed; one placed before that is linked by nobody (pick it

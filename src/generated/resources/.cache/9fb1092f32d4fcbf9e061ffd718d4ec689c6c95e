@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-08T14:32:00.770272542	Recipes
+// 1.21.1	2026-12-09T10:12:27.565482919	Recipes
 8c9c9f232641247f2226d0b74b6cb595248b5d7e data/arffornia/advancement/recipes/building_blocks/alloy_crucible.json
 3b4fd86ff14759cc8a453c81c0effc5907364706 data/arffornia/advancement/recipes/building_blocks/energy_input_port.json
 a094828dd56f821933cdcba0e2192fbfa00fdb68 data/arffornia/advancement/recipes/building_blocks/fluid_input_port.json
@@ -13,7 +13,6 @@ b667c11242e09d99d26a9e44c7c3a4f7e033526e data/arffornia/advancement/recipes/buil
 4d17de4c60bfcdd2be9239331a3924245ef437f7 data/arffornia/advancement/recipes/building_blocks/tunnel_kiln_casing.json
 4585c1c4a3f12faa6ec312fd0d09bfaf8a42bfb5 data/arffornia/advancement/recipes/building_blocks/tunnel_kiln_entry.json
 ad57db27b6dc825b9d83be83c1d6028bf4d6411d data/arffornia/advancement/recipes/building_blocks/tunnel_kiln_exit.json
-7c5bc4c25bd40cc5507071ac7dd50c6ae7033194 data/arffornia/advancement/recipes/decorations/crafter_block.json
 9696ac10ee481cf9fa9a929a6cce30e5a30404b0 data/arffornia/advancement/recipes/redstone/accelerator_pylon_mk1.json
 8186e7ac52ba5054bafdf270f048824a68b82237 data/arffornia/advancement/recipes/redstone/accelerator_pylon_mk2.json
 caa63488fb39d264179dbc7975b5b107a478c519 data/arffornia/advancement/recipes/redstone/accelerator_pylon_mk3.json
@@ -31,7 +30,6 @@ b7777e94bacb3baebf146539cb55d9daefe8d9cc data/arffornia/recipe/accelerator_pylon
 9f47eced88681a963d18810acaf482c2c2a08643 data/arffornia/recipe/accelerator_pylon_mk3.json
 64b6c462cf59bba8b2a47a5053bcef104e7184a4 data/arffornia/recipe/alloy_crucible.json
 e1708c059fe85d55920295a0ba71a0fabd1534d4 data/arffornia/recipe/calorimeter_core.json
-0558b64b1b4960acc599759f39106ad5b2322065 data/arffornia/recipe/crafter_block.json
 a878d8b35460261aa4786343655657cbb73743af data/arffornia/recipe/energy_input_port.json
 f0f2f0d9e67b91d92c5d5aea8a2e39ff8bddd283 data/arffornia/recipe/fluid_input_port.json
 2e978e7736a7eac1b547323b1fd3cc89beb31f43 data/arffornia/recipe/fluid_output_port.json

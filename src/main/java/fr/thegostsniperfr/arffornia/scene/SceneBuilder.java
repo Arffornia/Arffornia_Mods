@@ -444,7 +444,7 @@ public final class SceneBuilder {
                 new Shot("tour_back", o.add(-6, 20, -8), o.add(17, 5, 15), Optional.empty(), asleep),
                 new Shot("tour_awake_arrival", arrival, pad, Optional.empty(), wake),
                 new Shot("tour_awake_aerial", o.add(36, 18, 38), o.add(17, 4, 14), Optional.empty(), wake),
-                new Shot("tour_awake_crafter", o.add(12, 9, 14), o.add(7, 5.5, 7), Optional.empty(), wake),
+                new Shot("tour_awake_workshop", o.add(12, 9, 14), o.add(7, 5.5, 7), Optional.empty(), wake),
                 new Shot("tour_awake_smelter", o.add(22, 9, 14), o.add(27, 6, 7), Optional.empty(), wake),
                 new Shot("tour_elevator_screen", o.add(17.5, 7.6, 16.5), pad.add(0, -0.5, 0), Optional.of(elevator), wake));
     }

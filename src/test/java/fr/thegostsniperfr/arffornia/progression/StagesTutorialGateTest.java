@@ -26,14 +26,4 @@ class StagesTutorialGateTest {
     void aTourRecipeStaysClosedBeforeTheSandboxDelivery() {
         assertFalse(Stages.isUnlocked(snapshot(-1000L), "arffornia:tutorial/first_power"));
     }
-
-    @Test
-    void theSandboxListsItsTourGatesForTheCrafterMenu() {
-        assertTrue(Stages.unlockedStages(snapshot(-1001L, "tutorial/first_power")).contains("arffornia:tutorial/first_power"));
-    }
-
-    @Test
-    void aRealProgressionListsNoTourGate() {
-        assertFalse(Stages.unlockedStages(snapshot(7L, "tutorial/first_power")).contains("arffornia:tutorial/first_power"));
-    }
 }

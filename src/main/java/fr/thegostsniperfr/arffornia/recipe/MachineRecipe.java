@@ -21,12 +21,11 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * A recipe processed by an Arffornia machine, loaded from {@code type: arffornia:machine} data files.
  *
- * @param machine     the machine that runs it, e.g. {@code arffornia:crafter}
+ * @param machine     the machine that runs it, e.g. {@code arffornia:smelter}
  * @param stage       the progression stage key that unlocks it; empty means always available
  * @param ingredients inputs, each with a count that may be spread over several slots
  * @param results     outputs, the first one is the main result
@@ -106,9 +105,6 @@ public record MachineRecipe(ResourceLocation machine, Optional<String> stage, Li
         return Optional.of(taken);
     }
 
-    public boolean isUnlockedBy(Set<String> unlockedStages) {
-        return stage.isEmpty() || unlockedStages.contains(stage.get());
-    }
 
     public ItemStack mainResult() {
         return results.getFirst();

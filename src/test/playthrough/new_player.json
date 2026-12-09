@@ -81,7 +81,7 @@
       "about": "Watches the preview again from the tutorial menu and skips it with the jump key first.",
       "target_s": 50,
       "budget_s": 110,
-      "clues": ["barrel", "Water Wheel", "Crafter Block", "Watch the preview"],
+      "clues": ["barrel", "Water Wheel", "Crafting Table", "Watch the preview"],
       "actions": [
         {"do": "menu_button", "text": "Watch the preview"},
         {"do": "skip_camera", "start_s": 5, "after_s": 2},
@@ -92,9 +92,10 @@
         {"do": "escape"},
         {"do": "walk_to", "target": "highlight:1", "within": 2.5},
         {"do": "use", "target": "highlight:1"},
-        {"do": "wait_screen", "screen": "CrafterScreen"},
-        {"do": "deposit", "items": ["minecraft:oak_planks", "create:shaft"]},
-        {"do": "wait", "s": 4},
+        {"do": "wait_screen", "screen": "CraftingScreen"},
+        {"do": "craft", "pattern": ["PPP", "PSP", "PPP"],
+          "key": {"P": "minecraft:oak_planks", "S": "create:shaft"},
+          "result": "create:water_wheel"},
         {"do": "escape"}
       ]
     },

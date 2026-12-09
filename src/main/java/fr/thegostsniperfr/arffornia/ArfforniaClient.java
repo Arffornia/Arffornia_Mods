@@ -17,7 +17,6 @@ import fr.thegostsniperfr.arffornia.client.crate.CrateKeyModels;
 import fr.thegostsniperfr.arffornia.client.crate.CratePreviewScreen;
 import fr.thegostsniperfr.arffornia.client.crate.CrateRenderer;
 import fr.thegostsniperfr.arffornia.crate.CrateClientHooks;
-import fr.thegostsniperfr.arffornia.client.screen.CrafterScreen;
 import fr.thegostsniperfr.arffornia.client.screen.MachineScreen;
 import fr.thegostsniperfr.arffornia.client.screen.SettlingTankScreen;
 import fr.thegostsniperfr.arffornia.client.screen.SpaceElevatorScreen;
@@ -63,9 +62,6 @@ public class ArfforniaClient {
                 (args, origin) -> fr.thegostsniperfr.arffornia.client.ponder.ArfforniaPonder.openScene(args.get("id").getAsString()));
 
         event.enqueueWork(() -> {
-            ItemBlockRenderTypes.setRenderLayer(ModBlocks.CRAFTER_BLOCK.get(), RenderType.cutout());
-            ItemBlockRenderTypes.setRenderLayer(ModBlocks.CRAFTER_PART_BLOCK.get(), RenderType.cutout());
-
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.SPACE_ELEVATOR.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get(), RenderType.cutout());
 
@@ -77,7 +73,6 @@ public class ArfforniaClient {
     @SubscribeEvent
     public static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenuTypes.SPACE_ELEVATOR_MENU.get(), SpaceElevatorScreen::new);
-        event.register(ModMenuTypes.CRAFTER_MENU.get(), CrafterScreen::new);
         event.register(ModMenuTypes.MACHINE_MENU.get(), MachineScreen::new);
         event.register(ModMenuTypes.SETTLING_TANK_MENU.get(), SettlingTankScreen::new);
     }

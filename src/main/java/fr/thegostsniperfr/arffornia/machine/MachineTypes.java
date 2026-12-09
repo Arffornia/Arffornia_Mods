@@ -2,7 +2,6 @@ package fr.thegostsniperfr.arffornia.machine;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.machine.MachineType.RecipeSelection;
-import fr.thegostsniperfr.arffornia.recipe.CrafterRecipes;
 import net.minecraft.resources.ResourceLocation;
 
 public final class MachineTypes {
@@ -18,8 +17,6 @@ public final class MachineTypes {
             new SlotLayout(2, 1), 200_000, 10_000, "block.arffornia.particle_injector", RecipeSelection.AUTO);
     public static final MachineType DETECTOR = new MachineType(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "accelerator_detector"),
             new SlotLayout(1, 1), 0, 0, "block.arffornia.spectrometer", RecipeSelection.AUTO);
-    public static final MachineType CRAFTER = new MachineType(CrafterRecipes.MACHINE,
-            new SlotLayout(9, 2), 12_000, 1_000, "block.arffornia.crafter_block", RecipeSelection.SELECTED);
 
     private MachineTypes() {
     }

@@ -120,7 +120,7 @@ public class Arffornia {
     public void onServerStarting(ServerStartingEvent event) {
         RecipePackUpdater.rememberLoadedPack();
         if (!Files.isRegularFile(RecipePack.file())) {
-            LOGGER.error("No recipe datapack at {}: Crafter recipes and recipe bans are not applied until one is downloaded.", RecipePack.file());
+            LOGGER.error("No recipe datapack at {}: the website recipe locks and bans are not applied until one is downloaded (locks shipped in the mod still apply).", RecipePack.file());
         }
         if (ProgressionBackends.isFake()) {
             // Offline/test mode: no website, so no shop rewards and no /arffornia commands.

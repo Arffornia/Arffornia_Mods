@@ -4,12 +4,8 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import net.minecraft.server.MinecraftServer;
 
-import java.util.Collection;
-import java.util.HashSet;
 import java.util.Optional;
-import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * Gate keys on machine recipes and multiblock definitions. Three forms:
@@ -101,30 +97,5 @@ public final class Stages {
                     ? Optional.of(new Requirement.Milestone(milestone)) : Optional.empty();
         }
         return Optional.empty();
-    }
-
-    /** Every gate key the progression has unlocked, for menus that filter recipes on the client. */
-    public static Set<String> unlockedStages(MinecraftServer server, long progressionId) {
-        return Progressions.find(server, progressionId)
-                .filter(snapshot -> !snapshot.retired())
-                .map(Stages::unlockedStages)
-                .orElse(Set.of());
-    }
-
-    static Set<String> unlockedStages(ProgressionSnapshot snapshot) {
-        Set<String> unlocked = new HashSet<>(ofMilestones(snapshot.completedMilestones()));
-        snapshot.completedKeys().forEach(key -> unlocked.add(milestoneStage(key)));
-        if (TutorialSandbox.isSandboxId(snapshot.id())) {
-            snapshot.completedKeys().stream().filter(key -> key.startsWith(TUTORIAL_KEY_PREFIX))
-                    .forEach(key -> unlocked.add(TUTORIAL_PREFIX + key.substring(TUTORIAL_KEY_PREFIX.length())));
-        }
-        for (int number = 1; snapshot.isStageOpen(number); number++) {
-            unlocked.add(stage(number));
-        }
-        return Set.copyOf(unlocked);
-    }
-
-    public static Set<String> ofMilestones(Collection<Integer> completedMilestoneIds) {
-        return completedMilestoneIds.stream().map(Stages::milestoneStage).collect(Collectors.toUnmodifiableSet());
     }
 }

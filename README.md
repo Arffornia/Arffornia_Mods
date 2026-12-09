@@ -2,8 +2,8 @@
 
 Official mod of the Arffornia Minecraft server (MC **1.21.1**, NeoForge **21.1.x**), installed on both the server and
 the client. It implements the progression gameplay: a graph of milestones (stages, unlocks, requirements) stored and
-edited on the Arffornia website, the **Space Elevator** that completes milestones from delivered items, the FE-powered
-**Crafter** that runs the custom recipes milestones unlock, recipe banning for gated items, shop/vote reward claiming,
+edited on the Arffornia website, the **Space Elevator** that completes milestones from delivered items, milestone-locked
+crafting recipes (`arffornia:staged`), the multiblock machines, recipe banning for gated items, shop/vote reward claiming,
 FTB Teams sync, an in-game progression viewer (key `G`, the website page in the WebGUI embedded browser, required on the client), a HUD target label and JEI integration.
 It talks to the Laravel website API (`ApiConfig.baseUrl`) over HTTP.
 
@@ -65,7 +65,7 @@ In production the server file is templated by
 ships with empty secrets (`config/launcher/...`). Never commit real values.
 
 ## In-game commands
-`/arffornia progression ...` (admin: add/remove/list milestones, `addunlock`, set requirements, move items) and
+`/arffornia progression ...` (admin: add/remove/list milestones, set requirements, move items) and
 `/arffornia shop claim_reward` (players). Permissions are checked in `util/Permissions.java`.
 
 ## Release process

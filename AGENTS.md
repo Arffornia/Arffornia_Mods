@@ -4,7 +4,7 @@ Guide for AI agents and newcomers. Read this before changing anything.
 
 ## Purpose
 NeoForge 1.21.1 mod (`modid` `arffornia`, package `fr.thegostsniperfr.arffornia`) for the Arffornia server and client:
-milestone progression backed by the website API, Space Elevator, FE Crafter with milestone-unlocked recipes,
+milestone progression backed by the website API, Space Elevator, milestone-locked crafting recipes (`arffornia:staged`), machines,
 recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (website page in WebGUI), JEI.
 
 ## Repo map
@@ -12,14 +12,14 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 |---|---|
 | `Arffornia.java`, `ArfforniaClient.java`, `Config.java`, `config/` | Mod entry points, lifecycle events, config specs |
 | `api/service/ArfforniaApiService.java`, `api/dto/` | HTTP client singleton (Gson) to the Laravel API, DTO records |
-| `block/`, `block/entity/` | Crafter + Space Elevator (`block/spaceelevator/`: controller, console and phase part blocks, layout, site check, kit item), block entities |
+| `block/`, `block/entity/` | Space Elevator (`block/spaceelevator/`: controller, console and phase part blocks, layout, site check, kit item), block entities |
 | `machine/`, `multiblock/` | Machines, multiblock shapes, heliostat field, particle accelerator (spec 022) |
 | `screen/`, `client/screen/`, `client/gui/` | Menus (server), screens (client), GUI design system (`ArfTokens`, `ArfKit`) |
 | `client/screen/title/` | Spec 007 title screen (`ArfTitleScreen`) |
 | `client/web/` | Progression viewer: the website page in WebGUI's Chromium |
 | `network/` | Payloads registered in `PacketHandler` |
 | `progression/` | Server-side progression state: attachment, `ProgressionStore` SavedData, `Progressions` refresh/sync, machine rules |
-| `recipe/` | `arffornia:machine` recipe type, `CrafterRecipes`; `recipe/pack/` loads the website recipe datapack |
+| `recipe/` | `arffornia:machine` recipe type, `staged/` milestone lock; `recipe/pack/` loads the website recipe datapack |
 | `tutorial/`, `client/tutorial/`, `trigger/` | Tutorials (spec 023), client UI, the shared `TriggerBus` |
 | `achievement/`, `client/achievement/` | Achievements (spec 024) |
 | `station/`, `zone/`, `scene/` | Station hub, code-built zones, dev scene screenshots |
@@ -42,7 +42,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 - English for code, comments, logs, docs, commits, issues and PRs.
 - Player-facing text goes through lang keys in `assets/arffornia/lang/en_us.json` **and** `fr_fr.json`
   (`Component.translatable`, styles via `ChatFormatting`, no `§` codes in new code).
-- Conventional Commits (`fix(crafter): ...`); branches `fix/…`, `security/…`, `test/…`, `ci/…`, `docs/…`, `chore/…`.
+- Conventional Commits (`fix(elevator): ...`); branches `fix/…`, `security/…`, `test/…`, `ci/…`, `docs/…`, `chore/…`.
 - One PR per issue, `Closes #n`, body: What / Why / How it was tested / Risk & revert.
 - World access only on the server thread: hop back with `server.execute(...)` / `thenAcceptAsync(..., server)` after HTTP.
 - Gameplay reads `Progressions`, never HTTP. Milestones are keyed by key, never row id.

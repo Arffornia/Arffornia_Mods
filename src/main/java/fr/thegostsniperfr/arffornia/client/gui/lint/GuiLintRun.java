@@ -21,7 +21,6 @@ import fr.thegostsniperfr.arffornia.client.achievement.AchievementToast;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementsScreen;
 import fr.thegostsniperfr.arffornia.client.crate.CratePreviewScreen;
 import fr.thegostsniperfr.arffornia.client.recipe.LockedCraftPreview;
-import fr.thegostsniperfr.arffornia.client.screen.CrafterScreen;
 import fr.thegostsniperfr.arffornia.client.screen.MachineScreen;
 import fr.thegostsniperfr.arffornia.client.screen.SettlingTankScreen;
 import fr.thegostsniperfr.arffornia.client.screen.SpaceElevatorScreen;
@@ -43,7 +42,6 @@ import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundCratePreviewPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPylonScreenPacket;
-import fr.thegostsniperfr.arffornia.screen.CrafterMenu;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import io.netty.buffer.Unpooled;
 import net.minecraft.Util;
@@ -103,7 +101,7 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "machine", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_start", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
@@ -111,7 +109,7 @@ public final class GuiLintRun {
      * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
      * off in these shots (toasts only draw while the GUI is shown, so the HUD layers are cancelled instead).
      */
-    private static final Set<String> UNDER_TOASTS = Set.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
+    private static final Set<String> UNDER_TOASTS = Set.of("space_elevator", "machine", "settling_tank", "pylon", "crate_preview",
             "achievements", "tutorial_menu");
     private static final int TOASTS = 2;
     private static final long TOAST_SETTLE_MAX_MS = 5000;
@@ -237,7 +235,6 @@ public final class GuiLintRun {
         server.execute(() -> {
             var level = server.overworld();
             level.setBlockAndUpdate(base.offset(-2, 0, -6), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
-            level.setBlockAndUpdate(base.offset(2, 0, -6), ModBlocks.CRAFTER_BLOCK.get().defaultBlockState());
             level.setDayTime(6000);
         });
     }
@@ -273,18 +270,6 @@ public final class GuiLintRun {
                         Component.translatable("block.arffornia.space_elevator"));
                 open(mc, screen);
                 screen.showBuildTab(build);
-            }
-            case "crafter" -> {
-                FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-                buf.writeBlockPos(base.offset(2, 0, -6));
-                buf.writeCollection(Set.of("arffornia:stage/1", "arffornia:stage/2", "arffornia:stage/3"), FriendlyByteBuf::writeUtf);
-                CrafterMenu menu = new CrafterMenu(1, inventory, buf);
-                setData(menu, MachineData.PROGRESS, 450);
-                setData(menu, MachineData.ENERGY_LOW, MachineData.low(24_000));
-                setData(menu, MachineData.ENERGY_HIGH, MachineData.high(24_000));
-                setData(menu, MachineData.CAPACITY_LOW, MachineData.low(40_000));
-                setData(menu, MachineData.CAPACITY_HIGH, MachineData.high(40_000));
-                open(mc, new CrafterScreen(menu, inventory, Component.translatable("block.arffornia.crafter_block")));
             }
             case "machine" -> {
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());

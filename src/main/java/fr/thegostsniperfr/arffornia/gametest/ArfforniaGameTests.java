@@ -31,6 +31,7 @@ import fr.thegostsniperfr.arffornia.network.ServerboundPlaceRecipePacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundSelectRecipePacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.PlayerRefreshRetries;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventSender;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
@@ -56,6 +57,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
 import net.minecraft.nbt.CompoundTag;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -799,6 +801,26 @@ public final class ArfforniaGameTests {
         });
         helper.succeedWhen(() -> helper.assertTrue(Progressions.activeProgressionOf(player) == newTeam,
                 "The refresh should be retried once the website answers"));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 300)
+    public static void playerRefreshIsNotRetriedAfterLogout(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerNearMachine(helper, "leaver" + newTeam);
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, oldTeam);
+        fake().createProgression(oldTeam).createProgression(newTeam).linkPlayer(player.getUUID(), newTeam).setUnreachable(player.getUUID(), true);
+        Progressions.refreshPlayer(player);
+
+        helper.runAfterDelay(20, () -> {
+            PlayerRefreshRetries.onLogout(new PlayerEvent.PlayerLoggedOutEvent(player));
+            fake().setUnreachable(player.getUUID(), false);
+        });
+
+        helper.runAfterDelay(200, () -> {
+            helper.assertTrue(Progressions.activeProgressionOf(player) == oldTeam, "No refresh may run for a player who logged out");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)

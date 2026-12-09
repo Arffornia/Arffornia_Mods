@@ -49,15 +49,16 @@ public class SmelterBlock extends MultiblockMasterBlock {
         // the model's +x, seen from the front: east when the controller faces south, flipped on a mirrored build
         Direction right = machine.mirrored() ? front.getClockWise() : front.getCounterClockWise();
         Vec3 chimney = at(centre, bounds.minY, front, right, 8, 46, -11);
-        // a campfire column reads from 16 blocks away; it starts at the chimney mouth
-        if (random.nextInt(3) == 0) {
-            level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, chimney.x + random.nextGaussian() * 0.05, chimney.y,
-                    chimney.z + random.nextGaussian() * 0.05, 0.0, 0.04, 0.0);
+        // animateTick reaches one block only a few times a second, and rarely at 16 blocks: every call stacks two
+        // long-lived campfire puffs from the chimney mouth so the column stays readable at range
+        for (int puff = 0; puff < 2; puff++) {
+            level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, chimney.x + random.nextGaussian() * 0.05,
+                    chimney.y + puff * 0.5, chimney.z + random.nextGaussian() * 0.05, 0.0, 0.04, 0.0);
         }
         if (random.nextInt(4) == 0) {
-            Vec3 window = at(centre, bounds.minY, front, right, 0, 8, 17.5);
-            level.addParticle(ParticleTypes.SMALL_FLAME, window.x + (random.nextDouble() - 0.5) * 0.3, window.y, window.z + (random.nextDouble() - 0.5) * 0.3,
-                    0.0, 0.01, 0.0);
+            // in front of the frame (z 17.4), or the opaque glass hides the flame
+            Vec3 window = at(centre, bounds.minY, front, right, (random.nextDouble() - 0.5) * 4.8, 10, 17.6 + random.nextDouble() * 0.8);
+            level.addParticle(ParticleTypes.SMALL_FLAME, window.x, window.y, window.z, 0.0, 0.01, 0.0);
         }
     }
 

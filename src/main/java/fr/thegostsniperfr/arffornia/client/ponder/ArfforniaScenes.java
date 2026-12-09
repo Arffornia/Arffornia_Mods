@@ -232,7 +232,7 @@ final class ArfforniaScenes {
                 .pointAt(input).placeNearTarget().attachKeyFrame();
         scene.world().modifyBlockEntityNBT(util.select().position(controller), MultiblockMachineBlockEntity.class, tag -> tag.putBoolean("working", true));
         // The chimney mouth of the formed model, as in SmelterBlock.animateTick for a north-facing Smelter.
-        scene.effects().emitParticles(util.vector().of(2.5, 1 + 46.5 / 16.0, 2.5 + 13 / 16.0),
+        scene.effects().emitParticles(util.vector().of(2.5 - 8 / 16.0, 1 + 46 / 16.0, 2.5 + 11 / 16.0),
                 scene.effects().simpleParticleEmitter(ParticleTypes.LARGE_SMOKE, new Vec3(0, 0.06, 0)), 1, 90);
         scene.idle(40);
         for (int i = 0; i < 3; i++) {

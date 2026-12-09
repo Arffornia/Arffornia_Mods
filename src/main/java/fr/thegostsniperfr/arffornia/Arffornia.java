@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia;
 
+import fr.thegostsniperfr.arffornia.particle.ModParticles;
 import net.minecraft.ChatFormatting;
 import com.mojang.logging.LogUtils;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
@@ -85,6 +86,7 @@ public class Arffornia {
         ModMenuTypes.register(modEventBus);
         ModAttachments.register(modEventBus);
         ModRecipes.register(modEventBus);
+        ModParticles.register(modEventBus);
         modEventBus.register(RecipePack.class);
 
         modEventBus.addListener(this::commonSetup);

@@ -68,6 +68,7 @@ public final class SceneBuilder {
     public static final String SCENE_MILESTONE = "alloy_furnace";
     private static final long PROGRESSION_ID = 990_001L;
     private static final int SPACING = 24;
+    private static final int SMELTER_APART = 160;
 
     /**
      * One screenshot: the camera eye, the point it looks at, an optional menu to open first, a condition the server
@@ -110,8 +111,9 @@ public final class SceneBuilder {
         int slot = 0;
         if (scene.equals("smelter") || scene.equals("all")) {
             registerSmelterRecipe(server);
-            shots.addAll(smelter(level, player, origin.offset(SPACING * slot++, 0, 0), "smelter_idle", false));
-            shots.addAll(smelter(level, player, origin.offset(SPACING * slot++, 0, 0), "smelter_working", true));
+            shots.addAll(smelter(level, player, origin.offset(SPACING * slot, 0, 0), "smelter_idle", false));
+            // the working one stands beyond the render distance of the idle one's shots, so each shot shows one machine
+            shots.addAll(smelter(level, player, origin.offset(SPACING * slot++, 0, SMELTER_APART), "smelter_working", true));
         }
         if (scene.equals("alloy_furnace") || scene.equals("all")) {
             shots.addAll(alloyFurnace(level, player, origin.offset(SPACING * slot++, 0, 0), "alloy2_idle", 2, false));
@@ -193,8 +195,16 @@ public final class SceneBuilder {
         if (working) {
             feed(machine, new ItemStack(Items.RAW_IRON, 64));
         }
-        Vec3 centre = Vec3.atCenterOf(controller).add(0, 0, -1);
-        return orbit(name, centre, 7, working ? isWorking(level, controller) : server -> true);
+        Vec3 centre = Vec3.atCenterOf(controller).add(0, 1, -1);
+        Predicate<MinecraftServer> ready = working ? isWorking(level, controller) : server -> true;
+        // the controller faces south: front +z, ore input west, output east, power socket north
+        return List.of(
+                new Shot(name + "_front", centre.add(3, 0.2, 7), centre, Optional.empty(), ready),
+                new Shot(name + "_side", centre.add(8, 0.2, 1), centre, Optional.empty(), ready),
+                new Shot(name + "_west", centre.add(-8, 0.2, 1), centre, Optional.empty(), ready),
+                new Shot(name + "_back", centre.add(-2, 0.2, -8), centre, Optional.empty(), ready),
+                new Shot(name + "_close8", centre.add(4.6, 3.4, 5.6), centre, Optional.empty(), ready),
+                new Shot(name + "_far16", centre.add(9.2, 6.5, 11.2), centre, Optional.empty(), ready));
     }
 
     // ---- Alloy Furnace ---------------------------------------------------------------------------------------------

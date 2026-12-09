@@ -83,6 +83,11 @@ requiredMods=["mekanism"]
 config="${mod_id}.integratedterminals.mixins.json"
 requiredMods=["integratedterminals"]
 
+# PneumaticCraft wrenches its blocks for other mods' wrenches outside the block-use event: claims are checked there.
+[[mixins]]
+config="${mod_id}.pneumaticcraft.mixins.json"
+requiredMods=["pneumaticcraft"]
+
 # A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
 [[dependencies.${mod_id}]] #optional
     # the modid of the dependency

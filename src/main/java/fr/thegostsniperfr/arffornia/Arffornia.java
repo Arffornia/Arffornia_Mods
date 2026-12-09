@@ -11,6 +11,7 @@ import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.command.ArfforniaCommand;
 import fr.thegostsniperfr.arffornia.compat.CatnipServicesInit;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.ClaimWatch;
+import fr.thegostsniperfr.arffornia.compat.ftbchunks.WrenchClaims;
 import fr.thegostsniperfr.arffornia.compat.ftbteams.FTBTeamsEventHandler;
 import fr.thegostsniperfr.arffornia.config.ServerSecretsConfig;
 import fr.thegostsniperfr.arffornia.graph.RecipeGraphDump;
@@ -113,6 +114,7 @@ public class Arffornia {
         }
         if (ModList.get().isLoaded("ftbchunks")) {
             new ClaimWatch();
+            WrenchClaims.register();
         }
     }
 

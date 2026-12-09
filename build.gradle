@@ -292,6 +292,7 @@ dependencies {
     gameTestPackMods "curse.maven:cucumber-272335:6481512"
     gameTestPackMods "curse.maven:just-dire-things-1002348:6369120"
     gameTestPackMods "curse.maven:immersive-engineering-231951:6733669"
+    gameTestPackMods "curse.maven:ftb-chunks-forge-314906:6504893"
     // Player crafting grids of other mods that honour the milestone lock (#187).
     gameTestPackMods "curse.maven:sophisticated-core-618298:6555839"
     gameTestPackMods "curse.maven:sophisticated-backpacks-422301:6538419"
@@ -317,12 +318,14 @@ dependencies {
 
     implementation "curse.maven:ftb-teams-404468:6119437"
     implementation "curse.maven:architectury-api-419699:5786327"
-    // FTB Teams requires FTB Library at runtime. Dev runs only (not bundled); without it no dev run (incl. GameTests) starts.
-    localRuntime("dev.ftb.mods:ftb-library-neoforge:2101.1.7") { transitive = false }
+    // FTB Teams and FTB Chunks (GameTests, 2101.1.12+) need FTB Library at runtime; the pack ships 2101.1.13. Dev runs only.
+    localRuntime("dev.ftb.mods:ftb-library-neoforge:2101.1.13") { transitive = false }
 
     // Claims for the field guide's claim tip (spec 023); the pack ships this exact file (Provisioning modList, fileId 6504893).
     compileOnly "curse.maven:ftb-chunks-forge-314906:6504893"
     compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.7") { transitive = false }
+    // PneumaticCraft dismantles its blocks for other mods' wrenches from a serverbound packet: the claim check mixes in there.
+    compileOnly("curse.maven:pneumaticcraft-281849:6288626") { transitive = false }
 
     compileOnly 'net.luckperms:api:5.4'
 

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.progression;
 
+import fr.thegostsniperfr.arffornia.recipe.staged.CraftingGrids;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 
@@ -93,6 +94,9 @@ public final class Progressions {
             long previous = player.getData(ModAttachments.ACTIVE_PROGRESSION);
             long current = playerData.activeProgressionId();
             player.setData(ModAttachments.ACTIVE_PROGRESSION, current);
+            if (previous != current) {
+                CraftingGrids.rematch(player);
+            }
             CompletableFuture<Void> refreshCurrent = refreshProgression(server, current);
             if (previous != current && previous != ModAttachments.NO_PROGRESSION) {
                 return CompletableFuture.allOf(refreshCurrent, refreshProgression(server, previous));
@@ -182,6 +186,7 @@ public final class Progressions {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (activeProgressionOf(player) == snapshot.id()) {
                 PacketDistributor.sendToPlayer(player, new ClientboundProgressionStatePacket(snapshot));
+                CraftingGrids.rematch(player);
             }
         }
     }

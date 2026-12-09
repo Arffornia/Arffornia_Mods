@@ -1,6 +1,8 @@
 ---
 paths:
   - "src/main/java/fr/thegostsniperfr/arffornia/recipe/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/mixin/CraftingMenuMixin.java"
+  - "src/main/java/fr/thegostsniperfr/arffornia/client/recipe/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/progression/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/api/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/block/**"
@@ -28,4 +30,22 @@ paths:
   ETag into `ProgressionModels`); the Elevator consumes items only on `COMPLETED`. `arffornia:milestone/*` advancements
   in an older website datapack are inert (craft ones fail to parse and are skipped). The event waits in `ProgressionEventOutbox` (SavedData)
   until `POST /progressions/{id}/events` acknowledges it, with retry. Stages are opened by the website only.
+- Milestone lock (L2, machines plan v2 section 1): `arffornia:staged` (`recipe/staged/`) wraps one crafting recipe
+  with a `gate` (any gate form above) and an optional `title` (`{"en", "fr"}`, the milestone's name for messages).
+  `matches()` refuses only when `CraftingPlayer` names a player whose active progression has not passed the gate; the
+  player is set around `CraftingMenu.slotChangedCraftingGrid` (`mixin/CraftingMenuMixin`, crafting table and 2x2
+  grid) and nowhere else: NeoForge's `CommonHooks.getCraftingPlayer()` is not read, since it is set while a result is
+  taken and a refusal there makes the leftovers the grid's own stacks (duplication). `CraftingGrids.rematch` re-matches the
+  player's 2x2 grid (even behind another open menu) and an open crafting table whenever their progression or its state
+  changes, gains and losses: from `Progressions.store`, `refreshPlayer` and the tutorial sandbox `sync`; leaving a
+  plot closes the open menu first (`PlotAllocator.exit`); a 2x2 grid left behind another open menu still goes home (#191). No player (Create mechanical crafter, AE2,
+  vanilla Crafter, any fake player) passes: owner decision G1, the
+  stage gate on Arffornia materials (L1) holds those back. Other mods' player grids (backpack crafting upgrades,
+  AE2 crafting terminal, Refined Storage grids) do not go through that method, so they pass too. A staged recipe must
+  replace the original under the original's id: a refused staged recipe lets the lookup go on, so a copy of the
+  original left in place would still craft. A shaped inner recipe gives a
+  `StagedShapedRecipe` (a `ShapedRecipe`, so the recipe book lays it out), anything else a `StagedDelegatingRecipe`.
+  Client: `client/recipe/LockedCraftPreview` draws the locked result dimmed under a padlock in the empty output slot
+  with the reason on hover; JEI shows the requirement on the output and a padlock (`StagedCraftingExtension`).
+  GameTests: `StagedCraftingGameTests`.
 - Mod-owned recipes, block loot tables and block tags are generated (`make data`, `datagen/`) into `src/generated/resources`; `space_elevator` is conditional on SophisticatedStorage. The Arffornia component recipes (`ComponentRecipeProvider`, `recipe/component/`) are JSON with a `neoforge:mod_loaded` condition per input mod; their textures come from Arffornia_Assets `npm run items:components`. Component inputs from other mods must stay ungated in the generated progression (docs `make progression-generate DUMP=<dump> GEN_ARGS="--basics <file>"`, verdict `clean`). Crate loot tables and crate definitions stay hand-written. `make data` needs the WebGUI jar in `run/mods/`. FTB Teams/SophisticatedStorage are not declared in `mods.toml`.

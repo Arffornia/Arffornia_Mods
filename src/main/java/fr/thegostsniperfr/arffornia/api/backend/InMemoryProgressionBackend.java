@@ -51,6 +51,12 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
         return this;
     }
 
+    /** The website no longer answers for this progression, as when its read fails. */
+    public InMemoryProgressionBackend forgetProgression(long progressionId) {
+        completedByProgression.remove(progressionId);
+        return this;
+    }
+
     public InMemoryProgressionBackend createProgression(long progressionId) {
         completedByProgression.computeIfAbsent(progressionId, id -> ConcurrentHashMap.newKeySet());
         return this;

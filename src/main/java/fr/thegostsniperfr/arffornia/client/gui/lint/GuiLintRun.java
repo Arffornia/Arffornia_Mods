@@ -19,6 +19,7 @@ import fr.thegostsniperfr.arffornia.client.achievement.AchievementScreenTestRun;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementToast;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementsScreen;
 import fr.thegostsniperfr.arffornia.client.crate.CratePreviewScreen;
+import fr.thegostsniperfr.arffornia.client.recipe.LockedCraftPreview;
 import fr.thegostsniperfr.arffornia.client.screen.CrafterScreen;
 import fr.thegostsniperfr.arffornia.client.screen.MachineScreen;
 import fr.thegostsniperfr.arffornia.client.screen.SettlingTankScreen;
@@ -51,6 +52,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -60,12 +62,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -98,7 +102,7 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0));
-    private static final List<String> SCREENS = List.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "crafter", "machine", "settling_tank", "pylon", "crate_preview", "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_start", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     /**
@@ -246,6 +250,7 @@ public final class GuiLintRun {
         mc.options.hideGui = !name.startsWith("hud") && !name.equals("toast") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
+        LockedCraftPreview.showForTests(null);
         var inventory = mc.player.getInventory();
         switch (name) {
             case "space_elevator" -> {
@@ -303,6 +308,16 @@ public final class GuiLintRun {
                 setData(menu, SettlingTankMenu.HEIGHT, 4);
                 setData(menu, SettlingTankMenu.DEPTH, 5);
                 open(mc, new SettlingTankScreen(menu, inventory, Component.translatable("block.arffornia.settling_tank")));
+            }
+            case "crafting_locked" -> {
+                CraftingMenu menu = new CraftingMenu(1, inventory);
+                for (int slot : new int[]{1, 2, 3, 4, 6, 7, 8, 9}) {
+                    menu.getSlot(slot).set(new ItemStack(Items.OAK_PLANKS));
+                }
+                menu.getSlot(5).set(new ItemStack(Items.STICK));
+                LockedCraftPreview.showForTests(new LockedCraftPreview.Locked(new ItemStack(Items.CAMPFIRE),
+                        Component.translatable("gui.arffornia.staged.locked_milestone", say("First power", "Première énergie"))));
+                open(mc, new CraftingScreen(menu, inventory, Blocks.CRAFTING_TABLE.getName()));
             }
             case "pylon" -> PylonScreen.show(new ClientboundPylonScreenPacket(base, Component.translatable("block.arffornia.accelerator_pylon_mk2"),
                     PylonRole.BOOSTER, 3, 4, 60, Optional.of(base.offset(12, 0, 4)), List.of(base.offset(-8, 0, 0), base.offset(8, 0, 0)), 0b111));

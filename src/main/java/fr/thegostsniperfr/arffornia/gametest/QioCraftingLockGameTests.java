@@ -36,9 +36,9 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
-import org.spongepowered.asm.mixin.transformer.ClassInfo;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -288,9 +288,9 @@ public final class QioCraftingLockGameTests {
             helper.fail("Integrated Terminals is a GameTest pack mod (gameTestPackMods); it is missing from run/gametest/mods");
         }
 
-        Class.forName(IT_CRAFTING_TAB, true, QioCraftingLockGameTests.class.getClassLoader());
-        boolean applied = ClassInfo.forName(IT_CRAFTING_TAB.replace('.', '/')).getAppliedMixins().stream()
-                .anyMatch(mixin -> mixin.getClassName().endsWith("TerminalCraftingTabMixin"));
+        // Mixin merges the handler into the target class (under a prefixed name) when it applies.
+        boolean applied = Arrays.stream(Class.forName(IT_CRAFTING_TAB, true, QioCraftingLockGameTests.class.getClassLoader()).getDeclaredMethods())
+                .anyMatch(method -> method.getName().contains("arffornia$recipeForThePlayer"));
 
         helper.assertTrue(applied, "the Integrated Terminals crafting tab looks its recipe up through the milestone lock");
         helper.succeed();

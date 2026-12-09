@@ -12,7 +12,7 @@ paths:
 
 # Build, config and GameTests
 
-- The GameTest server also loads the pack mods the Arffornia components consume (Create, Mekanism, AE2, Oritech, IF, PneumaticCraft, Mystical Agriculture, Just Dire Things, IE and their libraries) and the player crafting grids the milestone lock covers (Sophisticated Core and Backpacks, Refined Storage, Crafting Tweaks with Balm): `gameTestPackMods` in `build.gradle`, synced into `run/gametest/mods` by `syncGameTestPackMods`, same files as Provisioning's server lock. `ComponentRecipeGameTests` crafts every component from those real items.
+- The GameTest server also loads the pack mods the Arffornia components consume (Create, Mekanism, AE2, Oritech, IF, PneumaticCraft, Mystical Agriculture, Just Dire Things, IE and their libraries) and the player crafting grids the milestone lock covers (Sophisticated Core and Backpacks, Refined Storage, Crafting Tweaks with Balm, Integrated Terminals with Integrated Dynamics, Cyclops Core and Common Capabilities): `gameTestPackMods` in `build.gradle`, synced into `run/gametest/mods` by `syncGameTestPackMods`, same files as Provisioning's server lock. `ComponentRecipeGameTests` crafts every component from those real items.
 - Ids a GameTest stores in the shared server (progressions, recipe and milestone keys, rewards) come from `GameTestIds.next()`, never a counter of the test class (`GameTestIdsTest` enforces it). A test that installs its own `PlotAllocator` runs in its own batch and restores the server's in an `@AfterBatch`.
 - GameTests run against an in-memory progression backend (see #25, #26).
 - `build.gradle` dev client run hardcodes a username/UUID.

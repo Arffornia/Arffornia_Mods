@@ -74,7 +74,7 @@ requiredMods=["craftingtweaks"]
 
 # The coremods config file path is not configurable and is always loaded from META-INF/coremods.json
 
-# Mekanism QIO crafting windows and the Integrated Terminals crafting tab hold the milestone lock (#193).
+# Mekanism QIO crafting windows and the Integrated Terminals crafting tab hold the milestone lock.
 [[mixins]]
 config="${mod_id}.mekanism.mixins.json"
 requiredMods=["mekanism"]

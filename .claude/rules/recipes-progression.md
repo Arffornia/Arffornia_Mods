@@ -68,7 +68,7 @@ paths:
   with the reason on hover; JEI shows the requirement on the output and a padlock (`StagedCraftingExtension`).
   GameTests: `StagedCraftingGameTests`.
 - Grids that match with no player and keep the answer ask `recipe/staged/LockedRecipes` for the player in front of
-  them (#193): Mekanism QIO windows (dashboard block and portable, shared by everyone at the dashboard) through
+  them: Mekanism QIO windows (dashboard block and portable, shared by everyone at the dashboard) through
   `QIOCraftingWindowMixin` on Mekanism's own per-player checks (`canViewRecipe` hides the result and refuses pickup,
   `validateAndUnlockRecipe` refuses click, number key and shift-click craft-all before any ingredient is used); the
   Integrated Terminals crafting tab through `TerminalCraftingTabMixin` on Cyclops Core's shared recipe cache, re-matched

@@ -3,7 +3,6 @@ package fr.thegostsniperfr.arffornia.gametest;
 import mekanism.common.content.qio.QIOCraftingWindow;
 import mekanism.common.inventory.container.QIOItemViewerContainer;
 import mekanism.common.inventory.container.item.PortableQIODashboardContainer;
-import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
 import mekanism.common.inventory.container.tile.QIODashboardContainer;
 import mekanism.common.network.to_client.qio.BulkQIOData;
 import mekanism.common.registries.MekanismBlocks;
@@ -91,10 +90,8 @@ final class QioCraftingScenarios {
         for (int slot = 0; slot < grid.size(); slot++) {
             window.getInputSlot(slot).setStack(grid.get(slot).copy());
         }
+        // The output slot shows its item only once a sync has asked the window whether this player may see it.
+        menu.broadcastChanges();
         return new Grid(menu, window);
-    }
-
-    static boolean outputSlotIsVirtual(Grid grid) {
-        return grid.menu().getCraftingWindowSlot(WINDOW, OUTPUT) instanceof VirtualInventoryContainerSlot;
     }
 }

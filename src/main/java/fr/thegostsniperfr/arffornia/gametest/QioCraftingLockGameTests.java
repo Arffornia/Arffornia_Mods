@@ -46,7 +46,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The milestone lock (#193) in Mekanism's QIO crafting windows (dashboard block and portable dashboard) and in the
+ * The milestone lock in Mekanism's QIO crafting windows (dashboard block and portable dashboard) and in the
  * Integrated Terminals crafting tab: a player whose team has not passed the gate takes nothing, by click, shift-click
  * (Mekanism's craft-all) or number key; a craft with no player behind it still passes (decision G1).
  */
@@ -252,6 +252,31 @@ public final class QioCraftingLockGameTests {
         grid.close(player);
         leave(player);
         helper.assertTrue(clicked.is(Items.EMERALD), "the team did the milestone, so the portable dashboard gives an emerald, got " + clicked);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void portableQioDashboard_losingAccessWithTheWindowOpen_neitherDuplicatesNorLosesItems(GameTestHelper helper) {
+        requireMekanism(helper);
+        MinecraftServer server = helper.getLevel().getServer();
+        Lock lock = installLock(server);
+        long team = progression(server, lock.milestoneKey());
+        ServerPlayer player = join(helper, team);
+        QioCraftingScenarios.Grid grid = QioCraftingScenarios.portable(player, lock.grid());
+        boolean mayPickupBefore = grid.outputMayBePicked(player);
+        List<ItemStack> before = grid.inputs();
+
+        Progressions.store(server, new ProgressionSnapshot(team, Set.of(), null, false, Set.of(), 1));
+        ItemStack clicked = grid.click(player);
+        grid.shiftClick(player);
+        int emeralds = count(player, Items.EMERALD);
+        List<ItemStack> after = grid.inputs();
+
+        grid.close(player);
+        leave(player);
+        helper.assertTrue(mayPickupBefore, "with the milestone the result could be picked up");
+        helper.assertTrue(clicked.isEmpty() && emeralds == 0, "after losing it nothing is crafted, got " + clicked + " and " + emeralds + " emeralds");
+        helper.assertTrue(sameStacks(before, after), "the grid keeps its ingredients: before " + before + ", after " + after);
         helper.succeed();
     }
 

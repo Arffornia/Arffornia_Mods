@@ -264,8 +264,9 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
-// Mods whose items the Arffornia components consume. The GameTest server loads them from its mods folder so the
-// component recipes are crafted with the real items; same files as Provisioning's server modList.lock.json.
+// Pack mods the GameTest server loads from its mods folder: those whose items the Arffornia components consume, so
+// the component recipes are crafted with the real items, and those whose crafting grids hold the milestone lock;
+// same files as Provisioning's server modList.lock.json.
 configurations {
     gameTestPackMods {
         transitive = false
@@ -274,7 +275,7 @@ configurations {
 dependencies {
     gameTestPackMods "curse.maven:create-328085:6641610"
     gameTestPackMods "curse.maven:mekanism-268560:6486993"
-    // QIO crafting windows and Integrated Terminals crafting tab hold the milestone lock (#193).
+    // QIO crafting windows and Integrated Terminals crafting tab hold the milestone lock.
     gameTestPackMods "curse.maven:integrated-terminals-295910:6550623"
     gameTestPackMods "curse.maven:integrated-dynamics-236307:6550624"
     gameTestPackMods "curse.maven:cyclops-core-232758:6494981"
@@ -356,7 +357,7 @@ dependencies {
 
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
 
-    // QIO crafting windows and Integrated Terminals crafting tab hold the milestone lock (#193): the pack's exact files.
+    // QIO crafting windows and Integrated Terminals crafting tab hold the milestone lock: the pack's exact files.
     compileOnly("curse.maven:mekanism-268560:6486993") { transitive = false }
     compileOnly("curse.maven:integrated-terminals-295910:6550623") { transitive = false }
     compileOnly("curse.maven:integrated-dynamics-236307:6550624") { transitive = false }

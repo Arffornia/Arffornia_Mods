@@ -314,7 +314,7 @@ public final class PlotAllocator implements TutorialSpaces {
         forceChunks(plot, true);
         PlotMarkers.linkMachines(level(), plot.origin, MAX_SIZE, session.sandboxId());
         for (ServerPlayer member : members) {
-            member.closeContainer();
+            closeMenus(member);
             member.getInventory().clearContent();
             member.inventoryMenu.broadcastChanges();
             teleport(member, level(), plot.spawn.getX() + 0.5, plot.spawn.getY(), plot.spawn.getZ() + 0.5,

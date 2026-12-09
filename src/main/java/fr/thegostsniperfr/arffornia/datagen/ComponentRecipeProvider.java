@@ -20,6 +20,11 @@ import java.util.concurrent.CompletableFuture;
  * item makes every milestone delivering it depend on that milestone. A stage shows in the chain instead: each stage's
  * components consume the previous stage's.
  * <p>
+ * From stage 2 on, a flagship also takes one item that no milestone gates but that only a keystone machine of its stage
+ * makes (spec 026 rule N7, owner decision 2026-12-09): crushed raw osmium from Create's crushing wheels for the Relay
+ * Core, an osmium clump from Mekanism's purification chamber for the Matrix Core. Without it the flagship is craftable
+ * from a fresh world, and the stage's Noyau module needs no keystone of that stage.
+ * <p>
  * Each stage 1 basic part also has a machine route in a pack machine that costs about 20 % fewer pack items. The
  * machines' own recipe types are used, so JEI and the recipe dump list them with the machine. The Drive Core hand
  * recipe ends in {@code _manual_only}: Create's mixer also runs shapeless recipes, and a basin fed one item at a time
@@ -57,8 +62,8 @@ public final class ComponentRecipeProvider implements DataProvider {
         list.add(recipe("growth_matrix", List.of("mysticalagriculture", "industrialforegoing"),
                 times(4, item("mysticalagriculture:inferium_essence")), times(2, item("industrialforegoing:fertilizer")),
                 times(2, tag("c:crops")), own("charged_lens")));
-        list.add(recipe("relay_core", List.of(), times(2, own("polymer_plate")), times(2, own("energy_lattice")),
-                times(2, own("machine_core_pack")), own("growth_matrix")));
+        list.add(recipe("relay_core", List.of("create"), times(2, own("polymer_plate")), times(2, own("energy_lattice")),
+                times(2, own("machine_core_pack")), own("growth_matrix"), item("create:crushed_raw_osmium")));
 
         list.add(recipe("pressure_frame", List.of("pneumaticcraft"), times(2, item("pneumaticcraft:ingot_iron_compressed")),
                 times(2, own("polymer_plate")), tag("c:ingots/steel")));
@@ -71,7 +76,8 @@ public final class ComponentRecipeProvider implements DataProvider {
                 item("justdirethings:ferricore_ingot")));
         list.add(recipe("control_frame", List.of(), own("pressure_frame"), own("logic_module")));
         list.add(recipe("living_core", List.of(), own("power_pack"), own("mob_matrix")));
-        list.add(recipe("matrix_core", List.of(), own("control_frame"), own("living_core")));
+        list.add(recipe("matrix_core", List.of("mekanism"), own("control_frame"), own("living_core"),
+                item("mekanism:clump_osmium")));
         return list;
     }
 

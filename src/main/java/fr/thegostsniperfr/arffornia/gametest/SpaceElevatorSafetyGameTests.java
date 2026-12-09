@@ -32,6 +32,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Squid;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -298,27 +299,28 @@ public final class SpaceElevatorSafetyGameTests {
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
 
-        barrier.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.BARRIER.defaultBlockState(), Block.UPDATE_CLIENTS));
         helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises, got " + status);
         helper.runAfterDelay(10, () -> {
             forget(helper, elevator);
             assertClearOfTheTower(helper, elevator, golem, "the golem");
             helper.assertTrue(golem.getHealth() == golem.getMaxHealth(), "the golem took no suffocation damage");
+            golem.discard();
+            barrier.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.BARRIER.defaultBlockState(), Block.UPDATE_CLIENTS));
             helper.succeed();
         });
     }
 
     /**
-     * Stone fills every spot the clearance may use inside the platform (the GameTest barrier wall closes the columns
-     * beyond it and the ground below is stone), so the pig in the footprint has nowhere to go.
+     * Stone fills every spot the clearance may use, from the GameTest barrier ring inwards (the ground below is
+     * stone), so the pig in the footprint has nowhere to go. Every block is put back afterwards.
      */
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aPhaseWaitsWhenSomeoneInTheWayHasNowhereToGo(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
         BlockPos controller = elevator.getBlockPos();
         Map<BlockPos, BlockState> walled = new HashMap<>();
-        for (int x = 0; x < 15; x++) {
-            for (int z = 0; z < 15; z++) {
+        for (int x = -1; x <= 15; x++) {
+            for (int z = -1; z <= 15; z++) {
                 for (int y = -1; y <= 5; y++) {
                     BlockPos pos = helper.absolutePos(new BlockPos(x, y, z));
                     if (ElevatorLayout.inFootprint(ElevatorLayout.toLocal(controller, elevator.facing(), pos))
@@ -402,15 +404,26 @@ public final class SpaceElevatorSafetyGameTests {
         helper.succeed();
     }
 
+    /** Not through {@code helper.spawn}, which makes every mob persistent. */
+    private static Squid wildSquid(GameTestHelper helper, Vec3 relative) {
+        Squid squid = EntityType.SQUID.create(helper.getLevel());
+        Vec3 at = helper.absoluteVec(relative);
+        squid.moveTo(at.x, at.y, at.z);
+        squid.setNoAi(true);
+        helper.getLevel().addFreshEntity(squid);
+        return squid;
+    }
+
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aWildSquidWithNoWaterNearIsRemovedRatherThanBlockingTheBuild(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        Mob squid = helper.spawnWithNoFreeWill(EntityType.SQUID, new Vec3(9.5, 2, 5.5));
+        Squid squid = wildSquid(helper, new Vec3(9.5, 2, 5.5));
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
 
         forget(helper, elevator);
+        helper.assertFalse(squid.isPersistenceRequired(), "a wild squid");
         helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises, got " + status);
         helper.assertTrue(squid.isRemoved(), "the squid is removed");
         helper.succeed();
@@ -419,7 +432,7 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aNamedSquidWithNoWaterNearMakesTheBuildWait(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        Mob squid = helper.spawnWithNoFreeWill(EntityType.SQUID, new Vec3(9.5, 2, 5.5));
+        Squid squid = wildSquid(helper, new Vec3(9.5, 2, 5.5));
         squid.setCustomName(Component.translatable("block.arffornia.space_elevator"));
         stock(elevator, ElevatorPhases.FOUNDATION);
 

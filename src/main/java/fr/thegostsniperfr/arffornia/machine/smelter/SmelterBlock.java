@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMasterBlock;
+import fr.thegostsniperfr.arffornia.particle.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -49,11 +50,11 @@ public class SmelterBlock extends MultiblockMasterBlock {
         // the model's +x, seen from the front: east when the controller faces south, flipped on a mirrored build
         Direction right = machine.mirrored() ? front.getClockWise() : front.getCounterClockWise();
         Vec3 chimney = at(centre, bounds.minY, front, right, 8, 46, -11);
-        // animateTick reaches one block only a few times a second, and rarely at 16 blocks: every call stacks two
-        // long-lived campfire puffs from the chimney mouth so the column stays readable at range
-        for (int puff = 0; puff < 2; puff++) {
-            level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, chimney.x + random.nextGaussian() * 0.05,
-                    chimney.y + puff * 0.5, chimney.z + random.nextGaussian() * 0.05, 0.0, 0.04, 0.0);
+        // animateTick reaches one block only a few times a second, and rarely at 16 blocks: each call sends up three
+        // long-lived puffs, so the column stays readable at range
+        for (int puff = 0; puff < 3; puff++) {
+            level.addAlwaysVisibleParticle(ModParticles.KILN_SMOKE.get(), true, chimney.x + random.nextGaussian() * 0.04,
+                    chimney.y + puff * 0.15, chimney.z + random.nextGaussian() * 0.04, 0.0, 0.03 + random.nextDouble() * 0.015, 0.0);
         }
         if (random.nextInt(4) == 0) {
             // in front of the frame (z 17.4), or the opaque glass hides the flame

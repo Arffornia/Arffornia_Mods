@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia;
 
+import fr.thegostsniperfr.arffornia.client.particle.KilnSmokeParticle;
+import fr.thegostsniperfr.arffornia.particle.ModParticles;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.client.multiblock.BuiltBlocksRenderer;
@@ -90,6 +93,11 @@ public class ArfforniaClient {
     @SubscribeEvent
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
         CrateKeyModels.wrap(event);
+    }
+
+    @SubscribeEvent
+    public static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(ModParticles.KILN_SMOKE.get(), KilnSmokeParticle.Provider::new);
     }
 
     @SubscribeEvent

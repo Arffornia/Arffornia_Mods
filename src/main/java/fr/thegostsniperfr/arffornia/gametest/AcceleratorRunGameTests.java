@@ -15,6 +15,7 @@ import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import fr.thegostsniperfr.arffornia.recipe.AcceleratorRecipe;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipeInput;
 import net.minecraft.core.BlockPos;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -665,5 +666,21 @@ public final class AcceleratorRunGameTests {
         helper.assertFalse(injector.ringState().valid(), "The ring cannot run through it");
         helper.assertTrue(theirs.isFormed(), "fixture: their detector is formed");
         helper.succeed();
+    }
+
+    /** A ring saved before the Detector team rule is checked again on load, so another team's Detector stops counting. */
+    @GameTest(batch = BATCH, template = PLATFORM, timeoutTicks = 100)
+    public static void aRingSavedBeforeTheDetectorRuleIsRecheckedOnLoad(GameTestHelper helper) {
+        Rig rig = rig(helper, 0);
+        InjectorBlockEntity injector = rig.injector();
+        CompoundTag saved = injector.saveWithoutMetadata(helper.getLevel().registryAccess());
+        saved.remove("segmentRules");
+        long otherTeam = AcceleratorRingGameTests.player(helper, 8).getData(ModAttachments.ACTIVE_PROGRESSION);
+        rig.detector().linkToProgression(otherTeam);
+
+        injector.loadWithComponents(saved, helper.getLevel().registryAccess());
+
+        helper.succeedWhen(() -> helper.assertTrue(injector.ringState().detectors().isEmpty() && !injector.ringState().valid(),
+                "The old save must be rechecked and the other team's Detector must block the beam, got " + injector.ringState()));
     }
 }

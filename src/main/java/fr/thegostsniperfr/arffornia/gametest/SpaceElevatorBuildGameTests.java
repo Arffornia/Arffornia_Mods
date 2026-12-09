@@ -468,8 +468,7 @@ public final class SpaceElevatorBuildGameTests {
 
     /**
      * A player with their own Elevator's menu open names another team's Elevator, standing within reach of both. The
-     * request is refused because it does not name the open menu's Elevator; opening the other team's menu is not
-     * refused (machines serve whoever uses them, credited to their own progression).
+     * request is refused because it does not name the open menu's Elevator.
      */
     @GameTest(template = PLATFORM)
     public static void aBuildRequestNamingAnotherTeamsElevatorFromYourOwnMenuIsRefused(GameTestHelper helper) {
@@ -495,6 +494,23 @@ public final class SpaceElevatorBuildGameTests {
         helper.assertTrue(requestBuild(owner, theirs.getBlockPos()) && theirs.phase() == ElevatorPhases.FOUNDATION,
                 "the owner's request from its menu builds, got phase " + theirs.phase());
         forget(helper, theirs);
+        helper.succeed();
+    }
+
+    /** D9: another team's player, even with the Elevator's menu open beside it, cannot build it with the owners' materials. */
+    @GameTest(template = PLATFORM)
+    public static void anotherTeamCannotBuildTheElevatorWithItsMaterials(GameTestHelper helper) {
+        FakePlayer owner = builder(helper, GameTestIds.next());
+        SpaceElevatorBlockEntity elevator = placed(helper, owner);
+        stock(elevator, ElevatorPhases.FOUNDATION);
+        FakePlayer stranger = builder(helper, GameTestIds.next());
+        openMenu(stranger, elevator);
+
+        boolean accepted = requestBuild(stranger, elevator.getBlockPos());
+
+        helper.assertFalse(accepted, "another team's build request must be refused");
+        assertUntouched(helper, elevator);
+        forget(helper, elevator);
         helper.succeed();
     }
 }

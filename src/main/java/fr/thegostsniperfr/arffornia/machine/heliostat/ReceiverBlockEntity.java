@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.fluid.ModFluids;
 import fr.thegostsniperfr.arffornia.machine.stats.MachineStat;
 import fr.thegostsniperfr.arffornia.machine.stats.MachineStats;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -41,7 +42,7 @@ public class ReceiverBlockEntity extends BlockEntity {
     public static final int STEAM_CAPACITY = 8_000;
     public static final int TICKS_PER_UPDATE = 20;
 
-    public enum LinkResult { LINKED, ALREADY_LINKED, TOO_FAR, FULL, NOT_A_MIRROR }
+    public enum LinkResult { LINKED, ALREADY_LINKED, TOO_FAR, FULL, NOT_A_MIRROR, NOT_YOURS }
 
     public record Link(LinkResult result, MirrorCheck.Result check) {
     }
@@ -76,6 +77,7 @@ public class ReceiverBlockEntity extends BlockEntity {
     private final IFluidHandler ports = new Ports();
     private final Map<Direction, BlockCapabilityCache<IFluidHandler, Direction>> neighbours = new EnumMap<>(Direction.class);
     private long fieldId;
+    private long progressionId = ModAttachments.NO_PROGRESSION;
     private int cursor;
     private boolean revalidateAll = true;
     private double heat;
@@ -178,6 +180,16 @@ public class ReceiverBlockEntity extends BlockEntity {
                 steam.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
             }
         }
+    }
+
+    /** The team the receiver belongs to; {@link ModAttachments#NO_PROGRESSION} for one placed before ownership. */
+    public long progressionId() {
+        return progressionId;
+    }
+
+    public void claim(long progressionId) {
+        this.progressionId = progressionId;
+        setChanged();
     }
 
     /** Links the mirror at {@code mirrorPos} to this receiver, taking it from the receiver it served before. */
@@ -316,6 +328,7 @@ public class ReceiverBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putLongArray("mirrors", mirrors.stream().mapToLong(mirror -> mirror.pos.asLong()).toArray());
         tag.putLong("fieldId", fieldId);
+        tag.putLong("progressionId", progressionId);
         tag.putInt("cursor", cursor);
         tag.put("water", water.writeToNBT(registries, new CompoundTag()));
         tag.put("steam", steam.writeToNBT(registries, new CompoundTag()));
@@ -331,6 +344,7 @@ public class ReceiverBlockEntity extends BlockEntity {
             mirrors.add(new Mirror(BlockPos.of(positions[i]), i < valid.length && valid[i] != 0));
         }
         fieldId = tag.getLong("fieldId");
+        progressionId = tag.contains("progressionId") ? tag.getLong("progressionId") : ModAttachments.NO_PROGRESSION;
         cursor = tag.getInt("cursor");
         water.readFromNBT(registries, tag.getCompound("water"));
         steam.readFromNBT(registries, tag.getCompound("steam"));

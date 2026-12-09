@@ -88,6 +88,7 @@
 
   "chat.arffornia.sync_failed": "Warning: could not synchronize your progression data. Shop and progression features may be unavailable.",
   "chat.arffornia.machine.not_linked": "This machine belongs to no progression. Pick it up and place it again.",
+  "chat.arffornia.machine.other_team": "This machine belongs to another team.",
   "chat.arffornia.machine.retired": "This machine's progression belongs to a team that no longer exists. Pick it up and place it again.",
   "chat.arffornia.machine.loading": "This machine's progression is loading. Try again in a moment.",
   "chat.arffornia.machine.no_progression": "Your progression is not loaded yet: this machine cannot be placed. Try again in a moment.",
@@ -194,7 +195,6 @@
   "gui.arffornia.machine.face.south": "south",
   "gui.arffornia.machine.face.west": "west",
   "gui.arffornia.machine.face.east": "east",
-  "chat.arffornia.multiblock.not_yours": "This machine belongs to another progression.",
   "block.arffornia.machine_casing": "Machine Casing",
   "block.arffornia.smelter_controller": "Smelter Controller",
   "block.arffornia.item_input_port": "Item Input Port",

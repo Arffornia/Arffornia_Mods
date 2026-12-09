@@ -32,6 +32,23 @@ public final class MachineProgressions {
         return false;
     }
 
+    /** Decision D9: a machine serves only the team it was placed for, never a player of another team. */
+    public static boolean isOwner(ServerPlayer player, long machineProgressionId) {
+        return machineProgressionId != ModAttachments.NO_PROGRESSION && Progressions.activeProgressionOf(player) == machineProgressionId;
+    }
+
+    /**
+     * True when {@code player} may use the machine placed for {@code machineProgressionId}: it is their team's and it
+     * may run. Otherwise tells them why not.
+     */
+    public static boolean checkUse(ServerPlayer player, long machineProgressionId) {
+        if (machineProgressionId != ModAttachments.NO_PROGRESSION && !isOwner(player, machineProgressionId)) {
+            player.sendSystemMessage(Component.translatable("chat.arffornia.machine.other_team").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        return checkServing(player, machineProgressionId);
+    }
+
     /**
      * True when the machine may run for {@code progressionId}; otherwise tells {@code player} why not.
      */

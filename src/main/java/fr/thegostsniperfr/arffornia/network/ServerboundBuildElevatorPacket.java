@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.network;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -37,6 +38,11 @@ public record ServerboundBuildElevatorPacket(BlockPos pos) implements CustomPack
      * @return true if the build was handed to the block entity.
      */
     public static boolean processOnServer(ServerPlayer player, ServerboundBuildElevatorPacket packet) {
+        if (player.containerMenu instanceof SpaceElevatorMenu menu && !MachineProgressions.checkUse(player, menu.blockEntity.getLinkedProgressionId())) {
+            Arffornia.LOGGER.warn("Rejected Space Elevator build from {} at {}: the Elevator belongs to another team.",
+                    player.getName().getString(), packet.pos());
+            return false;
+        }
         if (!(player.containerMenu instanceof SpaceElevatorMenu menu)
                 || !ServerPayloadChecks.isInteractingWith(player, menu, menu.blockEntity, packet.pos())) {
             Arffornia.LOGGER.warn("Rejected Space Elevator build from {} at {}: menu not open or out of reach.",

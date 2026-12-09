@@ -670,4 +670,30 @@ public final class SmelterGameTests {
         helper.assertTrue(copy.original().is(ModBlocks.SMELTER_CONTROLLER.get()), "The replaced controller should round-trip");
         helper.succeed();
     }
+
+    // ---- team ownership (D9) ------------------------------------------------------------------------------------
+
+    private static InteractionResult use(GameTestHelper helper, FakePlayer player, BlockPos relative) {
+        BlockPos pos = helper.absolutePos(relative);
+        return helper.getBlockState(relative).useWithoutItem(helper.getLevel(), player,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false));
+    }
+
+    /** One test for every framework machine: they all open through {@code MachineBlockEntity.openMenu}. */
+    @GameTest(template = PLATFORM)
+    public static void anotherTeamCannotOpenTheSmelter(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity smelter = formed(helper, id);
+        FakePlayer stranger = playerOnProgression(helper, GameTestIds.next());
+        BlockPos controller = CENTRE.offset(CONTROLLER);
+
+        InteractionResult fromController = use(helper, stranger, controller);
+        InteractionResult fromPart = use(helper, stranger, CENTRE.offset(BRICK));
+
+        helper.assertTrue(fromController == InteractionResult.FAIL, "Another team's player must not open the Smelter, got " + fromController);
+        helper.assertTrue(fromPart == InteractionResult.FAIL, "Nor through one of its parts, got " + fromPart);
+        helper.assertFalse(smelter.stillValid(stranger), "Nor keep its menu open");
+        helper.assertTrue(use(helper, playerOnProgression(helper, id), controller) != InteractionResult.FAIL, "The owning team opens it");
+        helper.succeed();
+    }
 }

@@ -13,6 +13,7 @@ import fr.thegostsniperfr.arffornia.machine.heliostat.SkyConditions;
 import fr.thegostsniperfr.arffornia.machine.heliostat.SteamTurbineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.stats.MachineStat;
 import fr.thegostsniperfr.arffornia.machine.stats.MachineStats;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -21,6 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
@@ -443,5 +445,79 @@ public final class HeliostatFieldGameTests {
     private static void assertHeat(GameTestHelper helper, ReceiverBlockEntity receiver, double expected, String when) {
         helper.assertTrue(Math.abs(receiver.heat() - expected) <= Math.max(0.5, expected * EPSILON),
                 when + ": heat should be " + expected + ", is " + receiver.heat());
+    }
+
+    // ---- team ownership (D9) ---------------------------------------------------------------------------------------
+
+    /** A player of team {@code team} holding the Wrench. */
+    private static FakePlayer teamPlayer(GameTestHelper helper, long team) {
+        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "heliostat" + team));
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, team);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+        return player;
+    }
+
+    /** Places {@code block} at {@code relative} as {@code placer} would. */
+    private static void placeAs(GameTestHelper helper, FakePlayer placer, BlockPos relative, Block block) {
+        helper.setBlock(relative, block);
+        block.setPlacedBy(helper.getLevel(), helper.absolutePos(relative), block.defaultBlockState(), placer, new ItemStack(block));
+    }
+
+    @GameTest(template = FIELD)
+    public static void anotherTeamCannotTakeAMirrorForItsReceiver(GameTestHelper helper) {
+        FakePlayer owner = teamPlayer(helper, GameTestIds.next());
+        FakePlayer stranger = teamPlayer(helper, GameTestIds.next());
+        BlockPos mirrorPos = new BlockPos(14, 1, 17);
+        BlockPos theirReceiver = new BlockPos(17, 5, 14);
+        placeAs(helper, owner, mirrorPos, ModBlocks.HELIOSTAT_MIRROR.get());
+        placeAs(helper, stranger, theirReceiver, ModBlocks.HELIOSTAT_RECEIVER.get());
+
+        useWrench(helper, stranger, mirrorPos);
+        useWrench(helper, stranger, theirReceiver);
+
+        ReceiverBlockEntity receiver = (ReceiverBlockEntity) helper.getBlockEntity(theirReceiver);
+        helper.assertTrue(receiver.linkedMirrors() == 0, "Another team's mirror must not be linked, got " + receiver.linkedMirrors());
+        helper.assertTrue(((MirrorBlockEntity) helper.getBlockEntity(mirrorPos)).receiver().isEmpty(), "The mirror stays free");
+        helper.succeed();
+    }
+
+    @GameTest(template = FIELD)
+    public static void anotherTeamCannotLinkAMirrorToItsReceiver(GameTestHelper helper) {
+        FakePlayer owner = teamPlayer(helper, GameTestIds.next());
+        FakePlayer stranger = teamPlayer(helper, GameTestIds.next());
+        BlockPos mirrorPos = new BlockPos(14, 1, 17);
+        placeAs(helper, owner, RECEIVER, ModBlocks.HELIOSTAT_RECEIVER.get());
+        placeAs(helper, stranger, mirrorPos, ModBlocks.HELIOSTAT_MIRROR.get());
+
+        useWrench(helper, stranger, mirrorPos);
+        useWrench(helper, stranger, RECEIVER);
+
+        ReceiverBlockEntity receiver = (ReceiverBlockEntity) helper.getBlockEntity(RECEIVER);
+        helper.assertTrue(receiver.linkedMirrors() == 0, "Another team's receiver must refuse the link, got " + receiver.linkedMirrors());
+        useWrench(helper, owner, mirrorPos);
+        useWrench(helper, owner, RECEIVER);
+        helper.assertTrue(receiver.linkedMirrors() == 0, "The receiver's team cannot take the stranger's mirror either");
+        helper.succeed();
+    }
+
+    @GameTest(template = FIELD)
+    public static void aTeamLinksItsOwnMirrorAndClaimsAnUnownedOne(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = teamPlayer(helper, team);
+        BlockPos ownMirror = new BlockPos(14, 1, 17);
+        BlockPos oldMirror = new BlockPos(20, 1, 17);
+        placeAs(helper, player, RECEIVER, ModBlocks.HELIOSTAT_RECEIVER.get());
+        placeAs(helper, player, ownMirror, ModBlocks.HELIOSTAT_MIRROR.get());
+        helper.setBlock(oldMirror, ModBlocks.HELIOSTAT_MIRROR.get());
+
+        useWrench(helper, player, ownMirror);
+        useWrench(helper, player, RECEIVER);
+        useWrench(helper, player, oldMirror);
+        useWrench(helper, player, RECEIVER);
+
+        ReceiverBlockEntity receiver = (ReceiverBlockEntity) helper.getBlockEntity(RECEIVER);
+        helper.assertTrue(receiver.linkedMirrors() == 2, "Both mirrors should link, got " + receiver.linkedMirrors());
+        helper.assertTrue(((MirrorBlockEntity) helper.getBlockEntity(oldMirror)).progressionId() == team, "The unowned mirror now belongs to the team");
+        helper.succeed();
     }
 }

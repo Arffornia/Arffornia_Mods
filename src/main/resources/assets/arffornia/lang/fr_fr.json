@@ -88,6 +88,7 @@
 
   "chat.arffornia.sync_failed": "Attention : impossible de synchroniser tes données de progression. La boutique et la progression peuvent être indisponibles.",
   "chat.arffornia.machine.not_linked": "Cette machine n'appartient à aucune progression. Ramasse-la et repose-la.",
+  "chat.arffornia.machine.other_team": "Cette machine appartient à une autre équipe.",
   "chat.arffornia.machine.retired": "La progression de cette machine appartient à une équipe qui n'existe plus. Ramasse-la et repose-la.",
   "chat.arffornia.machine.loading": "La progression de cette machine est en cours de chargement. Réessaie dans un instant.",
   "chat.arffornia.machine.no_progression": "Ta progression n'est pas encore chargée : cette machine ne peut pas être posée. Réessaie dans un instant.",
@@ -194,7 +195,6 @@
   "gui.arffornia.machine.face.south": "sud",
   "gui.arffornia.machine.face.west": "ouest",
   "gui.arffornia.machine.face.east": "est",
-  "chat.arffornia.multiblock.not_yours": "Cette machine appartient à une autre progression.",
   "block.arffornia.machine_casing": "Carcasse de machine",
   "block.arffornia.smelter_controller": "Contrôleur de fonderie",
   "block.arffornia.item_input_port": "Port d'entrée d'objets",

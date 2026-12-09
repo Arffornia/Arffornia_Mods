@@ -34,7 +34,9 @@ public abstract class MachineBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MachineBlockEntity machine && player instanceof ServerPlayer serverPlayer) {
-            machine.openMenu(serverPlayer);
+            if (!machine.openMenu(serverPlayer)) {
+                return InteractionResult.FAIL;
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

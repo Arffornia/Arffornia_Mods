@@ -274,6 +274,11 @@ configurations {
 dependencies {
     gameTestPackMods "curse.maven:create-328085:6641610"
     gameTestPackMods "curse.maven:mekanism-268560:6486993"
+    // QIO crafting windows and Integrated Terminals crafting tab hold the milestone lock (#193).
+    gameTestPackMods "curse.maven:integrated-terminals-295910:6550623"
+    gameTestPackMods "curse.maven:integrated-dynamics-236307:6550624"
+    gameTestPackMods "curse.maven:cyclops-core-232758:6494981"
+    gameTestPackMods "curse.maven:common-capabilities-247007:6514971"
     gameTestPackMods "curse.maven:ae2-223794:6488853"
     gameTestPackMods "curse.maven:oritech-1030830:6807350"
     gameTestPackMods "curse.maven:owo-lib-532610:6785734"
@@ -350,6 +355,13 @@ dependencies {
     localRuntime("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:1.0.4") { transitive = false }
 
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+
+    // QIO crafting windows and Integrated Terminals crafting tab hold the milestone lock (#193): the pack's exact files.
+    compileOnly("curse.maven:mekanism-268560:6486993") { transitive = false }
+    compileOnly("curse.maven:integrated-terminals-295910:6550623") { transitive = false }
+    compileOnly("curse.maven:integrated-dynamics-236307:6550624") { transitive = false }
+    compileOnly("curse.maven:cyclops-core-232758:6494981") { transitive = false }
+    compileOnly("curse.maven:common-capabilities-247007:6514971") { transitive = false }
     runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 }
 

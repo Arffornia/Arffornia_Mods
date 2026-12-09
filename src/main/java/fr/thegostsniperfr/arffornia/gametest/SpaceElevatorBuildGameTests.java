@@ -9,10 +9,12 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.PartLook;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorItem;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
+import fr.thegostsniperfr.arffornia.network.ServerboundBuildElevatorPacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
@@ -20,6 +22,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -46,6 +49,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -182,19 +186,37 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
+    /**
+     * The second kit goes one block behind the first: every cell of its own finished Elevator is free and on the
+     * platform floor while the first is still a bare kit, so only the overlap of the two footprints can refuse it.
+     */
     @GameTest(template = PLATFORM)
     public static void aKitIsRefusedWhereAnotherTeamsElevatorWillStand(GameTestHelper helper) {
         FakePlayer first = builder(helper, GameTestIds.next());
         SpaceElevatorBlockEntity elevator = placed(helper, first);
         FakePlayer second = builder(helper, GameTestIds.next());
-        BlockPos besideFloor = FLOOR.east(3);
-        BlockPos floor = helper.absolutePos(besideFloor);
+        BlockPos behindFloor = FLOOR.south();
+        BlockPos floor = helper.absolutePos(behindFloor);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false);
+        BlockPlaceContext context = new BlockPlaceContext(second, InteractionHand.MAIN_HAND, second.getMainHandItem(), hit);
+        BlockPos secondController = context.getClickedPos();
+        Direction secondFacing = SpaceElevatorItem.facingFor(context);
+        List<BlockPos> taken = ElevatorLayout.all().stream().map(cell -> ElevatorLayout.toWorld(secondController, secondFacing, cell.local()))
+                .filter(pos -> !ElevatorSite.isFree(helper.getLevel(), pos)).toList();
+        boolean supported = ElevatorSite.check(helper.getLevel(), secondController, secondFacing).supported();
+        BlockPos firstController = elevator.getBlockPos();
 
         InteractionResult result = second.getMainHandItem().useOn(new UseOnContext(second, InteractionHand.MAIN_HAND, hit));
 
+        helper.assertTrue(taken.isEmpty() && supported && ElevatorSite.isFree(helper.getLevel(), secondController)
+                        && ElevatorSite.isFree(helper.getLevel(), ElevatorLayout.toWorld(secondController, secondFacing, ElevatorLayout.consoleLocal())),
+                "the second site must be free and on ground, so only the overlap can refuse it: taken " + taken + ", supported " + supported);
+        Component expected = Component.translatable("chat.arffornia.space_elevator.site_blocked", 1,
+                firstController.getX(), firstController.getY(), firstController.getZ());
+        Optional<Component> refusal = SpaceElevatorItem.refusal(context);
+        helper.assertTrue(refusal.equals(Optional.of(expected)), "the refusal names the first Elevator, got " + refusal);
         helper.assertTrue(result == InteractionResult.FAIL, "an overlapping footprint is refused, got " + result);
-        helper.assertBlockNotPresent(ModBlocks.SPACE_ELEVATOR.get(), besideFloor.above());
+        helper.assertBlockNotPresent(ModBlocks.SPACE_ELEVATOR.get(), behindFloor.above());
         forget(helper, elevator);
         helper.succeed();
     }
@@ -346,6 +368,89 @@ public final class SpaceElevatorBuildGameTests {
 
         helper.assertTrue(copy.phase() == ElevatorPhases.FOUNDATION, "the phase survives a reload");
         forget(helper, elevator);
+        helper.succeed();
+    }
+
+
+    private static SpaceElevatorMenu openMenu(FakePlayer player, SpaceElevatorBlockEntity elevator) {
+        SpaceElevatorMenu menu = new SpaceElevatorMenu(1, player.getInventory(), elevator);
+        player.containerMenu = menu; // FakePlayer.openMenu is a no-op
+        return menu;
+    }
+
+    private static boolean requestBuild(FakePlayer player, BlockPos controller) {
+        return ServerboundBuildElevatorPacket.processOnServer(player, new ServerboundBuildElevatorPacket(controller));
+    }
+
+    private static void assertUntouched(GameTestHelper helper, SpaceElevatorBlockEntity elevator) {
+        helper.assertTrue(elevator.phase() == ElevatorPhases.KIT, "nothing is built, got phase " + elevator.phase());
+        helper.assertTrue(elevator.countItems(Items.STONE_BRICKS) == 192 && elevator.countItems(Items.IRON_BLOCK) == 8,
+                "nothing is consumed, got " + elevator.countItems(Items.STONE_BRICKS) + " bricks and " + elevator.countItems(Items.IRON_BLOCK) + " iron blocks");
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aBuildRequestWithoutTheMenuOpenIsRefused(GameTestHelper helper) {
+        FakePlayer player = builder(helper, GameTestIds.next());
+        SpaceElevatorBlockEntity elevator = placed(helper, player);
+        stock(elevator, ElevatorPhases.FOUNDATION);
+
+        boolean accepted = requestBuild(player, elevator.getBlockPos());
+
+        helper.assertFalse(accepted, "a build request with no menu open must be refused");
+        assertUntouched(helper, elevator);
+        openMenu(player, elevator);
+        helper.assertTrue(requestBuild(player, elevator.getBlockPos()) && elevator.phase() == ElevatorPhases.FOUNDATION,
+                "the same request from the open menu builds, got phase " + elevator.phase());
+        forget(helper, elevator);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aBuildRequestFromTooFarIsRefused(GameTestHelper helper) {
+        FakePlayer player = builder(helper, GameTestIds.next());
+        SpaceElevatorBlockEntity elevator = placed(helper, player);
+        stock(elevator, ElevatorPhases.FOUNDATION);
+        openMenu(player, elevator);
+        Vec3 near = player.position();
+        Vec3 far = helper.absoluteVec(new Vec3(7.5, 2, -40.5));
+        player.moveTo(far.x, far.y, far.z);
+
+        boolean accepted = requestBuild(player, elevator.getBlockPos());
+
+        helper.assertFalse(accepted, "a build request from 40 blocks away must be refused");
+        assertUntouched(helper, elevator);
+        player.moveTo(near.x, near.y, near.z);
+        helper.assertTrue(requestBuild(player, elevator.getBlockPos()) && elevator.phase() == ElevatorPhases.FOUNDATION,
+                "the same request from beside the Elevator builds, got phase " + elevator.phase());
+        forget(helper, elevator);
+        helper.succeed();
+    }
+
+    /** A player with their own Elevator's menu open claims another team's Elevator, standing within reach of both. */
+    @GameTest(template = PLATFORM)
+    public static void aBuildRequestForAnotherTeamsElevatorIsRefused(GameTestHelper helper) {
+        FakePlayer owner = builder(helper, GameTestIds.next());
+        SpaceElevatorBlockEntity theirs = placed(helper, owner);
+        stock(theirs, ElevatorPhases.FOUNDATION);
+        long otherTeam = GameTestIds.next();
+        FakePlayer other = builder(helper, otherTeam);
+        BlockPos ownPos = new BlockPos(1, CONTROLLER.getY(), 0);
+        helper.setBlock(ownPos, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState().setValue(SpaceElevator.FACING, Direction.NORTH));
+        SpaceElevatorBlockEntity own = (SpaceElevatorBlockEntity) helper.getBlockEntity(ownPos);
+        own.linkToProgression(otherTeam);
+        Vec3 between = helper.absoluteVec(new Vec3(4.5, 2, 0.5));
+        other.moveTo(between.x, between.y, between.z);
+        openMenu(other, own);
+
+        boolean accepted = requestBuild(other, theirs.getBlockPos());
+
+        helper.assertFalse(accepted, "a build request for an Elevator other than the open menu's must be refused");
+        assertUntouched(helper, theirs);
+        helper.assertTrue(own.phase() == ElevatorPhases.KIT, "the requester's own Elevator is not built either, got phase " + own.phase());
+        openMenu(owner, theirs);
+        helper.assertTrue(requestBuild(owner, theirs.getBlockPos()) && theirs.phase() == ElevatorPhases.FOUNDATION,
+                "the owner's request from its menu builds, got phase " + theirs.phase());
+        forget(helper, theirs);
         helper.succeed();
     }
 }

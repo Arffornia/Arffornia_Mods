@@ -19,7 +19,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** The formed Smelter: a 3x3x3 beehive kiln (Arffornia_Assets {@code smelter_beehive_s1}) that runs {@code arffornia:machine} recipes whose machine is {@code arffornia:smelter}. */
+/** The formed Smelter: a 3x3x3 electrically heated beehive kiln (Arffornia_Assets {@code smelter_beehive_s1}) that runs {@code arffornia:machine} recipes whose machine is {@code arffornia:smelter}. */
 public class SmelterBlock extends MultiblockMasterBlock {
     public static final MapCodec<SmelterBlock> CODEC = simpleCodec(SmelterBlock::new);
 
@@ -37,7 +37,7 @@ public class SmelterBlock extends MultiblockMasterBlock {
         return CODEC;
     }
 
-    /** Smoke from the chimney and flames at the firebox while it smelts; positions from the S1 model's {@code meta.fx}. */
+    /** Smoke from the chimney and sparks at the heat window while it smelts; positions from the S1 model's {@code meta.fx}. */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!(level.getBlockEntity(pos) instanceof MultiblockMachineBlockEntity machine) || !machine.working()) {
@@ -46,14 +46,22 @@ public class SmelterBlock extends MultiblockMasterBlock {
         AABB bounds = machine.bounds();
         Vec3 centre = bounds.getCenter();
         Direction front = state.getValue(FACING);
-        Vec3 chimney = new Vec3(centre.x - front.getStepX() * 13 / 16.0, bounds.minY + 46.5 / 16.0, centre.z - front.getStepZ() * 13 / 16.0);
+        // the model's +x, seen from the front: east when the controller faces south, flipped on a mirrored build
+        Direction right = machine.mirrored() ? front.getClockWise() : front.getCounterClockWise();
+        Vec3 chimney = at(centre, bounds.minY, front, right, 8, 47, -11);
         level.addParticle(ParticleTypes.LARGE_SMOKE, chimney.x + random.nextGaussian() * 0.08, chimney.y, chimney.z + random.nextGaussian() * 0.08,
                 0.0, 0.07, 0.0);
         if (random.nextInt(4) == 0) {
-            Vec3 firebox = new Vec3(centre.x + front.getStepX() * 19.5 / 16.0, bounds.minY + 0.5, centre.z + front.getStepZ() * 19.5 / 16.0);
-            level.addParticle(ParticleTypes.SMALL_FLAME, firebox.x + (random.nextDouble() - 0.5) * 0.4, firebox.y, firebox.z + (random.nextDouble() - 0.5) * 0.4,
+            Vec3 window = at(centre, bounds.minY, front, right, 0, 8, 17.5);
+            level.addParticle(ParticleTypes.SMALL_FLAME, window.x + (random.nextDouble() - 0.5) * 0.3, window.y, window.z + (random.nextDouble() - 0.5) * 0.3,
                     0.0, 0.01, 0.0);
         }
+    }
+
+    /** A point of the model ({@code meta.fx} of {@code smelter_beehive_s1}, px from the footprint centre, y up) in the world. */
+    private static Vec3 at(Vec3 centre, double floor, Direction front, Direction right, double x, double y, double z) {
+        return new Vec3(centre.x + (right.getStepX() * x + front.getStepX() * z) / 16.0, floor + y / 16.0,
+                centre.z + (right.getStepZ() * x + front.getStepZ() * z) / 16.0);
     }
 
     @Override

@@ -94,6 +94,9 @@ public final class Progressions {
             long previous = player.getData(ModAttachments.ACTIVE_PROGRESSION);
             long current = playerData.activeProgressionId();
             player.setData(ModAttachments.ACTIVE_PROGRESSION, current);
+            if (previous != current) {
+                CraftingGrids.rematch(player);
+            }
             CompletableFuture<Void> refreshCurrent = refreshProgression(server, current);
             if (previous != current && previous != ModAttachments.NO_PROGRESSION) {
                 return CompletableFuture.allOf(refreshCurrent, refreshProgression(server, previous));
@@ -183,9 +186,7 @@ public final class Progressions {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (activeProgressionOf(player) == snapshot.id()) {
                 PacketDistributor.sendToPlayer(player, new ClientboundProgressionStatePacket(snapshot));
-                if (moreAvailable) {
-                    CraftingGrids.rematch(player);
-                }
+                CraftingGrids.rematch(player);
             }
         }
     }

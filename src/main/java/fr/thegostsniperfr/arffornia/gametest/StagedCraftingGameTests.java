@@ -26,6 +26,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -229,6 +230,26 @@ public final class StagedCraftingGameTests {
         player.containerMenu = player.inventoryMenu;
         leave(player);
         helper.assertTrue(output.is(Items.EMERALD), "the open table re-matches on unlock, got " + output);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void stagedRecipe_takingAResultAfterLosingAccess_usesOneOfEachIngredient(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        installTestRecipes(server);
+        ServerPlayer player = join(helper, progression(server, 1, MILESTONE_KEY));
+        List<ItemStack> fullStacks = MILESTONE_GRID.stream().map(stack -> stack.copyWithCount(64)).toList();
+        CraftingMenu menu = fillTable(helper, player, fullStacks);
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, progression(server, 1));
+
+        menu.clicked(0, 0, ClickType.PICKUP, player);
+        List<Integer> counts = new ArrayList<>();
+        for (int slot = 0; slot < fullStacks.size(); slot++) {
+            counts.add(menu.getSlot(1 + slot).getItem().getCount());
+        }
+
+        leave(player);
+        helper.assertTrue(counts.stream().allMatch(count -> count == 63), "each ingredient goes down by one, got " + counts);
         helper.succeed();
     }
 

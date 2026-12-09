@@ -8,7 +8,7 @@ public final class CraftingGrids {
     private CraftingGrids() {
     }
 
-    /** A grid matched while its recipe was locked keeps an empty output until something re-matches it: do so when the team gains a milestone. */
+    /** A grid keeps the output it was matched with until something re-matches it: do so whenever the player's progression or its state changes. */
     public static void rematch(ServerPlayer player) {
         if (player.containerMenu instanceof CraftingMenu || player.containerMenu instanceof InventoryMenu) {
             player.containerMenu.slotsChanged(player.getInventory());

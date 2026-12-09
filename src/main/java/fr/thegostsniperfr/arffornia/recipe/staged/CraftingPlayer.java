@@ -2,7 +2,6 @@ package fr.thegostsniperfr.arffornia.recipe.staged;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,13 +34,12 @@ public final class CraftingPlayer {
         }
     }
 
-    /** Ours, else NeoForge's crafting player (set while a result is taken, for the leftovers), never a fake player. */
+    /**
+     * Only the grid lookups set it. NeoForge's crafting player is deliberately not read: it is set while a result is
+     * taken, and a refusal there makes {@code getRemainingItemsFor} hand back the grid's own stacks, which duplicates them.
+     */
     @Nullable
     public static ServerPlayer current() {
-        ServerPlayer player = CURRENT.get();
-        if (player != null) {
-            return player;
-        }
-        return CommonHooks.getCraftingPlayer() instanceof ServerPlayer crafting && !(crafting instanceof FakePlayer) ? crafting : null;
+        return CURRENT.get();
     }
 }

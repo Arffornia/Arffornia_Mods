@@ -34,8 +34,10 @@ paths:
   with a `gate` (any gate form above) and an optional `title` (`{"en", "fr"}`, the milestone's name for messages).
   `matches()` refuses only when `CraftingPlayer` names a player whose active progression has not passed the gate; the
   player is set around `CraftingMenu.slotChangedCraftingGrid` (`mixin/CraftingMenuMixin`, crafting table and 2x2
-  grid), else NeoForge's `CommonHooks.getCraftingPlayer()` (taking a result). An open grid re-matches when its team
-  gains a milestone (`CraftingGrids.rematch` from `Progressions.store`). No player (Create mechanical crafter, AE2,
+  grid) and nowhere else: NeoForge's `CommonHooks.getCraftingPlayer()` is not read, since it is set while a result is
+  taken and a refusal there makes the leftovers the grid's own stacks (duplication). An open grid re-matches whenever
+  its player's progression or that progression's state changes, gains and losses (`CraftingGrids.rematch` from
+  `Progressions.store` and `refreshPlayer`). No player (Create mechanical crafter, AE2,
   vanilla Crafter, any fake player) passes: owner decision G1, the
   stage gate on Arffornia materials (L1) holds those back. Other mods' player grids (backpack crafting upgrades,
   AE2 crafting terminal, Refined Storage grids) do not go through that method, so they pass too. A staged recipe must

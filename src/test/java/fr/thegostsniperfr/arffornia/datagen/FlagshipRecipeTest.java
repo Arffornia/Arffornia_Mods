@@ -37,6 +37,13 @@ class FlagshipRecipeTest {
 
         // Assert
         assertEquals(1, items.stream().filter(extraInput::equals).count(), flagship + " ingredients: " + items);
-        assertTrue(recipe.toString().contains("\"modid\":\"" + mod + "\""), flagship + " must be conditioned on " + mod);
+        List<String> loadedMods = new ArrayList<>();
+        for (JsonElement condition : recipe.getAsJsonArray("neoforge:conditions")) {
+            JsonObject object = condition.getAsJsonObject();
+            if (object.get("type").getAsString().equals("neoforge:mod_loaded")) {
+                loadedMods.add(object.get("modid").getAsString());
+            }
+        }
+        assertTrue(loadedMods.contains(mod), flagship + " needs a neoforge:mod_loaded condition on " + mod + ": " + loadedMods);
     }
 }

@@ -7,6 +7,7 @@
     "GuiGraphicsTextMixin",
     "WebGuiBrowserBootMixin",
     "GuiGraphicsLintMixin",
+    "EditBoxLintMixin",
     "BakedGlyphLintMixin",
     "FontGlyphLintMixin",
     "LivingEntityEffectParticlesMixin"

@@ -23,7 +23,8 @@ clickable targets. Checks, with the rule they implement:
   P0  missing       REC-01  a box the layout requires is not drawn (the tracker's menu key hint)
   P0  text-centre   GUI-02  a one-line label in a small box (button, tab, chip, badge, key cap, row, bar, toast) whose
                             ink is not vertically centred: the centre of its cap-height band, found in the screenshot,
-                            more than 1 layout px (2 physical px at GUI scale 2) from the box's centre
+                            more than 1 layout px (2 physical px at GUI scale 2) from the box's centre; a lone "_"
+                            (the EditBox cursor, frozen visible during the lint) sits on the baseline and is skipped
   P0  glyph-raster  GUI-12  a TTF glyph not drawn texel for pixel: its quad is not as many physical px as its atlas cell
                             has texels, or does not start on a pixel edge. Glyph textures are sampled without
                             filtering, so a cell drawn smaller drops texel columns or rows (a stem, an ascender)
@@ -208,6 +209,9 @@ def text_centre(layout, image, boxes, texts, report):
     for t in texts:
         cap = t.get("cap", 0)
         if cap <= 0 or not t.get("text", "").strip():
+            continue
+        # An EditBox draws its end-of-text cursor as a lone "_", on the baseline by design.
+        if t["text"].strip() == "_":
             continue
         band_top, band_bottom = t["baseline"] - cap, t["baseline"]
         holders = [b for b in candidates if (b["order"] < t["order"] or b["kind"] in CONTAINERS)

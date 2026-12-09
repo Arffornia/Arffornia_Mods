@@ -116,7 +116,6 @@ public final class SpaceElevatorBuildGameTests {
         PlacedElevators.get(helper.getLevel().getServer()).remove(GlobalPos.of(helper.getLevel().dimension(), elevator.getBlockPos()));
     }
 
-
     @GameTest(template = PLATFORM)
     public static void placingTheKitRecordsAnUnbuiltElevatorForTheTeam(GameTestHelper helper) {
         long team = GameTestIds.next();
@@ -212,7 +211,6 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void thePhasesRiseInOrderFromTheirMaterials(GameTestHelper helper) {
         long team = GameTestIds.next();
@@ -302,7 +300,6 @@ public final class SpaceElevatorBuildGameTests {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, box).stream()
                 .filter(entity -> entity.getItem().is(item)).mapToInt(entity -> entity.getItem().getCount()).sum();
     }
-
 
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void deliveriesOpenOnceTheFoundationStands(GameTestHelper helper) {

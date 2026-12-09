@@ -192,6 +192,27 @@ public final class TutorialPlotGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void leavingThePlotEmptiesTheCraftingGridBeforeGoingHome(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    player.inventoryMenu.getSlot(net.minecraft.world.inventory.InventoryMenu.CRAFT_SLOT_START).set(new ItemStack(Items.STICK, 3));
+
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    boolean gridEmpty = player.inventoryMenu.getCraftSlots().isEmpty();
+                    int sticks = player.getInventory().countItem(Items.STICK);
+
+                    leaveServer(player);
+                    helper.assertTrue(gridEmpty && sticks == 0, "no plot item goes home in the 2x2 grid, grid empty: " + gridEmpty + ", sticks: " + sticks);
+                })
+                .thenSucceed();
+    }
+
     /** A crash after the swap: no logout ran, the player file holds the plot kit and the save. */
     @GameTest(template = "platform", timeoutTicks = 300)
     public static void aCrashAfterTheSwapGivesTheInventoryBackAtTheNextLogin(GameTestHelper helper) {

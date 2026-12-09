@@ -269,6 +269,7 @@ public final class PlotAllocator implements TutorialSpaces {
 
     @Override
     public void exit(TutorialSession session, ServerPlayer player, boolean goHome) {
+        player.closeContainer();
         restore(player, goHome);
         if (goHome) {
             Progressions.sendCachedState(player);

@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundProgressionStatePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.recipe.staged.CraftingGrids;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.network.chat.Component;
@@ -95,6 +96,7 @@ public final class TutorialSandbox {
         ProgressionSnapshot snapshot = snapshot(session);
         for (ServerPlayer member : session.online(server)) {
             PacketDistributor.sendToPlayer(member, new ClientboundProgressionStatePacket(snapshot));
+            CraftingGrids.rematch(member);
             String language = member.clientInformation().language();
             Component target = SandboxMilestones.get(session.sandboxTarget())
                     .map(m -> fr.thegostsniperfr.arffornia.api.WebsiteText.of(m.title(language)))

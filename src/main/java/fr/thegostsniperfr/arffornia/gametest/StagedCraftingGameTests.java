@@ -6,6 +6,7 @@ import com.mojang.serialization.JsonOps;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.data.TeamManagerImpl;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.compat.ftbteams.FTBTeamsJoin;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
@@ -13,6 +14,9 @@ import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.Stages;
 import fr.thegostsniperfr.arffornia.recipe.staged.StagedCraftingRecipe;
 import fr.thegostsniperfr.arffornia.recipe.staged.StagedRecipeSerializer;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
+import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
@@ -26,6 +30,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
@@ -43,6 +48,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrafterBlock;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -55,6 +61,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 
 /**
@@ -251,6 +258,99 @@ public final class StagedCraftingGameTests {
         leave(player);
         helper.assertTrue(counts.stream().allMatch(count -> count == 63), "each ingredient goes down by one, got " + counts);
         helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void stagedRecipe_openTableEmpties_whenTheTeamLosesTheMilestone(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        installTestRecipes(server);
+        long team = progression(server, 1, MILESTONE_KEY);
+        ServerPlayer player = join(helper, team);
+        CraftingMenu menu = fillTable(helper, player, MILESTONE_GRID);
+        player.containerMenu = menu;
+        boolean shownBefore = menu.getSlot(0).getItem().is(Items.EMERALD);
+
+        Progressions.store(server, new ProgressionSnapshot(team, Set.of(), null, false, Set.of(), 1));
+        ItemStack output = menu.getSlot(0).getItem();
+
+        player.containerMenu = player.inventoryMenu;
+        leave(player);
+        helper.assertTrue(shownBefore && output.isEmpty(), "the open table re-matches on a loss, got " + output + " (shown before: " + shownBefore + ")");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void stagedRecipe_openTableEmpties_whenThePlayerMovesToAnotherProgression(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        installTestRecipes(server);
+        // A ticking player closes a crafting menu out of reach of its table, which would empty the grid on its own.
+        helper.setBlock(TABLE, Blocks.CRAFTING_TABLE);
+        ServerPlayer player = join(helper, progression(server, 1, MILESTONE_KEY));
+        BlockPos standing = helper.absolutePos(TABLE.east());
+        player.teleportTo(helper.getLevel(), standing.getX() + 0.5, standing.getY(), standing.getZ() + 0.5, 0, 0);
+        CraftingMenu menu = fillTable(helper, player, MILESTONE_GRID);
+        player.containerMenu = menu;
+        boolean shownBefore = menu.getSlot(0).getItem().is(Items.EMERALD);
+        // The website names the new progression but cannot be read for it, so no store() runs: only the player refresh can re-match.
+        long other = GameTestIds.next();
+        ProgressionBackends.fake().linkPlayer(player.getUUID(), other).forgetProgression(other);
+
+        AtomicReference<ItemStack> afterRefresh = new AtomicReference<>();
+
+        Progressions.refreshPlayer(player).thenRun(() -> afterRefresh.set(menu.getSlot(0).getItem().copy()));
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(afterRefresh.get() != null, "the refresh has not finished");
+            player.containerMenu = player.inventoryMenu;
+            leave(player);
+            helper.assertTrue(shownBefore && afterRefresh.get().isEmpty(), "the open table re-matches on a team change, got " + afterRefresh.get() + " (shown before: " + shownBefore + ")");
+        });
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void stagedRecipe_inventoryGridEmpties_whenAccessIsLostWithAnotherMenuOpen(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        installTestRecipes(server);
+        long team = progression(server, 1, MILESTONE_KEY);
+        ServerPlayer player = join(helper, team);
+        for (int slot = 0; slot < MILESTONE_GRID.size(); slot++) {
+            player.inventoryMenu.getSlot(InventoryMenu.CRAFT_SLOT_START + slot).set(MILESTONE_GRID.get(slot).copy());
+        }
+        boolean shownBefore = player.inventoryMenu.getSlot(InventoryMenu.RESULT_SLOT).getItem().is(Items.EMERALD);
+        player.containerMenu = ChestMenu.threeRows(1, player.getInventory());
+
+        Progressions.store(server, new ProgressionSnapshot(team, Set.of(), null, false, Set.of(), 1));
+        ItemStack output = player.inventoryMenu.getSlot(InventoryMenu.RESULT_SLOT).getItem();
+
+        player.containerMenu = player.inventoryMenu;
+        leave(player);
+        helper.assertTrue(shownBefore && output.isEmpty(), "the 2x2 grid re-matches behind another menu, got " + output + " (shown before: " + shownBefore + ")");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 300)
+    public static void stagedRecipe_inventoryGridShowsTheResult_whenTheSandboxDeliversTheMilestone(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        installTestRecipes(server);
+        ServerPlayer player = TutorialPlotGameTests.equipped(helper);
+        Tutorials.begin(player, TutorialPlotGameTests.instanced(TutorialPlotGameTests.WAIT_FOREVER, "[]").id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(TutorialPlotGameTests.inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    for (int slot = 0; slot < MILESTONE_GRID.size(); slot++) {
+                        player.inventoryMenu.getSlot(InventoryMenu.CRAFT_SLOT_START + slot).set(MILESTONE_GRID.get(slot).copy());
+                    }
+                    boolean lockedBefore = player.inventoryMenu.getSlot(InventoryMenu.RESULT_SLOT).getItem().isEmpty();
+
+                    TutorialSandbox.deliver(player, MILESTONE_KEY);
+                    ItemStack output = player.inventoryMenu.getSlot(InventoryMenu.RESULT_SLOT).getItem();
+
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    TutorialPlotGameTests.leaveServer(player);
+                    helper.assertTrue(lockedBefore && output.is(Items.EMERALD), "a sandbox delivery re-matches the grid, got " + output + " (locked before: " + lockedBefore + ")");
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = PLATFORM)

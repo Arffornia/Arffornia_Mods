@@ -5,7 +5,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.recipe.staged.StagedCraftingRecipe;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.inventory.ResultSlot;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -15,9 +21,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static fr.thegostsniperfr.arffornia.gametest.StagedCraftingGameTests.MILESTONE_GRID;
 import static fr.thegostsniperfr.arffornia.gametest.StagedCraftingGameTests.MILESTONE_KEY;
+import static fr.thegostsniperfr.arffornia.gametest.StagedCraftingGameTests.MILESTONE_RECIPE;
 import static fr.thegostsniperfr.arffornia.gametest.StagedCraftingGameTests.PLATFORM;
 import static fr.thegostsniperfr.arffornia.gametest.StagedCraftingGameTests.fillTable;
 import static fr.thegostsniperfr.arffornia.gametest.StagedCraftingGameTests.installTestRecipes;
@@ -74,6 +82,46 @@ public final class OtherGridsLockGameTests {
 
         leave(player);
         helper.assertTrue(playerMayTake && machineMayTake, "unlocked player may take: " + playerMayTake + ", fake player may take: " + machineMayTake);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aResultSlotWithoutACraftingGrid_letsThePlayerTake_insteadOfThrowing(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        installTestRecipes(server);
+        ServerPlayer player = join(helper, progression(server, 1));
+        ResultContainer container = new ResultContainer();
+        container.setItem(0, new ItemStack(Items.EMERALD));
+        ResultSlot slot = new ResultSlot(player, null, container, 0, 0, 0);
+
+        boolean mayTake;
+        try {
+            mayTake = slot.mayPickup(player);
+        } finally {
+            leave(player);
+        }
+
+        helper.assertTrue(mayTake, "a result slot with no grid behind it is not judged");
+        helper.succeed();
+    }
+
+    /** The client seam of the AE2 terminal: what it hides from the output it matched without a player. */
+    @GameTest(template = PLATFORM)
+    public static void clientOutput_hidesOnlyAStagedRecipeTheSyncedProgressionHasNotUnlocked(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        installTestRecipes(server);
+        RecipeHolder<?> staged = server.getRecipeManager().byKey(MILESTONE_RECIPE).orElseThrow();
+        RecipeHolder<?> plain = server.getRecipeManager().byKey(ResourceLocation.withDefaultNamespace("crafting_table")).orElseThrow();
+        ProgressionSnapshot locked = new ProgressionSnapshot(GameTestIds.next(), Set.of(), null, false, Set.of(), 1);
+        ProgressionSnapshot unlocked = new ProgressionSnapshot(GameTestIds.next(), Set.of(), null, false, Set.of(MILESTONE_KEY), 1);
+
+        boolean hidesLocked = StagedCraftingRecipe.hiddenOnClient(staged, locked);
+        boolean hidesUnlocked = StagedCraftingRecipe.hiddenOnClient(staged, unlocked);
+        boolean hidesPlain = StagedCraftingRecipe.hiddenOnClient(plain, locked);
+        boolean hidesNone = StagedCraftingRecipe.hiddenOnClient(null, locked);
+
+        helper.assertTrue(hidesLocked && !hidesUnlocked && !hidesPlain && !hidesNone,
+                "hidden: locked " + hidesLocked + ", unlocked " + hidesUnlocked + ", plain recipe " + hidesPlain + ", no recipe " + hidesNone);
         helper.succeed();
     }
 

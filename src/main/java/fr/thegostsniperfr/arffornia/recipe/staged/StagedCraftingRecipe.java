@@ -7,7 +7,10 @@ import fr.thegostsniperfr.arffornia.progression.Stages;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Optional;
@@ -34,6 +37,15 @@ public interface StagedCraftingRecipe extends CraftingRecipe {
     static boolean allowsCurrentCrafter(String gate) {
         ServerPlayer player = CraftingPlayer.current();
         return player == null || Stages.isUnlocked(player.server, Progressions.activeProgressionOf(player), Optional.of(gate));
+    }
+
+    /**
+     * What a client shows for an output it matched without a player (other mods' grids match on both sides): a staged
+     * recipe that the synced progression has not unlocked is hidden, as the server, which matches for the player, sends
+     * nothing to correct it.
+     */
+    static boolean hiddenOnClient(@Nullable RecipeHolder<?> recipe, ProgressionSnapshot syncedProgression) {
+        return recipe != null && recipe.value() instanceof StagedCraftingRecipe staged && !staged.isUnlockedFor(syncedProgression);
     }
 
     default boolean isUnlockedFor(ProgressionSnapshot progression) {

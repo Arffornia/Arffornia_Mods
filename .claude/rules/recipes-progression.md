@@ -35,8 +35,11 @@ paths:
   with a `gate` (any gate form above) and an optional `title` (`{"en", "fr"}`, the milestone's name for messages).
   `matches()` refuses only when `CraftingPlayer` names a player whose active progression has not passed the gate; the
   player is set around `CraftingMenu.slotChangedCraftingGrid` (`mixin/CraftingMenuMixin`, crafting table and 2x2
-  grid) and nowhere else: NeoForge's `CommonHooks.getCraftingPlayer()` is not read, since it is set while a result is
-  taken and a refusal there makes the leftovers the grid's own stacks (duplication). `CraftingGrids.rematch` re-matches the
+  grid), around the other mods' lookups listed below, and inside `LockedResults`, never around a vanilla or backpack
+  take: NeoForge's `CommonHooks.getCraftingPlayer()` is not read, since it is set while a result is taken and a refusal
+  there makes the leftovers the grid's own stacks (duplication). The one take-time wrap, AE2's `CraftingTermSlot.doClick`,
+  is safe: a refused lookup makes `craftItem` return before it extracts or calls `makeItem`, and AE2's
+  `getRemainingItems` falls back to empty stacks, not the grid's own. `CraftingGrids.rematch` re-matches the
   player's 2x2 grid (even behind another open menu) and an open crafting table whenever their progression or its state
   changes, gains and losses: from `Progressions.store`, `refreshPlayer` and the tutorial sandbox `sync`; leaving a
   plot closes the open menu first (`PlotAllocator.exit`); a 2x2 grid left behind another open menu still goes home (#191). No player (Create mechanical crafter, AE2,
@@ -44,12 +47,17 @@ paths:
   stage gate on Arffornia materials (L1) holds those back. Other mods' player grids hold the lock too (#187, owner
   decision 2026-12-09), each config in `arffornia.<mod>.mixins.json` loaded only with its mod (`requiredMods`):
   the AE2 crafting terminal sets the player around its output lookup and around `CraftingTermSlot.doClick` (which looks
-  the recipe up again before taking anything); the Sophisticated Backpacks crafting upgrade around
-  `CraftingUpgradeContainer.updateCraftingResult`; Crafting Tweaks compress/decompress around `CompressMessage.assembleResult`.
+  the recipe up again before taking anything; a stale locked output is refused before that, so "craft all" does not
+  loop). AE2 also recomputes the output on the client with no player: the client hides a staged recipe the synced
+  progression has not unlocked (`StagedCraftingRecipe.hiddenOnClient`), since the server's empty output sends nothing
+  when the grid is filled server-side (JEI transfer, refills). The Sophisticated Backpacks crafting upgrade sets the
+  player around `CraftingUpgradeContainer.updateCraftingResult`, and clears its last recipe and result list when
+  nothing matches (its "next result" buttons would show a locked result again); Crafting Tweaks compress/decompress around `CompressMessage.assembleResult`.
   `compat/grids/OtherModGrids` re-matches an open AE2 terminal or backpack upgrade from `CraftingGrids.rematch`.
   Refined Storage's crafting grid matches once per block with no player, so the lock holds at the take:
   `mixin/ResultSlotMixin` adds `mayPickup` to every `ResultSlot` that does not override it, refusing a player when
-  only a staged recipe that refuses them makes the shown result (`LockedResults`). A refused pickup changes nothing,
+  only a staged recipe that refuses them makes the shown result (`LockedResults`, crafting recipes only; a slot with
+  no crafting grid is not judged). RS shows that shared result to locked viewers without a padlock. A refused pickup changes nothing,
   so a stale result after a loss of access (any grid, select-result buttons included) is neither taken nor duplicated.
   AE2 pattern encoding looks its recipe up with no player, so it stays free. GameTests: `OtherGridsLockGameTests`
   (Sophisticated Core and Backpacks, Refined Storage, Crafting Tweaks and Balm are GameTest pack mods). A staged recipe must

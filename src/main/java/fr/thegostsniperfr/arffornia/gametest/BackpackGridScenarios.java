@@ -123,10 +123,14 @@ final class BackpackGridScenarios {
 
         Progressions.store(server, new ProgressionSnapshot(team, Set.of(), null, false, Set.of(), 1));
         ItemStack after = result(crafting).getItem().copy();
+        // The upgrade's "next result" button picks from the results it matched last; none may bring the emerald back.
+        crafting.selectCraftingResult(0);
+        ItemStack afterSelect = result(crafting).getItem().copy();
 
         player.containerMenu = player.inventoryMenu;
         leave(player);
         helper.assertTrue(shownBefore && after.isEmpty(), "the open backpack re-matches on a loss, got " + after + " (shown before: " + shownBefore + ")");
+        helper.assertTrue(afterSelect.isEmpty(), "selecting a result after the loss shows nothing, got " + afterSelect);
         helper.succeed();
     }
 }

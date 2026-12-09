@@ -1,7 +1,6 @@
 package fr.thegostsniperfr.arffornia.network;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
-import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.block.entity.CrafterBlockEntity;
 import fr.thegostsniperfr.arffornia.recipe.CrafterRecipes;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
@@ -46,8 +45,8 @@ public record ServerboundPlaceRecipePacket(BlockPos blockPos, ResourceLocation r
 
     /** Must be called on the server thread. @return true if the ingredients were placed and the recipe selected. */
     public static boolean processOnServer(ServerPlayer player, ServerboundPlaceRecipePacket packet) {
-        if (player.containerMenu instanceof CrafterMenu menu && !MachineProgressions.checkUse(player, menu.blockEntity.linkedProgressionId())) {
-            Arffornia.LOGGER.warn("Rejected Crafter recipe request from {} at {}: the Crafter belongs to another team.",
+        if (player.containerMenu instanceof CrafterMenu menu && !ServerPayloadChecks.mayUseMachine(player, menu.blockEntity, packet.blockPos(), menu.blockEntity.linkedProgressionId())) {
+            Arffornia.LOGGER.warn("Rejected Crafter recipe request from {} at {}: the machine is not usable by this player (another team's, or unlinked, loading or retired).",
                     player.getName().getString(), packet.blockPos());
             return false;
         }

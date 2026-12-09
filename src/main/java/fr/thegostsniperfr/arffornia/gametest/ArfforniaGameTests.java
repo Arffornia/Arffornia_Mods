@@ -30,6 +30,7 @@ import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundPlaceRecipePacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundSelectRecipePacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
+import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventSender;
@@ -872,8 +873,8 @@ public final class ArfforniaGameTests {
         InteractionResult fromController = use(helper, stranger, MACHINE);
         InteractionResult fromPart = use(helper, stranger, MACHINE.above());
 
-        helper.assertTrue(fromController == InteractionResult.FAIL, "Another team's player must not open the Elevator, got " + fromController);
-        helper.assertTrue(fromPart == InteractionResult.FAIL, "Nor through its upper block, got " + fromPart);
+        helper.assertTrue(fromController == MachineProgressions.REFUSED, "Another team's player must not open the Elevator, got " + fromController);
+        helper.assertTrue(fromPart == MachineProgressions.REFUSED, "Nor through its upper block, got " + fromPart);
         PlacedElevators.get(helper.getLevel().getServer()).remove(GlobalPos.of(helper.getLevel().dimension(), be.getBlockPos()));
         helper.succeed();
     }
@@ -922,8 +923,8 @@ public final class ArfforniaGameTests {
         InteractionResult fromController = use(helper, stranger, MACHINE);
         InteractionResult fromPart = use(helper, stranger, MACHINE.above());
 
-        helper.assertTrue(fromController == InteractionResult.FAIL, "Another team's player must not open the Crafter, got " + fromController);
-        helper.assertTrue(fromPart == InteractionResult.FAIL, "Nor through its upper block, got " + fromPart);
+        helper.assertTrue(fromController == MachineProgressions.REFUSED, "Another team's player must not open the Crafter, got " + fromController);
+        helper.assertTrue(fromPart == MachineProgressions.REFUSED, "Nor through its upper block, got " + fromPart);
         helper.succeed();
     }
 

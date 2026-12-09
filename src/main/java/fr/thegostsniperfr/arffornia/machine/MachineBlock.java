@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.machine;
 
+import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,7 +36,7 @@ public abstract class MachineBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MachineBlockEntity machine && player instanceof ServerPlayer serverPlayer) {
             if (!machine.openMenu(serverPlayer)) {
-                return InteractionResult.FAIL;
+                return MachineProgressions.REFUSED;
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());

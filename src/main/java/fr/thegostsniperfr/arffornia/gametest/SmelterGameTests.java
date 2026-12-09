@@ -15,6 +15,7 @@ import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
+import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
@@ -690,10 +691,10 @@ public final class SmelterGameTests {
         InteractionResult fromController = use(helper, stranger, controller);
         InteractionResult fromPart = use(helper, stranger, CENTRE.offset(BRICK));
 
-        helper.assertTrue(fromController == InteractionResult.FAIL, "Another team's player must not open the Smelter, got " + fromController);
-        helper.assertTrue(fromPart == InteractionResult.FAIL, "Nor through one of its parts, got " + fromPart);
+        helper.assertTrue(fromController == MachineProgressions.REFUSED, "Another team's player must not open the Smelter, got " + fromController);
+        helper.assertTrue(fromPart == MachineProgressions.REFUSED, "Nor through one of its parts, got " + fromPart);
         helper.assertFalse(smelter.stillValid(stranger), "Nor keep its menu open");
-        helper.assertTrue(use(helper, playerOnProgression(helper, id), controller) != InteractionResult.FAIL, "The owning team opens it");
+        helper.assertTrue(use(helper, playerOnProgression(helper, id), controller) != MachineProgressions.REFUSED, "The owning team opens it");
         helper.succeed();
     }
 }

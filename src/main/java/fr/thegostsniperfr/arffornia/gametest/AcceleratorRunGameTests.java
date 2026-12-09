@@ -638,4 +638,26 @@ public final class AcceleratorRunGameTests {
             helper.assertTrue(perRing < 20_000, "A running ring must cost under 0.02 ms per tick, took " + perRing / 1_000 + " us");
         });
     }
+
+    /** D9: a Detector formed by another team on the beam line is not part of the ring and receives nothing. */
+    @GameTest(batch = BATCH, template = PLATFORM)
+    public static void anotherTeamsDetectorOnTheBeamIsNotUsed(GameTestHelper helper) {
+        registerRecipe(helper);
+        FakePlayer owner = AcceleratorRingGameTests.player(helper, 8);
+        FakePlayer stranger = AcceleratorRingGameTests.player(helper, 8);
+        InjectorBlockEntity injector = AcceleratorRingGameTests.injector(helper, owner);
+        DetectorBlockEntity theirs = detector(helper, CORE, stranger);
+        List<BlockPos> heads = AcceleratorRingGameTests.octagon(helper, owner);
+
+        BlockPos from = AcceleratorRingGameTests.INJECTOR;
+        for (BlockPos node : heads) {
+            injector.link(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(node));
+            from = node;
+        }
+        injector.link(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(AcceleratorRingGameTests.INJECTOR));
+
+        helper.assertTrue(injector.ringState().detectors().isEmpty(), "Another team's detector must not join the ring, got " + injector.ringState());
+        helper.assertTrue(diamonds(theirs) == 0, "It receives nothing");
+        helper.succeed();
+    }
 }

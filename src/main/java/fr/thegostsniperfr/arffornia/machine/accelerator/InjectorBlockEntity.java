@@ -593,7 +593,7 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
         if (!detectorLoaded.test(level, pos) || !(level.getBlockEntity(pos) instanceof DetectorBlockEntity detector)) {
             return null;
         }
-        return detector.isFormed() && detector.detects(recipe.detector()) ? detector : null;
+        return detector.isFormed() && detector.linkedProgressionId() == linkedProgressionId() && detector.detects(recipe.detector()) ? detector : null;
     }
 
     private boolean inputsPresent(AcceleratorRecipe recipe) {

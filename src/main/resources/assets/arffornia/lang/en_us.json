@@ -89,6 +89,7 @@
   "chat.arffornia.sync_failed": "Warning: could not synchronize your progression data. Shop and progression features may be unavailable.",
   "chat.arffornia.machine.not_linked": "This machine belongs to no progression. Pick it up and place it again.",
   "chat.arffornia.machine.other_team": "This machine belongs to another team.",
+  "chat.arffornia.machine.player_loading": "Your progression is not loaded yet. Try again in a moment.",
   "chat.arffornia.machine.retired": "This machine's progression belongs to a team that no longer exists. Pick it up and place it again.",
   "chat.arffornia.machine.loading": "This machine's progression is loading. Try again in a moment.",
   "chat.arffornia.machine.no_progression": "Your progression is not loaded yet: this machine cannot be placed. Try again in a moment.",

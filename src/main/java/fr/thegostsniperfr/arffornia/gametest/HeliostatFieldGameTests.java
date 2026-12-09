@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -111,12 +112,11 @@ public final class HeliostatFieldGameTests {
 
     @GameTest(template = FIELD)
     public static void wrenchOnAMirrorThenTheReceiverLinksIt(GameTestHelper helper) {
-        ReceiverBlockEntity receiver = receiver(helper);
+        FakePlayer player = teamPlayer(helper, GameTestIds.next());
+        placeAs(helper, player, RECEIVER, ModBlocks.HELIOSTAT_RECEIVER.get());
+        ReceiverBlockEntity receiver = (ReceiverBlockEntity) helper.getBlockEntity(RECEIVER);
         BlockPos mirrorPos = new BlockPos(14, 1, 17);
-        helper.setBlock(mirrorPos, ModBlocks.HELIOSTAT_MIRROR.get());
-        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "heliostat"));
-        ItemStack wrench = new ItemStack(ModItems.WRENCH.get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        placeAs(helper, player, mirrorPos, ModBlocks.HELIOSTAT_MIRROR.get());
 
         useWrench(helper, player, mirrorPos);
         useWrench(helper, player, RECEIVER);
@@ -500,24 +500,36 @@ public final class HeliostatFieldGameTests {
         helper.succeed();
     }
 
+    /** A mirror from before heliostats had owners is linked by no team, so no team can take it: it is placed again. */
     @GameTest(template = FIELD)
-    public static void aTeamLinksItsOwnMirrorAndClaimsAnUnownedOne(GameTestHelper helper) {
-        long team = GameTestIds.next();
-        FakePlayer player = teamPlayer(helper, team);
+    public static void aMirrorWithoutAnOwnerIsLinkedByNoTeam(GameTestHelper helper) {
+        FakePlayer player = teamPlayer(helper, GameTestIds.next());
         BlockPos ownMirror = new BlockPos(14, 1, 17);
         BlockPos oldMirror = new BlockPos(20, 1, 17);
         placeAs(helper, player, RECEIVER, ModBlocks.HELIOSTAT_RECEIVER.get());
         placeAs(helper, player, ownMirror, ModBlocks.HELIOSTAT_MIRROR.get());
         helper.setBlock(oldMirror, ModBlocks.HELIOSTAT_MIRROR.get());
 
-        useWrench(helper, player, ownMirror);
-        useWrench(helper, player, RECEIVER);
         useWrench(helper, player, oldMirror);
+        useWrench(helper, player, RECEIVER);
+        useWrench(helper, player, ownMirror);
         useWrench(helper, player, RECEIVER);
 
         ReceiverBlockEntity receiver = (ReceiverBlockEntity) helper.getBlockEntity(RECEIVER);
-        helper.assertTrue(receiver.linkedMirrors() == 2, "Both mirrors should link, got " + receiver.linkedMirrors());
-        helper.assertTrue(((MirrorBlockEntity) helper.getBlockEntity(oldMirror)).progressionId() == team, "The unowned mirror now belongs to the team");
+        helper.assertTrue(receiver.linkedMirrors() == 1, "Only the team's own mirror links, got " + receiver.linkedMirrors());
+        helper.assertTrue(((MirrorBlockEntity) helper.getBlockEntity(oldMirror)).receiver().isEmpty(), "The unowned mirror stays free");
+        helper.succeed();
+    }
+
+    @GameTest(template = FIELD)
+    public static void aHeliostatIsNotPlacedWithoutAProgression(GameTestHelper helper) {
+        FakePlayer player = teamPlayer(helper, ModAttachments.NO_PROGRESSION);
+        BlockPos floor = helper.absolutePos(new BlockPos(14, 0, 17));
+        BlockPlaceContext context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.HELIOSTAT_MIRROR.get()),
+                new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false));
+
+        helper.assertTrue(ModBlocks.HELIOSTAT_MIRROR.get().getStateForPlacement(context) == null, "A mirror must not be placed without an owner");
+        helper.assertTrue(ModBlocks.HELIOSTAT_RECEIVER.get().getStateForPlacement(context) == null, "Nor a receiver");
         helper.succeed();
     }
 }

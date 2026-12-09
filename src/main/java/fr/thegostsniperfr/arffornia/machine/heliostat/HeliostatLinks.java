@@ -3,7 +3,6 @@ package fr.thegostsniperfr.arffornia.machine.heliostat;
 import fr.thegostsniperfr.arffornia.item.ModDataComponents;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
-import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -23,9 +22,10 @@ public final class HeliostatLinks {
     }
 
     public static void selectMirror(ItemStack wrench, ServerPlayer player, BlockPos mirror) {
-        if (player.level().getBlockEntity(mirror) instanceof MirrorBlockEntity entity && !mayLink(player, entity.progressionId())) {
+        Component refused = player.level().getBlockEntity(mirror) instanceof MirrorBlockEntity entity ? refusal(player, entity.progressionId()) : null;
+        if (refused != null) {
             wrench.remove(ModDataComponents.WRENCH_LINK.get());
-            player.displayClientMessage(Component.translatable("chat.arffornia.machine.other_team").withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(refused, true);
             return;
         }
         wrench.set(ModDataComponents.WRENCH_LINK.get(), GlobalPos.of(player.level().dimension(), mirror.immutable()));
@@ -40,42 +40,44 @@ public final class HeliostatLinks {
         }
         ServerLevel level = (ServerLevel) receiver.getLevel();
         ReceiverBlockEntity.Link link;
+        Component refused = null;
         if (!pending.dimension().equals(level.dimension())) {
             link = new ReceiverBlockEntity.Link(ReceiverBlockEntity.LinkResult.TOO_FAR, MirrorCheck.Result.TOO_FAR);
         } else if (!level.isLoaded(pending.pos())) {
             link = new ReceiverBlockEntity.Link(ReceiverBlockEntity.LinkResult.NOT_A_MIRROR, MirrorCheck.Result.UNLOADED);
-        } else if (!mayLink(player, receiver.progressionId())
-                || level.getBlockEntity(pending.pos()) instanceof MirrorBlockEntity mirror && !mayLink(player, mirror.progressionId())) {
-            link = new ReceiverBlockEntity.Link(ReceiverBlockEntity.LinkResult.NOT_YOURS, MirrorCheck.Result.NOT_LINKED);
         } else {
-            link = receiver.link(level, pending.pos());
-            if (link.result() == ReceiverBlockEntity.LinkResult.LINKED) {
-                claimIfUnowned(player, receiver, level.getBlockEntity(pending.pos()));
-            }
+            refused = refusalToLink(player, receiver, level.getBlockEntity(pending.pos()));
+            link = refused != null ? new ReceiverBlockEntity.Link(ReceiverBlockEntity.LinkResult.NOT_YOURS, MirrorCheck.Result.NOT_LINKED)
+                    : receiver.link(level, pending.pos());
         }
         if (link.result() != ReceiverBlockEntity.LinkResult.FULL) {
             wrench.remove(ModDataComponents.WRENCH_LINK.get());
         }
-        player.displayClientMessage(message(link, receiver), true);
+        player.displayClientMessage(refused != null ? refused : message(link, receiver), true);
         return link;
     }
 
-    /** A heliostat placed before ownership belongs to no team: the first team to link it takes it. */
-    private static boolean mayLink(ServerPlayer player, long owner) {
-        return owner == ModAttachments.NO_PROGRESSION || MachineProgressions.isOwner(player, owner);
+    /**
+     * Why {@code player} may not link a heliostat block of team {@code owner} (decision D9), or null when they may. One
+     * placed before heliostats had an owner belongs to no team and is linked by nobody, like an unlinked machine: it is
+     * picked up and placed again.
+     */
+    @Nullable
+    private static Component refusal(ServerPlayer player, long owner) {
+        if (owner == ModAttachments.NO_PROGRESSION) {
+            return Component.translatable("chat.arffornia.machine.not_linked").withStyle(ChatFormatting.RED);
+        }
+        return MachineProgressions.isOwner(player, owner) ? null
+                : Component.translatable("chat.arffornia.machine.other_team").withStyle(ChatFormatting.RED);
     }
 
-    private static void claimIfUnowned(ServerPlayer player, ReceiverBlockEntity receiver, @Nullable BlockEntity mirror) {
-        long team = Progressions.activeProgressionOf(player);
-        if (team == ModAttachments.NO_PROGRESSION) {
-            return;
+    @Nullable
+    private static Component refusalToLink(ServerPlayer player, ReceiverBlockEntity receiver, @Nullable BlockEntity mirror) {
+        Component refused = refusal(player, receiver.progressionId());
+        if (refused == null && mirror instanceof MirrorBlockEntity entity) {
+            refused = refusal(player, entity.progressionId());
         }
-        if (receiver.progressionId() == ModAttachments.NO_PROGRESSION) {
-            receiver.claim(team);
-        }
-        if (mirror instanceof MirrorBlockEntity entity && entity.progressionId() == ModAttachments.NO_PROGRESSION) {
-            entity.claim(team);
-        }
+        return refused;
     }
 
     private static Component message(ReceiverBlockEntity.Link link, ReceiverBlockEntity receiver) {

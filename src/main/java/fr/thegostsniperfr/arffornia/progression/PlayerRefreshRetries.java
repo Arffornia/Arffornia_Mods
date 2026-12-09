@@ -1,24 +1,28 @@
 package fr.thegostsniperfr.arffornia.progression;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.compat.ftbteams.FTBTeamsEventHandler;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Retries a player refresh the website did not answer, with a growing delay, until one succeeds or the player logs
- * out. Without it, a player who changes team during an outage keeps the old team's progression
- * until their next login. Every method runs on the server thread.
+ * out. Without it, a player who changes team during an outage keeps the old team's progression until their next
+ * login. Each retry first resends the player's current team: during an outage the team change itself was lost too.
+ * Every method runs on the server thread.
  */
 @EventBusSubscriber(modid = Arffornia.MODID)
 public final class PlayerRefreshRetries {
@@ -40,13 +44,41 @@ public final class PlayerRefreshRetries {
         return Math.min(MAX_RETRY_TICKS, (long) FIRST_RETRY_TICKS << Math.min(failures - 1, 16));
     }
 
-    /** Schedules the next attempt and returns its delay in ticks. */
-    static long failed(ServerPlayer player) {
+    /** Refreshes the player once the team sync answered, or schedules a retry when it failed. */
+    public static void afterTeamSync(ServerPlayer player, CompletableFuture<Boolean> sync) {
+        sync.thenAcceptAsync(synced -> {
+            ServerPlayer online = online(player);
+            if (online == null) {
+                return;
+            }
+            if (Boolean.TRUE.equals(synced)) {
+                Progressions.refreshPlayer(online);
+            } else {
+                failed(online);
+            }
+        }, player.server);
+    }
+
+    /**
+     * The player's current entity (a respawn replaces it), or null once they logged out. FakePlayers are never in the
+     * player list, so an entity that has not disconnected stands for itself.
+     */
+    @Nullable
+    static ServerPlayer online(ServerPlayer player) {
+        ServerPlayer listed = player.server.getPlayerList().getPlayer(player.getUUID());
+        if (listed != null) {
+            return listed;
+        }
+        return player.hasDisconnected() ? null : player;
+    }
+
+    static void failed(ServerPlayer player) {
         Retry previous = RETRIES.get(player.getUUID());
         int failures = previous == null ? 1 : previous.failures() + 1;
         long delay = delayTicks(failures);
         RETRIES.put(player.getUUID(), new Retry(player, failures, player.server.getTickCount() + delay));
-        return delay;
+        Arffornia.LOGGER.warn("Could not refresh the progression of {}; keeping the last known one, retrying in {} s.",
+                player.getName().getString(), delay / 20);
     }
 
     static void succeeded(ServerPlayer player) {
@@ -69,15 +101,25 @@ public final class PlayerRefreshRetries {
             return new Retry(retry.player(), retry.failures(), IN_FLIGHT);
         });
         for (Retry retry : due) {
-            // A respawn replaces the player entity; the one that failed is used only when the player list has none.
-            ServerPlayer current = server.getPlayerList().getPlayer(retry.player().getUUID());
-            Progressions.refreshPlayer(current != null ? current : retry.player());
+            ServerPlayer player = online(retry.player());
+            if (player == null) {
+                RETRIES.remove(retry.player().getUUID());
+                continue;
+            }
+            try {
+                afterTeamSync(player, currentTeamSync(player));
+            } catch (RuntimeException e) {
+                // An exception thrown from a tick listener stops the server.
+                Arffornia.LOGGER.error("Could not start the progression refresh of {}.", player.getName().getString(), e);
+                failed(player);
+            }
         }
     }
 
-    @SubscribeEvent
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        RETRIES.remove(event.getEntity().getUUID());
+    private static CompletableFuture<Boolean> currentTeamSync(ServerPlayer player) {
+        return ModList.get().isLoaded("ftbteams")
+                ? FTBTeamsEventHandler.syncCurrentTeam(player.getUUID())
+                : CompletableFuture.completedFuture(true);
     }
 
     @SubscribeEvent

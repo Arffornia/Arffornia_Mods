@@ -41,6 +41,9 @@ public interface ProgressionBackend {
         return fetchMilestoneDetails(milestoneId);
     }
 
+    /** Tells the backend which party team the player was in at {@code observedAtMillis} (null = no party); false on failure. */
+    CompletableFuture<Boolean> syncPlayerTeam(UUID playerUuid, @Nullable UUID teamUuid, @Nullable String teamName, long observedAtMillis);
+
     /** Sets (or clears, with null) the player's target milestone. */
     CompletableFuture<Boolean> setTargetMilestone(UUID playerUuid, @Nullable Integer milestoneId);
 

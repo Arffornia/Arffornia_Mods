@@ -57,7 +57,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
 import net.minecraft.nbt.CompoundTag;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -784,16 +783,23 @@ public final class ArfforniaGameTests {
         });
     }
 
+    /** A player whose website link is {@code oldTeam}, whose next team sync moves them to {@code newTeam}, while the website is down. */
+    private static FakePlayer playerChangingTeamDuringAnOutage(GameTestHelper helper, String name, long oldTeam, long newTeam) {
+        FakePlayer player = playerNearMachine(helper, name + newTeam);
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, oldTeam);
+        fake().createProgression(oldTeam).createProgression(newTeam).linkPlayer(player.getUUID(), oldTeam)
+                .onTeamSync(player.getUUID(), newTeam).setUnreachable(player.getUUID(), true);
+        return player;
+    }
+
     @GameTest(template = PLATFORM, timeoutTicks = 400)
     public static void failedRefreshAfterATeamChangeIsRetriedUntilTheWebsiteAnswers(GameTestHelper helper) {
         long oldTeam = GameTestIds.next();
         long newTeam = GameTestIds.next();
-        FakePlayer player = playerNearMachine(helper, "mover" + newTeam);
-        player.setData(ModAttachments.ACTIVE_PROGRESSION, oldTeam);
-        // The player left their team while the website is down: it already knows the new team but cannot answer.
-        fake().createProgression(oldTeam).createProgression(newTeam).linkPlayer(player.getUUID(), newTeam).setUnreachable(player.getUUID(), true);
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "mover", oldTeam, newTeam);
 
-        Progressions.refreshPlayer(player);
+        // The team change itself is lost: only a resent team sync tells the website about it.
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
 
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(Progressions.activeProgressionOf(player) == oldTeam, "A failed refresh must keep the last known progression");
@@ -803,22 +809,52 @@ public final class ArfforniaGameTests {
                 "The refresh should be retried once the website answers"));
     }
 
+    @GameTest(template = PLATFORM, timeoutTicks = 500)
+    public static void failedRefreshIsRetriedWithAGrowingDelay(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "patient", oldTeam, newTeam);
+
+        Progressions.refreshPlayer(player);
+
+        // 5 s then 10 s: the first call and two retries by tick 450 (four retries without backoff).
+        helper.runAfterDelay(450, () -> {
+            helper.assertValueEqual(fake().playerCalls(player.getUUID()), 3, "calls to the website for the player");
+            fake().setUnreachable(player.getUUID(), false);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = PLATFORM, timeoutTicks = 300)
     public static void playerRefreshIsNotRetriedAfterLogout(GameTestHelper helper) {
         long oldTeam = GameTestIds.next();
         long newTeam = GameTestIds.next();
-        FakePlayer player = playerNearMachine(helper, "leaver" + newTeam);
-        player.setData(ModAttachments.ACTIVE_PROGRESSION, oldTeam);
-        fake().createProgression(oldTeam).createProgression(newTeam).linkPlayer(player.getUUID(), newTeam).setUnreachable(player.getUUID(), true);
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "leaver", oldTeam, newTeam);
         Progressions.refreshPlayer(player);
 
         helper.runAfterDelay(20, () -> {
-            PlayerRefreshRetries.onLogout(new PlayerEvent.PlayerLoggedOutEvent(player));
+            player.disconnect();
             fake().setUnreachable(player.getUUID(), false);
         });
 
         helper.runAfterDelay(200, () -> {
-            helper.assertTrue(Progressions.activeProgressionOf(player) == oldTeam, "No refresh may run for a player who logged out");
+            helper.assertValueEqual(fake().playerCalls(player.getUUID()), 1, "calls to the website for a player who logged out");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 300)
+    public static void refreshAnsweredAfterLogoutIsNotRetried(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "quitter", oldTeam, newTeam);
+
+        // The answer reaches the server thread after the player left.
+        Progressions.refreshPlayer(player);
+        player.disconnect();
+
+        helper.runAfterDelay(200, () -> {
+            helper.assertValueEqual(fake().playerCalls(player.getUUID()), 1, "calls to the website for a player who logged out");
             helper.succeed();
         });
     }

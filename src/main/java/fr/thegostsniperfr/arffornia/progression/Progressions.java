@@ -88,18 +88,20 @@ public final class Progressions {
             if (!isNewest(PLAYER_APPLIED, player.getUUID(), request)) {
                 return CompletableFuture.completedFuture(null);
             }
-            if (playerData == null) {
-                long retryTicks = PlayerRefreshRetries.failed(player);
-                Arffornia.LOGGER.warn("Could not refresh the progression of {}; keeping the last known one, retrying in {} s.",
-                        player.getName().getString(), retryTicks / 20);
+            ServerPlayer online = PlayerRefreshRetries.online(player);
+            if (online == null) {
                 return CompletableFuture.completedFuture(null);
             }
-            PlayerRefreshRetries.succeeded(player);
-            long previous = player.getData(ModAttachments.ACTIVE_PROGRESSION);
+            if (playerData == null) {
+                PlayerRefreshRetries.failed(online);
+                return CompletableFuture.completedFuture(null);
+            }
+            PlayerRefreshRetries.succeeded(online);
+            long previous = online.getData(ModAttachments.ACTIVE_PROGRESSION);
             long current = playerData.activeProgressionId();
-            player.setData(ModAttachments.ACTIVE_PROGRESSION, current);
+            online.setData(ModAttachments.ACTIVE_PROGRESSION, current);
             if (previous != current) {
-                CraftingGrids.rematch(player);
+                CraftingGrids.rematch(online);
             }
             CompletableFuture<Void> refreshCurrent = refreshProgression(server, current);
             if (previous != current && previous != ModAttachments.NO_PROGRESSION) {

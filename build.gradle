@@ -286,6 +286,12 @@ dependencies {
     gameTestPackMods "curse.maven:cucumber-272335:6481512"
     gameTestPackMods "curse.maven:just-dire-things-1002348:6369120"
     gameTestPackMods "curse.maven:immersive-engineering-231951:6733669"
+    // Player crafting grids of other mods that honour the milestone lock (#187).
+    gameTestPackMods "curse.maven:sophisticated-core-618298:6555839"
+    gameTestPackMods "curse.maven:sophisticated-backpacks-422301:6538419"
+    gameTestPackMods "curse.maven:refined-storage-243076:6391989"
+    gameTestPackMods "curse.maven:crafting-tweaks-233071:6023041"
+    gameTestPackMods "curse.maven:balm-531761:6552755"
 }
 def syncGameTestPackMods = tasks.register('syncGameTestPackMods', Sync) {
     from configurations.gameTestPackMods
@@ -313,6 +319,13 @@ dependencies {
     compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.7") { transitive = false }
 
     compileOnly 'net.luckperms:api:5.4'
+
+    // Other mods' crafting grids hold the milestone lock (#187): mixins and GameTests against the pack's exact files.
+    compileOnly("curse.maven:ae2-223794:6488853") { transitive = false }
+    compileOnly("curse.maven:sophisticated-core-618298:6555839") { transitive = false }
+    compileOnly("curse.maven:sophisticated-backpacks-422301:6538419") { transitive = false }
+    compileOnly("curse.maven:refined-storage-243076:6391989") { transitive = false }
+    compileOnly("curse.maven:crafting-tweaks-233071:6023041") { transitive = false }
 
     // Animated machine models (formed multiblocks); the pack ships this exact file (Provisioning modList, fileId 6304958).
     implementation "curse.maven:geckolib-388172:6304958"

@@ -5,6 +5,8 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.Supplier;
+
 /**
  * The player whose crafting grid is being matched on this thread. {@code CraftingInput} carries no player in 1.21.1, so
  * the crafting table and inventory grids set it around their recipe lookup (Recipe Stages technique). Fake players are
@@ -17,14 +19,20 @@ public final class CraftingPlayer {
     }
 
     public static void during(Player player, Runnable lookup) {
-        if (!(player instanceof ServerPlayer serverPlayer) || player instanceof FakePlayer) {
+        call(player, () -> {
             lookup.run();
-            return;
+            return null;
+        });
+    }
+
+    public static <T> T call(Player player, Supplier<T> lookup) {
+        if (!(player instanceof ServerPlayer serverPlayer) || player instanceof FakePlayer) {
+            return lookup.get();
         }
         ServerPlayer previous = CURRENT.get();
         CURRENT.set(serverPlayer);
         try {
-            lookup.run();
+            return lookup.get();
         } finally {
             if (previous == null) {
                 CURRENT.remove();

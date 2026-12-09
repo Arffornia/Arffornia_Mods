@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fr.thegostsniperfr.arffornia.mixin.compat.ae2",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CraftingTermMenuMixin", "CraftingTermMenuAccess", "CraftingTermSlotMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

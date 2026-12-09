@@ -54,6 +54,19 @@ config="${mod_id}.mixins.json"
 [[mixins]]
 config="${mod_id}.common.mixins.json"
 
+# Other mods' player crafting grids hold the milestone lock (#187); each config loads only with its mod.
+[[mixins]]
+config="${mod_id}.ae2.mixins.json"
+requiredMods=["ae2"]
+
+[[mixins]]
+config="${mod_id}.sophisticatedcore.mixins.json"
+requiredMods=["sophisticatedcore"]
+
+[[mixins]]
+config="${mod_id}.craftingtweaks.mixins.json"
+requiredMods=["craftingtweaks"]
+
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
 #[[accessTransformers]]

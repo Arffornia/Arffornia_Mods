@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fr.thegostsniperfr.arffornia.mixin.compat.craftingtweaks",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CompressMessageMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

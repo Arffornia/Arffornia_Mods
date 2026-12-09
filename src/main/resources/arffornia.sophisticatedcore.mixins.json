@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fr.thegostsniperfr.arffornia.mixin.compat.sophisticated",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CraftingUpgradeContainerMixin", "CraftingUpgradeContainerAccess"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

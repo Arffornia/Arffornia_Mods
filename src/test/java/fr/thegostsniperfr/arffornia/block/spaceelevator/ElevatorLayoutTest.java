@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.block.spaceelevator;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -68,5 +69,17 @@ class ElevatorLayoutTest {
         BlockPos centre = ElevatorLayout.toWorld(controller, facing, new BlockPos(0, 0, ElevatorLayout.CENTRE_Z));
 
         assertEquals(controller.relative(facing.getOpposite(), ElevatorLayout.CENTRE_Z), centre);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Direction.class, names = {"NORTH", "SOUTH", "EAST", "WEST"})
+    void renderBoxIsTheFootprintWithItsFarEdgeIncludedAndOneBlockOfMargin(Direction facing) {
+        BlockPos controller = new BlockPos(100, 64, -40);
+        var footprint = ElevatorLayout.footprint(controller, facing);
+
+        AABB box = ElevatorLayout.renderBox(controller, facing);
+
+        assertEquals(new AABB(footprint.minX() - 1, footprint.minY() - 1, footprint.minZ() - 1,
+                footprint.maxX() + 2, footprint.maxY() + 2, footprint.maxZ() + 2), box);
     }
 }

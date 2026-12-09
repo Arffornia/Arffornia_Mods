@@ -1,8 +1,11 @@
 package fr.thegostsniperfr.arffornia.block.spaceelevator;
 
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -16,36 +19,57 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.Optional;
 import java.util.stream.Stream;
 
+/**
+ * A block of a built Space Elevator other than its controller: the console above the controller, and every block a
+ * build phase adds. Phase blocks cannot be broken while their controller stands (the Elevator is taken down from the
+ * controller, which refunds it); a block left without one breaks like any other.
+ */
 public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBlock {
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-    private static final VoxelShape SHAPE = Stream.of(
-            Block.box(2, 0, 7, 4, 2, 9),      // y: 16-16=0, 18-16=2
-            Block.box(12, 0, 7, 14, 2, 9),     // y: 16-16=0, 18-16=2
-            Block.box(1, 2, 7, 15, 4, 9),      // y: 18-16=2, 20-16=4
-            Block.box(0, 2, 2, 16, 4, 7),      // y: 18-16=2, 20-16=4
-            Block.box(0, 2, 9, 16, 4, 14)       // y: 18-16=2, 20-16=4
+    public static final EnumProperty<PartLook> LOOK = EnumProperty.create("look", PartLook.class);
+    private static final VoxelShape CONSOLE_SHAPE = Stream.of(
+            Block.box(2, 0, 7, 4, 2, 9),
+            Block.box(12, 0, 7, 14, 2, 9),
+            Block.box(1, 2, 7, 15, 4, 9),
+            Block.box(0, 2, 2, 16, 4, 7),
+            Block.box(0, 2, 9, 16, 4, 14)
     ).reduce(Shapes::or).get();
+    private static final VoxelShape THIN_SHAPE = Block.box(6, 0, 6, 10, 16, 10);
 
     public SpaceElevatorPartBlock() {
         super(Properties.of()
-                .strength(3.5F, 6.0F)
+                .mapColor(MapColor.STONE)
+                .sound(SoundType.STONE)
+                .strength(3.5F, 1200.0F)
                 .noOcclusion()
+                .pushReaction(PushReaction.BLOCK)
                 .requiresCorrectToolForDrops());
-        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(LOOK, PartLook.CONSOLE));
+    }
+
+    public static BlockState of(PartLook look) {
+        return ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get().defaultBlockState().setValue(LOOK, look);
     }
 
     @Override
@@ -74,46 +98,79 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
     }
 
     @Override
-    public VoxelShape getShape(BlockState pState, BlockGetter pLevel, BlockPos pPos, CollisionContext pContext) {
-        return SHAPE;
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        PartLook look = state.getValue(LOOK);
+        if (look == PartLook.CONSOLE) {
+            return CONSOLE_SHAPE;
+        }
+        return look.isThin() ? THIN_SHAPE : Shapes.block();
     }
 
     @Override
-    public RenderShape getRenderShape(BlockState pState) {
-        return RenderShape.INVISIBLE;
+    public RenderShape getRenderShape(BlockState state) {
+        return state.getValue(LOOK) == PartLook.CONSOLE ? RenderShape.INVISIBLE : RenderShape.MODEL;
     }
 
     @Override
-    public void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pIsMoving) {
-        if (!pLevel.isClientSide() && !pState.is(pNewState.getBlock())) {
-            BlockPos masterPos = pPos.below();
-            if (pLevel.getBlockState(masterPos).is(ModBlocks.SPACE_ELEVATOR.get())) {
-                pLevel.destroyBlock(masterPos, true);
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        if (state.getValue(LOOK) != PartLook.CONSOLE && level instanceof Level world && controllerOf(world, pos).isPresent()) {
+            return 0.0F;
+        }
+        return super.getDestroyProgress(state, player, level, pos);
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        if (!level.isClientSide() && !state.is(newState.getBlock()) && state.getValue(LOOK) == PartLook.CONSOLE) {
+            BlockPos masterPos = pos.below();
+            if (level.getBlockState(masterPos).is(ModBlocks.SPACE_ELEVATOR.get())) {
+                level.destroyBlock(masterPos, true);
             }
         }
-        super.onRemove(pState, pLevel, pPos, pNewState, pIsMoving);
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack pStack, BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, InteractionHand pHand, BlockHitResult pHit) {
-        BlockPos masterPos = pPos.below();
-        return pLevel.getBlockState(masterPos).useItemOn(pStack, pLevel, pPlayer, pHand, pHit.withPosition(masterPos));
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (state.getValue(LOOK) == PartLook.CONSOLE) {
+            BlockPos masterPos = pos.below();
+            return level.getBlockState(masterPos).useItemOn(stack, level, player, hand, hit.withPosition(masterPos));
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, BlockHitResult pHit) {
-        BlockPos masterPos = pPos.below();
-        return pLevel.getBlockState(masterPos).useWithoutItem(pLevel, pPlayer, pHit.withPosition(masterPos));
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        BlockPos masterPos = state.getValue(LOOK) == PartLook.CONSOLE ? pos.below()
+                : controllerOf(level, pos).map(BlockEntity::getBlockPos).orElse(null);
+        if (masterPos == null) {
+            return InteractionResult.PASS;
+        }
+        if (player.distanceToSqr(Vec3.atCenterOf(masterPos)) > reach()) {
+            if (!level.isClientSide()) {
+                player.displayClientMessage(Component.translatable("chat.arffornia.space_elevator.use_console",
+                        masterPos.getX(), masterPos.getY(), masterPos.getZ()), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
+        return level.getBlockState(masterPos).useWithoutItem(level, player, hit.withPosition(masterPos));
+    }
+
+    private static double reach() {
+        double distance = ServerPayloadChecks.MAX_INTERACTION_DISTANCE - 1;
+        return distance * distance;
     }
 
     @Override
-    public void attack(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer) {
-        BlockPos masterPos = pPos.below();
-        pLevel.getBlockState(masterPos).attack(pLevel, masterPos, pPlayer);
+    public void attack(BlockState state, Level level, BlockPos pos, Player player) {
+        if (state.getValue(LOOK) == PartLook.CONSOLE) {
+            BlockPos masterPos = pos.below();
+            level.getBlockState(masterPos).attack(level, masterPos, player);
+        }
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader pLevel, BlockPos pPos, BlockState pState) {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(ModBlocks.SPACE_ELEVATOR.get());
     }
 
@@ -124,6 +181,14 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(WATERLOGGED);
+        builder.add(WATERLOGGED, LOOK);
+    }
+
+    /**
+     * The controller whose Elevator covers {@code pos}, found among the block entities of the loaded chunks within an
+     * Elevator's reach, on either side.
+     */
+    public static Optional<SpaceElevatorBlockEntity> controllerOf(Level level, BlockPos pos) {
+        return ElevatorSite.elevatorsNear(level, pos, ElevatorLayout.DEPTH).stream().filter(elevator -> elevator.covers(pos)).findFirst();
     }
 }

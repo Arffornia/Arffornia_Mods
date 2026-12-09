@@ -91,6 +91,12 @@ public final class PacketHandler {
         );
 
         registrar.playToServer(
+                ServerboundBuildElevatorPacket.TYPE,
+                ServerboundBuildElevatorPacket.STREAM_CODEC,
+                ServerboundBuildElevatorPacket::handle
+        );
+
+        registrar.playToServer(
                 ServerboundLaunchElevatorPacket.TYPE,
                 ServerboundLaunchElevatorPacket.STREAM_CODEC,
                 ServerboundLaunchElevatorPacket::handle

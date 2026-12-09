@@ -25,6 +25,7 @@ import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.CrafterBlockEntity;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundPlaceRecipePacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundSelectRecipePacket;
@@ -160,6 +161,8 @@ public final class ArfforniaGameTests {
         placeMachine(helper, owner, ModBlocks.SPACE_ELEVATOR.get());
         SpaceElevatorBlockEntity be = (SpaceElevatorBlockEntity) helper.getBlockEntity(MACHINE);
         helper.assertTrue(be.getLinkedProgressionId() == progressionId, "Elevator should be linked to progression " + progressionId);
+        // The platform has no room for the tower; these tests are about delivering, which opens with the foundation.
+        be.assumeBuilt(ElevatorPhases.DELIVERY_PHASE);
         return be;
     }
 

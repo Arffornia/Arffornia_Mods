@@ -1,6 +1,22 @@
 package fr.thegostsniperfr.arffornia.block.entity;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
+import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.MilestoneAnnouncement;
@@ -46,7 +62,9 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvider {
@@ -59,6 +77,13 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     @Nullable
     private UUID placedBy;
     private long placedAt = Long.MIN_VALUE;
+    private int phase = ElevatorPhases.KIT;
+    /** The last phase built from delivered materials; {@link #assumeBuilt} raises {@link #phase} only, so it refunds nothing. */
+    private int paidPhase = ElevatorPhases.KIT;
+    private long lastLaunchGameTime = Long.MIN_VALUE;
+    public static final int LAUNCH_EVENT = 1;
+
+    public enum BuildStatus { BUILT, COMPLETE, NOT_SERVING, MISSING, BLOCKED }
 
     public SpaceElevatorBlockEntity(BlockPos pPos, BlockState pBlockState) {
         super(ModBlockEntities.SPACE_ELEVATOR_BE.get(), pPos, pBlockState);
@@ -157,10 +182,18 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return new SpaceElevatorMenu(pContainerId, pPlayerInventory, this);
     }
 
-    /** @return what the launch did, or null when nothing was attempted (requirements not met, no milestone, not serving) */
+    /** @return what the launch did, or null when nothing was attempted (not built far enough, requirements not met, no milestone, not serving) */
     @Nullable
     public MilestoneResult launch(ServerPlayer player) {
-        if (level == null || level.isClientSide() || !areRequirementsMet(this.cachedMilestoneDetails))
+        if (level == null || level.isClientSide()) {
+            return null;
+        }
+        if (!deliveriesOpen()) {
+            player.sendSystemMessage(Component.translatable("chat.arffornia.space_elevator.build_first",
+                    ElevatorPhases.name(ElevatorPhases.DELIVERY_PHASE)).withStyle(ChatFormatting.YELLOW));
+            return null;
+        }
+        if (!areRequirementsMet(this.cachedMilestoneDetails))
             return null;
 
         final ArfforniaApiDtos.MilestoneDetails details = this.cachedMilestoneDetails;
@@ -196,6 +229,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         setChanged();
 
         MilestoneAnnouncement.broadcast(server, player.getDisplayName(), milestoneKey, details.name());
+        signalLaunch();
 
         int stageNumber = details.stageNumber() != null ? details.stageNumber() : 1;
         for (int i = 0; i < stageNumber; i++) {
@@ -209,10 +243,206 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         MilestoneResult result = TutorialSandbox.deliver(player, milestoneKey);
         cachedMilestoneDetails = null;
         setChanged();
+        signalLaunch();
         for (int i = 0; i < 3; i++) {
             spawnFirework();
         }
         return result;
+    }
+
+    private void signalLaunch() {
+        level.blockEvent(worldPosition, getBlockState().getBlock(), LAUNCH_EVENT, 0);
+    }
+
+    /** Reaches every tracking client, so the renderer can play the launch animation from {@link #lastLaunchGameTime()}. */
+    @Override
+    public boolean triggerEvent(int id, int param) {
+        if (id != LAUNCH_EVENT) {
+            return super.triggerEvent(id, param);
+        }
+        if (level != null) {
+            lastLaunchGameTime = level.getGameTime();
+        }
+        return true;
+    }
+
+    /** {@link Long#MIN_VALUE} until a delivery launched since this block entity loaded. */
+    public long lastLaunchGameTime() {
+        return lastLaunchGameTime;
+    }
+
+    /**
+     * How far the Elevator is built. In a tutorial plot the tour's compact Elevator stands for a finished one: the plot
+     * has no room for the tower and the tour teaches the delivery, not the build.
+     */
+    public int phase() {
+        return TutorialSandbox.isSandboxId(linkedProgressionId) ? ElevatorPhases.LAST : phase;
+    }
+
+    /** Decision G2: milestone deliveries open at {@link ElevatorPhases#DELIVERY_PHASE}. */
+    public boolean deliveriesOpen() {
+        return phase() >= ElevatorPhases.DELIVERY_PHASE;
+    }
+
+    /** Whether the Noyau module may be fed (G2); nothing calls it until the Noyau port exists. */
+    public boolean acceptsModules() {
+        return phase() >= ElevatorPhases.MODULE_PHASE;
+    }
+
+    public Direction facing() {
+        return getBlockState().hasProperty(SpaceElevator.FACING) ? getBlockState().getValue(SpaceElevator.FACING) : Direction.NORTH;
+    }
+
+    /** Whether {@code pos} lies inside this Elevator's footprint, the controller and console included. */
+    public boolean covers(BlockPos pos) {
+        return ElevatorLayout.inFootprint(ElevatorLayout.toLocal(worldPosition, facing(), pos));
+    }
+
+    /** What the next phase still needs, item by item, from what the storage holds; empty once the Elevator is finished. */
+    public List<ElevatorPhases.Cost> stillNeeded() {
+        if (phase() >= ElevatorPhases.LAST) {
+            return List.of();
+        }
+        List<ElevatorPhases.Cost> missing = new ArrayList<>();
+        for (ElevatorPhases.Cost cost : ElevatorPhases.cost(phase() + 1)) {
+            int lacking = cost.count() - countItems(cost.item());
+            if (lacking > 0) {
+                missing.add(new ElevatorPhases.Cost(cost.item(), lacking));
+            }
+        }
+        return missing;
+    }
+
+    /** Where the next phase would go and something solid is in the way. */
+    public List<BlockPos> blockedCells() {
+        if (level == null || phase() >= ElevatorPhases.LAST) {
+            return List.of();
+        }
+        List<BlockPos> blocked = new ArrayList<>();
+        List<SpaceElevatorBlockEntity> others = otherElevatorsNear();
+        for (ElevatorLayout.Cell cell : ElevatorLayout.cells(phase() + 1)) {
+            BlockPos pos = ElevatorLayout.toWorld(worldPosition, facing(), cell.local());
+            boolean ownPart = level.getBlockState(pos).is(ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get()) && !coveredByAnother(others, pos);
+            if (!ElevatorSite.isFree(level, pos) && !ownPart) {
+                blocked.add(pos);
+            }
+        }
+        return blocked;
+    }
+
+    private List<SpaceElevatorBlockEntity> otherElevatorsNear() {
+        return ElevatorSite.elevatorsNear(level, worldPosition, 2 * ElevatorLayout.DEPTH).stream().filter(other -> other != this).toList();
+    }
+
+    private static boolean coveredByAnother(List<SpaceElevatorBlockEntity> others, BlockPos pos) {
+        return others.stream().anyMatch(other -> other.covers(pos));
+    }
+
+    /**
+     * Builds the next phase from the storage: consumes its materials and raises its blocks. Refused, with the reason
+     * told to {@code player}, while a material is short or a block stands in the way.
+     */
+    public BuildStatus buildNextPhase(ServerPlayer player) {
+        if (level == null || level.isClientSide() || phase() >= ElevatorPhases.LAST) {
+            return BuildStatus.COMPLETE;
+        }
+        if (!MachineProgressions.checkServing(player, linkedProgressionId)) {
+            return BuildStatus.NOT_SERVING;
+        }
+        int next = phase() + 1;
+        List<ElevatorPhases.Cost> missing = stillNeeded();
+        if (!missing.isEmpty()) {
+            ElevatorPhases.Cost first = missing.getFirst();
+            player.sendSystemMessage(Component.translatable("chat.arffornia.space_elevator.build_missing", ElevatorPhases.name(next),
+                    first.count(), first.item().getDescription()).withStyle(ChatFormatting.YELLOW));
+            return BuildStatus.MISSING;
+        }
+        List<BlockPos> blocked = blockedCells();
+        if (!blocked.isEmpty()) {
+            BlockPos first = blocked.getFirst();
+            player.sendSystemMessage(Component.translatable("chat.arffornia.space_elevator.build_blocked", ElevatorPhases.name(next),
+                    blocked.size(), first.getX(), first.getY(), first.getZ()).withStyle(ChatFormatting.YELLOW));
+            return BuildStatus.BLOCKED;
+        }
+        for (ElevatorPhases.Cost cost : ElevatorPhases.cost(next)) {
+            consume(cost.item(), cost.count());
+        }
+        raise(next);
+        phase = next;
+        paidPhase = next;
+        setChanged();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        if (level instanceof ServerLevel serverLevel) {
+            PlacedElevators.get(serverLevel.getServer()).setPhase(GlobalPos.of(level.dimension(), worldPosition), next);
+        }
+        level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 0.8F + 0.1F * next);
+        player.sendSystemMessage(Component.translatable("chat.arffornia.space_elevator.built", ElevatorPhases.name(next), next, ElevatorPhases.LAST)
+                .withStyle(ChatFormatting.GREEN));
+        TriggerBus.fire(player, TriggerEvent.of("elevator_built", Map.of("phase", next)).at(worldPosition));
+        return BuildStatus.BUILT;
+    }
+
+    private void raise(int buildPhase) {
+        for (ElevatorLayout.Cell cell : ElevatorLayout.cells(buildPhase)) {
+            BlockPos pos = ElevatorLayout.toWorld(worldPosition, facing(), cell.local());
+            level.setBlock(pos, SpaceElevatorPartBlock.of(cell.look()), Block.UPDATE_ALL);
+        }
+    }
+
+    private void consume(Item item, int count) {
+        int left = count;
+        for (int i = 0; i < itemHandler.getSlots() && left > 0; i++) {
+            if (itemHandler.getStackInSlot(i).is(item)) {
+                left -= itemHandler.extractItem(i, left, false).getCount();
+            }
+        }
+    }
+
+    /** Marks phases as standing without materials or blocks: GameTests of delivery, and scenes. */
+    public void assumeBuilt(int builtPhase) {
+        this.phase = builtPhase;
+        this.paidPhase = Math.min(paidPhase, builtPhase);
+        setChanged();
+        if (level instanceof ServerLevel serverLevel) {
+            PlacedElevators.get(serverLevel.getServer()).setPhase(GlobalPos.of(level.dimension(), worldPosition), builtPhase);
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /**
+     * Takes the built phases down while the controller is removed, and returns what was paid for them, so a team can
+     * move its Elevator (Satisfactory refunds dismantled buildings).
+     */
+    public List<ItemStack> dismantle() {
+        if (level == null || level.isClientSide()) {
+            return List.of();
+        }
+        List<SpaceElevatorBlockEntity> others = otherElevatorsNear();
+        for (int built = ElevatorPhases.LAST; built >= ElevatorPhases.FOUNDATION; built--) {
+            if (built > phase) {
+                continue;
+            }
+            for (ElevatorLayout.Cell cell : ElevatorLayout.cells(built)) {
+                BlockPos pos = ElevatorLayout.toWorld(worldPosition, facing(), cell.local());
+                if (level.getBlockState(pos).is(ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get()) && !coveredByAnother(others, pos)) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+        }
+        List<ItemStack> refund = new ArrayList<>();
+        for (int paid = ElevatorPhases.FOUNDATION; paid <= paidPhase; paid++) {
+            for (ElevatorPhases.Cost cost : ElevatorPhases.cost(paid)) {
+                int left = cost.count();
+                while (left > 0) {
+                    int stack = Math.min(left, cost.item().getDefaultMaxStackSize());
+                    refund.add(new ItemStack(cost.item(), stack));
+                    left -= stack;
+                }
+            }
+        }
+        phase = ElevatorPhases.KIT;
+        paidPhase = ElevatorPhases.KIT;
+        return refund;
     }
 
     private void spawnFirework() {
@@ -256,6 +486,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
         pTag.put("inventory", itemHandler.serializeNBT(pRegistries));
         pTag.putLong("linkedProgressionId", linkedProgressionId);
+        pTag.putInt("phase", phase);
+        pTag.putInt("paidPhase", paidPhase);
     }
 
     @Override
@@ -278,6 +510,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (pTag.contains("linkedProgressionId")) {
             this.linkedProgressionId = pTag.getLong("linkedProgressionId");
         }
+        this.phase = Math.clamp(pTag.getInt("phase"), ElevatorPhases.KIT, ElevatorPhases.LAST);
+        this.paidPhase = Math.clamp(pTag.getInt("paidPhase"), ElevatorPhases.KIT, this.phase);
 
     }
 

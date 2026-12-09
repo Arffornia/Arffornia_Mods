@@ -32,7 +32,7 @@ They never teach Minecraft basics. Your inventory stays safe in every tutorial.
 ## First steps
 
 After the tour, after the rules page or when you close the welcome card, the tracker follows you in your own
-world until your first real goal is delivered: craft a Space Elevator, place it, target **First power**, deliver.
+world until your first real goal is delivered: craft a Space Elevator, place it, build its foundation, target **First power**, deliver.
 A team that already has a Space Elevator skips the first steps.
 
 ## The field guide

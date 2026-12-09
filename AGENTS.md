@@ -12,7 +12,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 |---|---|
 | `Arffornia.java`, `ArfforniaClient.java`, `Config.java`, `config/` | Mod entry points, lifecycle events, config specs |
 | `api/service/ArfforniaApiService.java`, `api/dto/` | HTTP client singleton (Gson) to the Laravel API, DTO records |
-| `block/`, `block/entity/` | Crafter + Space Elevator (2-block: master + invisible part block), block entities |
+| `block/`, `block/entity/` | Crafter + Space Elevator (`block/spaceelevator/`: controller, console and phase part blocks, layout, site check, kit item), block entities |
 | `machine/`, `multiblock/` | Machines, multiblock shapes, heliostat field, particle accelerator (spec 022) |
 | `screen/`, `client/screen/`, `client/gui/` | Menus (server), screens (client), GUI design system (`ArfTokens`, `ArfKit`) |
 | `client/screen/title/` | Spec 007 title screen (`ArfTitleScreen`) |

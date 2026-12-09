@@ -299,7 +299,7 @@ final class Hands {
         }
         String disabled = client(() -> {
             for (var child : mc.screen.children()) {
-                if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget && widget.getX() == box[0] && widget.getY() == box[1] && !widget.active) {
+                if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget && widget.visible && widget.getX() == box[0] && widget.getY() == box[1] && !widget.active) {
                     return widget.getMessage().getString();
                 }
             }

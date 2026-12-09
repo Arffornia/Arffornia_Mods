@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "look=console": {
+      "model": "arffornia:block/space_elevator_part/console"
+    },
+    "look=stone_bricks": {
+      "model": "arffornia:block/space_elevator_part/stone_bricks"
+    },
+    "look=iron": {
+      "model": "arffornia:block/space_elevator_part/iron"
+    },
+    "look=copper": {
+      "model": "arffornia:block/space_elevator_part/copper"
+    },
+    "look=smooth_stone": {
+      "model": "arffornia:block/space_elevator_part/smooth_stone"
+    },
+    "look=glass": {
+      "model": "arffornia:block/space_elevator_part/glass"
+    },
+    "look=chain": {
+      "model": "arffornia:block/space_elevator_part/chain"
+    },
+    "look=redstone": {
+      "model": "arffornia:block/space_elevator_part/redstone"
+    },
+    "look=rod": {
+      "model": "arffornia:block/space_elevator_part/rod"
+    }
+  }
+}

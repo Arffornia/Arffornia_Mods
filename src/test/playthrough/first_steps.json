@@ -1,13 +1,14 @@
 {
   "tutorial": "arffornia:first_steps",
-  "about": "First steps in the real world after closing the welcome card. Spec 023 gives these steps no target time: the targets are the tour's for the same action (craft 60 s with the items at hand, place 30 s, target 30 s, deliver 45 s); budgets are twice that. The fixture chest stands for the play the tutorial assumes (D8): the Space Elevator's ingredients and what the website's First power goal asks today (model_snapshot: the committed snapshot of GET /api/progression/model, real cost). The dev backend gets the player's website progression (stage 1 open), which the website creates for a real player; page_state gives the page that state, because staging refuses the dev token. after_escape: the welcome card closed with Esc must say how to get it back, and its choices must come back in at most 3 inputs.",
+  "about": "First steps in the real world after closing the welcome card. Spec 023 gives these steps no target time: the targets are the tour's for the same action (craft 60 s with the items at hand, place 30 s, target 30 s, deliver 45 s; build 60 s once the materials are at hand); budgets are twice that. The fixture chest stands for the play the tutorial assumes (D8): the Space Elevator kit's ingredients, the foundation's materials (spec 025 amendment of 2026-12-08: 8 iron blocks, 192 stone bricks, about 30 minutes of farming) and what the website's First power goal asks today (model_snapshot: the committed snapshot of GET /api/progression/model, real cost). The dev backend gets the player's website progression (stage 1 open), which the website creates for a real player; page_state gives the page that state, because staging refuses the dev token. after_escape: the welcome card closed with Esc must say how to get it back, and its choices must come back in at most 3 inputs.",
   "fixtures": {
     "chest": {
-      "minecraft:diamond": 2,
-      "minecraft:iron_ingot": 3,
-      "sophisticatedstorage:iron_chest": 2,
-      "minecraft:iron_block": 2,
+      "minecraft:chest": 1,
+      "minecraft:iron_ingot": 4,
+      "minecraft:copper_ingot": 4,
       "minecraft:crafting_table": 1,
+      "minecraft:iron_block": 8,
+      "minecraft:stone_bricks": 192,
       "arffornia:drive_core": 47,
       "arffornia:osmium_lattice": 47,
       "create:andesite_alloy": 190
@@ -28,7 +29,7 @@
       "id": "craft_elevator",
       "target_s": 60,
       "budget_s": 120,
-      "clues": ["Space Elevator", "3x3 grid: Diamond, Iron Ingot, Diamond"],
+      "clues": ["Space Elevator", "3x3 grid: Iron Ingot, Copper Ingot, Iron Ingot"],
       "actions": [
         {"do": "walk_to", "target": "block:minecraft:chest", "within": 2.5},
         {"do": "use", "target": "block:minecraft:chest"},
@@ -38,8 +39,8 @@
         {"do": "place", "item": "minecraft:crafting_table", "target": "ahead"},
         {"do": "use", "target": "block:minecraft:crafting_table"},
         {"do": "wait_screen", "screen": "CraftingScreen"},
-        {"do": "craft", "pattern": ["DID", "ICI", "BCB"],
-          "key": {"D": "minecraft:diamond", "I": "minecraft:iron_ingot", "C": "sophisticatedstorage:iron_chest", "B": "minecraft:iron_block"},
+        {"do": "craft", "pattern": ["ICI", "CHC", "ICI"],
+          "key": {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "H": "minecraft:chest"},
           "result": "arffornia:space_elevator"},
         {"do": "escape"}
       ]
@@ -48,9 +49,22 @@
       "id": "place_elevator",
       "target_s": 30,
       "budget_s": 60,
-      "clues": ["Place your Space Elevator"],
+      "clues": ["Place your Space Elevator where its preview shows green"],
       "actions": [
-        {"do": "place", "item": "arffornia:space_elevator", "target": "ahead:2,2"}
+        {"do": "walk_to", "target": "ahead:-6,0", "within": 1.5},
+        {"do": "place", "item": "arffornia:space_elevator", "target": "ahead:2,0"}
+      ]
+    },
+    {
+      "id": "build_foundation",
+      "target_s": 60,
+      "budget_s": 120,
+      "clues": ["Build your Space Elevator's foundation", "Build 0/3", "Foundation 1/3"],
+      "actions": [
+        {"do": "use", "target": "block:arffornia:space_elevator"},
+        {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
+        {"do": "deposit", "items": ["minecraft:iron_block", "minecraft:stone_bricks"]},
+        {"do": "click_widget", "id": "build"}
       ]
     },
     {
@@ -69,12 +83,12 @@
     },
     {
       "id": "deliver_goal",
-      "about": "Restarts the tutorial first (pause menu, confirmed): the steps done in the world (crafted and placed Elevator) pass by themselves, the goal is targeted again, then the delivery goes on.",
+      "about": "Restarts the tutorial first (pause menu, confirmed): the steps done in the world (crafted, placed and founded Elevator) pass by themselves, the goal is targeted again, then the delivery goes on.",
       "target_s": 75,
       "budget_s": 180,
       "clues": ["what your Space Elevator shows", "Restart tutorial"],
       "actions": [
-        {"do": "pause_button", "text": "Restart tutorial", "confirm": "Restart", "expect_step": 3},
+        {"do": "pause_button", "text": "Restart tutorial", "confirm": "Restart", "expect_step": 4},
         {"do": "key", "key": "key.arffornia.open_graph"},
         {"do": "wait_screen", "screen": "WebProgressionScreen"},
         {"do": "page_ready", "timeout_s": 25},

@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.crafterblock.CrafterBlock;
 import fr.thegostsniperfr.arffornia.block.crafterblock.CrafterPartBlock;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorItem;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.crate.CrateBlock;
 import fr.thegostsniperfr.arffornia.item.ModItems;
@@ -35,6 +36,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import fr.thegostsniperfr.arffornia.tutorial.gate.TutorialGateBlock;
 
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class ModBlocks {
@@ -44,7 +46,8 @@ public class ModBlocks {
     public static final DeferredBlock<Block> CRAFTER_BLOCK = registerBlock("crafter_block", CrafterBlock::new);
     public static final DeferredBlock<Block> CRAFTER_PART_BLOCK = BLOCKS.register("crafter_part_block", CrafterPartBlock::new);
 
-    public static final DeferredBlock<Block> SPACE_ELEVATOR = registerBlock("space_elevator", SpaceElevator::new);
+    public static final DeferredBlock<SpaceElevator> SPACE_ELEVATOR = registerBlock("space_elevator", () -> new SpaceElevator(),
+            block -> new SpaceElevatorItem(block, new Item.Properties()));
     public static final DeferredBlock<Block> SPACE_ELEVATOR_PART_BLOCK = BLOCKS.register("space_elevator_part_block", SpaceElevatorPartBlock::new);
 
     public static final DeferredBlock<MultiblockPartBlock> MULTIBLOCK_PART = BLOCKS.register("multiblock_part", () -> new MultiblockPartBlock());
@@ -131,6 +134,12 @@ public class ModBlocks {
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> block) {
         DeferredBlock<T> toReturn = BLOCKS.register(name, block);
         registerBlockItem(name, toReturn);
+        return toReturn;
+    }
+
+    private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> block, Function<T, BlockItem> item) {
+        DeferredBlock<T> toReturn = BLOCKS.register(name, block);
+        ModItems.ITEMS.register(name, () -> item.apply(toReturn.get()));
         return toReturn;
     }
 

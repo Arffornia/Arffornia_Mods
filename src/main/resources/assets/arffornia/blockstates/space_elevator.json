@@ -1,5 +1,19 @@
 {
   "variants": {
-    "": { "model": "arffornia:block/space_elevator" }
+    "facing=north": {
+      "model": "arffornia:block/space_elevator"
+    },
+    "facing=east": {
+      "model": "arffornia:block/space_elevator",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "arffornia:block/space_elevator",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "arffornia:block/space_elevator",
+      "y": 270
+    }
   }
 }

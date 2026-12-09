@@ -678,7 +678,7 @@ public final class PlaythroughRun {
             failure = checkWhereToGo(hands, log, failure, "");
         }
         try {
-            if (failure == null && !log.startScreen.equals("none") && Set.of("walk_to", "use", "select", "place", "place_ghosts").contains(first)) {
+            if (failure == null && !log.startScreen.equals("none") && Set.of("walk_to", "use", "select", "place", "place_ghosts", "key").contains(first)) {
                 hands.escape();
                 failure = checkWhereToGo(hands, log, failure, " (after closing the screen it opened on)");
                 shot("a00-escape-after");

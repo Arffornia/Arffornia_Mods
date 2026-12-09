@@ -21,6 +21,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.resources.ResourceLocation;
@@ -50,6 +51,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -275,15 +278,27 @@ public final class SpaceElevatorSafetyGameTests {
         });
     }
 
-    /** An iron golem is 1.4 wide: moved next to the footprint it would stick into the wall that rises there. */
+    /**
+     * An iron golem is 1.4 wide: on the column next to the footprint it would stick into the wall that rises there, so
+     * it must go one column further. The platform leaves 2 columns east of the footprint, then the GameTest barrier
+     * wall, opened here at the golem's height so that column has room for it.
+     */
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aWideMobAtTheEdgeIsMovedClearOfTheRisingWall(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
+        List<BlockPos> barrier = new ArrayList<>();
+        for (int z = 0; z < 15; z++) {
+            for (int y = 2; y <= 4; y++) {
+                barrier.add(helper.absolutePos(new BlockPos(15, y, z)));
+            }
+        }
+        barrier.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
         Mob golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(12.5, 2, 7.5));
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
 
+        barrier.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.BARRIER.defaultBlockState(), Block.UPDATE_CLIENTS));
         helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises, got " + status);
         helper.runAfterDelay(10, () -> {
             forget(helper, elevator);
@@ -293,21 +308,25 @@ public final class SpaceElevatorSafetyGameTests {
         });
     }
 
-    /** Stone fills every spot the clearance may use, so the pig in the footprint has nowhere to go. */
+    /**
+     * Stone fills every spot the clearance may use inside the platform (the GameTest barrier wall closes the columns
+     * beyond it and the ground below is stone), so the pig in the footprint has nowhere to go.
+     */
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aPhaseWaitsWhenSomeoneInTheWayHasNowhereToGo(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
         BlockPos controller = elevator.getBlockPos();
-        List<BlockPos> walled = new ArrayList<>();
-        for (int x = -ElevatorLayout.HALF_WIDTH - 3; x <= ElevatorLayout.HALF_WIDTH + 3; x++) {
-            for (int z = -3; z < ElevatorLayout.DEPTH + 3; z++) {
-                if (ElevatorLayout.inFootprint(new BlockPos(x, 0, z))) {
-                    continue;
-                }
-                for (int y = -3; y <= 3; y++) {
-                    BlockPos pos = ElevatorLayout.toWorld(controller, elevator.facing(), new BlockPos(x, y, z));
+        Map<BlockPos, BlockState> walled = new HashMap<>();
+        for (int x = 0; x < 15; x++) {
+            for (int z = 0; z < 15; z++) {
+                for (int y = -1; y <= 5; y++) {
+                    BlockPos pos = helper.absolutePos(new BlockPos(x, y, z));
+                    if (ElevatorLayout.inFootprint(ElevatorLayout.toLocal(controller, elevator.facing(), pos))
+                            || helper.getLevel().getBlockEntity(pos) != null) {
+                        continue;
+                    }
+                    walled.put(pos, helper.getLevel().getBlockState(pos));
                     helper.getLevel().setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    walled.add(pos);
                 }
             }
         }
@@ -320,13 +339,95 @@ public final class SpaceElevatorSafetyGameTests {
         BlockState under = helper.getBlockState(BlockPos.containing(standing));
         int bricks = elevator.countItems(Items.STONE_BRICKS);
         Vec3 pigAt = helper.relativeVec(pig.position());
-        walled.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        walled.forEach((pos, state) -> helper.getLevel().setBlock(pos, state, Block.UPDATE_CLIENTS));
         forget(helper, elevator);
         helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.OCCUPIED, "the build waits, got " + status);
         helper.assertTrue(elevator.phase() == ElevatorPhases.KIT, "nothing is built");
         helper.assertTrue(bricks == 192, "nothing is consumed, " + bricks + " bricks left");
         helper.assertTrue(under.isAir(), "no part where the pig stands, got " + under);
         helper.assertTrue(pigAt.distanceToSqr(standing) < 0.01, "the pig stays put, at " + pigAt);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aRiderIsMovedWithItsMountAndBothEndClear(GameTestHelper helper) {
+        SpaceElevatorBlockEntity elevator = placedElevator(helper);
+        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(5.5, 2, 6.5));
+        Mob rider = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(5.5, 3, 6.5));
+        rider.startRiding(pig, true);
+        stock(elevator, ElevatorPhases.FOUNDATION);
+
+        SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
+
+        helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises, got " + status);
+        helper.runAfterDelay(10, () -> {
+            forget(helper, elevator);
+            assertClearOfTheTower(helper, elevator, pig, "the pig");
+            assertClearOfTheTower(helper, elevator, rider, "its rider");
+            helper.assertTrue(rider.getVehicle() == pig, "the rider is still on the pig");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void anEmptyMinecartIsMovedOutOfTheFootprint(GameTestHelper helper) {
+        SpaceElevatorBlockEntity elevator = placedElevator(helper);
+        Entity cart = helper.spawn(EntityType.MINECART, new Vec3(10.5, 2, 9.5));
+        stock(elevator, ElevatorPhases.FOUNDATION);
+
+        SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
+
+        helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises, got " + status);
+        forget(helper, elevator);
+        assertClearOfTheTower(helper, elevator, cart, "the minecart");
+        helper.succeed();
+    }
+
+    /** The nearest spot east of the pig stands on magma: it must be passed over for a safe one. */
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aMobIsNotMovedOntoAHazard(GameTestHelper helper) {
+        SpaceElevatorBlockEntity elevator = placedElevator(helper);
+        BlockPos magma = new BlockPos(13, 1, 7);
+        helper.setBlock(magma, Blocks.MAGMA_BLOCK);
+        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(12.5, 2, 7.5));
+        stock(elevator, ElevatorPhases.FOUNDATION);
+
+        SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
+
+        BlockPos landedOn = helper.relativePos(pig.blockPosition().below());
+        forget(helper, elevator);
+        helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises, got " + status);
+        helper.assertFalse(landedOn.equals(magma), "the pig is not put on the magma");
+        assertClearOfTheTower(helper, elevator, pig, "the pig");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aWildSquidWithNoWaterNearIsRemovedRatherThanBlockingTheBuild(GameTestHelper helper) {
+        SpaceElevatorBlockEntity elevator = placedElevator(helper);
+        Mob squid = helper.spawnWithNoFreeWill(EntityType.SQUID, new Vec3(9.5, 2, 5.5));
+        stock(elevator, ElevatorPhases.FOUNDATION);
+
+        SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
+
+        forget(helper, elevator);
+        helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises, got " + status);
+        helper.assertTrue(squid.isRemoved(), "the squid is removed");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aNamedSquidWithNoWaterNearMakesTheBuildWait(GameTestHelper helper) {
+        SpaceElevatorBlockEntity elevator = placedElevator(helper);
+        Mob squid = helper.spawnWithNoFreeWill(EntityType.SQUID, new Vec3(9.5, 2, 5.5));
+        squid.setCustomName(Component.translatable("block.arffornia.space_elevator"));
+        stock(elevator, ElevatorPhases.FOUNDATION);
+
+        SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
+
+        forget(helper, elevator);
+        helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.OCCUPIED, "a kept squid is not removed, got " + status);
+        helper.assertFalse(squid.isRemoved(), "the squid is still there");
         helper.succeed();
     }
 

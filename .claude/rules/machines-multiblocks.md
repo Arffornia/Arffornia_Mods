@@ -92,10 +92,11 @@ paths:
   other block breakers check), players mine the console and orphan parts at `MINING_HARDNESS` through
   `getDestroyProgress`, and `ElevatorPartGuard` cancels the break event (creative players). Breaking the controller
   removes the built phases and drops the kit plus every material paid. Machines break no state of the part block, the
-  console and orphan parts included. Before a phase rises, `ElevatorClearance` moves every living entity in its cells,
-  with its riders, to the nearest safe standing spot up to 3 blocks outside the footprint (no liquid, fire, magma,
-  cactus, berry bush, wither rose or powder snow); a water animal goes to water or is removed. With no spot the build
-  answers `OCCUPIED` and consumes nothing. An entity in a hole under the foundation is not moved. G2: deliveries open at `ElevatorPhases.DELIVERY_PHASE` (FOUNDATION); set it to
+  console and orphan parts included. Before a phase rises, `ElevatorClearance` moves every living entity or vehicle in its
+  cells, with its riders, to the nearest safe standing spot up to 3 blocks outside the footprint (no liquid, fire,
+  magma, cactus, berry bush, wither rose or powder snow; mobs that breathe underwater may go to water); a wild fish or
+  squid with no water near is removed, a named or bucketed one blocks the build. With no spot the build answers
+  `OCCUPIED` and consumes nothing. An entity in a hole under the foundation is not moved. G2: deliveries open at `ElevatorPhases.DELIVERY_PHASE` (FOUNDATION); set it to
   `CROWN` to require the whole tower. Tutorial plots and sandbox progressions skip the site checks and count as fully
   built. `elevator_built` (with `phase`) is published on the `TriggerBus`; `team_has` takes `min_phase`; the bot solution
   is `build_elevator`. The stone-and-metal look is a throwaway placeholder: the owner wants a futuristic tripod with a

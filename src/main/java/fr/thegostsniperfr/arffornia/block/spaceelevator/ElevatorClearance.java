@@ -9,7 +9,9 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -27,9 +29,10 @@ import java.util.Set;
 
 /**
  * Whoever stands where a phase is about to rise is moved, with its riders, to the nearest safe spot outside the
- * footprint, so nobody is walled in or suffocates. When one of them has nowhere to go the phase waits. Only living
- * entities count: items and orbs are pushed out of blocks by vanilla. A water animal goes to the nearest water, and is
- * removed when there is none, rather than blocking the build or drying out.
+ * footprint, so nobody is walled in or suffocates. When one of them has nowhere to go the phase waits. Living entities
+ * and vehicles count; items and orbs are pushed out of blocks by vanilla. A mob that breathes underwater may also go to
+ * water; a wild fish or squid with no water to go to is removed rather than blocking the build, a named or kept one
+ * blocks it.
  */
 public final class ElevatorClearance {
     /** How far outside the footprint a spot is looked for, and how far above or below the controller. */
@@ -54,7 +57,7 @@ public final class ElevatorClearance {
         List<Move> moves = new ArrayList<>();
         for (Entity entity : inTheWay(level, controller, facing, cells)) {
             Vec3 spot = nearestSpot(level, controller, facing, footprint, entity);
-            if (spot == null && !(entity instanceof WaterAnimal)) {
+            if (spot == null && !(entity instanceof WaterAnimal fish && !kept(fish))) {
                 return new Plan(List.of(), entity);
             }
             moves.add(new Move(entity, spot));
@@ -91,7 +94,7 @@ public final class ElevatorClearance {
             around = around == null ? new AABB(pos) : around.minmax(new AABB(pos));
         }
         Set<Entity> found = new LinkedHashSet<>();
-        for (Entity entity : level.getEntities((Entity) null, around, entity -> entity instanceof LivingEntity && !entity.isSpectator())) {
+        for (Entity entity : level.getEntities((Entity) null, around, entity -> (entity instanceof LivingEntity || entity instanceof VehicleEntity) && !entity.isSpectator())) {
             VoxelShape body = Shapes.create(entity.getBoundingBox());
             if (shapes.stream().anyMatch(shape -> Shapes.joinIsNotEmpty(shape, body, BooleanOp.AND))) {
                 found.add(entity.getRootVehicle());
@@ -102,7 +105,8 @@ public final class ElevatorClearance {
 
     @Nullable
     private static Vec3 nearestSpot(ServerLevel level, BlockPos controller, Direction facing, AABB footprint, Entity entity) {
-        boolean aquatic = entity instanceof WaterAnimal;
+        boolean onLand = !(entity instanceof WaterAnimal);
+        boolean inWater = entity instanceof LivingEntity living && living.canBreatheUnderwater();
         List<BlockPos> spots = new ArrayList<>();
         for (int x = -ElevatorLayout.HALF_WIDTH - REACH; x <= ElevatorLayout.HALF_WIDTH + REACH; x++) {
             for (int z = -REACH; z < ElevatorLayout.DEPTH + REACH; z++) {
@@ -118,7 +122,7 @@ public final class ElevatorClearance {
         spots.sort(Comparator.comparingDouble(spot -> Vec3.atBottomCenterOf(spot).distanceToSqr(from)));
         for (BlockPos spot : spots) {
             Vec3 feet = Vec3.atBottomCenterOf(spot);
-            if (aquatic ? inWater(level, entity, feet, footprint) : standsSafely(level, entity, feet, footprint)) {
+            if (onLand && standsSafely(level, entity, feet, footprint) || inWater && inWater(level, entity, feet, footprint)) {
                 return feet;
             }
         }
@@ -147,6 +151,10 @@ public final class ElevatorClearance {
         AABB body = entity.getBoundingBox().move(feet.subtract(entity.position()));
         return !body.intersects(footprint) && level.noCollision(entity, body)
                 && level.getBlockStates(body).allMatch(state -> state.getFluidState().is(FluidTags.WATER));
+    }
+
+    private static boolean kept(WaterAnimal fish) {
+        return fish.hasCustomName() || fish.isPersistenceRequired() || fish instanceof Bucketable bucketable && bucketable.fromBucket();
     }
 
     private static boolean hurts(BlockState state) {

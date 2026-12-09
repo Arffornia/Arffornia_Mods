@@ -105,8 +105,9 @@ gui-lint:
 	done
 	$(MAKE) gui-lint-check
 
-## gui-lint-check: rerun the checker on the last gui-lint shots (fails on a P0 violation)
+## gui-lint-check: the checker's own tests, then the checker on the last gui-lint shots (fails on a P0 violation)
 gui-lint-check:
+	python3 -m unittest discover -s tools/gui-lint
 	python3 tools/gui-lint/gui_lint.py $(GUI_LINT_OUT)/shots --report $(GUI_LINT_OUT)/report.md --json $(GUI_LINT_OUT)/violations.json
 
 PONDER_OUT ?= $(CURDIR)/build/ponder

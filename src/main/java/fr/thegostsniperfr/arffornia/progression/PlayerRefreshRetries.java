@@ -32,7 +32,7 @@ public final class PlayerRefreshRetries {
     private static final int TICKS_BETWEEN_CHECKS = 20;
     private static final long IN_FLIGHT = Long.MAX_VALUE;
 
-    private record Retry(ServerPlayer player, int failures, long notBefore) {
+    private record Retry(ServerPlayer player, int failures, long notBefore, boolean owesTeamSync) {
     }
 
     private static final Map<UUID, Retry> RETRIES = new HashMap<>();
@@ -49,12 +49,14 @@ public final class PlayerRefreshRetries {
         sync.thenAcceptAsync(synced -> {
             ServerPlayer online = online(player);
             if (online == null) {
+                forget(player);
                 return;
             }
             if (Boolean.TRUE.equals(synced)) {
+                RETRIES.computeIfPresent(online.getUUID(), (uuid, retry) -> new Retry(retry.player(), retry.failures(), retry.notBefore(), false));
                 Progressions.refreshPlayer(online);
             } else {
-                failed(online);
+                schedule(online, true);
             }
         }, player.server);
     }
@@ -73,16 +75,31 @@ public final class PlayerRefreshRetries {
     }
 
     static void failed(ServerPlayer player) {
+        schedule(player, false);
+    }
+
+    private static void schedule(ServerPlayer player, boolean teamSyncFailed) {
         Retry previous = RETRIES.get(player.getUUID());
         int failures = previous == null ? 1 : previous.failures() + 1;
+        boolean owesTeamSync = teamSyncFailed || previous != null && previous.owesTeamSync();
         long delay = delayTicks(failures);
-        RETRIES.put(player.getUUID(), new Retry(player, failures, player.server.getTickCount() + delay));
+        RETRIES.put(player.getUUID(), new Retry(player, failures, player.server.getTickCount() + delay, owesTeamSync));
         Arffornia.LOGGER.warn("Could not refresh the progression of {}; keeping the last known one, retrying in {} s.",
                 player.getName().getString(), delay / 20);
     }
 
+    /** A profile read says nothing about a team change the website never got: a retry that owes one stays. */
     static void succeeded(ServerPlayer player) {
+        RETRIES.computeIfPresent(player.getUUID(), (uuid, retry) -> retry.owesTeamSync() ? retry : null);
+    }
+
+    static void forget(ServerPlayer player) {
         RETRIES.remove(player.getUUID());
+    }
+
+    /** True while a retry is scheduled or running for the player. */
+    public static boolean isScheduled(UUID player) {
+        return RETRIES.containsKey(player);
     }
 
     @SubscribeEvent
@@ -98,7 +115,7 @@ public final class PlayerRefreshRetries {
                 return retry;
             }
             due.add(retry);
-            return new Retry(retry.player(), retry.failures(), IN_FLIGHT);
+            return new Retry(retry.player(), retry.failures(), IN_FLIGHT, retry.owesTeamSync());
         });
         for (Retry retry : due) {
             ServerPlayer player = online(retry.player());

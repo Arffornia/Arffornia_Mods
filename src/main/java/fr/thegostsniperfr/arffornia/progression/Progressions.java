@@ -90,6 +90,7 @@ public final class Progressions {
             }
             ServerPlayer online = PlayerRefreshRetries.online(player);
             if (online == null) {
+                PlayerRefreshRetries.forget(player);
                 return CompletableFuture.completedFuture(null);
             }
             if (playerData == null) {

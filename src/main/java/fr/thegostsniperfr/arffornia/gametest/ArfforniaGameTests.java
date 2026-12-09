@@ -843,20 +843,34 @@ public final class ArfforniaGameTests {
         });
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 300)
-    public static void refreshAnsweredAfterLogoutIsNotRetried(GameTestHelper helper) {
+    @GameTest(template = PLATFORM)
+    public static void refreshAnsweredForALoggedOutPlayerDropsTheirRetry(GameTestHelper helper) {
         long oldTeam = GameTestIds.next();
         long newTeam = GameTestIds.next();
         FakePlayer player = playerChangingTeamDuringAnOutage(helper, "quitter", oldTeam, newTeam);
-
-        // The answer reaches the server thread after the player left.
         Progressions.refreshPlayer(player);
-        player.disconnect();
+        helper.assertTrue(PlayerRefreshRetries.isScheduled(player.getUUID()), "The failed refresh should schedule a retry");
 
-        helper.runAfterDelay(200, () -> {
-            helper.assertValueEqual(fake().playerCalls(player.getUUID()), 1, "calls to the website for a player who logged out");
-            helper.succeed();
-        });
+        player.disconnect();
+        Progressions.refreshPlayer(player);
+
+        helper.assertFalse(PlayerRefreshRetries.isScheduled(player.getUUID()), "An answer for a player who left must drop their retry");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 400)
+    public static void aRefreshFromElsewhereKeepsTheRetryThatOwesATeamSync(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "targeter", oldTeam, newTeam);
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
+
+        // The website is back and another action (a target change) refreshes the player before the retry is due.
+        fake().setUnreachable(player.getUUID(), false);
+        Progressions.refreshPlayer(player);
+
+        helper.succeedWhen(() -> helper.assertTrue(Progressions.activeProgressionOf(player) == newTeam,
+                "The retry must still resend the team change the website never got"));
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)

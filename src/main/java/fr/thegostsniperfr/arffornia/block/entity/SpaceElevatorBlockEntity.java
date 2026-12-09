@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.block.entity;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorClearance;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
@@ -86,7 +87,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     private long lastLaunchGameTime = Long.MIN_VALUE;
     public static final int LAUNCH_EVENT = 1;
 
-    public enum BuildStatus { BUILT, COMPLETE, NOT_SERVING, MISSING, BLOCKED }
+    public enum BuildStatus { BUILT, COMPLETE, NOT_SERVING, MISSING, BLOCKED, OCCUPIED }
 
     public SpaceElevatorBlockEntity(BlockPos pPos, BlockState pBlockState) {
         super(ModBlockEntities.SPACE_ELEVATOR_BE.get(), pPos, pBlockState);
@@ -376,9 +377,17 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
                     blocked.size(), first.getX(), first.getY(), first.getZ()).withStyle(ChatFormatting.YELLOW));
             return BuildStatus.BLOCKED;
         }
+        ElevatorClearance.Plan clearance = ElevatorClearance.plan((ServerLevel) level, worldPosition, facing(), ElevatorLayout.cells(next));
+        if (!clearance.possible()) {
+            BlockPos at = clearance.stuck().blockPosition();
+            player.sendSystemMessage(Component.translatable("chat.arffornia.space_elevator.build_occupied", ElevatorPhases.name(next),
+                    clearance.stuck().getDisplayName(), at.getX(), at.getY(), at.getZ()).withStyle(ChatFormatting.YELLOW));
+            return BuildStatus.OCCUPIED;
+        }
         for (ElevatorPhases.Cost cost : ElevatorPhases.cost(next)) {
             consume(cost.item(), cost.count());
         }
+        ElevatorClearance.apply(clearance);
         raise(next);
         phase = next;
         if (paidByPlayer) {

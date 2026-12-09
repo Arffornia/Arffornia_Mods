@@ -35,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.event.EventHooks;
 
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -43,6 +44,10 @@ import java.util.stream.Stream;
  * A block of a built Space Elevator other than its controller: the console above the controller, and every block a
  * build phase adds. Phase blocks cannot be broken while their controller stands (the Elevator is taken down from the
  * controller, which refunds it); a block left without one breaks like any other.
+ * <p>
+ * The block's hardness is -1, the unbreakable value Create drills, digital miners and other block breakers check;
+ * players mine the console and orphan parts at {@link #MINING_HARDNESS} through {@link #getDestroyProgress}, and
+ * {@link ElevatorPartGuard} stops creative players.
  */
 public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBlock {
 
@@ -55,13 +60,15 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
             Block.box(0, 2, 2, 16, 4, 7),
             Block.box(0, 2, 9, 16, 4, 14)
     ).reduce(Shapes::or).get();
+    /** How hard the console and orphan parts are to mine by hand. */
+    public static final float MINING_HARDNESS = 3.5F;
     private static final VoxelShape THIN_SHAPE = Block.box(6, 0, 6, 10, 16, 10);
 
     public SpaceElevatorPartBlock() {
         super(Properties.of()
                 .mapColor(MapColor.STONE)
                 .sound(SoundType.STONE)
-                .strength(3.5F, 1200.0F)
+                .strength(-1.0F, 1200.0F)
                 .noOcclusion()
                 .pushReaction(PushReaction.BLOCK)
                 .requiresCorrectToolForDrops());
@@ -113,10 +120,17 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
 
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        if (state.getValue(LOOK) != PartLook.CONSOLE && level instanceof Level world && controllerOf(world, pos).isPresent()) {
+        if (level instanceof Level world && isHeld(world, pos, state)) {
             return 0.0F;
         }
-        return super.getDestroyProgress(state, player, level, pos);
+        int toolFactor = EventHooks.doPlayerHarvestCheck(player, state, level, pos) ? 30 : 100;
+        return player.getDigSpeed(state, pos) / MINING_HARDNESS / toolFactor;
+    }
+
+    /** True for a phase part whose controller stands: only taking the controller down removes it. */
+    public static boolean isHeld(Level level, BlockPos pos, BlockState state) {
+        return state.is(ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get()) && state.getValue(LOOK) != PartLook.CONSOLE
+                && controllerOf(level, pos).isPresent();
     }
 
     @Override

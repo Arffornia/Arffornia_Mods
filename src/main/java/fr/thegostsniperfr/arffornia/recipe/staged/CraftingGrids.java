@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.recipe.staged;
 
+import fr.thegostsniperfr.arffornia.compat.grids.OtherModGrids;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.CraftingMenu;
 
@@ -14,5 +15,6 @@ public final class CraftingGrids {
         if (player.containerMenu instanceof CraftingMenu) {
             player.containerMenu.slotsChanged(player.getInventory());
         }
+        OtherModGrids.rematch(player);
     }
 }

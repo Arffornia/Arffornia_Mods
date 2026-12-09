@@ -71,15 +71,15 @@ import java.util.concurrent.atomic.AtomicReference;
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class StagedCraftingGameTests {
-    private static final String PLATFORM = "platform";
+    static final String PLATFORM = "platform";
     private static final String WATER_WHEEL_BATCH = "staged_water_wheel";
     private static final BlockPos TABLE = new BlockPos(2, 1, 2);
     private static final GameProfile AUTOCRAFTER = new GameProfile(UUID.fromString("5f1d7a1e-0c2b-4f43-9a51-7e0d3c2b9a10"), "arffornia_autocrafter");
-    private static final String MILESTONE_KEY = "test/staged_lock";
-    private static final ResourceLocation MILESTONE_RECIPE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/staged_milestone");
+    static final String MILESTONE_KEY = "test/staged_lock";
+    static final ResourceLocation MILESTONE_RECIPE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/staged_milestone");
     private static final ResourceLocation STAGE_RECIPE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/staged_stage");
     /** Shapeless: two dead bushes and a poisonous potato make an emerald once the team has done {@link #MILESTONE_KEY}. */
-    private static final List<ItemStack> MILESTONE_GRID = List.of(new ItemStack(Items.DEAD_BUSH), new ItemStack(Items.DEAD_BUSH),
+    static final List<ItemStack> MILESTONE_GRID = List.of(new ItemStack(Items.DEAD_BUSH), new ItemStack(Items.DEAD_BUSH),
             new ItemStack(Items.POISONOUS_POTATO));
     /** Shaped: a row of three poisonous potatoes makes a gold nugget from stage 2. */
     private static final List<ItemStack> STAGE_GRID = List.of(new ItemStack(Items.POISONOUS_POTATO), new ItemStack(Items.POISONOUS_POTATO),
@@ -88,7 +88,7 @@ public final class StagedCraftingGameTests {
     private StagedCraftingGameTests() {
     }
 
-    private static void installTestRecipes(MinecraftServer server) {
+    static void installTestRecipes(MinecraftServer server) {
         StagedCraftingRecipe milestone = StagedCraftingRecipe.of(Stages.milestoneStage(MILESTONE_KEY), Map.of("en", "Test lock", "fr", "Verrou de test"),
                 new ShapelessRecipe("", CraftingBookCategory.MISC, new ItemStack(Items.EMERALD),
                         NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.DEAD_BUSH), Ingredient.of(Items.DEAD_BUSH), Ingredient.of(Items.POISONOUS_POTATO))));
@@ -98,7 +98,7 @@ public final class StagedCraftingGameTests {
         replace(server, Map.of(MILESTONE_RECIPE, milestone, STAGE_RECIPE, stage));
     }
 
-    private static void replace(MinecraftServer server, Map<ResourceLocation, CraftingRecipe> byId) {
+    static void replace(MinecraftServer server, Map<ResourceLocation, CraftingRecipe> byId) {
         RecipeManager manager = server.getRecipeManager();
         List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
         recipes.removeIf(holder -> byId.containsKey(holder.id()));
@@ -106,7 +106,7 @@ public final class StagedCraftingGameTests {
         manager.replaceRecipes(recipes);
     }
 
-    private static ServerPlayer join(GameTestHelper helper, long progressionId) {
+    static ServerPlayer join(GameTestHelper helper, long progressionId) {
         MinecraftServer server = helper.getLevel().getServer();
         GameProfile profile = new GameProfile(UUID.randomUUID(), "staged" + GameTestIds.next());
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
@@ -123,17 +123,17 @@ public final class StagedCraftingGameTests {
         return player;
     }
 
-    private static void leave(ServerPlayer player) {
+    static void leave(ServerPlayer player) {
         player.server.getPlayerList().remove(player);
     }
 
-    private static long progression(MinecraftServer server, int openStage, String... completedKeys) {
+    static long progression(MinecraftServer server, int openStage, String... completedKeys) {
         long id = GameTestIds.next();
         Progressions.store(server, new ProgressionSnapshot(id, Set.of(), null, false, Set.of(completedKeys), openStage));
         return id;
     }
 
-    private static CraftingMenu fillTable(GameTestHelper helper, Player player, List<ItemStack> grid) {
+    static CraftingMenu fillTable(GameTestHelper helper, Player player, List<ItemStack> grid) {
         CraftingMenu menu = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(TABLE)));
         for (int slot = 0; slot < grid.size(); slot++) {
             menu.getSlot(1 + slot).set(grid.get(slot).copy());
@@ -241,22 +241,26 @@ public final class StagedCraftingGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void stagedRecipe_takingAResultAfterLosingAccess_usesOneOfEachIngredient(GameTestHelper helper) {
+    public static void stagedRecipe_takingAResultAfterLosingAccess_takesNothingAndKeepsTheGrid(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         installTestRecipes(server);
         ServerPlayer player = join(helper, progression(server, 1, MILESTONE_KEY));
         List<ItemStack> fullStacks = MILESTONE_GRID.stream().map(stack -> stack.copyWithCount(64)).toList();
         CraftingMenu menu = fillTable(helper, player, fullStacks);
+        // No re-match: the output still shows the emerald matched while the player had access.
         player.setData(ModAttachments.ACTIVE_PROGRESSION, progression(server, 1));
 
         menu.clicked(0, 0, ClickType.PICKUP, player);
+        ItemStack carried = menu.getCarried().copy();
         List<Integer> counts = new ArrayList<>();
         for (int slot = 0; slot < fullStacks.size(); slot++) {
             counts.add(menu.getSlot(1 + slot).getItem().getCount());
         }
 
         leave(player);
-        helper.assertTrue(counts.stream().allMatch(count -> count == 63), "each ingredient goes down by one, got " + counts);
+        // The result slot refuses the pickup (#187), so neither a free craft nor a doubled grid (#180 review) can happen.
+        helper.assertTrue(carried.isEmpty() && counts.stream().allMatch(count -> count == 64),
+                "a locked player takes nothing and keeps every ingredient, got carried " + carried + ", grid " + counts);
         helper.succeed();
     }
 

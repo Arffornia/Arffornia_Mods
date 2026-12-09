@@ -28,7 +28,7 @@ paths:
   `MachineProgressions.checkUse`/`isOwner` against the player's active progression; a refused click returns
   `MachineProgressions.REFUSED` (consumes it, so the held item is not used). Heliostat mirrors and receivers belong to
   their placer's team and need a known progression to be placed; one placed before that is linked by nobody (pick it
-  up and place it again). A ring uses only Detectors of its Injector's team. Giving items between teams is not
+  up and place it again). Another team's Detector on a ring's beam blocks it like any block (saves from before are rechecked on load). Giving items between teams is not
   controlled.
 - Spec 017 milestones are keyed by **key**, never row id. Gates are `arffornia:stage/<n>`, `arffornia:milestone/<key>`
   or the legacy `arffornia:milestone/<id>` (all digits, what today's datapack emits). A milestone is completed through

@@ -43,6 +43,9 @@ import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.screen.CrafterMenu;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.GlobalPos;
 import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import net.minecraft.world.InteractionResult;
@@ -973,6 +976,64 @@ public final class ArfforniaGameTests {
         helper.assertFalse(accepted, "Another team's placement must be refused");
         helper.assertTrue(be.items().getStackInSlot(0).isEmpty(), "Nothing must enter the grid");
         helper.assertTrue(stranger.getInventory().countItem(Items.COBBLESTONE) == 10, "The stranger keeps their items");
+        helper.succeed();
+    }
+
+    /** A player that keeps the chat messages it is sent, so a test can read the reason of a refusal. */
+    private static final class ListeningPlayer extends FakePlayer {
+        private final List<String> keys = new ArrayList<>();
+
+        ListeningPlayer(GameTestHelper helper, String name) {
+            super(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
+            Vec3 at = helper.absoluteVec(new Vec3(0.5, 1, 0.5));
+            moveTo(at.x, at.y, at.z, 0, 0);
+        }
+
+        @Override
+        public void sendSystemMessage(Component message) {
+            if (message.getContents() instanceof TranslatableContents contents) {
+                keys.add(contents.getKey());
+            }
+        }
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aRefusedPlayerIsToldWhyInTheirLanguage(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
+        ListeningPlayer stranger = new ListeningPlayer(helper, "stranger" + id);
+        long otherTeam = GameTestIds.next();
+        knowProgression(helper, otherTeam);
+        setActiveProgression(stranger, otherTeam);
+        ListeningPlayer unsynced = new ListeningPlayer(helper, "unsynced" + id);
+
+        use(helper, stranger, MACHINE);
+        use(helper, unsynced, MACHINE);
+        Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(), null, true));
+        use(helper, stranger, MACHINE);
+
+        helper.assertTrue(stranger.keys.equals(List.of("chat.arffornia.machine.other_team", "chat.arffornia.machine.retired")),
+                "Another team is told so, then that the machine's team is gone, got " + stranger.keys);
+        helper.assertTrue(unsynced.keys.equals(List.of("chat.arffornia.machine.player_loading")),
+                "A player whose progression is not loaded yet is told to wait, got " + unsynced.keys);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aRefusedClickDoesNotUseTheHeldItemOnTheMachine(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
+        FakePlayer stranger = stranger(helper, id);
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE, 4));
+        BlockPos machine = helper.absolutePos(MACHINE);
+
+        InteractionResult result = stranger.gameMode.useItemOn(stranger, helper.getLevel(), stranger.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(machine), Direction.NORTH, machine, false));
+
+        helper.assertTrue(result == MachineProgressions.REFUSED && result.consumesAction(),
+                "The refusal must end the click before the held item is used, got " + result);
+        helper.assertTrue(stranger.getMainHandItem().getCount() == 4, "The held block must not be used, left " + stranger.getMainHandItem().getCount());
+        helper.assertBlockNotPresent(Blocks.COBBLESTONE, MACHINE.north());
         helper.succeed();
     }
 }

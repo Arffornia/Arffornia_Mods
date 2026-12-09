@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.machine.accelerator.BeamLoss;
 import fr.thegostsniperfr.arffornia.machine.accelerator.DetectorBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.accelerator.RingValidator;
 import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlockEntity.RunState;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonConfig;
@@ -639,7 +640,7 @@ public final class AcceleratorRunGameTests {
         });
     }
 
-    /** D9: a Detector formed by another team on the beam line is not part of the ring and receives nothing. */
+    /** D9: a Detector formed by another team on the beam line blocks it, like any block in the way. */
     @GameTest(batch = BATCH, template = PLATFORM)
     public static void anotherTeamsDetectorOnTheBeamIsNotUsed(GameTestHelper helper) {
         registerRecipe(helper);
@@ -649,15 +650,20 @@ public final class AcceleratorRunGameTests {
         DetectorBlockEntity theirs = detector(helper, CORE, stranger);
         List<BlockPos> heads = AcceleratorRingGameTests.octagon(helper, owner);
 
+        List<RingValidator.Issue> refusals = new ArrayList<>();
         BlockPos from = AcceleratorRingGameTests.INJECTOR;
         for (BlockPos node : heads) {
-            injector.link(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(node));
+            Optional.ofNullable(injector.link(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(node)).issue()).ifPresent(refusals::add);
             from = node;
         }
-        injector.link(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(AcceleratorRingGameTests.INJECTOR));
+        Optional.ofNullable(injector.link(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(AcceleratorRingGameTests.INJECTOR)).issue())
+                .ifPresent(refusals::add);
 
         helper.assertTrue(injector.ringState().detectors().isEmpty(), "Another team's detector must not join the ring, got " + injector.ringState());
-        helper.assertTrue(diamonds(theirs) == 0, "It receives nothing");
+        helper.assertTrue(refusals.stream().anyMatch(issue -> issue.problem() == RingValidator.Problem.BLOCKED),
+                "It blocks the beam, got " + refusals);
+        helper.assertFalse(injector.ringState().valid(), "The ring cannot run through it");
+        helper.assertTrue(theirs.isFormed(), "fixture: their detector is formed");
         helper.succeed();
     }
 }

@@ -299,12 +299,14 @@ public final class StagedCraftingGameTests {
 
         Progressions.refreshPlayer(player).thenRun(() -> afterRefresh.set(menu.getSlot(0).getItem().copy()));
 
-        helper.succeedWhen(() -> {
-            helper.assertTrue(afterRefresh.get() != null, "the refresh has not finished");
-            player.containerMenu = player.inventoryMenu;
-            leave(player);
-            helper.assertTrue(shownBefore && afterRefresh.get().isEmpty(), "the open table re-matches on a team change, got " + afterRefresh.get() + " (shown before: " + shownBefore + ")");
-        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(afterRefresh.get() != null, "the refresh has not finished"))
+                .thenExecute(() -> {
+                    player.containerMenu = player.inventoryMenu;
+                    leave(player);
+                    helper.assertTrue(shownBefore && afterRefresh.get().isEmpty(), "the open table re-matches on a team change, got " + afterRefresh.get() + " (shown before: " + shownBefore + ")");
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = PLATFORM)

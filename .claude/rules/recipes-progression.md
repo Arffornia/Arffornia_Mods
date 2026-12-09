@@ -38,7 +38,7 @@ paths:
   taken and a refusal there makes the leftovers the grid's own stacks (duplication). `CraftingGrids.rematch` re-matches the
   player's 2x2 grid (even behind another open menu) and an open crafting table whenever their progression or its state
   changes, gains and losses: from `Progressions.store`, `refreshPlayer` and the tutorial sandbox `sync`; leaving a
-  plot closes the open menu first (`PlotAllocator.exit`), so no plot grid goes home. No player (Create mechanical crafter, AE2,
+  plot closes the open menu first (`PlotAllocator.exit`); a 2x2 grid left behind another open menu still goes home (#191). No player (Create mechanical crafter, AE2,
   vanilla Crafter, any fake player) passes: owner decision G1, the
   stage gate on Arffornia materials (L1) holds those back. Other mods' player grids (backpack crafting upgrades,
   AE2 crafting terminal, Refined Storage grids) do not go through that method, so they pass too. A staged recipe must

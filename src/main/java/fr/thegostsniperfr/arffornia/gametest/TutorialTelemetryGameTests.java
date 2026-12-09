@@ -16,8 +16,11 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /** Spec 023 telemetry: the funnel events a played tutorial leaves in the outbox, and their delivery. */
 @GameTestHolder(Arffornia.MODID)
@@ -30,6 +33,15 @@ public final class TutorialTelemetryGameTests {
 
     private static List<TutorialEvent> eventsOf(GameTestHelper helper, FakePlayer player) {
         return TutorialEventOutbox.get(helper.getLevel().getServer()).oldest(10_000).stream().filter(e -> e.player().equals(player.getUUID())).toList();
+    }
+
+    /** Pending and already sent: the periodic flush may send a test's events to the website while it is still running. */
+    private static List<TutorialEvent> reportedOf(GameTestHelper helper, FakePlayer player) {
+        InMemoryTutorialTelemetryClient website = (InMemoryTutorialTelemetryClient) TutorialTelemetry.client();
+        Map<UUID, TutorialEvent> byId = new LinkedHashMap<>();
+        website.received().stream().filter(e -> e.player().equals(player.getUUID())).forEach(e -> byId.put(e.id(), e));
+        eventsOf(helper, player).forEach(e -> byId.put(e.id(), e));
+        return List.copyOf(byId.values());
     }
 
     @GameTest(template = "platform")
@@ -70,7 +82,7 @@ public final class TutorialTelemetryGameTests {
 
         TutorialEngineGameTests.runBot(helper, player, def.id(), result -> {
             helper.assertTrue(result.passed(), "bot failed at " + result.step());
-            List<TutorialEvent> events = eventsOf(helper, player);
+            List<TutorialEvent> events = reportedOf(helper, player);
             helper.assertTrue(events.stream().anyMatch(e -> e.type().equals(TutorialEvent.COMPLETED) && e.fields().containsKey("seconds")), "completed event");
             helper.assertTrue(events.stream().filter(e -> e.type().equals(TutorialEvent.STEP_DONE)).count() == def.steps().size(), "one event per step");
             String metrics = ArfforniaMetrics.render();

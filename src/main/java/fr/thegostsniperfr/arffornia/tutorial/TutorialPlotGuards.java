@@ -85,7 +85,8 @@ public final class TutorialPlotGuards {
     public static void onToss(ItemTossEvent event) {
         if (TutorialDimension.isIn(event.getPlayer()) && !isAuthor(event.getPlayer())) {
             event.setCanceled(true);
-            event.getPlayer().getInventory().placeItemBackInInventory(event.getEntity().getItem());
+            // add, not placeItemBackInInventory: with a full inventory that drops again and re-enters this handler.
+            event.getPlayer().getInventory().add(event.getEntity().getItem());
         }
     }
 

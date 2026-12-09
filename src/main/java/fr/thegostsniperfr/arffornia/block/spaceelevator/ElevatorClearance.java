@@ -30,9 +30,9 @@ import java.util.Set;
 /**
  * Whoever stands where a phase is about to rise is moved, with its riders, to the nearest safe spot outside the
  * footprint, so nobody is walled in or suffocates. When one of them has nowhere to go the phase waits. Living entities
- * and vehicles count; items and orbs are pushed out of blocks by vanilla. A mob that breathes underwater may also go to
- * water; a wild fish or squid with no water to go to is removed rather than blocking the build, a named or kept one
- * blocks it.
+ * and vehicles count; items and orbs are pushed out of blocks by vanilla. A water animal (fish, squid, dolphin) goes
+ * to the nearest water instead; a wild one with no water to go to is removed rather than blocking the build, a named,
+ * bucketed or persistent one blocks it. Everything else goes to dry land only.
  */
 public final class ElevatorClearance {
     /** How far outside the footprint a spot is looked for, and how far above or below the controller. */
@@ -105,8 +105,7 @@ public final class ElevatorClearance {
 
     @Nullable
     private static Vec3 nearestSpot(ServerLevel level, BlockPos controller, Direction facing, AABB footprint, Entity entity) {
-        boolean onLand = !(entity instanceof WaterAnimal);
-        boolean inWater = entity instanceof LivingEntity living && living.canBreatheUnderwater();
+        boolean aquatic = entity instanceof WaterAnimal;
         List<BlockPos> spots = new ArrayList<>();
         for (int x = -ElevatorLayout.HALF_WIDTH - REACH; x <= ElevatorLayout.HALF_WIDTH + REACH; x++) {
             for (int z = -REACH; z < ElevatorLayout.DEPTH + REACH; z++) {
@@ -122,7 +121,7 @@ public final class ElevatorClearance {
         spots.sort(Comparator.comparingDouble(spot -> Vec3.atBottomCenterOf(spot).distanceToSqr(from)));
         for (BlockPos spot : spots) {
             Vec3 feet = Vec3.atBottomCenterOf(spot);
-            if (onLand && standsSafely(level, entity, feet, footprint) || inWater && inWater(level, entity, feet, footprint)) {
+            if (aquatic ? inWater(level, entity, feet, footprint) : standsSafely(level, entity, feet, footprint)) {
                 return feet;
             }
         }
@@ -147,10 +146,16 @@ public final class ElevatorClearance {
         return true;
     }
 
-    private static boolean inWater(ServerLevel level, Entity entity, Vec3 feet, AABB footprint) {
-        AABB body = entity.getBoundingBox().move(feet.subtract(entity.position()));
-        return !body.intersects(footprint) && level.noCollision(entity, body)
-                && level.getBlockStates(body).allMatch(state -> state.getFluidState().is(FluidTags.WATER));
+    private static boolean inWater(ServerLevel level, Entity root, Vec3 feet, AABB footprint) {
+        Vec3 shift = feet.subtract(root.position());
+        for (Entity part : root.getSelfAndPassengers().toList()) {
+            AABB body = part.getBoundingBox().move(shift);
+            if (body.intersects(footprint) || !level.noCollision(part, body)
+                    || !level.getBlockStates(body).allMatch(state -> state.getFluidState().is(FluidTags.WATER))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean kept(WaterAnimal fish) {

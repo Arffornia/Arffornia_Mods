@@ -302,10 +302,13 @@ public final class SpaceElevatorSafetyGameTests {
         helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises, got " + status);
         helper.runAfterDelay(10, () -> {
             forget(helper, elevator);
-            assertClearOfTheTower(helper, elevator, golem, "the golem");
-            helper.assertTrue(golem.getHealth() == golem.getMaxHealth(), "the golem took no suffocation damage");
-            golem.discard();
-            barrier.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.BARRIER.defaultBlockState(), Block.UPDATE_CLIENTS));
+            try {
+                assertClearOfTheTower(helper, elevator, golem, "the golem");
+                helper.assertTrue(golem.getHealth() == golem.getMaxHealth(), "the golem took no suffocation damage");
+            } finally {
+                golem.discard();
+                barrier.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.BARRIER.defaultBlockState(), Block.UPDATE_CLIENTS));
+            }
             helper.succeed();
         });
     }
@@ -412,6 +415,24 @@ public final class SpaceElevatorSafetyGameTests {
         squid.setNoAi(true);
         helper.getLevel().addFreshEntity(squid);
         return squid;
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aSquidIsMovedIntoTheNearestWater(GameTestHelper helper) {
+        SpaceElevatorBlockEntity elevator = placedElevator(helper);
+        BlockPos pool = new BlockPos(13, 2, 7);
+        helper.setBlock(pool, Blocks.WATER);
+        Squid squid = wildSquid(helper, new Vec3(12.5, 2, 7.5));
+        stock(elevator, ElevatorPhases.FOUNDATION);
+
+        SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
+
+        BlockPos at = helper.relativePos(squid.blockPosition());
+        forget(helper, elevator);
+        helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises, got " + status);
+        helper.assertFalse(squid.isRemoved(), "the squid is kept");
+        helper.assertTrue(at.equals(pool), "the squid is in the pool, at " + at);
+        helper.succeed();
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)

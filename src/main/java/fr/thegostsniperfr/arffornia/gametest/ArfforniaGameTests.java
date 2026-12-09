@@ -31,6 +31,7 @@ import fr.thegostsniperfr.arffornia.network.ServerboundPlaceRecipePacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundSelectRecipePacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.PlayerRefreshRetries;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventSender;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
@@ -71,6 +72,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Headless GameTests for the Crafter and the Space Elevator, run by {@code ./gradlew runGameTestServer} against the
@@ -780,6 +782,130 @@ public final class ArfforniaGameTests {
             helper.assertTrue(be.linkedProgressionId() == id, "Crafter must stay on the progression it was placed for");
             helper.assertTrue(be.items().getStackInSlot(CrafterBlockEntity.INPUT_SLOTS).is(Items.STONE), "Crafter should keep crafting for its progression");
         });
+    }
+
+    /** A player whose website link is {@code oldTeam}, whose next team sync moves them to {@code newTeam}, while the website is down. */
+    private static FakePlayer playerChangingTeamDuringAnOutage(GameTestHelper helper, String name, long oldTeam, long newTeam) {
+        FakePlayer player = playerNearMachine(helper, name + newTeam);
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, oldTeam);
+        fake().createProgression(oldTeam).createProgression(newTeam).linkPlayer(player.getUUID(), oldTeam)
+                .onTeamSync(player.getUUID(), newTeam).setUnreachable(player.getUUID(), true);
+        return player;
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 400)
+    public static void failedRefreshAfterATeamChangeIsRetriedUntilTheWebsiteAnswers(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "mover", oldTeam, newTeam);
+
+        // The team change itself is lost: only a resent team sync tells the website about it.
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
+
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(Progressions.activeProgressionOf(player) == oldTeam, "A failed refresh must keep the last known progression");
+            fake().setUnreachable(player.getUUID(), false);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(Progressions.activeProgressionOf(player) == newTeam, "The refresh should be retried once the website answers");
+            helper.assertFalse(PlayerRefreshRetries.isScheduled(player.getUUID()), "The retry should stop once it succeeded");
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 500)
+    public static void failedRefreshIsRetriedWithAGrowingDelay(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "patient", oldTeam, newTeam);
+
+        Progressions.refreshPlayer(player);
+
+        // 5 s then 10 s: the first call and two retries by tick 450 (four retries without backoff).
+        helper.runAfterDelay(450, () -> {
+            helper.assertValueEqual(fake().playerCalls(player.getUUID()), 3, "calls to the website for the player");
+            fake().setUnreachable(player.getUUID(), false);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 300)
+    public static void playerRefreshIsNotRetriedAfterLogout(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "leaver", oldTeam, newTeam);
+        Progressions.refreshPlayer(player);
+
+        helper.runAfterDelay(20, () -> {
+            player.disconnect();
+            fake().setUnreachable(player.getUUID(), false);
+        });
+
+        helper.runAfterDelay(200, () -> {
+            helper.assertValueEqual(fake().playerCalls(player.getUUID()), 1, "calls to the website for a player who logged out");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void refreshAnsweredForALoggedOutPlayerDropsTheirRetry(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "quitter", oldTeam, newTeam);
+        Progressions.refreshPlayer(player);
+        helper.assertTrue(PlayerRefreshRetries.isScheduled(player.getUUID()), "The failed refresh should schedule a retry");
+
+        player.disconnect();
+        Progressions.refreshPlayer(player);
+
+        helper.assertFalse(PlayerRefreshRetries.isScheduled(player.getUUID()), "An answer for a player who left must drop their retry");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 400)
+    public static void aRefreshFromElsewhereKeepsTheRetryThatOwesATeamSync(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "targeter", oldTeam, newTeam);
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
+
+        // The website is back and another action (a target change) refreshes the player before the retry is due.
+        fake().setUnreachable(player.getUUID(), false);
+        Progressions.refreshPlayer(player);
+
+        helper.succeedWhen(() -> helper.assertTrue(Progressions.activeProgressionOf(player) == newTeam,
+                "The retry must still resend the team change the website never got"));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 400)
+    public static void anOlderTeamSyncAnsweringLateDoesNotSettleANewerFailedOne(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "rejoiner", oldTeam, newTeam);
+        CompletableFuture<Boolean> olderSync = new CompletableFuture<>();
+        PlayerRefreshRetries.afterTeamSync(player, olderSync);
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
+
+        // The website is back; the sync sent first answers last and carried the team from before the change.
+        fake().setUnreachable(player.getUUID(), false);
+        olderSync.complete(true);
+
+        helper.succeedWhen(() -> helper.assertTrue(Progressions.activeProgressionOf(player) == newTeam,
+                "The newer team change must still be resent"));
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void teamSyncAnsweredForALoggedOutPlayerDropsTheirRetry(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "kicked", oldTeam, newTeam);
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
+        helper.assertTrue(PlayerRefreshRetries.isScheduled(player.getUUID()), "The failed team sync should schedule a retry");
+
+        player.disconnect();
+        PlayerRefreshRetries.afterTeamSync(player, CompletableFuture.completedFuture(true));
+
+        helper.assertFalse(PlayerRefreshRetries.isScheduled(player.getUUID()), "A team sync answered for a player who left must drop their retry");
+        helper.succeed();
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)

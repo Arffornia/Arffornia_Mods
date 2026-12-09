@@ -77,7 +77,8 @@ public final class Progressions {
 
     /**
      * Reads the player's active progression from the website, then refreshes it and, after a team change, the
-     * progression the player left (it may have just been retired).
+     * progression the player left (it may have just been retired). When the website does not answer, the refresh is
+     * retried until it does or the player logs out ({@link PlayerRefreshRetries}).
      */
     public static CompletableFuture<Void> refreshPlayer(ServerPlayer player) {
         MinecraftServer server = player.server;
@@ -87,15 +88,21 @@ public final class Progressions {
             if (!isNewest(PLAYER_APPLIED, player.getUUID(), request)) {
                 return CompletableFuture.completedFuture(null);
             }
-            if (playerData == null) {
-                Arffornia.LOGGER.warn("Could not refresh the progression of {}; keeping the last known one.", player.getName().getString());
+            ServerPlayer online = PlayerRefreshRetries.online(player);
+            if (online == null) {
+                PlayerRefreshRetries.forget(player);
                 return CompletableFuture.completedFuture(null);
             }
-            long previous = player.getData(ModAttachments.ACTIVE_PROGRESSION);
+            if (playerData == null) {
+                PlayerRefreshRetries.failed(online);
+                return CompletableFuture.completedFuture(null);
+            }
+            PlayerRefreshRetries.succeeded(online);
+            long previous = online.getData(ModAttachments.ACTIVE_PROGRESSION);
             long current = playerData.activeProgressionId();
-            player.setData(ModAttachments.ACTIVE_PROGRESSION, current);
+            online.setData(ModAttachments.ACTIVE_PROGRESSION, current);
             if (previous != current) {
-                CraftingGrids.rematch(player);
+                CraftingGrids.rematch(online);
             }
             CompletableFuture<Void> refreshCurrent = refreshProgression(server, current);
             if (previous != current && previous != ModAttachments.NO_PROGRESSION) {

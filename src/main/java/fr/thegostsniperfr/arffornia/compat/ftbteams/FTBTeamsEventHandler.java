@@ -9,7 +9,8 @@ import dev.ftb.mods.ftbteams.api.event.PlayerJoinedPartyTeamEvent;
 import dev.ftb.mods.ftbteams.api.event.PlayerLeftPartyTeamEvent;
 import dev.ftb.mods.ftbteams.api.event.TeamEvent;
 import fr.thegostsniperfr.arffornia.Arffornia;
-import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.progression.PlayerRefreshRetries;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,16 +38,17 @@ public class FTBTeamsEventHandler {
         Team team = event.getTeam();
         Arffornia.LOGGER.info("Player {} joined party team {}", playerUuid, team.getId());
         TriggerBus.fire(event.getPlayer(), TriggerEvent.of("team_joined"));
-        refreshAfter(event.getPlayer(), ArfforniaApiService.getInstance().syncPlayerTeam(playerUuid, team.getId(), team.getName().getString(), System.currentTimeMillis()));
+        PlayerRefreshRetries.afterTeamSync(event.getPlayer(),
+                ProgressionBackends.get().syncPlayerTeam(playerUuid, team.getId(), team.getName().getString(), System.currentTimeMillis()));
     }
 
     public void onPlayerLeftTeam(PlayerLeftPartyTeamEvent event) {
         ServerPlayer player = event.getPlayer();
         UUID playerUuid = event.getPlayerId();
         Arffornia.LOGGER.info("Player {} left a party team", playerUuid);
-        CompletableFuture<Boolean> sync = ArfforniaApiService.getInstance().syncPlayerTeam(playerUuid, null, null, System.currentTimeMillis());
+        CompletableFuture<Boolean> sync = ProgressionBackends.get().syncPlayerTeam(playerUuid, null, null, System.currentTimeMillis());
         if (player != null) {
-            refreshAfter(player, sync);
+            PlayerRefreshRetries.afterTeamSync(player, sync);
             return;
         }
         // Kicked while offline: the left team may now be retired, and only the stored progressions say which it was.
@@ -56,16 +58,12 @@ public class FTBTeamsEventHandler {
         }
     }
 
-    private static void refreshAfter(ServerPlayer player, CompletableFuture<Boolean> sync) {
-        sync.thenAcceptAsync(success -> Progressions.refreshPlayer(player), player.server);
-    }
-
     /** Sends the player's current party team. Call on the server thread so the read and the timestamp agree. */
     public static CompletableFuture<Boolean> syncCurrentTeam(UUID playerUuid) {
         if (!FTBTeamsAPI.api().isManagerLoaded()) return CompletableFuture.completedFuture(false);
 
         Optional<Team> party = FTBTeamsAPI.api().getManager().getTeamForPlayerID(playerUuid).filter(Team::isPartyTeam);
-        return ArfforniaApiService.getInstance().syncPlayerTeam(
+        return ProgressionBackends.get().syncPlayerTeam(
                 playerUuid,
                 party.map(Team::getId).orElse(null),
                 party.map(team -> team.getName().getString()).orElse(null),

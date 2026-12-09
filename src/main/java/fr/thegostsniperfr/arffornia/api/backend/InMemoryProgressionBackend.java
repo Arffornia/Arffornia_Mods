@@ -34,6 +34,9 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     private final Map<Long, Integer> openStageByProgression = new ConcurrentHashMap<>();
     private final Map<Long, Set<String>> seenEventIds = new ConcurrentHashMap<>();
     private final Set<Long> unreachableProgressions = ConcurrentHashMap.newKeySet();
+    private final Set<String> unreachablePlayers = ConcurrentHashMap.newKeySet();
+    private final Map<String, Long> progressionAfterTeamSync = new ConcurrentHashMap<>();
+    private final Map<String, Integer> playerCalls = new ConcurrentHashMap<>();
     private final Map<Long, List<ArfforniaApiDtos.ProgressionEvent>> receivedEvents = new ConcurrentHashMap<>();
     private final Map<String, ArfforniaApiDtos.ModelMilestone> modelMilestones = new ConcurrentHashMap<>();
     private final Set<String> refusedMilestones = ConcurrentHashMap.newKeySet();
@@ -114,6 +117,27 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
         return this;
     }
 
+    /** While set, reads of this player's data get no answer, as when the website is down. */
+    public InMemoryProgressionBackend setUnreachable(UUID player, boolean unreachable) {
+        if (unreachable) {
+            unreachablePlayers.add(compact(player));
+        } else {
+            unreachablePlayers.remove(compact(player));
+        }
+        return this;
+    }
+
+    /** The next team sync of this player links them to {@code progressionId}, as the website does when they change team. */
+    public InMemoryProgressionBackend onTeamSync(UUID player, long progressionId) {
+        progressionAfterTeamSync.put(compact(player), progressionId);
+        return this;
+    }
+
+    /** Player data reads and team syncs received for this player, answered or not. */
+    public int playerCalls(UUID player) {
+        return playerCalls.getOrDefault(compact(player), 0);
+    }
+
     public boolean isCompleted(long progressionId, String milestoneKey) {
         return completedKeysByProgression.getOrDefault(progressionId, Set.of()).contains(milestoneKey);
     }
@@ -131,8 +155,26 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
 
     @Override
     public CompletableFuture<ArfforniaApiDtos.PlayerData> fetchPlayerData(String compactPlayerUuid) {
+        playerCalls.merge(compactPlayerUuid, 1, Integer::sum);
+        if (unreachablePlayers.contains(compactPlayerUuid)) {
+            return CompletableFuture.completedFuture(null);
+        }
         Long progressionId = activeProgressionByPlayer.get(compactPlayerUuid);
         return CompletableFuture.completedFuture(progressionId == null ? null : new ArfforniaApiDtos.PlayerData(progressionId));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> syncPlayerTeam(UUID playerUuid, @Nullable UUID teamUuid, @Nullable String teamName, long observedAtMillis) {
+        String player = compact(playerUuid);
+        playerCalls.merge(player, 1, Integer::sum);
+        if (unreachablePlayers.contains(player)) {
+            return CompletableFuture.completedFuture(false);
+        }
+        Long progressionId = progressionAfterTeamSync.remove(player);
+        if (progressionId != null) {
+            linkPlayer(playerUuid, progressionId);
+        }
+        return CompletableFuture.completedFuture(true);
     }
 
     @Override

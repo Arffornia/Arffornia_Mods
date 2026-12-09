@@ -56,6 +56,6 @@ A Power Pack with a Mob Matrix.
 
 ## Matrix Core
 
-The stage 3 flagship: a Control Frame and a Living Core.
+The stage 3 flagship: a Control Frame, a Living Core and one <ItemLink id="mekanism:clump_osmium" optional />. Only Mekanism's purification chamber makes it, so the Matrix Core waits for it.
 
 <RecipeFor id="arffornia:matrix_core" />

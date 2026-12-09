@@ -86,8 +86,15 @@ public final class ComponentRecipeGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void relayCoreCraftsFromTheStageTwoComponents(GameTestHelper helper) {
+    public static void relayCoreCraftsFromTheStageTwoComponentsAndCrushedOsmium(GameTestHelper helper) {
         crafts(helper, "relay_core", "arffornia:polymer_plate", "arffornia:polymer_plate", "arffornia:energy_lattice",
+                "arffornia:energy_lattice", "arffornia:machine_core_pack", "arffornia:machine_core_pack", "arffornia:growth_matrix",
+                "create:crushed_raw_osmium");
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void relayCoreNeedsCrushedOsmium(GameTestHelper helper) {
+        craftsNothing(helper, "relay_core", "arffornia:polymer_plate", "arffornia:polymer_plate", "arffornia:energy_lattice",
                 "arffornia:energy_lattice", "arffornia:machine_core_pack", "arffornia:machine_core_pack", "arffornia:growth_matrix");
     }
 
@@ -125,8 +132,13 @@ public final class ComponentRecipeGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void matrixCoreCraftsFromAControlFrameAndALivingCore(GameTestHelper helper) {
-        crafts(helper, "matrix_core", "arffornia:control_frame", "arffornia:living_core");
+    public static void matrixCoreCraftsFromAControlFrameALivingCoreAndAnOsmiumClump(GameTestHelper helper) {
+        crafts(helper, "matrix_core", "arffornia:control_frame", "arffornia:living_core", "mekanism:clump_osmium");
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void matrixCoreNeedsAnOsmiumClump(GameTestHelper helper) {
+        craftsNothing(helper, "matrix_core", "arffornia:control_frame", "arffornia:living_core");
     }
 
     @GameTest(template = PLATFORM)
@@ -220,6 +232,15 @@ public final class ComponentRecipeGameTests {
         ItemStack result = recipe.get().value().assemble(input, helper.getLevel().registryAccess());
         helper.assertTrue(result.is(item(helper, Arffornia.MODID + ":" + component)) && result.getCount() == 1,
                 "expected 1 " + component + ", got " + result);
+        helper.succeed();
+    }
+
+    private static void craftsNothing(GameTestHelper helper, String component, String... ingredients) {
+        var input = grid(helper, List.of(ingredients));
+
+        var recipe = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
+
+        helper.assertTrue(recipe.isEmpty(), "the " + component + " ingredients without its stage item must craft nothing");
         helper.succeed();
     }
 

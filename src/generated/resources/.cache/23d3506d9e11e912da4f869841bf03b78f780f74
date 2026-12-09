@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-08T22:20:24.078335607	Arffornia component recipes
+// 1.21.1	2026-12-09T07:02:12.272404469	Arffornia component recipes
 3a2b6e2efc49bbc0aa9981e61043e55a9153e365 data/arffornia/recipe/component/charged_lens.json
 93d6dc23669360c8d8dfe6c7543a77c70318803e data/arffornia/recipe/component/charged_lens_from_inscriber.json
 471eb72c8f3d88b5f6f4aac6f65cddc96928073f data/arffornia/recipe/component/charged_lens_from_inscriber_prosperity_shard.json
@@ -11,12 +11,12 @@ f0bc55281eaa4f003589940b956fcc03cf4d5ce0 data/arffornia/recipe/component/growth_
 b204cd710f5aea32cc874fd935e20486d27c0ff1 data/arffornia/recipe/component/living_core.json
 bb9a5a9f911d2c06372e1520d869efcd2e582aa5 data/arffornia/recipe/component/logic_module.json
 f054d687ad6d9ce062793fb54708dcae73f64cd5 data/arffornia/recipe/component/machine_core_pack.json
-efe58a6d972acdfd5dafe27739b461007ac86ad6 data/arffornia/recipe/component/matrix_core.json
+72e870fc120b7a481550e2551bbf206fa6ee3f4a data/arffornia/recipe/component/matrix_core.json
 0c24bdbf8daf57aa6d7978f5307a50571a08d902 data/arffornia/recipe/component/mob_matrix.json
 2a71225c02163002c66f00688a72914c0155f21c data/arffornia/recipe/component/osmium_lattice.json
 a46625b20d9a2c9bdbe2c00f9f2587e36a7329d4 data/arffornia/recipe/component/osmium_lattice_from_infusing.json
 063377c6abeee9874c36785d795d97af7f1b8df9 data/arffornia/recipe/component/polymer_plate.json
 b513a73b65671c5eee4a12e7c9f81dac463cc484 data/arffornia/recipe/component/power_pack.json
 d73d0aa487cb538b1ae1db0bbbac771e70afe205 data/arffornia/recipe/component/pressure_frame.json
-ba3a1eec8f6c5dafd19a5cee0c6355ed42203902 data/arffornia/recipe/component/relay_core.json
+97c499ac8c1ccf1c1a4de5eb9cd052bb906f5ca5 data/arffornia/recipe/component/relay_core.json
 cc7c62bc02f8090bf16908e27929d2b3705ded88 data/arffornia/recipe/component/seed_core.json

@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
@@ -22,6 +28,9 @@
     },
     {
       "item": "arffornia:growth_matrix"
+    },
+    {
+      "item": "create:crushed_raw_osmium"
     }
   ],
   "result": {

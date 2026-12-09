@@ -42,6 +42,6 @@ Inferium essence, Industrial Foregoing fertilizer and crops, focused by a Charge
 
 ## Relay Core
 
-The stage 2 flagship: two Polymer Plates, two Energy Lattices, two Machine Core Packs and a Growth Matrix.
+The stage 2 flagship: two Polymer Plates, two Energy Lattices, two Machine Core Packs, a Growth Matrix and one <ItemLink id="create:crushed_raw_osmium" optional />. Only Create's crushing wheels make it, so the Relay Core waits for them.
 
 <RecipeFor id="arffornia:relay_core" />

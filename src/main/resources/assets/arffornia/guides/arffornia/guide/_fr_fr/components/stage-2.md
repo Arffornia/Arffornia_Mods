@@ -42,6 +42,6 @@ De l'essence d'inferium, de l'engrais d'Industrial Foregoing et des cultures, co
 
 ## Noyau relais
 
-Le composant phare de l'étape 2 : deux plaques de polymère, deux treillis énergétiques, deux packs de cœurs machine et une matrice de croissance.
+Le composant phare de l'étape 2 : deux plaques de polymère, deux treillis énergétiques, deux packs de cœurs machine, une matrice de croissance et un <ItemLink id="create:crushed_raw_osmium" optional />. Seules les roues de concassage de Create le fabriquent : le noyau relais les attend.
 
 <RecipeFor id="arffornia:relay_core" />

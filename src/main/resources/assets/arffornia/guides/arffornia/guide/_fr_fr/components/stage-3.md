@@ -56,6 +56,6 @@ Un bloc d'alimentation avec une matrice de créatures.
 
 ## Noyau matrice
 
-Le composant phare de l'étape 3 : un châssis de contrôle et un noyau vivant.
+Le composant phare de l'étape 3 : un châssis de contrôle, un noyau vivant et un <ItemLink id="mekanism:clump_osmium" optional />. Seule la chambre de purification de Mekanism le fabrique : le noyau matrice l'attend.
 
 <RecipeFor id="arffornia:matrix_core" />

@@ -78,8 +78,11 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     private UUID placedBy;
     private long placedAt = Long.MIN_VALUE;
     private int phase = ElevatorPhases.KIT;
-    /** The last phase built from delivered materials; {@link #assumeBuilt} raises {@link #phase} only, so it refunds nothing. */
-    private int paidPhase = ElevatorPhases.KIT;
+    /**
+     * One bit per phase built from materials the player delivered. A phase the tutorial bot or {@link #assumeBuilt}
+     * raised is not set, so dismantling never refunds what nobody paid.
+     */
+    private int paidPhases = 0;
     private long lastLaunchGameTime = Long.MIN_VALUE;
     public static final int LAUNCH_EVENT = 1;
 
@@ -343,6 +346,15 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
      * told to {@code player}, while a material is short or a block stands in the way.
      */
     public BuildStatus buildNextPhase(ServerPlayer player) {
+        return buildNextPhase(player, true);
+    }
+
+    /** Builds the next phase like {@link #buildNextPhase}, from materials the tutorial bot put in: never refunded. */
+    public BuildStatus buildNextPhaseUnpaid(ServerPlayer player) {
+        return buildNextPhase(player, false);
+    }
+
+    private BuildStatus buildNextPhase(ServerPlayer player, boolean paidByPlayer) {
         if (level == null || level.isClientSide() || phase() >= ElevatorPhases.LAST) {
             return BuildStatus.COMPLETE;
         }
@@ -369,7 +381,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         }
         raise(next);
         phase = next;
-        paidPhase = next;
+        if (paidByPlayer) {
+            paidPhases |= 1 << next;
+        }
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         if (level instanceof ServerLevel serverLevel) {
@@ -401,7 +415,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     /** Marks phases as standing without materials or blocks: GameTests of delivery, and scenes. */
     public void assumeBuilt(int builtPhase) {
         this.phase = builtPhase;
-        this.paidPhase = Math.min(paidPhase, builtPhase);
+        this.paidPhases &= phasesUpTo(builtPhase);
         setChanged();
         if (level instanceof ServerLevel serverLevel) {
             PlacedElevators.get(serverLevel.getServer()).setPhase(GlobalPos.of(level.dimension(), worldPosition), builtPhase);
@@ -430,7 +444,10 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
             }
         }
         List<ItemStack> refund = new ArrayList<>();
-        for (int paid = ElevatorPhases.FOUNDATION; paid <= paidPhase; paid++) {
+        for (int paid = ElevatorPhases.FOUNDATION; paid <= phase; paid++) {
+            if ((paidPhases & 1 << paid) == 0) {
+                continue;
+            }
             for (ElevatorPhases.Cost cost : ElevatorPhases.cost(paid)) {
                 int left = cost.count();
                 while (left > 0) {
@@ -441,8 +458,12 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
             }
         }
         phase = ElevatorPhases.KIT;
-        paidPhase = ElevatorPhases.KIT;
+        paidPhases = 0;
         return refund;
+    }
+
+    private static int phasesUpTo(int lastPhase) {
+        return (1 << lastPhase + 1) - 1;
     }
 
     private void spawnFirework() {
@@ -487,7 +508,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         pTag.put("inventory", itemHandler.serializeNBT(pRegistries));
         pTag.putLong("linkedProgressionId", linkedProgressionId);
         pTag.putInt("phase", phase);
-        pTag.putInt("paidPhase", paidPhase);
+        pTag.putInt("paidPhases", paidPhases);
     }
 
     @Override
@@ -511,7 +532,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
             this.linkedProgressionId = pTag.getLong("linkedProgressionId");
         }
         this.phase = Math.clamp(pTag.getInt("phase"), ElevatorPhases.KIT, ElevatorPhases.LAST);
-        this.paidPhase = Math.clamp(pTag.getInt("paidPhase"), ElevatorPhases.KIT, this.phase);
+        this.paidPhases = pTag.getInt("paidPhases") & phasesUpTo(this.phase);
 
     }
 

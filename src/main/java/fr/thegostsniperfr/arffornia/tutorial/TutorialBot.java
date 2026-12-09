@@ -263,8 +263,11 @@ public final class TutorialBot {
         }
     }
 
-    /** Fills the team's Space Elevator with each phase's materials and builds it up to {@code phase}, as its screen does. */
-    private static void buildElevator(ServerPlayer player, int phase) {
+    /**
+     * Fills the team's Space Elevator with each phase's materials and builds it up to {@code phase}, as its screen does.
+     * The player paid nothing, so dismantling refunds none of these phases.
+     */
+    public static void buildElevator(ServerPlayer player, int phase) {
         GlobalPos at = PlacedElevators.get(player.server).first(Progressions.activeProgressionOf(player))
                 .orElseThrow(() -> new IllegalStateException("the team has no Space Elevator"));
         ServerLevel level = player.server.getLevel(at.dimension());
@@ -275,7 +278,7 @@ public final class TutorialBot {
             for (ElevatorPhases.Cost cost : ElevatorPhases.cost(elevator.phase() + 1)) {
                 ItemHandlerHelper.insertItemStacked(elevator.itemHandler, new ItemStack(cost.item(), cost.count()), false);
             }
-            SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(player);
+            SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhaseUnpaid(player);
             if (status != SpaceElevatorBlockEntity.BuildStatus.BUILT) {
                 throw new IllegalStateException("the Space Elevator did not build: " + status);
             }

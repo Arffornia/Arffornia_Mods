@@ -150,8 +150,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         }
 
         for (ArfforniaApiDtos.MilestoneRequirement requirement : details.requirements()) {
-            Item requiredItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse(requirement.itemId()));
-            if (countItems(requiredItem) < requirement.amount()) {
+            Item requiredItem = requiredItem(requirement.itemId());
+            if (requiredItem == null || countItems(requiredItem) < requirement.amount()) {
                 return false;
             }
         }
@@ -159,11 +159,24 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return true;
     }
 
+    /**
+     * The item a requirement names, or null when the id is unknown or only reaches an item through a registry alias:
+     * a retired id such as {@code arffornia:crafter_block} resolves to a crafting table, which must not pay for it.
+     */
+    @Nullable
+    public static Item requiredItem(String itemId) {
+        ResourceLocation id = ResourceLocation.tryParse(itemId);
+        if (id == null) return null;
+        Item item = BuiltInRegistries.ITEM.get(id);
+        return BuiltInRegistries.ITEM.getKey(item).equals(id) ? item : null;
+    }
+
     public void consumeRequirements() {
         if (cachedMilestoneDetails == null) return;
 
         for (ArfforniaApiDtos.MilestoneRequirement requirement : cachedMilestoneDetails.requirements()) {
-            Item requiredItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse(requirement.itemId()));
+            Item requiredItem = requiredItem(requirement.itemId());
+            if (requiredItem == null) continue;
             int amountToConsume = requirement.amount();
 
             for (int i = 0; i < itemHandler.getSlots(); i++) {

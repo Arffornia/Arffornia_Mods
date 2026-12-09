@@ -14,9 +14,8 @@ import java.util.List;
 public final class ArfforniaPonder {
     public static final ResourceLocation SPACE_ELEVATOR = id("space_elevator");
     public static final ResourceLocation STAGE_BAND = id("stage_band");
-    public static final ResourceLocation CRAFTER = id("crafter");
     public static final ResourceLocation SMELTER = id("smelter");
-    public static final List<ResourceLocation> SCENES = List.of(SPACE_ELEVATOR, STAGE_BAND, CRAFTER, SMELTER);
+    public static final List<ResourceLocation> SCENES = List.of(SPACE_ELEVATOR, STAGE_BAND, SMELTER);
 
     private ArfforniaPonder() {
     }

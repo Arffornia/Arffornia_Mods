@@ -3,7 +3,6 @@ package fr.thegostsniperfr.arffornia.gametest;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.item.ModItems;
-import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
@@ -25,12 +24,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import fr.thegostsniperfr.arffornia.datagen.TutorialPlotProvider;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -178,7 +180,7 @@ public final class TutorialRewindGameTests {
                 .thenSucceed();
     }
 
-    /** The tour's factory, where an earlier step loads the Crafter and the next one waits for what it makes. */
+    /** The tour's factory, where the delivery unlocks the Water Wheel and the next step waits for the player to craft it. */
     private static TutorialDef echoTour() {
         return TutorialEngineGameTests.register("arffornia_test:rewind_echo_" + GameTestIds.next(), """
                 {"format": "arffornia.tutorial/1", "id": "$ID", "version": 1, "title": {"en": "Echo"}, "minutes": 1,
@@ -190,36 +192,20 @@ public final class TutorialRewindGameTests {
                     "solution": [{"type": "target_milestone", "milestone": "tutorial/first_power"}]},
                    {"id": "deliver", "objective": {"en": "Deliver"}, "complete_when": {"trigger": "milestone_delivered", "milestone": "tutorial/first_power"},
                     "solution": [{"type": "deliver_milestone", "milestone": "tutorial/first_power"}]},
-                   {"id": "load", "objective": {"en": "Load"}, "complete_when": {"trigger": "confirm"},
-                    "solution": [{"type": "insert_item", "pos": [7, 5, 7], "item": "minecraft:oak_planks", "count": 4},
-                                 {"type": "insert_item", "pos": [7, 5, 7], "item": "create:shaft", "count": 1},
-                                 {"type": "client_report", "trigger": "confirm"}]},
-                   {"id": "use", "objective": {"en": "Use"}, "complete_when": {"trigger": "machine_output", "machine": "arffornia:crafter"},
-                    "solution": [{"type": "insert_item", "pos": [7, 5, 7], "item": "minecraft:oak_planks", "count": 4},
-                                 {"type": "insert_item", "pos": [7, 5, 7], "item": "create:shaft", "count": 1},
-                                 {"type": "wait", "seconds": 4}]},
+                   {"id": "use", "objective": {"en": "Use"}, "complete_when": {"trigger": "item_crafted", "item": "create:water_wheel"},
+                    "solution": [{"type": "craft_item", "item": "create:water_wheel"}]},
                    {"id": "end", "objective": {"en": "End"}, "complete_when": {"trigger": "confirm"},
                     "solution": [{"type": "client_report", "trigger": "confirm"}]}
                  ]}
                 """);
     }
 
-    private static boolean holds(MachineBlockEntity machine, Item item) {
-        for (int slot = 0; slot < machine.items().getSlots(); slot++) {
-            if (machine.items().getStackInSlot(slot).is(item)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     @GameTest(template = "platform", timeoutTicks = 1200, batch = "tutorial_rewind_echo")
-    public static void whatAReplayedMachineMakesAfterAStepBackDoesNotCompleteTheStepUntilThePlayerUsesIt(GameTestHelper helper) {
+    public static void aStepBackToTheCraftWaitsForThePlayersOwnCraftAtTheTable(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         TutorialDef def = echoTour();
         Item waterWheel = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:water_wheel"));
         Item shaft = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:shaft"));
-        AtomicReference<MachineBlockEntity> crafter = new AtomicReference<>();
         Tutorials.begin(player, def.id(), "test");
 
         helper.startSequence()
@@ -227,22 +213,23 @@ public final class TutorialRewindGameTests {
                 .thenIdle(70)
                 .thenExecute(() -> {
                     Tutorials.goTo(player, "end");
-                    TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
 
                     Tutorials.Rewind rewind = Tutorials.previousStep(player);
 
                     helper.assertTrue(rewind == Tutorials.Rewind.DONE, "went back, got " + rewind);
                     helper.assertTrue("use".equals(stepOf(player)), "back on use, got " + stepOf(player));
-                    MachineBlockEntity machine = (MachineBlockEntity) session.plot().level().getBlockEntity(session.origin().offset(7, 5, 7));
-                    helper.assertTrue(machine != null && machine.replayed(), "the Crafter the replay loaded is marked");
-                    crafter.set(machine);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(holds(crafter.get(), waterWheel), "the replayed craft runs"))
                 .thenIdle(40)
                 .thenExecute(() -> {
                     helper.assertTrue("use".equals(stepOf(player)), "the replay's craft is no answer, got " + stepOf(player));
-                    ItemHandlerHelper.insertItem(crafter.get().items(), new ItemStack(Items.OAK_PLANKS, 4), false);
-                    ItemHandlerHelper.insertItem(crafter.get().items(), new ItemStack(shaft), false);
+                    TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
+                    CraftingMenu table = new CraftingMenu(1, player.getInventory(),
+                            ContainerLevelAccess.create(player.serverLevel(), session.origin().offset(TutorialPlotProvider.WORKSHOP_TABLE)));
+                    for (int slot = 1; slot <= 9; slot++) {
+                        table.getSlot(slot).set(slot == 5 ? new ItemStack(shaft) : new ItemStack(Items.OAK_PLANKS));
+                    }
+                    helper.assertTrue(table.getSlot(0).getItem().is(waterWheel), "the replayed delivery unlocked the table, got " + table.getSlot(0).getItem());
+                    table.clicked(0, 0, ClickType.QUICK_MOVE, player);
                 })
                 .thenWaitUntil(() -> helper.assertTrue("end".equals(stepOf(player)), "the player's own craft moves on, got " + stepOf(player)))
                 .thenExecute(() -> {

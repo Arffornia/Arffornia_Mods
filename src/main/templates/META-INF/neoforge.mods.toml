@@ -155,6 +155,15 @@ requiredMods=["pneumaticcraft"]
     ordering="AFTER"
     side="BOTH"
 
+# Create: the mod ships Create's Water Wheel recipe behind the First power lock (data/create/recipe/...); loading after
+# Create makes that file replace Create's own.
+[[dependencies.${mod_id}]]
+    modId="create"
+    type="optional"
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
 # Sophisticated Storage: used as an ingredient of the space_elevator recipe.
 [[dependencies.${mod_id}]]
     modId="sophisticatedstorage"

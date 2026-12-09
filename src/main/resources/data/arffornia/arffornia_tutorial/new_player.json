@@ -139,7 +139,7 @@
                 7
               ],
               "seconds": 5,
-              "caption": "tutorial.arffornia.new_player.preview.crafter"
+              "caption": "tutorial.arffornia.new_player.preview.workshop"
             },
             {
               "points": [
@@ -315,7 +315,7 @@
       "on_complete": [
         {
           "type": "power_on",
-          "group": "crafter"
+          "group": "workshop"
         },
         {
           "type": "toast",
@@ -365,8 +365,8 @@
         }
       ],
       "complete_when": {
-        "trigger": "machine_output",
-        "machine": "arffornia:crafter"
+        "trigger": "item_crafted",
+        "item": "create:water_wheel"
       },
       "on_complete": [
         {
@@ -381,28 +381,8 @@
       ],
       "solution": [
         {
-          "type": "insert_item",
-          "pos": [
-            7,
-            5,
-            7
-          ],
-          "item": "minecraft:oak_planks",
-          "count": 4
-        },
-        {
-          "type": "insert_item",
-          "pos": [
-            7,
-            5,
-            7
-          ],
-          "item": "create:shaft",
-          "count": 1
-        },
-        {
-          "type": "wait",
-          "seconds": 4
+          "type": "craft_item",
+          "item": "create:water_wheel"
         }
       ]
     },

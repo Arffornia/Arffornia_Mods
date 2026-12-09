@@ -10,6 +10,8 @@ import fr.thegostsniperfr.arffornia.machine.stats.MachineStat;
 import fr.thegostsniperfr.arffornia.machine.stats.MachineStats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.material.Fluids;
@@ -98,12 +100,14 @@ public final class SteamTurbineGameTests {
     @GameTest(template = PLATFORM)
     public static void turbinePushesFeIntoItsNeighbour(GameTestHelper helper) {
         helper.setBlock(TURBINE, ModBlocks.STEAM_TURBINE.get());
-        helper.setBlock(TURBINE.east(), ModBlocks.CRAFTER_BLOCK.get());
+        // Mekanism's energy cube exposes no sided FE capability when set without a placer; this battery takes FE on every face.
+        helper.setBlock(TURBINE.east(), BuiltInRegistries.BLOCK.get(ResourceLocation.parse("integrateddynamics:energy_battery")));
         fluidInput(helper).fill(new FluidStack(ModFluids.STEAM.get(), 500), IFluidHandler.FluidAction.EXECUTE);
 
         helper.succeedWhen(() -> {
-            IEnergyStorage crafter = helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, helper.absolutePos(TURBINE.east()), Direction.WEST);
-            helper.assertTrue(crafter != null && crafter.getEnergyStored() > 0, "The Crafter next to the turbine should receive FE");
+            IEnergyStorage battery = helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, helper.absolutePos(TURBINE.east()), Direction.WEST);
+            helper.assertTrue(battery != null && battery.getEnergyStored() > 0, "The battery next to the turbine should receive FE, got "
+                    + (battery == null ? "no FE capability" : battery.getEnergyStored()));
         });
     }
 

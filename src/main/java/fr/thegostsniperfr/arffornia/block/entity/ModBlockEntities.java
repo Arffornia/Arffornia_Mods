@@ -35,11 +35,6 @@ public class ModBlockEntities {
                     BlockEntityType.Builder.of(SpaceElevatorBlockEntity::new,
                             ModBlocks.SPACE_ELEVATOR.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CrafterBlockEntity>> CRAFTER_BE =
-            BLOCK_ENTITIES.register("crafter_block", () ->
-                    BlockEntityType.Builder.of(CrafterBlockEntity::new,
-                            ModBlocks.CRAFTER_BLOCK.get()).build(null));
-
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MultiblockPartBlockEntity>> MULTIBLOCK_PART_BE =
             BLOCK_ENTITIES.register("multiblock_part", () ->
                     BlockEntityType.Builder.of(MultiblockPartBlockEntity::new, ModBlocks.MULTIBLOCK_PART.get()).build(null));

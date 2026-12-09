@@ -102,18 +102,6 @@ public final class PacketHandler {
                 ServerboundLaunchElevatorPacket::handle
         );
 
-        registrar.playToServer(
-                ServerboundSelectRecipePacket.TYPE,
-                ServerboundSelectRecipePacket.STREAM_CODEC,
-                ServerboundSelectRecipePacket::handle
-        );
-
-        registrar.playToServer(
-                ServerboundPlaceRecipePacket.TYPE,
-                ServerboundPlaceRecipePacket.STREAM_CODEC,
-                ServerboundPlaceRecipePacket::handle
-        );
-
         registrar.playToClient(ClientboundAchievementToastPacket.TYPE, ClientboundAchievementToastPacket.STREAM_CODEC, ClientboundAchievementToastPacket::handle);
         registrar.playToClient(ClientboundAchievementFireworkPacket.TYPE, ClientboundAchievementFireworkPacket.STREAM_CODEC, ClientboundAchievementFireworkPacket::handle);
         registrar.playToClient(ClientboundAchievementsScreenPacket.TYPE, ClientboundAchievementsScreenPacket.STREAM_CODEC, ClientboundAchievementsScreenPacket::handle);

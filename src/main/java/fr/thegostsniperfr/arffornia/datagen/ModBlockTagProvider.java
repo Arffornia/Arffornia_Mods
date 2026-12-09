@@ -24,10 +24,8 @@ public final class ModBlockTagProvider extends BlockTagsProvider {
     @Override
     protected void addTags(HolderLookup.Provider registries) {
         tag(BlockTags.NEEDS_IRON_TOOL).add(
-                ModBlocks.CRAFTER_BLOCK.get(), ModBlocks.CRAFTER_PART_BLOCK.get(),
                 ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(
-                ModBlocks.CRAFTER_BLOCK.get(), ModBlocks.CRAFTER_PART_BLOCK.get(),
                 ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get(),
                 ModBlocks.MULTIBLOCK_PART.get(), ModBlocks.MACHINE_CASING.get(),
                 ModBlocks.ITEM_INPUT_PORT.get(), ModBlocks.ITEM_OUTPUT_PORT.get(), ModBlocks.ENERGY_INPUT_PORT.get(),

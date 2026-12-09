@@ -23,14 +23,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
-import fr.thegostsniperfr.arffornia.block.ModBlocks;
-import fr.thegostsniperfr.arffornia.block.entity.CrafterBlockEntity;
-import fr.thegostsniperfr.arffornia.recipe.CrafterRecipes;
-import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
-import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
 import java.util.ArrayList;
-import java.util.Optional;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,8 +40,6 @@ import java.util.function.Consumer;
  *   <li>{@code ingredients:<item>}: a barrel holding the ingredients of the crafting-table recipe of that item, read
  *       from the recipes at paste time, so a new recipe needs no new template (spec 023 D9);</li>
  *   <li>{@code deliver:<milestone>}: a barrel holding what that sandbox milestone asks for;</li>
- *   <li>{@code crafter:<recipe>}: a Crafter with that recipe selected and empty, so the player loads it;</li>
- *   <li>{@code crafter_ingredients:<recipe>}: a barrel holding the ingredients of that Crafter recipe, read at paste time.</li>
  * </ul>
  */
 public final class PlotMarkers {
@@ -80,8 +72,6 @@ public final class PlotMarkers {
                     Arffornia.LOGGER.error("Plot marker {}: no sandbox milestone {}", pos, value);
                     return List.of();
                 }));
-                case "crafter" -> crafter(level, pos, ResourceLocation.parse(value));
-                case "crafter_ingredients" -> barrel(level, pos, crafterIngredientsOf(level, ResourceLocation.parse(value)));
                 default -> Arffornia.LOGGER.warn("Plot marker {} has unknown metadata '{}'", pos, metadata);
             }
         }
@@ -157,32 +147,6 @@ public final class PlotMarkers {
         }
         Arffornia.LOGGER.error("Plot marker: no crafting-table recipe makes {}", item);
         return List.of();
-    }
-
-    private static void crafter(ServerLevel level, BlockPos pos, ResourceLocation recipeId) {
-        level.setBlock(pos, ModBlocks.CRAFTER_BLOCK.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-        level.setBlock(pos.above(), ModBlocks.CRAFTER_PART_BLOCK.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-        if (!(level.getBlockEntity(pos) instanceof CrafterBlockEntity crafter) || CrafterRecipes.byId(level.getRecipeManager(), recipeId).isEmpty()) {
-            Arffornia.LOGGER.warn("Plot marker {}: no Crafter recipe {}, the Crafter has no recipe selected", pos, recipeId);
-            return;
-        }
-        crafter.selectRecipe(recipeId);
-    }
-
-    static List<ItemStack> crafterIngredientsOf(ServerLevel level, ResourceLocation recipeId) {
-        Optional<RecipeHolder<MachineRecipe>> recipe = CrafterRecipes.byId(level.getRecipeManager(), recipeId);
-        if (recipe.isEmpty()) {
-            Arffornia.LOGGER.error("Plot marker: no Crafter recipe {}", recipeId);
-            return List.of();
-        }
-        List<ItemStack> stacks = new ArrayList<>();
-        for (SizedIngredient ingredient : recipe.get().value().ingredients()) {
-            ItemStack[] options = ingredient.ingredient().getItems();
-            if (options.length > 0) {
-                stacks.add(options[0].copyWithCount(ingredient.count()));
-            }
-        }
-        return stacks;
     }
 
     private static void barrel(ServerLevel level, BlockPos pos, List<ItemStack> contents) {

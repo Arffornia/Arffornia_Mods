@@ -71,7 +71,7 @@ class RecipePackBootFetchTest {
             out.write("{\"pack\":{\"pack_format\":48,\"description\":\"Arffornia\"}}".getBytes(StandardCharsets.UTF_8));
             out.closeEntry();
             out.putNextEntry(new ZipEntry("data/arffornia/recipe/" + recipeName + ".json"));
-            out.write("{\"type\":\"arffornia:machine\",\"machine\":\"arffornia:crafter\"}".getBytes(StandardCharsets.UTF_8));
+            out.write("{\"type\":\"arffornia:machine\",\"machine\":\"arffornia:smelter\"}".getBytes(StandardCharsets.UTF_8));
             out.closeEntry();
         }
         return bytes.toByteArray();

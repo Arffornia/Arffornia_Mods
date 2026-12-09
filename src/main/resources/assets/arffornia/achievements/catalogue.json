@@ -291,7 +291,7 @@
         "fr": "Tes machines terminent %target% recettes"
       },
       "icon": {
-        "item": "arffornia:crafter_block"
+        "item": "arffornia:smelter_controller"
       },
       "visibility": "visible",
       "announce": "team",

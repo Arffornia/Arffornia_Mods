@@ -20,7 +20,6 @@ import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -35,7 +34,6 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -56,7 +54,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -72,7 +69,6 @@ import java.util.concurrent.atomic.AtomicReference;
 @PrefixGameTestTemplate(false)
 public final class StagedCraftingGameTests {
     static final String PLATFORM = "platform";
-    private static final String WATER_WHEEL_BATCH = "staged_water_wheel";
     private static final BlockPos TABLE = new BlockPos(2, 1, 2);
     private static final GameProfile AUTOCRAFTER = new GameProfile(UUID.fromString("5f1d7a1e-0c2b-4f43-9a51-7e0d3c2b9a10"), "arffornia_autocrafter");
     static final String MILESTONE_KEY = "test/staged_lock";
@@ -426,43 +422,6 @@ public final class StagedCraftingGameTests {
         helper.assertTrue(decoded instanceof ShapedRecipe shaped && shaped.getWidth() == 2, "a shaped inner recipe stays shaped for the recipe book, got " + decoded);
         helper.assertTrue(decoded.gate().equals("arffornia:milestone/tutorial/first_power"), "gate kept, got " + decoded.gate());
         helper.assertTrue(refused.error().isPresent(), "an unknown gate is refused at load");
-        helper.succeed();
-    }
-
-    /** The owner's example: Create's own Water Wheel recipe, locked by First power, made by hand once the team delivered it. */
-    @GameTest(template = PLATFORM, batch = WATER_WHEEL_BATCH)
-    public static void waterWheel_craftsByHand_onlyAfterFirstPower(GameTestHelper helper) {
-        MinecraftServer server = helper.getLevel().getServer();
-        Item waterWheel = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("create", "water_wheel"));
-        RecipeHolder<CraftingRecipe> original = server.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream()
-                .filter(holder -> holder.value().getResultItem(helper.getLevel().registryAccess()).is(waterWheel))
-                .filter(holder -> holder.value() instanceof ShapedRecipe)
-                .findFirst().orElseThrow(() -> new IllegalStateException("Create's water wheel recipe is missing"));
-        ShapedRecipe shaped = (ShapedRecipe) original.value();
-        List<ItemStack> grid = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
-        for (int row = 0; row < shaped.getHeight(); row++) {
-            for (int column = 0; column < shaped.getWidth(); column++) {
-                Ingredient ingredient = shaped.getIngredients().get(row * shaped.getWidth() + column);
-                grid.set(row * 3 + column, ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0].copy());
-            }
-        }
-        replace(server, Map.of(original.id(), StagedCraftingRecipe.of(Stages.milestoneStage("tutorial/first_power"),
-                Map.of("en", "First power", "fr", "Première énergie"), shaped)));
-        ServerPlayer player = join(helper, progression(server, 1));
-        long team = player.getData(ModAttachments.ACTIVE_PROGRESSION);
-
-        ItemStack before;
-        ItemStack after;
-        try {
-            before = craftByHand(helper, player, grid);
-            Progressions.store(server, new ProgressionSnapshot(team, Set.of(), null, false, Set.of("tutorial/first_power"), 1));
-            after = craftByHand(helper, player, grid);
-        } finally {
-            leave(player);
-            replace(server, Map.of(original.id(), original.value()));
-        }
-        helper.assertTrue(before.isEmpty(), "no Water Wheel before First power, got " + before);
-        helper.assertTrue(after.is(waterWheel), "the Water Wheel is crafted by hand after First power, got " + after);
         helper.succeed();
     }
 }

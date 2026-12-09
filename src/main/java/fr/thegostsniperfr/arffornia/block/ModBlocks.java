@@ -1,8 +1,6 @@
 package fr.thegostsniperfr.arffornia.block;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
-import fr.thegostsniperfr.arffornia.block.crafterblock.CrafterBlock;
-import fr.thegostsniperfr.arffornia.block.crafterblock.CrafterPartBlock;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorItem;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
@@ -30,6 +28,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -42,9 +41,6 @@ import java.util.function.Supplier;
 public class ModBlocks {
     public static final DeferredRegister.Blocks BLOCKS =
             DeferredRegister.createBlocks(Arffornia.MODID);
-
-    public static final DeferredBlock<Block> CRAFTER_BLOCK = registerBlock("crafter_block", CrafterBlock::new);
-    public static final DeferredBlock<Block> CRAFTER_PART_BLOCK = BLOCKS.register("crafter_part_block", CrafterPartBlock::new);
 
     public static final DeferredBlock<SpaceElevator> SPACE_ELEVATOR = registerBlock("space_elevator", () -> new SpaceElevator(),
             block -> new SpaceElevatorItem(block, new Item.Properties()));
@@ -148,6 +144,19 @@ public class ModBlocks {
     }
 
     public static void register(IEventBus eventBus) {
+        aliasRetiredCrafter();
         BLOCKS.register(eventBus);
+    }
+
+    /**
+     * The Crafter Block was retired on 2026-12-09. Worlds that still hold one load it as a crafting table, the station
+     * it was replaced by, and its invisible top part as air; its block entity type is gone, so vanilla drops that data
+     * with a log line when the chunk loads.
+     */
+    private static void aliasRetiredCrafter() {
+        ResourceLocation crafter = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "crafter_block");
+        BLOCKS.addAlias(crafter, ResourceLocation.withDefaultNamespace("crafting_table"));
+        BLOCKS.addAlias(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "crafter_part_block"), ResourceLocation.withDefaultNamespace("air"));
+        ModItems.ITEMS.addAlias(crafter, ResourceLocation.withDefaultNamespace("crafting_table"));
     }
 }

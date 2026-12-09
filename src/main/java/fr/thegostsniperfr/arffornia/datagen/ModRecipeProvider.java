@@ -24,12 +24,6 @@ public final class ModRecipeProvider extends RecipeProvider {
 
     @Override
     protected void buildRecipes(RecipeOutput output) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.CRAFTER_BLOCK.get())
-                .pattern("CIC").pattern("ILI").pattern("BFB")
-                .define('C', Items.CRAFTING_TABLE).define('I', Items.IRON_BLOCK).define('L', Items.LAVA_BUCKET)
-                .define('F', Items.BLAST_FURNACE).define('B', Items.IRON_BLOCK)
-                .unlockedBy("has_blast_furnace", has(Items.BLAST_FURNACE))
-                .save(output);
         ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.MACHINE_CASING.get(), 4)
                 .pattern("ISI").pattern("S S").pattern("ISI")
                 .define('I', Items.IRON_INGOT).define('S', Items.STONE)

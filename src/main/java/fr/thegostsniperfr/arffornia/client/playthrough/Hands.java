@@ -671,6 +671,9 @@ final class Hands {
         run.action("walk " + path.size() + " blocks to " + end.toShortString());
         long began = System.currentTimeMillis();
         int index = 0;
+        int bestIndex = -1;
+        double best = Double.MAX_VALUE;
+        long lastProgress = began;
         try {
             xdo("keydown", forward);
             while (index < path.size()) {
@@ -680,6 +683,19 @@ final class Hands {
                 if (d < (index == path.size() - 1 ? 0.3 : 0.7)) {
                     index++;
                     continue;
+                }
+                long now = System.currentTimeMillis();
+                if (index != bestIndex || d < best - 0.05) {
+                    bestIndex = index;
+                    best = d;
+                    lastProgress = now;
+                } else if (now - lastProgress > 600) {
+                    // The gradual turn lets the body catch a pillar corner; a player who bumps into one looks straight at
+                    // where they are going and walks on.
+                    xdo("keyup", forward);
+                    lookAt(new Vec3(centre.x, eye().y, centre.z));
+                    xdo("keydown", forward);
+                    lastProgress = System.currentTimeMillis();
                 }
                 if (System.currentTimeMillis() - began > budgetMs) {
                     throw new Blocked("walking took longer than a human budget (" + budgetMs + " ms), still " + (path.size() - index) + " blocks to go");

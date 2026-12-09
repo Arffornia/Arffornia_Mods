@@ -1,9 +1,9 @@
-// 1.21.1	2026-12-08T21:01:56.995821993	Tags for minecraft:block mod id arffornia
+// 1.21.1	2026-12-09T10:12:27.563843129	Tags for minecraft:block mod id arffornia
 bbd186d7022b6f39bdef37fa73bee6e12a7c9386 data/arffornia/tags/block/decoration_workbenches.json
 0136c27503d60a766f15e46004341ebb95aa52a9 data/arffornia/tags/block/tutorial_editable.json
 9b64504594d62ae40ba6412fee7bd96a4a01d0b6 data/c/tags/block/relocation_not_supported.json
 9b64504594d62ae40ba6412fee7bd96a4a01d0b6 data/create/tags/block/non_movable.json
 9b64504594d62ae40ba6412fee7bd96a4a01d0b6 data/minecraft/tags/block/dragon_immune.json
-9753fde7f9f1fdbece2fdcd391063f5ee689d542 data/minecraft/tags/block/mineable/pickaxe.json
-0e96cbcefac0cf20cad8fa4abeaf06e3457d9fbc data/minecraft/tags/block/needs_iron_tool.json
+a310c6d4cad362ee263fab7d37801f1237b81fee data/minecraft/tags/block/mineable/pickaxe.json
+9b64504594d62ae40ba6412fee7bd96a4a01d0b6 data/minecraft/tags/block/needs_iron_tool.json
 9b64504594d62ae40ba6412fee7bd96a4a01d0b6 data/minecraft/tags/block/wither_immune.json

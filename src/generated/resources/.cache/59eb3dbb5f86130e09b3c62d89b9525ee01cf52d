@@ -1,10 +1,9 @@
-// 1.21.1	2026-12-03T00:16:21.824115967	Loot Tables
+// 1.21.1	2026-12-09T10:12:27.564969762	Loot Tables
 fb55673ca9dadd08e8c480f837f9305ecb3d7b2c data/arffornia/loot_table/blocks/accelerator_pylon_mk1.json
 ff93ff2ff07dd9ec9e9bba6a7276ab2f064b0103 data/arffornia/loot_table/blocks/accelerator_pylon_mk2.json
 2afa48868acca4542761eee0cf196573ef825682 data/arffornia/loot_table/blocks/accelerator_pylon_mk3.json
 2324125846f90979b2fa73aa8a30d23163023ab6 data/arffornia/loot_table/blocks/alloy_crucible.json
 c0b05f729d3a16f8b8523871b75d8f7c1892b06c data/arffornia/loot_table/blocks/calorimeter_core.json
-cdd5129a46ea6dde8f04dc14dc938a77fd8ed973 data/arffornia/loot_table/blocks/crafter_block.json
 89872a10b596fc48371454c6628956c7d4e262b3 data/arffornia/loot_table/blocks/energy_input_port.json
 b82dfd172d74f9478e2f6e8e9909f1d1c4af59b5 data/arffornia/loot_table/blocks/fluid_input_port.json
 e17e70e0112fbff10ccca532341485d12c7cb552 data/arffornia/loot_table/blocks/fluid_output_port.json

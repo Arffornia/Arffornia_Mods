@@ -9,7 +9,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import java.util.Optional;
 
 /**
- * Rules shared by machines that belong to a progression (Crafter, Space Elevator, future machines).
+ * Rules shared by machines that belong to a progression (Space Elevator, Smelter and the other machines).
  */
 public final class MachineProgressions {
     /**

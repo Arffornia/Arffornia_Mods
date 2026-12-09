@@ -120,14 +120,13 @@ public final class TutorialScreenTestRun {
         }
     }
 
-    /** A Space Elevator and a Crafter in front of the player, for the highlight. */
+    /** A Space Elevator and a crafting table in front of the player, for the highlight. */
     private static void build(IntegratedServer server) {
         server.execute(() -> {
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
             BlockPos base = player.blockPosition();
             player.teleportTo(server.overworld(), base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 180, 15);
             server.overworld().setBlockAndUpdate(base.offset(-2, 0, -6), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
-            server.overworld().setBlockAndUpdate(base.offset(2, 0, -6), ModBlocks.CRAFTER_BLOCK.get().defaultBlockState());
             server.overworld().setBlockAndUpdate(base.offset(0, 0, -6), Blocks.CRAFTING_TABLE.defaultBlockState());
             server.overworld().setBlockAndUpdate(base.offset(TRAIL_TARGET[0], TRAIL_TARGET[1], TRAIL_TARGET[2]),
                     ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState());
@@ -181,7 +180,7 @@ public final class TutorialScreenTestRun {
                 new ClientboundTutorialMenuPacket.Row("arffornia:noyau_module", say("The Noyau module", "Le module Noyau"), new ItemStack(Items.BEACON), 6,
                         "not_started", 0, 5, false, true, false));
         List<ClientboundTutorialMenuPacket.Tip> tips = List.of(
-                new ClientboundTutorialMenuPacket.Tip(new ItemStack(ModBlocks.CRAFTER_BLOCK.get()),
+                new ClientboundTutorialMenuPacket.Tip(new ItemStack(Items.CRAFTING_TABLE),
                         say("Locked. Unlocked by the goal First power.", "Bloquée. Débloquée par l'objectif Première énergie."),
                         say("Press %key:key.arffornia.open_graph% to see it.", "Appuie sur %key:key.arffornia.open_graph% pour le voir."), "factory"),
                 new ClientboundTutorialMenuPacket.Tip(new ItemStack(Items.WHITE_BANNER),
@@ -260,7 +259,7 @@ public final class TutorialScreenTestRun {
             case "tip" -> {
                 client.showForTests(null, 0, 0, 0);
                 client.action(new ClientboundTutorialActionPacket("toast",
-                        "{\"text\":{\"en\":\"Locked. Unlocked by the goal First power. %key:key.arffornia.open_graph% to see it.\",\"fr\":\"Bloquée. Débloquée par l'objectif Première énergie. %key:key.arffornia.open_graph% pour le voir.\"},\"icon\":\"arffornia:crafter_block\"}",
+                        "{\"text\":{\"en\":\"Locked. Unlocked by the goal First power. %key:key.arffornia.open_graph% to see it.\",\"fr\":\"Bloquée. Débloquée par l'objectif Première énergie. %key:key.arffornia.open_graph% pour le voir.\"},\"icon\":\"minecraft:crafting_table\"}",
                         Optional.empty()));
             }
             case "notice" -> client.card(new ClientboundTutorialCardPacket(ClientboundTutorialCardPacket.Card.NOTICE, "",

@@ -4,6 +4,7 @@ import com.google.common.hash.Hashing;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.progression.Stages;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -37,7 +38,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * The plot of the {@code new_player} tour (spec 023 item 7), {@code structure/tutorial/factory_v1.nbt}: a small
- * half-built factory on a floating island around an empty Space Elevator pad, and the tour-only Crafter recipe. The
+ * half-built factory on a floating island around an empty Space Elevator pad. It also ships Create's Water Wheel recipe
+ * behind the {@code tutorial/first_power} lock, the unlock the tour crafts, so the tour works without the website pack. The
  * plot is code, so a change is a reviewable diff; {@code PlotMarkers} documents the data markers it places.
  */
 public final class TutorialPlotProvider implements DataProvider {
@@ -48,9 +50,10 @@ public final class TutorialPlotProvider implements DataProvider {
     static final int DECK = 4;
     /** The pad's dais; the Space Elevator goes on top of it. */
     public static final BlockPos ELEVATOR = new BlockPos(17, DECK + 2, 13);
-    public static final BlockPos CRAFTER = new BlockPos(7, DECK + 1, 7);
-    /** The Crafter's ingredients, in front of it on the arrival side. */
-    public static final BlockPos CRAFTER_BARREL = new BlockPos(9, DECK + 1, 9);
+    /** The workshop's crafting table, where the tour crafts its first unlock. */
+    public static final BlockPos WORKSHOP_TABLE = new BlockPos(7, DECK + 1, 7);
+    /** The unlock's ingredients, in front of the table on the arrival side. */
+    public static final BlockPos WORKSHOP_BARREL = new BlockPos(9, DECK + 1, 9);
     /** The Smelter's controller, at the front (south) of the 3x3x3 structure whose west corner is x 26. */
     public static final BlockPos SMELTER_CONTROLLER = new BlockPos(27, DECK + 2, 8);
     public static final BlockPos SMELTER_OUTPUT = new BlockPos(28, DECK + 2, 7);
@@ -71,10 +74,11 @@ public final class TutorialPlotProvider implements DataProvider {
     @Override
     public CompletableFuture<?> run(CachedOutput cache) {
         build();
-        Path data = output.getOutputFolder(PackOutput.Target.DATA_PACK).resolve(Arffornia.MODID);
+        Path packs = output.getOutputFolder(PackOutput.Target.DATA_PACK);
+        Path data = packs.resolve(Arffornia.MODID);
         return CompletableFuture.allOf(
                 CompletableFuture.runAsync(() -> writeNbt(cache, data.resolve("structure/tutorial/factory_v1.nbt"), template())),
-                DataProvider.saveStable(cache, waterWheelRecipe(), data.resolve("recipe/tutorial/water_wheel.json")));
+                DataProvider.saveStable(cache, waterWheelRecipe(), packs.resolve("create/recipe/crafting/kinetics/water_wheel.json")));
     }
 
     // ------------------------------------------------------------------ the island
@@ -87,7 +91,7 @@ public final class TutorialPlotProvider implements DataProvider {
         railing();
         pad();
         craftingCorner();
-        crafterBay();
+        workshop();
         smelterBay();
         silos();
         cargoYards();
@@ -217,15 +221,15 @@ public final class TutorialPlotProvider implements DataProvider {
         put(21, DECK + 1, 22, Blocks.WAXED_OXIDIZED_CUT_COPPER_SLAB.defaultBlockState());
     }
 
-    /** Step 4: the Crafter, its generator and a smoking chimney. */
-    private void crafterBay() {
+    /** After the first delivery: a crafting table, the Water Wheel's ingredients, a furnace bay and a smoking chimney. */
+    private void workshop() {
         floor(4, 4, 10, 10, Blocks.POLISHED_BLACKSTONE);
-        markers.put(CRAFTER, "crafter:" + Arffornia.MODID + ":tutorial/water_wheel");
-        markers.put(CRAFTER_BARREL, "crafter_ingredients:" + Arffornia.MODID + ":tutorial/water_wheel");
+        put(WORKSHOP_TABLE.getX(), WORKSHOP_TABLE.getY(), WORKSHOP_TABLE.getZ(), Blocks.CRAFTING_TABLE.defaultBlockState());
+        markers.put(WORKSHOP_BARREL, "ingredients:create:water_wheel");
         put(5, DECK + 1, 7, Blocks.BLAST_FURNACE.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
         put(9, DECK + 1, 7, Blocks.SMOKER.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
-        markers.put(new BlockPos(4, DECK + 1, 4), "power:crafter");
-        markers.put(new BlockPos(10, DECK + 1, 4), "power:crafter");
+        markers.put(new BlockPos(4, DECK + 1, 4), "power:workshop");
+        markers.put(new BlockPos(10, DECK + 1, 4), "power:workshop");
         chimney(5, 5, 6);
     }
 
@@ -384,8 +388,8 @@ public final class TutorialPlotProvider implements DataProvider {
     }
 
     /**
-     * The Crafter recipe that {@code tutorial/first_power} unlocks in the tour: the water wheel the real milestone unlocks. Its
-     * gate {@code arffornia:tutorial/first_power} only opens in a plot's sandbox, and JEI hides it.
+     * Create's own Water Wheel recipe behind the First power lock, at the path of Create's file so it replaces it. The
+     * website datapack writes the same file from the progression model and, loaded last, wins.
      */
     private static JsonObject waterWheelRecipe() {
         JsonObject json = new JsonObject();
@@ -395,31 +399,36 @@ public final class TutorialPlotProvider implements DataProvider {
         create.addProperty("modid", "create");
         conditions.add(create);
         json.add("neoforge:conditions", conditions);
-        json.addProperty("type", Arffornia.MODID + ":machine");
-        json.addProperty("machine", Arffornia.MODID + ":crafter");
-        json.addProperty("stage", Arffornia.MODID + ":tutorial/first_power");
-        JsonArray ingredients = new JsonArray();
-        ingredients.add(ingredient("tag", "minecraft:planks", 4));
-        ingredients.add(ingredient("item", "create:shaft", 1));
-        json.add("ingredients", ingredients);
-        JsonArray results = new JsonArray();
+        json.addProperty("type", Arffornia.MODID + ":staged");
+        json.addProperty("gate", Stages.milestoneStage("tutorial/first_power"));
+        JsonObject title = new JsonObject();
+        title.addProperty("en", "First power");
+        title.addProperty("fr", "Première énergie");
+        json.add("title", title);
+        JsonObject recipe = new JsonObject();
+        recipe.addProperty("type", "minecraft:crafting_shaped");
+        recipe.addProperty("category", "misc");
+        JsonObject key = new JsonObject();
+        key.add("C", ingredient("item", "create:shaft"));
+        key.add("S", ingredient("tag", "minecraft:planks"));
+        recipe.add("key", key);
+        JsonArray pattern = new JsonArray();
+        pattern.add("SSS");
+        pattern.add("SCS");
+        pattern.add("SSS");
+        recipe.add("pattern", pattern);
         JsonObject result = new JsonObject();
-        result.addProperty("id", "create:water_wheel");
         result.addProperty("count", 1);
-        results.add(result);
-        json.add("results", results);
-        json.addProperty("energy", 0);
-        json.addProperty("time", 60);
+        result.addProperty("id", "create:water_wheel");
+        recipe.add("result", result);
+        json.add("recipe", recipe);
         return json;
     }
 
-    private static JsonObject ingredient(String kind, String id, int count) {
+    private static JsonObject ingredient(String kind, String id) {
         JsonObject ingredient = new JsonObject();
         ingredient.addProperty(kind, id);
-        JsonObject json = new JsonObject();
-        json.add("ingredient", ingredient);
-        json.addProperty("count", count);
-        return json;
+        return ingredient;
     }
 
     private static void writeNbt(CachedOutput cache, Path path, CompoundTag tag) {

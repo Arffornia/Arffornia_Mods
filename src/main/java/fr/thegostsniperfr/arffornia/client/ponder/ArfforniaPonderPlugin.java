@@ -13,7 +13,6 @@ final class ArfforniaPonderPlugin implements PonderPlugin {
     private static final Map<ResourceLocation, ResourceLocation> COMPONENT_OF_SCENE = Map.of(
             ArfforniaPonder.SPACE_ELEVATOR, ModBlocks.SPACE_ELEVATOR.getId(),
             ArfforniaPonder.STAGE_BAND, ModBlocks.SPACE_ELEVATOR.getId(),
-            ArfforniaPonder.CRAFTER, ModBlocks.CRAFTER_BLOCK.getId(),
             ArfforniaPonder.SMELTER, ModBlocks.SMELTER_CONTROLLER.getId());
 
     static ResourceLocation componentOf(ResourceLocation sceneId) {
@@ -30,8 +29,6 @@ final class ArfforniaPonderPlugin implements PonderPlugin {
         helper.forComponents(ModBlocks.SPACE_ELEVATOR.getId())
                 .addStoryBoard("space_elevator", ArfforniaScenes::spaceElevator)
                 .addStoryBoard("stage_band", ArfforniaScenes::stageBand);
-        helper.forComponents(ModBlocks.CRAFTER_BLOCK.getId())
-                .addStoryBoard("crafter", ArfforniaScenes::crafter);
         helper.forComponents(ModBlocks.SMELTER_CONTROLLER.getId(), ModBlocks.MACHINE_CASING.getId(), ModBlocks.ITEM_INPUT_PORT.getId(),
                         ModBlocks.ITEM_OUTPUT_PORT.getId(), ModBlocks.ENERGY_INPUT_PORT.getId())
                 .addStoryBoard("smelter", ArfforniaScenes::smelter);

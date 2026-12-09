@@ -10,8 +10,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeManager;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -23,12 +21,9 @@ import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
-import fr.thegostsniperfr.arffornia.block.entity.CrafterBlockEntity;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
-import fr.thegostsniperfr.arffornia.network.ServerboundPlaceRecipePacket;
-import fr.thegostsniperfr.arffornia.network.ServerboundSelectRecipePacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -39,9 +34,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
-import fr.thegostsniperfr.arffornia.recipe.CrafterRecipes;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
-import fr.thegostsniperfr.arffornia.screen.CrafterMenu;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
@@ -75,14 +68,13 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Headless GameTests for the Crafter and the Space Elevator, run by {@code ./gradlew runGameTestServer} against the
+ * Headless GameTests for the Space Elevator, the machine recipe type and machine ownership, run by {@code ./gradlew runGameTestServer} against the
  * in-memory {@link InMemoryProgressionBackend} ({@code -Darffornia.backend=fake}).
  * <p>
  * Tests in a batch run in parallel against the shared fake, so each test uses its own ids (see {@link #GameTestIds.next()}).
@@ -92,7 +84,7 @@ import java.util.concurrent.CompletableFuture;
 public final class ArfforniaGameTests {
     /** 5x4x5 template: stone floor at y=0, air above. */
     private static final String PLATFORM = "platform";
-    /** Crafter / elevator master position inside the template (part block goes to y=2). */
+    /** Elevator master position inside the template (part block goes to y=2). */
     private static final BlockPos MACHINE = new BlockPos(2, 1, 2);
 
     private ArfforniaGameTests() {
@@ -116,52 +108,15 @@ public final class ArfforniaGameTests {
         return player(helper, name, new Vec3(0.5, 1, 0.5));
     }
 
-    /** A Crafter recipe cobblestone -> stone, gated by milestone {@code milestoneId}. */
-    private static MachineRecipe recipe(int milestoneId, int energy, int time) {
-        return new MachineRecipe(CrafterRecipes.MACHINE, Optional.of(CrafterRecipes.milestoneStage(milestoneId)),
-                List.of(SizedIngredient.of(Items.COBBLESTONE, 1)), List.of(new ItemStack(Items.STONE)), energy, time);
-    }
-
-    /** Adds a recipe to the live recipe manager, as if a datapack provided it, and returns its id. */
-    private static ResourceLocation registerRecipe(GameTestHelper helper, int id, MachineRecipe recipe) {
-        ResourceLocation recipeId = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/crafter_" + id);
-        RecipeManager manager = helper.getLevel().getServer().getRecipeManager();
-        List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
-        recipes.removeIf(holder -> holder.id().equals(recipeId));
-        recipes.add(new RecipeHolder<>(recipeId, recipe));
-        manager.replaceRecipes(recipes);
-        return recipeId;
-    }
-
     /** The server already knows this progression (as after a login or a refresh), with these milestones completed. */
     private static void knowProgression(GameTestHelper helper, long progressionId, Integer... completed) {
         fake().createProgression(progressionId);
         Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(progressionId, Set.of(completed), null, false));
     }
 
-    /** Completes a milestone on the website and in the server's copy. */
-    private static void unlock(GameTestHelper helper, long progressionId, int milestoneId) {
-        fake().completeMilestone(progressionId, milestoneId);
-        MinecraftServer server = helper.getLevel().getServer();
-        ProgressionSnapshot current = Progressions.find(server, progressionId).orElseThrow();
-        Set<Integer> completed = new HashSet<>(current.completedMilestones());
-        completed.add(milestoneId);
-        Progressions.store(server, new ProgressionSnapshot(progressionId, completed, current.currentMilestoneId(), current.retired()));
-    }
-
     /** The player's active progression as last synced from the website. */
     private static void setActiveProgression(ServerPlayer player, long progressionId) {
         player.setData(ModAttachments.ACTIVE_PROGRESSION, progressionId);
-    }
-
-    /** {@code owner}, whose active progression is {@code progressionId}, places a Crafter. */
-    private static CrafterBlockEntity placeCrafter(GameTestHelper helper, ServerPlayer owner, long progressionId) {
-        knowProgression(helper, progressionId);
-        setActiveProgression(owner, progressionId);
-        placeMachine(helper, owner, ModBlocks.CRAFTER_BLOCK.get());
-        CrafterBlockEntity be = (CrafterBlockEntity) helper.getBlockEntity(MACHINE);
-        helper.assertTrue(be.linkedProgressionId() == progressionId, "Crafter should be linked to progression " + progressionId);
-        return be;
     }
 
     private static SpaceElevatorBlockEntity placeElevator(GameTestHelper helper, ServerPlayer owner, long progressionId) {
@@ -180,20 +135,6 @@ public final class ArfforniaGameTests {
         BlockState state = block.defaultBlockState();
         helper.setBlock(MACHINE, state);
         block.setPlacedBy(helper.getLevel(), helper.absolutePos(MACHINE), state, placer, new ItemStack(block));
-    }
-
-    private static CrafterBlockEntity readyToCraft(GameTestHelper helper, ServerPlayer owner, long progressionId, ResourceLocation recipeId) {
-        CrafterBlockEntity be = placeCrafter(helper, owner, progressionId);
-        be.items().setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 4));
-        be.energy().receiveEnergy(1000, false);
-        be.selectRecipe(recipeId);
-        return be;
-    }
-
-    private static CrafterMenu openCrafter(ServerPlayer player, CrafterBlockEntity be) {
-        CrafterMenu menu = new CrafterMenu(1, player.getInventory(), be);
-        player.containerMenu = menu; // FakePlayer.openMenu is a no-op
-        return menu;
     }
 
     private static SpaceElevatorMenu openElevator(ServerPlayer player, SpaceElevatorBlockEntity be) {
@@ -219,275 +160,12 @@ public final class ArfforniaGameTests {
                 List.of(new ArfforniaApiDtos.MilestoneRequirement("minecraft:iron_ingot", "Iron Ingot", amount)));
     }
 
-    // ---- Crafter: crafting and energy -------------------------------------------------------------------------
-
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
-    public static void crafterCraftsWithEnergy(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        // energy < time: before the ceil fix this recipe cost 0 FE.
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 10, 20));
-        CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
-        unlock(helper, id, id);
-        be.items().setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 4));
-        be.energy().receiveEnergy(1000, false);
-        be.selectRecipe(recipeId);
-
-        helper.succeedWhen(() -> {
-            ItemStack out = be.items().getStackInSlot(CrafterBlockEntity.INPUT_SLOTS);
-            helper.assertTrue(out.is(Items.STONE) && out.getCount() >= 1, "Crafter should produce stone");
-            helper.assertTrue(be.energy().getEnergyStored() <= 1000 - 20, "One craft of 20 ticks should draw at least 1 FE per tick, energy=" + be.energy().getEnergyStored());
-        });
-    }
-
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
-    public static void crafterStallsWithoutEnergy(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 400, 20));
-        CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
-        unlock(helper, id, id);
-        be.items().setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 4));
-        be.selectRecipe(recipeId);
-
-        helper.runAfterDelay(60, () -> {
-            helper.assertTrue(be.items().getStackInSlot(CrafterBlockEntity.INPUT_SLOTS).isEmpty(), "No output without energy");
-            helper.assertTrue(be.progress() == 0, "No progress without energy");
-            helper.assertTrue(be.items().getStackInSlot(0).getCount() == 4, "Inputs must not be consumed");
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
-    public static void crafterStopsWhenOutputIsFull(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 5));
-        CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
-        unlock(helper, id, id);
-        be.items().setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 4));
-        be.items().setStackInSlot(CrafterBlockEntity.INPUT_SLOTS, new ItemStack(Items.STONE, 64));
-        be.selectRecipe(recipeId);
-
-        helper.runAfterDelay(40, () -> {
-            helper.assertTrue(be.items().getStackInSlot(0).getCount() == 4, "Inputs must not be consumed when the output is full");
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
-    public static void crafterConsumesTaggedIngredientsAcrossSlots(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        MachineRecipe recipe = new MachineRecipe(CrafterRecipes.MACHINE, Optional.empty(),
-                List.of(new SizedIngredient(Ingredient.of(ItemTags.LOGS), 3)),
-                List.of(new ItemStack(Items.STONE, 2), new ItemStack(Items.STICK, 1)), 0, 5);
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe);
-        CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
-        be.items().setStackInSlot(0, new ItemStack(Items.OAK_LOG, 2));
-        be.items().setStackInSlot(4, new ItemStack(Items.BIRCH_LOG, 2));
-        be.selectRecipe(recipeId);
-
-        helper.succeedWhen(() -> {
-            helper.assertTrue(be.items().getStackInSlot(CrafterBlockEntity.INPUT_SLOTS).is(Items.STONE)
-                    && be.items().getStackInSlot(CrafterBlockEntity.INPUT_SLOTS).getCount() == 2, "Main result should be 2 stone");
-            helper.assertTrue(be.items().getStackInSlot(CrafterBlockEntity.INPUT_SLOTS + 1).is(Items.STICK), "Second result should be a stick");
-            int logsLeft = be.items().getStackInSlot(0).getCount() + be.items().getStackInSlot(4).getCount();
-            helper.assertTrue(logsLeft == 1, "Three logs of any kind should be consumed, left=" + logsLeft);
-        });
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void crafterKeepsStateAcrossSaveAndLoad(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 200));
-        CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
-        be.items().setStackInSlot(3, new ItemStack(Items.COBBLESTONE, 7));
-        be.energy().receiveEnergy(500, false);
-        be.selectRecipe(recipeId);
-
-        var registries = helper.getLevel().registryAccess();
-        var tag = be.saveWithoutMetadata(registries);
-        CrafterBlockEntity copy = new CrafterBlockEntity(be.getBlockPos(), be.getBlockState());
-        copy.loadWithComponents(tag, registries);
-
-        helper.assertTrue(copy.items().getStackInSlot(3).getCount() == 7, "Inventory should round-trip");
-        helper.assertTrue(copy.energy().getEnergyStored() == 500, "Energy should round-trip");
-        helper.assertTrue(copy.linkedProgressionId() == id, "Linked progression should round-trip");
-        helper.assertTrue(recipeId.equals(copy.selectedRecipeId()), "Selected recipe should round-trip");
-        helper.succeed();
-    }
-
-    /** The keys a Crafter saved before it ran on the machine framework, as found in existing worlds. */
-    @GameTest(template = PLATFORM)
-    public static void crafterLoadsASaveFromBeforeTheMachineFramework(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 200));
-        var registries = helper.getLevel().registryAccess();
-        ItemStackHandler savedInventory = new ItemStackHandler(11);
-        savedInventory.setStackInSlot(3, new ItemStack(Items.COBBLESTONE, 7));
-        savedInventory.setStackInSlot(10, new ItemStack(Items.STICK, 2));
-        CompoundTag saved = new CompoundTag();
-        saved.put("inventory", savedInventory.serializeNBT(registries));
-        saved.putInt("energy", 4321);
-        saved.putLong("linkedProgressionId", id);
-        saved.putString("selectedRecipe", recipeId.toString());
-        saved.putInt("progress", 50);
-        saved.putInt("maxProgress", 200);
-        CrafterBlockEntity be = new CrafterBlockEntity(helper.absolutePos(MACHINE), ModBlocks.CRAFTER_BLOCK.get().defaultBlockState());
-
-        be.loadWithComponents(saved, registries);
-
-        helper.assertTrue(be.items().getStackInSlot(3).is(Items.COBBLESTONE) && be.items().getStackInSlot(3).getCount() == 7, "Inputs should be kept");
-        helper.assertTrue(be.items().getStackInSlot(10).is(Items.STICK) && be.items().getStackInSlot(10).getCount() == 2, "Outputs should be kept");
-        helper.assertTrue(be.energy().getEnergyStored() == 4321, "Energy should be kept, got " + be.energy().getEnergyStored());
-        helper.assertTrue(be.linkedProgressionId() == id, "Linked progression should be kept");
-        helper.assertTrue(recipeId.equals(be.selectedRecipeId()), "Selected recipe should be kept");
-        helper.assertTrue(be.progress() == 50, "Progress should be kept, got " + be.progress());
-        helper.succeed();
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void crafterFacesTakeInputsAndGiveOutputsUntilWrenched(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
-        be.items().setStackInSlot(CrafterBlockEntity.INPUT_SLOTS, new ItemStack(Items.STONE, 3));
-        BlockPos pos = be.getBlockPos();
-        IItemHandler north = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.NORTH);
-        IItemHandler bottom = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.DOWN);
-
-        helper.assertTrue(north.insertItem(0, new ItemStack(Items.COBBLESTONE), false).isEmpty(), "A side face should accept inputs");
-        helper.assertTrue(be.items().getStackInSlot(0).is(Items.COBBLESTONE), "The input should land in the grid");
-        helper.assertTrue(ItemHandlerHelper.insertItem(bottom, new ItemStack(Items.COBBLESTONE), true).getCount() == 1, "The bottom face must not accept inputs");
-        helper.assertTrue(bottom.extractItem(0, 1, false).is(Items.STONE), "The bottom face should give outputs");
-        helper.assertTrue(north.extractItem(0, 1, true).isEmpty(), "A side face must not give inputs back");
-
-        helper.assertTrue(be.cycleSide(Direction.NORTH).orElseThrow() == SideMode.OUTPUT, "The wrench should switch the face to output");
-        IItemHandler wrenched = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.NORTH);
-        helper.assertTrue(wrenched.extractItem(0, 1, false).is(Items.STONE), "A face switched to output should give outputs");
-        helper.succeed();
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void removingCrafterRemovesPartBlock(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
-        helper.destroyBlock(MACHINE);
-        helper.assertBlockNotPresent(ModBlocks.CRAFTER_PART_BLOCK.get(), MACHINE.above());
-        helper.succeed();
-    }
-
-    // ---- Crafter: recipe selection validation -----------------------------------------------------------------
-
-    @GameTest(template = PLATFORM)
-    public static void selectRecipeAcceptedWhenUnlocked(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
-        FakePlayer player = playerNearMachine(helper, "p" + id);
-        CrafterBlockEntity be = placeCrafter(helper, player, id);
-        unlock(helper, id, id);
-        openCrafter(player, be);
-
-        helper.assertTrue(ServerboundSelectRecipePacket.processOnServer(player, new ServerboundSelectRecipePacket(be.getBlockPos(), Optional.of(recipeId))),
-                "Selection should be accepted");
-        helper.assertTrue(recipeId.equals(be.selectedRecipeId()), "Recipe should be selected");
-        helper.succeed();
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void selectRecipeRejectedForLockedMilestone(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
-        FakePlayer player = playerNearMachine(helper, "p" + id);
-        CrafterBlockEntity be = placeCrafter(helper, player, id);
-        openCrafter(player, be); // milestone NOT completed
-
-        helper.assertFalse(ServerboundSelectRecipePacket.processOnServer(player, new ServerboundSelectRecipePacket(be.getBlockPos(), Optional.of(recipeId))),
-                "Selection must be rejected");
-        helper.assertTrue(be.selectedRecipeId() == null, "No recipe must be selected");
-        helper.succeed();
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void selectRecipeRejectedWithoutOpenMenu(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
-        FakePlayer player = playerNearMachine(helper, "p" + id);
-        CrafterBlockEntity be = placeCrafter(helper, player, id);
-        unlock(helper, id, id); // unlocked, but the menu is not open
-
-        helper.assertFalse(ServerboundSelectRecipePacket.processOnServer(player, new ServerboundSelectRecipePacket(be.getBlockPos(), Optional.of(recipeId))),
-                "Selection must be rejected");
-        helper.assertTrue(be.selectedRecipeId() == null, "No recipe must be selected");
-        helper.succeed();
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void selectRecipeRejectedFromFarAway(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
-        FakePlayer owner = playerNearMachine(helper, "owner" + id);
-        CrafterBlockEntity be = placeCrafter(helper, owner, id);
-        unlock(helper, id, id);
-        FakePlayer far = player(helper, "far" + id, new Vec3(2.5, 1, 40.5));
-        openCrafter(far, be);
-
-        helper.assertFalse(ServerboundSelectRecipePacket.processOnServer(far, new ServerboundSelectRecipePacket(be.getBlockPos(), Optional.of(recipeId))),
-                "Remote selection must be rejected");
-        helper.assertTrue(be.selectedRecipeId() == null, "No recipe must be selected");
-        helper.succeed();
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void selectRecipeRejectedForNonCrafterRecipe(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        FakePlayer player = playerNearMachine(helper, "p" + id);
-        CrafterBlockEntity be = placeCrafter(helper, player, id);
-        openCrafter(player, be);
-
-        helper.assertFalse(ServerboundSelectRecipePacket.processOnServer(player, new ServerboundSelectRecipePacket(be.getBlockPos(),
-                Optional.of(ResourceLocation.withDefaultNamespace("stick")))), "A vanilla recipe must be rejected");
-        helper.assertTrue(be.selectedRecipeId() == null, "No recipe must be selected");
-        helper.succeed();
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void placeRecipeMovesIngredientsWhenUnlocked(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
-        FakePlayer player = playerNearMachine(helper, "p" + id);
-        CrafterBlockEntity be = placeCrafter(helper, player, id);
-        unlock(helper, id, id);
-        player.getInventory().setItem(5, new ItemStack(Items.COBBLESTONE, 10));
-        openCrafter(player, be);
-
-        helper.assertTrue(ServerboundPlaceRecipePacket.processOnServer(player, new ServerboundPlaceRecipePacket(be.getBlockPos(), recipeId)),
-                "Placement should be accepted");
-        helper.assertTrue(recipeId.equals(be.selectedRecipeId()), "Recipe should be selected");
-        helper.assertTrue(be.items().getStackInSlot(0).is(Items.COBBLESTONE) && be.items().getStackInSlot(0).getCount() == 1,
-                "One cobblestone should be in the grid");
-        helper.assertTrue(player.getInventory().countItem(Items.COBBLESTONE) == 9, "One cobblestone should leave the inventory");
-        helper.succeed();
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void placeRecipeRejectedForLockedStage(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
-        FakePlayer player = playerNearMachine(helper, "p" + id);
-        CrafterBlockEntity be = placeCrafter(helper, player, id);
-        player.getInventory().setItem(5, new ItemStack(Items.COBBLESTONE, 10));
-        openCrafter(player, be);
-
-        helper.assertFalse(ServerboundPlaceRecipePacket.processOnServer(player, new ServerboundPlaceRecipePacket(be.getBlockPos(), recipeId)),
-                "Placement must be rejected");
-        helper.assertTrue(be.selectedRecipeId() == null, "No recipe must be selected");
-        helper.assertTrue(player.getInventory().countItem(Items.COBBLESTONE) == 10, "Inventory must be untouched");
-        helper.succeed();
-    }
-
     // ---- Machine recipe type ----------------------------------------------------------------------------------
 
     private static final String MACHINE_RECIPE_JSON = """
             {
               "type": "arffornia:machine",
-              "machine": "arffornia:crafter",
+              "machine": "arffornia:smelter",
               "stage": "arffornia:milestone/7",
               "ingredients": [
                 {"ingredient": {"tag": "minecraft:logs"}, "count": 3},
@@ -538,7 +216,7 @@ public final class ArfforniaGameTests {
     public static void machineRecipeRejectsEmptyIngredients(GameTestHelper helper) {
         var ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
         var json = JsonParser.parseString("""
-                {"type": "arffornia:machine", "machine": "arffornia:crafter", "ingredients": [], "results": [{"id": "minecraft:stone"}]}
+                {"type": "arffornia:machine", "machine": "arffornia:smelter", "ingredients": [], "results": [{"id": "minecraft:stone"}]}
                 """);
         helper.assertTrue(Recipe.CODEC.parse(ops, json).isError(), "empty ingredients must not load");
         helper.succeed();
@@ -746,10 +424,10 @@ public final class ArfforniaGameTests {
         Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(), null, false));
         setActiveProgression(placer, id);
 
-        placeMachine(helper, placer, ModBlocks.CRAFTER_BLOCK.get());
+        placeMachine(helper, placer, ModBlocks.SPACE_ELEVATOR.get());
 
-        CrafterBlockEntity be = (CrafterBlockEntity) helper.getBlockEntity(MACHINE);
-        helper.assertTrue(be.linkedProgressionId() == id, "Crafter should be linked in the same tick, got " + be.linkedProgressionId());
+        SpaceElevatorBlockEntity be = (SpaceElevatorBlockEntity) helper.getBlockEntity(MACHINE);
+        helper.assertTrue(be.getLinkedProgressionId() == id, "Elevator should be linked in the same tick, got " + be.getLinkedProgressionId());
         helper.succeed();
     }
 
@@ -757,12 +435,11 @@ public final class ArfforniaGameTests {
     public static void placementIsRefusedWhileThePlacersProgressionIsUnknown(GameTestHelper helper) {
         FakePlayer placer = playerNearMachine(helper, "unsynced" + GameTestIds.next());
         BlockPos pos = helper.absolutePos(MACHINE);
-        ItemStack stack = new ItemStack(ModBlocks.CRAFTER_BLOCK.get());
+        ItemStack stack = new ItemStack(ModBlocks.SPACE_ELEVATOR.get());
         placer.setItemInHand(InteractionHand.MAIN_HAND, stack);
         BlockPlaceContext context = new BlockPlaceContext(placer, InteractionHand.MAIN_HAND, stack,
                 new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos.below(), false));
 
-        helper.assertTrue(ModBlocks.CRAFTER_BLOCK.get().getStateForPlacement(context) == null, "Crafter must not be placed unlinked");
         helper.assertTrue(ModBlocks.SPACE_ELEVATOR.get().getStateForPlacement(context) == null, "Elevator must not be placed unlinked");
         helper.succeed();
     }
@@ -771,19 +448,16 @@ public final class ArfforniaGameTests {
     public static void teamSwitchKeepsTheMachineOnItsProgression(GameTestHelper helper) {
         int id = GameTestIds.next();
         long teamProgression = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 10));
         FakePlayer owner = playerNearMachine(helper, "owner" + id);
-        CrafterBlockEntity be = readyToCraft(helper, owner, id, recipeId);
-        unlock(helper, id, id);
-        // The player joins a team: the website now reports the team progression, where nothing is unlocked.
+        SpaceElevatorBlockEntity be = placeElevator(helper, owner, id);
+        // The player joins a team: the website now reports the team progression.
         fake().createProgression(teamProgression).linkPlayer(owner.getUUID(), teamProgression);
 
         Progressions.refreshPlayer(owner);
 
         helper.succeedWhen(() -> {
             helper.assertTrue(Progressions.activeProgressionOf(owner) == teamProgression, "Player should now be on the team progression");
-            helper.assertTrue(be.linkedProgressionId() == id, "Crafter must stay on the progression it was placed for");
-            helper.assertTrue(be.items().getStackInSlot(CrafterBlockEntity.INPUT_SLOTS).is(Items.STONE), "Crafter should keep crafting for its progression");
+            helper.assertTrue(be.getLinkedProgressionId() == id, "Elevator must stay on the progression it was placed for, got " + be.getLinkedProgressionId());
         });
     }
 
@@ -911,29 +585,6 @@ public final class ArfforniaGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
-    public static void retiredProgressionStopsTheCrafter(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
-        FakePlayer owner = playerNearMachine(helper, "owner" + id);
-        CrafterBlockEntity be = readyToCraft(helper, owner, id, recipeId);
-        unlock(helper, id, id);
-        openCrafter(owner, be);
-        // Its team became empty and was soft-deleted on the website.
-        fake().retire(id);
-
-        Progressions.refreshProgression(helper.getLevel().getServer(), id);
-
-        helper.runAfterDelay(60, () -> {
-            helper.assertTrue(Progressions.find(helper.getLevel().getServer(), id).orElseThrow().retired(), "Progression should be known as retired");
-            helper.assertTrue(be.items().getStackInSlot(CrafterBlockEntity.INPUT_SLOTS).isEmpty(), "A retired progression's Crafter must not craft");
-            helper.assertTrue(be.items().getStackInSlot(0).getCount() == 4, "Inputs must not be consumed");
-            helper.assertFalse(ServerboundSelectRecipePacket.processOnServer(owner, new ServerboundSelectRecipePacket(be.getBlockPos(), Optional.of(recipeId))),
-                    "Recipe selection must be rejected");
-            helper.succeed();
-        });
-    }
-
     @GameTest(template = PLATFORM)
     public static void retiredProgressionStopsTheElevator(GameTestHelper helper) {
         int id = GameTestIds.next();
@@ -956,23 +607,18 @@ public final class ArfforniaGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void machineFromAnOlderSaveFetchesItsProgressionOnLoad(GameTestHelper helper) {
         int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 10));
-        fake().createProgression(id).completeMilestone(id, id);
-        helper.setBlock(MACHINE, ModBlocks.CRAFTER_BLOCK.get().defaultBlockState());
-        CrafterBlockEntity be = (CrafterBlockEntity) helper.getBlockEntity(MACHINE);
+        fake().createProgression(id);
+        helper.setBlock(MACHINE, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
+        SpaceElevatorBlockEntity be = (SpaceElevatorBlockEntity) helper.getBlockEntity(MACHINE);
         var registries = helper.getLevel().registryAccess();
         var tag = be.saveWithoutMetadata(registries);
         tag.putLong("linkedProgressionId", id);
         be.loadWithComponents(tag, registries);
-        be.items().setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 4));
-        be.selectRecipe(recipeId);
 
         be.onLoad();
 
-        helper.succeedWhen(() -> {
-            helper.assertTrue(Progressions.find(helper.getLevel().getServer(), id).isPresent(), "Progression should be fetched");
-            helper.assertTrue(be.items().getStackInSlot(CrafterBlockEntity.INPUT_SLOTS).is(Items.STONE), "Crafter should craft once its progression is known");
-        });
+        helper.succeedWhen(() -> helper.assertTrue(Progressions.find(helper.getLevel().getServer(), id).isPresent(),
+                "Progression " + id + " should be fetched when its machine loads"));
     }
 
     // ---- Team ownership (D9): a machine serves only the team it was placed for ------------------------------------
@@ -1043,69 +689,6 @@ public final class ArfforniaGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
-    public static void anotherTeamCannotOpenTheCrafter(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
-        FakePlayer stranger = stranger(helper, id);
-
-        InteractionResult fromController = use(helper, stranger, MACHINE);
-        InteractionResult fromPart = use(helper, stranger, MACHINE.above());
-
-        helper.assertTrue(fromController == MachineProgressions.REFUSED, "Another team's player must not open the Crafter, got " + fromController);
-        helper.assertTrue(fromPart == MachineProgressions.REFUSED, "Nor through its upper block, got " + fromPart);
-        helper.succeed();
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void crafterMenuStaysClosedToAnotherTeam(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        FakePlayer owner = playerNearMachine(helper, "owner" + id);
-        CrafterBlockEntity be = placeCrafter(helper, owner, id);
-        FakePlayer stranger = stranger(helper, id);
-
-        CrafterMenu theirs = openCrafter(stranger, be);
-
-        helper.assertFalse(theirs.stillValid(stranger), "Another team's player must not keep the Crafter's slots open");
-        helper.assertTrue(openCrafter(owner, be).stillValid(owner), "The owner keeps it open");
-        helper.succeed();
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void anotherTeamCannotSelectACrafterRecipe(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
-        CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
-        unlock(helper, id, id);
-        FakePlayer stranger = stranger(helper, id);
-        openCrafter(stranger, be);
-
-        boolean accepted = ServerboundSelectRecipePacket.processOnServer(stranger, new ServerboundSelectRecipePacket(be.getBlockPos(), Optional.of(recipeId)));
-
-        helper.assertFalse(accepted, "Another team's selection must be refused");
-        helper.assertTrue(be.selectedRecipeId() == null, "No recipe must be selected");
-        helper.succeed();
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void anotherTeamCannotPlaceACrafterRecipe(GameTestHelper helper) {
-        int id = GameTestIds.next();
-        ResourceLocation recipeId = registerRecipe(helper, id, recipe(id, 0, 20));
-        CrafterBlockEntity be = placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
-        unlock(helper, id, id);
-        FakePlayer stranger = stranger(helper, id);
-        stranger.getInventory().setItem(5, new ItemStack(Items.COBBLESTONE, 10));
-        openCrafter(stranger, be);
-
-        boolean accepted = ServerboundPlaceRecipePacket.processOnServer(stranger, new ServerboundPlaceRecipePacket(be.getBlockPos(), recipeId));
-
-        helper.assertFalse(accepted, "Another team's placement must be refused");
-        helper.assertTrue(be.items().getStackInSlot(0).isEmpty(), "Nothing must enter the grid");
-        helper.assertTrue(stranger.getInventory().countItem(Items.COBBLESTONE) == 10, "The stranger keeps their items");
-        helper.succeed();
-    }
-
-    /** A player that keeps the chat messages it is sent, so a test can read the reason of a refusal. */
     private static final class ListeningPlayer extends FakePlayer {
         private final List<String> keys = new ArrayList<>();
 
@@ -1126,7 +709,7 @@ public final class ArfforniaGameTests {
     @GameTest(template = PLATFORM)
     public static void aRefusedPlayerIsToldWhyInTheirLanguage(GameTestHelper helper) {
         int id = GameTestIds.next();
-        placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
+        SpaceElevatorBlockEntity elevator = placeElevator(helper, playerNearMachine(helper, "owner" + id), id);
         ListeningPlayer stranger = new ListeningPlayer(helper, "stranger" + id);
         long otherTeam = GameTestIds.next();
         knowProgression(helper, otherTeam);
@@ -1142,13 +725,14 @@ public final class ArfforniaGameTests {
                 "Another team is told so, then that the machine's team is gone, got " + stranger.keys);
         helper.assertTrue(unsynced.keys.equals(List.of("chat.arffornia.machine.player_loading")),
                 "A player whose progression is not loaded yet is told to wait, got " + unsynced.keys);
+        PlacedElevators.get(helper.getLevel().getServer()).remove(GlobalPos.of(helper.getLevel().dimension(), elevator.getBlockPos()));
         helper.succeed();
     }
 
     @GameTest(template = PLATFORM)
     public static void aRefusedClickDoesNotUseTheHeldItemOnTheMachine(GameTestHelper helper) {
         int id = GameTestIds.next();
-        placeCrafter(helper, playerNearMachine(helper, "owner" + id), id);
+        SpaceElevatorBlockEntity elevator = placeElevator(helper, playerNearMachine(helper, "owner" + id), id);
         FakePlayer stranger = stranger(helper, id);
         stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE, 4));
         BlockPos machine = helper.absolutePos(MACHINE);
@@ -1160,6 +744,7 @@ public final class ArfforniaGameTests {
                 "The refusal must end the click before the held item is used, got " + result);
         helper.assertTrue(stranger.getMainHandItem().getCount() == 4, "The held block must not be used, left " + stranger.getMainHandItem().getCount());
         helper.assertBlockNotPresent(Blocks.COBBLESTONE, MACHINE.north());
+        PlacedElevators.get(helper.getLevel().getServer()).remove(GlobalPos.of(helper.getLevel().dimension(), elevator.getBlockPos()));
         helper.succeed();
     }
 }

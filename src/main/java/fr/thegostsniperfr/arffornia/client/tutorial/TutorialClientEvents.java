@@ -39,7 +39,6 @@ public final class TutorialClientEvents {
     private static final Map<String, String> SCREEN_IDS = Map.of(
             "WebProgressionScreen", "viewer",
             "SpaceElevatorScreen", "space_elevator",
-            "CrafterScreen", "crafter",
             "MachineScreen", "machine",
             "AchievementsScreen", "achievements",
             "InventoryScreen", "inventory",

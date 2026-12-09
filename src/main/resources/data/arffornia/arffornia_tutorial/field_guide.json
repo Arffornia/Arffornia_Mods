@@ -44,7 +44,7 @@
         {
           "type": "toast",
           "text": "tutorial.arffornia.field_guide.recipe_locked.text",
-          "icon": "arffornia:crafter_block"
+          "icon": "arffornia:smelter_controller"
         }
       ],
       "solution": [
@@ -124,7 +124,7 @@
         {
           "type": "toast",
           "text": "tutorial.arffornia.field_guide.machine_unpowered.text",
-          "icon": "arffornia:crafter_block"
+          "icon": "arffornia:smelter_controller"
         }
       ],
       "solution": [

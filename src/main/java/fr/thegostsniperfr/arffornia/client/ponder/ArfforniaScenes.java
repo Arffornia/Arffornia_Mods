@@ -72,12 +72,12 @@ final class ArfforniaScenes {
                 .colored(PonderPalette.GREEN).pointAt(top).placeNearTarget().attachKeyFrame();
         scene.idle(80);
 
-        BlockPos crafter = util.grid().at(0, 1, 4);
-        scene.world().showSection(util.select().fromTo(0, 1, 4, 0, 2, 4), Direction.DOWN);
+        BlockPos table = util.grid().at(0, 1, 4);
+        scene.world().showSection(util.select().position(table), Direction.DOWN);
         scene.idle(15);
-        scene.effects().indicateSuccess(crafter);
-        scene.overlay().showText(80).text("A finished goal unlocks new recipes, for example in the Crafter.")
-                .pointAt(util.vector().topOf(crafter)).placeNearTarget().attachKeyFrame();
+        scene.effects().indicateSuccess(table);
+        scene.overlay().showText(80).text("A finished goal unlocks new recipes at the crafting table.")
+                .pointAt(util.vector().topOf(table)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         scene.markAsFinished();
     }
@@ -135,48 +135,6 @@ final class ArfforniaScenes {
         scene.overlay().showText(90).text("The next stage opens for your whole team. Goals left behind stay open.")
                 .colored(PonderPalette.GREEN).pointAt(bandMiddle).placeNearTarget().attachKeyFrame();
         scene.idle(100);
-        scene.markAsFinished();
-    }
-
-    static void crafter(SceneBuilder scene, SceneBuildingUtil util) {
-        scene.title("crafter", "The Crafter");
-        scene.configureBasePlate(0, 0, 5);
-        scene.showBasePlate();
-        scene.idle(10);
-        BlockPos crafter = util.grid().at(2, 1, 2);
-        Vec3 top = util.vector().topOf(crafter);
-        Vec3 front = util.vector().blockSurface(crafter, Direction.NORTH);
-        scene.world().showSection(util.select().fromTo(2, 1, 2, 2, 2, 2), Direction.DOWN);
-        scene.idle(20);
-
-        scene.overlay().showText(60).text("The Crafter makes the Arffornia parts.")
-                .pointAt(top).placeNearTarget().attachKeyFrame();
-        scene.idle(70);
-
-        scene.overlay().showControls(front, Pointing.DOWN, 50).rightClick();
-        scene.overlay().showText(60).text("Right-click it and pick a recipe.")
-                .pointAt(front).placeNearTarget().attachKeyFrame();
-        scene.idle(70);
-
-        scene.overlay().showControls(top, Pointing.DOWN, 70).withItem(new ItemStack(ModItems.SEED_CORE.get()));
-        scene.overlay().showText(80).text("Some recipes are locked. A goal unlocks them: the goal's card shows what it unlocks.")
-                .colored(PonderPalette.RED).pointAt(top).placeNearTarget().attachKeyFrame();
-        scene.idle(90);
-
-        Vec3 west = util.vector().blockSurface(crafter, Direction.WEST);
-        scene.overlay().showBigLine(PonderPalette.BLUE, util.vector().of(0, 1.5, 2.5), west, 90);
-        scene.overlay().showText(80).text("It needs FE power. Bring a cable from a generator.")
-                .colored(PonderPalette.BLUE).pointAt(util.vector().of(1, 1.5, 2.5)).placeNearTarget().attachKeyFrame();
-        scene.idle(90);
-
-        scene.overlay().showControls(top, Pointing.DOWN, 30).withItem(new ItemStack(Items.IRON_INGOT, 8));
-        scene.idle(40);
-        Vec3 east = util.vector().blockSurface(crafter, Direction.EAST);
-        scene.world().createItemEntity(east.add(0.2, 0, 0), new Vec3(0.12, 0.2, 0), new ItemStack(ModItems.DRIVE_CORE.get()));
-        scene.overlay().showText(80).text("Put the items in. The part comes out at the bottom or the east side.")
-                .pointAt(east).placeNearTarget().attachKeyFrame();
-        scene.idle(90);
-        scene.world().modifyEntities(ItemEntity.class, ItemEntity::discard);
         scene.markAsFinished();
     }
 

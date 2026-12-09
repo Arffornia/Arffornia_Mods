@@ -5,7 +5,6 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
-import fr.thegostsniperfr.arffornia.block.entity.CrafterBlockEntity;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.datagen.TutorialPlotProvider;
@@ -41,6 +40,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
+import java.util.List;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Item;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -162,29 +168,63 @@ public final class TutorialContentGameTests {
     }
 
     @GameTest(template = "platform", timeoutTicks = 800, batch = "tutorial_content")
-    public static void theTourCrafterStartsEmptyWithItsIngredientsInTheBarrelBesideIt(GameTestHelper helper) {
+    public static void theTourWorkshopHasACraftingTableAndTheWaterWheelIngredientsInTheBarrelBesideIt(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
 
         Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(Tutorials.sessionOf(player.getUUID()).map(s -> s.plot() != null
-                        && player.serverLevel().getBlockEntity(s.origin().offset(TutorialPlotProvider.CRAFTER)) instanceof CrafterBlockEntity).orElse(false),
+                        && player.serverLevel().getBlockState(s.origin().offset(TutorialPlotProvider.WORKSHOP_TABLE)).is(Blocks.CRAFTING_TABLE)).orElse(false),
                         "the plot is pasted"))
                 .thenExecute(() -> {
                     TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
-                    CrafterBlockEntity crafter = (CrafterBlockEntity) player.serverLevel().getBlockEntity(session.origin().offset(TutorialPlotProvider.CRAFTER));
-                    BarrelBlockEntity barrel = (BarrelBlockEntity) player.serverLevel().getBlockEntity(session.origin().offset(TutorialPlotProvider.CRAFTER_BARREL));
+                    BarrelBlockEntity barrel = (BarrelBlockEntity) player.serverLevel().getBlockEntity(session.origin().offset(TutorialPlotProvider.WORKSHOP_BARREL));
+                    int planks = barrel.countItem(Items.OAK_PLANKS);
+                    int shafts = barrel.countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:shaft")));
 
-                    helper.assertTrue(crafter.isRecipeSelected(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial/water_wheel")),
-                            "the water wheel recipe is selected");
-                    for (int slot = 0; slot < crafter.items().getSlots(); slot++) {
-                        helper.assertTrue(crafter.items().getStackInSlot(slot).isEmpty(), "the Crafter starts empty, slot " + slot);
-                    }
-                    helper.assertTrue(barrel.countItem(net.minecraft.world.item.Items.OAK_PLANKS) == 4, "4 planks in the barrel");
                     leaveServer(player);
+                    helper.assertTrue(planks == 8 && shafts == 1, "8 planks and 1 shaft in the barrel, got " + planks + " and " + shafts);
                 })
                 .thenSucceed();
+    }
+
+    /** The tour's unlock: the Water Wheel at the plot's crafting table is locked until the sandbox delivers First power. */
+    @GameTest(template = "platform", timeoutTicks = 800, batch = "tutorial_content")
+    public static void theTourWaterWheelIsLockedAtTheTableUntilTheDeliveryThenCrafts(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Item waterWheel = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:water_wheel"));
+        Item shaft = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:shaft"));
+        List<ItemStack> grid = List.of(new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS),
+                new ItemStack(Items.OAK_PLANKS), new ItemStack(shaft), new ItemStack(Items.OAK_PLANKS),
+                new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS));
+
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(Tutorials.sessionOf(player.getUUID()).map(s -> s.plot() != null
+                        && player.serverLevel().getBlockState(s.origin().offset(TutorialPlotProvider.WORKSHOP_TABLE)).is(Blocks.CRAFTING_TABLE)).orElse(false),
+                        "the plot is pasted"))
+                .thenExecute(() -> {
+                    BlockPos table = Tutorials.sessionOf(player.getUUID()).orElseThrow().origin().offset(TutorialPlotProvider.WORKSHOP_TABLE);
+                    ItemStack before = atTable(player, table, grid);
+                    MilestoneResult delivered = TutorialSandbox.deliver(player, "tutorial/first_power");
+                    ItemStack after = atTable(player, table, grid);
+
+                    leaveServer(player);
+                    helper.assertTrue(before.isEmpty(), "no Water Wheel before the delivery, got " + before);
+                    helper.assertTrue(delivered == MilestoneResult.COMPLETED, "the sandbox delivers First power, got " + delivered);
+                    helper.assertTrue(after.is(waterWheel), "the Water Wheel is crafted at the plot's table after the delivery, got " + after);
+                })
+                .thenSucceed();
+    }
+
+    private static ItemStack atTable(ServerPlayer player, BlockPos table, List<ItemStack> grid) {
+        CraftingMenu menu = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(player.serverLevel(), table));
+        for (int slot = 0; slot < grid.size(); slot++) {
+            menu.getSlot(1 + slot).set(grid.get(slot).copy());
+        }
+        return menu.getSlot(0).getItem();
     }
 
     @GameTest(template = "platform", timeoutTicks = 800, batch = "tutorial_content")
@@ -327,7 +367,7 @@ public final class TutorialContentGameTests {
         ServerPlayer player = playerOn(helper);
 
         TriggerBus.fire(player, TriggerEvent.of("team_joined"));
-        TriggerBus.fire(player, TriggerEvent.of("machine_unpowered", Map.of("machine", "arffornia:crafter", "seconds", 20)));
+        TriggerBus.fire(player, TriggerEvent.of("machine_unpowered", Map.of("machine", "arffornia:smelter", "seconds", 20)));
         TriggerBus.fire(player, TriggerEvent.of("item_crafted", Map.of("item", "arffornia:space_elevator")).withAmount(1));
 
         TutorialState state = player.getData(ModAttachments.TUTORIALS);

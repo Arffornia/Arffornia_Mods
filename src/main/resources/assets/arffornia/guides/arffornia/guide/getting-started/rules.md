@@ -38,7 +38,7 @@ Goals fill the stage band. At 80 %, build the Noyau module to open the next stag
 
 ## Locked recipes
 
-<ItemImage id="arffornia:crafter_block" scale="2" />
+<ItemImage id="minecraft:crafting_table" scale="2" />
 
 Some recipes are locked. The recipe says which goal unlocks it.
 

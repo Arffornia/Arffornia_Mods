@@ -39,9 +39,8 @@ public final class RulePictures {
     /** The Ponder scene that shows a rule in motion, if any. */
     public static Optional<ResourceLocation> scene(String ruleId) {
         return Optional.ofNullable(switch (ruleId) {
-            case "elevator", "goals", "delivery" -> ArfforniaPonder.SPACE_ELEVATOR;
+            case "elevator", "goals", "delivery", "locked" -> ArfforniaPonder.SPACE_ELEVATOR;
             case "stages" -> ArfforniaPonder.STAGE_BAND;
-            case "locked" -> ArfforniaPonder.CRAFTER;
             default -> null;
         });
     }
@@ -95,7 +94,7 @@ public final class RulePictures {
     }
 
     private static void locked(Picture p) {
-        p.block(ModBlocks.CRAFTER_BLOCK.get().defaultBlockState(), -16, 2, 30);
+        p.block(Blocks.CRAFTING_TABLE.defaultBlockState(), -16, 2, 30);
         p.item(new ItemStack(ModItems.DRIVE_CORE.get()), 26, -6, 24);
         p.padlock(36, 6);
     }

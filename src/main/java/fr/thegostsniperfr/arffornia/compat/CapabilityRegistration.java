@@ -41,11 +41,6 @@ public class CapabilityRegistration {
                 ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get()
         );
 
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.CRAFTER_BE.get(),
-                (be, side) -> be.itemCapability(side));
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.CRAFTER_BE.get(),
-                (be, side) -> be.energy());
-
         event.registerBlock(Capabilities.ItemHandler.BLOCK,
                 (level, pos, state, be, side) -> be instanceof MultiblockPartBlockEntity part ? part.items(side) : null,
                 ModBlocks.MULTIBLOCK_PART.get());

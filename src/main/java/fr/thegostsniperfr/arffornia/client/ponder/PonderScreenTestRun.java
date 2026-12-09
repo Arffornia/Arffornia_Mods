@@ -61,11 +61,10 @@ public final class PonderScreenTestRun {
         List<Shot> plan = new ArrayList<>();
         scene(plan, ArfforniaPonder.SPACE_ELEVATOR, 50, 135, 280, 365, 445, 545);
         scene(plan, ArfforniaPonder.STAGE_BAND, 60, 200, 270, 350, 410, 445);
-        scene(plan, ArfforniaPonder.CRAFTER, 45, 115, 190, 280, 400);
         scene(plan, ArfforniaPonder.SMELTER, 30, 110, 200, 260, 335, 395, 430, 480, 600);
-        plan.add(new Shot("hold-w-crafter", () -> {
+        plan.add(new Shot("hold-w-smelter", () -> {
             Minecraft.getInstance().setScreen(null);
-            require(ArfforniaPonder.openFor(new ItemStack(ModBlocks.CRAFTER_BLOCK.get())), "no scene for the Crafter");
+            require(ArfforniaPonder.openFor(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get())), "no scene for the Smelter");
         }, SETTLE_MS));
         plan.add(new Shot("tooltips", () -> Minecraft.getInstance().setScreen(new TooltipScreen()), SETTLE_MS));
         plan.add(new Shot("rules", () -> {
@@ -161,7 +160,7 @@ public final class PonderScreenTestRun {
 
     /** The tooltips of the Arffornia items with scenes, as a player hovering them in an inventory sees them. */
     private static final class TooltipScreen extends Screen {
-        private final List<ItemStack> stacks = List.of(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), new ItemStack(ModBlocks.CRAFTER_BLOCK.get()),
+        private final List<ItemStack> stacks = List.of(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()),
                 new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()));
 
         TooltipScreen() {

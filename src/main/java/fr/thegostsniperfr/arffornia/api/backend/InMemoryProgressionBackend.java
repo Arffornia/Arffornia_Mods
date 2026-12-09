@@ -34,6 +34,7 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     private final Map<Long, Integer> openStageByProgression = new ConcurrentHashMap<>();
     private final Map<Long, Set<String>> seenEventIds = new ConcurrentHashMap<>();
     private final Set<Long> unreachableProgressions = ConcurrentHashMap.newKeySet();
+    private final Set<String> unreachablePlayers = ConcurrentHashMap.newKeySet();
     private final Map<Long, List<ArfforniaApiDtos.ProgressionEvent>> receivedEvents = new ConcurrentHashMap<>();
     private final Map<String, ArfforniaApiDtos.ModelMilestone> modelMilestones = new ConcurrentHashMap<>();
     private final Set<String> refusedMilestones = ConcurrentHashMap.newKeySet();
@@ -114,6 +115,16 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
         return this;
     }
 
+    /** While set, reads of this player's data get no answer, as when the website is down. */
+    public InMemoryProgressionBackend setUnreachable(UUID player, boolean unreachable) {
+        if (unreachable) {
+            unreachablePlayers.add(compact(player));
+        } else {
+            unreachablePlayers.remove(compact(player));
+        }
+        return this;
+    }
+
     public boolean isCompleted(long progressionId, String milestoneKey) {
         return completedKeysByProgression.getOrDefault(progressionId, Set.of()).contains(milestoneKey);
     }
@@ -131,6 +142,9 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
 
     @Override
     public CompletableFuture<ArfforniaApiDtos.PlayerData> fetchPlayerData(String compactPlayerUuid) {
+        if (unreachablePlayers.contains(compactPlayerUuid)) {
+            return CompletableFuture.completedFuture(null);
+        }
         Long progressionId = activeProgressionByPlayer.get(compactPlayerUuid);
         return CompletableFuture.completedFuture(progressionId == null ? null : new ArfforniaApiDtos.PlayerData(progressionId));
     }

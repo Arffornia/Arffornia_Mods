@@ -782,6 +782,25 @@ public final class ArfforniaGameTests {
         });
     }
 
+    @GameTest(template = PLATFORM, timeoutTicks = 400)
+    public static void failedRefreshAfterATeamChangeIsRetriedUntilTheWebsiteAnswers(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerNearMachine(helper, "mover" + newTeam);
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, oldTeam);
+        // The player left their team while the website is down: it already knows the new team but cannot answer.
+        fake().createProgression(oldTeam).createProgression(newTeam).linkPlayer(player.getUUID(), newTeam).setUnreachable(player.getUUID(), true);
+
+        Progressions.refreshPlayer(player);
+
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(Progressions.activeProgressionOf(player) == oldTeam, "A failed refresh must keep the last known progression");
+            fake().setUnreachable(player.getUUID(), false);
+        });
+        helper.succeedWhen(() -> helper.assertTrue(Progressions.activeProgressionOf(player) == newTeam,
+                "The refresh should be retried once the website answers"));
+    }
+
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void retiredProgressionStopsTheCrafter(GameTestHelper helper) {
         int id = GameTestIds.next();

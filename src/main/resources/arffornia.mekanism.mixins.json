@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fr.thegostsniperfr.arffornia.mixin.compat.mekanism",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "QIOCraftingWindowMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

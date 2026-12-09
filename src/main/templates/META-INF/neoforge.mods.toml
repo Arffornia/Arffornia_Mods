@@ -74,6 +74,15 @@ requiredMods=["craftingtweaks"]
 
 # The coremods config file path is not configurable and is always loaded from META-INF/coremods.json
 
+# Mekanism QIO crafting windows and the Integrated Terminals crafting tab hold the milestone lock.
+[[mixins]]
+config="${mod_id}.mekanism.mixins.json"
+requiredMods=["mekanism"]
+
+[[mixins]]
+config="${mod_id}.integratedterminals.mixins.json"
+requiredMods=["integratedterminals"]
+
 # A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
 [[dependencies.${mod_id}]] #optional
     # the modid of the dependency

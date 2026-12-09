@@ -67,4 +67,12 @@ paths:
   Client: `client/recipe/LockedCraftPreview` draws the locked result dimmed under a padlock in the empty output slot
   with the reason on hover; JEI shows the requirement on the output and a padlock (`StagedCraftingExtension`).
   GameTests: `StagedCraftingGameTests`.
+- Grids that match with no player and keep the answer ask `recipe/staged/LockedRecipes` for the player in front of
+  them (#193): Mekanism QIO windows (dashboard block and portable, shared by everyone at the dashboard) through
+  `QIOCraftingWindowMixin` on Mekanism's own per-player checks (`canViewRecipe` hides the result and refuses pickup,
+  `validateAndUnlockRecipe` refuses click, number key and shift-click craft-all before any ingredient is used); the
+  Integrated Terminals crafting tab through `TerminalCraftingTabMixin` on Cyclops Core's shared recipe cache, re-matched
+  by `CraftingGrids.rematch`. Mekanism's only crafting automation, the Formulaic Assemblicator, has no player and
+  passes (G1). GameTests: `QioCraftingLockGameTests` (IT, ID, Cyclops Core and Common Capabilities are GameTest pack
+  mods so the IT mixin is proven to apply).
 - Mod-owned recipes, block loot tables and block tags are generated (`make data`, `datagen/`) into `src/generated/resources`. The Arffornia component recipes (`ComponentRecipeProvider`, `recipe/component/`) are JSON with a `neoforge:mod_loaded` condition per input mod; their textures come from Arffornia_Assets `npm run items:components`. Component inputs from other mods must stay ungated in the generated progression (docs `make progression-generate DUMP=<dump> GEN_ARGS="--basics <file>"`, verdict `clean`). Crate loot tables and crate definitions stay hand-written. `make data` needs the WebGUI jar in `run/mods/`. FTB Teams/SophisticatedStorage are not declared in `mods.toml`.

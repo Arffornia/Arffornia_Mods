@@ -72,6 +72,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Headless GameTests for the Crafter and the Space Elevator, run by {@code ./gradlew runGameTestServer} against the
@@ -805,8 +806,10 @@ public final class ArfforniaGameTests {
             helper.assertTrue(Progressions.activeProgressionOf(player) == oldTeam, "A failed refresh must keep the last known progression");
             fake().setUnreachable(player.getUUID(), false);
         });
-        helper.succeedWhen(() -> helper.assertTrue(Progressions.activeProgressionOf(player) == newTeam,
-                "The refresh should be retried once the website answers"));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(Progressions.activeProgressionOf(player) == newTeam, "The refresh should be retried once the website answers");
+            helper.assertFalse(PlayerRefreshRetries.isScheduled(player.getUUID()), "The retry should stop once it succeeded");
+        });
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 500)
@@ -871,6 +874,38 @@ public final class ArfforniaGameTests {
 
         helper.succeedWhen(() -> helper.assertTrue(Progressions.activeProgressionOf(player) == newTeam,
                 "The retry must still resend the team change the website never got"));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 400)
+    public static void anOlderTeamSyncAnsweringLateDoesNotSettleANewerFailedOne(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "rejoiner", oldTeam, newTeam);
+        CompletableFuture<Boolean> olderSync = new CompletableFuture<>();
+        PlayerRefreshRetries.afterTeamSync(player, olderSync);
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
+
+        // The website is back; the sync sent first answers last and carried the team from before the change.
+        fake().setUnreachable(player.getUUID(), false);
+        olderSync.complete(true);
+
+        helper.succeedWhen(() -> helper.assertTrue(Progressions.activeProgressionOf(player) == newTeam,
+                "The newer team change must still be resent"));
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void teamSyncAnsweredForALoggedOutPlayerDropsTheirRetry(GameTestHelper helper) {
+        long oldTeam = GameTestIds.next();
+        long newTeam = GameTestIds.next();
+        FakePlayer player = playerChangingTeamDuringAnOutage(helper, "kicked", oldTeam, newTeam);
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
+        helper.assertTrue(PlayerRefreshRetries.isScheduled(player.getUUID()), "The failed team sync should schedule a retry");
+
+        player.disconnect();
+        PlayerRefreshRetries.afterTeamSync(player, CompletableFuture.completedFuture(true));
+
+        helper.assertFalse(PlayerRefreshRetries.isScheduled(player.getUUID()), "A team sync answered for a player who left must drop their retry");
+        helper.succeed();
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)

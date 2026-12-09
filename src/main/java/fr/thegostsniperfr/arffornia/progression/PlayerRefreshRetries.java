@@ -32,10 +32,18 @@ public final class PlayerRefreshRetries {
     private static final int TICKS_BETWEEN_CHECKS = 20;
     private static final long IN_FLIGHT = Long.MAX_VALUE;
 
-    private record Retry(ServerPlayer player, int failures, long notBefore, boolean owesTeamSync) {
+    private static final long NO_TEAM_SYNC_OWED = 0;
+
+    /** {@code owedTeamSync}: the number of the newest team sync that failed, or {@link #NO_TEAM_SYNC_OWED}. */
+    private record Retry(ServerPlayer player, int failures, long notBefore, long owedTeamSync) {
+        boolean owesTeamSync() {
+            return owedTeamSync != NO_TEAM_SYNC_OWED;
+        }
     }
 
     private static final Map<UUID, Retry> RETRIES = new HashMap<>();
+    // Numbers team syncs in the order they were sent: answers can come back out of order.
+    private static long teamSyncsSent = NO_TEAM_SYNC_OWED;
 
     private PlayerRefreshRetries() {
     }
@@ -46,6 +54,7 @@ public final class PlayerRefreshRetries {
 
     /** Refreshes the player once the team sync answered, or schedules a retry when it failed. */
     public static void afterTeamSync(ServerPlayer player, CompletableFuture<Boolean> sync) {
+        long syncNumber = ++teamSyncsSent;
         sync.thenAcceptAsync(synced -> {
             ServerPlayer online = online(player);
             if (online == null) {
@@ -53,10 +62,12 @@ public final class PlayerRefreshRetries {
                 return;
             }
             if (Boolean.TRUE.equals(synced)) {
-                RETRIES.computeIfPresent(online.getUUID(), (uuid, retry) -> new Retry(retry.player(), retry.failures(), retry.notBefore(), false));
+                // Only a sync sent after the one that failed carries the newer team.
+                RETRIES.computeIfPresent(online.getUUID(), (uuid, retry) -> syncNumber > retry.owedTeamSync()
+                        ? new Retry(retry.player(), retry.failures(), retry.notBefore(), NO_TEAM_SYNC_OWED) : retry);
                 Progressions.refreshPlayer(online);
             } else {
-                schedule(online, true);
+                schedule(online, syncNumber);
             }
         }, player.server);
     }
@@ -75,15 +86,15 @@ public final class PlayerRefreshRetries {
     }
 
     static void failed(ServerPlayer player) {
-        schedule(player, false);
+        schedule(player, NO_TEAM_SYNC_OWED);
     }
 
-    private static void schedule(ServerPlayer player, boolean teamSyncFailed) {
+    private static void schedule(ServerPlayer player, long failedTeamSync) {
         Retry previous = RETRIES.get(player.getUUID());
         int failures = previous == null ? 1 : previous.failures() + 1;
-        boolean owesTeamSync = teamSyncFailed || previous != null && previous.owesTeamSync();
+        long owedTeamSync = Math.max(failedTeamSync, previous == null ? NO_TEAM_SYNC_OWED : previous.owedTeamSync());
         long delay = delayTicks(failures);
-        RETRIES.put(player.getUUID(), new Retry(player, failures, player.server.getTickCount() + delay, owesTeamSync));
+        RETRIES.put(player.getUUID(), new Retry(player, failures, player.server.getTickCount() + delay, owedTeamSync));
         Arffornia.LOGGER.warn("Could not refresh the progression of {}; keeping the last known one, retrying in {} s.",
                 player.getName().getString(), delay / 20);
     }
@@ -115,7 +126,7 @@ public final class PlayerRefreshRetries {
                 return retry;
             }
             due.add(retry);
-            return new Retry(retry.player(), retry.failures(), IN_FLIGHT, retry.owesTeamSync());
+            return new Retry(retry.player(), retry.failures(), IN_FLIGHT, retry.owedTeamSync());
         });
         for (Retry retry : due) {
             ServerPlayer player = online(retry.player());

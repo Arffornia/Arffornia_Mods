@@ -30,64 +30,72 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.lang.reflect.Proxy;
+import java.util.function.BiConsumer;
 
 /**
  * A wrench in another team's FTB Chunks claim needs the claim's break right: sneak-wrenching never hands the visitor
- * the owner's machine, through the block-use event (Mekanism, with the claim open to interaction) or through
- * PneumaticCraft's own wrench packet (default claim). The same wrench still dismantles once the chunk is unclaimed.
+ * the owner's machine, through the block-use event (Mekanism and AE2, with the claim open to interaction) or through
+ * PneumaticCraft's own wrench packet (default claim). The owner still dismantles their own machine with the same wrench.
  * One batch per test: a claim covers a whole chunk, which tests of the same batch would share.
  */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class WrenchClaimGameTests {
-    private static final String MEK_BATCH = "wrench_claim_mekanism";
-    private static final String PNC_BATCH = "wrench_claim_pneumaticcraft";
     private static final BlockPos MACHINE = new BlockPos(2, 2, 2);
 
     private WrenchClaimGameTests() {
     }
 
-    @GameTest(template = "platform", batch = MEK_BATCH)
+    @GameTest(template = "platform", batch = "wrench_claim_mekanism")
     public static void aVisitorCannotDismantleAMekanismMachineInAClaimOpenToInteraction(GameTestHelper helper) {
-        Claim claim = Claim.of(helper, "mek_owner");
-        claim.team.setProperty(FTBChunksProperties.BLOCK_INTERACT_MODE, PrivacyMode.PUBLIC);
         Block cube = block("mekanism:basic_energy_cube");
-        helper.setBlock(MACHINE, cube);
-        FakePlayer visitor = visitor(helper, "mek_visitor", stack("mekanism:configurator"));
-        ItemStack configurator = visitor.getMainHandItem();
-        ((ItemConfigurator) configurator.getItem()).setMode(configurator, visitor, ItemConfigurator.ConfiguratorMode.WRENCH);
-
-        sneakUse(helper, visitor);
-        boolean keptInClaim = helper.getBlockState(MACHINE).is(cube);
-        claim.release();
-        sneakUse(helper, visitor);
-        boolean dismantledOutside = !helper.getBlockState(MACHINE).is(cube);
-
-        helper.assertTrue(keptInClaim, "the machine stays in the claim");
-        helper.assertTrue(dismantledOutside, "the same wrench dismantles it outside a claim");
-        helper.succeed();
+        assertOnlyTheOwnerDismantles(helper, "mek", true, cube, "mekanism:configurator", (player, wrench) ->
+                ((ItemConfigurator) wrench.getItem()).setMode(wrench, player, ItemConfigurator.ConfiguratorMode.WRENCH),
+                WrenchClaimGameTests::sneakUse);
     }
 
-    @GameTest(template = "platform", batch = PNC_BATCH)
+    @GameTest(template = "platform", batch = "wrench_claim_ae2")
+    public static void aVisitorCannotDismantleAnAe2MachineInAClaimOpenToInteraction(GameTestHelper helper) {
+        assertOnlyTheOwnerDismantles(helper, "ae2", true, block("ae2:inscriber"), "ae2:certus_quartz_wrench", (player, wrench) -> {
+        }, WrenchClaimGameTests::sneakUse);
+    }
+
+    @GameTest(template = "platform", batch = "wrench_claim_pneumaticcraft")
     public static void aVisitorCannotDismantleAPneumaticCraftMachineInADefaultClaim(GameTestHelper helper) {
-        Claim claim = Claim.of(helper, "pnc_owner");
-        Block compressor = block("pneumaticcraft:air_compressor");
-        helper.setBlock(MACHINE, compressor);
-        FakePlayer visitor = visitor(helper, "pnc_visitor", stack("create:wrench"));
-        PacketModWrenchBlock packet = PacketModWrenchBlock.forSide(helper.absolutePos(MACHINE), InteractionHand.MAIN_HAND, Direction.UP);
+        assertOnlyTheOwnerDismantles(helper, "pnc", false, block("pneumaticcraft:air_compressor"), "create:wrench", (player, wrench) -> {
+        }, (h, player) -> PacketModWrenchBlock.handle(
+                PacketModWrenchBlock.forSide(h.absolutePos(MACHINE), InteractionHand.MAIN_HAND, Direction.UP), contextOf(player)));
+    }
 
-        PacketModWrenchBlock.handle(packet, contextOf(visitor));
-        boolean keptInClaim = helper.getBlockState(MACHINE).is(compressor);
-        claim.release();
-        PacketModWrenchBlock.handle(packet, contextOf(visitor));
-        boolean dismantledOutside = !helper.getBlockState(MACHINE).is(compressor);
+    /** {@code openToInteraction}: the claim lets everyone right-click, so FTB Chunks lets the block-use event through. */
+    private static void assertOnlyTheOwnerDismantles(GameTestHelper helper, String name, boolean openToInteraction, Block machine, String wrenchId,
+                                                     BiConsumer<FakePlayer, ItemStack> prepare,
+                                                     BiConsumer<GameTestHelper, FakePlayer> wrench) {
+        Claim claim = Claim.of(helper, name + "_owner");
+        boolean keptForVisitor;
+        boolean dismantledByOwner;
+        try {
+            if (openToInteraction) {
+                claim.team.setProperty(FTBChunksProperties.BLOCK_INTERACT_MODE, PrivacyMode.PUBLIC);
+            }
+            FakePlayer visitor = holding(known(helper, name + "_visitor"), stack(wrenchId), prepare);
+            FakePlayer owner = holding(claim.owner, stack(wrenchId), prepare);
+            helper.setBlock(MACHINE, machine);
 
-        helper.assertTrue(keptInClaim, "the machine stays in the claim");
-        helper.assertTrue(dismantledOutside, "the same wrench dismantles it outside a claim");
+            wrench.accept(helper, visitor);
+            keptForVisitor = helper.getBlockState(MACHINE).is(machine);
+            wrench.accept(helper, owner);
+            dismantledByOwner = !helper.getBlockState(MACHINE).is(machine);
+        } finally {
+            claim.release();
+        }
+
+        helper.assertTrue(keptForVisitor, "the machine stays in the claim for a visitor");
+        helper.assertTrue(dismantledByOwner, "the owner dismantles it with the same wrench");
         helper.succeed();
     }
 
-    private record Claim(Team team, ChunkTeamData data, ChunkDimPos chunk, CommandSourceStack source) {
+    private record Claim(FakePlayer owner, Team team, ChunkTeamData data, ChunkDimPos chunk, CommandSourceStack source) {
         static Claim of(GameTestHelper helper, String ownerName) {
             FakePlayer owner = known(helper, ownerName);
             Team team = FTBTeamsAPI.api().getManager().getTeamForPlayerID(owner.getUUID()).orElseThrow();
@@ -97,7 +105,7 @@ public final class WrenchClaimGameTests {
             if (!data.claim(source, chunk, false).isSuccess()) {
                 helper.fail("could not claim " + chunk);
             }
-            return new Claim(team, data, chunk, source);
+            return new Claim(owner, team, data, chunk, source);
         }
 
         void release() {
@@ -112,11 +120,11 @@ public final class WrenchClaimGameTests {
         return player;
     }
 
-    private static FakePlayer visitor(GameTestHelper helper, String name, ItemStack wrench) {
-        FakePlayer visitor = known(helper, name);
-        visitor.setItemInHand(InteractionHand.MAIN_HAND, wrench);
-        visitor.setShiftKeyDown(true);
-        return visitor;
+    private static FakePlayer holding(FakePlayer player, ItemStack wrench, BiConsumer<FakePlayer, ItemStack> prepare) {
+        prepare.accept(player, wrench);
+        player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        player.setShiftKeyDown(true);
+        return player;
     }
 
     private static void sneakUse(GameTestHelper helper, FakePlayer player) {

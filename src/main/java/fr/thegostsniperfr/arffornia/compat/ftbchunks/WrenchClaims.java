@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
@@ -13,8 +14,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
  * A wrench rotates and dismantles blocks, so in a claim it needs FTB Chunks' break right ("edit"), not only its
- * right-click right ("interact"). Without this, mods that dismantle without a break event (Mekanism, AE2, Oritech and
- * others) hand another team's machines to anyone the claim lets interact: a team with public interaction, or a block
+ * right-click right ("interact"). Without this, mods that dismantle without a break event (Mekanism, AE2, Refined
+ * Storage and others) hand another team's machines to anyone the claim lets interact: a team with public interaction, or a block
  * in {@code ftbchunks:interact_whitelist}.
  */
 public final class WrenchClaims {
@@ -24,7 +25,8 @@ public final class WrenchClaims {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(WrenchClaims::onRightClickBlock);
+        // Before AE2's and Refined Storage's wrench hooks, which dismantle and cancel the event at NORMAL.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, WrenchClaims::onRightClickBlock);
     }
 
     /** Whether FTB Chunks lets this player break the block at {@code pos}; true without FTB Chunks. */

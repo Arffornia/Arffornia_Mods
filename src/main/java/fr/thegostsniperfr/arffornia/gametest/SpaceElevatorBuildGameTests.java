@@ -23,6 +23,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialBot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -316,6 +317,40 @@ public final class SpaceElevatorBuildGameTests {
         helper.assertTrue(dropped(helper, around, Items.STONE_BRICKS) == 192, "the bricks come back, got " + dropped(helper, around, Items.STONE_BRICKS));
         helper.assertTrue(dropped(helper, around, Items.IRON_BLOCK) == 8, "the iron blocks come back");
         helper.assertTrue(dropped(helper, around, ModBlocks.SPACE_ELEVATOR.get().asItem()) == 1, "and the kit");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aPhaseTheTutorialBotBuiltIsNotRefunded(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = builder(helper, team);
+        placed(helper, player);
+        TutorialBot.buildElevator(player, ElevatorPhases.FOUNDATION);
+
+        helper.getLevel().destroyBlock(helper.absolutePos(CONTROLLER), true);
+
+        AABB around = new AABB(helper.absolutePos(CONTROLLER)).inflate(4);
+        helper.assertTrue(dropped(helper, around, Items.STONE_BRICKS) == 0, "no bricks the player never paid, got " + dropped(helper, around, Items.STONE_BRICKS));
+        helper.assertTrue(dropped(helper, around, Items.IRON_BLOCK) == 0, "no iron blocks the player never paid, got " + dropped(helper, around, Items.IRON_BLOCK));
+        helper.assertTrue(dropped(helper, around, ModBlocks.SPACE_ELEVATOR.get().asItem()) == 1, "the kit still comes back");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void onlyThePhasesThePlayerPaidAreRefundedAfterTheBotBuiltTheFoundation(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = builder(helper, team);
+        SpaceElevatorBlockEntity elevator = placed(helper, player);
+        TutorialBot.buildElevator(player, ElevatorPhases.FOUNDATION);
+        stock(elevator, ElevatorPhases.TOWER);
+        helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the player builds the tower");
+
+        helper.getLevel().destroyBlock(helper.absolutePos(CONTROLLER), true);
+
+        AABB around = new AABB(helper.absolutePos(CONTROLLER)).inflate(4);
+        helper.assertTrue(dropped(helper, around, Items.STONE_BRICKS) == 128, "only the tower's bricks come back, got " + dropped(helper, around, Items.STONE_BRICKS));
+        helper.assertTrue(dropped(helper, around, Items.IRON_BLOCK) == 16, "only the tower's iron blocks come back, got " + dropped(helper, around, Items.IRON_BLOCK));
+        helper.assertTrue(dropped(helper, around, Items.COPPER_BLOCK) == 16, "the tower's copper blocks come back");
         helper.succeed();
     }
 

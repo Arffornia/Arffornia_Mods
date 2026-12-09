@@ -48,9 +48,12 @@ public class SmelterBlock extends MultiblockMasterBlock {
         Direction front = state.getValue(FACING);
         // the model's +x, seen from the front: east when the controller faces south, flipped on a mirrored build
         Direction right = machine.mirrored() ? front.getClockWise() : front.getCounterClockWise();
-        Vec3 chimney = at(centre, bounds.minY, front, right, 8, 47, -11);
-        level.addParticle(ParticleTypes.LARGE_SMOKE, chimney.x + random.nextGaussian() * 0.08, chimney.y, chimney.z + random.nextGaussian() * 0.08,
-                0.0, 0.07, 0.0);
+        Vec3 chimney = at(centre, bounds.minY, front, right, 8, 46, -11);
+        // a campfire column reads from 16 blocks away; it starts at the chimney mouth
+        if (random.nextInt(3) == 0) {
+            level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, chimney.x + random.nextGaussian() * 0.05, chimney.y,
+                    chimney.z + random.nextGaussian() * 0.05, 0.0, 0.04, 0.0);
+        }
         if (random.nextInt(4) == 0) {
             Vec3 window = at(centre, bounds.minY, front, right, 0, 8, 17.5);
             level.addParticle(ParticleTypes.SMALL_FLAME, window.x + (random.nextDouble() - 0.5) * 0.3, window.y, window.z + (random.nextDouble() - 0.5) * 0.3,

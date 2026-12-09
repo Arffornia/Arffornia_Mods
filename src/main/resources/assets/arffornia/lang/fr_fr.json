@@ -74,6 +74,9 @@
   "chat.arffornia.space_elevator.build_blocked": "%1$s : %2$s blocs gênent, le premier en %3$s %4$s %5$s",
   "chat.arffornia.space_elevator.built": "Phase %2$s/%3$s bâtie : %1$s",
   "chat.arffornia.space_elevator.use_console": "Ouvre l'ascenseur spatial depuis sa console en %s %s %s",
+  "chat.arffornia.space_elevator.build_occupied": "%1$s : %2$s gêne la construction et n'a pas la place de s'écarter, en %3$s %4$s %5$s",
+  "chat.arffornia.space_elevator.moved_aside": "Tu as été écarté du chemin de l'ascenseur spatial qui s'élève",
+  "chat.arffornia.space_elevator.part_held": "Démonte l'ascenseur spatial depuis son contrôleur, en %s %s %s",
   "tutorial.arffornia.first_steps.build_foundation.objective": "Bâtis les fondations de ton ascenseur spatial",
   "tutorial.arffornia.first_steps.build_foundation.hint": "Ouvre-le : l'onglet Chantier liste ce qu'il faut. Mets-le dedans, puis Bâtir.",
 

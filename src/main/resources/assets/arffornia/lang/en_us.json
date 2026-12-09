@@ -74,6 +74,9 @@
   "chat.arffornia.space_elevator.build_blocked": "%1$s: %2$s blocks in the way, the first at %3$s %4$s %5$s",
   "chat.arffornia.space_elevator.built": "Phase %2$s/%3$s built: %1$s",
   "chat.arffornia.space_elevator.use_console": "Open the Space Elevator from its console at %s %s %s",
+  "chat.arffornia.space_elevator.build_occupied": "%1$s: %2$s is in the way with no room to step aside, at %3$s %4$s %5$s",
+  "chat.arffornia.space_elevator.moved_aside": "You were moved out of the way of the rising Space Elevator",
+  "chat.arffornia.space_elevator.part_held": "Take the Space Elevator down from its controller, at %s %s %s",
   "tutorial.arffornia.first_steps.build_foundation.objective": "Build your Space Elevator's foundation",
   "tutorial.arffornia.first_steps.build_foundation.hint": "Open it: the Build tab lists what it needs. Put that in, then press Build.",
 

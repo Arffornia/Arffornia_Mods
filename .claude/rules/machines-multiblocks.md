@@ -88,8 +88,15 @@ paths:
   the kit is held (`client/multiblock/ElevatorPreview`). Three phases (`ElevatorPhases`: costs, `DELIVERY_PHASE`,
   `MODULE_PHASE`) are paid from the Elevator's storage with the Build button (`ServerboundBuildElevatorPacket`,
   `SpaceElevatorBlockEntity.buildNextPhase`) and raise `space_elevator_part_block` states whose `look` picks a vanilla
-  model; parts cannot be mined while their controller stands; breaking the controller removes the built phases and
-  drops the kit plus every material paid. G2: deliveries open at `ElevatorPhases.DELIVERY_PHASE` (FOUNDATION); set it to
+  model; parts cannot be mined while their controller stands: the part block's hardness is -1 (what Create drills and
+  other block breakers check), players mine the console and orphan parts at `MINING_HARDNESS` through
+  `getDestroyProgress`, and `ElevatorPartGuard` cancels the break event (creative players). Breaking the controller
+  removes the built phases and drops the kit plus every material paid. Machines break no state of the part block, the
+  console and orphan parts included. Before a phase rises, `ElevatorClearance` moves every living entity or vehicle in its
+  cells, with its riders, to the nearest safe standing spot up to 3 blocks outside the footprint (no liquid, fire,
+  magma, cactus, berry bush, wither rose or powder snow); a water animal (fish, squid, dolphin) goes to the nearest
+  water instead, and with none a wild one is removed while a named, bucketed or persistent one blocks the build. With no spot the build answers
+  `OCCUPIED` and consumes nothing. An entity in a hole under the foundation is not moved. G2: deliveries open at `ElevatorPhases.DELIVERY_PHASE` (FOUNDATION); set it to
   `CROWN` to require the whole tower. Tutorial plots and sandbox progressions skip the site checks and count as fully
   built. `elevator_built` (with `phase`) is published on the `TriggerBus`; `team_has` takes `min_phase`; the bot solution
   is `build_elevator`. The stone-and-metal look is a throwaway placeholder: the owner wants a futuristic tripod with a
@@ -100,5 +107,5 @@ paths:
   `phase()` reaches it through the block entity update tag on every build, and each delivery fires block event
   `SpaceElevatorBlockEntity.LAUNCH_EVENT`, read as `lastLaunchGameTime()` (play `launch` when it changes, `ring_sweep`
   when `deliveriesOpen()`); the controller renderer must return `ElevatorLayout.renderBox(...)` from
-  `getRenderBoundingBox` and the controller's render shape becomes `ENTITYBLOCK_ANIMATED`. GameTests: `SpaceElevatorBuildGameTests`
-  (15x34x15 `platform_elevator`); screenshots: `make scene SCENE=elevator`.
+  `getRenderBoundingBox` and the controller's render shape becomes `ENTITYBLOCK_ANIMATED`. GameTests: `SpaceElevatorBuildGameTests`,
+  `SpaceElevatorSafetyGameTests` (15x34x15 `platform_elevator`); screenshots: `make scene SCENE=elevator`.

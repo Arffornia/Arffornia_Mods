@@ -5,6 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.command.admin.AccountResetCommand;
 import fr.thegostsniperfr.arffornia.config.ServerSecretsConfig;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox;
@@ -13,6 +14,8 @@ import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialProgress;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialState;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialStatus;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
+import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.commands.CommandSourceStack;
@@ -140,6 +143,26 @@ public final class AccountResetGameTests {
         });
     }
 
+    @GameTest(template = "platform", batch = ALLOWED, timeoutTicks = 400)
+    public static void aPlayerResetDuringTheTourGoesHomeWithTheirItemsAndNoTutorialRunning(GameTestHelper helper) {
+        Played played = played(helper);
+        ServerPlayer player = played.player();
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(Tutorials.sessionOf(player.getUUID()).map(s -> s.plot() != null).orElse(false), "in the tour's plot"))
+                .thenExecute(() -> AccountResetCommand.reset(player))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    helper.assertTrue(Tutorials.sessionOf(player.getUUID()).isEmpty(), "no tutorial runs after the reset, got "
+                            + Tutorials.sessionOf(player.getUUID()).map(s -> s.def().id().toString()).orElse("-"));
+                    helper.assertTrue(player.getData(ModAttachments.TUTORIALS).tutorials().isEmpty(), "no tutorial progress");
+                    helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 7, "the plot gave the inventory back");
+                    player.server.getPlayerList().remove(player);
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = "platform", batch = ALLOWED)
     public static void aConfirmationWithoutARequestIsRefused(GameTestHelper helper) {
         Played played = played(helper);
@@ -174,11 +197,30 @@ public final class AccountResetGameTests {
     public static void aPlayerWithoutThePermissionCannotRunIt(GameTestHelper helper) {
         Played played = played(helper);
         ServerPlayer player = played.player();
+        String command = "arffornia admin reset " + player.getGameProfile().getName();
 
-        int result = run(player.createCommandSourceStack(), "arffornia admin reset " + player.getGameProfile().getName());
+        int asOp = run(player.server.createCommandSourceStack(), command);
+        int asPlayer = run(player.createCommandSourceStack(), command);
 
-        helper.assertTrue(result < 0, "a player who is not op 3 does not see the command");
+        helper.assertTrue(asOp == 1, "the command exists for an op");
+        helper.assertTrue(asPlayer < 0, "a player who is not op 3 does not see it");
         player.server.getPlayerList().remove(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = ALLOWED)
+    public static void aConfirmationNamingAnotherPlayerIsRefused(GameTestHelper helper) {
+        Played first = played(helper);
+        Played second = played(helper);
+        CommandSourceStack admin = first.player().server.createCommandSourceStack();
+
+        run(admin, "arffornia admin reset " + first.player().getGameProfile().getName());
+        int confirmed = run(admin, "arffornia admin reset " + second.player().getGameProfile().getName() + " confirm");
+
+        helper.assertTrue(confirmed == 0, "the confirmation must name the requested player");
+        helper.assertTrue(backend().isCompleted(second.progressionId(), second.milestoneKey()), "the other player is untouched");
+        first.player().server.getPlayerList().remove(first.player());
+        second.player().server.getPlayerList().remove(second.player());
         helper.succeed();
     }
 }

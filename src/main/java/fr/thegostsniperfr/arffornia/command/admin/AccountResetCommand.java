@@ -106,15 +106,16 @@ public final class AccountResetCommand {
     public static CompletableFuture<Boolean> reset(ServerPlayer target) {
         MinecraftServer server = target.server;
         UUID uuid = target.getUUID();
-        Tutorials.sessionOf(uuid).ifPresent(session -> Tutorials.leave(target, TutorialHooks.LeaveReason.LEAVE));
+        // REPLACED, not LEAVE: leaving the tour with LEAVE starts or resumes first_steps, and a first join runs no tutorial.
+        Tutorials.sessionOf(uuid).ifPresent(session -> Tutorials.leave(target, TutorialHooks.LeaveReason.REPLACED));
         PlotAllocator.current().ifPresent(plots -> plots.leaveQueue(uuid));
         target.setData(ModAttachments.TUTORIALS, target.getData(ModAttachments.TUTORIALS).firstJoin());
         long progressionId = target.getData(ModAttachments.ACTIVE_PROGRESSION);
-        if (progressionId != ModAttachments.NO_PROGRESSION) {
-            ProgressionEventOutbox.get(server).removeProgression(progressionId);
-        }
         Arffornia.LOGGER.info("Account reset of {} ({}) to a first join, progression {}.", target.getGameProfile().getName(), uuid, progressionId);
         return ProgressionBackends.get().resetProgression(uuid).thenApplyAsync(websiteReset -> {
+            if (websiteReset && progressionId != ModAttachments.NO_PROGRESSION) {
+                ProgressionEventOutbox.get(server).removeProgression(progressionId);
+            }
             ServerPlayer online = server.getPlayerList().getPlayer(uuid);
             if (online != null) {
                 Progressions.refreshPlayer(online);

@@ -31,8 +31,8 @@ import java.util.function.Predicate;
  */
 final class ElevatorScene {
     static final String PREVIEW = "elevator_preview";
-    private static final int SPACING = 20;
-    private static final Vec3 PREVIEW_AIM = new Vec3(0, 13, ElevatorLayout.CENTRE_Z);
+    private static final int SPACING = 24;
+    private static final Vec3 PREVIEW_AIM = new Vec3(0, 27, ElevatorLayout.CENTRE_Z);
 
     private ElevatorScene() {
     }
@@ -42,27 +42,31 @@ final class ElevatorScene {
         for (int phase = ElevatorPhases.KIT; phase <= ElevatorPhases.LAST; phase++) {
             BlockPos controller = origin.offset(SPACING * phase, 0, 0);
             place(level, player, controller, phase);
-            double height = phase <= ElevatorPhases.FOUNDATION ? 1 : phase == ElevatorPhases.TOWER ? 12 : 15;
-            double distance = phase <= ElevatorPhases.FOUNDATION ? 0.55 : 1.0;
+            double height = phase <= ElevatorPhases.FOUNDATION ? 6 : 27;
+            double distance = phase <= ElevatorPhases.FOUNDATION ? 0.7 : 1.4;
             Vec3 centre = Vec3.atCenterOf(controller).add(0, height, ElevatorLayout.CENTRE_Z);
-            Vec3 eye = centre.add(-24 * distance, 8 + 4 * distance, -30 * distance);
+            Vec3 eye = centre.add(-24 * distance, 6 + 4 * distance, -30 * distance);
             shots.add(new Shot("elevator_phase" + phase, eye, centre, Optional.empty(), built(controller, phase)));
         }
         BlockPos last = origin.offset(SPACING * ElevatorPhases.LAST, 0, 0);
-        Vec3 tower = Vec3.atCenterOf(last).add(0, 16, ElevatorLayout.CENTRE_Z);
+        Vec3 tower = Vec3.atCenterOf(last).add(0, 27, ElevatorLayout.CENTRE_Z);
+        shots.add(new Shot("elevator_front", tower.add(0, 0, -58), tower, Optional.empty(), built(last, ElevatorPhases.LAST)));
+        shots.add(new Shot("elevator_corner", tower.add(-40, 8, -40), tower, Optional.empty(), built(last, ElevatorPhases.LAST)));
+        Vec3 mastTop = Vec3.atCenterOf(last).add(0, 50, ElevatorLayout.CENTRE_Z);
+        shots.add(new Shot("elevator_mast_top", mastTop.add(-11, 4, -13), mastTop, Optional.empty(), built(last, ElevatorPhases.LAST)));
         shots.add(new Shot("elevator_far_64", tower.add(-40, 6, -50), tower, Optional.empty(), built(last, ElevatorPhases.LAST)));
-        shots.add(new Shot("elevator_all_phases", Vec3.atCenterOf(origin).add(SPACING * 1.5, 30, -70),
-                Vec3.atCenterOf(origin).add(SPACING * 1.5, 10, ElevatorLayout.CENTRE_Z), Optional.empty(), built(last, ElevatorPhases.LAST)));
+        shots.add(new Shot("elevator_all_phases", Vec3.atCenterOf(origin).add(SPACING * 1.5, 40, -95),
+                Vec3.atCenterOf(origin).add(SPACING * 1.5, 20, ElevatorLayout.CENTRE_Z), Optional.empty(), built(last, ElevatorPhases.LAST)));
 
         BlockPos free = origin.offset(SPACING * 5, 0, 0);
         BlockPos blocked = origin.offset(SPACING * 6 + 4, 0, 0);
-        for (int y = 0; y < 14; y++) {
+        for (int y = 0; y < 30; y++) {
             level.setBlock(blocked.offset(2, y, 6), Blocks.OAK_LOG.defaultBlockState(), Block.UPDATE_ALL);
         }
         for (BlockPos site : List.of(free, blocked)) {
             Vec3 centre = Vec3.atCenterOf(site).add(PREVIEW_AIM);
             String name = PREVIEW + (site == free ? "_fits" : "_blocked");
-            shots.add(new Shot(name, centre.add(-26, 10, -34), centre, Optional.empty(), server1 -> true));
+            shots.add(new Shot(name, centre.add(-36, 12, -46), centre, Optional.empty(), server1 -> true));
         }
         return shots;
     }

@@ -16,7 +16,9 @@ public enum PartLook implements StringRepresentable {
     GLASS,
     CHAIN,
     REDSTONE,
-    ROD;
+    ROD,
+    /** An item port of the model: the capsule port feeds the storage. */
+    PORT;
 
     @Override
     public String getSerializedName() {

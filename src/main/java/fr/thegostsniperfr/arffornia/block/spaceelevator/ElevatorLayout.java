@@ -5,36 +5,48 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
- * Where the parts of each build phase stand, in local coordinates: {@code x} across the front (-5..5), {@code y} up
- * (0..31), {@code z} away from the front (0..10). The controller is at the origin, in the middle of the front row, and
- * faces the player who placed it; the console block sits above it. This is the vanilla-block placeholder: once the
- * GeckoLib model is picked, the cells stay (they give the collision) and only their look changes.
+ * Where the parts of each build phase stand, in local coordinates: {@code x} across the front (-9..9), {@code y} up
+ * (0..54), {@code z} away from the front (0..18). The controller is at the origin, in the middle of the front row, and
+ * faces the player who placed it; the console block sits above it. The cells are the Arffornia_Assets model's
+ * collision, voxelised by {@code tools/elevator/layout.py} into {@value #RESOURCE}: foot pads in the four corners,
+ * legs and the deck up to 16 blocks, the mast to 52, the crown and spire to 55.
  */
 public final class ElevatorLayout {
-    public static final int HALF_WIDTH = 5;
-    public static final int DEPTH = 11;
-    public static final int HEIGHT = 32;
-    /** The centre of the footprint, where the tether rises. */
-    public static final int CENTRE_Z = 5;
+    public static final int HALF_WIDTH = 9;
+    public static final int DEPTH = 19;
+    public static final int HEIGHT = 55;
+    /** The centre of the footprint, where the mast rises. */
+    public static final int CENTRE_Z = 9;
 
     public record Cell(BlockPos local, PartLook look) {
     }
 
-    private static final int LEG = 3;
-    private static final int LEG_TOP = 24;
-    private static final int[] BANDS = {8, 15, 22};
-    private static final List<List<Cell>> PHASES = List.of(List.of(), foundation(), tower(), crown());
+    private static final String RESOURCE = "/arffornia/elevator/layout.txt";
+    private static final Layout LAYOUT = load();
+    /** Where the capsule port feeds the storage, on the right-hand face (west when the controller faces south). */
+    public static final BlockPos CAPSULE_PORT = LAYOUT.port("capsule");
+    /** Where the Noyau module goes in, on the left-hand face; nothing reads it until the Noyau port exists. */
+    public static final BlockPos NOYAU_PORT = LAYOUT.port("noyau");
 
     private ElevatorLayout() {
     }
 
     /** The cells {@code phase} adds; empty for the kit. */
     public static List<Cell> cells(int phase) {
-        return PHASES.get(phase);
+        return LAYOUT.phases().get(phase);
     }
 
     /** Every cell of the finished Elevator, phase by phase. */
@@ -82,93 +94,79 @@ public final class ElevatorLayout {
                 && local.getY() >= 0 && local.getY() < HEIGHT;
     }
 
-    private static List<Cell> foundation() {
-        List<Cell> cells = new ArrayList<>();
-        for (int x = -HALF_WIDTH; x <= HALF_WIDTH; x++) {
-            for (int z = 0; z < DEPTH; z++) {
-                if (x != 0 || z != 0) {
-                    cells.add(cell(x, 0, z, PartLook.STONE_BRICKS));
-                }
-                boolean edge = Math.abs(x) == HALF_WIDTH || z == 0 || z == DEPTH - 1;
-                boolean gate = z == 0 && Math.abs(x) <= 1;
-                if (edge && !gate) {
-                    boolean corner = Math.abs(x) == HALF_WIDTH && (z == 0 || z == DEPTH - 1);
-                    cells.add(cell(x, 1, z, corner ? PartLook.IRON : PartLook.STONE_BRICKS));
-                }
+    private record Layout(List<List<Cell>> phases, Map<String, BlockPos> ports) {
+        BlockPos port(String name) {
+            BlockPos pos = ports.get(name);
+            if (pos == null) {
+                throw new IllegalStateException(RESOURCE + " has no port " + name);
             }
+            return pos;
         }
-        for (int x : new int[]{-1, 1}) {
-            for (int z : new int[]{CENTRE_Z - 1, CENTRE_Z + 1}) {
-                cells.add(cell(x, 1, z, PartLook.IRON));
-            }
-        }
-        return List.copyOf(cells);
     }
 
-    private static List<Cell> tower() {
-        List<Cell> cells = new ArrayList<>();
-        for (int x : new int[]{-LEG, LEG}) {
-            for (int z : new int[]{CENTRE_Z - LEG, CENTRE_Z + LEG}) {
-                for (int y = 1; y <= LEG_TOP; y++) {
-                    boolean joint = y == LEG_TOP || isBand(y);
-                    cells.add(cell(x, y, z, joint ? PartLook.IRON : PartLook.STONE_BRICKS));
+    private static Layout load() {
+        try (InputStream in = ElevatorLayout.class.getResourceAsStream(RESOURCE)) {
+            if (in == null) {
+                throw new IllegalStateException(RESOURCE + " is missing from the jar");
+            }
+            return parse(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)).lines().toList());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static Layout parse(List<String> lines) {
+        List<List<Cell>> phases = new ArrayList<>();
+        for (int phase = ElevatorPhases.KIT; phase <= ElevatorPhases.LAST; phase++) {
+            phases.add(new ArrayList<>());
+        }
+        Map<Character, PartLook> legend = new HashMap<>();
+        Map<String, BlockPos> ports = new HashMap<>();
+        int phase = -1;
+        int y = -1;
+        int z = 0;
+        for (String line : lines) {
+            if (line.isBlank() || line.startsWith("#")) {
+                continue;
+            }
+            String[] words = line.split(" ");
+            switch (words[0]) {
+                case "size" -> {
+                    if (Integer.parseInt(words[1]) != 2 * HALF_WIDTH + 1 || Integer.parseInt(words[2]) != HEIGHT
+                            || Integer.parseInt(words[3]) != DEPTH) {
+                        throw new IllegalStateException(RESOURCE + " is " + line + ", the layout expects "
+                                + (2 * HALF_WIDTH + 1) + "x" + HEIGHT + "x" + DEPTH);
+                    }
                 }
-            }
-        }
-        for (int y : BANDS) {
-            for (BlockPos ring : ring(LEG)) {
-                if (Math.abs(ring.getX()) != LEG || Math.abs(ring.getZ() - CENTRE_Z) != LEG) {
-                    cells.add(cell(ring.getX(), y, ring.getZ(), PartLook.COPPER));
+                case "legend" -> {
+                    for (int i = 1; i < words.length; i++) {
+                        legend.put(words[i].charAt(0), PartLook.valueOf(words[i].substring(2).toUpperCase(Locale.ROOT)));
+                    }
                 }
-            }
-        }
-        for (int y = 1; y <= 29; y++) {
-            cells.add(cell(0, y, CENTRE_Z, PartLook.CHAIN));
-        }
-        return List.copyOf(cells);
-    }
-
-    private static List<Cell> crown() {
-        List<Cell> cells = new ArrayList<>();
-        for (BlockPos ring : ring(LEG)) {
-            cells.add(cell(ring.getX(), 25, ring.getZ(), PartLook.SMOOTH_STONE));
-        }
-        for (BlockPos ring : ring(LEG + 1)) {
-            boolean corner = Math.abs(ring.getX()) == LEG + 1 && Math.abs(ring.getZ() - CENTRE_Z) == LEG + 1;
-            cells.add(cell(ring.getX(), 26, ring.getZ(), corner ? PartLook.IRON : PartLook.GLASS));
-            cells.add(cell(ring.getX(), 27, ring.getZ(), PartLook.SMOOTH_STONE));
-            if (corner) {
-                cells.add(cell(ring.getX(), 28, ring.getZ(), PartLook.IRON));
-            }
-        }
-        cells.add(cell(0, 30, CENTRE_Z, PartLook.REDSTONE));
-        cells.add(cell(0, 31, CENTRE_Z, PartLook.ROD));
-        return List.copyOf(cells);
-    }
-
-    private static boolean isBand(int y) {
-        for (int band : BANDS) {
-            if (band == y) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** The square ring {@code radius} out from the tether, at y 0. */
-    private static List<BlockPos> ring(int radius) {
-        List<BlockPos> ring = new ArrayList<>();
-        for (int x = -radius; x <= radius; x++) {
-            for (int z = CENTRE_Z - radius; z <= CENTRE_Z + radius; z++) {
-                if (Math.abs(x) == radius || Math.abs(z - CENTRE_Z) == radius) {
-                    ring.add(new BlockPos(x, 0, z));
+                case "port" -> ports.put(words[1], new BlockPos(Integer.parseInt(words[2]), Integer.parseInt(words[3]), Integer.parseInt(words[4])));
+                case "phase" -> {
+                    phase = Integer.parseInt(words[1]);
+                    y = Integer.parseInt(words[3]);
+                    z = 0;
+                }
+                default -> {
+                    if (phase < ElevatorPhases.FOUNDATION || phase > ElevatorPhases.LAST || line.length() != 2 * HALF_WIDTH + 1 || z >= DEPTH) {
+                        throw new IllegalStateException(RESOURCE + ": unexpected row '" + line + "' in phase " + phase + " y " + y);
+                    }
+                    for (int i = 0; i < line.length(); i++) {
+                        char c = line.charAt(i);
+                        if (c != '.') {
+                            PartLook look = legend.get(c);
+                            if (look == null) {
+                                throw new IllegalStateException(RESOURCE + ": no look for '" + c + "'");
+                            }
+                            phases.get(phase).add(new Cell(new BlockPos(i - HALF_WIDTH, y, z), look));
+                        }
+                    }
+                    z++;
                 }
             }
         }
-        return ring;
-    }
-
-    private static Cell cell(int x, int y, int z, PartLook look) {
-        return new Cell(new BlockPos(x, y, z), look);
+        return new Layout(phases.stream().map(List::copyOf).toList(), Map.copyOf(ports));
     }
 }

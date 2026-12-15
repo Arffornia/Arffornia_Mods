@@ -633,7 +633,7 @@
   "tutorial.arffornia.first_steps.craft_elevator.objective": "Craft a Space Elevator",
   "tutorial.arffornia.first_steps.craft_elevator.hint": "The tracker shows the 3x3 recipe, %key:key.jei.showRecipe% in JEI too, and lists what is missing.",
   "tutorial.arffornia.first_steps.place_elevator.objective": "Place your Space Elevator where its preview shows green",
-  "tutorial.arffornia.first_steps.place_elevator.hint": "It needs 11 by 11 blocks of flat ground and open sky. One per team.",
+  "tutorial.arffornia.first_steps.place_elevator.hint": "It needs 19 by 19 blocks of flat ground and open sky. One per team.",
   "tutorial.arffornia.first_steps.target_goal.objective": "Press %key:key.arffornia.open_graph% and target the goal First power",
   "tutorial.arffornia.first_steps.target_goal.hint": "The HUD then shows your target and what it asks for.",
   "tutorial.arffornia.first_steps.deliver_goal.objective": "Deliver what your Space Elevator shows, then launch",

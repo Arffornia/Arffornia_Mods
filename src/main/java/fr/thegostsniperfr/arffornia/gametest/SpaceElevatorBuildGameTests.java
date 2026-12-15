@@ -26,6 +26,8 @@ import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialBot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -57,15 +59,15 @@ import java.util.UUID;
 /**
  * The big Space Elevator (spec 025 amendment of 2026-12-08): placing the kit needs room and ground and a team without
  * one; three phases rise from materials in the storage; deliveries open at {@link ElevatorPhases#DELIVERY_PHASE} (G2);
- * taking the controller down refunds what was paid. A 15x34x15 platform holds a whole Elevator: the player stands at
- * its north edge looking south, so the Elevator rises south of its controller.
+ * taking the controller down refunds what was paid. A 23x57x23 platform holds a whole 19x55x19 Elevator: the player
+ * stands at its north edge looking south, so the Elevator rises south of its controller (local x is east, z south).
  */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class SpaceElevatorBuildGameTests {
     private static final String PLATFORM = "platform_elevator";
     /** The floor block the kit is used on; the controller goes above it. The template's floor is at relative y 1. */
-    private static final BlockPos FLOOR = new BlockPos(7, 1, 2);
+    private static final BlockPos FLOOR = new BlockPos(11, 1, 2);
     private static final BlockPos CONTROLLER = FLOOR.above();
 
     private SpaceElevatorBuildGameTests() {
@@ -78,7 +80,7 @@ public final class SpaceElevatorBuildGameTests {
     /** A player of team {@code team} north of the controller, looking south, the kit in hand. */
     private static FakePlayer builder(GameTestHelper helper, long team) {
         FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "builder" + team));
-        Vec3 at = helper.absoluteVec(new Vec3(7.5, 2, 0.5));
+        Vec3 at = helper.absoluteVec(new Vec3(11.5, 2, 0.5));
         player.moveTo(at.x, at.y, at.z, 0, 30);
         fake().createProgression(team);
         Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(team, Set.of(), null, false));
@@ -117,6 +119,11 @@ public final class SpaceElevatorBuildGameTests {
         return ElevatorLayout.toWorld(elevator.getBlockPos(), elevator.facing(), local);
     }
 
+    /** A cell of {@code phase} at height {@code y}, relative to the template like {@link #CONTROLLER}. */
+    private static ElevatorLayout.Cell cellAt(int phase, int y) {
+        return ElevatorLayout.cells(phase).stream().filter(cell -> cell.local().getY() == y).findFirst().orElseThrow();
+    }
+
     private static void forget(GameTestHelper helper, SpaceElevatorBlockEntity elevator) {
         PlacedElevators.get(helper.getLevel().getServer()).remove(GlobalPos.of(helper.getLevel().dimension(), elevator.getBlockPos()));
     }
@@ -141,8 +148,8 @@ public final class SpaceElevatorBuildGameTests {
     public static void theKitIsRefusedWhenABlockStandsWhereTheTowerGoes(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
-        BlockPos tether = CONTROLLER.offset(0, 12, ElevatorLayout.CENTRE_Z);
-        helper.setBlock(tether, Blocks.STONE);
+        BlockPos mast = CONTROLLER.offset(cellAt(ElevatorPhases.TOWER, 30).local());
+        helper.setBlock(mast, Blocks.STONE);
 
         InteractionResult result = useKit(helper, player);
 
@@ -154,18 +161,31 @@ public final class SpaceElevatorBuildGameTests {
     }
 
     @GameTest(template = PLATFORM)
+    public static void theKitIsRefusedWhenABlockStandsWhereTheSpireGoes(GameTestHelper helper) {
+        FakePlayer player = builder(helper, GameTestIds.next());
+        BlockPos spire = CONTROLLER.offset(0, ElevatorLayout.HEIGHT - 1, ElevatorLayout.CENTRE_Z);
+        helper.setBlock(spire, Blocks.STONE);
+
+        InteractionResult result = useKit(helper, player);
+
+        helper.assertTrue(result == InteractionResult.FAIL, "the site check reaches the top of the 55-block tower, got " + result);
+        helper.assertBlockNotPresent(ModBlocks.SPACE_ELEVATOR.get(), CONTROLLER);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
     public static void theKitIsRefusedWhenTooMuchOfTheBaseHangsOverNothing(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
-        for (int x = 2; x <= 6; x++) {
-            for (int z = 2; z <= 12; z++) {
+        for (int x = 2; x <= 8; x++) {
+            for (int z = 2; z <= 20; z++) {
                 helper.setBlock(new BlockPos(x, FLOOR.getY(), z), Blocks.AIR);
             }
         }
 
         InteractionResult result = useKit(helper, player);
 
-        helper.assertTrue(result == InteractionResult.FAIL, "55 of 121 cells over nothing must be refused, got " + result);
+        helper.assertTrue(result == InteractionResult.FAIL, "133 of 361 cells over nothing must be refused, got " + result);
         helper.assertBlockNotPresent(ModBlocks.SPACE_ELEVATOR.get(), CONTROLLER);
         helper.succeed();
     }
@@ -246,22 +266,45 @@ public final class SpaceElevatorBuildGameTests {
         helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the foundation rises");
         helper.assertTrue(elevator.phase() == ElevatorPhases.FOUNDATION, "phase 1");
         helper.assertTrue(elevator.countItems(Items.STONE_BRICKS) == 0 && elevator.countItems(Items.IRON_BLOCK) == 0, "its materials are consumed");
-        BlockPos corner = world(helper, elevator, new BlockPos(ElevatorLayout.HALF_WIDTH, 1, ElevatorLayout.DEPTH - 1));
-        helper.assertTrue(helper.getLevel().getBlockState(corner).equals(SpaceElevatorPartBlock.of(PartLook.IRON)), "an iron corner of the wall");
-        BlockPos tetherTop = world(helper, elevator, new BlockPos(0, 29, ElevatorLayout.CENTRE_Z));
-        helper.assertTrue(helper.getLevel().getBlockState(tetherTop).isAir(), "the tower is not there yet");
+        BlockPos pad = world(helper, elevator, new BlockPos(ElevatorLayout.HALF_WIDTH, 0, ElevatorLayout.DEPTH - 1));
+        helper.assertTrue(helper.getLevel().getBlockState(pad).equals(SpaceElevatorPartBlock.of(PartLook.IRON)), "an iron foot pad in the far corner");
+        ElevatorLayout.Cell mastTop = cellAt(ElevatorPhases.TOWER, 51);
+        BlockPos mast = world(helper, elevator, mastTop.local());
+        helper.assertTrue(helper.getLevel().getBlockState(mast).isAir(), "the tower is not there yet");
         helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.MISSING, "the tower needs its own materials");
 
         stock(elevator, ElevatorPhases.TOWER);
         helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the tower rises");
-        helper.assertTrue(helper.getLevel().getBlockState(tetherTop).equals(SpaceElevatorPartBlock.of(PartLook.CHAIN)), "the tether reaches the top");
+        helper.assertTrue(helper.getLevel().getBlockState(mast).equals(SpaceElevatorPartBlock.of(mastTop.look())), "the mast reaches 52 blocks");
         stock(elevator, ElevatorPhases.CROWN);
         helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the launch ring rises");
         BlockPos rod = world(helper, elevator, new BlockPos(0, ElevatorLayout.HEIGHT - 1, ElevatorLayout.CENTRE_Z));
-        helper.assertTrue(helper.getLevel().getBlockState(rod).equals(SpaceElevatorPartBlock.of(PartLook.ROD)), "the mast tops it, 32 high");
+        helper.assertTrue(helper.getLevel().getBlockState(rod).equals(SpaceElevatorPartBlock.of(PartLook.ROD)), "the spire tops it, 55 high");
         helper.assertTrue(elevator.phase() == ElevatorPhases.LAST && elevator.acceptsModules(), "finished: the Noyau port would open");
         helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.COMPLETE, "nothing left to build");
         helper.assertTrue(PlacedElevators.get(helper.getLevel().getServer()).phaseOf(team) == ElevatorPhases.LAST, "the record follows");
+        forget(helper, elevator);
+        helper.succeed();
+    }
+
+    /** The model's ports: the capsule port on the east face here (the front faces north) feeds the storage. */
+    @GameTest(template = PLATFORM)
+    public static void theCapsulePortFeedsTheStorageOnceTheFoundationStands(GameTestHelper helper) {
+        FakePlayer player = builder(helper, GameTestIds.next());
+        SpaceElevatorBlockEntity elevator = placed(helper, player);
+        stock(elevator, ElevatorPhases.FOUNDATION);
+        elevator.buildNextPhase(player);
+        BlockPos capsule = world(helper, elevator, ElevatorLayout.CAPSULE_PORT);
+        BlockPos noyau = world(helper, elevator, ElevatorLayout.NOYAU_PORT);
+
+        IItemHandler port = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, capsule, Direction.EAST);
+        ItemStack left = port == null ? ItemStack.EMPTY : ItemHandlerHelper.insertItemStacked(port, new ItemStack(Items.IRON_INGOT, 3), false);
+
+        helper.assertTrue(helper.getLevel().getBlockState(capsule).equals(SpaceElevatorPartBlock.of(PartLook.PORT)), "the capsule port stands");
+        helper.assertTrue(capsule.getX() > elevator.getBlockPos().getX(), "on the east face, got " + capsule);
+        helper.assertTrue(port != null && left.isEmpty() && elevator.countItems(Items.IRON_INGOT) == 3, "the ingots reach the storage");
+        helper.assertTrue(helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, noyau, Direction.WEST) == null,
+                "the Noyau port takes nothing until the Noyau module exists");
         forget(helper, elevator);
         helper.succeed();
     }
@@ -271,14 +314,14 @@ public final class SpaceElevatorBuildGameTests {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
         SpaceElevatorBlockEntity elevator = placed(helper, player);
-        BlockPos wall = world(helper, elevator, new BlockPos(-ElevatorLayout.HALF_WIDTH, 1, 4));
-        helper.getLevel().setBlockAndUpdate(wall, Blocks.COBBLESTONE.defaultBlockState());
+        BlockPos pad = world(helper, elevator, new BlockPos(-ElevatorLayout.HALF_WIDTH, 0, 0));
+        helper.getLevel().setBlockAndUpdate(pad, Blocks.COBBLESTONE.defaultBlockState());
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.BLOCKED, "the cobblestone is in the way");
         helper.assertTrue(elevator.phase() == ElevatorPhases.KIT, "nothing built");
         helper.assertTrue(elevator.countItems(Items.STONE_BRICKS) == 192, "nothing consumed");
-        helper.getLevel().setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(pad, Blocks.AIR.defaultBlockState());
         helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.BUILT, "builds once cleared");
         forget(helper, elevator);
         helper.succeed();
@@ -291,7 +334,7 @@ public final class SpaceElevatorBuildGameTests {
         SpaceElevatorBlockEntity elevator = placed(helper, player);
         stock(elevator, ElevatorPhases.FOUNDATION);
         elevator.buildNextPhase(player);
-        BlockPos floor = world(helper, elevator, new BlockPos(2, 0, 3));
+        BlockPos floor = world(helper, elevator, new BlockPos(0, 0, ElevatorLayout.CENTRE_Z));
 
         float progress = helper.getLevel().getBlockState(floor).getDestroyProgress(player, helper.getLevel(), floor);
 
@@ -307,7 +350,7 @@ public final class SpaceElevatorBuildGameTests {
         SpaceElevatorBlockEntity elevator = placed(helper, player);
         stock(elevator, ElevatorPhases.FOUNDATION);
         elevator.buildNextPhase(player);
-        BlockPos floor = world(helper, elevator, new BlockPos(2, 0, 3));
+        BlockPos floor = world(helper, elevator, new BlockPos(0, 0, ElevatorLayout.CENTRE_Z));
 
         helper.getLevel().destroyBlock(helper.absolutePos(CONTROLLER), true);
 
@@ -450,7 +493,7 @@ public final class SpaceElevatorBuildGameTests {
         Vec3 near = player.position();
         // 8.3 blocks from the controller's centre: past the payload's 8, yet within the menu's own reach (interaction
         // range + 4 from the eyes), so only the payload check can refuse it.
-        Vec3 far = helper.absoluteVec(new Vec3(7.5, 2, -5.8));
+        Vec3 far = helper.absoluteVec(new Vec3(11.5, 2, -5.8));
         player.moveTo(far.x, far.y, far.z);
 
         boolean accepted = requestBuild(player, elevator.getBlockPos());
@@ -477,11 +520,11 @@ public final class SpaceElevatorBuildGameTests {
         stock(theirs, ElevatorPhases.FOUNDATION);
         long otherTeam = GameTestIds.next();
         FakePlayer other = builder(helper, otherTeam);
-        BlockPos ownPos = new BlockPos(1, CONTROLLER.getY(), 0);
+        BlockPos ownPos = new BlockPos(5, CONTROLLER.getY(), 0);
         helper.setBlock(ownPos, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState().setValue(SpaceElevator.FACING, Direction.NORTH));
         SpaceElevatorBlockEntity own = (SpaceElevatorBlockEntity) helper.getBlockEntity(ownPos);
         own.linkToProgression(otherTeam);
-        Vec3 between = helper.absoluteVec(new Vec3(4.5, 2, 0.5));
+        Vec3 between = helper.absoluteVec(new Vec3(8.5, 2, 0.5));
         other.moveTo(between.x, between.y, between.z);
         openMenu(other, own);
 

@@ -82,7 +82,13 @@ paths:
   it was built from (channels molten while working).
 - Space Elevator (spec 025, amendment 2026-12-08, `block/spaceelevator/`): the kit (`SpaceElevatorItem`, recipe chest +
   4 iron + 4 copper ingots) places a controller facing the player plus the console above it; the tower stands behind
-  it, 11x11 by 32 (`ElevatorLayout`, local x -5..5, y 0..31, z 0..10). Placement is refused (`SpaceElevatorItem.refusal`,
+  it, 19x19 by 55 (`ElevatorLayout`, local x -9..9, y 0..54, z 0..18). The cells are the Arffornia_Assets model's
+  collision: `python3 tools/elevator/layout.py <Assets>/concepts/pix/space_elevator/space_elevator.bbmodel` voxelises it
+  (hoops and field rings swept through a turn) into `src/main/resources/arffornia/elevator/layout.txt`, the phase of a
+  cell being the earliest of the bones in it (foundation: pads, legs, bay, deck to y 16; tower: mast, rails, hoops to
+  51; crown: crown and spire to 54); re-run it when the model's shape changes. The capsule port (`CAPSULE_PORT`, local
+  (9, 0, 9), west when the front faces south) exposes the storage to hoppers and pipes; the Noyau port (`NOYAU_PORT`,
+  (-9, 0, 9)) is only a cell until the Noyau module exists. Placement is refused (`SpaceElevatorItem.refusal`,
   red action bar) when the team already has one (`PlacedElevators`), a cell is not air or replaceable, or under 70 % of
   the base stands on sturdy ground (`ElevatorSite`); the client draws the whole tower as a green or red ghost while
   the kit is held (`client/multiblock/ElevatorPreview`). Three phases (`ElevatorPhases`: costs, `DELIVERY_PHASE`,
@@ -101,11 +107,11 @@ paths:
   built. `elevator_built` (with `phase`) is published on the `TriggerBus`; `team_has` takes `min_phase`; the bot solution
   is `build_elevator`. The stone-and-metal look is a throwaway placeholder: the owner wants a futuristic tripod with a
   central pylon (concept round pending). Footprint, cells, looks and heights live only in `ElevatorLayout`, costs only in
-  `ElevatorPhases`; when the GeckoLib model lands, shrink the layout to the model's collision cells, point every
+  `ElevatorPhases`; when the GeckoLib model lands, point every
   non-console `look` variant of `blockstates/space_elevator_part_block.json` at an empty model and draw the model from
   the controller with one bone group per phase shown up to `phase()`. The client already has what the model needs:
   `phase()` reaches it through the block entity update tag on every build, and each delivery fires block event
   `SpaceElevatorBlockEntity.LAUNCH_EVENT`, read as `lastLaunchGameTime()` (play `launch` when it changes, `ring_sweep`
   when `deliveriesOpen()`); the controller renderer must return `ElevatorLayout.renderBox(...)` from
   `getRenderBoundingBox` and the controller's render shape becomes `ENTITYBLOCK_ANIMATED`. GameTests: `SpaceElevatorBuildGameTests`,
-  `SpaceElevatorSafetyGameTests` (15x34x15 `platform_elevator`); screenshots: `make scene SCENE=elevator`.
+  `SpaceElevatorSafetyGameTests` (23x57x23 `platform_elevator`, written by `tools/elevator/platform.py`); screenshots: `make scene SCENE=elevator`.

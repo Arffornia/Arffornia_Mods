@@ -26,6 +26,9 @@
     },
     "look=rod": {
       "model": "arffornia:block/space_elevator_part/rod"
+    },
+    "look=port": {
+      "model": "arffornia:block/space_elevator_part/port"
     }
   }
 }

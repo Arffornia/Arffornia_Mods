@@ -633,7 +633,7 @@
   "tutorial.arffornia.first_steps.craft_elevator.objective": "Fabrique un ascenseur spatial",
   "tutorial.arffornia.first_steps.craft_elevator.hint": "Le suivi montre la recette 3x3, %key:key.jei.showRecipe% dans JEI aussi, et liste ce qui manque.",
   "tutorial.arffornia.first_steps.place_elevator.objective": "Pose ton ascenseur spatial là où son aperçu est vert",
-  "tutorial.arffornia.first_steps.place_elevator.hint": "Il lui faut 11 sur 11 blocs de sol plat et le ciel libre. Un par équipe.",
+  "tutorial.arffornia.first_steps.place_elevator.hint": "Il lui faut 19 sur 19 blocs de sol plat et le ciel libre. Un par équipe.",
   "tutorial.arffornia.first_steps.target_goal.objective": "Appuie sur %key:key.arffornia.open_graph% et cible l'objectif Première énergie",
   "tutorial.arffornia.first_steps.target_goal.hint": "Le HUD montre alors ta cible et ce qu'elle demande.",
   "tutorial.arffornia.first_steps.deliver_goal.objective": "Livre ce que montre ton ascenseur spatial, puis lance",

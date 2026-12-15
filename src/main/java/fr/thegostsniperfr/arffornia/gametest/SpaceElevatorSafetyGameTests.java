@@ -60,17 +60,21 @@ import java.util.UUID;
 
 /**
  * A standing Space Elevator keeps its tower parts against creative players and block breakers (#183), and raising a
- * phase never traps whoever stands in the footprint (#185). Same 15x34x15 platform as {@link SpaceElevatorBuildGameTests}:
+ * phase never traps whoever stands in the footprint (#185). Same 23x57x23 platform as {@link SpaceElevatorBuildGameTests}:
  * the controller is at its north edge and the Elevator rises south of it.
  */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class SpaceElevatorSafetyGameTests {
     private static final String PLATFORM = "platform_elevator";
-    private static final BlockPos FLOOR = new BlockPos(7, 1, 2);
+    private static final BlockPos FLOOR = new BlockPos(11, 1, 2);
     private static final BlockPos CONTROLLER = FLOOR.above();
-    /** A foundation wall part on the east side: local (5, 1, 5). */
-    private static final BlockPos EAST_WALL = CONTROLLER.offset(ElevatorLayout.HALF_WIDTH, 1, 5);
+    /** The foot of the far east leg, a foundation part on the east edge: local (9, 1, 17). */
+    private static final BlockPos EAST_LEG = CONTROLLER.offset(ElevatorLayout.HALF_WIDTH, 1, ElevatorLayout.DEPTH - 2);
+    /** On the bay floor, in the middle of the foundation: local (0, 0, 6). */
+    private static final Vec3 ON_THE_BAY_FLOOR = new Vec3(11.5, 2, 8.5);
+    /** On the capsule port, the middle of the east edge: local (9, 0, 9). */
+    private static final Vec3 ON_THE_EAST_PORT = new Vec3(20.5, 2, 11.5);
 
     private SpaceElevatorSafetyGameTests() {
     }
@@ -99,7 +103,7 @@ public final class SpaceElevatorSafetyGameTests {
     /** A player of {@code team} north of the controller, looking south. */
     private static FakePlayer builder(GameTestHelper helper, long team) {
         FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.nameUUIDFromBytes(("safety" + team).getBytes()), "safety" + team));
-        Vec3 at = helper.absoluteVec(new Vec3(7.5, 2, 0.5));
+        Vec3 at = helper.absoluteVec(new Vec3(11.5, 2, 0.5));
         player.moveTo(at.x, at.y, at.z, 0, 30);
         player.setData(ModAttachments.ACTIVE_PROGRESSION, team);
         return player;
@@ -145,8 +149,8 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aCreativePlayerCannotBreakAPartOfAStandingElevator(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = elevatorWithFoundation(helper);
-        BlockPos wall = world(elevator, new BlockPos(2, 1, 0));
-        ServerPlayer player = joined(helper, new Vec3(9.5, 2, 0.5));
+        BlockPos wall = world(elevator, new BlockPos(ElevatorLayout.HALF_WIDTH, 1, 0));
+        ServerPlayer player = joined(helper, new Vec3(18.5, 2, 0.5));
         BlockState after;
         try {
             player.setGameMode(GameType.CREATIVE);
@@ -159,15 +163,15 @@ public final class SpaceElevatorSafetyGameTests {
             helper.getLevel().getServer().getPlayerList().remove(player);
             forget(helper, elevator);
         }
-        helper.assertTrue(after.equals(SpaceElevatorPartBlock.of(PartLook.STONE_BRICKS)), "the wall part stays, got " + after);
+        helper.assertTrue(after.equals(SpaceElevatorPartBlock.of(PartLook.SMOOTH_STONE)), "the leg part stays, got " + after);
         helper.succeed();
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aCreativePlayerStillTakesTheElevatorDownFromItsController(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = elevatorWithFoundation(helper);
-        BlockPos floor = world(elevator, new BlockPos(2, 0, 3));
-        ServerPlayer player = joined(helper, new Vec3(7.5, 2, 0.5));
+        BlockPos floor = world(elevator, new BlockPos(0, 0, ElevatorLayout.CENTRE_Z));
+        ServerPlayer player = joined(helper, new Vec3(11.5, 2, 0.5));
         boolean floorGone;
         try {
             player.setGameMode(GameType.CREATIVE);
@@ -206,17 +210,17 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 400)
     public static void aCreateDrillCannotBreakAPartOfAStandingElevator(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = elevatorWithFoundation(helper);
-        BlockPos control = new BlockPos(12, 3, 13);
+        BlockPos control = new BlockPos(12, 3, 21);
         helper.setBlock(control, Blocks.COBBLESTONE);
-        drillAgainst(helper, EAST_WALL);
+        drillAgainst(helper, EAST_LEG);
         drillAgainst(helper, control);
 
         helper.runAtTickTime(320, () -> {
-            BlockState wall = helper.getBlockState(EAST_WALL);
+            BlockState leg = helper.getBlockState(EAST_LEG);
             boolean controlGone = helper.getBlockState(control).isAir();
             forget(helper, elevator);
             helper.assertTrue(controlGone, "the control drill breaks its cobblestone, so the drills turn");
-            helper.assertTrue(wall.equals(SpaceElevatorPartBlock.of(PartLook.STONE_BRICKS)), "the wall part stays, got " + wall);
+            helper.assertTrue(leg.equals(SpaceElevatorPartBlock.of(PartLook.SMOOTH_STONE)), "the leg part stays, got " + leg);
             helper.succeed();
         });
     }
@@ -241,7 +245,7 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aMobStandingWhereTheFoundationGoesIsMovedOut(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(9.5, 2, 5.5));
+        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, ON_THE_BAY_FLOOR);
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
@@ -258,7 +262,7 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aPlayerStandingWhereTheFoundationGoesIsMovedOut(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        ServerPlayer player = joined(helper, new Vec3(4.5, 2, 9.5));
+        ServerPlayer player = joined(helper, new Vec3(5.5, 2, 11.5));
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
@@ -288,13 +292,13 @@ public final class SpaceElevatorSafetyGameTests {
     public static void aWideMobAtTheEdgeIsMovedClearOfTheRisingWall(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
         List<BlockPos> barrier = new ArrayList<>();
-        for (int z = 0; z < 15; z++) {
+        for (int z = 0; z < 23; z++) {
             for (int y = 2; y <= 4; y++) {
-                barrier.add(helper.absolutePos(new BlockPos(15, y, z)));
+                barrier.add(helper.absolutePos(new BlockPos(23, y, z)));
             }
         }
         barrier.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
-        Mob golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(12.5, 2, 7.5));
+        Mob golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, ON_THE_EAST_PORT);
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
@@ -322,8 +326,8 @@ public final class SpaceElevatorSafetyGameTests {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
         BlockPos controller = elevator.getBlockPos();
         Map<BlockPos, BlockState> walled = new HashMap<>();
-        for (int x = -1; x <= 15; x++) {
-            for (int z = -1; z <= 15; z++) {
+        for (int x = -1; x <= 23; x++) {
+            for (int z = -1; z <= 23; z++) {
                 for (int y = -1; y <= 5; y++) {
                     BlockPos pos = helper.absolutePos(new BlockPos(x, y, z));
                     if (ElevatorLayout.inFootprint(ElevatorLayout.toLocal(controller, elevator.facing(), pos))
@@ -335,7 +339,7 @@ public final class SpaceElevatorSafetyGameTests {
                 }
             }
         }
-        Vec3 standing = new Vec3(9.5, 2, 5.5);
+        Vec3 standing = ON_THE_BAY_FLOOR;
         Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, standing);
         stock(elevator, ElevatorPhases.FOUNDATION);
 
@@ -357,8 +361,8 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aRiderIsMovedWithItsMountAndBothEndClear(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(5.5, 2, 6.5));
-        Mob rider = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(5.5, 3, 6.5));
+        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(7.5, 2, 11.5));
+        Mob rider = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(7.5, 3, 11.5));
         rider.startRiding(pig, true);
         stock(elevator, ElevatorPhases.FOUNDATION);
 
@@ -377,7 +381,7 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void anEmptyMinecartIsMovedOutOfTheFootprint(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        Entity cart = helper.spawn(EntityType.MINECART, new Vec3(10.5, 2, 9.5));
+        Entity cart = helper.spawn(EntityType.MINECART, new Vec3(14.5, 2, 11.5));
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
@@ -392,9 +396,9 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aMobIsNotMovedOntoAHazard(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        BlockPos magma = new BlockPos(13, 1, 7);
+        BlockPos magma = new BlockPos(21, 1, 11);
         helper.setBlock(magma, Blocks.MAGMA_BLOCK);
-        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(12.5, 2, 7.5));
+        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, ON_THE_EAST_PORT);
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
@@ -420,9 +424,9 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aSquidIsMovedIntoTheNearestWater(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        BlockPos pool = new BlockPos(13, 2, 7);
+        BlockPos pool = new BlockPos(21, 2, 11);
         helper.setBlock(pool, Blocks.WATER);
-        Squid squid = wildSquid(helper, new Vec3(12.5, 2, 7.5));
+        Squid squid = wildSquid(helper, ON_THE_EAST_PORT);
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
@@ -438,7 +442,7 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aWildSquidWithNoWaterNearIsRemovedRatherThanBlockingTheBuild(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        Squid squid = wildSquid(helper, new Vec3(9.5, 2, 5.5));
+        Squid squid = wildSquid(helper, ON_THE_BAY_FLOOR);
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
@@ -453,7 +457,7 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void aNamedSquidWithNoWaterNearMakesTheBuildWait(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        Squid squid = wildSquid(helper, new Vec3(9.5, 2, 5.5));
+        Squid squid = wildSquid(helper, ON_THE_BAY_FLOOR);
         squid.setCustomName(Component.translatable("block.arffornia.space_elevator"));
         stock(elevator, ElevatorPhases.FOUNDATION);
 
@@ -466,9 +470,11 @@ public final class SpaceElevatorSafetyGameTests {
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
-    public static void aMobInsideTheTowerLegsIsMovedOutWhenTheTowerRises(GameTestHelper helper) {
+    public static void aMobWhereTheMastRisesIsMovedOut(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = elevatorWithFoundation(helper);
-        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, Vec3.atBottomCenterOf(CONTROLLER.offset(3, 1, ElevatorLayout.CENTRE_Z + 3)));
+        BlockPos mastFoot = ElevatorLayout.cells(ElevatorPhases.TOWER).stream().map(ElevatorLayout.Cell::local)
+                .filter(local -> local.getY() == 16).findFirst().orElseThrow();
+        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, Vec3.atBottomCenterOf(CONTROLLER.offset(mastFoot)));
         stock(elevator, ElevatorPhases.TOWER);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));

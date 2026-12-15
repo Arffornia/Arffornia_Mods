@@ -4,6 +4,9 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.PartLook;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,6 +30,15 @@ public class CapabilityRegistration {
         event.registerBlock(
                 Capabilities.ItemHandler.BLOCK,
                 (level, pos, state, be, side) -> {
+                    if (state.getValue(SpaceElevatorPartBlock.LOOK) == PartLook.PORT) {
+                        for (Direction facing : Direction.Plane.HORIZONTAL) {
+                            BlockPos controller = pos.subtract(ElevatorLayout.toWorld(BlockPos.ZERO, facing, ElevatorLayout.CAPSULE_PORT));
+                            if (level.getBlockEntity(controller) instanceof SpaceElevatorBlockEntity elevator && elevator.facing() == facing) {
+                                return elevator.getAutomationItemHandler();
+                            }
+                        }
+                        return null;
+                    }
                     if (side == Direction.UP) {
                         return null;
                     }

@@ -793,5 +793,14 @@
   "station.arffornia.capsule.test": "Test launch",
   "commands.arffornia.station.launch.queued": "Capsule queued for the tether (%s waiting)",
   "commands.arffornia.station.launch.full": "The tether queue is full (%s waiting): try again in a few seconds",
-  "commands.arffornia.station.launch.no_station": "No station with a tether is placed: run /arffornia zone place %s <pos> setspawn first"
+  "commands.arffornia.station.launch.no_station": "No station with a tether is placed: run /arffornia zone place %s <pos> setspawn first",
+  "gui.arffornia.tutorial.menu.welcome_again": "Show welcome again",
+  "command.arffornia.admin.reset.disabled": "Account reset is off on this server (admin.allowAccountReset in arffornia-server.toml).",
+  "command.arffornia.admin.reset.confirm_prompt": "This puts %s back to a first join: tutorials, tips, the welcome card, and the milestones, target and stage of their progression (their whole team's if they are in one). Inventory, advancements and the world are kept. Confirm within 30 seconds:",
+  "command.arffornia.admin.reset.confirm_button": "[Confirm reset]",
+  "command.arffornia.admin.reset.no_pending": "Nothing to confirm: run /arffornia admin reset %s first, then confirm within 30 seconds.",
+  "command.arffornia.admin.reset.started": "Resetting %s to a first join...",
+  "command.arffornia.admin.reset.done": "%s is back to a first join. The welcome card shows on their next join.",
+  "command.arffornia.admin.reset.failed": "Tutorials of %s were reset, but the website did not reset their progression. Check the server logs.",
+  "chat.arffornia.admin.reset.notice": "An admin reset your account to a first join. Reconnect to start over."
 }

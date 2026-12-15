@@ -9,6 +9,7 @@ import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.command.ArfforniaCommand;
+import fr.thegostsniperfr.arffornia.command.admin.AccountResetCommand;
 import fr.thegostsniperfr.arffornia.compat.CatnipServicesInit;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.ClaimWatch;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.WrenchClaims;
@@ -136,8 +137,10 @@ public class Arffornia {
     /** A data reload rebuilds the command tree; the first registration happens in {@link #onServerStarting}. */
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
-        // Zones need no website, so their command exists with the in-memory backend too (the preview runs on it).
-        event.getDispatcher().register(Commands.literal("arffornia").then(ZoneCommand.register()).then(TetherCommand.register()));
+        // Zones and the account reset go through no HTTP client of their own, so they exist with the in-memory backend too
+        // (the zone preview and the GameTests run on it).
+        event.getDispatcher().register(Commands.literal("arffornia").then(ZoneCommand.register()).then(TetherCommand.register())
+                .then(AccountResetCommand.register()));
         if (this.rewardHandler != null) {
             ArfforniaCommand.register(event.getDispatcher(), this.rewardHandler);
         }

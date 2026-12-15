@@ -238,7 +238,10 @@ public class TutorialMenuScreen extends FitScreen {
             WelcomeScreen.drawTile(g, path, r, hover, 1, t);
             buttons.add(new Button(r[0], r[1], r[2], r[3], () -> WelcomeScreen.choose(minecraft, path)));
         }
-        return y + WelcomeScreen.tileHeight(w) + 4 - y0;
+        y += WelcomeScreen.tileHeight(w) + 8;
+        Component again = Component.translatable("gui.arffornia.tutorial.menu.welcome_again");
+        button(g, mouseX, mouseY, (width + ArfKit.buttonWidth(again)) / 2, y, again, ArfKit.Variant.SECONDARY, () -> minecraft.setScreen(new WelcomeScreen()));
+        return y + ArfKit.BUTTON_H + 4 - y0;
     }
 
     // ------------------------------------------------------------------ tutorials

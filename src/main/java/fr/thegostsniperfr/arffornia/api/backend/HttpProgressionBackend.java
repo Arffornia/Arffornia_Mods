@@ -72,4 +72,9 @@ public final class HttpProgressionBackend implements ProgressionBackend {
     public CompletableFuture<ArfforniaApiDtos.EmbedToken> mintEmbedToken(UUID playerUuid) {
         return api.mintEmbedToken(playerUuid);
     }
+
+    @Override
+    public CompletableFuture<Boolean> resetProgression(UUID playerUuid) {
+        return api.resetProgression(playerUuid);
+    }
 }

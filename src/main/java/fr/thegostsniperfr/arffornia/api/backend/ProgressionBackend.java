@@ -52,4 +52,7 @@ public interface ProgressionBackend {
 
     /** A read-only token of the in-game progression page, or null. */
     CompletableFuture<ArfforniaApiDtos.EmbedToken> mintEmbedToken(UUID playerUuid);
+
+    /** Puts the player's active progression back to a new player's (milestones, deliveries, target, stage); false on failure. */
+    CompletableFuture<Boolean> resetProgression(UUID playerUuid);
 }

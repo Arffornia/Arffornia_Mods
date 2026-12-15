@@ -82,6 +82,13 @@ public final class ProgressionEventOutbox extends SavedData {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
+    /** Forgets every pending event of a progression the website just reset, so none completes a milestone again. */
+    public void removeProgression(long progressionId) {
+        if (pending.removeIf(event -> event.progressionId() == progressionId)) {
+            setDirty();
+        }
+    }
+
     public void remove(Collection<String> eventIds) {
         if (pending.removeIf(event -> eventIds.contains(event.id()))) {
             setDirty();

@@ -229,6 +229,10 @@ public class TutorialMenuScreen extends FitScreen {
             int thumb = Math.max(16, track * track / (track + maxScroll));
             int thumbY = listTop + (int) ((track - thumb) * (scroll / maxScroll));
             g.fill(right - 4, thumbY, right - 2, thumbY + thumb, ArfKit.CONTROL_BORDER);
+            if (scroll < maxScroll) {
+                // A row cut at the clip reads as broken; fading it into the panel says the list goes on.
+                g.fillGradient(left + 1, listBottom - 16, right - 6, listBottom, 0x001F1722, 0xF21F1722);
+            }
         }
     }
 

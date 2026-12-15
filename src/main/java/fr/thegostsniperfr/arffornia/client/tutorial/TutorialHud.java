@@ -157,7 +157,7 @@ public final class TutorialHud {
                 vw, vh);
         int x = at[0];
         int y = at[1];
-        BrandPaint.cutBox(g, x, y, WIDTH, TARGET_H, 3, BrandPaint.GLASS);
+        BrandPaint.cutBox(g, x, y, WIDTH, TARGET_H, 3, BrandPaint.HUD_GLASS);
         BrandPaint.cutEdge(g, x, y, WIDTH, TARGET_H, 3, BrandPaint.EDGE);
         g.fill(x, y + 3, x + 2, y + TARGET_H, BrandPaint.ORANGE);
         GuiLint.box(g, "panel", x, y, WIDTH, TARGET_H, BrandPaint.EDGE, 0, "", false);
@@ -169,7 +169,7 @@ public final class TutorialHud {
 
     /** The HUD's panel: flat and see-through over the world, a plain edge (an orange one while it asks for attention). */
     private static void hudPanel(GuiGraphics g, int x, int y, int w, int h, int border) {
-        BrandPaint.cutBox(g, x, y, w, h, 5, BrandPaint.GLASS);
+        BrandPaint.cutBox(g, x, y, w, h, 5, BrandPaint.HUD_GLASS);
         BrandPaint.cutEdge(g, x, y, w, h, 5, border);
         GuiLint.box(g, "panel", x, y, w, h, border, 0, "", false);
     }

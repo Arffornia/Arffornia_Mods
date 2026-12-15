@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
@@ -40,6 +41,8 @@ public final class BrandPaint {
     /** Panel fills: 86 % over a screen's dimmed world, 78 % for the HUD over the live world. */
     public static final int PANEL = 0xDB1F1722;
     public static final int GLASS = 0xC71F1722;
+    /** Over gameplay the held item and the sky move behind the text, so the HUD's glass is nearly solid. */
+    public static final int HUD_GLASS = 0xEB1F1722;
     /** The panel edge: the mockup's 18 % light line, flattened over the panel colour. */
     public static final int EDGE = 0xFF443944;
     public static final int ROW = 0xD1291F2D;
@@ -117,10 +120,19 @@ public final class BrandPaint {
         float r = size >= 30 ? 2 : 1.5f;
         ArfKit.chamfer(g, x, y, size, size, r, r, r, r, on ? 0xFFDF742A : 0xFF3A3043);
         ArfKit.chamfer(g, x + 1, y + 1, size - 2, size - 2, r - 0.5f, r - 0.5f, r - 0.5f, r - 0.5f, on ? DEEP : PLUM_850);
-        TutorialPaint.item(g, icon, x + size / 2f, y + size / 2f, size >= 34 ? 32 : 16);
+        int px = size >= 34 ? 32 : 16;
+        if (icon.is(ModBlocks.SPACE_ELEVATOR.get().asItem())) {
+            // Its block model stands taller than an item slot and would spill out of the frame; the flat icon fits it.
+            ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/brand/elevator_" + px + ".png");
+            g.pose().pushPose();
+            g.pose().translate(Math.round(x + (size - px) / 2f), Math.round(y + (size - px) / 2f), 0);
+            g.blit(texture, 0, 0, px, px, 0, 0, px, px, px, px);
+            g.pose().popPose();
+        } else {
+            TutorialPaint.item(g, icon, x + size / 2f, y + size / 2f, px);
+        }
     }
 
-    /** The Arffornia logo, {@code size} GUI px square. */
     /** One texture per drawn size, texel for GUI pixel, so the logo stays crisp at every GUI scale: 22, 27, 30 or 42. */
     public static void logo(GuiGraphics g, int x, int y, int size) {
         ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/brand/logo_" + size + ".png");
@@ -277,11 +289,10 @@ public final class BrandPaint {
     /** A small label on a gold-to-orange (or flat) plate with a pointed right end. Returns its width. */
     public static int badge(GuiGraphics g, Component text, int x, int y, int left, int right) {
         int w = badgeWidth(text);
-        int h = 12;
+        int h = 13;
         shade(g, new float[] {x, y, x + w - 3, y, x + w, y + h / 2f, x + w - 3, y + h, x, y + h},
                 new int[] {left, TitlePainter.lerp(left, right, (w - 3f) / w), right, TitlePainter.lerp(left, right, (w - 3f) / w), left});
-        // Chakra Petch sits low in a 12 px plate; half a GUI px up centres its ink at every scale.
-        ArfKit.centredText(g, text, ArfKit.Font.DISPLAY, SIZE, x + 5, y - 0.5f, h, ON_ORANGE, TutorialPaint.Align.LEFT);
+        ArfKit.centredText(g, text, ArfKit.Font.DISPLAY, SIZE, x + 5, y, h, ON_ORANGE, TutorialPaint.Align.LEFT);
         GuiLint.box(g, "badge", x, y, w, h, right, PLUM_850, text.getString(), false);
         return w;
     }

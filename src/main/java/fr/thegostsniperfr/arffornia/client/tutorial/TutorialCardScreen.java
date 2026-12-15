@@ -1,7 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
-import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -22,9 +23,6 @@ import java.util.List;
  */
 public class TutorialCardScreen extends Screen {
     public enum Kind { ROOM_READY, RESUME, CONFIRM, FRIEND_REQUEST, TELEPORT }
-
-    private static final int W = 260;
-    private static final int H = 112;
 
     private final Kind kind;
     private final String tutorial;
@@ -44,16 +42,75 @@ public class TutorialCardScreen extends Screen {
         this.seconds = seconds;
     }
 
+    /** For the GUI lint: closing it sends no answer. */
+    public static TutorialCardScreen forTests(Kind kind, Component name, int seconds) {
+        TutorialCardScreen screen = new TutorialCardScreen(kind, "", name, 2, seconds);
+        screen.answered = true;
+        return screen;
+    }
+
     public Kind kind() {
         return kind;
     }
 
+    private boolean wide() {
+        return width >= 560;
+    }
+
+    private int cardW() {
+        return wide() ? 330 : 262;
+    }
+
+    private int pad() {
+        return wide() ? 14 : 10;
+    }
+
+    private float titleSize() {
+        return wide() ? 15 : 13;
+    }
+
+    private int textW() {
+        return cardW() - 2 * pad() - 34 - 8;
+    }
+
+    private boolean hasEyebrow() {
+        return kind == Kind.ROOM_READY || kind == Kind.RESUME;
+    }
+
+    private boolean showsSafe() {
+        return kind == Kind.ROOM_READY || kind == Kind.RESUME;
+    }
+
+    private boolean waits() {
+        return kind == Kind.ROOM_READY && seconds > 0;
+    }
+
+    private List<FormattedText> titleLines() {
+        return ArfKit.wrap(title, ArfKit.Font.DISPLAY, titleSize(), textW(), 2);
+    }
+
+    private List<FormattedText> bodyLines() {
+        return ArfKit.wrap(body(), ArfKit.Font.BODY, BrandPaint.SIZE, textW(), 4);
+    }
+
+    private int headHeight() {
+        return Math.max(34, textHeight());
+    }
+
+    private int cardH() {
+        int h = pad() + headHeight();
+        if (showsSafe() || waits()) {
+            h += 10 + 12 + (waits() ? 3 + 3 : 0);
+        }
+        return h + 8 + 24 + pad();
+    }
+
     private int left() {
-        return (width - W) / 2;
+        return (width - cardW()) / 2;
     }
 
     private int top() {
-        return (height - H) / 2;
+        return (height - cardH()) / 2;
     }
 
     private Component body() {
@@ -87,8 +144,13 @@ public class TutorialCardScreen extends Screen {
     }
 
     private int[] buttonRect(int index) {
-        int bw = (W - 36) / 2;
-        return new int[] {left() + 14 + index * (bw + 8), top() + H - 30, bw, 18};
+        int y = top() + cardH() - pad() - 24;
+        Component go = primary();
+        int goW = BrandPaint.blockButtonWidth(go, 10);
+        if (index == 0) {
+            return new int[] {left() + pad(), y, goW, 24};
+        }
+        return new int[] {left() + pad() + goW + 6, y + 3, BrandPaint.buttonWidth(secondary()) + 8, 21};
     }
 
     @Override
@@ -102,23 +164,36 @@ public class TutorialCardScreen extends Screen {
         float appear = TutorialPaint.easeOut(t / 0.3f);
         var pose = g.pose();
         pose.pushPose();
-        pose.translate(width / 2f, height / 2f, 0);
-        pose.scale(0.94f + 0.06f * appear, 0.94f + 0.06f * appear, 1);
-        pose.translate(-width / 2f, -height / 2f, 0);
+        pose.translate(0, Math.round((1 - appear) * 8), 0);
         int l = left();
         int tp = top();
-        TutorialPaint.panel(g, l, tp, l + W, tp + H);
-        TutorialPaint.hexPlate(g, l + 30, tp + 34, 34, true, 0.4f + 0.3f * (float) Math.sin(t * 3));
-        TutorialPaint.item(g, new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), l + 30, tp + 34, 20);
-        TutorialPaint.text(g, title, "display", 12, l + 54, tp + 14, TutorialPaint.INK, TutorialPaint.Align.LEFT);
-        List<FormattedText> lines = TutorialPaint.wrap(body(), "body", 8, W - 68, 3);
-        TutorialPaint.lines(g, lines, 8, 10, l + 54, tp + 32, TutorialPaint.SOFT, TutorialPaint.Align.LEFT);
-        if (kind == Kind.ROOM_READY && seconds > 0) {
-            float left = 1 - Math.min(1, t / seconds);
-            TitlePainter.roundedBar(g, l + 14, tp + H - 38, (W - 28), 3, 0xFF3A2C3E);
-            TitlePainter.roundedBar(g, l + 14, tp + H - 38, Math.max(3, (W - 28) * left), 3, TutorialPaint.TEAL);
-            Component remaining = Component.translatable("gui.arffornia.tutorial.card.waits", (int) Math.ceil(seconds - t));
-            TutorialPaint.text(g, remaining, "label", 6.5f, l + W - 14, tp + H - 47, TutorialPaint.FAINT, TutorialPaint.Align.RIGHT);
+        int pad = pad();
+        BrandPaint.panel(g, l, tp, cardW(), cardH(), BrandPaint.PANEL);
+        int head = headHeight();
+        ItemStack icon = kind == Kind.FRIEND_REQUEST || kind == Kind.TELEPORT ? new ItemStack(Items.PLAYER_HEAD)
+                : new ItemStack(ModBlocks.SPACE_ELEVATOR.get());
+        BrandPaint.tile(g, l + pad, tp + pad + (head - 34) / 2f, 34, true, icon);
+        int tx = l + pad + 34 + 8;
+        float ty = tp + pad + (head - textHeight()) / 2f;
+        if (hasEyebrow()) {
+            BrandPaint.eyebrow(g, ArfKit.fit(name, ArfKit.Font.UI, BrandPaint.SIZE, textW() - 15), tx, ty, BrandPaint.ACCENT, true);
+            ty += 12;
+        }
+        int titleLine = Math.round(titleSize() * 1.15f);
+        ty += TutorialPaint.lines(g, titleLines(), titleSize(), titleLine, tx, ty, BrandPaint.TEXT, TutorialPaint.Align.LEFT) + 2;
+        TutorialPaint.lines(g, bodyLines(), BrandPaint.SIZE, 12, tx, ty, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+
+        int y = tp + pad + head + 10;
+        if (showsSafe() || waits()) {
+            if (showsSafe()) {
+                BrandPaint.safe(g, Component.translatable("gui.arffornia.tutorial.welcome.safe"), l + pad, y + 1.5f);
+            }
+            if (waits()) {
+                Component remaining = Component.translatable("gui.arffornia.tutorial.card.waits", (int) Math.ceil(Math.max(0, seconds - t)));
+                ArfKit.centredText(g, remaining, ArfKit.Font.DISPLAY, BrandPaint.SIZE, l + cardW() - pad, y, 12, BrandPaint.MUTED,
+                        TutorialPaint.Align.RIGHT);
+                BrandPaint.bar(g, l + pad, y + 15, cardW() - 2 * pad, 3, 1 - Math.min(1, t / seconds), false);
+            }
         }
         hovered = -1;
         for (int i = 0; i < 2; i++) {
@@ -128,15 +203,16 @@ public class TutorialCardScreen extends Screen {
                 hovered = i;
             }
             if (i == 0) {
-                g.fillGradient(r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? 0xFFFFB36B : 0xFFFF8C2E, hover ? 0xFFE86400 : 0xFFC85400);
+                BrandPaint.blockButton(g, r[0], r[1], r[2], r[3], primary(), 10, hover);
             } else {
-                g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], hover ? 0xFF6D5A72 : TutorialPaint.RIM);
-                g.fill(r[0] + 1, r[1] + 1, r[0] + r[2] - 1, r[1] + r[3] - 1, hover ? 0xFF3A2C3E : 0xFF1E1520);
+                BrandPaint.button(g, r[0], r[1], r[2], r[3], secondary(), false, hover, true);
             }
-            TutorialPaint.text(g, i == 0 ? primary() : secondary(), "ui", 8.5f, r[0] + r[2] / 2f, r[1] + 5, i == 0 ? 0xFF1A0900 : TutorialPaint.SOFT,
-                    TutorialPaint.Align.CENTER);
         }
         pose.popPose();
+    }
+
+    private int textHeight() {
+        return (hasEyebrow() ? 12 : 0) + titleLines().size() * Math.round(titleSize() * 1.15f) + 2 + bodyLines().size() * 12;
     }
 
     @Override

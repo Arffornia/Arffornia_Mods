@@ -38,13 +38,13 @@ import java.util.Locale;
  */
 public class TutorialMenuScreen extends FitScreen {
     private static final List<String> TABS = List.of("start", "tutorials", "rules", "tips", "settings");
-    private static final int MAX_WIDTH = 480;
-    private static final int TAB_H = ArfKit.TAB_H;
-    private static final int ROW_H = 48;
-    private static final int TIP_H = 40;
-    private static final int PAD = 12;
+    private static final int TAB_H = 16;
+    private static final int ROW_H = 40;
+    private static final int TIP_H = 32;
+    private static final int PAD = 10;
+    private static final int BUTTON_H = 18;
     /** The narrowest panel that keeps every tab, title, meta line and button whole in French. */
-    private static final int NATURAL_WIDTH = 424;
+    private static final int NATURAL_WIDTH = 411;
 
     /** The six rules: a {@link RulePictures} picture, then {@code gui.arffornia.tutorial.rules.<id>} and {@code .line}. */
     private static final List<String> RULES = List.of("elevator", "goals", "delivery", "stages", "locked", "teams");
@@ -86,11 +86,16 @@ public class TutorialMenuScreen extends FitScreen {
     }
 
     private static int tabsWidth() {
-        int tabsW = 4 * (TABS.size() - 1);
+        int tabsW = 3 * (TABS.size() - 1);
         for (String id : TABS) {
-            tabsW += ArfKit.tabWidth(Component.translatable("gui.arffornia.tutorial.menu.tab." + id));
+            tabsW += BrandPaint.chipWidth(Component.translatable("gui.arffornia.tutorial.menu.tab." + id));
         }
         return tabsW;
+    }
+
+    /** The large layout of the mockup: logo 30 px, the lead line under the title. */
+    private boolean wide() {
+        return width >= 592;
     }
 
     @Override
@@ -125,7 +130,7 @@ public class TutorialMenuScreen extends FitScreen {
     }
 
     private int panelW() {
-        return Math.min(width - 16, Math.max(MAX_WIDTH, tabsWidth() + 2 * PAD));
+        return Math.min(width - 16, Math.max(wide() ? 560 : NATURAL_WIDTH, tabsWidth() + 2 * PAD));
     }
 
     private int left() {
@@ -141,8 +146,12 @@ public class TutorialMenuScreen extends FitScreen {
         return Math.min(height - 8, listTop() + contentHeight + 12);
     }
 
+    private int tabY() {
+        return top() + (wide() ? 12 + 30 + 8 + 12 + 8 : 8 + 22 + 6);
+    }
+
     private int listTop() {
-        return top() + 40 + TAB_H + 8;
+        return tabY() + TAB_H + (wide() ? 8 : 6);
     }
 
     @Override
@@ -151,33 +160,46 @@ public class TutorialMenuScreen extends FitScreen {
         buttons.clear();
         int left = left();
         int right = left + panelW();
-        ArfKit.panel(g, left, top(), panelW(), bottom() - top());
-        Component keyHint = Component.translatable("gui.arffornia.tutorial.menu.key_hint");
+        BrandPaint.panel(g, left, top(), panelW(), bottom() - top(), BrandPaint.PANEL);
+        boolean wide = wide();
+        int logo = wide ? 30 : 22;
+        int headY = top() + (wide ? 12 : 8);
+        BrandPaint.logo(g, left + PAD, headY, logo);
+        int titleX = left + PAD + logo + 7;
+        float titleSize = wide ? 20 : 15;
         Component menuKey = TutorialKeys.MENU.getTranslatedKeyMessage();
-        float hintW = ArfKit.width(keyHint, ArfKit.Font.BODY, ArfKit.CAPTION);
-        int capW = ArfKit.keyCapWidth(menuKey);
-        ArfKit.header(g, left + PAD, top() + 8, (int) (panelW() - 3 * PAD - hintW - capW - 4), panelW() - 2 * PAD, title,
-                Component.translatable("gui.arffornia.tutorial.menu.subtitle"));
-        ArfKit.text(g, keyHint, ArfKit.Font.BODY, ArfKit.CAPTION, right - PAD, top() + 12, ArfTokens.TEXT_MUTED, TutorialPaint.Align.RIGHT);
-        ArfKit.keyCap(g, menuKey, (int) (right - PAD - hintW - 4 - capW), top() + 10);
+        int capW = BrandPaint.kbdWidth(menuKey);
+        BrandPaint.eyebrow(g, Component.translatable("gui.arffornia.tutorial.menu.eyebrow"), titleX, headY + (logo - 12 - titleSize) / 2f - 1, BrandPaint.ACCENT,
+                true);
+        ArfKit.text(g, ArfKit.fit(title, ArfKit.Font.DISPLAY, titleSize, right - PAD - capW - 8 - titleX), ArfKit.Font.DISPLAY, titleSize, titleX,
+                headY + (logo - 12 - titleSize) / 2f + 11, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        BrandPaint.kbd(g, menuKey, right - PAD - capW, headY + (logo - 13) / 2, BrandPaint.ACCENT);
+        if (wide) {
+            Component lead = Component.translatable("gui.arffornia.tutorial.menu.subtitle");
+            Component safe = Component.translatable("gui.arffornia.tutorial.welcome.safe");
+            float leadW = ArfKit.text(g, ArfKit.fit(lead, ArfKit.Font.BODY, BrandPaint.SIZE, innerW()), ArfKit.Font.BODY, BrandPaint.SIZE, left + PAD,
+                    headY + logo + 8, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+            if (leadW + 6 + BrandPaint.safeWidth(safe) <= innerW()) {
+                BrandPaint.safe(g, safe, left + PAD + leadW + 6, headY + logo + 8);
+            }
+        }
 
         int x = left + PAD;
-        int tabY = top() + 40;
-        ArfKit.tabRule(g, x, tabY, panelW() - 2 * PAD);
+        int tabY = tabY();
         int tabsW = tabsWidth();
         boolean squeeze = tabsW > panelW() - 2 * PAD;
-        int squeezedW = (panelW() - 2 * PAD - 4 * (TABS.size() - 1)) / TABS.size();
+        int squeezedW = (panelW() - 2 * PAD - 3 * (TABS.size() - 1)) / TABS.size();
         for (String id : TABS) {
             Component label = Component.translatable("gui.arffornia.tutorial.menu.tab." + id);
-            int w = squeeze ? squeezedW : ArfKit.tabWidth(label);
+            int w = squeeze ? squeezedW : BrandPaint.chipWidth(label);
             boolean on = id.equals(tab);
             boolean hover = mouseX >= x && mouseX < x + w && mouseY >= tabY && mouseY < tabY + TAB_H;
-            ArfKit.tab(g, x, tabY, w, label, on, hover);
+            BrandPaint.chip(g, x, tabY, w, TAB_H, label, on, hover);
             buttons.add(new Button(x, tabY, w, TAB_H, () -> {
                 tab = id;
                 scroll = 0;
             }));
-            x += w + 4;
+            x += w + 3;
         }
 
         int listTop = listTop();
@@ -263,13 +285,13 @@ public class TutorialMenuScreen extends FitScreen {
             boolean current = row.id().equals(data.current());
             y += drawRow(g, row, current, x, y, w, mouseX, mouseY) + 4;
         }
-        y += 4;
         Component join = Component.translatable("gui.arffornia.tutorial.friend.title");
-        int joinW = ArfKit.buttonWidth(join);
-        ArfKit.centredText(g, ArfKit.fit(Component.translatable("gui.arffornia.tutorial.menu.friend_line"), ArfKit.Font.BODY, ArfKit.CAPTION, w - joinW - 8),
-                ArfKit.Font.BODY, ArfKit.CAPTION, x, y, ArfKit.BUTTON_H, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
-        button(g, mouseX, mouseY, x + w, y, join, ArfKit.Variant.SECONDARY, () -> minecraft.setScreen(new FriendScreen()));
-        return y + ArfKit.BUTTON_H - y0;
+        int joinW = BrandPaint.buttonWidth(join);
+        BrandPaint.tile(g, x, y + 1, 18, false, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PLAYER_HEAD));
+        ArfKit.centredText(g, ArfKit.fit(Component.translatable("gui.arffornia.tutorial.menu.friend_line"), ArfKit.Font.BODY, BrandPaint.SIZE,
+                w - joinW - 8 - 24), ArfKit.Font.BODY, BrandPaint.SIZE, x + 24, y, 20, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+        button(g, mouseX, mouseY, x + w, y + 1, join, ArfKit.Variant.GHOST, () -> minecraft.setScreen(new FriendScreen()));
+        return y + 20 - y0;
     }
 
     /** Draws one tutorial row and returns its height: the meta line wraps rather than being cut. */
@@ -292,31 +314,35 @@ public class TutorialMenuScreen extends FitScreen {
             }
         }
         List<Component> rewind = current ? rewindLabels(row) : List.of();
-        int buttonsW = labels.stream().mapToInt(ArfKit::buttonWidth).sum() + 4 * (labels.size() - 1);
-        int textX = x + 48;
+        int buttonsW = labels.stream().mapToInt(BrandPaint::buttonWidth).sum() + 4 * (labels.size() - 1);
+        int textX = x + 8 + 24 + 7;
         int textW = x + w - PAD - buttonsW - 8 - textX;
+        String status = current ? "playing" : row.status();
+        int statusColour = done && !current ? BrandPaint.TEAL : "paused".equals(status) || current ? BrandPaint.ACCENT : BrandPaint.MUTED;
         Component meta = Component.translatable(row.world() ? "gui.arffornia.tutorial.menu.meta_world" : "gui.arffornia.tutorial.menu.meta",
-                minutes(row.minutes()), Component.translatable("gui.arffornia.tutorial.status." + (current ? "playing" : row.status())));
-        List<FormattedText> metaLines = ArfKit.wrap(meta, ArfKit.Font.BODY, ArfKit.CAPTION, textW, 2);
-        boolean hasSteps = row.steps() > 0 && (started || done);
-        int head = Math.max(ROW_H, ArfKit.snap(27 + metaLines.size() * 11 + (hasSteps ? 13 : 0)));
-        int h = current ? head + ArfKit.BUTTON_H + 8 : head;
+                minutes(row.minutes()), Component.translatable("gui.arffornia.tutorial.status." + status)
+                        .withStyle(st -> st.withColor(statusColour & 0xFFFFFF)));
+        List<FormattedText> metaLines = ArfKit.wrap(meta, ArfKit.Font.BODY, BrandPaint.SIZE, textW, 2);
+        boolean hasSteps = row.steps() > 0 && (started || done) && !done;
+        boolean lit = current || "paused".equals(row.status()) || "in_progress".equals(row.status());
+        int titleTop = wide() ? 7 : 5;
+        int metaTop = titleTop + (wide() ? 13 : 12);
+        int head = Math.max(wide() ? ROW_H : 30, metaTop + metaLines.size() * 11 + (hasSteps ? 10 : 0) + (wide() ? 7 : 5));
+        int h = current ? head + BUTTON_H + 6 : head;
 
-        ArfKit.card(g, x, y, w, h, false, current ? ArfTokens.ACCENT : done ? ArfTokens.SECOND : 0);
-        TutorialPaint.hexPlate(g, x + 24, y + head / 2f, 32, current || !done, current ? 0.6f : 0);
+        BrandPaint.row(g, x, y, w, h, lit, false);
+        BrandPaint.tile(g, x + 8, y + (head - 24) / 2f, 24, lit, row.icon());
         if (row.icon().isEmpty()) {
-            ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.TITLE, x + 24, y + head / 2f - 6,
-                    ArfTokens.TEXT, TutorialPaint.Align.CENTER);
-        } else {
-            TutorialPaint.item(g, row.icon(), x + 24, y + head / 2f, 16);
+            ArfKit.centredText(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.BODY, x + 20, y + (head - 24) / 2f, 24,
+                    BrandPaint.TEXT, TutorialPaint.Align.CENTER);
         }
-        int bx = x + w - PAD;
-        int by = y + (head - ArfKit.BUTTON_H) / 2;
+        int bx = x + w - 8;
+        int by = y + (head - BUTTON_H) / 2;
         if (current) {
             bx = button(g, mouseX, mouseY, bx, by, labels.get(0), ArfKit.Variant.SECONDARY, () -> act(Request.LEAVE, ""));
             button(g, mouseX, mouseY, bx - 4, by, labels.get(1), ArfKit.Variant.PRIMARY, () -> act(Request.SKIP_STEP, ""));
-            int rx = x + w - PAD;
-            int bottomY = y + head;
+            int rx = x + w - 8;
+            int bottomY = y + head - 2;
             rx = button(g, mouseX, mouseY, rx, bottomY, rewind.get(0), ArfKit.Variant.GHOST, true,
                     () -> RestartConfirm.open(this, row.title(), data.inPlot()));
             rx = button(g, mouseX, mouseY, rx - 4, bottomY, rewind.get(1), ArfKit.Variant.SECONDARY, row.step() > 1, () -> act(Request.PREVIOUS_STEP, ""));
@@ -335,23 +361,24 @@ public class TutorialMenuScreen extends FitScreen {
         }
         Component tag = Component.translatable("gui.arffornia.tutorial.menu.new");
         boolean showNew = row.isNew() && !done;
-        int tagW = showNew ? ArfKit.snap(ArfKit.width(tag, ArfKit.Font.LABEL, ArfKit.CAPTION) + 12) + 4 : 0;
-        float titleW = ArfKit.text(g, ArfKit.fit(row.title(), ArfKit.Font.UI, ArfKit.TITLE, textW - tagW), ArfKit.Font.UI, ArfKit.TITLE, textX, y + 6,
-                ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+        int tagW = showNew ? BrandPaint.badgeWidth(tag) + 4 : 0;
+        float titleSize = wide() ? 11 : 10;
+        float titleW = ArfKit.text(g, ArfKit.fit(row.title(), ArfKit.Font.DISPLAY, titleSize, textW - tagW), ArfKit.Font.DISPLAY, titleSize, textX, y + titleTop,
+                BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         if (showNew) {
-            ArfKit.badge(g, tag, (int) Math.ceil(textX + titleW + 4), y + 6, ArfTokens.SECOND);
+            BrandPaint.badge(g, tag, (int) Math.ceil(textX + titleW + 4), y + titleTop - 1, BrandPaint.TEAL, BrandPaint.TEAL);
         }
-        float ty = y + 21 + ArfKit.lines(g, metaLines, ArfKit.CAPTION, 11, textX, y + 21, current ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED);
+        float ty = y + metaTop + ArfKit.lines(g, metaLines, BrandPaint.SIZE, 11, textX, y + metaTop, BrandPaint.MUTED);
         if (hasSteps) {
-            Component steps = Component.translatable("gui.arffornia.tutorial.menu.steps", done && !current ? row.steps() : row.step(), row.steps());
-            float stepsW = ArfKit.width(steps, ArfKit.Font.LABEL, ArfKit.CAPTION);
-            int barW = (int) Math.min(112, textW - stepsW - 6);
-            float k = done && !current ? 1 : Math.max(0, row.step() - 1) / (float) row.steps();
+            Component steps = Component.translatable("gui.arffornia.tutorial.menu.steps", row.step(), row.steps());
+            float stepsW = ArfKit.width(steps, ArfKit.Font.DISPLAY, BrandPaint.SIZE);
+            int barW = (int) Math.min(wide() ? 140 : 70, textW - stepsW - 6);
+            float k = Math.max(0, row.step() - 1) / (float) row.steps();
             if (barW >= 24) {
-                ArfKit.progress(g, textX, (int) ty + 3, barW, 6, k);
-                ArfKit.text(g, steps, ArfKit.Font.LABEL, ArfKit.CAPTION, textX + barW + 6, ty + 1, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+                BrandPaint.bar(g, textX, ty + 4, barW, 3, k, false);
+                ArfKit.text(g, steps, ArfKit.Font.DISPLAY, BrandPaint.SIZE, textX + barW + 5, ty + 1, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
             } else {
-                ArfKit.text(g, steps, ArfKit.Font.LABEL, ArfKit.CAPTION, textX, ty + 1, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+                ArfKit.text(g, steps, ArfKit.Font.DISPLAY, BrandPaint.SIZE, textX, ty + 1, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
             }
         }
         return h;
@@ -367,11 +394,11 @@ public class TutorialMenuScreen extends FitScreen {
     }
 
     private int button(GuiGraphics g, int mouseX, int mouseY, int right, int y, Component label, ArfKit.Variant variant, boolean active, Runnable action) {
-        int w = ArfKit.buttonWidth(label);
+        int w = BrandPaint.buttonWidth(label);
         int x = right - w;
-        int h = ArfKit.BUTTON_H;
+        int h = BUTTON_H;
         boolean hover = active && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-        ArfKit.button(g, x, y, w, h, label, variant, hover, active);
+        BrandPaint.button(g, x, y, w, h, label, variant == ArfKit.Variant.PRIMARY, hover, active);
         if (active) {
             buttons.add(new Button(x, y, w, h, action));
         }
@@ -415,7 +442,7 @@ public class TutorialMenuScreen extends FitScreen {
             var pose = g.pose();
             pose.pushPose();
             pose.translate(0, (1 - appear) * 8, 0);
-            ArfKit.card(g, x, y, w, h, false, 0);
+            BrandPaint.row(g, x, y, w, h, false, false);
             Optional<ResourceLocation> scene = RulePictures.scene(rule).filter(id -> ArfforniaPonder.available());
             boolean hover = scene.isPresent() && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + pictureH;
             g.fillGradient(x + 1, y + 1, x + w - 1, y + pictureH, hover ? ArfTokens.PLUM_700 : ArfTokens.PLUM_800, ArfTokens.PLUM_900);
@@ -431,7 +458,7 @@ public class TutorialMenuScreen extends FitScreen {
             if (hover) {
                 Component watch = Component.translatable("gui.arffornia.tutorial.rules.watch");
                 pose.translate(0, 0, 400);
-                ArfKit.badge(g, watch, x + 4, y + 4, ArfTokens.ACCENT);
+                BrandPaint.badge(g, watch, x + 4, y + 4, BrandPaint.GOLD, BrandPaint.ORANGE);
             }
             pose.popPose();
             scene.ifPresent(id -> buttons.add(new Button(x, y, w, pictureH, () -> {
@@ -444,9 +471,9 @@ public class TutorialMenuScreen extends FitScreen {
         Component cta = Component.translatable("gui.arffornia.tutorial.rules.tour");
         int right = left() + PAD + innerW();
         int ctaX = button(g, mouseX, mouseY, right, y, cta, ArfKit.Variant.PRIMARY, () -> act(Request.BEGIN, "arffornia:new_player"));
-        ArfKit.centredText(g, ArfKit.fit(Component.translatable("gui.arffornia.tutorial.rules.guide"), ArfKit.Font.BODY, ArfKit.CAPTION,
-                ctaX - 8 - left() - PAD), ArfKit.Font.BODY, ArfKit.CAPTION, left() + PAD, y, ArfKit.BUTTON_H, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
-        return y + ArfKit.BUTTON_H - y0;
+        ArfKit.centredText(g, ArfKit.fit(Component.translatable("gui.arffornia.tutorial.rules.guide"), ArfKit.Font.BODY, BrandPaint.SIZE,
+                ctaX - 8 - left() - PAD), ArfKit.Font.BODY, BrandPaint.SIZE, left() + PAD, y, BUTTON_H, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+        return y + BUTTON_H - y0;
     }
 
     // ------------------------------------------------------------------ tips log
@@ -458,9 +485,9 @@ public class TutorialMenuScreen extends FitScreen {
         }
         if (data.tips().isEmpty()) {
             List<FormattedText> lines = ArfKit.wrap(Component.translatable("gui.arffornia.tutorial.tips.empty"), ArfKit.Font.BODY, ArfKit.BODY, innerW() - 40, 3);
-            TutorialPaint.hexPlate(g, width / 2f, y0 + 30, 34, false, 0);
-            ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.TITLE, width / 2f, y0 + 24, ArfTokens.TEXT_MUTED,
-                    TutorialPaint.Align.CENTER);
+            BrandPaint.tile(g, width / 2f - 17, y0 + 13, 34, false, net.minecraft.world.item.ItemStack.EMPTY);
+            ArfKit.centredText(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.TITLE, width / 2f, y0 + 13, 34,
+                    BrandPaint.MUTED, TutorialPaint.Align.CENTER);
             TutorialPaint.lines(g, lines, ArfKit.BODY, 12, width / 2f, y0 + 56, ArfTokens.TEXT_MUTED, TutorialPaint.Align.CENTER);
             return 90;
         }
@@ -469,24 +496,22 @@ public class TutorialMenuScreen extends FitScreen {
         int y = y0;
         for (Tip tip : data.tips()) {
             Component category = Component.translatable("gui.arffornia.tutorial.category." + tip.category());
-            int textW = w - 48 - ArfKit.snap(ArfKit.width(category, ArfKit.Font.LABEL, ArfKit.CAPTION) + 12) - 16;
+            int cw = BrandPaint.badgeWidth(category);
+            int textW = w - 39 - cw - 16;
             List<FormattedText> text = ArfKit.wrap(KeyText.expand(tip.text()), ArfKit.Font.UI, ArfKit.BODY, textW, 2);
             List<FormattedText> hint = tip.hint().getString().isEmpty() ? List.of()
-                    : ArfKit.wrap(KeyText.expand(tip.hint()), ArfKit.Font.BODY, ArfKit.CAPTION, textW, 2);
-            int h = Math.max(TIP_H, 8 + text.size() * 12 + hint.size() * 11 + 8);
-            ArfKit.card(g, x, y, w, h, false, ArfTokens.ACCENT);
-            TutorialPaint.hexPlate(g, x + 22, y + h / 2f, 28, true, 0);
+                    : ArfKit.wrap(KeyText.expand(tip.hint()), ArfKit.Font.BODY, BrandPaint.SIZE, textW, 2);
+            int h = Math.max(TIP_H, 7 + text.size() * 12 + hint.size() * 11 + 7);
+            BrandPaint.row(g, x, y, w, h, false, false);
+            BrandPaint.tile(g, x + 8, y + (h - 24) / 2f, 24, false, tip.icon());
             if (tip.icon().isEmpty()) {
-                ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.TITLE, x + 22, y + h / 2f - 6,
-                        ArfTokens.TEXT, TutorialPaint.Align.CENTER);
-            } else {
-                TutorialPaint.item(g, tip.icon(), x + 22, y + h / 2f, 16);
+                ArfKit.centredText(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.BODY, x + 20, y + (h - 24) / 2f, 24,
+                        BrandPaint.TEXT, TutorialPaint.Align.CENTER);
             }
-            float ty = y + 8;
-            ty += ArfKit.lines(g, text, ArfKit.BODY, 12, x + 44, ty, ArfTokens.TEXT);
-            ArfKit.lines(g, hint, ArfKit.CAPTION, 11, x + 44, ty, ArfTokens.TEXT_MUTED);
-            int cw = ArfKit.snap(ArfKit.width(category, ArfKit.Font.LABEL, ArfKit.CAPTION) + 12);
-            ArfKit.badge(g, category, x + w - 8 - cw, y + 8, ArfTokens.PLUM_300);
+            float ty = y + 7;
+            ty += ArfKit.lines(g, text, ArfKit.BODY, 12, x + 39, ty, BrandPaint.TEXT);
+            ArfKit.lines(g, hint, BrandPaint.SIZE, 11, x + 39, ty, BrandPaint.MUTED);
+            BrandPaint.badge(g, category, x + w - 8 - cw, y + 7, ArfTokens.PLUM_300, ArfTokens.PLUM_300);
             y += h + 4;
         }
         return y - y0;
@@ -498,7 +523,7 @@ public class TutorialMenuScreen extends FitScreen {
         int x = left() + PAD;
         int w = innerW();
         int y = y0 + 4;
-        ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.settings.categories"), ArfKit.Font.LABEL, ArfKit.CAPTION, x, y, ArfTokens.ACCENT_TEXT,
+        ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.settings.categories"), ArfKit.Font.UI, BrandPaint.SIZE, x, y, BrandPaint.ACCENT,
                 TutorialPaint.Align.LEFT);
         y += 12;
         if (data == null) {
@@ -512,7 +537,7 @@ public class TutorialMenuScreen extends FitScreen {
             }
         }
         y += 6;
-        ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.settings.tracker"), ArfKit.Font.LABEL, ArfKit.CAPTION, x, y, ArfTokens.ACCENT_TEXT,
+        ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.settings.tracker"), ArfKit.Font.UI, BrandPaint.SIZE, x, y, BrandPaint.ACCENT,
                 TutorialPaint.Align.LEFT);
         y += 12;
         boolean compact = ClientConfig.TUTORIAL_COMPACT.get();
@@ -520,32 +545,32 @@ public class TutorialMenuScreen extends FitScreen {
                 Component.translatable("gui.arffornia.tutorial.settings.compact.line", KeyText.bracket(TutorialKeys.HINT.getTranslatedKeyMessage())), compact,
                 () -> ClientConfig.TUTORIAL_COMPACT.set(!compact));
         y += 6;
-        ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.settings.keys"), ArfKit.Font.LABEL, ArfKit.CAPTION, x, y, ArfTokens.ACCENT_TEXT,
+        ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.settings.keys"), ArfKit.Font.UI, BrandPaint.SIZE, x, y, BrandPaint.ACCENT,
                 TutorialPaint.Align.LEFT);
         y += 14;
         y = keyLine(g, x, y, TutorialKeys.MENU.getTranslatedKeyMessage(), Component.translatable("key.arffornia.tutorial_menu"));
         y = keyLine(g, x, y, TutorialKeys.HINT.getTranslatedKeyMessage(), Component.translatable("gui.arffornia.tutorial.settings.hint_key"));
-        ArfKit.text(g, ArfKit.fit(Component.translatable("gui.arffornia.tutorial.settings.rebind"), ArfKit.Font.BODY, ArfKit.CAPTION, w), ArfKit.Font.BODY,
-                ArfKit.CAPTION, x, y + 2, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+        ArfKit.text(g, ArfKit.fit(Component.translatable("gui.arffornia.tutorial.settings.rebind"), ArfKit.Font.BODY, BrandPaint.SIZE, w), ArfKit.Font.BODY,
+                BrandPaint.SIZE, x, y + 2, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
         return y + 14 - y0;
     }
 
     private int keyLine(GuiGraphics g, int x, int y, Component key, Component label) {
-        int cap = ArfKit.keyCap(g, key, x, y);
-        ArfKit.centredText(g, label, ArfKit.Font.BODY, ArfKit.BODY, x + cap + 8, y, 12, ArfTokens.PLUM_200, TutorialPaint.Align.LEFT);
+        int cap = BrandPaint.kbd(g, key, x, y, BrandPaint.ACCENT);
+        ArfKit.centredText(g, label, ArfKit.Font.BODY, BrandPaint.SIZE, x + cap + 8, y, 13, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
         return y + 16;
     }
 
     private int toggle(GuiGraphics g, int mouseX, int mouseY, int x, int y, int w, Component label, Component line, boolean on, Runnable action) {
         int h = 32;
         boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-        ArfKit.card(g, x, y, w, h, hover, 0);
-        ArfKit.text(g, ArfKit.fit(label, ArfKit.Font.UI, ArfKit.BODY, w - 56), ArfKit.Font.UI, ArfKit.BODY, x + 8, y + 5, ArfTokens.TEXT,
+        BrandPaint.row(g, x, y, w, h, false, hover);
+        ArfKit.text(g, ArfKit.fit(label, ArfKit.Font.DISPLAY, ArfKit.BODY, w - 56), ArfKit.Font.DISPLAY, ArfKit.BODY, x + 8, y + 5, BrandPaint.TEXT,
                 TutorialPaint.Align.LEFT);
-        ArfKit.lines(g, ArfKit.wrap(line, ArfKit.Font.BODY, ArfKit.CAPTION, w - 56, 1), ArfKit.CAPTION, 11, x + 8, y + 18, ArfTokens.TEXT_MUTED);
+        ArfKit.lines(g, ArfKit.wrap(line, ArfKit.Font.BODY, BrandPaint.SIZE, w - 56, 1), BrandPaint.SIZE, 11, x + 8, y + 18, BrandPaint.MUTED);
         float sx = x + w - 36;
         float sy = y + h / 2f - 6;
-        TitlePainter.roundedBar(g, sx, sy, 24, 12, on ? ArfTokens.ACCENT : ArfKit.CONTROL_BORDER);
+        TitlePainter.roundedBar(g, sx, sy, 24, 12, on ? BrandPaint.ORANGE : ArfKit.CONTROL_BORDER);
         TitlePainter.disc(g, on ? sx + 18 : sx + 6, sy + 6, 4.5f, ArfTokens.TEXT, ArfTokens.TEXT);
         buttons.add(new Button(x, y, w, h, () -> {
             click();

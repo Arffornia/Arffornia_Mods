@@ -1,6 +1,5 @@
 package fr.thegostsniperfr.arffornia.client;
 
-import net.minecraft.network.chat.Component;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,9 +15,7 @@ public class HudRenderHandler {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.screen == null && !mc.options.hideGui && !fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera.active()) {
             GuiGraphics guiGraphics = event.getGuiGraphics();
-            Component textToDisplay = Component.translatable("hud.arffornia.target", ClientProgressionData.currentMilestoneTarget);
-
-            fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud.targetLine(guiGraphics, textToDisplay);
+            fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud.targetLine(guiGraphics, ClientProgressionData.currentMilestoneTarget);
         }
     }
 }

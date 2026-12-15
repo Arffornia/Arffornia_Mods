@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,36 +15,50 @@ import java.util.Optional;
 
 /**
  * A fixed structure read from a structure template. The template is authored with its front facing north; it matches in
- * the four horizontal rotations and their mirror images. Blocks are compared by type, not by state.
+ * the four horizontal rotations and their mirror images. Blocks are compared by type, not by state; {@link Substitute}s
+ * let a position take other blocks too.
  */
 public final class TemplateShape implements MultiblockShape {
     private static final List<Orientation> ORIENTATIONS = orientations();
 
     private final List<BlockPlacement> blocks;
     private final BlockPos triggerPos;
+    private final List<Substitute> substitutes;
+    private final int minY;
 
-    private TemplateShape(List<BlockPlacement> blocks, BlockPos triggerPos) {
+    private TemplateShape(List<BlockPlacement> blocks, BlockPos triggerPos, List<Substitute> substitutes) {
         this.blocks = List.copyOf(blocks);
         this.triggerPos = triggerPos;
+        this.substitutes = List.copyOf(substitutes);
+        this.minY = blocks.stream().mapToInt(block -> block.pos().getY()).min().orElse(0);
     }
 
     /** Fails when the template does not contain {@code trigger} exactly once. */
     public static TemplateShape of(List<BlockPlacement> blocks, Block trigger) {
+        return of(blocks, trigger, List.of());
+    }
+
+    /** Fails when the template does not contain {@code trigger} exactly once. */
+    public static TemplateShape of(List<BlockPlacement> blocks, Block trigger, List<Substitute> substitutes) {
         List<BlockPos> triggers = blocks.stream().filter(block -> block.state().is(trigger)).map(BlockPlacement::pos).toList();
         if (triggers.size() != 1) {
             throw new IllegalArgumentException("the template must contain its trigger block exactly once, found " + triggers.size());
         }
-        return new TemplateShape(blocks, triggers.getFirst());
+        return new TemplateShape(blocks, triggers.getFirst(), substitutes);
     }
 
     public List<BlockPlacement> blocks() {
         return blocks;
     }
 
+    public List<Substitute> substitutes() {
+        return substitutes;
+    }
+
     @Override
     public Optional<Formation> match(BlockGetter level, BlockPos trigger) {
         for (Orientation orientation : ORIENTATIONS) {
-            if (countMatching(level, trigger, orientation) == blocks.size()) {
+            if (countMatching(level, trigger, orientation, true) == blocks.size()) {
                 List<BlockPos> positions = blocks.stream().map(block -> worldPos(trigger, block.pos(), orientation)).toList();
                 return Optional.of(new Formation(trigger, orientation.facing(), orientation.mirror() != Mirror.NONE, positions));
             }
@@ -56,30 +71,69 @@ public final class TemplateShape implements MultiblockShape {
         Orientation best = null;
         int bestScore = -1;
         for (Orientation orientation : ORIENTATIONS) {
-            int score = countMatching(level, trigger, orientation) * 2 + (orientation.facing() == preferredFacing ? 1 : 0);
+            int score = countMatching(level, trigger, orientation, false) * 2 + (orientation.facing() == preferredFacing ? 1 : 0);
             if (score > bestScore) {
                 best = orientation;
                 bestScore = score;
             }
         }
         List<BlockPlacement> missing = new ArrayList<>();
+        int[] used = new int[substitutes.size()];
         for (BlockPlacement block : blocks) {
             BlockPos pos = worldPos(trigger, block.pos(), best);
-            if (!level.getBlockState(pos).is(block.state().getBlock())) {
+            if (!fits(block, level.getBlockState(pos).getBlock(), used) || overLimit(used)) {
                 missing.add(new BlockPlacement(pos, block.state().mirror(best.mirror()).rotate(best.rotation())));
             }
         }
         return missing;
     }
 
-    private int countMatching(BlockGetter level, BlockPos trigger, Orientation orientation) {
+    /** How many positions hold their block or an accepted substitute; with {@code limited}, 0 when a substitute is over its limit. */
+    private int countMatching(BlockGetter level, BlockPos trigger, Orientation orientation, boolean limited) {
+        int[] used = new int[substitutes.size()];
         int matching = 0;
         for (BlockPlacement block : blocks) {
-            if (level.getBlockState(worldPos(trigger, block.pos(), orientation)).is(block.state().getBlock())) {
+            if (fits(block, level.getBlockState(worldPos(trigger, block.pos(), orientation)).getBlock(), used)) {
                 matching++;
             }
         }
+        if (limited) {
+            for (int i = 0; i < used.length; i++) {
+                if (used[i] > substitutes.get(i).limit()) {
+                    return 0;
+                }
+            }
+        }
         return matching;
+    }
+
+    /** A substitute past its limit is shown as missing: the pattern's own block goes there. */
+    private boolean overLimit(int[] used) {
+        for (int i = 0; i < used.length; i++) {
+            if (used[i] > substitutes.get(i).limit()) {
+                used[i]--;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code found} may stand at {@code block}'s position; counts the substitute used into {@code used} when given. */
+    private boolean fits(BlockPlacement block, Block found, int @Nullable [] used) {
+        Block expected = block.state().getBlock();
+        if (found == expected) {
+            return true;
+        }
+        int y = block.pos().getY() - minY;
+        for (int i = 0; i < substitutes.size(); i++) {
+            if (substitutes.get(i).accepts(expected, found, y)) {
+                if (used != null) {
+                    used[i]++;
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     private BlockPos worldPos(BlockPos trigger, BlockPos templatePos, Orientation orientation) {

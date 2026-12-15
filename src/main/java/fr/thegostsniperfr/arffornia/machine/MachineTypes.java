@@ -6,7 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class MachineTypes {
     public static final MachineType SMELTER = new MachineType(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "smelter"),
-            new SlotLayout(2, 2), 20_000, 1_000, "block.arffornia.smelter", RecipeSelection.AUTO);
+            new SlotLayout(3, 2), 20_000, 1_000, "block.arffornia.smelter", RecipeSelection.AUTO);
     public static final MachineType ALLOY_FURNACE = new MachineType(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "alloy_furnace"),
             new SlotLayout(3, 2), 40_000, 2_000, "block.arffornia.alloy_furnace", RecipeSelection.AUTO);
     public static final MachineType SETTLING_TANK = new MachineType(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "settling_tank"),

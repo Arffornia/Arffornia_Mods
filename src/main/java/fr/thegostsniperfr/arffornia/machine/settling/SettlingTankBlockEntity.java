@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
+import fr.thegostsniperfr.arffornia.machine.TankView;
 import fr.thegostsniperfr.arffornia.multiblock.CuboidShape;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
@@ -214,43 +215,5 @@ public class SettlingTankBlockEntity extends MultiblockMachineBlockEntity {
         CompoundTag tag = super.getUpdateTag(registries);
         tag.put("tank", tank.writeToNBT(registries, new CompoundTag()));
         return tag;
-    }
-
-    /** One direction of the tank: a fluid input port may only fill it, an output port only drain it. */
-    private record TankView(FluidTank tank, boolean fills) implements IFluidHandler {
-        @Override
-        public int getTanks() {
-            return 1;
-        }
-
-        @Override
-        public FluidStack getFluidInTank(int index) {
-            return tank.getFluid();
-        }
-
-        @Override
-        public int getTankCapacity(int index) {
-            return tank.getCapacity();
-        }
-
-        @Override
-        public boolean isFluidValid(int index, FluidStack stack) {
-            return fills && tank.isFluidValid(stack);
-        }
-
-        @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            return fills ? tank.fill(resource, action) : 0;
-        }
-
-        @Override
-        public FluidStack drain(FluidStack resource, FluidAction action) {
-            return fills ? FluidStack.EMPTY : tank.drain(resource, action);
-        }
-
-        @Override
-        public FluidStack drain(int maxDrain, FluidAction action) {
-            return fills ? FluidStack.EMPTY : tank.drain(maxDrain, action);
-        }
     }
 }

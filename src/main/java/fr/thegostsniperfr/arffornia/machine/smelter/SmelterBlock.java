@@ -1,8 +1,6 @@
 package fr.thegostsniperfr.arffornia.machine.smelter;
 
 import com.mojang.serialization.MapCodec;
-import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
-import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMasterBlock;
 import fr.thegostsniperfr.arffornia.particle.ModParticles;
@@ -71,6 +69,6 @@ public class SmelterBlock extends MultiblockMasterBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new MultiblockMachineBlockEntity(ModBlockEntities.SMELTER_BE.get(), MachineTypes.SMELTER, pos, state);
+        return new SmelterBlockEntity(pos, state);
     }
 }

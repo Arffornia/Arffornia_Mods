@@ -1,0 +1,80 @@
+{
+  "plan": "2026-12-15-first-materials",
+  "updated": "2026-12-16T00:30:00Z",
+  "tasks": [
+    {
+      "id": "S1",
+      "title": "Register fluid, bucket, items, firebox, lang, placeholders",
+      "status": "done",
+      "verify": "make check",
+      "depends_on": [],
+      "evidence": [
+        "make gametest 2026-12-16: 537 passed"
+      ],
+      "pr": null
+    },
+    {
+      "id": "S2",
+      "title": "MachineRecipe fluid fields + round trip test",
+      "status": "done",
+      "verify": "GameTest machineRecipeWithFluidsRoundTrips",
+      "depends_on": [],
+      "evidence": [
+        "make gametest 2026-12-16: 537 passed"
+      ],
+      "pr": null
+    },
+    {
+      "id": "S3",
+      "title": "Shape substitutes: firebox, Smelter fluid output port",
+      "status": "done",
+      "verify": "GameTests smelterForms*",
+      "depends_on": [
+        "S1"
+      ],
+      "evidence": [
+        "make gametest 2026-12-16: 537 passed"
+      ],
+      "pr": null
+    },
+    {
+      "id": "S4",
+      "title": "Firebox power, Smelter output tank, 3 input slots",
+      "status": "done",
+      "verify": "GameTests *OnFireboxes",
+      "depends_on": [
+        "S2",
+        "S3"
+      ],
+      "evidence": [
+        "make gametest 2026-12-16: 537 passed"
+      ],
+      "pr": null
+    },
+    {
+      "id": "S5",
+      "title": "Material recipes datagen + dump",
+      "status": "done",
+      "verify": "GameTest materialRecipesAppearInDump",
+      "depends_on": [
+        "S2"
+      ],
+      "evidence": [
+        "make gametest 2026-12-16: 537 passed"
+      ],
+      "pr": null
+    },
+    {
+      "id": "S6",
+      "title": "Review, PR, merge, playthroughs",
+      "status": "doing",
+      "verify": "make playthrough TUT=new_player|first_steps NO_SKIP=1",
+      "depends_on": [
+        "S4",
+        "S5"
+      ],
+      "evidence": [],
+      "pr": null
+    }
+  ]
+}

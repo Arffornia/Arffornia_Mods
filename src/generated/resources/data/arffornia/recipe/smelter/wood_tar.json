@@ -1,0 +1,26 @@
+{
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "fluid_results": [
+    {
+      "amount": 250,
+      "fluid": "arffornia:wood_tar"
+    }
+  ],
+  "ingredients": [
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "minecraft:logs"
+      }
+    }
+  ],
+  "machine": "arffornia:smelter",
+  "results": [
+    {
+      "count": 1,
+      "id": "minecraft:charcoal"
+    }
+  ],
+  "time": 200
+}

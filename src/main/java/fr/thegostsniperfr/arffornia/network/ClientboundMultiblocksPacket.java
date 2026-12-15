@@ -7,7 +7,9 @@ import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMasterBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockShape;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockShapes;
+import fr.thegostsniperfr.arffornia.multiblock.Substitute;
 import fr.thegostsniperfr.arffornia.multiblock.TemplateShape;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -30,18 +32,19 @@ public record ClientboundMultiblocksPacket(List<Entry> entries) implements Custo
 
     /** Exactly one of {@code template} and {@code rules} is present. */
     public record Entry(ResourceLocation id, Block trigger, Block master, Optional<String> stage,
-                        Optional<List<BlockPlacement>> template, Optional<MultiblockShape> rules) {
-        static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
+                        Optional<List<BlockPlacement>> template, List<Substitute> substitutes, Optional<MultiblockShape> rules) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC = NeoForgeStreamCodecs.composite(
                 ResourceLocation.STREAM_CODEC, Entry::id,
                 ByteBufCodecs.registry(Registries.BLOCK), Entry::trigger,
                 ByteBufCodecs.registry(Registries.BLOCK), Entry::master,
                 ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), Entry::stage,
                 ByteBufCodecs.optional(BlockPlacement.STREAM_CODEC.apply(ByteBufCodecs.list())), Entry::template,
+                Substitute.LIST_STREAM_CODEC, Entry::substitutes,
                 ByteBufCodecs.optional(MultiblockShapes.STREAM_CODEC), Entry::rules,
                 Entry::new);
 
         Optional<MultiblockShape> shape() {
-            return template.<MultiblockShape>map(blocks -> TemplateShape.of(blocks, trigger))
+            return template.<MultiblockShape>map(blocks -> TemplateShape.of(blocks, trigger, substitutes))
                     .or(() -> rules);
         }
     }
@@ -54,6 +57,7 @@ public record ClientboundMultiblocksPacket(List<Entry> entries) implements Custo
                 .filter(definition -> definition.shape() instanceof TemplateShape || MultiblockShapes.isRuleBased(definition.shape()))
                 .map(definition -> new Entry(definition.id(), definition.trigger(), definition.master(), definition.stage(),
                         definition.shape() instanceof TemplateShape template ? Optional.of(template.blocks()) : Optional.empty(),
+                        definition.shape() instanceof TemplateShape template ? template.substitutes() : List.of(),
                         MultiblockShapes.isRuleBased(definition.shape()) ? Optional.of(definition.shape()) : Optional.empty()))
                 .toList());
     }

@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorItem;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.crate.CrateBlock;
+import fr.thegostsniperfr.arffornia.fluid.ModFluids;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.accelerator.DetectorBlock;
 import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlock;
@@ -24,6 +25,8 @@ import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -121,6 +124,16 @@ public class ModBlocks {
     public static final DeferredBlock<Block> TUNNEL_KILN_CASING = registerBlock("tunnel_kiln_casing",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).sound(SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()));
     public static final DeferredBlock<TunnelKilnBlock> TUNNEL_KILN = BLOCKS.register("tunnel_kiln", () -> new TunnelKilnBlock());
+
+    /**
+     * Spec 028: the neutral drive of the Smelter, the Alloy Furnace kilns and the Assembler. It fits their energy port
+     * position and burns vanilla furnace fuel while a craft runs.
+     */
+    public static final DeferredBlock<PortBlock> FIREBOX = registerBlock("firebox",
+            () -> new PortBlock(PortKind.FIREBOX, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(3.5F, 6.0F)
+                    .sound(SoundType.STONE).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<LiquidBlock> WOOD_TAR = BLOCKS.register("wood_tar",
+            () -> new LiquidBlock(ModFluids.WOOD_TAR.get(), BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).mapColor(MapColor.COLOR_BLACK)));
 
     private static PortBlock port(PortKind kind) {
         return new PortBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());

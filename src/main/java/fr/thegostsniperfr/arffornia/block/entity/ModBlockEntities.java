@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.block.entity;
 
+import fr.thegostsniperfr.arffornia.machine.smelter.SmelterBlockEntity;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.crate.CrateBlockEntity;
@@ -39,10 +40,9 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("multiblock_part", () ->
                     BlockEntityType.Builder.of(MultiblockPartBlockEntity::new, ModBlocks.MULTIBLOCK_PART.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MultiblockMachineBlockEntity>> SMELTER_BE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SmelterBlockEntity>> SMELTER_BE =
             BLOCK_ENTITIES.register("smelter", () ->
-                    BlockEntityType.Builder.<MultiblockMachineBlockEntity>of((pos, state) -> new MultiblockMachineBlockEntity(
-                            ModBlockEntities.SMELTER_BE.get(), MachineTypes.SMELTER, pos, state), ModBlocks.SMELTER.get()).build(null));
+                    BlockEntityType.Builder.of(SmelterBlockEntity::new, ModBlocks.SMELTER.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AlloyFurnaceBlockEntity>> ALLOY_FURNACE_BE =
             BLOCK_ENTITIES.register("alloy_furnace", () ->

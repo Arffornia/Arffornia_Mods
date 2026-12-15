@@ -20,7 +20,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
             ModBlocks.TUNNEL_KILN_CASING.get(),
             ModBlocks.INJECTOR_CONTROLLER.get(), ModBlocks.SPECTROMETER_CORE.get(), ModBlocks.CALORIMETER_CORE.get(),
             ModBlocks.QUANTUM_TRAP_CORE.get(), ModBlocks.VOID_ANALYSER_CORE.get(),
-            ModBlocks.PYLON_MK1.get(), ModBlocks.PYLON_MK2.get(), ModBlocks.PYLON_MK3.get());
+            ModBlocks.PYLON_MK1.get(), ModBlocks.PYLON_MK2.get(), ModBlocks.PYLON_MK3.get(), ModBlocks.FIREBOX.get());
 
     public ModBlockLootProvider(HolderLookup.Provider registries) {
         super(Set.of(), FeatureFlags.REGISTRY.allFlags(), registries);

@@ -11,17 +11,19 @@ import org.jetbrains.annotations.Nullable;
  */
 final class PortItemHandler implements IItemHandler {
     private final MultiblockPartBlockEntity part;
+    private final PortKind kind;
     private final SideMode mode;
 
-    PortItemHandler(MultiblockPartBlockEntity part, SideMode mode) {
+    PortItemHandler(MultiblockPartBlockEntity part, PortKind kind, SideMode mode) {
         this.part = part;
+        this.kind = kind;
         this.mode = mode;
     }
 
     @Nullable
     private IItemHandler target() {
         MultiblockMachineBlockEntity machine = part.isRemoved() ? null : part.machine();
-        return machine != null ? machine.itemView(mode) : null;
+        return machine != null ? machine.portItems(kind, mode) : null;
     }
 
     @Override

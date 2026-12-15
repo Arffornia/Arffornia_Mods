@@ -13,6 +13,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,12 +31,18 @@ import java.util.function.ToIntFunction;
  * progression has unlocked and whose results fit the outputs, then draw energy tick by tick and commit. Inputs are
  * only taken at commit, so stopping or breaking the machine mid-craft never loses items.
  * <p>
- * The search runs again after the inventory changed, and every second while idle; the last recipe is tried first.
+ * The search runs again after the inventory changed, and every second while idle; a craft in progress keeps its recipe.
+ * Otherwise recipes with more ingredients come first, so an optional combo (spec 028: crucible steel with coke) wins
+ * over its base recipe.
  * A machine with {@link MachineType.RecipeSelection#SELECTED} only ever considers the recipe the player selected.
  * <p>
  * A machine may run a batch of several crafts at once, in the recipe's time: inputs, results and energy scale with the
  * batch. The batch is the largest the inputs and outputs allow, up to the machine's limit for that recipe; a craft in
  * progress keeps its batch while it still fits, so items arriving mid-craft do not restart it.
+ * <p>
+ * Fluid results (spec 028) go into the machine's fluid output; a recipe that has some waits while the machine has none
+ * ({@link MachineStatus#NO_FLUID_PORT}) or while it is full. Recipes with fluid ingredients are skipped: no machine
+ * drains a fluid input yet (the Assembler, Mods#207, adds it).
  */
 public final class RecipeProcessor {
     /** An idle machine looks again this often, so a milestone completed meanwhile starts it without an inventory change. */
@@ -56,6 +64,15 @@ public final class RecipeProcessor {
     private int batch = 1;
     private int foundBatch = 1;
     private MachineStatus status = MachineStatus.IDLE;
+    @Nullable
+    private IFluidHandler fluidOutput;
+
+    /** How a machine powers one tick of a craft: FE, fuel or rotation. */
+    @FunctionalInterface
+    public interface Power {
+        /** Powers one tick of a craft of {@code batch} crafts at once, {@code fePerTick} on FE; false when nothing powers it. */
+        boolean draw(int fePerTick, int batch);
+    }
 
     /** {@code maxBatch} is how many crafts of a recipe this machine may run at once; 0 means it cannot run the recipe. */
     public RecipeProcessor(MachineType type, ToIntFunction<MachineRecipe> maxBatch) {
@@ -104,9 +121,11 @@ public final class RecipeProcessor {
 
     /**
      * One server tick; returns true when the saved state changed. {@code reportsTriggers} false keeps this machine off
-     * the trigger bus (a replayed tutorial machine).
+     * the trigger bus (a replayed tutorial machine). {@code fluidOutput} is null when the machine has no fluid output.
      */
-    public boolean tick(ServerLevel level, IItemHandlerModifiable items, MachineEnergyStorage energy, long progressionId, boolean reportsTriggers) {
+    public boolean tick(ServerLevel level, IItemHandlerModifiable items, Power power, @Nullable IFluidHandler fluidOutput,
+                        long progressionId, boolean reportsTriggers) {
+        this.fluidOutput = fluidOutput;
         MinecraftServer server = level.getServer();
         if (!Progressions.isServing(server, progressionId)) {
             return halt(MachineStatus.STOPPED);
@@ -139,7 +158,7 @@ public final class RecipeProcessor {
             return changed;
         }
         maxProgress = recipe.time();
-        if (!energy.consume(MachineEnergyStorage.perTick(recipe.energy() * batch, maxProgress))) {
+        if (!power.draw(MachineEnergyStorage.perTick(recipe.energy() * batch, maxProgress), batch)) {
             status = MachineStatus.NO_ENERGY;
             return false;
         }
@@ -165,12 +184,14 @@ public final class RecipeProcessor {
         List<RecipeHolder<MachineRecipe>> candidates = level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream()
                 .filter(holder -> holder.value().machine().equals(machine))
                 .filter(holder -> !selectionRequired || holder.id().equals(selected))
-                .sorted(Comparator.comparing((RecipeHolder<MachineRecipe> holder) -> !isPreferred(holder)).thenComparing(holder -> holder.id().toString()))
+                .sorted(Comparator.comparing((RecipeHolder<MachineRecipe> holder) -> !(progress > 0 && isPreferred(holder)))
+                        .thenComparing(holder -> -holder.value().ingredients().size())
+                        .thenComparing(holder -> holder.id().toString()))
                 .toList();
         MachineStatus best = MachineStatus.IDLE;
         for (RecipeHolder<MachineRecipe> holder : candidates) {
             MachineRecipe recipe = holder.value();
-            if (recipe.allocate(inputs).isEmpty()) {
+            if (!recipe.fluidIngredients().isEmpty() || recipe.allocate(inputs).isEmpty()) {
                 continue;
             }
             if (!Stages.isUnlocked(level.getServer(), progressionId, recipe.stage())) {
@@ -182,9 +203,13 @@ public final class RecipeProcessor {
                 best = best == MachineStatus.LOCKED ? best : MachineStatus.TOO_SMALL;
                 continue;
             }
+            if (!recipe.fluidResults().isEmpty() && fluidOutput == null) {
+                best = best == MachineStatus.IDLE || best == MachineStatus.OUTPUT_FULL ? MachineStatus.NO_FLUID_PORT : best;
+                continue;
+            }
             int fitting = largestBatch(items, inputs, recipe, limit, isPreferred(holder) && progress > 0 ? batch : 0);
             if (fitting == 0) {
-                best = best == MachineStatus.LOCKED || best == MachineStatus.TOO_SMALL ? best : MachineStatus.OUTPUT_FULL;
+                best = best == MachineStatus.IDLE ? MachineStatus.OUTPUT_FULL : best;
                 continue;
             }
             foundBatch = fitting;
@@ -235,6 +260,21 @@ public final class RecipeProcessor {
                 return false;
             }
         }
+        return fluidsFit(recipe);
+    }
+
+    private boolean fluidsFit(MachineRecipe recipe) {
+        if (recipe.fluidResults().isEmpty()) {
+            return true;
+        }
+        if (fluidOutput == null) {
+            return false;
+        }
+        for (FluidStack result : recipe.fluidResults()) {
+            if (fluidOutput.fill(result.copy(), IFluidHandler.FluidAction.SIMULATE) < result.getAmount()) {
+                return false;
+            }
+        }
         return true;
     }
 
@@ -252,6 +292,9 @@ public final class RecipeProcessor {
         }
         for (int i = 0; i < recipe.results().size(); i++) {
             items.insertItem(layout.outputSlot(i), recipe.results().get(i).copy(), false);
+        }
+        if (fluidOutput != null) {
+            recipe.fluidResults().forEach(result -> fluidOutput.fill(result.copy(), IFluidHandler.FluidAction.EXECUTE));
         }
         return true;
     }

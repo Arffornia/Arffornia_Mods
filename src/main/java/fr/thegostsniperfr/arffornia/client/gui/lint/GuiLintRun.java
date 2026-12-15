@@ -31,6 +31,8 @@ import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.tutorial.TipToast;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCardScreen;
+import fr.thegostsniperfr.arffornia.client.tutorial.WelcomeScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialScreenTestRun;
 import fr.thegostsniperfr.arffornia.crate.CrateRarity;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
@@ -90,7 +92,7 @@ import java.util.Set;
 /**
  * The GUI lint run ({@code make gui-lint}), inert unless {@code -Darffornia.guiLint=<dir>} is set: in a flat world, opens
  * every Arffornia screen and the HUD with demo data, at GUI scales 1-4 on a 1920x1080 window, at scale 4 on 1280x960
- * (the 320x240 canvas every screen must fit) and at auto scale on 3840x2160, and writes for each a screenshot and the
+ * (the 320x240 canvas every screen must fit), at auto scale on 3840x2160 and at scale 2 on the 854x480 window, and writes for each a screenshot and the
  * layout {@link GuiLint} recorded in the same frame ({@code <dir>/<lang>/<config>/<screen>.png|json}), then halts.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
@@ -100,10 +102,10 @@ public final class GuiLintRun {
 
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
-            new Config("4k-auto", 3840, 2160, 0));
+            new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "machine", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_start", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     /**
      * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
@@ -321,7 +323,10 @@ public final class GuiLintRun {
             }
             case "tutorial_menu" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenu("tutorials"), "tutorials"));
             case "tutorial_menu_playing" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenuPlaying(), "tutorials"));
-            case "tutorial_start" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenu("start"), "start"));
+            case "welcome" -> mc.setScreen(WelcomeScreen.forTests());
+            case "tutorial_card" -> mc.setScreen(TutorialCardScreen.forTests(TutorialCardScreen.Kind.ROOM_READY, say("The tour", "La visite"), 30));
+            case "tutorial_card_resume" -> mc.setScreen(TutorialCardScreen.forTests(TutorialCardScreen.Kind.RESUME, say("First steps", "Premiers pas"), 0));
+            case "tutorial_card_teleport" -> mc.setScreen(TutorialCardScreen.forTests(TutorialCardScreen.Kind.TELEPORT, say("Alexandrina_42", "Alexandrina_42"), 0));
             case "hud_recipe" -> {
                 ClientProgressionData.currentMilestoneTarget = say("Basic Smelting", "Fonte de base");
                 TutorialClient.INSTANCE.showForTests(new ClientboundTutorialStepPacket("arffornia:first_steps", say("First steps", "Premiers pas"), 1, 4,
@@ -450,7 +455,9 @@ public final class GuiLintRun {
         doc.add("required", required);
         if (UNDER_TOASTS.contains(screen())) {
             doc.addProperty("toasts", TOASTS);
-            doc.addProperty("toastsDrawn", config.width() == 1920 && config.scale() <= 2 ? TOASTS : 0);
+            // The tutorial menu holds its tip until it closes, so only the achievement toast is due there.
+            int due = screen().equals("tutorial_menu") ? TOASTS - 1 : TOASTS;
+            doc.addProperty("toastsDrawn", config.width() == 1920 && config.scale() <= 2 ? due : 0);
         }
         Files.writeString(dir.resolve(screen() + ".json"), GSON.toJson(doc));
         Arffornia.LOGGER.info("GUI lint: {} {} ({} boxes)", config.name(), screen(), boxes.size());

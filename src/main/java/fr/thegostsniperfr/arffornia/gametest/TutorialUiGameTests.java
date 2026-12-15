@@ -70,7 +70,7 @@ public final class TutorialUiGameTests {
         TutorialUi.request(player, Request.WELCOME, "closed");
 
         helper.assertTrue("build".equals(player.getData(ModAttachments.TUTORIALS).welcomeChoice()),
-                "the choice made from the Start tab, got " + player.getData(ModAttachments.TUTORIALS).welcomeChoice());
+                "the choice made after reopening the welcome card, got " + player.getData(ModAttachments.TUTORIALS).welcomeChoice());
         helper.succeed();
     }
 

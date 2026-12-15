@@ -1,9 +1,10 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
-import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
@@ -22,16 +23,21 @@ import java.util.List;
  */
 public final class TipToast implements Toast {
     public static final long DISPLAY_MS = 8000;
-    private static final int WIDTH = 224;
-    private static final int TEXT_X = 40;
-    private static final int LINE = 12;
+    private static final int TEXT_X = 29;
+    private static final int LINE = 11;
+    /** A tip's text runs under its header, the toast's full width, so a long French tip stays short of the crosshair. */
+    private static final int BODY_X = 6;
+    private static final int BODY_TOP = 27;
+    private static final int TIP_EDGE = 0xFF2E6D6A;
 
     /** Tips on screen or waiting, for clicks. */
     private static final java.util.Set<TipToast> LIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     private final ItemStack icon;
     private final boolean notice;
-    private final List<FormattedText> lines;
+    private final Component text;
+    private List<FormattedText> lines = List.of();
+    private int linesWidth = -1;
     private boolean closed;
     private boolean played;
     private float screenX = -1;
@@ -44,7 +50,7 @@ public final class TipToast implements Toast {
     public TipToast(ItemStack icon, Component text, boolean notice) {
         this.icon = icon;
         this.notice = notice;
-        this.lines = ArfKit.wrap(text, ArfKit.Font.BODY, ArfKit.BODY, WIDTH - TEXT_X - ArfKit.PAD, 4);
+        this.text = text;
         LIVE.add(this);
     }
 
@@ -60,18 +66,28 @@ public final class TipToast implements Toast {
         return false;
     }
 
+    /** The HUD stack's width: the tracker's, so the tip lines up with it. */
     @Override
     public int width() {
-        return WIDTH;
+        return TutorialHud.stackWidth(net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledWidth());
+    }
+
+    private List<FormattedText> lines() {
+        int w = width();
+        if (w != linesWidth) {
+            linesWidth = w;
+            lines = ArfKit.wrap(text, ArfKit.Font.BODY, BrandPaint.SIZE, w - (notice ? TEXT_X : BODY_X) - 6, 8);
+        }
+        return lines;
     }
 
     @Override
     public int height() {
-        return Math.max(32, ArfKit.snap(ArfKit.PAD + (notice ? 0 : 12) + lines.size() * LINE + ArfKit.PAD));
+        return notice ? Math.max(28, 5 + lines().size() * LINE + 7) : BODY_TOP + lines().size() * LINE + 6;
     }
 
     boolean contains(double mouseX, double mouseY) {
-        return screenX >= 0 && mouseX >= screenX && mouseX < screenX + WIDTH && mouseY >= screenY && mouseY < screenY + height();
+        return screenX >= 0 && mouseX >= screenX && mouseX < screenX + width() && mouseY >= screenY && mouseY < screenY + height();
     }
 
     @Override
@@ -79,7 +95,8 @@ public final class TipToast implements Toast {
         int w = width();
         int h = height();
         long now = Util.getMillis();
-        boolean placed = ToastClearance.place(g, w, h);
+        // The menu fills the middle of the screen: the tip waits, its time stopped, until the menu closes.
+        boolean placed = Minecraft.getInstance().screen instanceof TutorialMenuScreen ? ToastClearance.held(g) : ToastClearance.place(g, w, h);
         if (placed && !expired && lastFrameMs >= 0) {
             shownMs += now - lastFrameMs;
         }
@@ -93,27 +110,25 @@ public final class TipToast implements Toast {
             screenX = corner.x();
             screenY = corner.y();
         }
-        ArfKit.panel(g, 0, 0, w, h);
-        g.fill(0, ArfKit.CUT, 2, h - ArfKit.CUT, notice ? ArfKit.CONTROL_BORDER : ArfTokens.ACCENT);
-        TutorialPaint.hexPlate(g, 20, h / 2f, 28, !notice, 0);
+        List<FormattedText> lines = lines();
+        BrandPaint.cutBox(g, 0, 0, w, h, 5, 0xE0291F2D);
+        BrandPaint.cutEdge(g, 0, 0, w, h, 5, notice ? BrandPaint.EDGE : TIP_EDGE);
+        GuiLint.box(g, "panel", 0, 0, w, h, BrandPaint.EDGE, 0, "", false);
+        BrandPaint.tile(g, 6, 5, 18, false, icon);
         if (icon.isEmpty()) {
-            ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, ArfKit.TITLE, 20, h / 2f - 6, ArfTokens.TEXT,
+            ArfKit.centredText(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, BrandPaint.SIZE, 15, 5, 18, BrandPaint.TEXT,
                     TutorialPaint.Align.CENTER);
-        } else {
-            g.renderItem(icon, 12, h / 2 - 8);
         }
-        float y = ArfKit.PAD;
         if (!notice) {
-            ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tip"), ArfKit.Font.LABEL, ArfKit.CAPTION, TEXT_X, y, ArfTokens.ACCENT_TEXT,
+            ArfKit.centredText(g, Component.translatable("gui.arffornia.tutorial.tip"), ArfKit.Font.UI, BrandPaint.SIZE, TEXT_X, 5, 18, BrandPaint.TEAL,
                     TutorialPaint.Align.LEFT);
-            y += 12;
+            TutorialPaint.lines(g, lines, BrandPaint.SIZE, LINE, BODY_X, BODY_TOP, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         } else {
-            y = (h - lines.size() * LINE) / 2f;
+            TutorialPaint.lines(g, lines, BrandPaint.SIZE, LINE, TEXT_X, (h - lines.size() * LINE) / 2f, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         }
-        ArfKit.lines(g, lines, ArfKit.BODY, LINE, TEXT_X, y, ArfTokens.TEXT);
         long shown = (long) (DISPLAY_MS * toasts.getNotificationDisplayTimeMultiplier());
         float left = Math.clamp(1 - shownMs / (float) shown, 0, 1);
-        g.fill(ArfKit.CUT, h - 2, ArfKit.CUT + (int) ((w - 2 * ArfKit.CUT) * left), h - 1, ArfTokens.ACCENT);
+        g.fill(0, h - 2, (int) ((w - 5) * left), h, notice ? BrandPaint.MUTED : BrandPaint.TEAL);
         if (!played && !expired && shownMs > 0) {
             played = true;
             toasts.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, notice ? 0.9F : 1.4F, 0.8F));

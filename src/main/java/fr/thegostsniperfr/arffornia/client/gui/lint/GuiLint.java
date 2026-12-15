@@ -61,6 +61,7 @@ public final class GuiLint {
     private static String align = "left";
     private static int centredDepth;
     private static int decorationDepth;
+    private static int overdrawDepth;
 
     private GuiLint() {
     }
@@ -76,6 +77,7 @@ public final class GuiLint {
         CLIPS.clear();
         centredDepth = 0;
         decorationDepth = 0;
+        overdrawDepth = 0;
         align = "left";
     }
 
@@ -98,7 +100,7 @@ public final class GuiLint {
 
     /** A glyph quad in the pose {@code m}; {@code du}, {@code dv} its atlas cell less the 0.01 texel inset Minecraft leaves on each side. */
     public static void glyph(Matrix4f m, float x1, float y1, float x2, float y2, float du, float dv, float red, float green, float blue) {
-        if (!recordingGlyphs || glyphFont.getNamespace().equals("minecraft")) {
+        if (!recordingGlyphs || overdrawDepth > 0 || glyphFont.getNamespace().equals("minecraft")) {
             return;
         }
         float[] r = rect(m, x1, y1, x2, y2);
@@ -159,7 +161,7 @@ public final class GuiLint {
     }
 
     public static void text(Font font, FormattedCharSequence text, float x, float y, int colour, Matrix4f m) {
-        if (!ENABLED) {
+        if (!ENABLED || overdrawDepth > 0) {
             return;
         }
         StringBuilder content = new StringBuilder();
@@ -229,6 +231,11 @@ public final class GuiLint {
             float[] r = rect(m, x, y, x + 16, y + 16);
             add("item", r, 0, 0, id, 0, false, "", r[2] / 16 * guiScale(), "");
         }
+    }
+
+    /** Clipped copies of text already recorded, drawn over it for a colour gradient: not new text. */
+    public static void overdraw(boolean entering) {
+        overdrawDepth += entering ? 1 : -1;
     }
 
     public static void centred(boolean entering) {

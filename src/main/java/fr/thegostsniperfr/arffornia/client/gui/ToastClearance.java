@@ -80,6 +80,10 @@ public final class ToastClearance {
             }
         }
         PLACED.add(spot);
+        // TTF glyphs are sampled unfiltered: a toast centred under a panel must start on a physical pixel edge.
+        double scale = mc.getWindow().getGuiScale();
+        dx = (float) (Math.round((corner.x() + dx) * scale) / scale - corner.x());
+        dy = (float) (Math.round((y + dy) * scale) / scale - y);
         g.pose().translate(dx, dy, 0);
         GuiLint.box(g, "toast", 0, 0, w, h, 0, 0, "", false);
         return true;
@@ -90,7 +94,8 @@ public final class ToastClearance {
         return sliding;
     }
 
-    private static boolean held(GuiGraphics g) {
+    /** Records a toast that waits this frame, drawing nothing; returns false so the caller skips its draw. */
+    public static boolean held(GuiGraphics g) {
         GuiLint.box(g, "toast_held", 0, 0, 1, 1, 0, 0, "", false);
         return false;
     }

@@ -20,7 +20,7 @@
   "start": {"escape": true, "after_escape": {
     "tip": "/tutorial",
     "tracker": "arffornia:first_steps",
-    "reopen": [{"do": "key", "key": "key.arffornia.tutorial_menu"}],
+    "reopen": [{"do": "key", "key": "key.arffornia.tutorial_menu"}, {"do": "click_text", "text": "Show welcome again"}],
     "choices": ["Show me around", "Just the rules", "Join a friend", "I'm here to build"],
     "max_inputs": 3
   }},

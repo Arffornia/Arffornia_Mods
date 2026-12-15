@@ -41,7 +41,7 @@ public final class TutorialHud {
     private static float scale = 1;
     private static int WIDTH = WIDE;
     private static int PAD = 8;
-    /** A small window keeps the player's text size by leaving out the hint and the recipe grid; the menu still shows them. */
+    /** A window too short for the full tracker at GUI scale 2 or more leaves out the hint and the recipe grid rather than shrink text to scale 1. */
     private static boolean lean;
     private static int vw;
     private static int vh;
@@ -89,18 +89,26 @@ public final class TutorialHud {
         int chosen = 1;
         int chosenWidth = NARROW;
         boolean chosenLean = false;
+        boolean found = false;
+        // Full content at any scale of 2 or more first; lean only when the alternative is text at scale 1.
         search:
-        for (int s = current; s >= 1; s--) {
-            for (boolean l : new boolean[] {false, true}) {
+        for (boolean l : new boolean[] {false, true}) {
+            for (int s = current; s >= 2; s--) {
                 for (int w : new int[] {WIDE, NARROW}) {
-                    if (w * s <= room && (s == 1 || fitsHeight(w, s, l, current, window.getHeight()))) {
+                    if (w * s <= room && fitsHeight(w, s, l, current, window.getHeight())) {
                         chosen = s;
                         chosenWidth = w;
                         chosenLean = l;
+                        found = true;
                         break search;
                     }
                 }
             }
+        }
+        if (!found) {
+            chosen = 1;
+            chosenWidth = WIDE <= room ? WIDE : NARROW;
+            chosenLean = false;
         }
         lean = chosenLean;
         WIDTH = chosenWidth;

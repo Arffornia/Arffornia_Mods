@@ -78,7 +78,6 @@
   "tutorial.arffornia.first_steps.build_foundation.objective": "Build your Space Elevator's foundation",
   "tutorial.arffornia.first_steps.build_foundation.hint": "Open it: the Build tab lists what it needs. Put that in, then press Build.",
 
-  "hud.arffornia.target": "Milestone: %s",
   "gui.arffornia.ellipsis": "%s…",
   "hud.arffornia.target.none": "None",
   "hud.arffornia.target.unknown": "Unknown target",
@@ -497,7 +496,6 @@
   "gui.arffornia.tutorial.welcome.build.time": "guide",
   "gui.arffornia.tutorial.menu.title": "Tutorials",
   "gui.arffornia.tutorial.menu.subtitle": "Learn what only Arffornia has.",
-  "gui.arffornia.tutorial.menu.key_hint": "open or close",
   "gui.arffornia.tutorial.menu.tab.tutorials": "Tutorials",
   "gui.arffornia.tutorial.menu.tab.rules": "Rules",
   "gui.arffornia.tutorial.menu.tab.tips": "Tips log",

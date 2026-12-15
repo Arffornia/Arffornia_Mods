@@ -258,7 +258,7 @@ public final class BrandPaint {
         int h = 13;
         ArfKit.chamfer(g, x, y, w, h, 1.5f, 1.5f, 1.5f, 1.5f, 0xFF564857);
         ArfKit.chamfer(g, x + 1, y + 1, w - 2, h - 2, 1, 1, 1, 1, S3);
-        g.fill(x + 1, y + h - 3, x + w - 1, y + h - 1, 0x59000000);
+        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0x59000000);
         ArfKit.centredText(g, key, ArfKit.Font.DISPLAY, SIZE, x + w / 2f, y, h, colour, TutorialPaint.Align.CENTER);
         GuiLint.box(g, "keycap", x, y, w, h, 0xFF564857, PLUM_850, key.getString(), false);
         return w;

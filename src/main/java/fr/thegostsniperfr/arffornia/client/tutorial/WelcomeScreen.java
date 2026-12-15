@@ -77,7 +77,8 @@ public class WelcomeScreen extends FitScreen {
     }
 
     private Layout layout() {
-        boolean wide = width >= 560;
+        // Wide only when the hero column, a 20 px gutter and the options panel fit between the margins.
+        boolean wide = width - 2 * 44 >= 280 + 20 + 250;
         int margin = wide ? 44 : 16;
         int span = Math.min(width - 2 * margin, wide ? 600 : 400);
         int heroW = wide ? 280 : 192;

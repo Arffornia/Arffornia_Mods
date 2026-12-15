@@ -78,7 +78,6 @@
   "tutorial.arffornia.first_steps.build_foundation.objective": "Bâtis les fondations de ton ascenseur spatial",
   "tutorial.arffornia.first_steps.build_foundation.hint": "Ouvre-le : l'onglet Chantier liste ce qu'il faut. Mets-le dedans, puis Bâtir.",
 
-  "hud.arffornia.target": "Jalon : %s",
   "gui.arffornia.ellipsis": "%s…",
   "hud.arffornia.target.none": "Aucun",
   "hud.arffornia.target.unknown": "Objectif inconnu",
@@ -497,7 +496,6 @@
   "gui.arffornia.tutorial.welcome.build.time": "guide",
   "gui.arffornia.tutorial.menu.title": "Tutoriels",
   "gui.arffornia.tutorial.menu.subtitle": "Apprends ce qui n'existe que sur Arffornia.",
-  "gui.arffornia.tutorial.menu.key_hint": "ouvrir ou fermer",
   "gui.arffornia.tutorial.menu.tab.tutorials": "Tutoriels",
   "gui.arffornia.tutorial.menu.tab.rules": "Règles",
   "gui.arffornia.tutorial.menu.tab.tips": "Journal des astuces",

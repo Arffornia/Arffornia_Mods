@@ -57,8 +57,10 @@ public class TutorialCardScreen extends Screen {
         return width >= 560;
     }
 
+    /** The mockup's width, widened when a long French answer pair would run past the edge. */
     private int cardW() {
-        return wide() ? 330 : 262;
+        int buttons = BrandPaint.blockButtonWidth(primary(), 10) + 6 + BrandPaint.buttonWidth(secondary()) + 8;
+        return Math.max(wide() ? 330 : 262, 2 * pad() + buttons);
     }
 
     private int pad() {

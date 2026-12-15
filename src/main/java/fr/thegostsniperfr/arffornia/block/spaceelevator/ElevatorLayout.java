@@ -145,9 +145,13 @@ public final class ElevatorLayout {
                 }
                 case "port" -> ports.put(words[1], new BlockPos(Integer.parseInt(words[2]), Integer.parseInt(words[3]), Integer.parseInt(words[4])));
                 case "phase" -> {
+                    requireWholeLayer(phase, y, z);
                     phase = Integer.parseInt(words[1]);
                     y = Integer.parseInt(words[3]);
                     z = 0;
+                    if (y < 0 || y >= HEIGHT) {
+                        throw new IllegalStateException(RESOURCE + ": " + line + " is outside 0.." + (HEIGHT - 1));
+                    }
                 }
                 default -> {
                     if (phase < ElevatorPhases.FOUNDATION || phase > ElevatorPhases.LAST || line.length() != 2 * HALF_WIDTH + 1 || z >= DEPTH) {
@@ -167,6 +171,13 @@ public final class ElevatorLayout {
                 }
             }
         }
+        requireWholeLayer(phase, y, z);
         return new Layout(phases.stream().map(List::copyOf).toList(), Map.copyOf(ports));
+    }
+
+    private static void requireWholeLayer(int phase, int y, int rows) {
+        if (phase >= 0 && rows != DEPTH) {
+            throw new IllegalStateException(RESOURCE + ": phase " + phase + " y " + y + " has " + rows + " rows, not " + DEPTH);
+        }
     }
 }

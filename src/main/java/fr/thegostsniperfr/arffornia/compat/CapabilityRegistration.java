@@ -31,10 +31,13 @@ public class CapabilityRegistration {
                 Capabilities.ItemHandler.BLOCK,
                 (level, pos, state, be, side) -> {
                     if (state.getValue(SpaceElevatorPartBlock.LOOK) == PartLook.PORT) {
-                        return SpaceElevatorPartBlock.controllerOf(level, pos)
-                                .filter(elevator -> ElevatorLayout.toLocal(elevator.getBlockPos(), elevator.facing(), pos).equals(ElevatorLayout.CAPSULE_PORT))
-                                .map(SpaceElevatorBlockEntity::getAutomationItemHandler)
-                                .orElse(null);
+                        for (Direction facing : Direction.Plane.HORIZONTAL) {
+                            BlockPos controller = pos.subtract(ElevatorLayout.toWorld(BlockPos.ZERO, facing, ElevatorLayout.CAPSULE_PORT));
+                            if (level.getBlockEntity(controller) instanceof SpaceElevatorBlockEntity elevator && elevator.facing() == facing) {
+                                return elevator.getAutomationItemHandler();
+                            }
+                        }
+                        return null;
                     }
                     if (side == Direction.UP) {
                         return null;

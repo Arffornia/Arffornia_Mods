@@ -470,7 +470,7 @@ public final class SpaceElevatorSafetyGameTests {
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
-    public static void aMobOnTheDeckIsMovedOutWhenTheMastRises(GameTestHelper helper) {
+    public static void aMobWhereTheMastRisesIsMovedOut(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = elevatorWithFoundation(helper);
         BlockPos mastFoot = ElevatorLayout.cells(ElevatorPhases.TOWER).stream().map(ElevatorLayout.Cell::local)
                 .filter(local -> local.getY() == 16).findFirst().orElseThrow();

@@ -1,0 +1,59 @@
+package fr.thegostsniperfr.arffornia.multiblock;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.level.block.Block;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Other blocks a fixed structure accepts where its pattern has {@code block} (spec 028: a firebox where the Smelter has
+ * its energy port, a fluid output port in place of one brick of its middle layer). In a definition file:
+ * <pre>{@code {"block": "minecraft:bricks", "with": ["arffornia:fluid_output_port"], "layer": 1, "max": 1}}</pre>
+ *
+ * @param block the block of the pattern that may be replaced
+ * @param with  the blocks accepted in its place
+ * @param layer the pattern layer (0 is the bottom) where the replacement is allowed; empty means any layer
+ * @param max   how many replacements of this rule one structure may hold; empty means no limit
+ */
+public record Substitute(Block block, List<Block> with, Optional<Integer> layer, Optional<Integer> max) {
+    public static final int MAX_PER_STRUCTURE = 16;
+
+    public static final Codec<Substitute> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            BuiltInRegistries.BLOCK.byNameCodec().fieldOf("block").forGetter(Substitute::block),
+            BuiltInRegistries.BLOCK.byNameCodec().listOf(1, 8).fieldOf("with").forGetter(Substitute::with),
+            Codec.intRange(0, 64).optionalFieldOf("layer").forGetter(Substitute::layer),
+            Codec.intRange(1, 64).optionalFieldOf("max").forGetter(Substitute::max)
+    ).apply(instance, Substitute::new));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, Substitute> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.registry(Registries.BLOCK), Substitute::block,
+            ByteBufCodecs.registry(Registries.BLOCK).apply(ByteBufCodecs.list(8)), Substitute::with,
+            ByteBufCodecs.optional(ByteBufCodecs.VAR_INT), Substitute::layer,
+            ByteBufCodecs.optional(ByteBufCodecs.VAR_INT), Substitute::max,
+            Substitute::new);
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, List<Substitute>> LIST_STREAM_CODEC = STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PER_STRUCTURE));
+
+    /** The JSON form of a structure's substitutes, capped like the packet so a loaded definition always reaches clients. */
+    public static final Codec<List<Substitute>> LIST_CODEC = CODEC.listOf(0, MAX_PER_STRUCTURE);
+
+    public Substitute {
+        with = List.copyOf(with);
+    }
+
+    /** Whether {@code found} may stand where the pattern has {@code expected}, at pattern layer {@code y}. */
+    boolean accepts(Block expected, Block found, int y) {
+        return block == expected && with.contains(found) && layer.map(only -> only == y).orElse(true);
+    }
+
+    int limit() {
+        return max.orElse(Integer.MAX_VALUE);
+    }
+}

@@ -90,7 +90,7 @@ public class MultiblockPartBlockEntity extends BlockEntity {
     @Nullable
     public IItemHandler items(@Nullable Direction face) {
         SideMode mode = side(face);
-        return port != null && port.carriesItems() && mode != SideMode.NONE ? new PortItemHandler(this, mode) : null;
+        return port != null && port.carriesItems() && mode != SideMode.NONE ? new PortItemHandler(this, port, mode) : null;
     }
 
     @Nullable

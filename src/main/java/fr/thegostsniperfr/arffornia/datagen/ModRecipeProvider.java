@@ -34,6 +34,11 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('B', Items.BRICKS).define('F', Items.BLAST_FURNACE).define('R', Items.REDSTONE)
                 .unlockedBy("has_blast_furnace", has(Items.BLAST_FURNACE))
                 .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.FIREBOX.get())
+                .pattern("BBB").pattern("BFB").pattern("III")
+                .define('B', Items.BRICKS).define('F', Items.FURNACE).define('I', Items.IRON_INGOT)
+                .unlockedBy("has_furnace", has(Items.FURNACE))
+                .save(output);
         ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.ALLOY_CRUCIBLE.get())
                 .pattern("B B").pattern("BCB").pattern("BRB")
                 .define('B', Items.BRICKS).define('C', Items.CAULDRON).define('R', Items.REDSTONE)

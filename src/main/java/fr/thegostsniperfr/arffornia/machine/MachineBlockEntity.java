@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
@@ -113,7 +114,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         boolean changed;
         processing = true;
         try {
-            changed = canOperate() ? processor.tick(level, items, energy, linkedProgressionId, !replayed) : processor.halt(MachineStatus.NOT_FORMED);
+            changed = canOperate() ? processor.tick(level, items, this::drawPower, fluidOutput(), linkedProgressionId, !replayed) : processor.halt(MachineStatus.NOT_FORMED);
         } finally {
             processing = false;
         }
@@ -125,6 +126,17 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
             TriggerBus.fireForProgression(level.getServer(), linkedProgressionId, TriggerEvent.of("machine_unpowered",
                     Map.of("machine", type.id().toString(), "seconds", UNPOWERED_TICKS / 20)).at(worldPosition));
         }
+    }
+
+    /** Powers one tick of a craft of {@code batch} crafts; FE from the buffer unless a machine has other sources. */
+    protected boolean drawPower(int fePerTick, int batch) {
+        return energy.consume(fePerTick);
+    }
+
+    /** Where recipe fluid results go; null when this machine has no fluid output. */
+    @Nullable
+    protected IFluidHandler fluidOutput() {
+        return null;
     }
 
     /** The progress arrow of the screen, in {@link MachineData#PROGRESS_SCALE} parts. */
@@ -286,6 +298,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("inventory", items.serializeNBT(registries));
+        tag.putInt("inputs", type.layout().inputs());
         tag.putInt("energy", energy.getEnergyStored());
         tag.put("processor", processor.save());
         tag.putLong("linkedProgressionId", linkedProgressionId);
@@ -299,8 +312,14 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         super.loadAdditional(tag, registries);
         ItemStackHandler saved = new ItemStackHandler();
         saved.deserializeNBT(registries, tag.getCompound("inventory"));
-        for (int slot = 0; slot < Math.min(saved.getSlots(), items.getSlots()); slot++) {
+        SlotLayout layout = type.layout();
+        // A layout may gain input slots (the Smelter went from 2 to 3, spec 028): outputs were saved after the old inputs.
+        int savedInputs = tag.contains("inputs") ? tag.getInt("inputs") : Math.max(0, saved.getSlots() - layout.outputs());
+        for (int slot = 0; slot < Math.min(savedInputs, layout.inputs()); slot++) {
             items.setStackInSlot(slot, saved.getStackInSlot(slot));
+        }
+        for (int output = 0; output < layout.outputs() && savedInputs + output < saved.getSlots(); output++) {
+            items.setStackInSlot(layout.outputSlot(output), saved.getStackInSlot(savedInputs + output));
         }
         energy.setEnergy(tag.getInt("energy"));
         processor.load(tag.getCompound("processor"));

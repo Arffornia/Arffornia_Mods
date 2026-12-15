@@ -1,0 +1,132 @@
+package fr.thegostsniperfr.arffornia.datagen;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import net.minecraft.data.CachedOutput;
+import net.minecraft.data.DataProvider;
+import net.minecraft.data.PackOutput;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * The Smelter and Alloy Furnace recipes of the first Arffornia materials (spec 028, "The items"), at
+ * {@code data/arffornia/recipe/<machine>/<name>.json}. Every one costs 2,000 FE (10 FE a tick) over 200 ticks, the
+ * vanilla furnace time; a firebox pays in fuel instead. A recipe with a {@code c:} tag input loads only while some mod
+ * fills that tag. The coke crucible steel is an optional combo (docs#152): the base recipe stays.
+ */
+public final class MaterialRecipeProvider implements DataProvider {
+    public static final int ENERGY = 2_000;
+    public static final int TIME = 200;
+
+    private final PackOutput output;
+
+    public MaterialRecipeProvider(PackOutput output) {
+        this.output = output;
+    }
+
+    private record Recipe(String path, JsonObject json) {
+    }
+
+    private static List<Recipe> recipes() {
+        List<Recipe> list = new ArrayList<>();
+        JsonObject woodTar = machine("smelter", List.of(sized(tag("minecraft:logs"), 4)), stack("minecraft:charcoal", 1));
+        JsonArray tar = new JsonArray();
+        JsonObject tarResult = new JsonObject();
+        tarResult.addProperty("fluid", own("wood_tar"));
+        tarResult.addProperty("amount", 250);
+        tar.add(tarResult);
+        woodTar.add("fluid_results", tar);
+        list.add(new Recipe("smelter/wood_tar", woodTar));
+        list.add(new Recipe("smelter/blister_steel", machine("smelter",
+                List.of(sized(tag("c:ingots/iron"), 2), sized(item("minecraft:charcoal"), 1)), stack(own("blister_steel_ingot"), 2))));
+        list.add(new Recipe("smelter/crucible_steel", machine("smelter",
+                List.of(sized(item(own("blister_steel_ingot")), 2), sized(item("minecraft:clay_ball"), 1)), stack(own("crucible_steel_ingot"), 2))));
+        list.add(new Recipe("smelter/crucible_steel_coke", withTags(machine("smelter",
+                List.of(sized(item(own("blister_steel_ingot")), 2), sized(item("minecraft:clay_ball"), 1), sized(tag("c:coal_coke"), 1)),
+                stack(own("crucible_steel_ingot"), 3)), "c:coal_coke")));
+        list.add(new Recipe("smelter/galena_crystal", withTags(machine("smelter",
+                List.of(sized(tag("c:ingots/lead"), 1), sized(item("minecraft:gunpowder"), 1)), stack(own("galena_crystal"), 1)),
+                "c:ingots/lead")));
+        list.add(new Recipe("alloy_furnace/gunmetal", withTags(machine("alloy_furnace",
+                List.of(sized(tag("c:ingots/copper"), 6), sized(tag("c:ingots/tin"), 1), sized(tag("c:ingots/zinc"), 1)),
+                stack(own("gunmetal_ingot"), 8)), "c:ingots/tin", "c:ingots/zinc")));
+        return list;
+    }
+
+    @Override
+    public CompletableFuture<?> run(CachedOutput cache) {
+        var folder = output.getOutputFolder(PackOutput.Target.DATA_PACK).resolve(Arffornia.MODID).resolve("recipe");
+        return CompletableFuture.allOf(recipes().stream()
+                .map(recipe -> DataProvider.saveStable(cache, recipe.json(), folder.resolve(recipe.path() + ".json")))
+                .toArray(CompletableFuture[]::new));
+    }
+
+    private static JsonObject machine(String machine, List<JsonObject> ingredients, JsonObject result) {
+        JsonObject json = new JsonObject();
+        json.addProperty("type", "arffornia:machine");
+        json.addProperty("machine", own(machine));
+        JsonArray inputs = new JsonArray();
+        ingredients.forEach(inputs::add);
+        json.add("ingredients", inputs);
+        JsonArray results = new JsonArray();
+        results.add(result);
+        json.add("results", results);
+        json.addProperty("energy", ENERGY);
+        json.addProperty("time", TIME);
+        return json;
+    }
+
+    /** Loads the recipe only while every tag has an item: an empty tag would make a recipe nobody can run. */
+    private static JsonObject withTags(JsonObject json, String... tags) {
+        JsonArray conditions = new JsonArray();
+        for (String tag : tags) {
+            JsonObject empty = new JsonObject();
+            empty.addProperty("type", "neoforge:tag_empty");
+            empty.addProperty("tag", tag);
+            JsonObject not = new JsonObject();
+            not.addProperty("type", "neoforge:not");
+            not.add("value", empty);
+            conditions.add(not);
+        }
+        json.add("neoforge:conditions", conditions);
+        return json;
+    }
+
+    private static JsonObject sized(JsonObject ingredient, int count) {
+        JsonObject json = new JsonObject();
+        json.add("ingredient", ingredient);
+        json.addProperty("count", count);
+        return json;
+    }
+
+    private static JsonObject item(String id) {
+        JsonObject json = new JsonObject();
+        json.addProperty("item", id);
+        return json;
+    }
+
+    private static JsonObject tag(String id) {
+        JsonObject json = new JsonObject();
+        json.addProperty("tag", id);
+        return json;
+    }
+
+    private static JsonObject stack(String id, int count) {
+        JsonObject json = new JsonObject();
+        json.addProperty("id", id);
+        json.addProperty("count", count);
+        return json;
+    }
+
+    private static String own(String path) {
+        return Arffornia.MODID + ":" + path;
+    }
+
+    @Override
+    public String getName() {
+        return "Arffornia material recipes";
+    }
+}

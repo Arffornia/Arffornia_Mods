@@ -1,6 +1,7 @@
-// 1.21.1	2026-12-09T10:12:27.565482919	Recipes
+// 1.21.1	2026-12-15T23:29:25.599620648	Recipes
 8c9c9f232641247f2226d0b74b6cb595248b5d7e data/arffornia/advancement/recipes/building_blocks/alloy_crucible.json
 3b4fd86ff14759cc8a453c81c0effc5907364706 data/arffornia/advancement/recipes/building_blocks/energy_input_port.json
+91115bd64b142fee71dfdf697a6b90aa567230ea data/arffornia/advancement/recipes/building_blocks/firebox.json
 a094828dd56f821933cdcba0e2192fbfa00fdb68 data/arffornia/advancement/recipes/building_blocks/fluid_input_port.json
 b6021c8d66379e483237286d560a7ef96e7b65b7 data/arffornia/advancement/recipes/building_blocks/fluid_output_port.json
 0d87749ff1bb10f3ca52f6b320398e0ef5260d5b data/arffornia/advancement/recipes/building_blocks/item_input_port.json
@@ -31,6 +32,7 @@ b7777e94bacb3baebf146539cb55d9daefe8d9cc data/arffornia/recipe/accelerator_pylon
 64b6c462cf59bba8b2a47a5053bcef104e7184a4 data/arffornia/recipe/alloy_crucible.json
 e1708c059fe85d55920295a0ba71a0fabd1534d4 data/arffornia/recipe/calorimeter_core.json
 a878d8b35460261aa4786343655657cbb73743af data/arffornia/recipe/energy_input_port.json
+bc8a46b5f4b7c841c3aa8f4133704d2fecd5e416 data/arffornia/recipe/firebox.json
 f0f2f0d9e67b91d92c5d5aea8a2e39ff8bddd283 data/arffornia/recipe/fluid_input_port.json
 2e978e7736a7eac1b547323b1fd3cc89beb31f43 data/arffornia/recipe/fluid_output_port.json
 2e5c9ed768f0967adbbe8616338b3c8a4ba3fdf1 data/arffornia/recipe/heliostat_mirror.json

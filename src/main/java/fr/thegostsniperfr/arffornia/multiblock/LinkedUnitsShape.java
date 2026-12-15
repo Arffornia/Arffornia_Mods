@@ -117,7 +117,8 @@ public final class LinkedUnitsShape implements MultiblockShape {
             BuiltInRegistries.BLOCK.byNameCodec().fieldOf("unit_trigger").forGetter(LinkedUnitsShape::unitTrigger),
             BuiltInRegistries.BLOCK.byNameCodec().listOf(1, 8).fieldOf("link").forGetter(LinkedUnitsShape::links),
             Range.CODEC.fieldOf("units").forGetter(LinkedUnitsShape::units),
-            Codec.intRange(1, MAX_LINKS).fieldOf("max_links").forGetter(LinkedUnitsShape::maxLinks)
+            Codec.intRange(1, MAX_LINKS).fieldOf("max_links").forGetter(LinkedUnitsShape::maxLinks),
+            Substitute.LIST_CODEC.optionalFieldOf("substitutes", List.of()).forGetter(LinkedUnitsShape::substitutes)
     ).apply(instance, LinkedUnitsShape::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, LinkedUnitsShape> STREAM_CODEC = StreamCodec.composite(
@@ -126,6 +127,7 @@ public final class LinkedUnitsShape implements MultiblockShape {
             ByteBufCodecs.registry(Registries.BLOCK).apply(ByteBufCodecs.list(8)), LinkedUnitsShape::links,
             Range.STREAM_CODEC, LinkedUnitsShape::units,
             ByteBufCodecs.VAR_INT, LinkedUnitsShape::maxLinks,
+            Substitute.LIST_STREAM_CODEC, LinkedUnitsShape::substitutes,
             LinkedUnitsShape::new);
 
     private final Pattern unit;
@@ -133,9 +135,15 @@ public final class LinkedUnitsShape implements MultiblockShape {
     private final List<Block> links;
     private final Range units;
     private final int maxLinks;
+    private final List<Substitute> substitutes;
     private final TemplateShape unitShape;
 
     public LinkedUnitsShape(Pattern unit, Block unitTrigger, List<Block> links, Range units, int maxLinks) {
+        this(unit, unitTrigger, links, units, maxLinks, List.of());
+    }
+
+    /** {@code substitutes} apply to each unit on its own (spec 028: a firebox at each kiln's energy port). */
+    public LinkedUnitsShape(Pattern unit, Block unitTrigger, List<Block> links, Range units, int maxLinks, List<Substitute> substitutes) {
         if (units.min() < 1 || units.min() > units.max()) {
             throw new IllegalArgumentException("bad unit range: " + units.min() + " to " + units.max());
         }
@@ -147,7 +155,12 @@ public final class LinkedUnitsShape implements MultiblockShape {
         this.links = List.copyOf(links);
         this.units = units;
         this.maxLinks = maxLinks;
-        this.unitShape = TemplateShape.of(unit.blocks(), unitTrigger);
+        this.substitutes = List.copyOf(substitutes);
+        this.unitShape = TemplateShape.of(unit.blocks(), unitTrigger, this.substitutes);
+    }
+
+    public List<Substitute> substitutes() {
+        return substitutes;
     }
 
     public Pattern unit() {

@@ -4,6 +4,13 @@ import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineType;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
+import fr.thegostsniperfr.arffornia.machine.TankView;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,6 +45,11 @@ import java.util.List;
  * other blocks are {@link MultiblockPartBlock}s pointing here. It remembers the trigger block it replaced and where its
  * parts are, so any shape can be taken apart. Once formed it is drawn with the GeckoLib model named after its block
  * ({@code geo/block/<block>.geo.json}), playing {@code working} while a recipe runs and {@code idle} otherwise.
+ * <p>
+ * Spec 028: a structure built with one or more fireboxes keeps a fuel slot, filled through any firebox, and burns
+ * vanilla furnace fuel at the vanilla rate while a craft runs (one tick of burn time per craft tick and per craft of the
+ * batch) whenever its FE buffer cannot pay. A machine that declares a {@link #fluidOutputCapacity()} and is built with a
+ * fluid output port gets a tank for recipe fluid results, drained through that port.
  */
 public class MultiblockMachineBlockEntity extends MachineBlockEntity implements GeoBlockEntity {
     private static final int IDLE_AFTER_TICKS = 20;
@@ -50,6 +62,58 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     private boolean working;
     private int ticksSinceRunning = IDLE_AFTER_TICKS;
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private int fireboxes;
+    private int burnLeft;
+    private final ItemStackHandler fuel = new ItemStackHandler(1) {
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return fireboxes > 0 && isFuel(stack);
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
+    };
+    private final IItemHandler fuelInput = new IItemHandler() {
+        @Override
+        public int getSlots() {
+            return 1;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return fuel.getStackInSlot(slot);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return fuel.insertItem(slot, stack, simulate);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return fuel.getSlotLimit(slot);
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return fuel.isItemValid(slot, stack);
+        }
+    };
+    private boolean hasFluidOutput;
+    private final FluidTank fluidTank = new FluidTank(0) {
+        @Override
+        protected void onContentsChanged() {
+            setChanged();
+        }
+    };
+    private final IFluidHandler fluidTankOutput = new TankView(fluidTank, false);
 
     public MultiblockMachineBlockEntity(BlockEntityType<?> blockEntityType, MachineType type, BlockPos pos, BlockState state) {
         super(blockEntityType, type, pos, state);
@@ -60,8 +124,95 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         this.parts = formation.positions().stream().filter(pos -> !pos.equals(worldPosition)).toList();
         this.mirrored = formation.mirrored();
         this.units = formation.units();
+        this.fireboxes = countPorts(PortKind.FIREBOX);
+        this.hasFluidOutput = fluidOutputCapacity() > 0 && countPorts(PortKind.FLUID_OUTPUT) > 0;
+        fluidTank.setCapacity(hasFluidOutput ? fluidOutputCapacity() : 0);
         linkToProgression(progressionId);
         onFormed();
+    }
+
+    private int countPorts(PortKind kind) {
+        int count = 0;
+        for (BlockPos pos : parts) {
+            if (level != null && level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.port().orElse(null) == kind) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** The tank of recipe fluid results once built with a fluid output port, in mB; 0 for a machine that makes no fluid. */
+    protected int fluidOutputCapacity() {
+        return 0;
+    }
+
+    // A fuel that leaves an item behind (a lava bucket) would jam the only slot: nothing can take the remainder out.
+    public static boolean isFuel(ItemStack stack) {
+        return stack.getBurnTime(RecipeType.SMELTING) > 0 && !stack.hasCraftingRemainingItem();
+    }
+
+    /** How many fireboxes power this structure. */
+    public int fireboxes() {
+        return fireboxes;
+    }
+
+    /** The fuel waiting in the fireboxes; a slot that takes only furnace fuel, and nothing while there is no firebox. */
+    public IItemHandler fuel() {
+        return fuel;
+    }
+
+    /** Fuel ticks left in the fire. */
+    public int burnLeft() {
+        return burnLeft;
+    }
+
+    /** The recipe fluid tank, empty with no capacity when the structure has no fluid output port. */
+    public FluidTank fluidTank() {
+        return fluidTank;
+    }
+
+    /** What a port of {@code kind} reaches on this machine for {@code mode}: a firebox the fuel, any other port the slots. */
+    @Nullable
+    public IItemHandler portItems(PortKind kind, SideMode mode) {
+        if (kind == PortKind.FIREBOX) {
+            return fireboxes > 0 && mode.allowsInsert() ? fuelInput : null;
+        }
+        return itemView(mode);
+    }
+
+    @Override
+    protected boolean drawPower(int fePerTick, int batch) {
+        if (super.drawPower(fePerTick, batch)) {
+            return true;
+        }
+        if (fireboxes == 0) {
+            return false;
+        }
+        if (burnLeft <= 0) {
+            ItemStack stack = fuel.getStackInSlot(0);
+            int burnTime = stack.getBurnTime(RecipeType.SMELTING);
+            if (burnTime <= 0) {
+                return false;
+            }
+            fuel.extractItem(0, 1, false);
+            burnLeft += burnTime;
+        }
+        burnLeft = Math.max(0, burnLeft - batch);
+        setChanged();
+        return true;
+    }
+
+    @Nullable
+    @Override
+    protected IFluidHandler fluidOutput() {
+        return hasFluidOutput ? fluidTank : null;
+    }
+
+    @Override
+    public NonNullList<ItemStack> contents() {
+        NonNullList<ItemStack> stacks = super.contents();
+        stacks.add(fuel.getStackInSlot(0));
+        return stacks;
     }
 
     /** Called once the structure is formed and its parts are known. */
@@ -71,7 +222,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     /** What a fluid port of this machine exposes for {@code mode}; null when the machine has no tank. */
     @Nullable
     public IFluidHandler fluidView(SideMode mode) {
-        return null;
+        return hasFluidOutput && mode == SideMode.OUTPUT ? fluidTankOutput : null;
     }
 
     /**
@@ -162,6 +313,11 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         tag.put("parts", list);
         tag.putBoolean("mirrored", mirrored);
         tag.putInt("units", units);
+        tag.putInt("fireboxes", fireboxes);
+        tag.putInt("burnLeft", burnLeft);
+        tag.put("fuel", fuel.serializeNBT(registries));
+        tag.putBoolean("hasFluidOutput", hasFluidOutput);
+        tag.put("fluidTank", fluidTank.writeToNBT(registries, new CompoundTag()));
     }
 
     @Override
@@ -176,6 +332,14 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         mirrored = tag.getBoolean("mirrored");
         units = Math.max(1, tag.getInt("units"));
         working = tag.getBoolean("working");
+        fireboxes = Math.max(0, tag.getInt("fireboxes"));
+        burnLeft = Math.max(0, tag.getInt("burnLeft"));
+        if (tag.contains("fuel")) {
+            fuel.deserializeNBT(registries, tag.getCompound("fuel"));
+        }
+        hasFluidOutput = tag.getBoolean("hasFluidOutput") && fluidOutputCapacity() > 0;
+        fluidTank.setCapacity(hasFluidOutput ? fluidOutputCapacity() : 0);
+        fluidTank.readFromNBT(registries, tag.getCompound("fluidTank"));
     }
 
     private static CompoundTag wrap(Tag entry) {

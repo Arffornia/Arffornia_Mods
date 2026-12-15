@@ -180,7 +180,7 @@ final class ArfforniaScenes {
 
         BlockPos energyPort = util.grid().at(2, 2, 3);
         scene.overlay().showOutline(PonderPalette.BLUE, "energy", util.select().position(energyPort), 70);
-        scene.overlay().showText(70).text("It needs FE power at the energy port.")
+        scene.overlay().showText(70).text("It runs on FE at the energy port, or on furnace fuel in a Firebox.")
                 .colored(PonderPalette.BLUE).pointAt(util.vector().blockSurface(energyPort, Direction.SOUTH)).placeNearTarget().attachKeyFrame();
         scene.idle(80);
 

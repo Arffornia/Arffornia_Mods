@@ -6,6 +6,14 @@
       "arffornia:molten_channel"
     ],
     "max_links": 16,
+    "substitutes": [
+      {
+        "block": "arffornia:energy_input_port",
+        "with": [
+          "arffornia:firebox"
+        ]
+      }
+    ],
     "unit": {
       "key": {
         "#": "minecraft:magma_block",

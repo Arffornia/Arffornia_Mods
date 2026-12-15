@@ -52,6 +52,9 @@ public class ModCreativeTabs {
                         output.accept(ModBlocks.CRATE.get());
                         output.accept(ModBlocks.TUTORIAL_GATE.get());
                         ModItems.COMPONENTS.forEach(component -> output.accept(component.get()));
+                        output.accept(ModBlocks.FIREBOX.get());
+                        output.accept(ModItems.WOOD_TAR_BUCKET.get());
+                        ModItems.MATERIALS.forEach(material -> output.accept(material.get()));
                     })
                     .build());
 

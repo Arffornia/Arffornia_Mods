@@ -1,5 +1,21 @@
 {
   "master": "arffornia:smelter",
   "structure": "arffornia:multiblock/smelter",
+  "substitutes": [
+    {
+      "block": "arffornia:energy_input_port",
+      "with": [
+        "arffornia:firebox"
+      ]
+    },
+    {
+      "block": "minecraft:bricks",
+      "layer": 1,
+      "max": 1,
+      "with": [
+        "arffornia:fluid_output_port"
+      ]
+    }
+  ],
   "trigger": "arffornia:smelter_controller"
 }

@@ -38,7 +38,11 @@ import java.util.concurrent.CompletableFuture;
  * the back and characters from west to east. The formed model is a GeckoLib asset from Arffornia_Assets.
  */
 public final class MultiblockStructureProvider implements DataProvider {
-    private record Multiblock(String id, String trigger, String master, String[][] layers, Map<Character, BlockState> keys) {
+    private record Multiblock(String id, String trigger, String master, String[][] layers, Map<Character, BlockState> keys,
+                              JsonArray substitutes, Map<GuideMarkdown.Language, String> notes) {
+        Multiblock(String id, String trigger, String master, String[][] layers, Map<Character, BlockState> keys) {
+            this(id, trigger, master, layers, keys, new JsonArray(), Map.of());
+        }
     }
 
     private final PackOutput output;
@@ -63,6 +67,45 @@ public final class MultiblockStructureProvider implements DataProvider {
                 'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
                 'E', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState());
     }
+
+    /** Spec 028: a firebox may drive a kiln in place of its energy port; the Assembler takes the same drive blocks. */
+    private static JsonObject fireboxForEnergyPort() {
+        return substitute("arffornia:energy_input_port", "arffornia:firebox");
+    }
+
+    /** Spec 028: a Smelter keeps what it distils (wood tar) in a fluid output port set in place of one brick of its middle layer. */
+    private static JsonArray smelterSubstitutes() {
+        JsonArray substitutes = new JsonArray();
+        substitutes.add(fireboxForEnergyPort());
+        JsonObject port = substitute("minecraft:bricks", "arffornia:fluid_output_port");
+        port.addProperty("layer", 1);
+        port.addProperty("max", 1);
+        substitutes.add(port);
+        return substitutes;
+    }
+
+    private static JsonObject substitute(String block, String with) {
+        JsonObject json = new JsonObject();
+        json.addProperty("block", block);
+        JsonArray accepted = new JsonArray();
+        accepted.add(with);
+        json.add("with", accepted);
+        return json;
+    }
+
+    private static final Map<GuideMarkdown.Language, String> SMELTER_NOTES = Map.of(
+            GuideMarkdown.Language.EN, """
+                    A Firebox may take the place of the Energy Input Port: it burns furnace fuel while the Smelter works, \
+                    so the Smelter needs no electricity. Put the fuel in by hand or with a hopper.
+
+                    One brick of the middle layer may be a Fluid Output Port. The Smelter needs it to keep wood tar: \
+                    empty it with a bucket or a pipe.""",
+            GuideMarkdown.Language.FR, """
+                    Un Foyer peut remplacer le Port d'entrée d'énergie : il brûle du combustible de four pendant que la \
+                    Fonderie travaille, sans électricité. Mets le combustible à la main ou avec un entonnoir.
+
+                    Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fonderie en a besoin pour \
+                    garder le goudron de bois : vide-le avec un seau ou un tuyau.""");
 
     /** The Particle Accelerator's Injector (spec 022): the beam starts and ends at its controller, in the front face. */
     private static final String[][] INJECTOR_LAYERS = {
@@ -102,7 +145,8 @@ public final class MultiblockStructureProvider implements DataProvider {
 
     private static List<Multiblock> multiblocks() {
         return List.of(
-                new Multiblock("smelter", "arffornia:smelter_controller", "arffornia:smelter", SMELTER_LAYERS, smelterKeys()),
+                new Multiblock("smelter", "arffornia:smelter_controller", "arffornia:smelter", SMELTER_LAYERS, smelterKeys(),
+                        smelterSubstitutes(), SMELTER_NOTES),
                 new Multiblock("particle_injector", "arffornia:injector_controller", "arffornia:particle_injector", INJECTOR_LAYERS, injectorKeys()),
                 new Multiblock("spectrometer", "arffornia:spectrometer_core", "arffornia:spectrometer", DETECTOR_LAYERS, detectorKeys(ModBlocks.SPECTROMETER_CORE.get())),
                 new Multiblock("calorimeter", "arffornia:calorimeter_core", "arffornia:calorimeter", DETECTOR_LAYERS, detectorKeys(ModBlocks.CALORIMETER_CORE.get())),
@@ -138,6 +182,9 @@ public final class MultiblockStructureProvider implements DataProvider {
         units.addProperty("max", 4);
         shape.add("units", units);
         shape.addProperty("max_links", 16);
+        JsonArray substitutes = new JsonArray();
+        substitutes.add(fireboxForEnergyPort());
+        shape.add("substitutes", substitutes);
         JsonObject json = new JsonObject();
         json.add("shape", shape);
         json.addProperty("trigger", "arffornia:alloy_crucible");
@@ -310,7 +357,7 @@ public final class MultiblockStructureProvider implements DataProvider {
             writes.add(DataProvider.saveStable(cache, definition(multiblock), data.resolve("multiblock/" + multiblock.id() + ".json")));
             for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
                 writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, multiblock.id(), multiblock.trigger(),
-                        multiblock.layers(), multiblock.keys(), "", language)));
+                        multiblock.layers(), multiblock.keys(), multiblock.notes().getOrDefault(language, ""), language)));
             }
         }
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
@@ -394,6 +441,9 @@ public final class MultiblockStructureProvider implements DataProvider {
         json.addProperty("structure", Arffornia.MODID + ":multiblock/" + multiblock.id());
         json.addProperty("trigger", multiblock.trigger());
         json.addProperty("master", multiblock.master());
+        if (!multiblock.substitutes().isEmpty()) {
+            json.add("substitutes", multiblock.substitutes());
+        }
         return json;
     }
 

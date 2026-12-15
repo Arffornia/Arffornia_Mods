@@ -17,6 +17,8 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import java.util.Comparator;
 import java.util.List;
@@ -27,37 +29,72 @@ import java.util.Optional;
  *
  * @param machine     the machine that runs it, e.g. {@code arffornia:smelter}
  * @param stage       the progression stage key that unlocks it; empty means always available
- * @param ingredients inputs, each with a count that may be spread over several slots
- * @param results     outputs, the first one is the main result
- * @param energy      total FE for one craft
- * @param time        ticks for one craft
+ * @param ingredients      inputs, each with a count that may be spread over several slots
+ * @param fluidIngredients fluid inputs, {@code {"fluid" or "tag", "amount"}}
+ * @param results          outputs, the first one is the main result
+ * @param fluidResults     fluid outputs, {@code {"fluid", "amount"}}, filled into the machine's fluid output
+ * @param energy           total FE for one craft
+ * @param time             ticks for one craft
  */
 public record MachineRecipe(ResourceLocation machine, Optional<String> stage, List<SizedIngredient> ingredients,
-                            List<ItemStack> results, int energy, int time) implements Recipe<MachineRecipeInput> {
+                            List<SizedFluidIngredient> fluidIngredients, List<ItemStack> results, List<FluidStack> fluidResults,
+                            int energy, int time) implements Recipe<MachineRecipeInput> {
 
     public static final int DEFAULT_TIME = 200;
+    private static final int MAX_FLUIDS = 8;
+
+    /** Spec 028 writes a fluid result as {@code {"fluid", "amount"}}, the way a fluid ingredient names its fluid. */
+    private static final Codec<FluidStack> FLUID_RESULT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            FluidStack.FLUID_NON_EMPTY_CODEC.fieldOf("fluid").forGetter(FluidStack::getFluidHolder),
+            ExtraCodecs.POSITIVE_INT.fieldOf("amount").forGetter(FluidStack::getAmount)
+    ).apply(instance, FluidStack::new));
 
     public static final MapCodec<MachineRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             ResourceLocation.CODEC.fieldOf("machine").forGetter(MachineRecipe::machine),
             ExtraCodecs.NON_EMPTY_STRING.optionalFieldOf("stage").forGetter(MachineRecipe::stage),
             ExtraCodecs.nonEmptyList(SizedIngredient.NESTED_CODEC.listOf()).fieldOf("ingredients").forGetter(MachineRecipe::ingredients),
+            SizedFluidIngredient.FLAT_CODEC.listOf(0, MAX_FLUIDS).optionalFieldOf("fluid_ingredients", List.of()).forGetter(MachineRecipe::fluidIngredients),
             ExtraCodecs.nonEmptyList(ItemStack.STRICT_CODEC.listOf()).fieldOf("results").forGetter(MachineRecipe::results),
+            FLUID_RESULT_CODEC.listOf(0, MAX_FLUIDS).optionalFieldOf("fluid_results", List.of()).forGetter(MachineRecipe::fluidResults),
             ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("energy", 0).forGetter(MachineRecipe::energy),
             ExtraCodecs.POSITIVE_INT.optionalFieldOf("time", DEFAULT_TIME).forGetter(MachineRecipe::time)
     ).apply(instance, MachineRecipe::new));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, MachineRecipe> STREAM_CODEC = StreamCodec.composite(
-            ResourceLocation.STREAM_CODEC, MachineRecipe::machine,
-            ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), MachineRecipe::stage,
-            SizedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list()), MachineRecipe::ingredients,
-            ItemStack.LIST_STREAM_CODEC, MachineRecipe::results,
-            ByteBufCodecs.VAR_INT, MachineRecipe::energy,
-            ByteBufCodecs.VAR_INT, MachineRecipe::time,
-            MachineRecipe::new);
+    private static final StreamCodec<RegistryFriendlyByteBuf, Optional<String>> STAGE_STREAM_CODEC = ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8.<RegistryFriendlyByteBuf>cast());
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<SizedIngredient>> INGREDIENTS_STREAM_CODEC =
+            SizedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list());
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<SizedFluidIngredient>> FLUID_INGREDIENTS_STREAM_CODEC =
+            SizedFluidIngredient.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_FLUIDS));
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<FluidStack>> FLUID_RESULTS_STREAM_CODEC =
+            FluidStack.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_FLUIDS));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, MachineRecipe> STREAM_CODEC = StreamCodec.of(
+            (buf, recipe) -> {
+                ResourceLocation.STREAM_CODEC.encode(buf, recipe.machine());
+                STAGE_STREAM_CODEC.encode(buf, recipe.stage());
+                INGREDIENTS_STREAM_CODEC.encode(buf, recipe.ingredients());
+                FLUID_INGREDIENTS_STREAM_CODEC.encode(buf, recipe.fluidIngredients());
+                ItemStack.LIST_STREAM_CODEC.encode(buf, recipe.results());
+                FLUID_RESULTS_STREAM_CODEC.encode(buf, recipe.fluidResults());
+                ByteBufCodecs.VAR_INT.encode(buf, recipe.energy());
+                ByteBufCodecs.VAR_INT.encode(buf, recipe.time());
+            },
+            buf -> new MachineRecipe(ResourceLocation.STREAM_CODEC.decode(buf), STAGE_STREAM_CODEC.decode(buf),
+                    INGREDIENTS_STREAM_CODEC.decode(buf), FLUID_INGREDIENTS_STREAM_CODEC.decode(buf),
+                    ItemStack.LIST_STREAM_CODEC.decode(buf), FLUID_RESULTS_STREAM_CODEC.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
 
     public MachineRecipe {
         ingredients = List.copyOf(ingredients);
+        fluidIngredients = List.copyOf(fluidIngredients);
         results = results.stream().map(ItemStack::copy).toList();
+        fluidResults = fluidResults.stream().map(FluidStack::copy).toList();
+    }
+
+    /** A recipe with items only. */
+    public MachineRecipe(ResourceLocation machine, Optional<String> stage, List<SizedIngredient> ingredients,
+                         List<ItemStack> results, int energy, int time) {
+        this(machine, stage, ingredients, List.of(), results, List.of(), energy, time);
     }
 
     /** This recipe run {@code batch} times at once: every count and the energy multiplied, the time unchanged. */
@@ -67,7 +104,9 @@ public record MachineRecipe(ResourceLocation machine, Optional<String> stage, Li
         }
         return new MachineRecipe(machine, stage,
                 ingredients.stream().map(ingredient -> new SizedIngredient(ingredient.ingredient(), ingredient.count() * batch)).toList(),
+                fluidIngredients.stream().map(fluid -> new SizedFluidIngredient(fluid.ingredient(), fluid.amount() * batch)).toList(),
                 results.stream().map(result -> result.copyWithCount(result.getCount() * batch)).toList(),
+                fluidResults.stream().map(fluid -> fluid.copyWithAmount(fluid.getAmount() * batch)).toList(),
                 energy * batch, time);
     }
 

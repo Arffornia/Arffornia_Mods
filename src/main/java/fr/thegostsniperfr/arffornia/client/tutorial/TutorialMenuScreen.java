@@ -186,13 +186,13 @@ public class TutorialMenuScreen extends FitScreen {
         Component menuKey = TutorialKeys.MENU.getTranslatedKeyMessage();
         int capW = BrandPaint.kbdWidth(menuKey);
         Component again = Component.translatable("gui.arffornia.tutorial.menu.welcome_again");
-        int againW = BrandPaint.buttonWidth(again) + 14;
+        int againW = 6 + 10 + 4 + (int) Math.ceil(ArfKit.width(again, ArfKit.Font.DISPLAY, BrandPaint.SIZE)) + 6;
         int againX = right - PAD - capW - 6 - againW;
         int againY = headY + (logo - BUTTON_H) / 2;
         boolean againHover = mouseX >= againX && mouseX < againX + againW && mouseY >= againY && mouseY < againY + BUTTON_H;
         BrandPaint.button(g, againX, againY, againW, BUTTON_H, Component.empty(), false, againHover, true);
         BrandPaint.logo(g, againX + 6, againY + 4, 10);
-        ArfKit.centredText(g, again, ArfKit.Font.DISPLAY, BrandPaint.SIZE, againX + 19, againY, BUTTON_H, BrandPaint.TEXT,
+        ArfKit.centredText(g, again, ArfKit.Font.DISPLAY, BrandPaint.SIZE, againX + 20, againY, BUTTON_H, BrandPaint.TEXT,
                 TutorialPaint.Align.LEFT);
         buttons.add(new Button(againX, againY, againW, BUTTON_H, () -> minecraft.setScreen(new WelcomeScreen())));
         BrandPaint.eyebrow(g, Component.translatable("gui.arffornia.tutorial.menu.eyebrow"), titleX, headY + (logo - 12 - titleSize) / 2f - 1, BrandPaint.ACCENT,

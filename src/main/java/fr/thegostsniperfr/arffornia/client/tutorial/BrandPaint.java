@@ -133,7 +133,7 @@ public final class BrandPaint {
         }
     }
 
-    /** One texture per drawn size, texel for GUI pixel, so the logo stays crisp at every GUI scale: 22, 27, 30 or 42. */
+    /** One texture per drawn size, texel for GUI pixel, so the logo stays crisp at every GUI scale: 10, 22, 27, 30 or 42. */
     public static void logo(GuiGraphics g, int x, int y, int size) {
         ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/brand/logo_" + size + ".png");
         g.blit(texture, x, y, size, size, 0, 0, size, size, size, size);

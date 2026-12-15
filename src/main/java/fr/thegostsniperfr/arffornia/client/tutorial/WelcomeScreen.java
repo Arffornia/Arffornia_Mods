@@ -23,7 +23,7 @@ import java.util.function.Supplier;
 /**
  * The welcome screen of spec 023 (direction A of the 2026-12-15 mockups), once on first join over the spawn view: the tour, the rules on one page, joining a
  * friend, or building. {@code Esc} closes it without choosing: a tip says the tutorial key and {@code /tutorial} bring the
- * choices back (the menu's Start tab), and the Tutorial chip stays until the player starts a tutorial or closes it.
+ * choices back (the menu header button), and the Tutorial chip stays until the player starts a tutorial or closes it.
  */
 public class WelcomeScreen extends FitScreen {
     /** One path of the card; {@code choice} is what the server records. */
@@ -230,47 +230,6 @@ public class WelcomeScreen extends FitScreen {
             ArfKit.text(g, time, ArfKit.Font.DISPLAY, BrandPaint.SIZE, r[0] + r[2] - 8, r[1] + pad + 1, BrandPaint.MUTED,
                     TutorialPaint.Align.RIGHT);
         }
-    }
-
-    private static List<FormattedText> nameLines(Path path, int w) {
-        return ArfKit.wrap(Component.translatable("gui.arffornia.tutorial.welcome." + path.key()), ArfKit.Font.DISPLAY, ArfKit.BODY, w - 8, 3);
-    }
-
-    private static List<FormattedText> bodyLines(Path path, int w) {
-        return ArfKit.wrap(Component.translatable("gui.arffornia.tutorial.welcome." + path.key() + ".line"), ArfKit.Font.BODY, ArfKit.CAPTION, w - 12,
-                12);
-    }
-
-    /** The tallest tile's content at width {@code w}, so every tile shows its whole text (the menu's Start tab). */
-    static int tileHeight(int w) {
-        int h = 0;
-        for (Path path : PATHS) {
-            h = Math.max(h, 58 + nameLines(path, w).size() * 12 + 2 + bodyLines(path, w).size() * 11 + 6 + 12 + 4);
-        }
-        return ArfKit.snap(h);
-    }
-
-    /** One choice as a card of the menu's Start tab. */
-    static void drawTile(GuiGraphics g, Path path, int[] r, boolean hover, float appear, float t) {
-        int x = r[0];
-        int y = r[1];
-        int w = r[2];
-        int h = r[3];
-        BrandPaint.row(g, x, y, w, h, path.recommended(), hover);
-        if (path.recommended()) {
-            Component ribbon = Component.translatable("gui.arffornia.tutorial.welcome.recommended");
-            BrandPaint.badge(g, ribbon, x + w - BrandPaint.badgeWidth(ribbon) - 4, y + 4, BrandPaint.GOLD, BrandPaint.ORANGE);
-        }
-        float cx = x + w / 2f;
-        BrandPaint.tile(g, cx - 17, y + 20, 34, path.recommended(), path.icon().get());
-
-        String base = "gui.arffornia.tutorial.welcome." + path.key();
-        List<FormattedText> name = nameLines(path, w);
-        TutorialPaint.lines(g, name, ArfKit.BODY, 12, cx, y + 58, BrandPaint.TEXT, TutorialPaint.Align.CENTER);
-        TutorialPaint.lines(g, bodyLines(path, w), ArfKit.CAPTION, 11, cx, y + 60 + name.size() * 12, BrandPaint.MUTED, TutorialPaint.Align.CENTER);
-        Component time = Component.translatable(base + ".time");
-        ArfKit.text(g, time, ArfKit.Font.DISPLAY, BrandPaint.SIZE, cx, y + h - 14, path.recommended() ? BrandPaint.ACCENT : BrandPaint.MUTED,
-                TutorialPaint.Align.CENTER);
     }
 
     @Override

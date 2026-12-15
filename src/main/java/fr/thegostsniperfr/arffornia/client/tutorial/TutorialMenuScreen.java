@@ -31,13 +31,13 @@ import java.util.Optional;
 import java.util.Locale;
 
 /**
- * The tutorial menu of spec 023 ({@code /tutorial}, the menu key, the chip): the welcome card's four choices, so
+ * The tutorial menu of spec 023 ({@code /tutorial}, the menu key, the chip): a header button that reopens the welcome card, so
  * closing the card loses nothing; the tutorials with their length and
  * status and Start, Resume, Replay or Skip; the rules on one page (six pictures, one line each); the tips log; the
  * tip categories and the tracker's compact mode. Same frame as the Achievements screen.
  */
 public class TutorialMenuScreen extends FitScreen {
-    private static final List<String> TABS = List.of("start", "tutorials", "rules", "tips", "settings");
+    private static final List<String> TABS = List.of("tutorials", "rules", "tips", "settings");
     private static final int TAB_H = 16;
     private static final int ROW_H = 40;
     private static final int TIP_H = 32;
@@ -62,17 +62,12 @@ public class TutorialMenuScreen extends FitScreen {
     private final long openedAt = Util.getMillis();
     private final List<Button> buttons = new ArrayList<>();
     private int contentHeight = Integer.MAX_VALUE / 2;
+    private int anchoredTop = -1;
 
     public TutorialMenuScreen(@Nullable ClientboundTutorialMenuPacket data, String tab) {
         super(Component.translatable("gui.arffornia.tutorial.menu.title"));
         this.data = data;
-        this.tab = TABS.contains(tab) ? tab : defaultTab();
-    }
-
-    /** In a plot the player wants Skip and Leave; anywhere else, the ways to start. */
-    private static String defaultTab() {
-        var step = TutorialClient.INSTANCE.step();
-        return step != null && step.visible() && step.inPlot() ? "tutorials" : "start";
+        this.tab = TABS.contains(tab) ? tab : "tutorials";
     }
 
     /** Opens on a tab and asks the server for the player's tutorials. */
@@ -105,11 +100,12 @@ public class TutorialMenuScreen extends FitScreen {
 
     @Override
     protected int contentHeight() {
-        return contentHeight >= Integer.MAX_VALUE / 4 ? 0 : listTop() + contentHeight + 12 + 8;
+        return contentHeight >= Integer.MAX_VALUE / 4 ? 0 : 8 + listOffset() + contentHeight + 12 + 8;
     }
 
     @Override
     protected void init() {
+        anchoredTop = -1;
         fitInit();
         if (data == null) {
             TutorialClient.request(Request.OPEN_MENU, tab);
@@ -137,21 +133,41 @@ public class TutorialMenuScreen extends FitScreen {
         return (width - panelW()) / 2;
     }
 
+    /**
+     * The panel is centred on the first tab's height once its rows are in, then stays put: tabs and the header do not
+     * jump when another tab is shorter or taller. A taller tab grows the panel downwards and scrolls.
+     */
     private int top() {
-        return 8;
+        int centred = Math.max(8, (height - panelH()) / 2);
+        if (anchoredTop < 0 && data != null && contentHeight < Integer.MAX_VALUE / 4) {
+            anchoredTop = centred;
+        }
+        return anchoredTop >= 0 ? anchoredTop : centred;
+    }
+
+    private int panelH() {
+        return (int) Math.min(height - 16L, (long) listOffset() + contentHeight + 12);
     }
 
     /** The panel ends under its content, so a short tab leaves no empty half panel. */
     private int bottom() {
-        return Math.min(height - 8, listTop() + contentHeight + 12);
+        return (int) Math.min(height - 8L, (long) top() + listOffset() + contentHeight + 12);
+    }
+
+    private int tabOffset() {
+        return wide() ? 12 + 30 + 8 + 12 + 8 : 8 + 22 + 6;
+    }
+
+    private int listOffset() {
+        return tabOffset() + TAB_H + (wide() ? 8 : 6);
     }
 
     private int tabY() {
-        return top() + (wide() ? 12 + 30 + 8 + 12 + 8 : 8 + 22 + 6);
+        return top() + tabOffset();
     }
 
     private int listTop() {
-        return tabY() + TAB_H + (wide() ? 8 : 6);
+        return top() + listOffset();
     }
 
     @Override
@@ -169,9 +185,19 @@ public class TutorialMenuScreen extends FitScreen {
         float titleSize = wide ? 20 : 15;
         Component menuKey = TutorialKeys.MENU.getTranslatedKeyMessage();
         int capW = BrandPaint.kbdWidth(menuKey);
+        Component again = Component.translatable("gui.arffornia.tutorial.menu.welcome_again");
+        int againW = BrandPaint.buttonWidth(again) + 14;
+        int againX = right - PAD - capW - 6 - againW;
+        int againY = headY + (logo - BUTTON_H) / 2;
+        boolean againHover = mouseX >= againX && mouseX < againX + againW && mouseY >= againY && mouseY < againY + BUTTON_H;
+        BrandPaint.button(g, againX, againY, againW, BUTTON_H, Component.empty(), false, againHover, true);
+        BrandPaint.logo(g, againX + 6, againY + 4, 10);
+        ArfKit.centredText(g, again, ArfKit.Font.DISPLAY, BrandPaint.SIZE, againX + 19, againY, BUTTON_H, BrandPaint.TEXT,
+                TutorialPaint.Align.LEFT);
+        buttons.add(new Button(againX, againY, againW, BUTTON_H, () -> minecraft.setScreen(new WelcomeScreen())));
         BrandPaint.eyebrow(g, Component.translatable("gui.arffornia.tutorial.menu.eyebrow"), titleX, headY + (logo - 12 - titleSize) / 2f - 1, BrandPaint.ACCENT,
                 true);
-        ArfKit.text(g, ArfKit.fit(title, ArfKit.Font.DISPLAY, titleSize, right - PAD - capW - 8 - titleX), ArfKit.Font.DISPLAY, titleSize, titleX,
+        ArfKit.text(g, ArfKit.fit(title, ArfKit.Font.DISPLAY, titleSize, againX - 8 - titleX), ArfKit.Font.DISPLAY, titleSize, titleX,
                 headY + (logo - 12 - titleSize) / 2f + 11, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         BrandPaint.kbd(g, menuKey, right - PAD - capW, headY + (logo - 13) / 2, BrandPaint.ACCENT);
         if (wide) {
@@ -210,7 +236,6 @@ public class TutorialMenuScreen extends FitScreen {
             case "rules" -> rules(g, mouseX, mouseY, listTop - (int) scroll);
             case "tips" -> tips(g, listTop - (int) scroll);
             case "settings" -> settings(g, mouseX, mouseY, listTop - (int) scroll);
-            case "start" -> start(g, mouseX, mouseY, listTop - (int) scroll);
             default -> tutorials(g, mouseX, mouseY, listTop - (int) scroll);
         };
         g.disableScissor();
@@ -247,28 +272,6 @@ public class TutorialMenuScreen extends FitScreen {
                 TutorialPaint.Align.CENTER);
     }
 
-    // ------------------------------------------------------------------ start
-
-    private int start(GuiGraphics g, int mouseX, int mouseY, int y0) {
-        int count = WelcomeScreen.PATHS.size();
-        int gap = 8;
-        int w = (innerW() - gap * (count - 1)) / count;
-        float t = (Util.getMillis() - openedAt) / 1000f;
-        ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.welcome.title"), ArfKit.Font.UI, ArfKit.TITLE, width / 2f, y0 + 2, ArfTokens.TEXT,
-                TutorialPaint.Align.CENTER);
-        int y = y0 + 20;
-        for (int i = 0; i < count; i++) {
-            WelcomeScreen.Path path = WelcomeScreen.PATHS.get(i);
-            int[] r = {left() + PAD + i * (w + gap), y, w, WelcomeScreen.tileHeight(w)};
-            boolean hover = mouseX >= r[0] && mouseX < r[0] + r[2] && mouseY >= r[1] && mouseY < r[1] + r[3];
-            WelcomeScreen.drawTile(g, path, r, hover, 1, t);
-            buttons.add(new Button(r[0], r[1], r[2], r[3], () -> WelcomeScreen.choose(minecraft, path)));
-        }
-        y += WelcomeScreen.tileHeight(w) + 8;
-        Component again = Component.translatable("gui.arffornia.tutorial.menu.welcome_again");
-        button(g, mouseX, mouseY, (width + BrandPaint.buttonWidth(again)) / 2, y, again, ArfKit.Variant.SECONDARY, () -> minecraft.setScreen(new WelcomeScreen()));
-        return y + BUTTON_H + 4 - y0;
-    }
 
     // ------------------------------------------------------------------ tutorials
 

@@ -105,7 +105,7 @@ public final class GuiLintRun {
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "machine", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_start", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     /**
      * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
@@ -323,7 +323,6 @@ public final class GuiLintRun {
             }
             case "tutorial_menu" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenu("tutorials"), "tutorials"));
             case "tutorial_menu_playing" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenuPlaying(), "tutorials"));
-            case "tutorial_start" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenu("start"), "start"));
             case "welcome" -> mc.setScreen(WelcomeScreen.forTests());
             case "tutorial_card" -> mc.setScreen(TutorialCardScreen.forTests(TutorialCardScreen.Kind.ROOM_READY, say("The tour", "La visite"), 30));
             case "tutorial_card_resume" -> mc.setScreen(TutorialCardScreen.forTests(TutorialCardScreen.Kind.RESUME, say("First steps", "Premiers pas"), 0));
@@ -456,7 +455,9 @@ public final class GuiLintRun {
         doc.add("required", required);
         if (UNDER_TOASTS.contains(screen())) {
             doc.addProperty("toasts", TOASTS);
-            doc.addProperty("toastsDrawn", config.width() == 1920 && config.scale() <= 2 ? TOASTS : 0);
+            // The tutorial menu holds its tip until it closes, so only the achievement toast is due there.
+            int due = screen().equals("tutorial_menu") ? TOASTS - 1 : TOASTS;
+            doc.addProperty("toastsDrawn", config.width() == 1920 && config.scale() <= 2 ? due : 0);
         }
         Files.writeString(dir.resolve(screen() + ".json"), GSON.toJson(doc));
         Arffornia.LOGGER.info("GUI lint: {} {} ({} boxes)", config.name(), screen(), boxes.size());

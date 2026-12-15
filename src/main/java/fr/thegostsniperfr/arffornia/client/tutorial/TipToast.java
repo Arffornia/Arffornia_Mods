@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
@@ -94,7 +95,8 @@ public final class TipToast implements Toast {
         int w = width();
         int h = height();
         long now = Util.getMillis();
-        boolean placed = ToastClearance.place(g, w, h);
+        // The menu fills the middle of the screen: the tip waits, its time stopped, until the menu closes.
+        boolean placed = Minecraft.getInstance().screen instanceof TutorialMenuScreen ? ToastClearance.held(g) : ToastClearance.place(g, w, h);
         if (placed && !expired && lastFrameMs >= 0) {
             shownMs += now - lastFrameMs;
         }

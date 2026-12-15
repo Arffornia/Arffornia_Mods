@@ -94,7 +94,8 @@ public final class ToastClearance {
         return sliding;
     }
 
-    private static boolean held(GuiGraphics g) {
+    /** Records a toast that waits this frame, drawing nothing; returns false so the caller skips its draw. */
+    public static boolean held(GuiGraphics g) {
         GuiLint.box(g, "toast_held", 0, 0, 1, 1, 0, 0, "", false);
         return false;
     }

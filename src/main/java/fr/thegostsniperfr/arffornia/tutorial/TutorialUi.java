@@ -47,7 +47,7 @@ public final class TutorialUi implements TutorialHooks {
     /** {@code welcome_choice} once the card was sent and not answered yet. */
     public static final String WELCOME_SHOWN = "shown";
     public static final Set<String> WELCOME_CHOICES = Set.of("tour", "rules", "friend", "build", "closed");
-    public static final Set<String> MENU_TABS = Set.of("", "start", "tutorials", "rules", "tips", "settings");
+    public static final Set<String> MENU_TABS = Set.of("", "tutorials", "rules", "tips", "settings");
     /** About how long one tour holds a room, reset included, for the queue estimate. */
     private static final int TOUR_SECONDS = 250;
     /** The camera waits up to 2.5 s for the world to mesh before its first frame. */
@@ -453,8 +453,8 @@ public final class TutorialUi implements TutorialHooks {
     }
 
     /**
-     * A choice of the welcome card, or of the menu's Start tab that repeats it. The first answer is the one recorded;
-     * a later choice from the menu still does what it says.
+     * A choice of the welcome card, first shown on join or reopened from the menu. The first answer is the one recorded;
+     * a later choice still does what it says.
      */
     private static void welcome(ServerPlayer player, String choice) {
         TutorialState state = player.getData(ModAttachments.TUTORIALS);

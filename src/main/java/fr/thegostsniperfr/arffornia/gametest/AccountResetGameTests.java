@@ -164,6 +164,22 @@ public final class AccountResetGameTests {
     }
 
     @GameTest(template = "platform", batch = ALLOWED)
+    public static void aFailedWebsiteResetKeepsThePendingEvents(GameTestHelper helper) {
+        Played played = played(helper);
+        ServerPlayer player = played.player();
+        backend().forgetProgression(played.progressionId());
+
+        var outcome = AccountResetCommand.reset(player);
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(outcome.isDone() && !outcome.join(), "the website did not reset");
+            helper.assertTrue(ProgressionEventOutbox.get(player.server).pendingKeys(played.progressionId()).contains(played.milestoneKey() + "_pending"),
+                    "the pending event is still waiting for the website");
+            player.server.getPlayerList().remove(player);
+        });
+    }
+
+    @GameTest(template = "platform", batch = ALLOWED)
     public static void aConfirmationWithoutARequestIsRefused(GameTestHelper helper) {
         Played played = played(helper);
         ServerPlayer player = played.player();

@@ -24,6 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -111,10 +112,12 @@ public final class AccountResetCommand {
         PlotAllocator.current().ifPresent(plots -> plots.leaveQueue(uuid));
         target.setData(ModAttachments.TUTORIALS, target.getData(ModAttachments.TUTORIALS).firstJoin());
         long progressionId = target.getData(ModAttachments.ACTIVE_PROGRESSION);
+        // Taken out before the call so the sender cannot complete a milestone again behind the reset; back if it fails.
+        List<ProgressionEventOutbox.Pending> pending = ProgressionEventOutbox.get(server).takeProgression(progressionId);
         Arffornia.LOGGER.info("Account reset of {} ({}) to a first join, progression {}.", target.getGameProfile().getName(), uuid, progressionId);
         return ProgressionBackends.get().resetProgression(uuid).thenApplyAsync(websiteReset -> {
-            if (websiteReset && progressionId != ModAttachments.NO_PROGRESSION) {
-                ProgressionEventOutbox.get(server).removeProgression(progressionId);
+            if (!websiteReset) {
+                ProgressionEventOutbox.get(server).restore(pending);
             }
             ServerPlayer online = server.getPlayerList().getPlayer(uuid);
             if (online != null) {

@@ -335,6 +335,11 @@ public final class TutorialUi implements TutorialHooks {
         interrupted.ifPresent(i -> send(player, new ClientboundTutorialCardPacket(Card.RESUME, i.def().key(), i.def().title().render(language(player)), i.step(), 0)));
     }
 
+    /** {@code /tutorial welcome}: the welcome card again, without changing the recorded answer. */
+    public static void showWelcome(ServerPlayer player) {
+        send(player, ClientboundTutorialCardPacket.of(Card.WELCOME));
+    }
+
     public static void onLogout(UUID player) {
         QUEUE_NOTICED.remove(player);
     }

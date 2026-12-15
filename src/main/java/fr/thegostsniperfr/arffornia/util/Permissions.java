@@ -77,9 +77,16 @@ public class Permissions {
             (player, uuid, context) -> player != null && player.hasPermissions(2)
     );
 
+    /** {@code /arffornia admin reset}: a player back to a first join. Also needs {@code admin.allowAccountReset} in arffornia-server.toml. */
+    public static final PermissionNode<Boolean> ACCOUNT_RESET = new PermissionNode<>(
+            ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "command.admin.account_reset"),
+            PermissionTypes.BOOLEAN,
+            (player, uuid, context) -> player != null && player.hasPermissions(3)
+    );
+
     @SubscribeEvent
     public static void onGatherPermissions(PermissionGatherEvent.Nodes event) {
         event.addNodes(CLAIM_REWARD_OTHERS, MANAGE_PROGRESSION, ACHIEVEMENTS_VIEW, ACHIEVEMENTS_ADMIN, TUTORIAL_PLAY, TUTORIAL_INVITE, TUTORIAL_ADMIN,
-                TUTORIAL_AUTHOR, STATION_TELEPORT, STATION_BUILD);
+                TUTORIAL_AUTHOR, STATION_TELEPORT, STATION_BUILD, ACCOUNT_RESET);
     }
 }

@@ -82,6 +82,22 @@ public final class ProgressionEventOutbox extends SavedData {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
+    /** Takes every pending event of a progression out, so none is sent while the website resets it; returns them. */
+    public List<Pending> takeProgression(long progressionId) {
+        List<Pending> taken = pending.stream().filter(event -> event.progressionId() == progressionId).toList();
+        if (pending.removeAll(taken)) {
+            setDirty();
+        }
+        return taken;
+    }
+
+    /** Puts back events {@link #takeProgression} took, when the reset they were taken for did not happen. */
+    public void restore(List<Pending> events) {
+        if (pending.addAll(0, events)) {
+            setDirty();
+        }
+    }
+
     public void remove(Collection<String> eventIds) {
         if (pending.removeIf(event -> eventIds.contains(event.id()))) {
             setDirty();

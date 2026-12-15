@@ -246,6 +246,13 @@ public class ArfforniaApiService {
         return postAndCheckSuccess("/progression/remove", body, "removeMilestone", playerUuid);
     }
 
+    /** Puts the player's active progression back to a new player's (admin account reset, staging only). */
+    public CompletableFuture<Boolean> resetProgression(UUID playerUuid) {
+        JsonObject body = new JsonObject();
+        body.addProperty("player_uuid", compactUuid(playerUuid));
+        return postAndCheckSuccess("/progression/reset", body, "resetProgression", playerUuid);
+    }
+
     /**
      * Calls the backend to ensure a player exists in the database.
      * Creates the player if they don't. This should be called on player login.

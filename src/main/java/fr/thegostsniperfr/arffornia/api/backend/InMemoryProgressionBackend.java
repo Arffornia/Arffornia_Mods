@@ -287,6 +287,31 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
         return CompletableFuture.completedFuture(new ArfforniaApiDtos.EmbedToken("fake-embed-token-" + minted, System.currentTimeMillis() / 1000 + 900, url));
     }
 
+    @Override
+    public CompletableFuture<Boolean> resetProgression(UUID playerUuid) {
+        String player = compact(playerUuid);
+        Long progressionId = activeProgressionByPlayer.get(player);
+        if (unreachablePlayers.contains(player) || progressionId == null || !completedByProgression.containsKey(progressionId)) {
+            return CompletableFuture.completedFuture(false);
+        }
+        completedByProgression.get(progressionId).clear();
+        completedKeysByProgression.remove(progressionId);
+        openStageByProgression.remove(progressionId);
+        seenEventIds.remove(progressionId);
+        activeProgressionByPlayer.entrySet().stream().filter(e -> e.getValue().equals(progressionId)).map(Map.Entry::getKey)
+                .forEach(member -> {
+                    targetByPlayer.remove(member);
+                    targetKeyByPlayer.remove(member);
+                });
+        return CompletableFuture.completedFuture(true);
+    }
+
+    /** Completes a milestone by key, as an acknowledged Space Elevator delivery would. */
+    public InMemoryProgressionBackend completeMilestoneKey(long progressionId, String milestoneKey) {
+        completedKeysByProgression.computeIfAbsent(progressionId, id -> ConcurrentHashMap.newKeySet()).add(milestoneKey);
+        return this;
+    }
+
     public int embedTokensMinted(UUID playerUuid) {
         return embedTokensByPlayer.getOrDefault(compact(playerUuid), 0);
     }

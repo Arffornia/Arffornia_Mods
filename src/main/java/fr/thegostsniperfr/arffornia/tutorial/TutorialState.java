@@ -88,6 +88,14 @@ public record TutorialState(Map<String, TutorialProgress> tutorials, Optional<Sa
         return withWelcome(welcomeChoice, chipUntilPlayTicks);
     }
 
+    /**
+     * {@code /arffornia admin reset}: as on a first join (no tutorial, tip, tip switch, welcome answer or chip), rewards
+     * included. A saved inventory stays: it is the player's own items, given back when they leave a plot.
+     */
+    public TutorialState firstJoin() {
+        return new TutorialState(Map.of(), savedInventory, List.of(), List.of(), Map.of(), "", 0, 0);
+    }
+
     /** {@code /tutorial admin reset}: one tutorial, or all of them and the tips when {@code tutorialId} is null. */
     public TutorialState reset(@org.jetbrains.annotations.Nullable String tutorialId, boolean clearRewards) {
         Map<String, TutorialProgress> next = new HashMap<>(tutorials);

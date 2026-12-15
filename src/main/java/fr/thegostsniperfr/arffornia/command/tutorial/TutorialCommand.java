@@ -19,6 +19,7 @@ import fr.thegostsniperfr.arffornia.tutorial.TutorialRegistry;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSpace;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialState;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import fr.thegostsniperfr.arffornia.tutorial.gate.TutorialGateBlockEntity;
 import fr.thegostsniperfr.arffornia.util.Permissions;
@@ -71,6 +72,7 @@ public final class TutorialCommand {
                         .executes(ctx -> begin(ctx.getSource().getPlayerOrException(), DEFAULT, "command"))
                         .then(Commands.argument("id", ResourceLocationArgument.id()).suggests(TutorialCommand::suggestTutorials)
                                 .executes(ctx -> begin(ctx.getSource().getPlayerOrException(), id(ctx), "command"))))
+                .then(Commands.literal("welcome").executes(ctx -> welcome(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("leave").executes(ctx -> leave(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("skip").executes(ctx -> skip(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("invite").requires(source -> allowed(source, Permissions.TUTORIAL_INVITE))
@@ -168,6 +170,11 @@ public final class TutorialCommand {
             }
         }
         return 0;
+    }
+
+    private static int welcome(ServerPlayer player) {
+        TutorialUi.showWelcome(player);
+        return 1;
     }
 
     /** Starts a tutorial and says what happened, for the command, the gate and admin starts. */

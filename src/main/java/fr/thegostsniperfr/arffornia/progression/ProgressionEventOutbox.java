@@ -93,7 +93,7 @@ public final class ProgressionEventOutbox extends SavedData {
 
     /** Puts back events {@link #takeProgression} took, when the reset they were taken for did not happen. */
     public void restore(List<Pending> events) {
-        if (pending.addAll(events)) {
+        if (pending.addAll(0, events)) {
             setDirty();
         }
     }

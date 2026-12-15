@@ -291,7 +291,7 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     public CompletableFuture<Boolean> resetProgression(UUID playerUuid) {
         String player = compact(playerUuid);
         Long progressionId = activeProgressionByPlayer.get(player);
-        if (progressionId == null || !completedByProgression.containsKey(progressionId)) {
+        if (unreachablePlayers.contains(player) || progressionId == null || !completedByProgression.containsKey(progressionId)) {
             return CompletableFuture.completedFuture(false);
         }
         completedByProgression.get(progressionId).clear();

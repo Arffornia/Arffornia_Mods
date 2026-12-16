@@ -1,0 +1,8 @@
+// 1.21.1	2026-12-16T02:15:48.345566753	Arffornia keystone recipes
+2da841e6f7f4f8dc880b57c1cb25e36263c5037c data/ae2/recipe/network/blocks/storage_drive.json
+b2cdf3d22790ae4a24ac41aaf438faa272d791b1 data/create/recipe/crafting/kinetics/hand_crank.json
+4a324cd1ea61fe56cabca0bac858fba5813e5b11 data/create/recipe/crafting/kinetics/mechanical_mixer.json
+94bbb586255e3b64c50a3809a9872f87c9fc1074 data/create/recipe/crafting/kinetics/mechanical_press.json
+00a3e375e8e7c7c201f650dfa48912f101fe677a data/create/recipe/crafting/kinetics/water_wheel.json
+b4c26f578d6e171fc886c82a73c137506cd67ce0 data/mekanism/recipe/enrichment_chamber.json
+4b439bda0710f16bbc9a620ae747010a6724fce9 data/mekanismgenerators/recipe/generator/heat.json

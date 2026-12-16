@@ -50,7 +50,7 @@ public final class CrafterRetirementGameTests {
     private static final String PLATFORM = "platform";
     private static final String WRAPPERS_BATCH = "staged_wrappers";
     private static final String FIRST_POWER = "tutorial/first_power";
-    private static final ResourceLocation WATER_WHEEL_RECIPE = ResourceLocation.fromNamespaceAndPath("create", "crafting/kinetics/water_wheel");
+    private static final ResourceLocation HAND_CRANK_RECIPE = ResourceLocation.fromNamespaceAndPath("create", "crafting/kinetics/hand_crank");
     private static final ResourceLocation RETIRED_CRAFTER = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "crafter_block");
     private static final ResourceLocation RETIRED_CRAFTER_PART = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "crafter_part_block");
     private static final ResourceLocation RETIRED_MACHINE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "crafter");
@@ -59,21 +59,21 @@ public final class CrafterRetirementGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void waterWheel_shippedRecipeIsLockedByFirstPower(GameTestHelper helper) {
+    public static void handCrank_shippedRecipeIsLockedByFirstPower(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        Recipe<?> shipped = server.getRecipeManager().byKey(WATER_WHEEL_RECIPE).map(RecipeHolder::value).orElse(null);
+        Recipe<?> shipped = server.getRecipeManager().byKey(HAND_CRANK_RECIPE).map(RecipeHolder::value).orElse(null);
 
         helper.assertTrue(shipped instanceof StagedCraftingRecipe staged && staged.gate().equals("arffornia:milestone/" + FIRST_POWER)
                         && "First power".equals(staged.title().get("en")) && "Première énergie".equals(staged.title().get("fr")),
-                "the mod ships Create's Water Wheel recipe behind First power, got " + shipped);
+                "the mod ships Create's hand crank recipe behind First power, got " + shipped);
         helper.succeed();
     }
 
     @GameTest(template = PLATFORM)
-    public static void waterWheel_isRefusedBeforeFirstPowerAndCraftedAfter(GameTestHelper helper) {
+    public static void handCrank_isRefusedBeforeFirstPowerAndCraftedAfter(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        Item waterWheel = item("create:water_wheel");
-        List<ItemStack> grid = gridOf(server.getRecipeManager().byKey(WATER_WHEEL_RECIPE).orElseThrow().value());
+        Item handCrank = item("create:hand_crank");
+        List<ItemStack> grid = gridOf(server.getRecipeManager().byKey(HAND_CRANK_RECIPE).orElseThrow().value());
         ServerPlayer player = StagedCraftingGameTests.join(helper, StagedCraftingGameTests.progression(server, 1));
         long team = player.getData(ModAttachments.ACTIVE_PROGRESSION);
 
@@ -82,8 +82,8 @@ public final class CrafterRetirementGameTests {
         ItemStack after = StagedCraftingGameTests.fillTable(helper, player, grid).getSlot(0).getItem();
 
         StagedCraftingGameTests.leave(player);
-        helper.assertTrue(before.isEmpty(), "no Water Wheel at the crafting table before First power, got " + before);
-        helper.assertTrue(after.is(waterWheel), "the Water Wheel is crafted at the crafting table after First power, got " + after);
+        helper.assertTrue(before.isEmpty(), "no hand crank at the crafting table before First power, got " + before);
+        helper.assertTrue(after.is(handCrank), "the hand crank is crafted at the crafting table after First power, got " + after);
         helper.succeed();
     }
 

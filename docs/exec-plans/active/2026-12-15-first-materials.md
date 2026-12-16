@@ -83,6 +83,36 @@ Decisions (Mods#207):
 | 2026-12-16 | A tie between recipes of equal ingredient count goes to the larger yield | id order / yield | a combo with as many ingredients as its base (thermopile, crystal detector) must win | agent (reversible) |
 | 2026-12-16 | `NO_ENERGY` reads "No fuel or power" for every machine | new status / reword | the spec's status, true for every drive | agent (reversible) |
 
+## Mods#208: stage 1 keystone recipes (2026-12-16)
+Issue: https://github.com/Arffornia/Arffornia_Mods/issues/208 · branch `feat/208-keystone-recipes` · docs branch
+`feat/208-keystone-dump`.
+Goal: the six spec 028 replacements (Water Wheel, mechanical press and mixer, heat generator, enrichment chamber, ME
+Drive) and the tutorial's hand crank ship at the originals' ids as `arffornia:staged` with their `tutorial/<key>` gate;
+the tutorial unlocks and crafts the hand crank; the generator reads a mod-shipped lock as its inner recipe; the stage 1
+tutorial file moves to `017-progression-model/`. Out of scope: lock-only keystones (infuser, inscriber, altar: the
+website pack locks them from the generated progression), website re-import.
+
+13. `KeystoneRecipeProvider` (datagen), mods.toml ordering after Create, Mekanism, Mekanism Generators, AE2 — verify:
+    GameTests `KeystoneRecipeGameTests` (part grid crafts after the gate, not before; original grid crafts nothing with
+    or without a player; one crafting recipe per keystone).
+14. Tutorial: First power unlocks the hand crank; barrel, step text en/fr, playthrough — verify: tutorial GameTests,
+    `make playthrough TUT=new_player|first_steps NO_SKIP=1`.
+15. docs: `recipe_graph.py` unwraps `arffornia:staged` dump lines; tutorial file moved — verify: `make test-scripts`,
+    `make progression-generate` + `progression-check` on a dump with this branch.
+16. Review, PRs, merge, playthroughs on main.
+
+Progress (Mods#208):
+- [x] Step 13 (2026-12-16)
+- [ ] Step 14: done 2026-12-16 except the playthroughs on main
+- [x] Step 15 (2026-12-16)
+- [ ] Step 16
+
+Decisions (Mods#208):
+| Date | Decision | Options considered | Why | Decided by |
+|---|---|---|---|---|
+| 2026-12-16 | The mod ships all seven keystone recipes already wrapped in `arffornia:staged` with their stage 1 gate | plain replacements, site wraps (spec text) / wrapped in the mod | the lock holds before the website re-imports a new proposal and in the tutorial sandbox, as the Water Wheel did; the site writes the same ids and wins | agent (reversible) |
+| 2026-12-16 | Q7 of spec 028 taken as the spec recommends (A): the tutorial's First power unlocks the hand crank. Brian to confirm in the playtest; no log row decides Q7 | A keep the crank lock / B no Water power micro-milestone | issue #208's "What" asks for it; B would undo the Water power micro-milestone of 2026-12-09 | agent (reversible) |
+
 ## Decision log
 | Date | Decision | Options considered | Why | Decided by |
 |---|---|---|---|---|
@@ -95,6 +125,11 @@ Decisions (Mods#207):
 | 2026-12-15 | Breaking a Smelter loses the tar in its tank, as with other mods' tanks without a block item | keep in the item / spill / lose | a 4,000 mB tank is small; keeping it needs a filled-block item | agent (reversible) |
 
 ## Verification evidence
+- 2026-12-16 (Mods#208) `make gametest`: All 583 required tests passed (8 in `KeystoneRecipeGameTests`).
+- 2026-12-16 (Mods#208) `make progression-generate` + `make progression-check` (docs branch `feat/208-keystone-dump`)
+  on the 2026-12-15 full-pack dump with this branch's Arffornia items, recipes and the seven keystone lines merged in:
+  370 of 370 milestones completable, 0 leaks, 0 never craftable, 0 originals left unwrapped; Water power unlocks
+  `create:water_wheel`, First power `create:hand_crank`. A fresh full-pack dump of the branch was not taken.
 - 2026-12-16 `make gametest`: All 537 required tests passed (29 in `FirstMaterialsGameTests`).
 - 2026-12-16 `make check`: green.
 

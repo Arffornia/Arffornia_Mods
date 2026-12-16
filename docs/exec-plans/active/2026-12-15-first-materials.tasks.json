@@ -1,6 +1,6 @@
 {
   "plan": "2026-12-15-first-materials",
-  "updated": "2026-12-16T02:00:00Z",
+  "updated": "2026-12-16T03:00:00Z",
   "tasks": [
     {
       "id": "S1",
@@ -147,6 +147,56 @@
         "S9",
         "S10",
         "S11"
+      ],
+      "evidence": [],
+      "pr": null
+    },
+    {
+      "id": "S13",
+      "title": "KeystoneRecipeProvider + mods.toml ordering (Mods#208)",
+      "status": "done",
+      "verify": "GameTests KeystoneRecipeGameTests",
+      "depends_on": [],
+      "evidence": [
+        "make gametest 2026-12-16: 583 passed"
+      ],
+      "pr": null
+    },
+    {
+      "id": "S14",
+      "title": "Tutorial First power unlocks the hand crank (Mods#208)",
+      "status": "doing",
+      "verify": "tutorial GameTests; make playthrough NO_SKIP=1",
+      "depends_on": [
+        "S13"
+      ],
+      "evidence": [
+        "make gametest 2026-12-16: 583 passed"
+      ],
+      "pr": null
+    },
+    {
+      "id": "S15",
+      "title": "docs generator unwraps staged dump lines; tutorial file moved (Mods#208)",
+      "status": "done",
+      "verify": "make progression-check on a branch dump",
+      "depends_on": [
+        "S13"
+      ],
+      "evidence": [
+        "progression-check 2026-12-16: 370/370 ok, 0 leaks"
+      ],
+      "pr": null
+    },
+    {
+      "id": "S16",
+      "title": "Review, PRs, merge, playthroughs on main (Mods#208)",
+      "status": "doing",
+      "verify": "make playthrough TUT=new_player|first_steps NO_SKIP=1",
+      "depends_on": [
+        "S13",
+        "S14",
+        "S15"
       ],
       "evidence": [],
       "pr": null

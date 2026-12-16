@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "arffornia:staged",
+  "gate": "arffornia:milestone/tutorial/first_automation",
+  "recipe": {
+    "type": "minecraft:crafting_shaped",
+    "category": "misc",
+    "key": {
+      "C": {
+        "item": "create:andesite_casing"
+      },
+      "G": {
+        "item": "arffornia:steel_gear"
+      },
+      "S": {
+        "item": "create:shaft"
+      }
+    },
+    "pattern": [
+      "S",
+      "C",
+      "G"
+    ],
+    "result": {
+      "count": 1,
+      "id": "create:mechanical_press"
+    }
+  },
+  "title": {
+    "en": "First automation",
+    "fr": "Première automatisation"
+  }
+}

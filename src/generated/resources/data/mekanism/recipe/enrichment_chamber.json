@@ -1,0 +1,41 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "type": "arffornia:staged",
+  "gate": "arffornia:milestone/tutorial/ore_doubling",
+  "recipe": {
+    "type": "minecraft:crafting_shaped",
+    "category": "misc",
+    "key": {
+      "A": {
+        "tag": "mekanism:alloys/basic"
+      },
+      "C": {
+        "tag": "c:circuits/basic"
+      },
+      "J": {
+        "item": "arffornia:crusher_jaw"
+      },
+      "X": {
+        "item": "mekanism:steel_casing"
+      }
+    },
+    "pattern": [
+      "ACA",
+      "JXJ",
+      "ACA"
+    ],
+    "result": {
+      "count": 1,
+      "id": "mekanism:enrichment_chamber"
+    }
+  },
+  "title": {
+    "en": "Ore doubling",
+    "fr": "Doubler ses minerais"
+  }
+}

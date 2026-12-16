@@ -215,7 +215,7 @@ scene:
 		echo "$(CREATE_SHA1)  $(CREATE_JAR)" | sha1sum -c --quiet; \
 	else rm -f $(CREATE_JAR); fi
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(SCENE_DIR)/config/fml.toml
-	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\npauseOnLostFocus:false\ntutorialStep:none\nlang:$(SCENE_LANG)\n' > $(SCENE_DIR)/options.txt
+	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\nmaxFps:260\nenableVsync:false\npauseOnLostFocus:false\ntutorialStep:none\nlang:$(SCENE_LANG)\n' > $(SCENE_DIR)/options.txt
 	cd tools/scene/recipe-pack && python3 -c "import sys,zipfile,pathlib; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(p) for p in sorted(pathlib.Path('.').rglob('*')) if p.is_file()]" $(CURDIR)/$(SCENE_DIR)/arffornia/recipe-pack.zip
 	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientScene -Pscene=$(SCENE) -PsceneOut=$(SCENE_OUT)
 	cat $(SCENE_OUT)/shots.txt

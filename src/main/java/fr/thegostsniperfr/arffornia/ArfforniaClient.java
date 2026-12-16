@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.client.multiblock.BuiltBlocksRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockMachineRenderer;
+import fr.thegostsniperfr.arffornia.client.multiblock.SpaceElevatorRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.SettlingTankRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.TunnelKilnRenderer;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
@@ -102,6 +103,7 @@ public class ArfforniaClient {
         event.registerBlockEntityRenderer(ModBlockEntities.SETTLING_TANK_BE.get(), context -> new SettlingTankRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.TUNNEL_KILN_BE.get(), context -> new TunnelKilnRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.CRATE_BE.get(), CrateRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.SPACE_ELEVATOR_BE.get(), context -> new SpaceElevatorRenderer());
     }
 
     @SubscribeEvent

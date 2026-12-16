@@ -3,9 +3,10 @@ package fr.thegostsniperfr.arffornia.block.spaceelevator;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * How a Space Elevator part block is drawn. Until the GeckoLib model exists, every look is a vanilla block model
- * ({@code models/block/space_elevator_part/<look>.json}), so the placeholder tower is baked with the chunk and seen
- * as far as the render distance. {@code console} is the block above the controller, drawn by the controller's model.
+ * The material of a Space Elevator part block. The tower is drawn by the controller's GeckoLib model
+ * ({@code client/multiblock/SpaceElevatorRenderer}), so part blocks draw nothing in the world; the look's vanilla model
+ * ({@code models/block/space_elevator_part/<look>.json}) still draws the placement ghost and the break particles.
+ * {@code console} is the block above the controller, drawn by the controller's model.
  */
 public enum PartLook implements StringRepresentable {
     CONSOLE,

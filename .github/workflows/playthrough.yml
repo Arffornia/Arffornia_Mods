@@ -1,0 +1,106 @@
+# Tutorial playthroughs (spec 023): a dev client under Xvfb with llvmpipe plays new_player and first_steps with real
+# keys and mouse, no skip allowed. Blocking on every PR that can change what a player does: the tutorials touch the
+# engine, blocks, recipes, the elevator, screens and lang files, so only docs and agent files are left out.
+# No network service is needed during the run: the viewer page is the committed snapshot served on loopback
+# (src/test/playthrough/web), the browser runtime is installed beforehand (make webgui-runtime) and cached.
+name: Playthrough
+
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playthrough-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+
+jobs:
+  playthrough:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        tutorial: [new_player, first_steps]
+        attempt: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Install Xvfb, Mesa, xdotool and Chromium libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xdotool mesa-utils libgl1-mesa-dri libopenal1 \
+            libnss3 libnspr4 libdbus-1-3 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 libcups2t64 \
+            libxcomposite1 libxdamage1 libgbm1 libexpat1 libxkbcommon0 libpango-1.0-0 libcairo2 libasound2t64 \
+            libglib2.0-0t64 libxrandr2 libxcursor1 libxi6 libxxf86vm1 libxtst6
+
+      - name: Cache the WebGUI browser runtime and the pack mods
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.wmc/runtime
+            run/playthrough/mods/*.jar
+          key: playthrough-deps-${{ hashFiles('Makefile') }}
+          restore-keys: playthrough-deps-
+
+      - name: Build the mod
+        run: ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx2g classes
+
+      - name: Playthrough ${{ matrix.tutorial }}
+        timeout-minutes: 15
+        run: |
+          ulimit -c 0
+          make playthrough TUT=${{ matrix.tutorial }} NO_SKIP=1
+
+      - name: Report
+        if: always()
+        run: |
+          f=build/playthrough/${{ matrix.tutorial }}/report.md
+          if [ -f "$f" ]; then
+            { echo "## Playthrough ${{ matrix.tutorial }}"; cat "$f"; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report.md for ${{ matrix.tutorial }}: the client did not reach the end of the run (see the logs artifact)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          free -m
+
+      - name: Keep the report, the last screenshots and the logs
+        if: failure()
+        run: |
+          out=build/playthrough-failure
+          mkdir -p "$out/shots"
+          src=build/playthrough/${{ matrix.tutorial }}
+          cp "$src"/report.* "$out"/ 2>/dev/null || true
+          ls "$src"/*.png 2>/dev/null | sort | tail -n 20 | xargs -r cp -t "$out/shots"
+          cp run/playthrough/logs/latest.log run/playthrough/logs/debug.log run/playthrough/hs_err_pid*.log "$out"/ 2>/dev/null || true
+          cp -r run/playthrough/crash-reports "$out"/ 2>/dev/null || true
+          cp run/playthrough/.wmc/cache/chrome_debug.log "$out"/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playthrough-${{ matrix.tutorial }}-${{ matrix.attempt }}-failure-${{ github.run_attempt }}
+          path: build/playthrough-failure
+          if-no-files-found: warn
+          retention-days: 14

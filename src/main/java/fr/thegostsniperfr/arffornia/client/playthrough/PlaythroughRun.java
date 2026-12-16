@@ -222,6 +222,10 @@ public final class PlaythroughRun {
                         Files.createDirectories(out);
                         ScreenText.capturing = true;
                         PlaythroughWeb.install();
+                        String localPage = PageServer.startIfConfigured();
+                        if (localPage != null) {
+                            System.setProperty("arffornia.embedUrl", localPage);
+                        }
                         String name = "arffornia-playthrough";
                         LevelSettings settings = new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.PEACEFUL, false,
                                 new GameRules(), WorldDataConfiguration.DEFAULT);

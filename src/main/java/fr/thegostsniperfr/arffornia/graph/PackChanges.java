@@ -31,7 +31,6 @@ import java.util.TreeMap;
  */
 public record PackChanges(Map<ResourceLocation, Change> written, Map<ResourceLocation, Change> banned) {
 
-    public static final PackChanges NONE = new PackChanges(Map.of(), Map.of());
     private static final FileToIdConverter RECIPES = FileToIdConverter.json("recipe");
 
     /**
@@ -55,12 +54,21 @@ public record PackChanges(Map<ResourceLocation, Change> written, Map<ResourceLoc
             if (loaded.contains(id)) {
                 written.put(id, new Change(original, ""));
             } else {
-                Optional<JsonElement> json = parse(top, id);
-                boolean disabled = json.isPresent() && !ICondition.conditionsMatched(ops, json.get());
-                banned.put(id, new Change(original, disabled ? "banned" : "unreadable"));
+                banned.put(id, new Change(original, disabled(top, id, ops) ? "banned" : "unreadable"));
             }
         });
         return new PackChanges(written, banned);
+    }
+
+    private static boolean disabled(Resource resource, ResourceLocation id, RegistryOps<JsonElement> ops) {
+        Optional<JsonElement> json = parse(resource, id);
+        try {
+            return json.isPresent() && !ICondition.conditionsMatched(ops, json.get());
+        } catch (RuntimeException e) {
+            // An unknown condition type throws; the game skipped the file the same way, so it is unreadable, not banned.
+            Arffornia.LOGGER.warn("Recipe graph dump: cannot read the conditions of {} from pack {}: {}", id, resource.sourcePackId(), e.getMessage());
+            return false;
+        }
     }
 
     private static Optional<Recipe<?>> decode(Resource resource, ResourceLocation id, RegistryOps<JsonElement> ops) {

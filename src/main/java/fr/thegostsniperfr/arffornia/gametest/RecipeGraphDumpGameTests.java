@@ -56,6 +56,11 @@ public final class RecipeGraphDumpGameTests {
             helper.assertTrue(torch.getAsJsonObject("result").get("item").getAsString().equals("minecraft:torch"), "torch result");
             helper.assertTrue(torch.has("json"), "codec JSON present");
             helper.assertTrue(Files.readString(dir.resolve("tags.json")).contains("minecraft:planks"), "item tags written");
+            helper.assertTrue(lines.stream().noneMatch(line -> line.contains("\"from_pack\"")), "no row marked without the pack");
+            helper.assertTrue(Files.readAllLines(dir.resolve("banned.jsonl")).isEmpty(), "no ban without the pack");
+            JsonObject pack = JsonParser.parseString(Files.readString(dir.resolve("summary.json"))).getAsJsonObject().getAsJsonObject("pack");
+            helper.assertValueEqual(List.of(pack.get("loaded").getAsBoolean(), pack.get("written").getAsInt(), pack.get("banned").getAsInt()),
+                    List.<Object>of(false, 0, 0), "summary of a dump without the pack");
             helper.succeed();
         } catch (IOException e) {
             helper.fail("dump failed: " + e.getMessage());
@@ -103,22 +108,30 @@ public final class RecipeGraphDumpGameTests {
     private static final ResourceLocation ADDED = ResourceLocation.fromNamespaceAndPath("arfpacktest", "added");
     private static final ResourceLocation UNTOUCHED = ResourceLocation.fromNamespaceAndPath("arfpacktest", "untouched");
 
-    /** A mod pack and the website recipe pack on top of it: one ban, one ban of a disabled recipe, one staged replacement, one addition. */
-    private static PackChanges websitePackChanges(MinecraftServer server) throws IOException {
+    private static final String UNKNOWN_CONDITION = """
+            {"neoforge:conditions": [{"type": "nosuchmod:gone"}]}""";
+    private static final ResourceLocation UNKNOWN = ResourceLocation.fromNamespaceAndPath("arfpacktest", "unknown_condition");
+    private static final ResourceLocation MALFORMED = ResourceLocation.fromNamespaceAndPath("arfpacktest", "malformed");
+
+    /** A mod pack and the website recipe pack on top of it, each a map of recipe id to file content. */
+    private static MultiPackResourceManager websitePacks(Map<ResourceLocation, String> base, Map<ResourceLocation, String> website) throws IOException {
         Path root = Files.createTempDirectory("arffornia-packs");
-        Path base = root.resolve("base");
-        Path website = root.resolve("website");
-        writeRecipe(base, BANNED, BASE_SHAPELESS);
-        writeRecipe(base, BANNED_NOTHING, DISABLED);
-        writeRecipe(base, REPLACED, BASE_SHAPED);
-        writeRecipe(base, UNTOUCHED, BASE_SHAPELESS);
-        writeRecipe(website, BANNED, DISABLED);
-        writeRecipe(website, BANNED_NOTHING, DISABLED);
-        writeRecipe(website, REPLACED, STAGED_EQUIVALENT);
-        writeRecipe(website, ADDED, BASE_SHAPELESS);
+        for (Map.Entry<ResourceLocation, String> file : base.entrySet()) {
+            writeRecipe(root.resolve("base"), file.getKey(), file.getValue());
+        }
+        for (Map.Entry<ResourceLocation, String> file : website.entrySet()) {
+            writeRecipe(root.resolve("website"), file.getKey(), file.getValue());
+        }
+        return new MultiPackResourceManager(PackType.SERVER_DATA, List.of(pathPack("mod/base", root.resolve("base")), pathPack(RecipePack.ID, root.resolve("website"))));
+    }
+
+    /** One ban, one ban of a disabled recipe, two files the game could not read, one staged replacement, one addition. */
+    private static PackChanges websitePackChanges(MinecraftServer server) throws IOException {
         RegistryOps<JsonElement> ops = new ConditionalOps<>(server.registryAccess().createSerializationContext(JsonOps.INSTANCE), ICondition.IContext.EMPTY);
-        try (MultiPackResourceManager resources = new MultiPackResourceManager(PackType.SERVER_DATA,
-                List.of(pathPack("mod/base", base), pathPack(RecipePack.ID, website)))) {
+        try (MultiPackResourceManager resources = websitePacks(
+                Map.of(BANNED, BASE_SHAPELESS, BANNED_NOTHING, DISABLED, REPLACED, BASE_SHAPED, UNTOUCHED, BASE_SHAPELESS),
+                Map.of(BANNED, DISABLED, BANNED_NOTHING, DISABLED, REPLACED, STAGED_EQUIVALENT, ADDED, BASE_SHAPELESS,
+                        UNKNOWN, UNKNOWN_CONDITION, MALFORMED, "{"))) {
             return PackChanges.read(resources, RecipePack.ID, Set.of(REPLACED, ADDED, UNTOUCHED), ops);
         }
     }
@@ -138,9 +151,11 @@ public final class RecipeGraphDumpGameTests {
         try {
             PackChanges changes = websitePackChanges(helper.getLevel().getServer());
 
-            helper.assertValueEqual(changes.banned().keySet(), Set.of(BANNED, BANNED_NOTHING), "ids the pack disabled");
+            helper.assertValueEqual(changes.banned().keySet(), Set.of(BANNED, BANNED_NOTHING, UNKNOWN, MALFORMED), "ids the game did not load");
             helper.assertValueEqual(changes.written().keySet(), Set.of(REPLACED, ADDED), "ids the pack wrote and the game loaded");
             helper.assertValueEqual(changes.banned().get(BANNED).reason(), "banned", "reason of a ban");
+            helper.assertValueEqual(changes.banned().get(UNKNOWN).reason(), "unreadable", "an unknown condition type does not stop the dump");
+            helper.assertValueEqual(changes.banned().get(MALFORMED).reason(), "unreadable", "a malformed file does not stop the dump");
             helper.assertValueEqual(resultOf(helper, changes.banned().get(BANNED).original()), "minecraft:diamond", "recipe a ban disabled");
             helper.assertTrue(changes.banned().get(BANNED_NOTHING).original().isEmpty(), "a ban over a disabled recipe disables nothing");
             helper.assertValueEqual(resultOf(helper, changes.written().get(REPLACED).original()), "minecraft:emerald", "recipe a staged one replaced");
@@ -157,30 +172,30 @@ public final class RecipeGraphDumpGameTests {
     public static void dumpMarksPackRowsAndListsBansWithTheRecipeTheyDisabled(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         StagedCraftingGameTests.installTestRecipes(server);
-        try {
-            PackChanges website = websitePackChanges(server);
-            // The staged test recipe stands for the pack's REPLACED row: the dump marks loaded ids the pack wrote.
-            PackChanges changes = new PackChanges(Map.of(StagedCraftingGameTests.MILESTONE_RECIPE, website.written().get(REPLACED)), website.banned());
+        ResourceLocation staged = StagedCraftingGameTests.MILESTONE_RECIPE;
+        try (MultiPackResourceManager resources = websitePacks(Map.of(staged, BASE_SHAPED, BANNED, BASE_SHAPELESS),
+                Map.of(staged, STAGED_EQUIVALENT, BANNED, DISABLED))) {
             Path dir = Files.createTempDirectory("arffornia-dump");
-            RecipeGraphDump.write(server, dir, changes, true);
+            RecipeGraphDump.write(server, dir, resources, true);
 
             Map<String, JsonObject> rows = Files.readAllLines(dir.resolve("recipes.jsonl")).stream()
                     .map(line -> JsonParser.parseString(line).getAsJsonObject())
                     .collect(Collectors.toMap(row -> row.get("id").getAsString(), row -> row));
-            JsonObject staged = rows.get(StagedCraftingGameTests.MILESTONE_RECIPE.toString());
-            helper.assertTrue(staged.get("from_pack").getAsBoolean(), "a row the pack wrote is marked");
-            helper.assertValueEqual(staged.getAsJsonObject("pack_original").get("serializer").getAsString(), "minecraft:crafting_shaped", "the replaced original");
-            helper.assertTrue(staged.has("staged_gate"), "the pack row keeps its gate");
+            JsonObject row = rows.get(staged.toString());
+            helper.assertTrue(row.get("from_pack").getAsBoolean(), "a row the pack wrote is marked");
+            helper.assertValueEqual(row.getAsJsonObject("pack_original").get("serializer").getAsString(), "minecraft:crafting_shaped", "the replaced original");
+            helper.assertTrue(row.has("staged_gate"), "the pack row keeps its gate");
             helper.assertTrue(!rows.get("minecraft:torch").has("from_pack"), "a row the pack did not write is not marked");
-            Map<String, JsonObject> banned = Files.readAllLines(dir.resolve("banned.jsonl")).stream()
-                    .map(line -> JsonParser.parseString(line).getAsJsonObject())
-                    .collect(Collectors.toMap(row -> row.get("id").getAsString(), row -> row));
-            helper.assertValueEqual(banned.keySet(), Set.of(BANNED.toString(), BANNED_NOTHING.toString()), "banned ids");
-            helper.assertValueEqual(banned.get(BANNED.toString()).getAsJsonObject("pack_original").getAsJsonObject("result").get("item").getAsString(),
+            List<JsonObject> banned = Files.readAllLines(dir.resolve("banned.jsonl")).stream()
+                    .map(line -> JsonParser.parseString(line).getAsJsonObject()).toList();
+            helper.assertValueEqual(banned.size(), 1, "one ban");
+            helper.assertValueEqual(banned.getFirst().get("id").getAsString(), BANNED.toString(), "the banned id");
+            helper.assertValueEqual(banned.getFirst().get("reason").getAsString(), "banned", "conditions read with the server's context");
+            helper.assertValueEqual(banned.getFirst().getAsJsonObject("pack_original").getAsJsonObject("result").get("item").getAsString(),
                     "minecraft:diamond", "the recipe a ban disabled");
-            helper.assertTrue(!banned.get(BANNED_NOTHING.toString()).has("pack_original"), "a ban that disabled nothing has no original");
             JsonObject pack = JsonParser.parseString(Files.readString(dir.resolve("summary.json"))).getAsJsonObject().getAsJsonObject("pack");
-            helper.assertValueEqual(pack.get("banned").getAsInt(), 2, "summary counts the bans");
+            helper.assertValueEqual(List.of(pack.get("loaded").getAsBoolean(), pack.get("written").getAsInt(), pack.get("banned").getAsInt()),
+                    List.<Object>of(true, 1, 1), "summary of a dump with the pack");
             helper.succeed();
         } catch (IOException e) {
             helper.fail("dump failed: " + e.getMessage());

@@ -15,6 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -45,8 +46,9 @@ import java.util.TreeMap;
  *
  * <p>{@code recipes.jsonl} holds what a player can craft. The website recipe pack ({@link RecipePack}) changes that:
  * a row it wrote has {@code from_pack} and, in {@code pack_original}, the row of the recipe it replaced (absent when it
- * added the id). An id it disabled is not in {@code recipes.jsonl}: it is a line of {@code banned.jsonl} with the
- * recipe it disabled, so a reader can rebuild the pack the mods ship without the website's changes. That original is
+ * added the id or the file under it does not decode). An id the game did not load from it is a line of
+ * {@code banned.jsonl}, with reason {@code banned} (its conditions disable it) or {@code unreadable}, and the recipe
+ * it replaced, so a reader can rebuild the pack the mods ship without the website's changes. That original is
  * read from the file under the pack's, as its mod ships it: load-time rewrites (Almost Unified) and recipes made in
  * code are not in it.
  */
@@ -62,13 +64,16 @@ public final class RecipeGraphDump {
     }
 
     public static Result write(MinecraftServer server, Path dir) throws IOException {
-        HolderLookup.Provider registries = server.registryAccess();
-        RegistryOps<JsonElement> ops = new ConditionalOps<>(registries.createSerializationContext(JsonOps.INSTANCE),
+        return write(server, dir, server.getResourceManager(), server.getPackRepository().getSelectedIds().contains(RecipePack.ID));
+    }
+
+    /** {@code resources}: the data packs the server loaded its recipes from, the website pack among them when loaded. */
+    public static Result write(MinecraftServer server, Path dir, ResourceManager resources, boolean packLoaded) throws IOException {
+        RegistryOps<JsonElement> ops = new ConditionalOps<>(server.registryAccess().createSerializationContext(JsonOps.INSTANCE),
                 server.getServerResources().managers().getConditionContext());
         Set<ResourceLocation> loaded = new HashSet<>();
         server.getRecipeManager().getRecipes().forEach(holder -> loaded.add(holder.id()));
-        PackChanges changes = PackChanges.read(server.getResourceManager(), RecipePack.ID, loaded, ops);
-        return write(server, dir, changes, server.getPackRepository().getSelectedIds().contains(RecipePack.ID));
+        return write(server, dir, PackChanges.read(resources, RecipePack.ID, loaded, ops), packLoaded);
     }
 
     public static Result write(MinecraftServer server, Path dir, PackChanges changes, boolean packLoaded) throws IOException {

@@ -15,6 +15,7 @@ import net.neoforged.fml.ModList;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Other blocks a fixed structure accepts where its pattern has {@code block} (spec 028: a firebox where the Smelter has
@@ -30,9 +31,11 @@ public record Substitute(Block block, List<Block> with, Optional<Integer> layer,
     public static final int MAX_PER_STRUCTURE = 16;
 
     /**
-     * Ids of blocks from a mod that is not loaded are dropped (an unknown id of a loaded mod is a typo and fails): the kinetic input port exists only with Create, and a
-     * structure stays buildable with its other drives without it.
+     * Blocks registered only with an optional mod. Missing ones are dropped, as are ids of a mod that is not loaded; any
+     * other unknown id is a typo and fails. Without Create a structure stays buildable with its other drives.
      */
+    private static final Set<ResourceLocation> OPTIONAL_BLOCKS = Set.of(ResourceLocation.fromNamespaceAndPath("arffornia", "kinetic_input_port"));
+
     private static final Codec<List<Block>> PRESENT_BLOCKS = ResourceLocation.CODEC.listOf(1, 8).comapFlatMap(
             Substitute::presentBlocks, blocks -> blocks.stream().map(BuiltInRegistries.BLOCK::getKey).toList());
 
@@ -42,7 +45,7 @@ public record Substitute(Block block, List<Block> with, Optional<Integer> layer,
             Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(id);
             if (block.isPresent()) {
                 blocks.add(block.get());
-            } else if (ModList.get().isLoaded(id.getNamespace())) {
+            } else if (!OPTIONAL_BLOCKS.contains(id) && ModList.get().isLoaded(id.getNamespace())) {
                 return DataResult.error(() -> "Unknown block " + id);
             }
         }

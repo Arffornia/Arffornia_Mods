@@ -20,11 +20,12 @@ import java.util.Optional;
  * {@code Continue} or end a cinematic.
  */
 public record ClientboundTutorialStepPacket(String tutorial, Component title, int step, int total, Component objective,
-                                            Optional<Component> hint, ItemStack icon, String waitsOn, boolean inPlot) implements CustomPacketPayload {
+                                            Optional<Component> hint, ItemStack icon, String waitsOn, boolean inPlot, String leader)
+        implements CustomPacketPayload {
     public static final Type<ClientboundTutorialStepPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial_step"));
 
     public static final ClientboundTutorialStepPacket HIDDEN = new ClientboundTutorialStepPacket("", Component.empty(), 0, 0, Component.empty(),
-            Optional.empty(), ItemStack.EMPTY, "", false);
+            Optional.empty(), ItemStack.EMPTY, "", false, "");
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundTutorialStepPacket> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {
@@ -37,10 +38,11 @@ public record ClientboundTutorialStepPacket(String tutorial, Component title, in
                 ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, p.icon);
                 buf.writeUtf(p.waitsOn);
                 buf.writeBoolean(p.inPlot);
+                buf.writeUtf(p.leader);
             },
             buf -> new ClientboundTutorialStepPacket(buf.readUtf(), ComponentSerialization.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(),
                     ComponentSerialization.STREAM_CODEC.decode(buf), ComponentSerialization.OPTIONAL_STREAM_CODEC.decode(buf),
-                    ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readUtf(), buf.readBoolean()));
+                    ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readUtf(), buf.readBoolean(), buf.readUtf()));
 
     public boolean visible() {
         return !tutorial.isEmpty();

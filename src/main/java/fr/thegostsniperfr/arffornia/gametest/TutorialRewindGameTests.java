@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
+import java.util.List;
+import java.util.ArrayList;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.item.ModItems;
@@ -277,6 +280,46 @@ public final class TutorialRewindGameTests {
 
                     helper.assertTrue(restart == Tutorials.Rewind.DONE, "the new leader restarts, got " + restart);
                     helper.assertTrue("arrival".equals(stepOf(friend)), "on the first step, got " + stepOf(friend));
+                    leaveServer(friend);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 600, batch = "tutorial_rewind_leader_ui")
+    public static void aMemberWhoDoesNotLeadThePlotIsToldWhoLeadsItSoTheRewindButtonsGreyOut(GameTestHelper helper) {
+        ServerPlayer owner = playerOn(helper);
+        ServerPlayer friend = playerOn(helper);
+        Tutorials.begin(owner, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(owner), "in the plot"))
+                .thenIdle(70)
+                .thenExecute(() -> {
+                    TutorialSession session = Tutorials.sessionOf(owner.getUUID()).orElseThrow();
+                    helper.assertTrue(Tutorials.join(friend, session), "friend joined");
+                    String ownerName = owner.getGameProfile().getName();
+
+                    helper.assertTrue(ownerName.equals(TutorialUi.menuPacket(friend, "").leader()),
+                            "the member's menu names the leader, got '" + TutorialUi.menuPacket(friend, "").leader() + "'");
+                    helper.assertTrue(ownerName.equals(TutorialUi.stepPacket(session, friend).leader()),
+                            "so does the member's step, for the pause screen, got '" + TutorialUi.stepPacket(session, friend).leader() + "'");
+                    helper.assertTrue(TutorialUi.menuPacket(owner, "").leader().isEmpty(), "the leader's own menu keeps its buttons");
+                    helper.assertTrue(TutorialUi.stepPacket(session, owner).leader().isEmpty(), "and its pause screen");
+
+                    List<ServerPlayer> refreshed = new ArrayList<>();
+                    TutorialHooks watcher = new TutorialHooks() {
+                        @Override
+                        public void membersChanged(TutorialSession changed) {
+                            changed.online(friend.server).forEach(refreshed::add);
+                        }
+                    };
+                    Tutorials.addHooks(watcher);
+                    leaveServer(owner);
+                    Tutorials.removeHooks(watcher);
+
+                    helper.assertTrue(refreshed.equals(List.of(friend)), "the member who stays gets a fresh step for the pause screen, got " + refreshed);
+                    helper.assertTrue(TutorialUi.stepPacket(session, friend).leader().isEmpty(), "that step lets them rewind: they lead now");
+                    helper.assertTrue(TutorialUi.menuPacket(friend, "").leader().isEmpty(), "and so does their menu");
                     leaveServer(friend);
                 })
                 .thenSucceed();

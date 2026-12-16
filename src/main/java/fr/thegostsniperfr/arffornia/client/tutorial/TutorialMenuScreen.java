@@ -61,6 +61,8 @@ public class TutorialMenuScreen extends FitScreen {
     private double scroll;
     private final long openedAt = Util.getMillis();
     private final List<Button> buttons = new ArrayList<>();
+    @Nullable
+    private Component disabledTooltip;
     private int contentHeight = Integer.MAX_VALUE / 2;
     private int anchoredTop = -1;
 
@@ -174,6 +176,7 @@ public class TutorialMenuScreen extends FitScreen {
     protected void fitRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.fitRender(g, mouseX, mouseY, partialTick);
         buttons.clear();
+        disabledTooltip = null;
         int left = left();
         int right = left + panelW();
         BrandPaint.panel(g, left, top(), panelW(), bottom() - top(), BrandPaint.PANEL);
@@ -258,6 +261,9 @@ public class TutorialMenuScreen extends FitScreen {
                 // A row cut at the clip reads as broken; fading it into the panel says the list goes on.
                 g.fillGradient(left + 1, listBottom - 16, right - 6, listBottom, 0x001F1722, 0xF21F1722);
             }
+        }
+        if (disabledTooltip != null && mouseY >= listTop && mouseY < visibleBottom) {
+            g.renderTooltip(font, font.split(disabledTooltip, 220), mouseX, mouseY);
         }
     }
 
@@ -350,9 +356,12 @@ public class TutorialMenuScreen extends FitScreen {
             button(g, mouseX, mouseY, bx - 4, by, labels.get(1), ArfKit.Variant.PRIMARY, () -> act(Request.SKIP_STEP, ""));
             int rx = x + w - 8;
             int bottomY = y + head - 2;
-            rx = button(g, mouseX, mouseY, rx, bottomY, rewind.get(0), ArfKit.Variant.GHOST, true,
+            boolean leads = data.leader().isEmpty();
+            Component leaderOnly = leads ? null : Component.translatable("gui.arffornia.tutorial.notice.rewind_leader_only", data.leader());
+            rx = button(g, mouseX, mouseY, rx, bottomY, rewind.get(0), ArfKit.Variant.GHOST, leads, leaderOnly,
                     () -> RestartConfirm.open(this, row.title(), data.inPlot()));
-            rx = button(g, mouseX, mouseY, rx - 4, bottomY, rewind.get(1), ArfKit.Variant.SECONDARY, row.step() > 1, () -> act(Request.PREVIOUS_STEP, ""));
+            rx = button(g, mouseX, mouseY, rx - 4, bottomY, rewind.get(1), ArfKit.Variant.SECONDARY, leads && row.step() > 1, leaderOnly,
+                    () -> act(Request.PREVIOUS_STEP, ""));
             if (rewind.size() > 2) {
                 button(g, mouseX, mouseY, rx - 4, bottomY, rewind.get(2), ArfKit.Variant.SECONDARY, true, () -> act(Request.PREVIEW, ""));
             }
@@ -401,13 +410,21 @@ public class TutorialMenuScreen extends FitScreen {
     }
 
     private int button(GuiGraphics g, int mouseX, int mouseY, int right, int y, Component label, ArfKit.Variant variant, boolean active, Runnable action) {
+        return button(g, mouseX, mouseY, right, y, label, variant, active, null, action);
+    }
+
+    /** {@code whyDisabled}, when given, is shown as a tooltip over the button while it is greyed out. */
+    private int button(GuiGraphics g, int mouseX, int mouseY, int right, int y, Component label, ArfKit.Variant variant, boolean active,
+                       @Nullable Component whyDisabled, Runnable action) {
         int w = BrandPaint.buttonWidth(label);
         int x = right - w;
         int h = BUTTON_H;
-        boolean hover = active && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-        BrandPaint.button(g, x, y, w, h, label, variant == ArfKit.Variant.PRIMARY, hover, active);
+        boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+        BrandPaint.button(g, x, y, w, h, label, variant == ArfKit.Variant.PRIMARY, active && over, active);
         if (active) {
             buttons.add(new Button(x, y, w, h, action));
+        } else if (over && whyDisabled != null) {
+            disabledTooltip = whyDisabled;
         }
         return x;
     }

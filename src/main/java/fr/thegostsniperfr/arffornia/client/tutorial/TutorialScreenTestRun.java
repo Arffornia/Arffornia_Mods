@@ -51,9 +51,11 @@ import java.util.Optional;
 public final class TutorialScreenTestRun {
     static final String PROPERTY = "arffornia.tutorial.screens";
     private static final List<String> SHOTS = List.of("welcome", "tracker", "tracker-compact", "tracker-recipe", "highlight", "trail", "trail-night", "chip", "queue", "tip",
-            "notice", "menu-tutorials", "menu-playing", "restart-confirm", "menu-rules", "menu-tips", "menu-settings", "card-room", "card-resume", "card-confirm", "friend-list", "card-friend", "card-teleport", "camera",
+            "notice", "menu-tutorials", "menu-playing", "menu-member", "restart-confirm", "menu-rules", "menu-tips", "menu-settings", "card-room", "card-resume", "card-confirm", "friend-list", "card-friend", "card-teleport", "camera",
             "pause", "guide", "guide-tutorials", "guide-rules");
     private static final long SETTLE_MS = 1800;
+    /** A 16-character name, the longest a player can have, for the greyed-out buttons' tooltip. */
+    public static final String DEMO_LEADER = "Alexandrina_4242";
     /** Off to the right and far enough that the trail shows (it hides near the target or while the player looks at it). */
     private static final int[] TRAIL_TARGET = {6, 0, -14};
     private static final long WORLD_MS = 6000;
@@ -168,7 +170,7 @@ public final class TutorialScreenTestRun {
                 say("Deliver: put the items in the Space Elevator", "Livre : mets les objets dans l'ascenseur spatial"),
                 Optional.of(say("Take them from the crate, then press Launch. Delivering is the only way to finish a goal.",
                         "Prends-les dans la caisse, puis appuie sur Lancer. Livrer est le seul moyen de finir un objectif.")),
-                new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "milestone_delivered", true);
+                new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "milestone_delivered", true, "");
     }
 
     public static ClientboundTutorialMenuPacket demoMenu(String tab) {
@@ -189,16 +191,21 @@ public final class TutorialScreenTestRun {
                         say("This machine needs power.", "Cette machine a besoin d'énergie."), Component.empty(), "factory"));
         List<ClientboundTutorialMenuPacket.Category> categories = List.of(new ClientboundTutorialMenuPacket.Category("factory", true),
                 new ClientboundTutorialMenuPacket.Category("team", true), new ClientboundTutorialMenuPacket.Category("builder", false));
-        return new ClientboundTutorialMenuPacket(rows, tips, categories, "", false, tab);
+        return new ClientboundTutorialMenuPacket(rows, tips, categories, "", false, tab, "");
     }
 
     /** The menu while the tour runs in its plot: Leave and Skip step, then Restart, Previous step and Watch the preview. */
     public static ClientboundTutorialMenuPacket demoMenuPlaying() {
+        return demoMenuPlaying("");
+    }
+
+    /** {@link #demoMenuPlaying()} for a member while {@code leader} leads the plot: Restart and Previous step are greyed out. */
+    public static ClientboundTutorialMenuPacket demoMenuPlaying(String leader) {
         ClientboundTutorialMenuPacket base = demoMenu("tutorials");
         List<ClientboundTutorialMenuPacket.Row> rows = new java.util.ArrayList<>(base.tutorials());
         ClientboundTutorialMenuPacket.Row tour = rows.getFirst();
         rows.set(0, new ClientboundTutorialMenuPacket.Row(tour.id(), tour.title(), tour.icon(), tour.minutes(), "in_progress", 4, 9, false, false, true));
-        return new ClientboundTutorialMenuPacket(rows, base.tips(), base.categories(), tour.id(), true, "tutorials");
+        return new ClientboundTutorialMenuPacket(rows, base.tips(), base.categories(), tour.id(), true, "tutorials", leader);
     }
 
     private static void prepare(Minecraft mc, String name) {
@@ -227,14 +234,14 @@ public final class TutorialScreenTestRun {
                 client.showForTests(new ClientboundTutorialStepPacket("arffornia:first_steps", say("First steps", "Premiers pas"), 1, 4,
                         say("Craft a Space Elevator", "Fabrique un ascenseur spatial"),
                         Optional.of(say("The tracker lists what is missing.", "Le suivi liste ce qui manque.")),
-                        new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "item_crafted", true), 0, 0, 0);
+                        new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "item_crafted", true, ""), 0, 0, 0);
                 client.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"recipe:minecraft:piston\"}", Optional.empty()));
             }
             case "highlight" -> {
                 client.showForTests(new ClientboundTutorialStepPacket("arffornia:new_player", say("The tour", "La visite"), 2, 7,
                         say("Place the Space Elevator on the pad", "Pose l'ascenseur spatial sur le socle"),
                         Optional.of(say("The pad glows. Its lights turn on.", "Le socle brille. Ses lumières s'allument.")),
-                        new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "place_block", true), 0, 0, 0);
+                        new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), "place_block", true, ""), 0, 0, 0);
                 BlockPos base = mc.player.blockPosition();
                 client.action(new ClientboundTutorialActionPacket("highlight", "{\"target\":{\"block\":[-2,0,-6]}}", Optional.of(base)));
                 client.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"1 / 1\"}", Optional.of(base)));
@@ -246,7 +253,7 @@ public final class TutorialScreenTestRun {
                         say("Press %key:key.use% on the %item:arffornia:smelter_controller% with the %item:arffornia:wrench%",
                                 "Fais %key:key.use% sur le %item:arffornia:smelter_controller% avec la %item:arffornia:wrench%"),
                         Optional.of(say("The Wrench joins the blocks into one working machine.", "La clé à molette assemble les blocs en une seule machine.")),
-                        new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), "multiblock_formed", true), 0, 0, 0);
+                        new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), "multiblock_formed", true, ""), 0, 0, 0);
                 BlockPos base = mc.player.blockPosition();
                 client.action(new ClientboundTutorialActionPacket("highlight", "{\"target\":{\"block\":[" + TRAIL_TARGET[0] + "," + TRAIL_TARGET[1] + ","
                         + TRAIL_TARGET[2] + "]}}", Optional.of(base)));
@@ -266,6 +273,7 @@ public final class TutorialScreenTestRun {
                     Component.translatable("gui.arffornia.tutorial.notice.unknown"), 0, 0));
             case "menu-tutorials" -> mc.setScreen(new TutorialMenuScreen(demoMenu("tutorials"), "tutorials"));
             case "menu-playing" -> mc.setScreen(new TutorialMenuScreen(demoMenuPlaying(), "tutorials"));
+            case "menu-member" -> mc.setScreen(new TutorialMenuScreen(demoMenuPlaying(DEMO_LEADER), "tutorials"));
             case "restart-confirm" -> RestartConfirm.open(null, say("The tour", "La visite"), true);
             case "menu-rules", "menu-tips", "menu-settings" -> {
                 mc.setScreen(new TutorialMenuScreen(demoMenu("tutorials"), "tutorials"));
@@ -287,7 +295,7 @@ public final class TutorialScreenTestRun {
                     say("Alex", "Alex"), 0, 0));
             case "camera" -> {
                 client.showForTests(new ClientboundTutorialStepPacket("arffornia:new_player", say("The tour", "La visite"), 1, 7,
-                        say("Welcome to your factory", "Bienvenue dans ton usine"), Optional.empty(), ItemStack.EMPTY, "cinematic_done", true), 0, 0, 0);
+                        say("Welcome to your factory", "Bienvenue dans ton usine"), Optional.empty(), ItemStack.EMPTY, "cinematic_done", true, ""), 0, 0, 0);
                 BlockPos base = mc.player.blockPosition();
                 client.action(new ClientboundTutorialActionPacket("camera_tour", "{\"shots\":[{\"points\":[[6,6,4],[0,5,-2],[-6,6,4]],\"seconds\":10,"
                         + "\"caption\":\"tutorial.arffornia.new_player.preview.pad\"}]}", Optional.of(base)));

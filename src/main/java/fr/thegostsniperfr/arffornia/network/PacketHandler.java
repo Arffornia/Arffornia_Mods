@@ -18,7 +18,8 @@ public final class PacketHandler {
     // 1.8: join a friend (team request, answer, one teleport).
     // 1.9: accelerator pylon screen (spec 022).
     // 1.11: machine menu opens with a fuel slot and a tank (spec 028 Assembler); no new packet.
-    private static final String PROTOCOL_VERSION = "1.11";
+    // 1.12: tutorial menu and step name the member who leads the plot.
+    private static final String PROTOCOL_VERSION = "1.12";
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {

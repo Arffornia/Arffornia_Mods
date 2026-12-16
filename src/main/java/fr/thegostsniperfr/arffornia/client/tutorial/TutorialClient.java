@@ -56,6 +56,8 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     @Nullable
     private ClientboundTutorialStepPacket step;
     private long stepAt;
+    /** Set by STEP_DONE: the next step packet starts a step, even the same one (a restart on it), not a refresh of the leader. */
+    private boolean stepClosed;
     private ItemStack hudIcon = ItemStack.EMPTY;
     @Nullable
     private Component hudText;
@@ -160,11 +162,13 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
             return;
         }
         boolean newStep = step == null || !step.tutorial().equals(packet.tutorial()) || step.step() != packet.step();
+        boolean entered = newStep || stepClosed;
+        stepClosed = false;
         step = packet;
         if (newStep) {
             stepAt = Util.getMillis();
         }
-        if (packet.waitsOn().equals("confirm")) {
+        if (entered && packet.waitsOn().equals("confirm")) {
             offer(new TutorialCardScreen(TutorialCardScreen.Kind.CONFIRM, packet.tutorial(), packet.objective(), 0, 0));
         }
     }
@@ -193,7 +197,10 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         }
         Optional<BlockPos> origin = packet.origin();
         switch (packet.action()) {
-            case ClientboundTutorialActionPacket.STEP_DONE -> clear();
+            case ClientboundTutorialActionPacket.STEP_DONE -> {
+                clear();
+                stepClosed = true;
+            }
             case ClientboundTutorialActionPacket.CINEMATIC_BODY -> {
                 try {
                     CinematicBodies.hide(java.util.UUID.fromString(args.get("player").getAsString()), args.get("seconds").getAsFloat());
@@ -345,6 +352,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
 
     public void reset() {
         step = null;
+        stepClosed = false;
         TutorialTrail.reset();
         clear();
         chipUntil = 0;

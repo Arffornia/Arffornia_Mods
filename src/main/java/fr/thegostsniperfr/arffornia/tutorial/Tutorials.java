@@ -252,6 +252,7 @@ public final class Tutorials {
         HOOKS.forEach(h -> h.started(session, friend, false));
         TutorialActions.run(session.step().onEnter(), session, List.of(friend), false);
         HOOKS.forEach(h -> h.stepEntered(session, friend, session.step()));
+        HOOKS.forEach(h -> h.membersChanged(session));
         return true;
     }
 
@@ -291,6 +292,8 @@ public final class Tutorials {
             if (def.space().isInstanced()) {
                 spaces.close(session, offline);
             }
+        } else if (!session.ended()) {
+            HOOKS.forEach(h -> h.membersChanged(session));
         }
         if (def.space().isInstanced() && (reason == TutorialHooks.LeaveReason.LEAVE || reason == TutorialHooks.LeaveReason.SKIP_TUTORIAL)) {
             resumeWorldTutorial(player);
@@ -423,7 +426,7 @@ public final class Tutorials {
         return ticks - session.rebuiltAt < REBUILD_COOLDOWN_TICKS;
     }
 
-    private static boolean inPlot(TutorialSession session, ServerPlayer player) {
+    static boolean inPlot(TutorialSession session, ServerPlayer player) {
         return session.plot() != null && TutorialDimension.isIn(player);
     }
 

@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -232,10 +233,18 @@ public final class TutorialClientEvents {
             TutorialClient.send(ServerboundTutorialRequestPacket.of(Request.PREVIOUS_STEP));
             mc.setScreen(null);
         }).bounds(6, height - 70, w, 20).build();
-        previous.active = step.step() > 1;
+        Button restart = Button.builder(labels.get(2), b -> RestartConfirm.open(pause, step.title(), step.inPlot()))
+                .bounds(right, height - (step.inPlot() ? 48 : 26), w, 20).build();
+        boolean leads = step.leader().isEmpty();
+        previous.active = leads && step.step() > 1;
+        restart.active = leads;
+        if (!leads) {
+            Tooltip leaderOnly = Tooltip.create(Component.translatable("gui.arffornia.tutorial.notice.rewind_leader_only", step.leader()));
+            previous.setTooltip(leaderOnly);
+            restart.setTooltip(leaderOnly);
+        }
         event.addListener(previous);
-        event.addListener(Button.builder(labels.get(2), b -> RestartConfirm.open(pause, step.title(), step.inPlot()))
-                .bounds(right, height - (step.inPlot() ? 48 : 26), w, 20).build());
+        event.addListener(restart);
         if (step.inPlot()) {
             event.addListener(Button.builder(labels.get(3), b -> {
                 TutorialClient.send(ServerboundTutorialRequestPacket.of(Request.LEAVE));

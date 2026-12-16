@@ -37,4 +37,13 @@ class StepNamesTest {
 
         assertEquals("gui.arffornia.machine.step.fire", step);
     }
+
+    @Test
+    void alloyFurnaceFireStep_isNamedHeat_whenBuiltWithAnEnergyPortAndNoFirebox() {
+        FurnaceDiagram alloy = FurnaceDiagram.alloyFurnace();
+
+        String step = alloy.stepKeys(running(false, MachineData.DRIVE_ENERGY)).get(1);
+
+        assertEquals("gui.arffornia.machine.step.heat", step);
+    }
 }

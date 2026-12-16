@@ -103,6 +103,8 @@ public final class FurnaceDiagram extends ProcessDiagram {
         int[] opening = DiagramParts.firebox(g, DOME_X - 2, BASE_Y, DOME_W + 4, BASE_H);
         if (s.onRotation()) {
             DiagramParts.gears(g, opening[0] + 1, opening[1] + 1, opening[2] - 2, opening[3] - 2, moving ? s.ticks() : 0);
+        } else if (electric(s)) {
+            DiagramParts.heater(g, opening[0] + 1, opening[1] + 1, opening[2] - 2, opening[3] - 2, moving, s.ticks());
         } else {
             DiagramParts.fireBed(g, opening[0] + 1, opening[1] + 1, opening[2] - 2, opening[3] - 2, s.fireLit(), s.embers(), s.ticks());
         }

@@ -76,7 +76,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final int PORT_TEXT_GAP = 8;
     /** The fluid drop over the tank gauge, direction B. */
     private static final int DROP_X = GAUGE_X + (GAUGE_W - MachineKit.DROP_W) / 2;
-    private static final int DROP_Y = GAUGE_Y - MachineKit.DROP_H - 1;
+    private static final int DROP_Y = GAUGE_Y - MachineKit.DROP_H;
     /** Height of the energy column's label above it. */
     private static final int ENERGY_LABEL_H = 10;
     /** One line of the header's second row, over the top of the process window. */
@@ -298,7 +298,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
         int x = mouseX - leftPos;
         int y = mouseY - topPos;
-        if (MachineDiagram.inside(x, y, GAUGE_X - 1, DROP_Y, GAUGE_W + 2, GAUGE_Y + GAUGE_H - DROP_Y) && (s.hasTank() || s.status() == MachineStatus.NO_FLUID_PORT)) {
+        int tankTop = s.hasTank() ? DROP_Y : GAUGE_Y;
+        if (MachineDiagram.inside(x, y, GAUGE_X - 1, tankTop, GAUGE_W + 2, GAUGE_Y + GAUGE_H - tankTop) && (s.hasTank() || s.status() == MachineStatus.NO_FLUID_PORT)) {
             return s.hasTank() ? List.of(DiagramLines.tank(s), Component.translatable("gui.arffornia.machine.tank_port").withStyle(ChatFormatting.GRAY))
                     : List.of(Component.translatable("gui.arffornia.machine.note.no_tank").withStyle(ChatFormatting.RED),
                     Component.translatable("gui.arffornia.machine.note.no_tank_fix").withStyle(ChatFormatting.GRAY));
@@ -777,7 +778,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 graphics.drawString(font, ask.get(i), imageWidth - 7 - font.width(ask.get(i)), WINDOW_Y + 2 + i * ASK_ROW_H, colour, false);
             }
         }
-        if (showsEnergy(state) && state.status() != MachineStatus.NO_ENERGY) {
+        if (showsEnergy(state)) {
             int[] box = energyBox();
             MachineKit.gaugeLabel(graphics, font, Component.translatable("gui.arffornia.machine.energy_label"), box[0], box[1] - ENERGY_LABEL_H + 1, box[2]);
         }
@@ -823,7 +824,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (ask == null || fitsHeader(ask)) {
             return List.of();
         }
-        List<FormattedCharSequence> lines = font.split(ask, imageWidth - 7 - WINDOW_X - 2);
+        List<FormattedCharSequence> lines = font.split(ask, imageWidth - 7 - WINDOW_X);
+        // the shipped asks fit one line in both languages; a long item name wraps rather than losing its end
         return lines.size() > 2 ? lines.subList(0, 2) : lines;
     }
 
@@ -847,7 +849,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 } else if (showsEnergy(s)) {
                     int[] box = energyBox();
                     VanillaGui.blocked(g, box[0], box[1], box[2], box[3]);
-                    VanillaGui.badge(g, font, box[0] + box[2] - 5, box[1] - 6);
+                    // on the empty column's top, clear of its "FE" label
+                    VanillaGui.badge(g, font, box[0] + (box[2] - 9) / 2, box[1] + 2);
                 }
             }
             case NO_FLUID_PORT -> {

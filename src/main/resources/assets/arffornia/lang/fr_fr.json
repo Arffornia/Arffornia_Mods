@@ -164,7 +164,7 @@
   "gui.arffornia.staged.requires_stage": "Demande l'étape %s",
   "gui.arffornia.machine.status.stopped": "Arrêtée",
   "gui.arffornia.machine.status.not_formed": "Non assemblée",
-  "gui.arffornia.machine.status.too_small": "Trop petite pour cette recette",
+  "gui.arffornia.machine.status.too_small": "Trop petite pour la recette",
   "block.arffornia.multiblock_part": "Pièce de machine",
   "chat.arffornia.smelter.rebuild": "Cette fonderie brûle maintenant du charbon et ses ports ont changé de place : elle s'est démontée et a lâché ses objets et son combustible ; le goudron de sa cuve est perdu. Reconstruis-la comme le montre le fantôme de la clé à molette.",
   "chat.arffornia.multiblock.formed": "Structure assemblée : %s.",

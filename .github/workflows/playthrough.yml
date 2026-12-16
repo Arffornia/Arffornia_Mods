@@ -28,7 +28,38 @@ env:
   LIBGL_ALWAYS_SOFTWARE: '1'
 
 jobs:
+  # Downloads once per change of the Makefile and saves the cache at once, so the matrix never downloads in parallel
+  # (Maven Central answers 429 to bursts from runners) and a failed playthrough does not lose the cache.
+  deps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.wmc/runtime
+            run/playthrough/mods/*.jar
+          key: playthrough-deps-${{ hashFiles('Makefile') }}
+
+      - name: Download the WebGUI browser runtime and the pack mods
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: make playthrough-deps
+
+      - uses: actions/cache/save@v6
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.wmc/runtime
+            run/playthrough/mods/*.jar
+          key: playthrough-deps-${{ hashFiles('Makefile') }}
+
   playthrough:
+    needs: deps
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -56,14 +87,14 @@ jobs:
             libxcomposite1 libxdamage1 libgbm1 libexpat1 libxkbcommon0 libpango-1.0-0 libcairo2 libasound2t64 \
             libglib2.0-0t64 libxrandr2 libxcursor1 libxi6 libxxf86vm1 libxtst6
 
-      - name: Cache the WebGUI browser runtime and the pack mods
-        uses: actions/cache@v6
+      - name: Restore the WebGUI browser runtime and the pack mods
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.wmc/runtime
             run/playthrough/mods/*.jar
           key: playthrough-deps-${{ hashFiles('Makefile') }}
-          restore-keys: playthrough-deps-
+          fail-on-cache-miss: true
 
       - name: Build the mod
         run: ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx2g classes

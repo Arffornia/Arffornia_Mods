@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough webgui-runtime gui-lint gui-lint-check
+.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -43,13 +43,14 @@ WEBGUI_URL = https://cdn.modrinth.com/data/tDw1xQja/versions/Vq4172Jo/webgui-neo
 WEBGUI_SHA1 = 415479a12c8a541f3cb7604bc29d9aefc811fd22
 # The pack's own WebGUI client config (Provisioning config/launcher/storage/config/webgui/server.json): without it a
 # singleplayer dev world shows WebGUI's developer HUD over every screenshot.
-# WebGUI downloads its Chromium runtime from Maven Central on first start and quits the browser on any error; Central
-# answers 429 to CI runners at times. This installs it beforehand, as WebGUI's NativeInstaller would (same archive,
-# checksum and completion marker), so `make playthrough` never depends on that download.
+# WebGUI downloads its Chromium runtime from Maven Central on first start and gives up on the browser at the first
+# error; Central answers 429 to CI runners, sometimes for minutes. This installs it beforehand, as WebGUI's
+# NativeInstaller would (same archive, checksum and completion marker), from Google's mirror of Central first.
 WMC_RUNTIME_DIR ?= $(HOME)/.wmc/runtime
 WMC_CEF = 135.0.20
 WMC_JCEF = jcef-ca49ada+cef-135.0.20+ge7de5c3+chromium-135.0.7049.85
-WMC_URL = https://repo1.maven.org/maven2/me/friwi/jcef-natives-linux-amd64/$(subst +,%2B,$(WMC_JCEF))/jcef-natives-linux-amd64-$(subst +,%2B,$(WMC_JCEF)).jar
+WMC_PATH = me/friwi/jcef-natives-linux-amd64/$(subst +,%2B,$(WMC_JCEF))/jcef-natives-linux-amd64-$(subst +,%2B,$(WMC_JCEF)).jar
+WMC_MIRRORS = https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2
 WMC_SHA256 = 25248d6063e470ddbb83bb59634d47d6fc8025c75abc921c2525ccb50abdeb2d
 WMC_DIR = $(WMC_RUNTIME_DIR)/$(WMC_CEF)/linux-amd64
 webgui-config = mkdir -p $(1)/config/webgui && printf '{\n  "autoHudOnJoin": false,\n  "mainMenuUrl": ""\n}\n' > $(1)/config/webgui/server.json
@@ -245,15 +246,18 @@ SOPHSTORAGE_SHA1 = ad5e962d1834525bb9be3f81a6497ace08e911dc
 webgui-runtime:
 	@if [ "$$(cat '$(WMC_DIR)/.wmc-complete' 2>/dev/null)" = $(WMC_SHA256) ]; then echo "WebGUI runtime $(WMC_CEF) present in $(WMC_DIR)"; else \
 		set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
-		curl -fsSL --retry 6 --retry-all-errors --retry-delay 20 -o "$$tmp/natives.jar" '$(WMC_URL)'; \
-		echo "$(WMC_SHA256)  $$tmp/natives.jar" | sha256sum -c --quiet; \
+		for mirror in $(WMC_MIRRORS); do \
+			curl -fsSL --retry 3 --retry-all-errors --retry-delay 10 -o "$$tmp/natives.jar" "$$mirror/$(WMC_PATH)" \
+				&& echo "$(WMC_SHA256)  $$tmp/natives.jar" | sha256sum -c --quiet && break; \
+			rm -f "$$tmp/natives.jar"; \
+		done; \
+		test -f "$$tmp/natives.jar"; \
 		rm -rf '$(WMC_DIR)'; mkdir -p '$(WMC_DIR)'; \
 		unzip -p "$$tmp/natives.jar" '*.tar.gz' | tar xz -C '$(WMC_DIR)'; \
 		printf '%s' $(WMC_SHA256) > '$(WMC_DIR)/.wmc-complete'; echo "WebGUI runtime $(WMC_CEF) installed in $(WMC_DIR)"; fi
 
-## playthrough: plays tutorial TUT (new_player|first_steps) as a player would, screenshots and report into PLAYTHROUGH_OUT (NO_SKIP=1: no skip allowed); run through `nix develop -c` (xdotool, Chromium libraries)
-playthrough: webgui-runtime
-	rm -rf $(PLAYTHROUGH_DIR)/saves $(PLAYTHROUGH_DIR)/logs $(PLAYTHROUGH_DIR)/crash-reports $(PLAYTHROUGH_DIR)/hs_err_pid*.log $(PLAYTHROUGH_OUT)
+## playthrough-deps: downloads and checks what a playthrough needs (WebGUI's browser runtime, the pack mods it loads)
+playthrough-deps: webgui-runtime
 	mkdir -p $(PLAYTHROUGH_DIR)/mods $(PLAYTHROUGH_DIR)/config
 	test -f $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR)) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR)) $(WEBGUI_URL)
 	echo "$(WEBGUI_SHA1)  $(PLAYTHROUGH_DIR)/mods/$(notdir $(WEBGUI_JAR))" | sha1sum -c --quiet
@@ -264,6 +268,10 @@ playthrough: webgui-runtime
 	echo "$(SOPHCORE_SHA1)  $(SOPHCORE_JAR)" | sha1sum -c --quiet
 	test -f $(SOPHSTORAGE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(SOPHSTORAGE_JAR) $(SOPHSTORAGE_URL)
 	echo "$(SOPHSTORAGE_SHA1)  $(SOPHSTORAGE_JAR)" | sha1sum -c --quiet
+
+## playthrough: plays tutorial TUT (new_player|first_steps) as a player would, screenshots and report into PLAYTHROUGH_OUT (NO_SKIP=1: no skip allowed); run through `nix develop -c` (xdotool, Chromium libraries)
+playthrough: playthrough-deps
+	rm -rf $(PLAYTHROUGH_DIR)/saves $(PLAYTHROUGH_DIR)/logs $(PLAYTHROUGH_DIR)/crash-reports $(PLAYTHROUGH_DIR)/hs_err_pid*.log $(PLAYTHROUGH_OUT)
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(PLAYTHROUGH_DIR)/config/fml.toml
-	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\npauseOnLostFocus:false\ntutorialStep:none\nguiScale:3\nlang:en_us\n' > $(PLAYTHROUGH_DIR)/options.txt
+	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\nmaxFps:30\npauseOnLostFocus:false\ntutorialStep:none\nguiScale:3\nlang:en_us\n' > $(PLAYTHROUGH_DIR)/options.txt
 	env -u WAYLAND_DISPLAY -u DISPLAY $(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientPlaythrough -Ptutorial=$(TUT) -PplaythroughOut=$(PLAYTHROUGH_OUT) $(if $(NO_SKIP),-PnoSkip=true)

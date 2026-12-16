@@ -107,7 +107,7 @@ public final class GuiLintRun {
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "machine", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     /**
      * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
@@ -345,6 +345,7 @@ public final class GuiLintRun {
             }
             case "tutorial_menu" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenu("tutorials"), "tutorials"));
             case "tutorial_menu_playing" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenuPlaying(), "tutorials"));
+            case "tutorial_menu_member" -> mc.setScreen(new TutorialMenuScreen(TutorialScreenTestRun.demoMenuPlaying(TutorialScreenTestRun.DEMO_LEADER), "tutorials"));
             case "welcome" -> mc.setScreen(WelcomeScreen.forTests());
             case "tutorial_card" -> mc.setScreen(TutorialCardScreen.forTests(TutorialCardScreen.Kind.ROOM_READY, say("The tour", "La visite"), 30));
             case "tutorial_card_resume" -> mc.setScreen(TutorialCardScreen.forTests(TutorialCardScreen.Kind.RESUME, say("First steps", "Premiers pas"), 0));
@@ -353,7 +354,7 @@ public final class GuiLintRun {
                 ClientProgressionData.currentMilestoneTarget = say("Basic Smelting", "Fonte de base");
                 TutorialClient.INSTANCE.showForTests(new ClientboundTutorialStepPacket("arffornia:first_steps", say("First steps", "Premiers pas"), 1, 4,
                         say("Craft a piston", "Fabrique un piston"), Optional.of(say("The tracker lists what is missing.", "Le suivi liste ce qui manque.")),
-                        new ItemStack(net.minecraft.world.item.Items.PISTON), "item_crafted", true), 0, 0, 0);
+                        new ItemStack(net.minecraft.world.item.Items.PISTON), "item_crafted", true, ""), 0, 0, 0);
                 TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"recipe:minecraft:piston\"}", Optional.empty()));
             }
             case "hud" -> {

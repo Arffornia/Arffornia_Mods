@@ -25,6 +25,10 @@ public interface TutorialHooks {
     default void stepDone(TutorialSession session, TutorialStep step, boolean skipped, long millis) {
     }
 
+    /** A member joined or left a session that keeps running: who leads its plot may have changed. */
+    default void membersChanged(TutorialSession session) {
+    }
+
     /** The session goes back from step {@code from} to {@code to} (a step back or a restart), before {@code to} starts. */
     default void rewound(TutorialSession session, int from, int to) {
     }

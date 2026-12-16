@@ -106,6 +106,15 @@ public final class TutorialUi implements TutorialHooks {
         send(player, stepPacket(session, player));
     }
 
+    /** The pause screen reads the leader from the last step packet, so every member gets a fresh one. */
+    @Override
+    public void membersChanged(TutorialSession session) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null && !session.ended()) {
+            session.online(server).forEach(member -> send(member, stepPacket(session, member)));
+        }
+    }
+
     @Override
     public void stepDone(TutorialSession session, TutorialStep step, boolean skipped, long millis) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
@@ -217,13 +226,22 @@ public final class TutorialUi implements TutorialHooks {
 
     // ------------------------------------------------------------------ packets
 
-    static ClientboundTutorialStepPacket stepPacket(TutorialSession session, ServerPlayer player) {
+    public static ClientboundTutorialStepPacket stepPacket(TutorialSession session, ServerPlayer player) {
         TutorialDef def = session.def();
         TutorialStep step = session.step();
         String language = language(player);
         return new ClientboundTutorialStepPacket(def.key(), def.title().render(language), session.stepIndex() + 1, def.steps().size(),
                 step.objective().render(language), Optional.ofNullable(step.hint()).map(hint -> hint.render(language)),
-                icon(step.onEnter(), "hud"), step.completeWhen().trigger(), def.space().isInstanced());
+                icon(step.onEnter(), "hud"), step.completeWhen().trigger(), def.space().isInstanced(), otherLeader(player));
+    }
+
+    /**
+     * The member who leads the player's plot when it is someone else, by name: only they may rebuild it
+     * ({@link Tutorials#previousStep}, {@link Tutorials#restart}). Empty when the player may, in or out of a plot.
+     */
+    static String otherLeader(ServerPlayer player) {
+        return Tutorials.sessionOf(player.getUUID()).filter(session -> Tutorials.inPlot(session, player) && !session.isLeader(player))
+                .flatMap(session -> session.leader(player.server)).map(leader -> leader.getGameProfile().getName()).orElse("");
     }
 
     /** The {@code icon} of the first action of this type that has one. */
@@ -285,7 +303,7 @@ public final class TutorialUi implements TutorialHooks {
         Optional<TutorialSession> session = Tutorials.sessionOf(player.getUUID());
         return new ClientboundTutorialMenuPacket(rows, tips,
                 categories.entrySet().stream().map(e -> new ClientboundTutorialMenuPacket.Category(e.getKey(), e.getValue())).toList(),
-                session.map(s -> s.def().key()).orElse(""), session.map(s -> s.def().space().isInstanced()).orElse(false), tab);
+                session.map(s -> s.def().key()).orElse(""), session.map(s -> s.def().space().isInstanced()).orElse(false), tab, otherLeader(player));
     }
 
     private static void notice(ServerPlayer player, Tutorials.Begin begin) {

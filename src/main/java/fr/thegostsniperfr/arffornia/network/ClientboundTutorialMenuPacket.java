@@ -16,10 +16,12 @@ import java.util.List;
 
 /**
  * The tutorial menu of one player (spec 023 Coming back later), built by the server: the tutorials with their status,
- * the tips log (newest first) and the tip categories. {@code tab} is the tab to open on.
+ * the tips log (newest first) and the tip categories. {@code tab} is the tab to open on. {@code leader} names the member
+ * who leads the player's plot when that is someone else: only they may go back a step or restart, so the menu greys
+ * those buttons out; it is empty when the player may.
  */
 public record ClientboundTutorialMenuPacket(List<Row> tutorials, List<Tip> tips, List<Category> categories, String current, boolean inPlot,
-                                            String tab) implements CustomPacketPayload {
+                                            String tab, String leader) implements CustomPacketPayload {
     public static final Type<ClientboundTutorialMenuPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "tutorial_menu"));
 
     /** @param status a {@code TutorialStatus} serialized name; {@code step} and {@code steps} count from 1 */
@@ -56,14 +58,17 @@ public record ClientboundTutorialMenuPacket(List<Row> tutorials, List<Tip> tips,
                 Category::new);
     }
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundTutorialMenuPacket> STREAM_CODEC = StreamCodec.composite(
-            Row.STREAM_CODEC.apply(ByteBufCodecs.list(256)), ClientboundTutorialMenuPacket::tutorials,
-            Tip.STREAM_CODEC.apply(ByteBufCodecs.list(64)), ClientboundTutorialMenuPacket::tips,
-            Category.STREAM_CODEC.apply(ByteBufCodecs.list(64)), ClientboundTutorialMenuPacket::categories,
-            ByteBufCodecs.STRING_UTF8, ClientboundTutorialMenuPacket::current,
-            ByteBufCodecs.BOOL, ClientboundTutorialMenuPacket::inPlot,
-            ByteBufCodecs.STRING_UTF8, ClientboundTutorialMenuPacket::tab,
-            ClientboundTutorialMenuPacket::new);
+    public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundTutorialMenuPacket> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+        Row.STREAM_CODEC.apply(ByteBufCodecs.list(256)).encode(buf, p.tutorials);
+        Tip.STREAM_CODEC.apply(ByteBufCodecs.list(64)).encode(buf, p.tips);
+        Category.STREAM_CODEC.apply(ByteBufCodecs.list(64)).encode(buf, p.categories);
+        buf.writeUtf(p.current);
+        buf.writeBoolean(p.inPlot);
+        buf.writeUtf(p.tab);
+        buf.writeUtf(p.leader);
+    }, buf -> new ClientboundTutorialMenuPacket(Row.STREAM_CODEC.apply(ByteBufCodecs.list(256)).decode(buf),
+            Tip.STREAM_CODEC.apply(ByteBufCodecs.list(64)).decode(buf), Category.STREAM_CODEC.apply(ByteBufCodecs.list(64)).decode(buf),
+            buf.readUtf(), buf.readBoolean(), buf.readUtf(), buf.readUtf()));
 
     public static void handle(ClientboundTutorialMenuPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> TutorialClientHooks.sink().menu(packet));

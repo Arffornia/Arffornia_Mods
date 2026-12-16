@@ -66,7 +66,6 @@ jobs:
       fail-fast: false
       matrix:
         tutorial: [new_player, first_steps]
-        attempt: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -114,7 +113,6 @@ jobs:
           else
             echo "No report.md for ${{ matrix.tutorial }}: the client did not reach the end of the run (see the logs artifact)" >> "$GITHUB_STEP_SUMMARY"
           fi
-          free -m
 
       - name: Keep the report, the last screenshots and the logs
         if: failure()
@@ -131,7 +129,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playthrough-${{ matrix.tutorial }}-${{ matrix.attempt }}-failure-${{ github.run_attempt }}
+          name: playthrough-${{ matrix.tutorial }}-failure-${{ github.run_attempt }}
           path: build/playthrough-failure
           if-no-files-found: warn
           retention-days: 14

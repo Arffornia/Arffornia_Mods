@@ -6,7 +6,10 @@ import fr.thegostsniperfr.arffornia.client.jei.AcceleratorRecipeCategory;
 import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.multiblock.ElevatorPreview;
+import fr.thegostsniperfr.arffornia.client.multiblock.SpaceElevatorRenderer;
+import net.minecraft.core.BlockPos;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
@@ -52,6 +55,7 @@ public final class SceneRun {
     static final String PROPERTY = "arffornia.scene";
     /** A shot whose name ends with this opens JEI on the Particle Accelerator recipes. */
     public static final String JEI_SUFFIX = "_jei";
+    private static final int FPS_FRAMES = 600;
     private static final String WORLD = "arffornia-scene";
     private static final String ZONE_PREFIX = "zone:";
     private static final long ZONE_SEED = 20261208L;
@@ -75,6 +79,10 @@ public final class SceneRun {
     private static int frame;
     private static int frameTicks;
     private static final List<String> written = new ArrayList<>();
+    private static final List<String> frameTimes = new ArrayList<>();
+    private static final List<Long> frameNanos = new ArrayList<>();
+    private static boolean timingFrames;
+    private static long lastFrameNanos;
 
     private SceneRun() {
     }
@@ -119,6 +127,9 @@ public final class SceneRun {
                 mc.options.hideGui = true;
                 shots = server.submit(() -> SceneBuilder.build(server, scene)).join();
                 Arffornia.LOGGER.info("Scene {}: {} shots", scene, shots.size());
+                if (scene.equals("elevator")) {
+                    requireElevatorRenderer(mc);
+                }
                 phase = Phase.SHOOTING;
                 startShot(mc, server);
             }
@@ -151,6 +162,10 @@ public final class SceneRun {
                 if (!ready) {
                     Arffornia.LOGGER.warn("Scene shot {}: condition never held, shooting anyway", shot.name());
                 }
+                if (shot.name().endsWith(Shot.FPS_SUFFIX) && frameNanos.size() < FPS_FRAMES) {
+                    timingFrames = true;
+                    return;
+                }
                 captureArmed = true;
             }
         }
@@ -158,6 +173,11 @@ public final class SceneRun {
 
     @SubscribeEvent
     public static void onFrame(RenderFrameEvent.Post event) {
+        long now = System.nanoTime();
+        if (timingFrames && lastFrameNanos != 0 && frameNanos.size() < FPS_FRAMES) {
+            frameNanos.add(now - lastFrameNanos);
+        }
+        lastFrameNanos = now;
         if (!captureArmed || System.getProperty(PROPERTY) == null) {
             return;
         }
@@ -172,6 +192,13 @@ public final class SceneRun {
             }
             written.add(file.getFileName().toString());
             Arffornia.LOGGER.info("Scene shot wrote {} ({} fps)", file, mc.getFps());
+            if (timingFrames) {
+                frameTimes.add(frameTimeLine(shot.name()));
+                Arffornia.LOGGER.info("Scene frame times {}", frameTimes.getLast());
+                Files.writeString(dir.resolve("fps.txt"), String.join("\n", frameTimes) + "\n", StandardCharsets.UTF_8);
+                timingFrames = false;
+                frameNanos.clear();
+            }
             captureArmed = false;
             if (++frame < shot.frames()) {
                 frameTicks = 0;
@@ -194,6 +221,24 @@ public final class SceneRun {
             Arffornia.LOGGER.error("Scene shot failed", e);
             Runtime.getRuntime().halt(1);
         }
+    }
+
+    /** The scene would otherwise pass with no model drawn: the part blocks draw nothing by themselves. */
+    private static void requireElevatorRenderer(Minecraft mc) {
+        SpaceElevatorBlockEntity probe = new SpaceElevatorBlockEntity(BlockPos.ZERO, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
+        if (!(mc.getBlockEntityRenderDispatcher().getRenderer(probe) instanceof SpaceElevatorRenderer)) {
+            throw new IllegalStateException("the Space Elevator controller has no SpaceElevatorRenderer");
+        }
+        Arffornia.LOGGER.info("Scene check: the Space Elevator controller is drawn by SpaceElevatorRenderer");
+    }
+
+    private static String frameTimeLine(String name) {
+        List<Long> sorted = frameNanos.stream().sorted().toList();
+        double mean = sorted.stream().mapToLong(Long::longValue).average().orElse(0) / 1e6;
+        double median = sorted.get(sorted.size() / 2) / 1e6;
+        double p95 = sorted.get((int) (sorted.size() * 0.95)) / 1e6;
+        return String.format(java.util.Locale.ROOT, "%s frames=%d mean_ms=%.2f median_ms=%.2f p95_ms=%.2f fps=%.1f",
+                name, sorted.size(), mean, median, p95, 1000 / mean);
     }
 
     /** Zone previews get real terrain from a fixed seed, so placement is tested where a server would place it. */

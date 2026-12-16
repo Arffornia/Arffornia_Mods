@@ -116,7 +116,7 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return state.getValue(LOOK) == PartLook.CONSOLE ? RenderShape.INVISIBLE : RenderShape.MODEL;
+        return RenderShape.INVISIBLE;
     }
 
     @Override

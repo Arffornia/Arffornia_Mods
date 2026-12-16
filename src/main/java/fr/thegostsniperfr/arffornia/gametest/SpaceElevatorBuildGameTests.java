@@ -24,6 +24,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialBot;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -41,6 +42,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -66,6 +68,12 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class SpaceElevatorBuildGameTests {
     private static final String PLATFORM = "platform_elevator";
+    private static final long TUTORIAL_PLOT_PROGRESSION = -900_000L;
+    /**
+     * Its own batch: another class's Elevator placed in a neighbouring test can reach into this platform, and the kit
+     * then refuses the site for the other team's footprint.
+     */
+    private static final String MODEL_BATCH = "elevator_model";
     /** The floor block the kit is used on; the controller goes above it. The template's floor is at relative y 1. */
     private static final BlockPos FLOOR = new BlockPos(11, 1, 2);
     private static final BlockPos CONTROLLER = FLOOR.above();
@@ -283,6 +291,49 @@ public final class SpaceElevatorBuildGameTests {
         helper.assertTrue(elevator.phase() == ElevatorPhases.LAST && elevator.acceptsModules(), "finished: the Noyau port would open");
         helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.COMPLETE, "nothing left to build");
         helper.assertTrue(PlacedElevators.get(helper.getLevel().getServer()).phaseOf(team) == ElevatorPhases.LAST, "the record follows");
+        forget(helper, elevator);
+        helper.succeed();
+    }
+
+    /**
+     * The model draws what is built and lights up with the crown; the part blocks keep their collision but draw nothing,
+     * the model draws them.
+     */
+    @GameTest(template = PLATFORM, timeoutTicks = 200, batch = MODEL_BATCH)
+    public static void theModelIsPoweredOnceTheCrownStandsAndThePartsOnlyCollide(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = builder(helper, team);
+        SpaceElevatorBlockEntity elevator = placed(helper, player);
+
+        for (int phase = ElevatorPhases.FOUNDATION; phase <= ElevatorPhases.LAST; phase++) {
+            helper.assertFalse(elevator.isPowered(), "unpowered before phase " + phase);
+            stock(elevator, phase);
+            helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.BUILT, "phase " + phase + " rises");
+            helper.assertTrue(elevator.builtPhase() == phase, "the model draws phase " + phase);
+        }
+
+        helper.assertTrue(elevator.isPowered(), "powered once the crown stands");
+        BlockPos pad = world(helper, elevator, new BlockPos(ElevatorLayout.HALF_WIDTH, 0, ElevatorLayout.DEPTH - 1));
+        var part = helper.getLevel().getBlockState(pad);
+        helper.assertTrue(part.getRenderShape() == RenderShape.INVISIBLE, "a part block draws nothing");
+        helper.assertFalse(part.getCollisionShape(helper.getLevel(), pad).isEmpty(), "a part block still collides");
+        forget(helper, elevator);
+        helper.succeed();
+    }
+
+    /** A tutorial plot's compact Elevator counts as finished for deliveries but has no room for the tower. */
+    @GameTest(template = PLATFORM, batch = MODEL_BATCH)
+    public static void aTutorialPlotElevatorDrawsNoTower(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = builder(helper, team);
+        SpaceElevatorBlockEntity elevator = placed(helper, player);
+
+        elevator.linkToProgression(TUTORIAL_PLOT_PROGRESSION);
+
+        helper.assertTrue(TutorialSandbox.isSandboxId(TUTORIAL_PLOT_PROGRESSION), "a tutorial plot's progression id");
+        helper.assertTrue(elevator.phase() == ElevatorPhases.LAST, "deliveries see a finished Elevator");
+        helper.assertTrue(elevator.builtPhase() == ElevatorPhases.KIT, "the model draws nothing");
+        helper.assertFalse(elevator.isPowered(), "and no lights");
         forget(helper, elevator);
         helper.succeed();
     }

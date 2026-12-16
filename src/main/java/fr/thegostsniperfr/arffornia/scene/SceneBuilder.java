@@ -78,6 +78,11 @@ public final class SceneBuilder {
     public record Shot(String name, Vec3 eye, Vec3 target, Optional<BlockPos> openMenu, Predicate<MinecraftServer> ready,
                        Consumer<MinecraftServer> setup, boolean gui, int frames) {
         public static final int FRAME_TICKS = 2;
+        /**
+         * A shot whose name ends with this first times a few hundred frames of its settled view, written to
+         * {@code fps.txt}, so two builds can be compared on the same view.
+         */
+        public static final String FPS_SUFFIX = "_fps";
 
         public Shot(String name, Vec3 eye, Vec3 target, Optional<BlockPos> openMenu, Predicate<MinecraftServer> ready,
                     Consumer<MinecraftServer> setup, boolean gui) {

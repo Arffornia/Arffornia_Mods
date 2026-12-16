@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.progression;
 
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+
 import fr.thegostsniperfr.arffornia.recipe.staged.CraftingGrids;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
@@ -203,6 +205,7 @@ public final class Progressions {
         int lastStage = ProgressionModels.current(server).milestones().values().stream().mapToInt(ProgressionModel.Rule::stage).max().orElse(Integer.MAX_VALUE);
         TriggerBus.fireForProgression(server, snapshot.id(), TriggerEvent.of("stage_opened",
                 Map.of("stage", snapshot.openStage(), "last", snapshot.openStage() >= lastStage)));
+        SpaceElevatorBlockEntity.stageOpened(server, snapshot.id(), snapshot.openStage());
     }
 
     /** A milestone done or a stage opened may make other milestones available (rule 3). */

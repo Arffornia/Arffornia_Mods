@@ -110,8 +110,8 @@ paths:
   the base stands on sturdy ground (`ElevatorSite`); the client draws the whole tower as a green or red ghost while
   the kit is held (`client/multiblock/ElevatorPreview`). Three phases (`ElevatorPhases`: costs, `DELIVERY_PHASE`,
   `MODULE_PHASE`) are paid from the Elevator's storage with the Build button (`ServerboundBuildElevatorPacket`,
-  `SpaceElevatorBlockEntity.buildNextPhase`) and raise `space_elevator_part_block` states whose `look` picks a vanilla
-  model; parts cannot be mined while their controller stands: the part block's hardness is -1 (what Create drills and
+  `SpaceElevatorBlockEntity.buildNextPhase`) and raise `space_elevator_part_block` states (collision only: they draw
+  nothing, their `look` model only serves the placement ghost and break particles); parts cannot be mined while their controller stands: the part block's hardness is -1 (what Create drills and
   other block breakers check), players mine the console and orphan parts at `MINING_HARDNESS` through
   `getDestroyProgress`, and `ElevatorPartGuard` cancels the break event (creative players). Breaking the controller
   removes the built phases and drops the kit plus every material paid. Machines break no state of the part block, the
@@ -122,13 +122,13 @@ paths:
   `OCCUPIED` and consumes nothing. An entity in a hole under the foundation is not moved. G2: deliveries open at `ElevatorPhases.DELIVERY_PHASE` (FOUNDATION); set it to
   `CROWN` to require the whole tower. Tutorial plots and sandbox progressions skip the site checks and count as fully
   built. `elevator_built` (with `phase`) is published on the `TriggerBus`; `team_has` takes `min_phase`; the bot solution
-  is `build_elevator`. The stone-and-metal look is a throwaway placeholder: the owner wants a futuristic tripod with a
-  central pylon (concept round pending). Footprint, cells, looks and heights live only in `ElevatorLayout`, costs only in
-  `ElevatorPhases`; when the GeckoLib model lands, point every
-  non-console `look` variant of `blockstates/space_elevator_part_block.json` at an empty model and draw the model from
-  the controller with one bone group per phase shown up to `phase()`. The client already has what the model needs:
-  `phase()` reaches it through the block entity update tag on every build, and each delivery fires block event
-  `SpaceElevatorBlockEntity.LAUNCH_EVENT`, read as `lastLaunchGameTime()` (play `launch` when it changes, `ring_sweep`
-  when `deliveriesOpen()`); the controller renderer must return `ElevatorLayout.renderBox(...)` from
-  `getRenderBoundingBox` and the controller's render shape becomes `ENTITYBLOCK_ANIMATED`. GameTests: `SpaceElevatorBuildGameTests`,
+  is `build_elevator`. The controller draws the Arffornia_Assets model with GeckoLib
+  (`client/multiblock/SpaceElevatorRenderer`): `python3 tools/elevator/import_model.py <Assets checkout>` exports and
+  copies it (it re-sorts keyframes: GeckoLib plays them in file order), then re-run `layout.py` if the shape changed.
+  `ElevatorModelParts` maps each top-level bone to its phase like `layout.py` (field rings stand with the tower, as
+  their cells do). One controller plays `unpowered`,
+  or `idle` once the crown stands (`isPowered`, which also gates the glow layer), blending 10 ticks; `LAUNCH_EVENT` and
+  `STAGE_EVENT` (from `Progressions.stageOpened`) trigger `launch` and `stage_up_<n>`. `builtPhase()`, not `phase()`, decides what is drawn, so a
+  tutorial plot draws no tower. The render box is `ElevatorLayout.renderBox`, the view distance the chunk render
+  distance, and past 64 blocks the animation freezes (`freezeAnimation`). GameTests: `SpaceElevatorBuildGameTests`,
   `SpaceElevatorSafetyGameTests` (23x57x23 `platform_elevator`, written by `tools/elevator/platform.py`); screenshots: `make scene SCENE=elevator`.

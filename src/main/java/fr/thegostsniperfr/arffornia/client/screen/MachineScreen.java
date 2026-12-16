@@ -89,6 +89,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private RecipeHints hints = RecipeHints.NONE;
     private float ticks;
     private int homeLeft;
+    private int portScroll;
     /** The open flyout takes the panel's place: the screen is too narrow for it beside the panel. */
     private boolean covering;
 
@@ -377,8 +378,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             return true;
         }
         if (box != null && open == Tab.PORTS && button == 0) {
-            for (int i = 0; i < menu.ports().size(); i++) {
-                int[] check = portCheckbox(box, i);
+            for (int row = 0; row < visiblePorts(); row++) {
+                int i = portScroll + row;
+                int[] check = portCheckbox(box, row);
                 if (inside(mouseX, mouseY, check[0], check[1], check[2], check[3])) {
                     PacketDistributor.sendToServer(new ServerboundTogglePortPacket(menu.containerId, i, menu.portState(i) != MachinePorts.State.ON));
                     return true;
@@ -443,11 +445,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return Component.translatable("gui.arffornia.machine.port." + kind.getSerializedName());
     }
 
-    private Component portSide(int index) {
+    private Component portSide(int index, MachinePorts.State state) {
         MachinePorts.Entry entry = menu.ports().get(index);
         Component side = Component.translatable("gui.arffornia.machine.port.side",
                 Component.translatable("gui.arffornia.machine.face." + entry.face().getSerializedName()));
-        return switch (menu.portState(index)) {
+        return switch (state) {
             case ON -> side;
             case PARTIAL -> Component.translatable("gui.arffornia.machine.port.with_state", side, Component.translatable("gui.arffornia.machine.port.partial"));
             case OFF -> Component.translatable("gui.arffornia.machine.port.with_state", side, Component.translatable("gui.arffornia.machine.port.off"));
@@ -463,18 +465,23 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
         int text = font.width(tabName(Tab.PORTS)) + 18 + CLOSE + 4;
         for (int i = 0; i < menu.ports().size(); i++) {
-            text = Math.max(text, Math.max(font.width(portName(menu.ports().get(i).kind())), font.width(portSide(i))) + 24 + 15);
+            // the widest state, not the current one: a toggle must not widen the flyout past where place() put it
+            int side = 0;
+            for (MachinePorts.State state : MachinePorts.State.values()) {
+                side = Math.max(side, font.width(portSide(i, state)));
+            }
+            text = Math.max(text, Math.max(font.width(portName(menu.ports().get(i).kind())), side) + 24 + 15);
         }
         return Math.max(FLYOUT_W, text + 2 * FLYOUT_PAD);
     }
 
     private int flyoutHeight(DiagramState s) {
-        return open == Tab.PORTS ? 24 + menu.ports().size() * PORT_ROW + 4 : 24 + flyoutLines(s).size() * 10 + 4;
+        return open == Tab.PORTS ? 24 + visiblePorts() * PORT_ROW + 4 : 24 + flyoutLines(s).size() * 10 + 4;
     }
 
-    /** Row {@code i}'s checkbox in screen coordinates. */
-    private int[] portCheckbox(int[] box, int i) {
-        return new int[] {box[0] + box[2] - FLYOUT_PAD - CLOSE, box[1] + 24 + i * PORT_ROW + 5, CLOSE, CLOSE};
+    /** The checkbox of the flyout's row {@code row} (counted from the first row shown) in screen coordinates. */
+    private int[] portCheckbox(int[] box, int row) {
+        return new int[] {box[0] + box[2] - FLYOUT_PAD - CLOSE, box[1] + 24 + row * PORT_ROW + 5, CLOSE, CLOSE};
     }
 
     private List<FormattedCharSequence> flyoutLines(DiagramState s) {
@@ -544,8 +551,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (box == null || open != Tab.PORTS) {
             return;
         }
-        for (int i = 0; i < menu.ports().size(); i++) {
-            if (menu.portState(i) == MachinePorts.State.PARTIAL && inside(mouseX, mouseY, box[0], box[1] + 24 + i * PORT_ROW, box[2], PORT_ROW)) {
+        for (int row = 0; row < visiblePorts(); row++) {
+            int i = portScroll + row;
+            if (menu.portState(i) == MachinePorts.State.PARTIAL && inside(mouseX, mouseY, box[0], box[1] + 24 + row * PORT_ROW, box[2], PORT_ROW)) {
                 g.renderTooltip(font, font.split(Component.translatable("gui.arffornia.machine.port.partial_hint"), 160), mouseX, mouseY);
             }
         }
@@ -553,11 +561,14 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     /** One row per port: its block in a frame of its role colour, what it carries, its side and state, and an on/off box. */
     private void renderPorts(GuiGraphics g, int[] box, int mouseX, int mouseY) {
-        for (int i = 0; i < menu.ports().size(); i++) {
+        int visible = visiblePorts();
+        portScroll = Math.max(0, Math.min(portScroll, menu.ports().size() - visible));
+        for (int row = 0; row < visible; row++) {
+            int i = portScroll + row;
             MachinePorts.Entry entry = menu.ports().get(i);
             MachinePorts.State state = menu.portState(i);
             int rx = box[0] + FLYOUT_PAD;
-            int ry = box[1] + 24 + i * PORT_ROW;
+            int ry = box[1] + 24 + row * PORT_ROW;
             g.fill(rx, ry, rx + 20, ry + 20, portRole(entry.kind()));
             g.fill(rx + 1, ry + 1, rx + 19, ry + 19, 0xFF1E1E1E);
             g.renderItem(new ItemStack(portBlock(entry.kind())), rx + 2, ry + 2);
@@ -565,8 +576,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 g.fill(RenderType.guiOverlay(), rx + 2, ry + 2, rx + 18, ry + 18, 0x998B8B8B);
             }
             g.drawString(font, portName(entry.kind()), rx + 24, ry + 1, state == MachinePorts.State.OFF ? VanillaGui.STEP_IDLE : VanillaGui.LABEL, false);
-            g.drawString(font, portSide(i), rx + 24, ry + 11, VanillaGui.STEP_IDLE, false);
-            int[] check = portCheckbox(box, i);
+            g.drawString(font, portSide(i, state), rx + 24, ry + 11, VanillaGui.STEP_IDLE, false);
+            int[] check = portCheckbox(box, row);
             boolean hover = inside(mouseX, mouseY, check[0], check[1], check[2], check[3]);
             VanillaGui.inset(g, check[0], check[1], check[2], check[3], hover ? 0xFFA0A0A0 : VanillaGui.SLOT_FILL);
             if (state == MachinePorts.State.ON) {
@@ -576,6 +587,30 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             }
             GuiLint.target("checkbox", check[0], check[1], check[2], check[3], "");
         }
+        if (visible < menu.ports().size()) {
+            int trackX = box[0] + box[2] - 4;
+            int trackY = box[1] + 24;
+            int trackH = visible * PORT_ROW - 2;
+            int thumbH = Math.max(6, trackH * visible / menu.ports().size());
+            int thumbY = trackY + (trackH - thumbH) * portScroll / (menu.ports().size() - visible);
+            g.fill(trackX, trackY, trackX + 2, trackY + trackH, VanillaGui.SLOT_FILL);
+            g.fill(trackX, thumbY, trackX + 2, thumbY + thumbH, VanillaGui.SLOT_DARK);
+        }
+    }
+
+    /** How many port rows the flyout shows at once: a 4-kiln Alloy Furnace has more ports than a 1080p screen at scale 4 has rows. */
+    private int visiblePorts() {
+        int room = (covering ? imageHeight : height - 4) - 28;
+        return Math.min(menu.ports().size(), Math.max(1, room / PORT_ROW));
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (open == Tab.PORTS && insideFlyout(mouseX, mouseY)) {
+            portScroll = Math.max(0, Math.min(portScroll - (int) Math.signum(scrollY), menu.ports().size() - visiblePorts()));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     // ------------------------------------------------------------------ background

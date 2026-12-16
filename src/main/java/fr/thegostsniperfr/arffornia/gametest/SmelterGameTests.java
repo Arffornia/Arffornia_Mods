@@ -2,17 +2,13 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import io.netty.buffer.Unpooled;
-import fr.thegostsniperfr.arffornia.machine.MachineMenu;
-import fr.thegostsniperfr.arffornia.machine.MachineData;
-import io.netty.channel.embedded.EmbeddedChannel;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineBlock;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.MachineData;
+import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
@@ -33,20 +29,28 @@ import fr.thegostsniperfr.arffornia.progression.Stages;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerSynchronizer;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -61,7 +65,6 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -77,8 +80,9 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -965,15 +969,20 @@ public final class SmelterGameTests {
         BlockPos port = helper.absolutePos(new Built(Map.of(), Rotation.NONE, Mirror.NONE).at(INPUT_PORT));
         MultiblockPartBlockEntity part = (MultiblockPartBlockEntity) helper.getLevel().getBlockEntity(port);
         Set<Direction> outside = outsideFaces(helper, machine, port);
-
-        boolean off = ServerboundTogglePortPacket.apply(owner, new ServerboundTogglePortPacket(menu.containerId, index, false));
-        MachinePorts.State afterOff = MachinePorts.state(machine, port);
-        boolean allOff = outside.stream().allMatch(face -> part.side(face) == SideMode.NONE);
-        boolean on = ServerboundTogglePortPacket.apply(owner, new ServerboundTogglePortPacket(menu.containerId, index, true));
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
         MachineMenu.writeOpenData(buf, machine.getBlockPos(), machine.type().id(), machine.type().layout(), machine.fuelSlot() != null,
                 machine.menuTank() != null, MachinePorts.entries(machine, MachinePorts.positions(machine)));
         MachineMenu client = new MachineMenu(7, owner.getInventory(), buf);
+        menu.setSynchronizer(toClient(client));
+
+        boolean off = ServerboundTogglePortPacket.apply(owner, new ServerboundTogglePortPacket(menu.containerId, index, false));
+        MachinePorts.State afterOff = MachinePorts.state(machine, port);
+        boolean allOff = outside.stream().allMatch(face -> part.side(face) == SideMode.NONE);
+        menu.broadcastChanges();
+        MachinePorts.State clientAfterOff = client.portState(index);
+        boolean on = ServerboundTogglePortPacket.apply(owner, new ServerboundTogglePortPacket(menu.containerId, index, true));
+        menu.broadcastChanges();
+        MachinePorts.State clientAfterOn = client.portState(index);
 
         helper.assertTrue(index >= 0, "The input port should be listed in the Ports panel");
         helper.assertTrue(!outside.isEmpty(), "The input port shows faces outside the structure");
@@ -981,21 +990,68 @@ public final class SmelterGameTests {
         helper.assertTrue(on && MachinePorts.state(machine, port) == MachinePorts.State.ON, "Switching it on should open them again");
         helper.assertTrue(client.ports().size() == menu.ports().size() && client.ports().get(index).kind() == PortKind.ITEM_INPUT,
                 "The client menu should list the same ports, got " + client.ports());
+        helper.assertTrue(clientAfterOff == MachinePorts.State.OFF && clientAfterOn == MachinePorts.State.ON,
+                "The client should see the port go off then on, got " + clientAfterOff + " then " + clientAfterOn);
         helper.succeed();
+    }
+
+    /** Sends the server menu's data slots as the game does: through a 16-bit packet field, sign extended on the way in. */
+    private static ContainerSynchronizer toClient(MachineMenu client) {
+        return new ContainerSynchronizer() {
+            @Override
+            public void sendInitialData(AbstractContainerMenu menu, NonNullList<ItemStack> items, ItemStack carried, int[] data) {
+                for (int i = 0; i < data.length; i++) {
+                    client.setData(i, (short) data[i]);
+                }
+            }
+
+            @Override
+            public void sendSlotChange(AbstractContainerMenu menu, int slot, ItemStack stack) {
+            }
+
+            @Override
+            public void sendCarriedChange(AbstractContainerMenu menu, ItemStack stack) {
+            }
+
+            @Override
+            public void sendDataChange(AbstractContainerMenu menu, int id, int value) {
+                client.setData(id, (short) value);
+            }
+        };
     }
 
     @GameTest(template = PLATFORM)
     public static void portsPanelPartlyOffWhenTheWrenchClosedOneFace(GameTestHelper helper) {
         int id = GameTestIds.next();
         MultiblockMachineBlockEntity machine = formed(helper, id);
-        BlockPos port = helper.absolutePos(new Built(Map.of(), Rotation.NONE, Mirror.NONE).at(INPUT_PORT));
+        BlockPos port = helper.absolutePos(new Built(Map.of(), Rotation.NONE, Mirror.NONE).at(OUTPUT_PORT));
         MultiblockPartBlockEntity part = (MultiblockPartBlockEntity) helper.getLevel().getBlockEntity(port);
-        Direction face = outsideFaces(helper, machine, port).iterator().next();
+        Set<Direction> outside = outsideFaces(helper, machine, port);
 
-        part.cycleSide(face);
+        part.cycleSide(outside.iterator().next());
 
-        helper.assertTrue(outsideFaces(helper, machine, port).size() < 2 || MachinePorts.state(machine, port) == MachinePorts.State.PARTIAL,
+        helper.assertTrue(outside.size() >= 2, "The corner output port should show several faces outside, got " + outside);
+        helper.assertTrue(MachinePorts.state(machine, port) == MachinePorts.State.PARTIAL,
                 "One closed face of several should read partly off, got " + MachinePorts.state(machine, port));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void portStatesSurviveTheSixteenBitDataSlotsUpToTheSixteenthPort(GameTestHelper helper) {
+        List<MachinePorts.State> states = new ArrayList<>(Collections.nCopies(MachinePorts.MAX, MachinePorts.State.ON));
+        states.set(7, MachinePorts.State.OFF);
+        states.set(8, MachinePorts.State.PARTIAL);
+        states.set(15, MachinePorts.State.OFF);
+        int[] received = new int[MachinePorts.STATE_SLOTS];
+
+        for (int slot = 0; slot < received.length; slot++) {
+            received[slot] = ((short) MachinePorts.pack(states, slot)) & 0xFFFF;
+        }
+
+        for (int i = 0; i < states.size(); i++) {
+            helper.assertTrue(MachinePorts.unpack(received, i) == states.get(i),
+                    "Port " + i + " should read " + states.get(i) + " after the trip, got " + MachinePorts.unpack(received, i));
+        }
         helper.succeed();
     }
 
@@ -1029,6 +1085,11 @@ public final class SmelterGameTests {
         helper.assertTrue(!wrongMenu, "A payload naming another menu must be refused");
         helper.assertTrue(!negative && !past && !huge, "A port index out of range must be refused");
         helper.assertTrue(MachinePorts.state(machine, port) == MachinePorts.State.ON, "The port must stay on, got " + MachinePorts.state(machine, port));
+
+        helper.getLevel().setBlockAndUpdate(port, Blocks.AIR.defaultBlockState());
+        boolean afterBreak = ServerboundTogglePortPacket.apply(owner, new ServerboundTogglePortPacket(menu.containerId, index, false));
+
+        helper.assertTrue(!afterBreak, "A port broken while the menu stays open must not be switched");
         helper.succeed();
     }
 }

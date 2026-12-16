@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Optional;
 
 /** {@code /arffornia dump recipes [dir]}: writes the recipe graph of the running server (admins only). */
 public final class DumpCommand {
@@ -26,12 +27,20 @@ public final class DumpCommand {
                                 .executes(context -> run(context.getSource(), StringArgumentType.getString(context, "dir")))));
     }
 
+    static Optional<Path> resolveInside(Path serverDirectory, String dir) {
+        // A dedicated server's directory is ".", which normalizes to the empty path: compare absolute paths.
+        Path root = serverDirectory.toAbsolutePath().normalize();
+        Path target = root.resolve(dir).normalize();
+        return target.startsWith(root) ? Optional.of(target) : Optional.empty();
+    }
+
     private static int run(CommandSourceStack source, String dir) {
-        Path target = source.getServer().getServerDirectory().resolve(dir).normalize();
-        if (!target.startsWith(source.getServer().getServerDirectory().normalize())) {
+        Optional<Path> resolved = resolveInside(source.getServer().getServerDirectory(), dir);
+        if (resolved.isEmpty()) {
             source.sendFailure(Component.translatable("commands.arffornia.dump.outside_server"));
             return 0;
         }
+        Path target = resolved.get();
         try {
             RecipeGraphDump.Result result = RecipeGraphDump.write(source.getServer(), target);
             source.sendSuccess(() -> Component.translatable("commands.arffornia.dump.done",

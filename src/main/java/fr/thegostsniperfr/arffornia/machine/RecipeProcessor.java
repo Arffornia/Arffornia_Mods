@@ -243,10 +243,28 @@ public final class RecipeProcessor {
         return scaled.allocate(inputs).isPresent() && fluidsPresent(scaled) && resultsFit(items, scaled);
     }
 
-    /** Whether the fluid input holds every fluid ingredient, each in a tank of its own matching fluid. */
+    /** Whether the fluid input holds every fluid ingredient; ingredients of the same fluid add up. */
     private boolean fluidsPresent(MachineRecipe recipe) {
+        if (recipe.fluidIngredients().isEmpty()) {
+            return true;
+        }
+        if (fluidInput == null) {
+            return false;
+        }
+        int[] left = new int[fluidInput.getTanks()];
+        for (int tank = 0; tank < left.length; tank++) {
+            left[tank] = fluidInput.getFluidInTank(tank).getAmount();
+        }
         for (SizedFluidIngredient ingredient : recipe.fluidIngredients()) {
-            if (drainable(ingredient).isEmpty()) {
+            boolean found = false;
+            for (int tank = 0; tank < left.length && !found; tank++) {
+                FluidStack held = fluidInput.getFluidInTank(tank);
+                if (!held.isEmpty() && left[tank] >= ingredient.amount() && ingredient.ingredient().test(held)) {
+                    left[tank] -= ingredient.amount();
+                    found = true;
+                }
+            }
+            if (!found) {
                 return false;
             }
         }

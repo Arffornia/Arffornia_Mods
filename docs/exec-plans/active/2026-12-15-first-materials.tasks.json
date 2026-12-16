@@ -84,7 +84,9 @@
       "status": "done",
       "verify": "GameTests tarredPlank*",
       "depends_on": [],
-      "evidence": [],
+      "evidence": [
+        "make gametest 2026-12-16: 567 passed (AssemblerGameTests)"
+      ],
       "pr": null
     },
     {
@@ -93,7 +95,9 @@
       "status": "done",
       "verify": "GameTests kineticPort*",
       "depends_on": [],
-      "evidence": [],
+      "evidence": [
+        "make gametest 2026-12-16: 567 passed (AssemblerGameTests)"
+      ],
       "pr": null
     },
     {
@@ -105,7 +109,9 @@
         "S7",
         "S8"
       ],
-      "evidence": [],
+      "evidence": [
+        "make gametest 2026-12-16: 567 passed (AssemblerGameTests)"
+      ],
       "pr": null
     },
     {
@@ -114,18 +120,22 @@
       "status": "done",
       "verify": "make gui-lint",
       "depends_on": [],
-      "evidence": [],
+      "evidence": [
+        "make gui-lint 2026-12-16: P0 checks pass, assembler screen en/fr"
+      ],
       "pr": null
     },
     {
       "id": "S11",
       "title": "JEI category, Ponder scene, guide page (Mods#207)",
-      "status": "done",
+      "status": "doing",
       "verify": "in-game screenshots, ux-evaluator",
       "depends_on": [
         "S9"
       ],
-      "evidence": [],
+      "evidence": [
+        "ux-evaluator 2026-12-16 round 1: 4/10 (tank invisible, unlabeled bar, flame); fixed, round 2 pending"
+      ],
       "pr": null
     },
     {

@@ -22,6 +22,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -33,6 +34,8 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -45,6 +48,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -578,5 +582,84 @@ public final class AssemblerGameTests {
                 new ItemStack(ModItems.GUNMETAL_INGOT.get()));
 
         succeedWhenMade(helper, machine, new ItemStack(ModItems.CRYSTAL_DETECTOR.get(), 1));
+    }
+
+    // ---- combo against base: both recipes could run, the combo's larger yield wins ----------------------------------
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void constantanWinsOverIronWhenBothAreLoaded(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.WAXED_WIRE.get(), 2), new ItemStack(Items.IRON_INGOT),
+                new ItemStack(fromTag("c:ingots/constantan")), new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.THERMOPILE.get(), 2));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void chargedCertusWinsOverGalenaWhenBothAreLoaded(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.GALENA_CRYSTAL.get()), new ItemStack(item("ae2:charged_certus_quartz_crystal")),
+                new ItemStack(ModItems.WAXED_WIRE.get()), new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.CRYSTAL_DETECTOR.get(), 2));
+    }
+
+    // ---- kinetic port lifecycle --------------------------------------------------------------------------------------
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void kineticPortSlowedBelow32RpmMidCraftStopsTheAssembler(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, kineticPort(Direction.Axis.Z));
+        motor(helper, at(MOTOR_BEHIND), Direction.NORTH, 64);
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(machine.status() == MachineStatus.RUNNING, "Expected RUNNING at 64 RPM, got " + machine.status());
+            CreateTestSupport.setMotorSpeed(helper.getLevel(), helper.absolutePos(at(MOTOR_BEHIND)), KineticDrive.MIN_RPM / 2);
+        });
+        assertStaysWithoutEnergy(helper, machine, CRAFT_TICKS + 40);
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void breakingTheKineticPortTakesTheAssemblerApart(GameTestHelper helper) {
+        formed(helper, kineticPort(Direction.Axis.Z));
+
+        helper.destroyBlock(at(DRIVE));
+
+        helper.assertTrue(helper.getBlockState(at(CONTROLLER)).is(ModBlocks.ASSEMBLER_CONTROLLER.get()),
+                "The controller should be back after the port breaks, got " + helper.getBlockState(at(CONTROLLER)));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void kineticDrivesSurviveASaveAndReload(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, kineticPort(Direction.Axis.Z));
+        var registries = helper.getLevel().registryAccess();
+
+        AssemblerBlockEntity reloaded = new AssemblerBlockEntity(machine.getBlockPos(), machine.getBlockState());
+        reloaded.loadWithComponents(machine.saveWithoutMetadata(registries), registries);
+
+        helper.assertTrue(reloaded.kineticDrives().equals(List.of(helper.absolutePos(at(DRIVE)))),
+                "Expected the port as the kinetic drive after reload, got " + reloaded.kineticDrives());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void kineticPortCannotBeMovedByPistons(GameTestHelper helper) {
+        helper.assertTrue(kineticPort().defaultBlockState().getPistonPushReaction() == PushReaction.BLOCK,
+                "The kinetic port should refuse to be pushed");
+        helper.assertTrue(kineticPort().defaultBlockState().is(BlockTags.create(ResourceLocation.parse("create:non_movable"))),
+                "The kinetic port should be tagged create:non_movable");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void assemblerTankRefusesWater(GameTestHelper helper) {
+        formed(helper, energyPort());
+        IFluidHandler port = capability(helper, Capabilities.FluidHandler.BLOCK, at(FLUID_PORT), Direction.SOUTH);
+
+        int filled = port.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
+
+        helper.assertTrue(filled == 0, "Water should not enter the Assembler tank, filled " + filled);
+        helper.succeed();
     }
 }

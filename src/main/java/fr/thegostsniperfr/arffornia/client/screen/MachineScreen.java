@@ -10,7 +10,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -32,7 +31,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final int FLAME_SIZE = 14;
     private static final int FLAME_X = MachineMenu.FUEL_X + 1;
     private static final int FLAME_Y = MachineMenu.FUEL_Y - FLAME_SIZE - 2;
-    private static final ResourceLocation FLAME = ResourceLocation.withDefaultNamespace("container/furnace/lit_progress");
+    private static final int[] FLAME_HALF_WIDTHS = {1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 5, 4};
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -51,7 +50,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
-        if (isHovering(GAUGE_X, GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, mouseX, mouseY)) {
+        if (showsEnergy() && isHovering(GAUGE_X, GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, mouseX, mouseY)) {
             graphics.renderTooltip(font, Component.translatable("gui.arffornia.machine.energy",
                     MachineData.energy(menu.data()), MachineData.capacity(menu.data())), mouseX, mouseY);
         } else if (menu.hasTank() && isHovering(TANK_X, GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, mouseX, mouseY)) {
@@ -88,18 +87,37 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         ArfKit.slots(graphics, leftPos, topPos, menu.slots);
         int capacity = MachineData.capacity(menu.data());
         float energy = capacity > 0 ? Math.min(MachineData.energy(menu.data()), capacity) / (float) capacity : 0;
-        ArfKit.gauge(graphics, leftPos + GAUGE_X, topPos + GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, energy, ArfTokens.ACCENT);
+        if (showsEnergy()) {
+            ArfKit.gauge(graphics, leftPos + GAUGE_X, topPos + GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, energy, ArfTokens.ACCENT);
+        }
         ArfKit.progress(graphics, leftPos + barX(), topPos + MachineMenu.SLOTS_Y + 4, barWidth(), BAR_HEIGHT,
                 menu.data().get(MachineData.PROGRESS) / (float) MachineData.PROGRESS_SCALE);
         if (menu.hasFuel()) {
             int lit = (int) Math.ceil(FLAME_SIZE * Math.min(1F, menu.data().get(MachineData.BURN) / (float) MachineData.PROGRESS_SCALE));
-            if (lit > 0) {
-                graphics.blitSprite(FLAME, FLAME_SIZE, FLAME_SIZE, 0, FLAME_SIZE - lit, leftPos + FLAME_X, topPos + FLAME_Y + FLAME_SIZE - lit, FLAME_SIZE, lit);
-            }
+            drawFlame(graphics, leftPos + FLAME_X, topPos + FLAME_Y, lit);
         }
         if (menu.hasTank()) {
             FluidGauge.render(graphics, leftPos + TANK_X, topPos + GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, fluid(),
                     menu.data().get(MachineData.FLUID_AMOUNT), menu.data().get(MachineData.FLUID_CAPACITY));
+        }
+    }
+
+    /** A firebox machine with an empty buffer runs on fuel or rotation: an empty FE bar would only puzzle the player. */
+    private boolean showsEnergy() {
+        return !menu.hasFuel() || MachineData.energy(menu.data()) > 0;
+    }
+
+    /** A pixel flame, unlit rows in a dim ember tone and the burning part from the bottom up. */
+    private static void drawFlame(GuiGraphics graphics, int x, int y, int lit) {
+        for (int row = 0; row < FLAME_SIZE; row++) {
+            int half = FLAME_HALF_WIDTHS[row];
+            int left = x + FLAME_SIZE / 2 - half;
+            boolean burning = row >= FLAME_SIZE - lit;
+            int outer = burning ? ArfTokens.BRAND_ORANGE_STRONG : ArfTokens.PLUM_700;
+            graphics.fill(left, y + row, left + 2 * half, y + row + 1, outer);
+            if (burning && half > 2 && row > 3) {
+                graphics.fill(left + 2, y + row, left + 2 * half - 2, y + row + 1, row > 9 ? ArfTokens.PLUM_50 : ArfTokens.TIER_5);
+            }
         }
     }
 

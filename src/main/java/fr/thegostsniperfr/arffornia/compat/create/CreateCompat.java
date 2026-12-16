@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -27,7 +28,7 @@ public final class CreateCompat {
 
     public static final DeferredBlock<KineticInputPortBlock> KINETIC_INPUT_PORT = BLOCKS.register("kinetic_input_port",
             () -> new KineticInputPortBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F)
-                    .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
+                    .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion().pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> KINETIC_INPUT_PORT_ITEM = ITEMS.registerSimpleBlockItem(KINETIC_INPUT_PORT);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<KineticInputPortBlockEntity>> KINETIC_INPUT_PORT_BE =
             BLOCK_ENTITIES.register("kinetic_input_port", () -> BlockEntityType.Builder.of(KineticInputPortBlockEntity::new,

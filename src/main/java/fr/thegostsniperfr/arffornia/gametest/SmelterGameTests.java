@@ -25,6 +25,7 @@ import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -38,10 +39,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -695,6 +698,24 @@ public final class SmelterGameTests {
         helper.assertTrue(fromPart == MachineProgressions.REFUSED, "Nor through one of its parts, got " + fromPart);
         helper.assertFalse(smelter.stillValid(stranger), "Nor keep its menu open");
         helper.assertTrue(use(helper, playerOnProgression(helper, id), controller) != MachineProgressions.REFUSED, "The owning team opens it");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void smelterFormsWithAKineticInputPortAtItsEnergyPort(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        Built built = build(helper, Rotation.NONE, Mirror.NONE);
+        Block port = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("arffornia:kinetic_input_port"));
+        helper.assertTrue(port != Blocks.AIR, "arffornia:kinetic_input_port should be registered with Create loaded");
+        helper.setBlock(built.at(ENERGY_PORT), port.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+
+        Multiblocks.Result result = wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
+
+        helper.assertTrue(result == Multiblocks.Result.FORMED, "Smelter should form with a kinetic port, got " + result);
+        MultiblockMachineBlockEntity machine = (MultiblockMachineBlockEntity) helper.getBlockEntity(built.at(CONTROLLER));
+        helper.assertTrue(machine.kineticDrives().equals(List.of(helper.absolutePos(built.at(ENERGY_PORT)))),
+                "The port should be the Smelter's kinetic drive, got " + machine.kineticDrives());
+        helper.assertTrue(helper.getBlockState(built.at(ENERGY_PORT)).is(port), "The port should stay in place once formed");
         helper.succeed();
     }
 }

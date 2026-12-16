@@ -35,6 +35,10 @@ final class FluidGauge {
                 }
             }
             graphics.disableScissor();
+            // Dark fluids such as tar vanish against the well: outline the column and mark its surface.
+            graphics.fill(x, top, x + 1, y + height, ArfTokens.PLUM_500);
+            graphics.fill(x + width - 1, top, x + width, y + height, ArfTokens.PLUM_500);
+            graphics.fill(x, top, x + width, top + 1, ArfTokens.PLUM_200);
         }
         for (int mark = 1; mark < 4; mark++) {
             int markY = y + height * mark / 4;

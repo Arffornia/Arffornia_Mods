@@ -5,10 +5,13 @@ import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
 import fr.thegostsniperfr.arffornia.machine.TankView;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
+import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
@@ -20,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 public class AssemblerBlockEntity extends MultiblockMachineBlockEntity {
     public static final int FLUID_CAPACITY = 4_000;
 
-    private final FluidTank fluidInput = new FluidTank(FLUID_CAPACITY) {
+    private final FluidTank fluidInput = new FluidTank(FLUID_CAPACITY, this::isRecipeFluid) {
         @Override
         protected void onContentsChanged() {
             setChanged();
@@ -30,6 +33,15 @@ public class AssemblerBlockEntity extends MultiblockMachineBlockEntity {
 
     public AssemblerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ASSEMBLER_BE.get(), MachineTypes.ASSEMBLER, pos, state);
+    }
+
+    /** Only fluids an Assembler recipe uses get in: the tank cannot be drained, so a stray fluid would block it. */
+    private boolean isRecipeFluid(FluidStack stack) {
+        return level == null || level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream()
+                .map(RecipeHolder::value)
+                .filter(recipe -> recipe.machine().equals(MachineTypes.ASSEMBLER.id()))
+                .flatMap(recipe -> recipe.fluidIngredients().stream())
+                .anyMatch(ingredient -> ingredient.ingredient().test(stack));
     }
 
     @Override

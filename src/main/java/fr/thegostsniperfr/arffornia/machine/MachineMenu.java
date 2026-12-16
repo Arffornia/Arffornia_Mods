@@ -1,8 +1,10 @@
 package fr.thegostsniperfr.arffornia.machine;
 
+import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import fr.thegostsniperfr.arffornia.screen.ModMenuTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -10,6 +12,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
@@ -61,8 +64,11 @@ public class MachineMenu extends AbstractContainerMenu {
         this.pos = pos;
         this.data = data;
         this.machine = machine;
+        // Four inputs read as one group in a square rather than a row of three and one left over.
+        int columns = layout.inputs() == 4 ? 2 : COLUMNS;
+        int inputX = INPUT_X + (COLUMNS - columns) * SLOT_SIZE / 2;
         for (int i = 0; i < layout.inputs(); i++) {
-            addSlot(new SlotItemHandler(items, i, INPUT_X + (i % COLUMNS) * SLOT_SIZE, SLOTS_Y + (i / COLUMNS) * SLOT_SIZE));
+            addSlot(new SlotItemHandler(items, i, inputX + (i % columns) * SLOT_SIZE, SLOTS_Y + (i / columns) * SLOT_SIZE));
         }
         for (int i = 0; i < layout.outputs(); i++) {
             addSlot(new SlotItemHandler(items, layout.outputSlot(i), OUTPUT_X + (i % 2) * SLOT_SIZE, SLOTS_Y + (i / 2) * SLOT_SIZE) {
@@ -135,8 +141,15 @@ public class MachineMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
         } else {
-            boolean toFuel = hasFuel && MachineBlockEntity.isFuel(source) && moveItemStackTo(source, layout.size(), machineSlots, false);
-            if (!toFuel && !moveItemStackTo(source, 0, layout.inputs(), false)) {
+            boolean fuel = hasFuel && MachineBlockEntity.isFuel(source);
+            boolean placed;
+            if (fuel && !isRecipeInput(player, source)) {
+                placed = moveItemStackTo(source, layout.size(), machineSlots, false) || moveItemStackTo(source, 0, layout.inputs(), false);
+            } else {
+                placed = moveItemStackTo(source, 0, layout.inputs(), false)
+                        || fuel && moveItemStackTo(source, layout.size(), machineSlots, false);
+            }
+            if (!placed) {
                 return ItemStack.EMPTY;
             }
         }
@@ -150,6 +163,18 @@ public class MachineMenu extends AbstractContainerMenu {
         }
         slot.onTake(player, source);
         return moved;
+    }
+
+    /** Logs, planks and charcoal burn but are also recipe inputs: shift-click sends those to the inputs first. */
+    private boolean isRecipeInput(Player player, ItemStack stack) {
+        if (!(player.level().getBlockEntity(pos) instanceof MachineBlockEntity machineAtPos)) {
+            return false;
+        }
+        ResourceLocation machineId = machineAtPos.type().id();
+        return player.level().getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream()
+                .map(RecipeHolder::value)
+                .filter(recipe -> recipe.machine().equals(machineId))
+                .anyMatch(recipe -> recipe.ingredients().stream().anyMatch(ingredient -> ingredient.ingredient().test(stack)));
     }
 
     @Override

@@ -42,6 +42,9 @@ public final class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.ASSEMBLER_CONTROLLER.get(), ModBlocks.ASSEMBLER.get());
         // Registered only with Create (spec 028 kinetic input port).
         tag(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "kinetic_input_port"));
+        // A contraption removes the block entity before the block, so a moved port could not take its structure apart.
+        tag(BlockTags.create(ResourceLocation.fromNamespaceAndPath("create", "non_movable")))
+                .addOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "kinetic_input_port"));
         // The Elevator's controller holds the only record of its tower: nothing may move it or blow holes in the tower.
         tag(BlockTags.WITHER_IMMUNE).add(ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());
         tag(BlockTags.DRAGON_IMMUNE).add(ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());

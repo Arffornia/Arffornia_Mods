@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -9,7 +10,9 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import net.neoforged.fml.ModList;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,12 +30,24 @@ public record Substitute(Block block, List<Block> with, Optional<Integer> layer,
     public static final int MAX_PER_STRUCTURE = 16;
 
     /**
-     * Ids of blocks from a mod that is not loaded are dropped: the kinetic input port exists only with Create, and a
+     * Ids of blocks from a mod that is not loaded are dropped (an unknown id of a loaded mod is a typo and fails): the kinetic input port exists only with Create, and a
      * structure stays buildable with its other drives without it.
      */
-    private static final Codec<List<Block>> PRESENT_BLOCKS = ResourceLocation.CODEC.listOf(1, 8).xmap(
-            ids -> ids.stream().flatMap(id -> BuiltInRegistries.BLOCK.getOptional(id).stream()).toList(),
-            blocks -> blocks.stream().map(BuiltInRegistries.BLOCK::getKey).toList());
+    private static final Codec<List<Block>> PRESENT_BLOCKS = ResourceLocation.CODEC.listOf(1, 8).comapFlatMap(
+            Substitute::presentBlocks, blocks -> blocks.stream().map(BuiltInRegistries.BLOCK::getKey).toList());
+
+    private static DataResult<List<Block>> presentBlocks(List<ResourceLocation> ids) {
+        List<Block> blocks = new ArrayList<>();
+        for (ResourceLocation id : ids) {
+            Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(id);
+            if (block.isPresent()) {
+                blocks.add(block.get());
+            } else if (ModList.get().isLoaded(id.getNamespace())) {
+                return DataResult.error(() -> "Unknown block " + id);
+            }
+        }
+        return DataResult.success(List.copyOf(blocks));
+    }
 
     public static final Codec<Substitute> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             BuiltInRegistries.BLOCK.byNameCodec().fieldOf("block").forGetter(Substitute::block),

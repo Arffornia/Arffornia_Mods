@@ -26,6 +26,7 @@ public final class ModDataGenerators {
         generator.addProvider(event.includeServer(), new ModRecipeProvider.SpaceElevatorRecipe(output));
         generator.addProvider(event.includeServer(), new ComponentRecipeProvider(output));
         generator.addProvider(event.includeServer(), new MaterialRecipeProvider(output));
+        generator.addProvider(event.includeServer(), new KeystoneRecipeProvider(output));
         generator.addProvider(event.includeServer(), new TutorialPlotProvider(output));
         generator.addProvider(event.includeServer(), new LootTableProvider(output, Set.of(), List.of(
                 new LootTableProvider.SubProviderEntry(ModBlockLootProvider::new, LootContextParamSets.BLOCK)), registries));

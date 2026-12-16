@@ -236,6 +236,9 @@ neoForge {
             systemProperty 'arffornia.backend', 'fake'
             // This server has no data pack dimensions: the tutorial plots run in the End (TutorialDimension).
             systemProperty 'arffornia.tutorialDimension', 'minecraft:the_end'
+            // The JVM default heap (25% of RAM) is 1.5 GB under the 6 GB cgroup of local runs, and the accelerator
+            // batch ran out of it once Mekanism Generators joined the pack mods.
+            jvmArgument '-Xmx3G'
         }
 
         data {
@@ -275,6 +278,8 @@ configurations {
 dependencies {
     gameTestPackMods "curse.maven:create-328085:6641610"
     gameTestPackMods "curse.maven:mekanism-268560:6486993"
+    // The heat generator keystone recipe (spec 028) is shipped at Mekanism Generators' own id.
+    gameTestPackMods "curse.maven:mekanism-generators-268566:6486996"
     // QIO crafting windows and Integrated Terminals crafting tab hold the milestone lock.
     gameTestPackMods "curse.maven:integrated-terminals-295910:6550623"
     gameTestPackMods "curse.maven:integrated-dynamics-236307:6550624"

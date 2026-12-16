@@ -361,18 +361,18 @@
         },
         {
           "type": "hud",
-          "icon": "create:water_wheel"
+          "icon": "create:hand_crank"
         }
       ],
       "complete_when": {
         "trigger": "item_crafted",
-        "item": "create:water_wheel"
+        "item": "create:hand_crank"
       },
       "on_complete": [
         {
           "type": "toast",
           "text": "tutorial.arffornia.new_player.use_unlock.toast",
-          "icon": "create:water_wheel"
+          "icon": "create:hand_crank"
         },
         {
           "type": "sound",
@@ -382,7 +382,7 @@
       "solution": [
         {
           "type": "craft_item",
-          "item": "create:water_wheel"
+          "item": "create:hand_crank"
         }
       ]
     },

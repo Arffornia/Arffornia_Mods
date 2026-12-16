@@ -1,0 +1,41 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2"
+    }
+  ],
+  "type": "arffornia:staged",
+  "gate": "arffornia:milestone/tutorial/first_storage",
+  "recipe": {
+    "type": "minecraft:crafting_shaped",
+    "category": "misc",
+    "key": {
+      "a": {
+        "tag": "c:ingots/iron"
+      },
+      "b": {
+        "item": "ae2:engineering_processor"
+      },
+      "c": {
+        "item": "ae2:fluix_glass_cable"
+      },
+      "d": {
+        "item": "arffornia:crystal_detector"
+      }
+    },
+    "pattern": [
+      "aba",
+      "cdc",
+      "aba"
+    ],
+    "result": {
+      "count": 1,
+      "id": "ae2:drive"
+    }
+  },
+  "title": {
+    "en": "First storage network",
+    "fr": "Premier stockage en réseau"
+  }
+}

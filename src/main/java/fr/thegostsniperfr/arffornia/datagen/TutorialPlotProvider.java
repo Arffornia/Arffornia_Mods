@@ -1,10 +1,7 @@
 package fr.thegostsniperfr.arffornia.datagen;
 
 import com.google.common.hash.Hashing;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
 import fr.thegostsniperfr.arffornia.Arffornia;
-import fr.thegostsniperfr.arffornia.progression.Stages;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -38,9 +35,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * The plot of the {@code new_player} tour (spec 023 item 7), {@code structure/tutorial/factory_v1.nbt}: a small
- * half-built factory on a floating island around an empty Space Elevator pad. It also ships Create's Water Wheel recipe
- * behind the {@code tutorial/first_power} lock, the unlock the tour crafts, so the tour works without the website pack. The
- * plot is code, so a change is a reviewable diff; {@code PlotMarkers} documents the data markers it places.
+ * half-built factory on a floating island around an empty Space Elevator pad. The tour's unlock, Create's hand crank, is
+ * shipped locked by {@code KeystoneRecipeProvider}, so the tour works without the website pack. The plot is code, so a change is a reviewable diff; {@code PlotMarkers} documents the data markers it places.
  */
 public final class TutorialPlotProvider implements DataProvider {
     public static final int SIZE_X = 35;
@@ -74,11 +70,8 @@ public final class TutorialPlotProvider implements DataProvider {
     @Override
     public CompletableFuture<?> run(CachedOutput cache) {
         build();
-        Path packs = output.getOutputFolder(PackOutput.Target.DATA_PACK);
-        Path data = packs.resolve(Arffornia.MODID);
-        return CompletableFuture.allOf(
-                CompletableFuture.runAsync(() -> writeNbt(cache, data.resolve("structure/tutorial/factory_v1.nbt"), template())),
-                DataProvider.saveStable(cache, waterWheelRecipe(), packs.resolve("create/recipe/crafting/kinetics/water_wheel.json")));
+        Path data = output.getOutputFolder(PackOutput.Target.DATA_PACK).resolve(Arffornia.MODID);
+        return CompletableFuture.runAsync(() -> writeNbt(cache, data.resolve("structure/tutorial/factory_v1.nbt"), template()));
     }
 
     // ------------------------------------------------------------------ the island
@@ -221,11 +214,11 @@ public final class TutorialPlotProvider implements DataProvider {
         put(21, DECK + 1, 22, Blocks.WAXED_OXIDIZED_CUT_COPPER_SLAB.defaultBlockState());
     }
 
-    /** After the first delivery: a crafting table, the Water Wheel's ingredients, a furnace bay and a smoking chimney. */
+    /** After the first delivery: a crafting table, the hand crank's ingredients, a furnace bay and a smoking chimney. */
     private void workshop() {
         floor(4, 4, 10, 10, Blocks.POLISHED_BLACKSTONE);
         put(WORKSHOP_TABLE.getX(), WORKSHOP_TABLE.getY(), WORKSHOP_TABLE.getZ(), Blocks.CRAFTING_TABLE.defaultBlockState());
-        markers.put(WORKSHOP_BARREL, "ingredients:create:water_wheel");
+        markers.put(WORKSHOP_BARREL, "ingredients:create:hand_crank");
         put(5, DECK + 1, 7, Blocks.BLAST_FURNACE.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
         put(9, DECK + 1, 7, Blocks.SMOKER.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
         markers.put(new BlockPos(4, DECK + 1, 4), "power:workshop");
@@ -385,50 +378,6 @@ public final class TutorialPlotProvider implements DataProvider {
         tag.put("blocks", blockList);
         tag.put("entities", new ListTag());
         return tag;
-    }
-
-    /**
-     * Create's own Water Wheel recipe behind the First power lock, at the path of Create's file so it replaces it. The
-     * website datapack writes the same file from the progression model and, loaded last, wins.
-     */
-    private static JsonObject waterWheelRecipe() {
-        JsonObject json = new JsonObject();
-        JsonArray conditions = new JsonArray();
-        JsonObject create = new JsonObject();
-        create.addProperty("type", "neoforge:mod_loaded");
-        create.addProperty("modid", "create");
-        conditions.add(create);
-        json.add("neoforge:conditions", conditions);
-        json.addProperty("type", Arffornia.MODID + ":staged");
-        json.addProperty("gate", Stages.milestoneStage("tutorial/first_power"));
-        JsonObject title = new JsonObject();
-        title.addProperty("en", "First power");
-        title.addProperty("fr", "Première énergie");
-        json.add("title", title);
-        JsonObject recipe = new JsonObject();
-        recipe.addProperty("type", "minecraft:crafting_shaped");
-        recipe.addProperty("category", "misc");
-        JsonObject key = new JsonObject();
-        key.add("C", ingredient("item", "create:shaft"));
-        key.add("S", ingredient("tag", "minecraft:planks"));
-        recipe.add("key", key);
-        JsonArray pattern = new JsonArray();
-        pattern.add("SSS");
-        pattern.add("SCS");
-        pattern.add("SSS");
-        recipe.add("pattern", pattern);
-        JsonObject result = new JsonObject();
-        result.addProperty("count", 1);
-        result.addProperty("id", "create:water_wheel");
-        recipe.add("result", result);
-        json.add("recipe", recipe);
-        return json;
-    }
-
-    private static JsonObject ingredient(String kind, String id) {
-        JsonObject ingredient = new JsonObject();
-        ingredient.addProperty(kind, id);
-        return ingredient;
     }
 
     private static void writeNbt(CachedOutput cache, Path path, CompoundTag tag) {

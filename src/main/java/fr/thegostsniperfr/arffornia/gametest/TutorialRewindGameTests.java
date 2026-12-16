@@ -180,7 +180,7 @@ public final class TutorialRewindGameTests {
                 .thenSucceed();
     }
 
-    /** The tour's factory, where the delivery unlocks the Water Wheel and the next step waits for the player to craft it. */
+    /** The tour's factory, where the delivery unlocks the hand crank and the next step waits for the player to craft it. */
     private static TutorialDef echoTour() {
         return TutorialEngineGameTests.register("arffornia_test:rewind_echo_" + GameTestIds.next(), """
                 {"format": "arffornia.tutorial/1", "id": "$ID", "version": 1, "title": {"en": "Echo"}, "minutes": 1,
@@ -192,8 +192,8 @@ public final class TutorialRewindGameTests {
                     "solution": [{"type": "target_milestone", "milestone": "tutorial/first_power"}]},
                    {"id": "deliver", "objective": {"en": "Deliver"}, "complete_when": {"trigger": "milestone_delivered", "milestone": "tutorial/first_power"},
                     "solution": [{"type": "deliver_milestone", "milestone": "tutorial/first_power"}]},
-                   {"id": "use", "objective": {"en": "Use"}, "complete_when": {"trigger": "item_crafted", "item": "create:water_wheel"},
-                    "solution": [{"type": "craft_item", "item": "create:water_wheel"}]},
+                   {"id": "use", "objective": {"en": "Use"}, "complete_when": {"trigger": "item_crafted", "item": "create:hand_crank"},
+                    "solution": [{"type": "craft_item", "item": "create:hand_crank"}]},
                    {"id": "end", "objective": {"en": "End"}, "complete_when": {"trigger": "confirm"},
                     "solution": [{"type": "client_report", "trigger": "confirm"}]}
                  ]}
@@ -204,8 +204,8 @@ public final class TutorialRewindGameTests {
     public static void aStepBackToTheCraftWaitsForThePlayersOwnCraftAtTheTable(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         TutorialDef def = echoTour();
-        Item waterWheel = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:water_wheel"));
-        Item shaft = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:shaft"));
+        Item handCrank = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:hand_crank"));
+        Item alloy = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:andesite_alloy"));
         Tutorials.begin(player, def.id(), "test");
 
         helper.startSequence()
@@ -225,10 +225,11 @@ public final class TutorialRewindGameTests {
                     TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
                     CraftingMenu table = new CraftingMenu(1, player.getInventory(),
                             ContainerLevelAccess.create(player.serverLevel(), session.origin().offset(TutorialPlotProvider.WORKSHOP_TABLE)));
-                    for (int slot = 1; slot <= 9; slot++) {
-                        table.getSlot(slot).set(slot == 5 ? new ItemStack(shaft) : new ItemStack(Items.OAK_PLANKS));
+                    for (int slot = 1; slot <= 3; slot++) {
+                        table.getSlot(slot).set(new ItemStack(Items.OAK_PLANKS));
                     }
-                    helper.assertTrue(table.getSlot(0).getItem().is(waterWheel), "the replayed delivery unlocked the table, got " + table.getSlot(0).getItem());
+                    table.getSlot(6).set(new ItemStack(alloy));
+                    helper.assertTrue(table.getSlot(0).getItem().is(handCrank), "the replayed delivery unlocked the table, got " + table.getSlot(0).getItem());
                     table.clicked(0, 0, ClickType.QUICK_MOVE, player);
                 })
                 .thenWaitUntil(() -> helper.assertTrue("end".equals(stepOf(player)), "the player's own craft moves on, got " + stepOf(player)))

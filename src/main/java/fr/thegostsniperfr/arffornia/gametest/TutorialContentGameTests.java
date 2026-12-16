@@ -168,7 +168,7 @@ public final class TutorialContentGameTests {
     }
 
     @GameTest(template = "platform", timeoutTicks = 800, batch = "tutorial_content")
-    public static void theTourWorkshopHasACraftingTableAndTheWaterWheelIngredientsInTheBarrelBesideIt(GameTestHelper helper) {
+    public static void theTourWorkshopHasACraftingTableAndTheHandCrankIngredientsInTheBarrelBesideIt(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
 
         Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
@@ -181,23 +181,23 @@ public final class TutorialContentGameTests {
                     TutorialSession session = Tutorials.sessionOf(player.getUUID()).orElseThrow();
                     BarrelBlockEntity barrel = (BarrelBlockEntity) player.serverLevel().getBlockEntity(session.origin().offset(TutorialPlotProvider.WORKSHOP_BARREL));
                     int planks = barrel.countItem(Items.OAK_PLANKS);
-                    int shafts = barrel.countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:shaft")));
+                    int alloys = barrel.countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:andesite_alloy")));
 
                     leaveServer(player);
-                    helper.assertTrue(planks == 8 && shafts == 1, "8 planks and 1 shaft in the barrel, got " + planks + " and " + shafts);
+                    helper.assertTrue(planks == 3 && alloys == 1, "3 planks and 1 andesite alloy in the barrel, got " + planks + " and " + alloys);
                 })
                 .thenSucceed();
     }
 
-    /** The tour's unlock: the Water Wheel at the plot's crafting table is locked until the sandbox delivers First power. */
+    /** The tour's unlock: the hand crank at the plot's crafting table is locked until the sandbox delivers First power. */
     @GameTest(template = "platform", timeoutTicks = 800, batch = "tutorial_content")
-    public static void theTourWaterWheelIsLockedAtTheTableUntilTheDeliveryThenCrafts(GameTestHelper helper) {
+    public static void theTourHandCrankIsLockedAtTheTableUntilTheDeliveryThenCrafts(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
-        Item waterWheel = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:water_wheel"));
-        Item shaft = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:shaft"));
+        Item handCrank = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:hand_crank"));
+        Item alloy = BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:andesite_alloy"));
         List<ItemStack> grid = List.of(new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS),
-                new ItemStack(Items.OAK_PLANKS), new ItemStack(shaft), new ItemStack(Items.OAK_PLANKS),
-                new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS));
+                ItemStack.EMPTY, ItemStack.EMPTY, new ItemStack(alloy),
+                ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
 
         Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
 
@@ -212,9 +212,9 @@ public final class TutorialContentGameTests {
                     ItemStack after = atTable(player, table, grid);
 
                     leaveServer(player);
-                    helper.assertTrue(before.isEmpty(), "no Water Wheel before the delivery, got " + before);
+                    helper.assertTrue(before.isEmpty(), "no hand crank before the delivery, got " + before);
                     helper.assertTrue(delivered == MilestoneResult.COMPLETED, "the sandbox delivers First power, got " + delivered);
-                    helper.assertTrue(after.is(waterWheel), "the Water Wheel is crafted at the plot's table after the delivery, got " + after);
+                    helper.assertTrue(after.is(handCrank), "the hand crank is crafted at the plot's table after the delivery, got " + after);
                 })
                 .thenSucceed();
     }

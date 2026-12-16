@@ -19,7 +19,14 @@ public final class MachineData {
     public static final int FLUID_AMOUNT = 7;
     public static final int FLUID_CAPACITY = 8;
     public static final int FLUID_ID = 9;
-    public static final int COUNT = 10;
+    /** Ticks of one craft of the recipe running or last run, capped to a short: the screen's time left. */
+    public static final int TIME = 10;
+    /** What powers the machine, one of the {@code DRIVE_} values: the screen draws a fire, a shaft or a cable. */
+    public static final int DRIVE = 11;
+    public static final int COUNT = 12;
+    public static final int DRIVE_ENERGY = 0;
+    public static final int DRIVE_FUEL = 1;
+    public static final int DRIVE_ROTATION = 2;
     public static final int PROGRESS_SCALE = 1000;
 
     private MachineData() {
@@ -27,6 +34,10 @@ public final class MachineData {
 
     public static int scaledProgress(int progress, int maxProgress) {
         return maxProgress > 0 ? (int) Math.min(PROGRESS_SCALE, (long) progress * PROGRESS_SCALE / maxProgress) : 0;
+    }
+
+    public static int time(int ticks) {
+        return Math.clamp(ticks, 0, Short.MAX_VALUE);
     }
 
     public static int low(int value) {

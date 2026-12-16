@@ -26,14 +26,16 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
     private static final Gson GSON = new Gson();
     private static final int INVENTORY_SLOTS = 70;
     /**
-     * The screen is two panels that fit the 320x240 GUI canvas: the storage (7 x 10) and, from {@code SIDE_X}, a tab
-     * row (the goal, or the build), the selected tab and the player.
+     * The screen is two panels that fit the 320x240 GUI canvas: the storage (7 x 10) and, from {@code SIDE_X}, the
+     * selected tab (the goal, or the build) and the player; the tabs stand above it.
      */
     public static final int STORAGE_COLUMNS = 7;
     public static final int SIDE_X = 144;
-    public static final int DETAILS_Y = 50;
+    /** Room above the panels for the side panel's tabs, which stand on its top edge as vanilla tabs do. */
+    public static final int TOP = 24;
+    public static final int DETAILS_Y = TOP + 50;
     public static final int UNLOCKS_X = SIDE_X + 98;
-    public static final int PLAYER_INVENTORY_Y = 124;
+    public static final int PLAYER_INVENTORY_Y = TOP + 124;
     private static final int REQUIREMENT_SLOTS = 3;
     private static final int UNLOCK_SLOTS = 8;
     public final SpaceElevatorBlockEntity blockEntity;
@@ -69,7 +71,7 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
         this.unlockSlots = new SimpleContainer(UNLOCK_SLOTS);
 
         for (int k = 0; k < INVENTORY_SLOTS; ++k) {
-            this.addSlot(new SlotItemHandler(this.blockEntity.itemHandler, k, 8 + (k % STORAGE_COLUMNS) * 18, 20 + (k / STORAGE_COLUMNS) * 18) {
+            this.addSlot(new SlotItemHandler(this.blockEntity.itemHandler, k, 8 + (k % STORAGE_COLUMNS) * 18, TOP + 20 + (k / STORAGE_COLUMNS) * 18) {
                 @Override
                 public void setChanged() {
                     super.setChanged();

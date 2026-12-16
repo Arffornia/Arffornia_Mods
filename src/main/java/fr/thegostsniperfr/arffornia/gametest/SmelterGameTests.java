@@ -2,6 +2,11 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import io.netty.buffer.Unpooled;
+import fr.thegostsniperfr.arffornia.machine.MachineMenu;
+import fr.thegostsniperfr.arffornia.machine.MachineData;
 import io.netty.channel.embedded.EmbeddedChannel;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -862,6 +867,65 @@ public final class SmelterGameTests {
         machine.loadWithComponents(machine.saveWithoutMetadata(registries), registries);
 
         helper.assertFalse(machine.legacyLayout(), "A Smelter saved with the current layout must stay formed");
+        helper.succeed();
+    }
+
+    // ---- screen data (decision 2026-12-16: the vanilla schematic screen) -----------------------------------------
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void theScreenIsToldTheRecipeTimeAndThatTheFireDrivesTheCraft(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        registerRecipe(helper, id, ironRecipe(id, Items.GOLD_ORE));
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        machine.items().setStackInSlot(0, new ItemStack(Items.GOLD_ORE, 64));
+        machine.fuel().insertItem(0, new ItemStack(Items.COAL, 2), false);
+
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(machine.status() == MachineStatus.RUNNING, "The Smelter should run on coal, got " + machine.status());
+            helper.assertTrue(machine.data().get(MachineData.TIME) == 10, "The screen should get the recipe's 10 ticks, got "
+                    + machine.data().get(MachineData.TIME));
+            helper.assertTrue(machine.data().get(MachineData.DRIVE) == MachineData.DRIVE_FUEL, "The fire should drive the craft, got "
+                    + machine.data().get(MachineData.DRIVE));
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aSmelterPaidFromItsBufferTellsTheScreenItRunsOnEnergy(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        registerRecipe(helper, id, ironRecipe(id, Items.DEEPSLATE_GOLD_ORE));
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        machine.items().setStackInSlot(0, new ItemStack(Items.DEEPSLATE_GOLD_ORE, 64));
+        machine.fuel().insertItem(0, new ItemStack(Items.COAL, 2), false);
+        machine.energy().receiveEnergy(10_000, false);
+
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(machine.data().get(MachineData.DRIVE) == MachineData.DRIVE_ENERGY, "FE comes before fuel, got drive "
+                    + machine.data().get(MachineData.DRIVE));
+            helper.assertTrue(machine.fuel().getStackInSlot(0).getCount() == 2, "No coal should burn while FE pays");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void theClientMenuKnowsWhichMachineItShowsAndPutsItsSlotsWhereTheServerDoes(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        FakePlayer player = player(helper, id);
+        MachineMenu server = new MachineMenu(1, player.getInventory(), machine);
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        MachineMenu.writeOpenData(buf, machine.getBlockPos(), machine.type().id(), machine.type().layout(), machine.fuelSlot() != null,
+                machine.menuTank() != null);
+
+        MachineMenu client = new MachineMenu(1, player.getInventory(), buf);
+
+        helper.assertTrue(client.machineId().equals(MachineTypes.SMELTER.id()), "The client menu should know it shows a Smelter, got " + client.machineId());
+        helper.assertTrue(client.slots.size() == server.slots.size(), "Both menus should have the same slots");
+        for (int i = 0; i < server.slots.size(); i++) {
+            Slot a = server.slots.get(i);
+            Slot b = client.slots.get(i);
+            helper.assertTrue(a.x == b.x && a.y == b.y, "Slot " + i + " should be at " + a.x + "," + a.y + " on both sides, client has " + b.x + "," + b.y);
+        }
         helper.succeed();
     }
 }

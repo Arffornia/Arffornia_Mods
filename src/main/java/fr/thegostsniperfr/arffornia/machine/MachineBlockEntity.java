@@ -67,6 +67,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
                 case MachineData.FLUID_AMOUNT -> menuTank() != null ? menuTank().getFluidInTank(0).getAmount() : 0;
                 case MachineData.FLUID_CAPACITY -> menuTank() != null ? menuTank().getTankCapacity(0) : 0;
                 case MachineData.FLUID_ID -> menuTank() != null ? BuiltInRegistries.FLUID.getId(menuTank().getFluidInTank(0).getFluid()) : 0;
+                case MachineData.TIME -> MachineData.time(processor.maxProgress());
+                case MachineData.DRIVE -> menuDrive();
                 default -> 0;
             };
         }
@@ -171,6 +173,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         return 0;
     }
 
+    /** What powers this machine now, else what powered it last, else what it is built to burn: a {@code MachineData.DRIVE_} value. */
+    protected int menuDrive() {
+        return MachineData.DRIVE_ENERGY;
+    }
+
     // A fuel that leaves an item behind (a lava bucket) would jam the only slot: nothing can take the remainder out.
     public static boolean isFuel(ItemStack stack) {
         return stack.getBurnTime(RecipeType.SMELTING) > 0 && !stack.hasCraftingRemainingItem();
@@ -202,7 +209,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
 
     /** What the client menu needs to build itself; read back by the menu type's factory. */
     protected void writeMenuData(RegistryFriendlyByteBuf buf) {
-        MachineMenu.writeOpenData(buf, worldPosition, type.layout(), fuelSlot() != null, menuTank() != null);
+        MachineMenu.writeOpenData(buf, worldPosition, type.id(), type.layout(), fuelSlot() != null, menuTank() != null);
     }
 
     @Override

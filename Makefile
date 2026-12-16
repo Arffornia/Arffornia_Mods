@@ -100,6 +100,8 @@ tutorial-screens:
 	done
 
 GUI_LINT_OUT ?= $(CURDIR)/build/gui-lint
+# GUI_LINT_ONLY=machine,assembler shoots only these screens (names in GuiLintRun.SCREENS); empty shoots all.
+GUI_LINT_ONLY ?=
 
 ## gui-lint: every Arffornia screen and the HUD at GUI scales 1-4 (1080p), 4 (1280x960) and auto (4K), EN and FR, then the checker (tools/gui-lint); report in GUI_LINT_OUT/report.md
 gui-lint:
@@ -111,7 +113,7 @@ gui-lint:
 	for lang in en_us fr_fr; do \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:2\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\n' $$lang > run/screens/options.txt && \
 		tools/gui-lint/watch-client.sh $(GUI_LINT_OUT) $$lang \
-			$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots || exit 1; \
+			$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots -PguiLintOnly=$(GUI_LINT_ONLY) || exit 1; \
 	done
 	$(MAKE) gui-lint-check
 

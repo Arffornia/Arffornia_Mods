@@ -23,17 +23,9 @@ import org.jetbrains.annotations.Nullable;
  * {@link MachineData} numbers.
  */
 public class MachineMenu extends AbstractContainerMenu {
-    public static final int INPUT_X = 44;
-    public static final int OUTPUT_X = 116;
-    public static final int SLOTS_Y = 17;
-    public static final int COLUMNS = 3;
-    /** Under the progress bar, between inputs and outputs, with the flame above it as in a furnace. */
-    public static final int FUEL_X = 98;
-    public static final int FUEL_Y = 47;
-    private static final int SLOT_SIZE = 18;
-    private static final int PLAYER_INVENTORY_Y = 84;
-
+    private final ResourceLocation machineId;
     private final SlotLayout layout;
+    private final MachineScreenLayout screenLayout;
     private final boolean hasFuel;
     private final boolean hasTank;
     private final BlockPos pos;
@@ -42,36 +34,40 @@ public class MachineMenu extends AbstractContainerMenu {
     private final MachineBlockEntity machine;
 
     public MachineMenu(int containerId, Inventory inventory, MachineBlockEntity machine) {
-        this(containerId, inventory, machine.getBlockPos(), machine.type().layout(), machine.items(), machine.fuelSlot(),
+        this(containerId, inventory, machine.getBlockPos(), machine.type().id(), machine.type().layout(), machine.items(), machine.fuelSlot(),
                 machine.menuTank() != null, machine.data(), machine);
     }
 
     public MachineMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf extraData) {
-        this(containerId, inventory, extraData.readBlockPos(), SlotLayout.STREAM_CODEC.decode(extraData), extraData.readBoolean(), extraData.readBoolean());
+        this(containerId, inventory, extraData.readBlockPos(), extraData.readResourceLocation(), SlotLayout.STREAM_CODEC.decode(extraData),
+                extraData.readBoolean(), extraData.readBoolean());
     }
 
-    private MachineMenu(int containerId, Inventory inventory, BlockPos pos, SlotLayout layout, boolean hasFuel, boolean hasTank) {
-        this(containerId, inventory, pos, layout, new ItemStackHandler(layout.size()), hasFuel ? new ItemStackHandler(1) : null,
+    private MachineMenu(int containerId, Inventory inventory, BlockPos pos, ResourceLocation machineId, SlotLayout layout, boolean hasFuel,
+                        boolean hasTank) {
+        this(containerId, inventory, pos, machineId, layout, new ItemStackHandler(layout.size()), hasFuel ? new ItemStackHandler(1) : null,
                 hasTank, new SimpleContainerData(MachineData.COUNT), null);
     }
 
-    private MachineMenu(int containerId, Inventory inventory, BlockPos pos, SlotLayout layout, IItemHandlerModifiable items,
-                        @Nullable IItemHandlerModifiable fuel, boolean hasTank, ContainerData data, @Nullable MachineBlockEntity machine) {
+    private MachineMenu(int containerId, Inventory inventory, BlockPos pos, ResourceLocation machineId, SlotLayout layout,
+                        IItemHandlerModifiable items, @Nullable IItemHandlerModifiable fuel, boolean hasTank, ContainerData data,
+                        @Nullable MachineBlockEntity machine) {
         super(ModMenuTypes.MACHINE_MENU.get(), containerId);
+        this.machineId = machineId;
         this.layout = layout;
+        this.screenLayout = MachineScreenLayout.of(machineId, layout);
         this.hasFuel = fuel != null;
         this.hasTank = hasTank;
         this.pos = pos;
         this.data = data;
         this.machine = machine;
-        // Four inputs read as one group in a square rather than a row of three and one left over.
-        int columns = layout.inputs() == 4 ? 2 : COLUMNS;
-        int inputX = INPUT_X + (COLUMNS - columns) * SLOT_SIZE / 2;
         for (int i = 0; i < layout.inputs(); i++) {
-            addSlot(new SlotItemHandler(items, i, inputX + (i % columns) * SLOT_SIZE, SLOTS_Y + (i / columns) * SLOT_SIZE));
+            MachineScreenLayout.Pos at = screenLayout.inputs().get(i);
+            addSlot(new SlotItemHandler(items, i, at.x(), at.y()));
         }
         for (int i = 0; i < layout.outputs(); i++) {
-            addSlot(new SlotItemHandler(items, layout.outputSlot(i), OUTPUT_X + (i % 2) * SLOT_SIZE, SLOTS_Y + (i / 2) * SLOT_SIZE) {
+            MachineScreenLayout.Pos at = screenLayout.outputs().get(i);
+            addSlot(new SlotItemHandler(items, layout.outputSlot(i), at.x(), at.y()) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;
@@ -79,7 +75,7 @@ public class MachineMenu extends AbstractContainerMenu {
             });
         }
         if (fuel != null) {
-            addSlot(new SlotItemHandler(fuel, 0, FUEL_X, FUEL_Y) {
+            addSlot(new SlotItemHandler(fuel, 0, screenLayout.fuel().x(), screenLayout.fuel().y()) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return MachineBlockEntity.isFuel(stack);
@@ -88,20 +84,32 @@ public class MachineMenu extends AbstractContainerMenu {
         }
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(inventory, column + row * 9 + 9, 8 + column * SLOT_SIZE, PLAYER_INVENTORY_Y + row * SLOT_SIZE));
+                addSlot(new Slot(inventory, column + row * 9 + 9, MachineScreenLayout.INVENTORY_X + column * 18,
+                        MachineScreenLayout.INVENTORY_Y + row * 18));
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, column, 8 + column * SLOT_SIZE, PLAYER_INVENTORY_Y + 58));
+            addSlot(new Slot(inventory, column, MachineScreenLayout.INVENTORY_X + column * 18, MachineScreenLayout.INVENTORY_Y + 58));
         }
         addDataSlots(data);
     }
 
-    public static void writeOpenData(RegistryFriendlyByteBuf buf, BlockPos pos, SlotLayout layout, boolean hasFuel, boolean hasTank) {
+    public static void writeOpenData(RegistryFriendlyByteBuf buf, BlockPos pos, ResourceLocation machineId, SlotLayout layout,
+                                     boolean hasFuel, boolean hasTank) {
         buf.writeBlockPos(pos);
+        buf.writeResourceLocation(machineId);
         SlotLayout.STREAM_CODEC.encode(buf, layout);
         buf.writeBoolean(hasFuel);
         buf.writeBoolean(hasTank);
+    }
+
+    /** The {@code machine} id of the recipes it runs, which picks the diagram its screen draws. */
+    public ResourceLocation machineId() {
+        return machineId;
+    }
+
+    public MachineScreenLayout screenLayout() {
+        return screenLayout;
     }
 
     public SlotLayout layout() {

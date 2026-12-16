@@ -71,6 +71,8 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     private int burnLeft;
     /** Burn time of the fuel item last put on the fire, for the screen's flame. */
     private int burnTotal;
+    /** The power the last craft tick drew on, for the screen; not saved, since the next tick sets it again. */
+    private int lastDrive = -1;
     private final ItemStackHandler fuel = new ItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -165,6 +167,17 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return burnTotal > 0 ? MachineData.scaledProgress(burnLeft, burnTotal) : 0;
     }
 
+    @Override
+    protected int menuDrive() {
+        if (lastDrive >= 0) {
+            return lastDrive;
+        }
+        if (fireboxes > 0) {
+            return MachineData.DRIVE_FUEL;
+        }
+        return kineticDrives.isEmpty() ? MachineData.DRIVE_ENERGY : MachineData.DRIVE_ROTATION;
+    }
+
     /** How many fireboxes power this structure. */
     public int fireboxes() {
         return fireboxes;
@@ -202,7 +215,12 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     /** Rotation first, since it costs nothing once a wheel turns, then FE, then fuel. */
     @Override
     protected boolean drawPower(int fePerTick, int batch) {
-        if (turning() || super.drawPower(fePerTick, batch)) {
+        if (turning()) {
+            lastDrive = MachineData.DRIVE_ROTATION;
+            return true;
+        }
+        if (super.drawPower(fePerTick, batch)) {
+            lastDrive = MachineData.DRIVE_ENERGY;
             return true;
         }
         if (fireboxes == 0) {
@@ -219,6 +237,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
             burnTotal = burnLeft;
         }
         burnLeft = Math.max(0, burnLeft - batch);
+        lastDrive = MachineData.DRIVE_FUEL;
         setChanged();
         return true;
     }

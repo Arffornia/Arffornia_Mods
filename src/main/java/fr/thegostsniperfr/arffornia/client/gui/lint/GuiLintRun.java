@@ -40,7 +40,8 @@ import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
-import fr.thegostsniperfr.arffornia.machine.SlotLayout;
+import fr.thegostsniperfr.arffornia.machine.MachineType;
+import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonRole;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
@@ -105,15 +106,16 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "machine", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = only(List.of("space_elevator", "space_elevator_build", "machine", "smelter_full", "smelter_no_fuel",
+            "smelter_no_tank", "smelter_rotation", "smelter_slow", "alloy_furnace", "assembler", "tunnel_kiln", "injector", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
-            "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
+            "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong"));
     /**
      * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
      * off in these shots (toasts only draw while the GUI is shown, so the HUD layers are cancelled instead).
      */
-    private static final Set<String> UNDER_TOASTS = Set.of("space_elevator", "machine", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final Set<String> UNDER_TOASTS = Set.of("space_elevator", "machine", "smelter_no_fuel", "assembler", "settling_tank", "pylon", "crate_preview",
             "achievements", "tutorial_menu");
     private static final int TOASTS = 2;
     private static final long TOAST_SETTLE_MAX_MS = 5000;
@@ -260,11 +262,11 @@ public final class GuiLintRun {
                 boolean build = name.equals("space_elevator_build");
                 BlockPos pos = base.offset(-2, 0, -6);
                 if (mc.level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
-                    elevator.assumeBuilt(build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
+                    elevator.assumeBuilt(ElevatorPhases.TOWER);
                     elevator.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 64));
                     elevator.itemHandler.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT, 20));
-                    elevator.itemHandler.setStackInSlot(2, new ItemStack(Items.IRON_BLOCK, build ? 8 : 0));
-                    elevator.itemHandler.setStackInSlot(3, new ItemStack(Items.SMOOTH_STONE, build ? 40 : 0));
+                    elevator.itemHandler.setStackInSlot(2, new ItemStack(Items.IRON_BLOCK, 8));
+                    elevator.itemHandler.setStackInSlot(3, new ItemStack(Items.SMOOTH_STONE, 40));
                 }
                 FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
                 buf.writeBlockPos(pos);
@@ -275,33 +277,40 @@ public final class GuiLintRun {
                 open(mc, screen);
                 screen.showBuildTab(build);
             }
-            case "machine" -> {
-                RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
-                buf.writeBlockPos(base);
-                SlotLayout.STREAM_CODEC.encode(buf, new SlotLayout(3, 2));
-                buf.writeBoolean(false);
-                buf.writeBoolean(false);
-                MachineMenu menu = new MachineMenu(1, inventory, buf);
-                setData(menu, MachineData.PROGRESS, 420);
-                setData(menu, MachineData.ENERGY_LOW, MachineData.low(12_000));
-                setData(menu, MachineData.ENERGY_HIGH, MachineData.high(12_000));
-                setData(menu, MachineData.CAPACITY_LOW, MachineData.low(40_000));
-                setData(menu, MachineData.CAPACITY_HIGH, MachineData.high(40_000));
-                setData(menu, MachineData.STATUS, MachineStatus.RUNNING.ordinal());
+            case "machine", "smelter_full", "smelter_no_fuel", "smelter_no_tank", "smelter_rotation", "smelter_slow" -> {
+                // The coal-fired Smelter (spec 028) with its tar tank, working, then each state tied to a step.
+                MachineStatus status = switch (name) {
+                    case "smelter_full" -> MachineStatus.OUTPUT_FULL;
+                    case "smelter_no_fuel", "smelter_slow" -> MachineStatus.NO_ENERGY;
+                    case "smelter_no_tank" -> MachineStatus.NO_FLUID_PORT;
+                    default -> MachineStatus.RUNNING;
+                };
+                boolean rotation = name.equals("smelter_rotation") || name.equals("smelter_slow");
+                MachineMenu menu = machine(mc, MachineTypes.SMELTER, !rotation, !name.equals("smelter_no_tank"), status,
+                        status == MachineStatus.OUTPUT_FULL ? 900 : status == MachineStatus.NO_ENERGY ? 300 : 550,
+                        status == MachineStatus.NO_ENERGY || rotation ? 0 : 600, rotation ? MachineData.DRIVE_ROTATION : MachineData.DRIVE_FUEL);
+                setData(menu, MachineData.FLUID_AMOUNT, 750);
+                setData(menu, MachineData.FLUID_CAPACITY, 4_000);
+                setData(menu, MachineData.FLUID_ID, BuiltInRegistries.FLUID.getId(ModFluids.WOOD_TAR.get()));
                 menu.getSlot(0).set(new ItemStack(Items.RAW_IRON, 12));
-                menu.getSlot(3).set(new ItemStack(Items.IRON_INGOT, 5));
+                boolean full = status == MachineStatus.OUTPUT_FULL;
+                menu.getSlot(3).set(new ItemStack(Items.IRON_INGOT, full ? 64 : 6));
+                menu.getSlot(4).set(full ? new ItemStack(Items.IRON_INGOT, 64) : ItemStack.EMPTY);
+                if (!rotation) {
+                    menu.getSlot(5).set(status == MachineStatus.NO_ENERGY ? ItemStack.EMPTY : new ItemStack(Items.COAL, 5));
+                }
                 open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.smelter")));
+            }
+            case "alloy_furnace" -> {
+                MachineMenu menu = machine(mc, MachineTypes.ALLOY_FURNACE, true, false, MachineStatus.RUNNING, 300, 700, MachineData.DRIVE_FUEL);
+                menu.getSlot(0).set(new ItemStack(Items.RAW_COPPER, 18));
+                menu.getSlot(1).set(new ItemStack(Items.RAW_GOLD, 3));
+                menu.getSlot(5).set(new ItemStack(Items.COAL, 9));
+                open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.alloy_furnace")));
             }
             case "assembler" -> {
                 // Spec 028: a firebox Assembler making tarred planks: four inputs, the fuel slot and its flame, the tar tank.
-                RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
-                MachineMenu.writeOpenData(buf, base, new SlotLayout(4, 2), true, true);
-                MachineMenu menu = new MachineMenu(1, inventory, buf);
-                setData(menu, MachineData.PROGRESS, 420);
-                setData(menu, MachineData.CAPACITY_LOW, MachineData.low(20_000));
-                setData(menu, MachineData.CAPACITY_HIGH, MachineData.high(20_000));
-                setData(menu, MachineData.STATUS, MachineStatus.RUNNING.ordinal());
-                setData(menu, MachineData.BURN, 600);
+                MachineMenu menu = machine(mc, MachineTypes.ASSEMBLER, true, true, MachineStatus.RUNNING, 520, 600, MachineData.DRIVE_FUEL);
                 setData(menu, MachineData.FLUID_AMOUNT, 2_500);
                 setData(menu, MachineData.FLUID_CAPACITY, 4_000);
                 setData(menu, MachineData.FLUID_ID, BuiltInRegistries.FLUID.getId(ModFluids.WOOD_TAR.get()));
@@ -309,6 +318,20 @@ public final class GuiLintRun {
                 menu.getSlot(4).set(new ItemStack(ModItems.TARRED_PLANK.get(), 8));
                 menu.getSlot(6).set(new ItemStack(Items.COAL, 5));
                 open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.assembler")));
+            }
+            case "tunnel_kiln" -> {
+                MachineMenu menu = machine(mc, MachineTypes.TUNNEL_KILN, false, false, MachineStatus.RUNNING, 450, 0, MachineData.DRIVE_ENERGY);
+                setEnergy(menu, 24_000, 40_000);
+                menu.getSlot(0).set(new ItemStack(Items.CLAY_BALL, 32));
+                menu.getSlot(1).set(new ItemStack(Items.BRICK, 16));
+                open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.tunnel_kiln")));
+            }
+            case "injector" -> {
+                MachineMenu menu = machine(mc, MachineTypes.INJECTOR, false, false, MachineStatus.RUNNING, 500, 0, MachineData.DRIVE_ENERGY);
+                setEnergy(menu, 150_000, 200_000);
+                menu.getSlot(0).set(new ItemStack(Items.REDSTONE, 16));
+                menu.getSlot(1).set(new ItemStack(Items.GLOWSTONE_DUST, 4));
+                open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.particle_injector")));
             }
             case "settling_tank" -> {
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
@@ -377,6 +400,38 @@ public final class GuiLintRun {
             mc.getToasts().addToast(new AchievementToast(new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.UNLOCKED,
                     new ItemStack(Items.FURNACE), "gold", say("Some assembly required", "Montage requis"), Component.empty())));
         }
+    }
+
+    /** A machine menu as the server would open it, with demo numbers: progress and burn in thousandths. */
+    private static MachineMenu machine(Minecraft mc, MachineType type, boolean fuel, boolean tank, MachineStatus status, int progress, int burn,
+                                       int drive) {
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
+        MachineMenu.writeOpenData(buf, base, type.id(), type.layout(), fuel, tank);
+        MachineMenu menu = new MachineMenu(1, mc.player.getInventory(), buf);
+        setData(menu, MachineData.PROGRESS, progress);
+        setData(menu, MachineData.STATUS, status.ordinal());
+        setData(menu, MachineData.BURN, burn);
+        setData(menu, MachineData.DRIVE, drive);
+        setData(menu, MachineData.TIME, 200);
+        setEnergy(menu, 0, type.energyCapacity());
+        return menu;
+    }
+
+    private static void setEnergy(MachineMenu menu, int energy, int capacity) {
+        setData(menu, MachineData.ENERGY_LOW, MachineData.low(energy));
+        setData(menu, MachineData.ENERGY_HIGH, MachineData.high(energy));
+        setData(menu, MachineData.CAPACITY_LOW, MachineData.low(capacity));
+        setData(menu, MachineData.CAPACITY_HIGH, MachineData.high(capacity));
+    }
+
+    /** The screens named in {@code -Darffornia.guiLint.only} (comma-separated), else all of them. */
+    private static List<String> only(List<String> all) {
+        String names = System.getProperty("arffornia.guiLint.only", "");
+        if (names.isBlank()) {
+            return all;
+        }
+        List<String> wanted = List.of(names.split(","));
+        return all.stream().filter(wanted::contains).toList();
     }
 
     private static void setData(AbstractContainerMenu menu, int id, int value) {

@@ -18,8 +18,9 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Other blocks a fixed structure accepts where its pattern has {@code block} (spec 028: a firebox where the Smelter has
- * its energy port, a fluid output port in place of one brick of its middle layer). In a definition file:
+ * Other blocks a fixed structure accepts where its pattern has {@code block} (spec 028: a firebox where an Alloy Furnace kiln
+ * has its energy port, a kinetic input port in the Smelter's firebox hatch, a fluid output port in place of one brick of
+ * the Smelter's middle layer). In a definition file:
  * <pre>{@code {"block": "minecraft:bricks", "with": ["arffornia:fluid_output_port"], "layer": 1, "max": 1}}</pre>
  *
  * @param block the block of the pattern that may be replaced

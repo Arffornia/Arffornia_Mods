@@ -159,17 +159,21 @@ final class ArfforniaScenes {
         scene.idle(90);
 
         scene.world().showSection(util.select().layer(1), Direction.DOWN);
-        scene.overlay().showText(50).text("First layer: machine casings.")
-                .pointAt(util.vector().topOf(1, 1, 1)).placeNearTarget().attachKeyFrame();
-        scene.idle(60);
-        scene.world().showSection(util.select().layer(2), Direction.DOWN);
-        scene.overlay().showText(70).text("Second layer: the controller, bricks, a magma block and the three ports.")
-                .pointAt(controllerFront).placeNearTarget().attachKeyFrame();
+        // the template faces north here: the hatch under the controller, the output port west, the input port on top
+        BlockPos firebox = util.grid().at(2, 1, 1);
+        BlockPos outputPort = util.grid().at(1, 1, 2);
+        BlockPos inputPort = util.grid().at(2, 3, 2);
+        scene.overlay().showText(70).text("First layer: machine casings, the Firebox in front and the output port at the side.")
+                .pointAt(util.vector().blockSurface(firebox, Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(80);
+        scene.world().showSection(util.select().layer(2), Direction.DOWN);
+        scene.overlay().showText(60).text("Second layer: the controller in front, bricks and a magma block.")
+                .pointAt(controllerFront).placeNearTarget().attachKeyFrame();
+        scene.idle(70);
         scene.world().showSection(util.select().layer(3), Direction.DOWN);
-        scene.overlay().showText(50).text("Third layer: bricks on top.")
-                .pointAt(util.vector().topOf(2, 3, 2)).placeNearTarget().attachKeyFrame();
-        scene.idle(60);
+        scene.overlay().showText(60).text("Third layer: bricks, and the input port on top.")
+                .pointAt(util.vector().topOf(inputPort)).placeNearTarget().attachKeyFrame();
+        scene.idle(70);
 
         scene.overlay().showControls(controllerFront, Pointing.DOWN, 40).rightClick().withItem(new ItemStack(ModItems.WRENCH.get()));
         scene.overlay().showText(60).text("Use the Wrench on the controller. The Smelter forms.")
@@ -178,16 +182,17 @@ final class ArfforniaScenes {
         form(scene, util, controller);
         scene.idle(50);
 
-        BlockPos energyPort = util.grid().at(2, 2, 3);
-        scene.overlay().showOutline(PonderPalette.BLUE, "energy", util.select().position(energyPort), 70);
-        scene.overlay().showText(70).text("It runs on FE at the energy port, or on furnace fuel in a Firebox.")
-                .colored(PonderPalette.BLUE).pointAt(util.vector().blockSurface(energyPort, Direction.SOUTH)).placeNearTarget().attachKeyFrame();
-        scene.idle(80);
+        Vec3 hatch = util.vector().blockSurface(firebox, Direction.NORTH);
+        scene.overlay().showOutline(PonderPalette.BLUE, "fuel", util.select().position(firebox), 80);
+        scene.overlay().showControls(hatch, Pointing.DOWN, 60).withItem(new ItemStack(Items.COAL, 8));
+        scene.overlay().showText(80).text("It burns coal or any furnace fuel put in the Firebox, by hand or with a hopper. No electricity.")
+                .colored(PonderPalette.BLUE).pointAt(hatch).placeNearTarget().attachKeyFrame();
+        scene.idle(90);
 
-        Vec3 input = util.vector().blockSurface(util.grid().at(3, 2, 2), Direction.EAST);
-        Vec3 output = util.vector().blockSurface(util.grid().at(1, 2, 2), Direction.WEST);
+        Vec3 input = util.vector().topOf(inputPort);
+        Vec3 output = util.vector().blockSurface(outputPort, Direction.WEST);
         scene.overlay().showControls(input, Pointing.DOWN, 40).withItem(new ItemStack(Items.RAW_IRON, 16));
-        scene.overlay().showText(90).text("Ore goes in the input port. It melts, and ingots come out of the output port.")
+        scene.overlay().showText(90).text("A hopper on the input port feeds it ore. It melts, and ingots come out of the output port.")
                 .pointAt(input).placeNearTarget().attachKeyFrame();
         scene.world().modifyBlockEntityNBT(util.select().position(controller), MultiblockMachineBlockEntity.class, tag -> tag.putBoolean("working", true));
         // The chimney mouth of the formed model, as in SmelterBlock.animateTick for a north-facing Smelter.

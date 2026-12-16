@@ -27,6 +27,8 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import net.minecraft.core.BlockPos;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -196,20 +198,39 @@ public final class SceneBuilder {
         BlockPos controller = ground.above();
         place(level, controller, ModBlocks.SMELTER_CONTROLLER.get(), Direction.SOUTH);
         fill(level, controller, Direction.SOUTH);
-        MachineBlockEntity machine = form(level, player, controller);
+        form(level, player, controller);
+        // the controller faces south: fuel hatch under it, ore input in the middle of the top, output low on the east side
+        BlockPos centre = controller.north();
         if (working) {
-            feed(machine, new ItemStack(Items.RAW_IRON, 64));
+            fireSmelter(level, centre.above(), centre.offset(0, -1, 1));
         }
-        Vec3 centre = Vec3.atCenterOf(controller).add(0, 1, -1);
+        Vec3 middle = Vec3.atCenterOf(centre);
         Predicate<MinecraftServer> ready = working ? isWorking(level, controller) : server -> true;
-        // the controller faces south: front +z, ore input west, output east, power socket north
+        Vec3 hatch = Vec3.atCenterOf(centre.offset(0, -1, 1));
         return List.of(
-                new Shot(name + "_front", centre.add(3, 0.2, 7), centre, Optional.empty(), ready),
-                new Shot(name + "_side", centre.add(8, 0.2, 1), centre, Optional.empty(), ready),
-                new Shot(name + "_west", centre.add(-8, 0.2, 1), centre, Optional.empty(), ready),
-                new Shot(name + "_back", centre.add(-2, 0.2, -8), centre, Optional.empty(), ready),
-                new Shot(name + "_close8", centre.add(4.6, 3.4, 5.6), centre, Optional.empty(), ready),
-                new Shot(name + "_far16", centre.add(9.2, 6.5, 11.2), centre, Optional.empty(), ready));
+                new Shot(name + "_front", middle.add(3, 1.2, 7), middle.add(0, 1, 0), Optional.empty(), ready),
+                new Shot(name + "_hatch", hatch.add(1.5, 1.2, 3.5), hatch, Optional.empty(), ready),
+                new Shot(name + "_hopper", middle.add(-3.5, 4.5, 4.5), middle.add(0, 2, 0), Optional.empty(), ready),
+                new Shot(name + "_side", middle.add(8, 1.2, 1), middle.add(0, 1, 0), Optional.empty(), ready),
+                new Shot(name + "_west", middle.add(-8, 1.2, 1), middle.add(0, 1, 0), Optional.empty(), ready),
+                new Shot(name + "_back", middle.add(-2, 1.2, -8), middle.add(0, 1, 0), Optional.empty(), ready),
+                new Shot(name + "_close8", middle.add(4.6, 4.4, 5.6), middle.add(0, 1, 0), Optional.empty(), ready),
+                new Shot(name + "_far16", middle.add(9.2, 7.5, 11.2), middle.add(0, 1, 0), Optional.empty(), ready));
+    }
+
+    /** Coal in the Smelter's hatch and raw iron in a vanilla hopper set on its input port, as a player feeds it. */
+    private static void fireSmelter(ServerLevel level, BlockPos inputPort, BlockPos firebox) {
+        BlockPos hopper = inputPort.above();
+        level.setBlock(hopper, Blocks.HOPPER.defaultBlockState(), Block.UPDATE_ALL);
+        if (level.getBlockEntity(hopper) instanceof HopperBlockEntity hopperEntity) {
+            for (int slot = 0; slot < hopperEntity.getContainerSize(); slot++) {
+                hopperEntity.setItem(slot, new ItemStack(Items.RAW_IRON, 64));
+            }
+        }
+        IItemHandler fuel = level.getCapability(Capabilities.ItemHandler.BLOCK, firebox, Direction.SOUTH);
+        if (fuel == null || !fuel.insertItem(0, new ItemStack(Items.COAL, 16), false).isEmpty()) {
+            throw new IllegalStateException("The Smelter's hatch refused coal at " + firebox);
+        }
     }
 
     // ---- Alloy Furnace ---------------------------------------------------------------------------------------------

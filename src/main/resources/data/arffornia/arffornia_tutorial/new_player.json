@@ -409,7 +409,7 @@
           "target": {
             "block": [
               28,
-              6,
+              5,
               7
             ]
           }
@@ -434,7 +434,7 @@
           "type": "place_block",
           "pos": [
             28,
-            6,
+            5,
             7
           ],
           "block": "arffornia:item_output_port"

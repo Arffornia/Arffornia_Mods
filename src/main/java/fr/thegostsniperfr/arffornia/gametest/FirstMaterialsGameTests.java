@@ -83,14 +83,23 @@ public final class FirstMaterialsGameTests {
     private static final BlockPos CENTRE = new BlockPos(2, 2, 2);
     private static final int CRAFT_TICKS = 200;
 
+    /** The coal-fired Smelter; D is its fuel hatch. */
     private static final String[][] SMELTER = {
+            {"CDC", "OCC", "CCC"},
+            {"BKB", "B#B", "BBB"},
+            {"BBB", "BIB", "BBB"},
+    };
+    /** An Alloy Furnace kiln, which keeps the earlier Smelter layout; D is its energy port position. */
+    private static final String[][] KILN = {
             {"CCC", "CCC", "CCC"},
-            {"BKB", "O#I", "BEB"},
+            {"BKB", "O#I", "BDB"},
             {"BBB", "BBB", "BBB"},
     };
     private static final BlockPos CONTROLLER = new BlockPos(0, 0, -1);
-    private static final BlockPos INPUT_PORT = new BlockPos(1, 0, 0);
-    private static final BlockPos ENERGY_PORT = new BlockPos(0, 0, 1);
+    private static final BlockPos INPUT_PORT = new BlockPos(0, 1, 0);
+    private static final BlockPos HATCH = new BlockPos(0, -1, -1);
+    private static final BlockPos KILN_INPUT_PORT = new BlockPos(1, 0, 0);
+    private static final BlockPos KILN_DRIVE = new BlockPos(0, 0, 1);
     /** The back-left brick of the middle layer, where the fluid output port goes. */
     private static final BlockPos MIDDLE_BRICK = new BlockPos(-1, 0, 1);
     private static final BlockPos OTHER_MIDDLE_BRICK = new BlockPos(1, 0, -1);
@@ -112,17 +121,26 @@ public final class FirstMaterialsGameTests {
             case 'K' -> ModBlocks.SMELTER_CONTROLLER.get();
             case 'I' -> ModBlocks.ITEM_INPUT_PORT.get();
             case 'O' -> ModBlocks.ITEM_OUTPUT_PORT.get();
-            case 'E' -> drive;
+            case 'D' -> drive;
             default -> throw new IllegalArgumentException("unknown key " + key);
         };
     }
 
-    /** A Smelter or kiln around {@code centre}, turned by {@code rotation}, with {@code drive} at its energy port position. */
+    /** An Alloy Furnace kiln around {@code centre}, turned by {@code rotation}, with {@code drive} at its energy port position. */
     private static void buildKiln(GameTestHelper helper, BlockPos centre, Rotation rotation, Block drive) {
-        for (int y = 0; y < SMELTER.length; y++) {
-            for (int z = 0; z < SMELTER[y].length; z++) {
-                for (int x = 0; x < SMELTER[y][z].length(); x++) {
-                    helper.setBlock(at(centre, rotation, new BlockPos(x - 1, y - 1, z - 1)), blockOf(SMELTER[y][z].charAt(x), drive));
+        build(helper, KILN, centre, rotation, drive);
+    }
+
+    /** A Smelter around {@link #CENTRE} with {@code drive} in its hatch. */
+    private static void buildSmelter(GameTestHelper helper, Block drive) {
+        build(helper, SMELTER, CENTRE, Rotation.NONE, drive);
+    }
+
+    private static void build(GameTestHelper helper, String[][] layers, BlockPos centre, Rotation rotation, Block drive) {
+        for (int y = 0; y < layers.length; y++) {
+            for (int z = 0; z < layers[y].length; z++) {
+                for (int x = 0; x < layers[y][z].length(); x++) {
+                    helper.setBlock(at(centre, rotation, new BlockPos(x - 1, y - 1, z - 1)), blockOf(layers[y][z].charAt(x), drive));
                 }
             }
         }
@@ -164,9 +182,9 @@ public final class FirstMaterialsGameTests {
         return Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(relative), player).orElseThrow();
     }
 
-    /** A formed Smelter with {@code drive} at its energy port, and a fluid output port in a middle brick when asked. */
+    /** A formed Smelter with {@code drive} in its hatch, and a fluid output port in a middle brick when asked. */
     private static MultiblockMachineBlockEntity formedSmelter(GameTestHelper helper, FakePlayer player, Block drive, boolean fluidPort) {
-        buildKiln(helper, CENTRE, Rotation.NONE, drive);
+        buildSmelter(helper, drive);
         if (fluidPort) {
             helper.setBlock(smelter(MIDDLE_BRICK), ModBlocks.FLUID_OUTPUT_PORT.get());
         }
@@ -179,9 +197,9 @@ public final class FirstMaterialsGameTests {
         return formedSmelter(helper, player(helper), drive, fluidPort);
     }
 
-    /** A Smelter on FE: a full buffer, as if a generator fed its energy port. */
+    /** A Smelter whose energy buffer is full, so a test runs crafts without feeding the fire. */
     private static MultiblockMachineBlockEntity poweredSmelter(GameTestHelper helper) {
-        MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.ENERGY_INPUT_PORT.get(), false);
+        MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.FIREBOX.get(), false);
         machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
         return machine;
     }
@@ -326,7 +344,7 @@ public final class FirstMaterialsGameTests {
 
     @GameTest(template = PLATFORM)
     public static void smelterFormsWithoutAFluidOutputPort(GameTestHelper helper) {
-        MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.ENERGY_INPUT_PORT.get(), false);
+        MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.FIREBOX.get(), false);
 
         helper.assertTrue(capability(helper, Capabilities.FluidHandler.BLOCK, smelter(OTHER_MIDDLE_BRICK)) == null, "A brick carries no fluid");
         helper.assertTrue(machine.fluidTank().getCapacity() == 0, "Without a fluid output port the Smelter has no tank");
@@ -335,7 +353,7 @@ public final class FirstMaterialsGameTests {
 
     @GameTest(template = PLATFORM)
     public static void smelterFormsWithAFluidOutputPortInPlaceOfAMiddleBrick(GameTestHelper helper) {
-        MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.ENERGY_INPUT_PORT.get(), true);
+        MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.FIREBOX.get(), true);
 
         IFluidHandler port = capability(helper, Capabilities.FluidHandler.BLOCK, smelter(MIDDLE_BRICK));
         helper.assertTrue(port != null && port.getTanks() == 1 && port.getTankCapacity(0) == 4_000, "The port should reach a 4,000 mB tank");
@@ -347,7 +365,7 @@ public final class FirstMaterialsGameTests {
 
     @GameTest(template = PLATFORM)
     public static void smelterTakesOnlyOneFluidOutputPort(GameTestHelper helper) {
-        buildKiln(helper, CENTRE, Rotation.NONE, ModBlocks.ENERGY_INPUT_PORT.get());
+        buildSmelter(helper, ModBlocks.FIREBOX.get());
         helper.setBlock(smelter(MIDDLE_BRICK), ModBlocks.FLUID_OUTPUT_PORT.get());
         helper.setBlock(smelter(OTHER_MIDDLE_BRICK), ModBlocks.FLUID_OUTPUT_PORT.get());
 
@@ -359,7 +377,7 @@ public final class FirstMaterialsGameTests {
 
     @GameTest(template = PLATFORM)
     public static void fluidOutputPortBelongsInTheMiddleLayer(GameTestHelper helper) {
-        buildKiln(helper, CENTRE, Rotation.NONE, ModBlocks.ENERGY_INPUT_PORT.get());
+        buildSmelter(helper, ModBlocks.FIREBOX.get());
         helper.setBlock(smelter(TOP_BRICK), ModBlocks.FLUID_OUTPUT_PORT.get());
 
         Multiblocks.Result result = wrench(helper, player(helper), smelter(CONTROLLER));
@@ -369,12 +387,12 @@ public final class FirstMaterialsGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void smelterFormsWithAFireboxAtItsEnergyPort(GameTestHelper helper) {
+    public static void smelterFormsWithAFireboxInItsHatch(GameTestHelper helper) {
         MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.FIREBOX.get(), false);
 
         helper.assertTrue(machine.fireboxes() == 1, "One firebox expected, got " + machine.fireboxes());
-        helper.assertTrue(capability(helper, Capabilities.EnergyStorage.BLOCK, smelter(ENERGY_PORT)) == null, "A firebox takes no FE");
-        IItemHandler fuel = capability(helper, Capabilities.ItemHandler.BLOCK, smelter(ENERGY_PORT));
+        helper.assertTrue(capability(helper, Capabilities.EnergyStorage.BLOCK, smelter(HATCH)) == null, "A firebox takes no FE");
+        IItemHandler fuel = capability(helper, Capabilities.ItemHandler.BLOCK, smelter(HATCH));
         helper.assertTrue(fuel != null && fuel.insertItem(0, new ItemStack(Items.COAL), true).isEmpty(), "The firebox should take coal");
         helper.assertFalse(fuel.insertItem(0, new ItemStack(Items.IRON_INGOT), true).isEmpty(), "The firebox takes fuel only");
         helper.succeed();
@@ -385,7 +403,7 @@ public final class FirstMaterialsGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TICKS * 2)
     public static void woodTarFillsThePortOnAFireboxWithNoEnergyAnywhere(GameTestHelper helper) {
         MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.FIREBOX.get(), true);
-        insert(helper, smelter(ENERGY_PORT), new ItemStack(Items.COAL));
+        insert(helper, smelter(HATCH), new ItemStack(Items.COAL));
         insert(helper, smelter(INPUT_PORT), new ItemStack(Items.OAK_LOG, 4));
 
         helper.succeedWhen(() -> {
@@ -414,7 +432,7 @@ public final class FirstMaterialsGameTests {
     @GameTest(template = PLATFORM)
     public static void fluidOutputPortFillsABucketByHand(GameTestHelper helper) {
         FakePlayer player = player(helper);
-        MultiblockMachineBlockEntity machine = formedSmelter(helper, player, ModBlocks.ENERGY_INPUT_PORT.get(), true);
+        MultiblockMachineBlockEntity machine = formedSmelter(helper, player, ModBlocks.FIREBOX.get(), true);
         machine.fluidTank().fill(new FluidStack(ModFluids.WOOD_TAR.get(), 1_000), IFluidHandler.FluidAction.EXECUTE);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
         BlockPos port = helper.absolutePos(smelter(MIDDLE_BRICK));
@@ -431,7 +449,7 @@ public final class FirstMaterialsGameTests {
     @GameTest(template = PLATFORM)
     public static void fireboxRefusesFuelThatLeavesAnItemBehind(GameTestHelper helper) {
         formedSmelter(helper, ModBlocks.FIREBOX.get(), false);
-        IItemHandler fuel = capability(helper, Capabilities.ItemHandler.BLOCK, smelter(ENERGY_PORT));
+        IItemHandler fuel = capability(helper, Capabilities.ItemHandler.BLOCK, smelter(HATCH));
 
         ItemStack rest = fuel.insertItem(0, new ItemStack(Items.LAVA_BUCKET), false);
 
@@ -442,8 +460,8 @@ public final class FirstMaterialsGameTests {
     @GameTest(template = PLATFORM)
     public static void fireboxFuelCannotBePulledOut(GameTestHelper helper) {
         MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.FIREBOX.get(), false);
-        insert(helper, smelter(ENERGY_PORT), new ItemStack(Items.COAL, 3));
-        IItemHandler fuel = capability(helper, Capabilities.ItemHandler.BLOCK, smelter(ENERGY_PORT));
+        insert(helper, smelter(HATCH), new ItemStack(Items.COAL, 3));
+        IItemHandler fuel = capability(helper, Capabilities.ItemHandler.BLOCK, smelter(HATCH));
 
         ItemStack pulled = fuel.extractItem(0, 64, false);
 
@@ -453,7 +471,7 @@ public final class FirstMaterialsGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TICKS + 100)
     public static void woodTarWaitsWhileTheTankIsFull(GameTestHelper helper) {
-        MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.ENERGY_INPUT_PORT.get(), true);
+        MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.FIREBOX.get(), true);
         machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
         machine.fluidTank().fill(new FluidStack(ModFluids.WOOD_TAR.get(), 4_000), IFluidHandler.FluidAction.EXECUTE);
         insert(helper, smelter(INPUT_PORT), new ItemStack(Items.OAK_LOG, 4));
@@ -467,7 +485,7 @@ public final class FirstMaterialsGameTests {
 
     @GameTest(template = PLATFORM)
     public static void smelterSavedWithTwoInputsKeepsItsOutputsInOutputSlots(GameTestHelper helper) {
-        MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.ENERGY_INPUT_PORT.get(), false);
+        MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.FIREBOX.get(), false);
         var registries = helper.getLevel().registryAccess();
         CompoundTag tag = machine.saveWithoutMetadata(registries);
         ItemStackHandler before = new ItemStackHandler(4);
@@ -499,7 +517,7 @@ public final class FirstMaterialsGameTests {
     @GameTest(template = PLATFORM)
     public static void fireboxFuelAndTarSurviveSaveAndLoad(GameTestHelper helper) {
         MultiblockMachineBlockEntity machine = formedSmelter(helper, ModBlocks.FIREBOX.get(), true);
-        insert(helper, smelter(ENERGY_PORT), new ItemStack(Items.COAL, 5));
+        insert(helper, smelter(HATCH), new ItemStack(Items.COAL, 5));
         machine.loadWithComponents(withBurnLeft(machine, helper, 321), helper.getLevel().registryAccess());
         machine.fluidTank().fill(new FluidStack(ModFluids.WOOD_TAR.get(), 750), IFluidHandler.FluidAction.EXECUTE);
         var registries = helper.getLevel().registryAccess();
@@ -525,7 +543,7 @@ public final class FirstMaterialsGameTests {
         var sent = packet.entries().stream().filter(entry -> entry.id().equals(smelter)).findFirst().orElseThrow();
         var received = decoded.entries().stream().filter(entry -> entry.id().equals(smelter)).findFirst().orElseThrow();
         helper.assertTrue(!sent.substitutes().isEmpty() && received.substitutes().equals(sent.substitutes()),
-                "The Smelter's firebox and fluid port substitutes should reach the client, got " + received.substitutes());
+                "The Smelter's hatch and fluid port substitutes should reach the client, got " + received.substitutes());
         helper.succeed();
     }
 
@@ -545,7 +563,7 @@ public final class FirstMaterialsGameTests {
         FakePlayer player = player(helper);
         MultiblockMachineBlockEntity machine = formedSmelter(helper, player, ModBlocks.FIREBOX.get(), false);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL, 3));
-        BlockPos firebox = helper.absolutePos(smelter(ENERGY_PORT));
+        BlockPos firebox = helper.absolutePos(smelter(HATCH));
         helper.getLevel().getBlockState(firebox).useItemOn(player.getMainHandItem(), helper.getLevel(), player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(firebox), Direction.SOUTH, firebox, false));
         helper.assertTrue(player.getMainHandItem().isEmpty() && machine.fuel().getStackInSlot(0).getCount() == 3, "The coal should go in the firebox");
@@ -567,7 +585,7 @@ public final class FirstMaterialsGameTests {
         MultiblockMachineBlockEntity machine = formedSmelter(helper, player(helper), ModBlocks.FIREBOX.get(), false);
         FakePlayer stranger = stranger(helper);
 
-        useOn(helper, stranger, ENERGY_PORT, new ItemStack(Items.COAL, 3));
+        useOn(helper, stranger, HATCH, new ItemStack(Items.COAL, 3));
 
         helper.assertTrue(machine.fuel().getStackInSlot(0).isEmpty() && stranger.getMainHandItem().getCount() == 3,
                 "Another team's coal must not go in the firebox");
@@ -576,7 +594,7 @@ public final class FirstMaterialsGameTests {
 
     @GameTest(template = PLATFORM)
     public static void anotherTeamCannotFillABucketAtTheFluidPort(GameTestHelper helper) {
-        MultiblockMachineBlockEntity machine = formedSmelter(helper, player(helper), ModBlocks.ENERGY_INPUT_PORT.get(), true);
+        MultiblockMachineBlockEntity machine = formedSmelter(helper, player(helper), ModBlocks.FIREBOX.get(), true);
         machine.fluidTank().fill(new FluidStack(ModFluids.WOOD_TAR.get(), 1_000), IFluidHandler.FluidAction.EXECUTE);
         FakePlayer stranger = stranger(helper);
 
@@ -637,8 +655,8 @@ public final class FirstMaterialsGameTests {
         AlloyFurnaceBlockEntity furnace = (AlloyFurnaceBlockEntity) helper.getBlockEntity(CRUCIBLE);
         helper.assertTrue(furnace.fireboxes() == 3, "Three fireboxes expected, got " + furnace.fireboxes());
         Kiln first = THREE_KILNS.getFirst();
-        insert(helper, at(first.centre(), first.rotation(), ENERGY_PORT), new ItemStack(Items.COAL));
-        insert(helper, at(first.centre(), first.rotation(), INPUT_PORT), new ItemStack(Items.COPPER_INGOT, 6),
+        insert(helper, at(first.centre(), first.rotation(), KILN_DRIVE), new ItemStack(Items.COAL));
+        insert(helper, at(first.centre(), first.rotation(), KILN_INPUT_PORT), new ItemStack(Items.COPPER_INGOT, 6),
                 new ItemStack(fromTag(helper, "c:ingots/tin")), new ItemStack(fromTag(helper, "c:ingots/zinc")));
 
         helper.succeedWhen(() -> {

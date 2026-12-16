@@ -326,8 +326,8 @@ final class Hands {
     }
 
     /**
-     * Stands in for the website's answer to {@code /api/embed/progression/state} (a fixture: staging refuses the dev
-     * backend's token, so the page would show no player): the page's own fetch of that URL gets {@code stateJson},
+     * Stands in for the website's answer to {@code /api/embed/progression/state} (a fixture: that endpoint needs a real
+     * website token, so the page would show no player): the page's own fetch of that URL gets {@code stateJson},
      * then the page refreshes as it does when the game shows it.
      */
     void webPlayerState(String stateJson) {
@@ -434,7 +434,7 @@ final class Hands {
     /** Turns the view like the mouse does (relative pointer motion), closing the loop on the player's real rotation. */
     void lookAt(Vec3 point) {
         for (int i = 0; i < 60; i++) {
-            if (turnToward(point, 0.6f)) {
+            if (turnToward(point, 0.6f, 30)) {
                 return;
             }
         }
@@ -442,7 +442,7 @@ final class Hands {
     }
 
     /** One mouse movement toward {@code point}; true when already within {@code tolerance} degrees. */
-    private boolean turnToward(Vec3 point, float tolerance) {
+    private boolean turnToward(Vec3 point, float tolerance, float maxStep) {
         float[] delta = client(() -> {
             Vec3 d = point.subtract(mc.player.getEyePosition());
             float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
@@ -452,8 +452,8 @@ final class Hands {
         if (Math.abs(delta[0]) < tolerance && Math.abs(delta[1]) < tolerance) {
             return true;
         }
-        float stepYaw = Mth.clamp(delta[0], -30, 30);
-        float stepPitch = Mth.clamp(delta[1], -30, 30);
+        float stepYaw = Mth.clamp(delta[0], -maxStep, maxStep);
+        float stepPitch = Mth.clamp(delta[1], -maxStep, maxStep);
         if (pointerTurns) {
             double sens = client(() -> mc.options.sensitivity().get()) * 0.6 + 0.2;
             double perPixel = sens * sens * sens * 8.0 * 0.15;
@@ -658,7 +658,11 @@ final class Hands {
         return path;
     }
 
-    /** Holds the forward key and steers with the mouse along the path; jumps onto higher blocks; a human time budget. */
+    /**
+     * Holds the forward key and steers with the mouse along the path; jumps onto higher blocks; a human time budget.
+     * The budget and the stall check count client ticks, not wall time: under llvmpipe on a shared CI runner the game
+     * runs slower than real time and hitches for up to a second, which slows the player and the clock alike.
+     */
     private void walkPath(List<BlockPos> path) {
         if (path.isEmpty()) {
             return;
@@ -666,14 +670,15 @@ final class Hands {
         closeScreens();
         BlockPos end = path.getLast();
         double length = path.size();
-        long budgetMs = (long) ((length / WALK_SPEED) * 2000) + 5000;
+        long budgetTicks = (long) ((length / WALK_SPEED) * 40) + 100;
         String forward = forwardCombo();
         run.action("walk " + path.size() + " blocks to " + end.toShortString());
         long began = System.currentTimeMillis();
+        int beganTick = client(() -> mc.player.tickCount);
         int index = 0;
         int bestIndex = -1;
         double best = Double.MAX_VALUE;
-        long lastProgress = began;
+        int lastProgress = beganTick;
         try {
             xdo("keydown", forward);
             while (index < path.size()) {
@@ -684,21 +689,25 @@ final class Hands {
                     index++;
                     continue;
                 }
-                long now = System.currentTimeMillis();
+                int now = client(() -> mc.player.tickCount);
                 if (index != bestIndex || d < best - 0.05) {
                     bestIndex = index;
                     best = d;
                     lastProgress = now;
-                } else if (now - lastProgress > 600) {
+                } else if (now - lastProgress > 12) {
                     // The gradual turn lets the body catch a pillar corner; a player who bumps into one looks straight at
                     // where they are going and walks on.
                     xdo("keyup", forward);
                     lookAt(new Vec3(centre.x, eye().y, centre.z));
                     xdo("keydown", forward);
-                    lastProgress = System.currentTimeMillis();
+                    lastProgress = client(() -> mc.player.tickCount);
                 }
-                if (System.currentTimeMillis() - began > budgetMs) {
-                    throw new Blocked("walking took longer than a human budget (" + budgetMs + " ms), still " + (path.size() - index) + " blocks to go");
+                if (now - beganTick > budgetTicks) {
+                    throw new Blocked("walking took longer than a human budget (" + budgetTicks + " ticks, " + (System.currentTimeMillis() - began)
+                            + " ms), still " + (path.size() - index) + " blocks to go; " + client(() -> String.format(Locale.ROOT,
+                            "player at %s, next waypoint %s, forward key down %s, forward impulse %.2f, screen %s",
+                            fmt(mc.player.position()), waypoint.toShortString(), mc.options.keyUp.isDown(), mc.player.input.forwardImpulse,
+                            mc.screen == null ? "none" : mc.screen.getClass().getSimpleName())));
                 }
                 if (index == path.size() - 1 && d < 1.2) {
                     xdo("keyup", forward);
@@ -711,11 +720,24 @@ final class Hands {
                 }
                 double feet = client(() -> mc.player.getY());
                 if (waypoint.getY() > feet + 0.5 && client(() -> mc.player.onGround())) {
-                    xdo("key", "space");
+                    // Held until the player leaves the ground, as a player does: the game reads the jump key once per
+                    // tick, and a tap shorter than a tick is lost when press and release land in the same frame
+                    // (often at the 30 to 40 fps a software-rendered CI runner draws).
+                    String jump = keyboardKey(mc.options.keyJump, "jump");
+                    xdo("keydown", jump);
+                    try {
+                        waitFor(() -> !mc.player.onGround(), 500);
+                    } finally {
+                        xdo("keyup", jump);
+                    }
                 }
-                turnToward(new Vec3(centre.x, eye().y, centre.z), 4f);
+                // The whole correction at once: a few degrees per loop turn the player in a circle around the waypoint
+                // when a loop takes several frames (5 to 6 at the 30 to 40 fps of a software-rendered CI runner).
+                turnToward(new Vec3(centre.x, eye().y, centre.z), 4f, 180);
                 sleep(30);
             }
+            int ticks = client(() -> mc.player.tickCount) - beganTick;
+            note("walked in " + ticks + " ticks, " + (System.currentTimeMillis() - began) + " ms");
         } finally {
             xdo("keyup", forward);
             frames(2);
@@ -723,9 +745,13 @@ final class Hands {
     }
 
     private String forwardCombo() {
-        InputConstants.Key bound = client(() -> mc.options.keyUp.getKey());
+        return keyboardKey(mc.options.keyUp, "forward");
+    }
+
+    private String keyboardKey(KeyMapping mapping, String what) {
+        InputConstants.Key bound = client(mapping::getKey);
         if (bound.getType() != InputConstants.Type.KEYSYM) {
-            throw new Blocked("forward is bound to a mouse button");
+            throw new Blocked(what + " is bound to a mouse button");
         }
         return xKey(bound.getValue());
     }

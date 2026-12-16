@@ -84,7 +84,11 @@ public final class PlaythroughRun {
     static final String MODEL_PROPERTY = "arffornia.playthroughModel";
     /** Set: a failed step ends the run instead of being skipped, so a pass means no skip at all. */
     static final String NO_SKIP_PROPERTY = "arffornia.playthroughNoSkip";
-    private static final long WATCHDOG_MS = 20 * 60_000;
+    /**
+     * Above the worst legitimate run (every step at its budget, about 16 min for new_player) and under the CI step
+     * timeout (20 min, playthrough.yml, game start included), so a stuck run still writes its report before the kill.
+     */
+    private static final long WATCHDOG_MS = 17 * 60_000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     private static PlaythroughRun instance;
@@ -222,6 +226,10 @@ public final class PlaythroughRun {
                         Files.createDirectories(out);
                         ScreenText.capturing = true;
                         PlaythroughWeb.install();
+                        String localPage = PageServer.startIfConfigured();
+                        if (localPage != null) {
+                            System.setProperty("arffornia.embedUrl", localPage);
+                        }
                         String name = "arffornia-playthrough";
                         LevelSettings settings = new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.PEACEFUL, false,
                                 new GameRules(), WorldDataConfiguration.DEFAULT);
@@ -535,7 +543,7 @@ public final class PlaythroughRun {
         return state.join();
     }
 
-    /** {@code fixtures.page_state}: the page gets the player's website state (staging refuses the dev token). */
+    /** {@code fixtures.page_state}: the page gets the player's website state (its state endpoint needs a real website token). */
     private void pageStateFixture(Hands hands, StepLog log) {
         JsonObject fixtures = solution.has("fixtures") ? solution.getAsJsonObject("fixtures") : new JsonObject();
         if (!fixtures.has("page_state") || !fixtures.get("page_state").getAsBoolean()) {

@@ -1,0 +1,32 @@
+{
+ "format": 1,
+ "items": {
+  "ae2:annihilation_core": "2c2c738dea8a",
+  "ae2:cell_component_1k": "5538cc4635c2",
+  "ae2:drive": "ae752aed6998",
+  "ae2:fluix_glass_cable": "e1bbaa6ae5c0",
+  "ae2:formation_core": "beb7e7924475",
+  "ae2:inscriber": "a0714dffd734",
+  "ae2:item_storage_cell_1k": "5702804b853f",
+  "ae2:terminal": "a024b181975d",
+  "arffornia:charged_lens": "26d2e51ffd9a",
+  "arffornia:drive_core": "da7772e8a187",
+  "arffornia:osmium_lattice": "786e6e1977e6",
+  "create:andesite_alloy": "afe11d151a22",
+  "create:basin": "52498c699d1c",
+  "create:iron_sheet": "c80692d87a64",
+  "create:mechanical_mixer": "719bbcf10810",
+  "create:mechanical_press": "e7f85a1a3430",
+  "create:shaft": "4eb1056cced4",
+  "create:water_wheel": "358b6e2857df",
+  "mekanism:dust_osmium": "00160ecae2e1",
+  "mekanism:enrichment_chamber": "ec7014b09cc6",
+  "mekanism:ingot_osmium": "75ebc056a2b4",
+  "mekanism:metallurgic_infuser": "339b7f676159",
+  "mekanism:steel_casing": "eac2d3a0c898",
+  "mekanismgenerators:heat_generator": "dec0b072bb4c",
+  "mysticalagriculture:inferium_essence": "50555fd9eeb3",
+  "mysticalagriculture:infusion_altar": "37b0a9e2aa31",
+  "mysticalagriculture:infusion_pedestal": "c2303dce4d0c"
+ }
+}

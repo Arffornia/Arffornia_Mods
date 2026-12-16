@@ -1,0 +1,137 @@
+# Tutorial playthroughs (spec 023): a dev client under Xvfb with llvmpipe plays new_player and first_steps with real
+# keys and mouse, no skip allowed. Runs on every PR that can change what a player does (main has no required checks:
+# agents merge only on green): the tutorials touch the engine, blocks, recipes, the elevator, screens and lang files,
+# so only top-level docs, docs/ and agent files are left out; in-game guide pages (*.md under src/) still run it.
+# No network service is needed during the run: the viewer page is the committed snapshot served on loopback
+# (src/test/playthrough/web), the browser runtime is installed beforehand (make webgui-runtime) and cached.
+name: Playthrough
+
+on:
+  pull_request:
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
+      - '.claude/**'
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A superseded PR push is cancelled; main pushes and the nightly get a group each, so every one keeps its result.
+  group: playthrough-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+
+jobs:
+  # Downloads once per change of the Makefile and saves the cache at once, so the matrix normally never downloads in
+  # parallel (Maven Central answers 429 to bursts from runners) and a failed playthrough does not lose the cache. If the
+  # save failed anyway, make playthrough downloads what is missing (Google's mirror first).
+  deps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.wmc/runtime
+            run/playthrough/mods/*.jar
+          key: playthrough-deps-${{ hashFiles('Makefile') }}
+
+      - name: Download the WebGUI browser runtime and the pack mods
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: make playthrough-deps
+
+      - uses: actions/cache/save@v6
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.wmc/runtime
+            run/playthrough/mods/*.jar
+          key: playthrough-deps-${{ hashFiles('Makefile') }}
+
+  playthrough:
+    needs: deps
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tutorial: [new_player, first_steps]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Install Xvfb, Mesa, xdotool and Chromium libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xdotool mesa-utils libgl1-mesa-dri libopenal1 \
+            libnss3 libnspr4 libdbus-1-3 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 libcups2t64 \
+            libxcomposite1 libxdamage1 libgbm1 libexpat1 libxkbcommon0 libpango-1.0-0 libcairo2 libasound2t64 \
+            libglib2.0-0t64 libxrandr2 libxcursor1 libxi6 libxxf86vm1 libxtst6
+
+      - name: Restore the WebGUI browser runtime and the pack mods
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.wmc/runtime
+            run/playthrough/mods/*.jar
+          key: playthrough-deps-${{ hashFiles('Makefile') }}
+
+      - name: Build the mod
+        run: ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx2g classes
+
+      - name: Playthrough ${{ matrix.tutorial }}
+        timeout-minutes: 20
+        run: |
+          ulimit -c 0
+          make playthrough TUT=${{ matrix.tutorial }} NO_SKIP=1
+
+      - name: Report
+        if: always()
+        run: |
+          f=build/playthrough/${{ matrix.tutorial }}/report.md
+          if [ -f "$f" ]; then
+            { echo "## Playthrough ${{ matrix.tutorial }}"; cat "$f"; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report.md for ${{ matrix.tutorial }}: the client did not reach the end of the run (see the logs artifact)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the report, the last screenshots and the logs
+        if: failure()
+        run: |
+          out=build/playthrough-failure
+          mkdir -p "$out/shots"
+          src=build/playthrough/${{ matrix.tutorial }}
+          cp "$src"/report.* "$out"/ 2>/dev/null || true
+          ls "$src"/*.png 2>/dev/null | sort | tail -n 20 | xargs -r cp -t "$out/shots"
+          cp run/playthrough/logs/latest.log run/playthrough/logs/debug.log run/playthrough/hs_err_pid*.log "$out"/ 2>/dev/null || true
+          cp -r run/playthrough/crash-reports "$out"/ 2>/dev/null || true
+          cp run/playthrough/.wmc/cache/chrome_debug.log "$out"/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playthrough-${{ matrix.tutorial }}-failure-${{ github.run_attempt }}
+          path: build/playthrough-failure
+          if-no-files-found: warn
+          retention-days: 14

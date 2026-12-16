@@ -216,7 +216,12 @@ neoForge {
             systemProperty 'arffornia.playthroughModel', project.file('src/test/resources/progression/model-snapshot.json').absolutePath
             systemProperty 'arffornia.playthroughNoSkip', providers.gradleProperty('noSkip').getOrElse('false')
             systemProperty 'arffornia.backend', 'fake'
-            systemProperty 'arffornia.embedUrl', providers.gradleProperty('embedUrl').getOrElse('https://staging.arffornia.com/embed/progression')
+            // The viewer page: the committed snapshot served on loopback (PageServer), or a live website with -PembedUrl.
+            if (providers.gradleProperty('embedUrl').isPresent()) {
+                systemProperty 'arffornia.embedUrl', providers.gradleProperty('embedUrl').get()
+            } else {
+                systemProperty 'arffornia.playthroughWeb', project.file('src/test/playthrough/web').absolutePath
+            }
             jvmArguments.add('-Xmx4G')
             programArguments.addAll '--username=Newcomer', '--width=1600', '--height=900'
         }

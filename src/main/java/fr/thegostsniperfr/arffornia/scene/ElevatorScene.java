@@ -97,6 +97,17 @@ final class ElevatorScene {
         shots.add(new Shot("elevator_south", tower.add(0, 6, 60), tower, Optional.empty(), ready));
         shots.add(new Shot("elevator_west", tower.add(-60, 6, 0), tower, Optional.empty(), ready));
         shots.add(new Shot("elevator_bay", Vec3.atCenterOf(controller).add(-3, 2.5, -9), base.add(0, -2, -6), Optional.empty(), ready));
+        Vec3 console = Vec3.atCenterOf(controller).add(0, 0.1, 0);
+        shots.add(new Shot("elevator_console_left", console.add(-2.2, 1.5, -2.4), console, Optional.empty(), ready));
+        shots.add(new Shot("elevator_console_right", console.add(2.4, 1.3, -2.2), console, Optional.empty(), ready));
+        shots.add(new Shot("elevator_console_back", console.add(1.8, 1.4, 2.6), console, Optional.empty(), ready));
+        shots.add(new Shot("elevator_console_side", console.add(3, 0.8, 0), console, Optional.empty(), ready));
+        shots.add(new Shot("elevator_console_base", console.add(-2.5, 2.2, -6.5), console.add(0, 1.5, 4), Optional.empty(), ready));
+        // the kit item in hand and on the hotbar: its inventory and held look come from the same block model
+        shots.add(new Shot("elevator_console_item", console.add(-2.5, 1.6, -3), console, Optional.empty(), ready, server -> {
+            player.getInventory().selected = 0;
+            player.getInventory().setItem(0, new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
+        }, true));
         shots.add(new Shot("elevator_base_up", Vec3.atCenterOf(controller).add(-4, 1, -4), tower.add(0, 6, 0), Optional.empty(), ready));
         shots.add(new Shot("elevator_far_85", tower.add(-45, 10, -72), tower, Optional.empty(), ready));
         Vec3 eye = tower.add(-20, 0, -45);

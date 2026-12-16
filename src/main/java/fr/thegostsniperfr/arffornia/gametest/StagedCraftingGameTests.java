@@ -73,7 +73,7 @@ public final class StagedCraftingGameTests {
     private static final GameProfile AUTOCRAFTER = new GameProfile(UUID.fromString("5f1d7a1e-0c2b-4f43-9a51-7e0d3c2b9a10"), "arffornia_autocrafter");
     static final String MILESTONE_KEY = "test/staged_lock";
     static final ResourceLocation MILESTONE_RECIPE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/staged_milestone");
-    private static final ResourceLocation STAGE_RECIPE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/staged_stage");
+    static final ResourceLocation STAGE_RECIPE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/staged_stage");
     /** Shapeless: two dead bushes and a poisonous potato make an emerald once the team has done {@link #MILESTONE_KEY}. */
     static final List<ItemStack> MILESTONE_GRID = List.of(new ItemStack(Items.DEAD_BUSH), new ItemStack(Items.DEAD_BUSH),
             new ItemStack(Items.POISONOUS_POTATO));

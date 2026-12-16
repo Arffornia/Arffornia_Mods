@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.recipe.staged.StagedCraftingRecipe;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,7 +36,8 @@ import java.util.TreeMap;
  * <p>Output files: {@code recipes.jsonl}, {@code items.jsonl}, {@code tags.json}, {@code summary.json}.
  * Each recipe carries the generic view (ingredients and result as item ids) when the recipe class
  * exposes it, and its full codec JSON, because machine and ritual recipes often keep their inputs
- * outside {@link Recipe#getIngredients()}.
+ * outside {@link Recipe#getIngredients()}. A recipe locked by {@code arffornia:staged} is written as its original, with
+ * the lock's gate in {@code staged_gate}.
  */
 public final class RecipeGraphDump {
 
@@ -111,11 +113,15 @@ public final class RecipeGraphDump {
     }
 
     private static JsonObject describe(RecipeHolder<?> holder, HolderLookup.Provider registries, RegistryOps<JsonElement> ops) {
-        Recipe<?> recipe = holder.value();
+        // A staged recipe is written as the recipe it wraps, so a pack's lock does not end up wrapped twice by the generator.
+        Recipe<?> recipe = holder.value() instanceof StagedCraftingRecipe staged ? staged.inner() : holder.value();
         JsonObject row = new JsonObject();
         row.addProperty("id", holder.id().toString());
         row.addProperty("type", String.valueOf(BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType())));
         row.addProperty("serializer", String.valueOf(BuiltInRegistries.RECIPE_SERIALIZER.getKey(recipe.getSerializer())));
+        if (holder.value() instanceof StagedCraftingRecipe staged) {
+            row.addProperty("staged_gate", staged.gate());
+        }
 
         try {
             JsonArray ingredients = new JsonArray();

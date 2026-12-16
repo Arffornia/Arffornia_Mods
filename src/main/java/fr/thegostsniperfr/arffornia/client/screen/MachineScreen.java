@@ -20,6 +20,8 @@ import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import fr.thegostsniperfr.arffornia.network.ServerboundTogglePortPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -122,6 +124,14 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     /** Opens a tab's flyout, as a click on the tab does; for the screenshot runs. */
     public void openTab(String name) {
         setOpen(Tab.valueOf(name.toUpperCase(Locale.ROOT)));
+    }
+
+    /** Turns the mouse wheel over the open flyout, one notch per row; for the screenshot runs. */
+    public void scrollFlyout(int rows) {
+        int[] box = flyoutBox();
+        for (int notch = 0; notch < rows; notch++) {
+            mouseScrolled(box[0] + box[2] / 2.0, box[1] + box[3] / 2.0, 0, -1);
+        }
     }
 
     private void setOpen(@Nullable Tab tab) {
@@ -502,6 +512,17 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return lines;
     }
 
+    /** The highest the flyout may start: below other mods' buttons in the screen's top-left corner (FTB's sidebar). */
+    private int flyoutTop() {
+        int top = 2;
+        for (GuiEventListener child : children()) {
+            if (child instanceof AbstractWidget widget && widget.visible && widget.getX() < leftPos - 26) {
+                top = Math.max(top, widget.getBottom() + 2);
+            }
+        }
+        return top;
+    }
+
     /** The open flyout's box in screen coordinates, or null: left of the tabs, or in the panel's place on a narrow screen. */
     @Nullable
     private int[] flyoutBox() {
@@ -515,7 +536,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
         int x = leftPos - 26 - w;
         int y = tabY(tabs.indexOf(open)) - 4;
-        y = Math.max(2, Math.min(y, height - h - 2));
+        y = Math.max(flyoutTop(), Math.min(y, height - h - 2));
         return new int[] {x, y, w, h};
     }
 
@@ -600,7 +621,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     /** How many port rows the flyout shows at once: a 4-kiln Alloy Furnace has more ports than a 1080p screen at scale 4 has rows. */
     private int visiblePorts() {
-        int room = (covering ? imageHeight : height - 4) - 28;
+        int room = (covering ? imageHeight : height - flyoutTop() - 2) - 28;
         return Math.min(menu.ports().size(), Math.max(1, room / PORT_ROW));
     }
 

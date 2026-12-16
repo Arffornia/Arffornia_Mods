@@ -1042,15 +1042,18 @@ public final class SmelterGameTests {
         states.set(7, MachinePorts.State.OFF);
         states.set(8, MachinePorts.State.PARTIAL);
         states.set(15, MachinePorts.State.OFF);
-        int[] received = new int[MachinePorts.STATE_SLOTS];
+        List<MachinePorts.Entry> ports = Collections.nCopies(MachinePorts.MAX, new MachinePorts.Entry(PortKind.ITEM_INPUT, Direction.UP));
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        MachineMenu.writeOpenData(buf, helper.absolutePos(BlockPos.ZERO), MachineTypes.SMELTER.id(), MachineTypes.SMELTER.layout(), true, true, ports);
+        MachineMenu client = new MachineMenu(7, playerOnProgression(helper, GameTestIds.next()).getInventory(), buf);
 
-        for (int slot = 0; slot < received.length; slot++) {
-            received[slot] = ((short) MachinePorts.pack(states, slot)) & 0xFFFF;
+        for (int slot = 0; slot < MachinePorts.STATE_SLOTS; slot++) {
+            client.setData(MachineData.COUNT + slot, (short) MachinePorts.pack(states, slot));
         }
 
         for (int i = 0; i < states.size(); i++) {
-            helper.assertTrue(MachinePorts.unpack(received, i) == states.get(i),
-                    "Port " + i + " should read " + states.get(i) + " after the trip, got " + MachinePorts.unpack(received, i));
+            helper.assertTrue(client.portState(i) == states.get(i),
+                    "Port " + i + " should read " + states.get(i) + " after the trip, got " + client.portState(i));
         }
         helper.succeed();
     }

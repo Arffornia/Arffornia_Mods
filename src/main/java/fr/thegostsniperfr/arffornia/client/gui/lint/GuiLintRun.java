@@ -111,7 +111,7 @@ public final class GuiLintRun {
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = only(List.of("space_elevator", "space_elevator_build", "machine", "smelter_full", "smelter_no_fuel",
-            "smelter_no_tank", "smelter_rotation", "smelter_slow", "smelter_ready", "smelter_status", "smelter_ports", "alloy_furnace", "assembler", "assembler_missing", "tunnel_kiln", "injector", "settling_tank", "pylon", "crate_preview",
+            "smelter_no_tank", "smelter_rotation", "smelter_slow", "smelter_ready", "smelter_status", "smelter_ports", "smelter_ports_scroll", "alloy_furnace", "assembler", "assembler_missing", "tunnel_kiln", "injector", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong"));
@@ -281,7 +281,7 @@ public final class GuiLintRun {
                 open(mc, screen);
                 screen.showBuildTab(build);
             }
-            case "machine", "smelter_full", "smelter_no_fuel", "smelter_no_tank", "smelter_rotation", "smelter_slow", "smelter_ready", "smelter_status", "smelter_ports" -> {
+            case "machine", "smelter_full", "smelter_no_fuel", "smelter_no_tank", "smelter_rotation", "smelter_slow", "smelter_ready", "smelter_status", "smelter_ports", "smelter_ports_scroll" -> {
                 // The coal-fired Smelter (spec 028) with its tar tank, working, then each state tied to a step.
                 MachineStatus status = switch (name) {
                     case "smelter_full" -> MachineStatus.OUTPUT_FULL;
@@ -291,7 +291,7 @@ public final class GuiLintRun {
                     default -> MachineStatus.RUNNING;
                 };
                 boolean rotation = name.equals("smelter_rotation") || name.equals("smelter_slow");
-                MachineMenu menu = machine(mc, MachineTypes.SMELTER, !rotation, !name.equals("smelter_no_tank"), status,
+                MachineMenu menu = machine(mc, MachineTypes.SMELTER, name.equals("smelter_ports_scroll"), !rotation, !name.equals("smelter_no_tank"), status,
                         status == MachineStatus.OUTPUT_FULL ? 900 : status == MachineStatus.NO_ENERGY ? 300 : 550,
                         status == MachineStatus.NO_ENERGY || rotation ? 0 : 600, rotation ? MachineData.DRIVE_ROTATION : MachineData.DRIVE_FUEL);
                 setData(menu, MachineData.FLUID_AMOUNT, 750);
@@ -310,8 +310,12 @@ public final class GuiLintRun {
                 }
                 MachineScreen screen = new MachineScreen(menu, inventory, Component.translatable("block.arffornia.smelter"));
                 open(mc, screen);
-                if (name.equals("smelter_status") || name.equals("smelter_ports")) {
-                    screen.openTab(name.substring("smelter_".length()));
+                if (name.equals("smelter_status") || name.startsWith("smelter_ports")) {
+                    screen.openTab(name.equals("smelter_status") ? "status" : "ports");
+                }
+                if (name.equals("smelter_ports_scroll")) {
+                    // more ports than rows: the scrollbar shows and the rows start further down the list
+                    screen.scrollFlyout(3);
                 }
             }
             case "alloy_furnace" -> {
@@ -428,11 +432,23 @@ public final class GuiLintRun {
     /** A machine menu as the server would open it, with demo numbers: progress and burn in thousandths. */
     private static MachineMenu machine(Minecraft mc, MachineType type, boolean fuel, boolean tank, MachineStatus status, int progress, int burn,
                                        int drive) {
+        return machine(mc, type, false, fuel, tank, status, progress, burn, drive);
+    }
+
+    private static MachineMenu machine(Minecraft mc, MachineType type, boolean manyPorts, boolean fuel, boolean tank, MachineStatus status,
+                                       int progress, int burn, int drive) {
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
         // the Smelter's ports as the GameTest structure has them; the last one switched off with the Wrench
         List<MachinePorts.Entry> ports = type == MachineTypes.SMELTER ? List.of(new MachinePorts.Entry(PortKind.ITEM_INPUT, Direction.UP),
                 new MachinePorts.Entry(PortKind.FIREBOX, Direction.NORTH), new MachinePorts.Entry(PortKind.ITEM_OUTPUT, Direction.WEST),
                 new MachinePorts.Entry(PortKind.FLUID_OUTPUT, Direction.EAST)) : List.of();
+        if (manyPorts) {
+            List<MachinePorts.Entry> all = new ArrayList<>();
+            for (int i = 0; i < MachinePorts.MAX; i++) {
+                all.add(ports.get(i % ports.size()));
+            }
+            ports = all;
+        }
         MachineMenu.writeOpenData(buf, base, type.id(), type.layout(), fuel, tank, ports);
         MachineMenu menu = new MachineMenu(1, mc.player.getInventory(), buf);
         setData(menu, MachineData.PROGRESS, progress);
@@ -440,8 +456,13 @@ public final class GuiLintRun {
         setData(menu, MachineData.BURN, burn);
         setData(menu, MachineData.DRIVE, drive);
         setData(menu, MachineData.TIME, 200);
-        setData(menu, MachineData.COUNT, MachinePorts.pack(List.of(MachinePorts.State.ON, MachinePorts.State.ON, MachinePorts.State.PARTIAL,
-                MachinePorts.State.OFF), 0));
+        List<MachinePorts.State> states = new ArrayList<>();
+        for (int i = 0; i < ports.size(); i++) {
+            states.add(List.of(MachinePorts.State.ON, MachinePorts.State.ON, MachinePorts.State.PARTIAL, MachinePorts.State.OFF).get(i % 4));
+        }
+        for (int slot = 0; slot < MachinePorts.STATE_SLOTS; slot++) {
+            setData(menu, MachineData.COUNT + slot, MachinePorts.pack(states, slot));
+        }
         setEnergy(menu, 0, type.energyCapacity());
         return menu;
     }

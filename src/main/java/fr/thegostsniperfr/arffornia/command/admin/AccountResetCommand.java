@@ -107,12 +107,18 @@ public final class AccountResetCommand {
             return 0;
         }
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
-        Request pending = PENDING.remove(source.getTextName());
-        if (pending == null || !pending.player().equals(target.getUUID()) || pending.scope() != scope || pending.expiresAt() < System.currentTimeMillis()) {
-            source.sendFailure(ServerLang.translatable("command.arffornia.admin.reset.no_pending", target.getName()));
+        Request pending = PENDING.get(source.getTextName());
+        boolean waiting = pending != null && pending.player().equals(target.getUUID()) && pending.expiresAt() >= System.currentTimeMillis();
+        if (waiting && pending.scope() != scope) {
+            source.sendFailure(ServerLang.translatable("command.arffornia.admin.reset.other_scope", target.getName(), pending.scope().wireName()));
             return 0;
         }
-        source.sendSuccess(() -> ServerLang.translatable("command.arffornia.admin.reset.started", target.getName()), true);
+        PENDING.remove(source.getTextName());
+        if (!waiting) {
+            source.sendFailure(ServerLang.translatable(key(scope, "no_pending"), target.getName()));
+            return 0;
+        }
+        source.sendSuccess(() -> ServerLang.translatable(key(scope, "started"), target.getName()), true);
         CompletableFuture<Boolean> outcome = scope == ResetScope.PATHS ? resetPaths(target) : reset(target);
         outcome.thenAccept(websiteReset -> source.sendSuccess(() -> websiteReset
                 ? ServerLang.translatable(key(scope, "done"), target.getName()).withStyle(ChatFormatting.GREEN)

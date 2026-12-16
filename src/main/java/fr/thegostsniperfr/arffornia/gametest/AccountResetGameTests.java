@@ -193,12 +193,48 @@ public final class AccountResetGameTests {
 
         run(admin, "arffornia admin reset " + name + " paths");
         int confirmed = run(admin, "arffornia admin reset " + name + " confirm");
+        boolean untouched = backend().resetScopesOf(player.getUUID()).isEmpty() && "tour".equals(player.getData(ModAttachments.TUTORIALS).welcomeChoice());
+        int pathsConfirmed = run(admin, "arffornia admin reset " + name + " paths confirm");
 
-        helper.assertTrue(confirmed == 0, "a paths request is not a confirmation of the full reset");
-        helper.assertTrue(backend().resetScopesOf(player.getUUID()).isEmpty(), "nothing was reset");
-        helper.assertTrue("tour".equals(player.getData(ModAttachments.TUTORIALS).welcomeChoice()), "the tutorials are untouched");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(confirmed == 0, "a paths request is not a confirmation of the full reset");
+            helper.assertTrue(untouched, "the wrong confirmation reset nothing");
+            helper.assertTrue(pathsConfirmed == 1, "the paths request still waits for its own confirmation");
+            helper.assertTrue(backend().resetScopesOf(player.getUUID()).equals(List.of(ResetScope.PATHS)), "only the paths were reset");
+            player.server.getPlayerList().remove(player);
+        });
+    }
+
+    @GameTest(template = "platform", batch = REFUSED)
+    public static void thePathsScopeIsRefusedWhenTheServerConfigIsOff(GameTestHelper helper) {
+        Played played = played(helper);
+        ServerPlayer player = played.player();
+        CommandSourceStack admin = player.server.createCommandSourceStack();
+        String name = player.getGameProfile().getName();
+
+        int asked = run(admin, "arffornia admin reset " + name + " paths");
+        int confirmed = run(admin, "arffornia admin reset " + name + " paths confirm");
+
+        helper.assertTrue(asked == 0 && confirmed == 0, "both runs are refused, got " + asked + " and " + confirmed);
+        helper.assertTrue(backend().resetScopesOf(player.getUUID()).isEmpty(), "the website was not asked");
         player.server.getPlayerList().remove(player);
         helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = ALLOWED)
+    public static void aFailedPathsResetReportsFailure(GameTestHelper helper) {
+        Played played = played(helper);
+        ServerPlayer player = played.player();
+        backend().setUnreachable(player.getUUID(), true);
+
+        var outcome = AccountResetCommand.resetPaths(player);
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(outcome.isDone() && !outcome.join(), "the website did not reset the paths");
+            helper.assertTrue(backend().resetScopesOf(player.getUUID()).isEmpty(), "no reset was recorded");
+            backend().setUnreachable(player.getUUID(), false);
+            player.server.getPlayerList().remove(player);
+        });
     }
 
     @GameTest(template = "platform", batch = ALLOWED, timeoutTicks = 400)

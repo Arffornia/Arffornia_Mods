@@ -294,14 +294,15 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
         if (unreachablePlayers.contains(player)) {
             return CompletableFuture.completedFuture(false);
         }
-        resetScopesByPlayer.computeIfAbsent(player, p -> new CopyOnWriteArrayList<>()).add(scope);
         if (scope == ResetScope.PATHS) {
+            resetScopesByPlayer.computeIfAbsent(player, p -> new CopyOnWriteArrayList<>()).add(scope);
             return CompletableFuture.completedFuture(true);
         }
         Long progressionId = activeProgressionByPlayer.get(player);
-        if (unreachablePlayers.contains(player) || progressionId == null || !completedByProgression.containsKey(progressionId)) {
+        if (progressionId == null || !completedByProgression.containsKey(progressionId)) {
             return CompletableFuture.completedFuture(false);
         }
+        resetScopesByPlayer.computeIfAbsent(player, p -> new CopyOnWriteArrayList<>()).add(scope);
         completedByProgression.get(progressionId).clear();
         completedKeysByProgression.remove(progressionId);
         openStageByProgression.remove(progressionId);

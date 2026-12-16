@@ -246,12 +246,45 @@ public class ArfforniaApiService {
         return postAndCheckSuccess("/progression/remove", body, "removeMilestone", playerUuid);
     }
 
-    /** Admin account reset (staging only): {@code all} or {@code paths}, see {@code ProgressionBackend.ResetScope}. */
+    /**
+     * Admin account reset (staging only): {@code all} or {@code paths}, see {@code ProgressionBackend.ResetScope}.
+     * A {@code paths} reset counts only when the website echoes the scope: a website without scopes ignores it and
+     * resets the whole team progression, which must not be reported as a paths reset.
+     */
     public CompletableFuture<Boolean> resetProgression(UUID playerUuid, String scope) {
         JsonObject body = new JsonObject();
         body.addProperty("player_uuid", compactUuid(playerUuid));
         body.addProperty("scope", scope);
-        return postAndCheckSuccess("/progression/reset", body, "resetProgression", playerUuid);
+        if (!"paths".equals(scope)) {
+            return postAndCheckSuccess("/progression/reset", body, "resetProgression", playerUuid);
+        }
+        return http.sendAuthenticated(http.jsonPost("/progression/reset", gson.toJson(body)))
+                .thenApply(response -> {
+                    if (response == null || !ApiHttp.isSuccess(response.statusCode())) {
+                        Arffornia.LOGGER.error("Paths reset failed for player {}. Status: {}", playerUuid, response == null ? "no token" : response.statusCode());
+                        return false;
+                    }
+                    String echoed = echoedScope(response.body());
+                    if (!scope.equals(echoed)) {
+                        Arffornia.LOGGER.error("Paths reset of player {}: the website answered scope {}, so it may have reset the whole team progression. Update the website.", playerUuid, echoed);
+                        return false;
+                    }
+                    return true;
+                })
+                .exceptionally(ex -> {
+                    Arffornia.LOGGER.error("Paths reset failed for player {} due to a network error: {}", playerUuid, ex.getMessage());
+                    return false;
+                });
+    }
+
+    @Nullable
+    private String echoedScope(String responseBody) {
+        try {
+            JsonObject json = gson.fromJson(responseBody, JsonObject.class);
+            return json != null && json.has("scope") && json.get("scope").isJsonPrimitive() ? json.get("scope").getAsString() : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /**

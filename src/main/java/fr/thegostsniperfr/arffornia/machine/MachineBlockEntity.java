@@ -67,7 +67,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
                 case MachineData.FLUID_AMOUNT -> menuTank() != null ? menuTank().getFluidInTank(0).getAmount() : 0;
                 case MachineData.FLUID_CAPACITY -> menuTank() != null ? menuTank().getTankCapacity(0) : 0;
                 case MachineData.FLUID_ID -> menuTank() != null ? BuiltInRegistries.FLUID.getId(menuTank().getFluidInTank(0).getFluid()) : 0;
-                case MachineData.TIME -> MachineData.time(processor.maxProgress());
+                case MachineData.TIME -> MachineData.time(menuTime());
                 case MachineData.DRIVE -> menuDrive();
                 default -> 0;
             };
@@ -181,6 +181,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     // A fuel that leaves an item behind (a lava bucket) would jam the only slot: nothing can take the remainder out.
     public static boolean isFuel(ItemStack stack) {
         return stack.getBurnTime(RecipeType.SMELTING) > 0 && !stack.hasCraftingRemainingItem();
+    }
+
+    /** The running craft's length in ticks, for the screen's time left; 0 when idle. */
+    protected int menuTime() {
+        return processor.maxProgress();
     }
 
     /** The progress arrow of the screen, in {@link MachineData#PROGRESS_SCALE} parts. */

@@ -14,7 +14,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 | `api/service/ArfforniaApiService.java`, `api/dto/` | HTTP client singleton (Gson) to the Laravel API, DTO records |
 | `block/`, `block/entity/` | Space Elevator (`block/spaceelevator/`: controller, console and phase part blocks, layout, site check, kit item), block entities |
 | `machine/`, `multiblock/` | Machines, multiblock shapes, heliostat field, particle accelerator (spec 022) |
-| `screen/`, `client/screen/`, `client/gui/` | Menus (server), screens (client), GUI design system (`ArfTokens`, `ArfKit`) |
+| `screen/`, `client/screen/`, `client/gui/` | Menus (server), screens (client), GUI design system (`ArfTokens`, `ArfKit`; game screens: `VanillaGui`, `client/screen/diagram/`) |
 | `client/screen/title/` | Spec 007 title screen (`ArfTitleScreen`) |
 | `client/web/` | Progression viewer: the website page in WebGUI's Chromium |
 | `network/` | Payloads registered in `PacketHandler` |

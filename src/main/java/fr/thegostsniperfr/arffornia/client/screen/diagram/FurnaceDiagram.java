@@ -98,7 +98,7 @@ public final class FurnaceDiagram implements MachineDiagram {
         if (s.onRotation()) {
             DiagramParts.gears(g, opening[0] + 1, opening[1] + 1, opening[2] - 2, opening[3] - 2, s.running() ? s.ticks() : 0);
         } else {
-            float lit = s.firePowered() ? s.burn() : s.running() ? 1F : 0F;
+            float lit = s.fireLit();
             DiagramParts.fireBed(g, opening[0] + 1, opening[1] + 1, opening[2] - 2, opening[3] - 2, lit, s.ticks());
         }
         if (s.hasFuel()) {

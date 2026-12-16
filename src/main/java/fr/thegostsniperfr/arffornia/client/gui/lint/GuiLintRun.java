@@ -88,6 +88,7 @@ import org.lwjgl.glfw.GLFW;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -430,8 +431,12 @@ public final class GuiLintRun {
         if (names.isBlank()) {
             return all;
         }
-        List<String> wanted = List.of(names.split(","));
-        return all.stream().filter(wanted::contains).toList();
+        List<String> wanted = Arrays.stream(names.split(",")).map(String::trim).toList();
+        List<String> shot = all.stream().filter(wanted::contains).toList();
+        if (shot.size() != wanted.size()) {
+            throw new IllegalArgumentException("GUI_LINT_ONLY has a name that is not a screen of " + all + ": " + wanted);
+        }
+        return shot;
     }
 
     private static void setData(AbstractContainerMenu menu, int id, int value) {

@@ -30,6 +30,14 @@ public record DiagramState(MachineStatus status, float progress, float burn, int
     }
 
     /** Whether the fire is the drive the diagram shows: a firebox machine not running on rotation or FE. */
+    /** How much flame the firebox shows: the burn left while fuel pays, none while a fuel machine runs on FE. */
+    public float fireLit() {
+        if (firePowered()) {
+            return burn;
+        }
+        return running() && !hasFuel ? 1F : 0F;
+    }
+
     public boolean firePowered() {
         return hasFuel && drive != MachineData.DRIVE_ROTATION && !(drive == MachineData.DRIVE_ENERGY && energy > 0);
     }

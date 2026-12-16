@@ -57,6 +57,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     private boolean launchPacketSent = false;
     private boolean buildTab;
     private String launchTip = "";
+    private int tooltipPhase = -1;
     private int goalTabX;
     private int goalTabW;
     private int buildTabX;
@@ -112,10 +113,10 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         this.menu.showingGoal = !buildTab;
         this.launchButton.visible = !buildTab;
         this.buildButton.visible = buildTab && this.menu.blockEntity.phase() < ElevatorPhases.LAST;
-        if (buildTab && this.menu.blockEntity.phase() < ElevatorPhases.LAST) {
-            this.buildButton.setTooltip(Tooltip.create(Component.translatable("gui.arffornia.space_elevator.opens_line",
-                    Component.translatable("gui.arffornia.space_elevator.opens." + (this.menu.blockEntity.phase() + 1)))));
-        }
+    }
+
+    private Component opensLine(int phase) {
+        return Component.translatable("gui.arffornia.space_elevator.opens_line", Component.translatable("gui.arffornia.space_elevator.opens." + phase));
     }
 
     /** Opens the build tab ({@code true}) or the goal tab; for tutorials and screenshots. */
@@ -234,7 +235,12 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
                 default -> null;
             });
         }
-        this.buildButton.visible = buildTab && this.menu.blockEntity.phase() < ElevatorPhases.LAST && this.menu.blockEntity.stillNeeded().isEmpty();
+        int phase = this.menu.blockEntity.phase();
+        this.buildButton.visible = buildTab && phase < ElevatorPhases.LAST && this.menu.blockEntity.stillNeeded().isEmpty();
+        if (phase != this.tooltipPhase && phase < ElevatorPhases.LAST) {
+            this.tooltipPhase = phase;
+            this.buildButton.setTooltip(Tooltip.create(opensLine(phase + 1)));
+        }
         super.render(g, mouseX, mouseY, partialTick);
         if (buildTab) {
             renderBuildTooltip(g, mouseX - leftPos, mouseY - topPos, mouseX, mouseY);
@@ -393,6 +399,11 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         int phase = this.menu.blockEntity.phase();
         if (phase >= ElevatorPhases.LAST) {
             return;
+        }
+        boolean onTower = x >= TOWER_X && x < TOWER_X + TOWER_W && y >= TOWER_Y && y < TOWER_Y + TOWER_H;
+        boolean onHeader = x >= COST_X && x < RIGHT && y >= TOP + 6 && y < COST_Y;
+        if (onTower || onHeader) {
+            g.renderTooltip(this.font, opensLine(phase + 1), mouseX, mouseY);
         }
         List<ElevatorPhases.Cost> costs = ElevatorPhases.cost(phase + 1);
         for (int i = 0; i < costs.size(); i++) {

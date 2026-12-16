@@ -56,8 +56,6 @@
   "gui.arffornia.space_elevator.phase.foundation": "Foundation",
   "gui.arffornia.space_elevator.phase.tower": "Tower",
   "gui.arffornia.space_elevator.phase.crown": "Launch ring",
-  "gui.arffornia.space_elevator.phase_title": "%1$s %2$s/%3$s",
-  "gui.arffornia.space_elevator.opens": "Opens:",
   "gui.arffornia.space_elevator.opens.1": "Milestone deliveries",
   "gui.arffornia.space_elevator.opens.2": "A tower seen from afar",
   "gui.arffornia.space_elevator.opens.3": "The Noyau module",

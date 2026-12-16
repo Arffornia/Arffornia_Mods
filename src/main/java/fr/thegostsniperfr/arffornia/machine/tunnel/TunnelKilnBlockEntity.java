@@ -278,6 +278,12 @@ public class TunnelKilnBlockEntity extends MultiblockMachineBlockEntity {
     }
 
     @Override
+    protected int menuTime() {
+        Lot lead = lots.peekFirst();
+        return lead == null ? 0 : lead.time;
+    }
+
+    @Override
     protected int menuProgress() {
         Lot lead = lots.peekFirst();
         return lead == null ? 0 : MachineData.scaledProgress(lead.age, lead.time);

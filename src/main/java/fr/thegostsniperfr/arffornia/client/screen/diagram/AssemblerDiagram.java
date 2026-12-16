@@ -38,7 +38,7 @@ public final class AssemblerDiagram implements MachineDiagram {
         if (s.onRotation()) {
             DiagramParts.gears(g, opening[0] + 1, opening[1] + 1, opening[2] - 2, opening[3] - 2, moving ? s.ticks() : 0);
         } else {
-            float lit = s.firePowered() ? s.burn() : moving ? 1F : 0F;
+            float lit = s.fireLit();
             DiagramParts.fireBed(g, opening[0] + 1, opening[1] + 1, opening[2] - 2, opening[3] - 2, lit, s.ticks());
         }
         anvil(g, ANVIL_X, ANVIL_Y);

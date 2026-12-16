@@ -246,10 +246,11 @@ public class ArfforniaApiService {
         return postAndCheckSuccess("/progression/remove", body, "removeMilestone", playerUuid);
     }
 
-    /** Puts the player's active progression back to a new player's (admin account reset, staging only). */
-    public CompletableFuture<Boolean> resetProgression(UUID playerUuid) {
+    /** Admin account reset (staging only): {@code all} or {@code paths}, see {@code ProgressionBackend.ResetScope}. */
+    public CompletableFuture<Boolean> resetProgression(UUID playerUuid, String scope) {
         JsonObject body = new JsonObject();
         body.addProperty("player_uuid", compactUuid(playerUuid));
+        body.addProperty("scope", scope);
         return postAndCheckSuccess("/progression/reset", body, "resetProgression", playerUuid);
     }
 

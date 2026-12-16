@@ -117,6 +117,26 @@ public final class DiagramParts {
         }
     }
 
+    /** Electric heating elements in place of a fire: a zigzag coil glowing orange while it runs, dark when off. */
+    static void heater(GuiGraphics g, int x, int y, int w, int h, boolean on, float ticks) {
+        int top = y + 2;
+        int bottom = y + h - 3;
+        boolean bright = on && ((int) (ticks / 10) & 1) == 0;
+        int core = on ? bright ? 0xFFFFB040 : 0xFFF08A28 : 0xFF4A3A36;
+        int edge = on ? 0xFFB83A0A : 0xFF2A201E;
+        for (int c = 0; c < w; c++) {
+            int period = c % 8;
+            int row = period < 4 ? top + (bottom - top) * period / 4 : top + (bottom - top) * (8 - period) / 4;
+            g.fill(x + c, row - 1, x + c + 1, row + 2, edge);
+        }
+        for (int c = 0; c < w; c++) {
+            int period = c % 8;
+            int row = period < 4 ? top + (bottom - top) * period / 4 : top + (bottom - top) * (8 - period) / 4;
+            g.fill(x + c, row, x + c + 1, row + 1, core);
+        }
+        g.fill(x, y + h - 2, x + w, y + h, 0xFF282828);
+    }
+
     /** A steady pseudo-random 0..1 for flame heights: the same tongue keeps its height for a few frames. */
     private static float noise(int n) {
         int h = n * 0x9E3779B1;

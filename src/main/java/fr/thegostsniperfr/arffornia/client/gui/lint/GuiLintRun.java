@@ -86,6 +86,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
@@ -93,8 +94,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntConsumer;
 
 /**
  * The GUI lint run ({@code make gui-lint}), inert unless {@code -Darffornia.guiLint=<dir>} is set: in a flat world, opens
@@ -127,7 +130,18 @@ public final class GuiLintRun {
     private static final long WORLD_MS = 6000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    private enum Phase { TITLE, LOADING, RESIZE, SETTLE, SHOOT }
+    private enum Phase { TITLE, LOADING, RESIZE, SETTLE, SHOOT, FRAMES }
+
+    /**
+     * {@code -Darffornia.guiLint.frames=<n>}: after the 1080p scale 3 shot of an animated screen, n more frames 100 ms
+     * apart with its demo numbers moving ({@code <dir>/<lang>/anim/<screen>_<k>.png}), for a GIF preview.
+     */
+    private static final int FRAMES = Integer.getInteger("arffornia.guiLint.frames", 0);
+    private static final String FRAMES_CONFIG = "1080p-s3";
+    private static final long FRAME_MS = 100;
+    @Nullable
+    private static IntConsumer animation;
+    private static int frame;
 
     private static Phase phase = Phase.TITLE;
     private static int index;
@@ -228,15 +242,43 @@ public final class GuiLintRun {
                 }
                 capturing = false;
                 write(mc);
-                index++;
-                if (index >= CONFIGS.size() * SCREENS.size()) {
-                    Path out = Path.of(System.getProperty(GuiLint.PROPERTY), mc.options.languageCode);
-                    Files.writeString(out.resolve("done.txt"), "ok\n");
-                    Runtime.getRuntime().halt(0);
+                if (FRAMES > 0 && animation != null && config().name().equals(FRAMES_CONFIG)) {
+                    frame = 0;
+                    animation.accept(0);
+                    at = Util.getMillis();
+                    phase = Phase.FRAMES;
+                    return;
                 }
-                phase = Phase.RESIZE;
+                next(mc);
+            }
+            case FRAMES -> {
+                if (Util.getMillis() - at < FRAME_MS) {
+                    return;
+                }
+                Path dir = Path.of(System.getProperty(GuiLint.PROPERTY), mc.options.languageCode, "anim");
+                Files.createDirectories(dir);
+                try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                    image.writeToFile(dir.resolve(String.format(Locale.ROOT, "%s_%03d.png", screen(), frame)));
+                }
+                frame++;
+                if (frame >= FRAMES) {
+                    next(mc);
+                    return;
+                }
+                animation.accept(frame);
+                at = Util.getMillis();
             }
         }
+    }
+
+    private static void next(Minecraft mc) throws Exception {
+        index++;
+        if (index >= CONFIGS.size() * SCREENS.size()) {
+            Path out = Path.of(System.getProperty(GuiLint.PROPERTY), mc.options.languageCode);
+            Files.writeString(out.resolve("done.txt"), "ok\n");
+            Runtime.getRuntime().halt(0);
+        }
+        phase = Phase.RESIZE;
     }
 
     private static void build(Minecraft mc) {
@@ -254,6 +296,7 @@ public final class GuiLintRun {
     }
 
     private static void prepare(Minecraft mc, String name) {
+        animation = null;
         mc.setScreen(null);
         mc.getToasts().clear();
         mc.options.hideGui = !name.startsWith("hud") && !name.equals("toast") && !UNDER_TOASTS.contains(name);
@@ -310,6 +353,13 @@ public final class GuiLintRun {
                 }
                 MachineScreen screen = new MachineScreen(menu, inventory, Component.translatable("block.arffornia.smelter"));
                 open(mc, screen);
+                if (name.equals("machine")) {
+                    // one whole craft over the frames, tar rising in the tank as each ingot pours
+                    animation = k -> {
+                        setData(menu, MachineData.PROGRESS, k * MachineData.PROGRESS_SCALE / Math.max(1, FRAMES - 1));
+                        setData(menu, MachineData.FLUID_AMOUNT, 400 + k * 2_800 / Math.max(1, FRAMES - 1));
+                    };
+                }
                 if (name.equals("smelter_status") || name.startsWith("smelter_ports")) {
                     screen.openTab(name.equals("smelter_status") ? "status" : "ports");
                 }
@@ -335,6 +385,11 @@ public final class GuiLintRun {
                 menu.getSlot(4).set(new ItemStack(ModItems.TARRED_PLANK.get(), 8));
                 menu.getSlot(6).set(new ItemStack(Items.COAL, 5));
                 open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.assembler")));
+                // one craft over the frames: the tar bath draws the tank down
+                animation = k -> {
+                    setData(menu, MachineData.PROGRESS, k * MachineData.PROGRESS_SCALE / Math.max(1, FRAMES - 1));
+                    setData(menu, MachineData.FLUID_AMOUNT, 3_600 - k * 2_400 / Math.max(1, FRAMES - 1));
+                };
             }
             case "assembler_missing" -> {
                 // The waxed wire recipe with its honeycomb missing: the ghost in the empty input, the title row asks for it.
@@ -375,6 +430,7 @@ public final class GuiLintRun {
                 setData(menu, SettlingTankMenu.HEIGHT, 4);
                 setData(menu, SettlingTankMenu.DEPTH, 5);
                 open(mc, new SettlingTankScreen(menu, inventory, Component.translatable("block.arffornia.settling_tank")));
+                animation = k -> setData(menu, SettlingTankMenu.PROGRESS, k * MachineData.PROGRESS_SCALE / Math.max(1, FRAMES - 1));
             }
             case "crafting_locked" -> {
                 CraftingMenu menu = new CraftingMenu(1, inventory);

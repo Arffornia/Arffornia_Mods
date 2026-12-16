@@ -862,6 +862,8 @@
   "gui.arffornia.machine.drive.fire": "Fire: %s %% left of the fuel burning",
   "gui.arffornia.machine.progress": "%s %% · %s s left",
   "gui.arffornia.machine.percent": "%s %%",
+  "gui.arffornia.machine.progress_short": "%s %% · %s s",
+  "gui.arffornia.machine.energy_label": "FE",
   "gui.arffornia.machine.port.partial_hint": "Some of this port's faces were switched off with the Wrench. Tick the box to open them all again.",
   "gui.arffornia.machine.ready": "Ready",
   "gui.arffornia.machine.missing": "Missing: %s",

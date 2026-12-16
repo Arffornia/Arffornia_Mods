@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * The Tunnel Kiln in section: lots ride the conveyor through a brick tunnel over a long fire and come out fired.
- * Steps: 1 load, 2 fire, 3 out; 0-10 % load, 10-90 % fire, 90-100 % out.
+ * Steps: 1 load, 2 fire (heat and glowing elements when FE drives it), 3 out; 0-10 % load, 10-90 % fire, 90-100 % out.
  */
 public final class TunnelKilnDiagram extends ProcessDiagram {
     private static final int TUNNEL_X = 2;
@@ -42,6 +42,8 @@ public final class TunnelKilnDiagram extends ProcessDiagram {
         int[] opening = DiagramParts.firebox(g, TUNNEL_X, TUNNEL_Y + TUNNEL_H, TUNNEL_W, FIRE_H);
         if (s.onRotation()) {
             DiagramParts.gears(g, opening[0] + 1, opening[1] + 1, opening[2] - 2, opening[3] - 2, moving ? s.ticks() : 0);
+        } else if (electric(s)) {
+            DiagramParts.heater(g, opening[0] + 1, opening[1] + 1, opening[2] - 2, opening[3] - 2, moving, s.ticks());
         } else {
             DiagramParts.fireBed(g, opening[0] + 1, opening[1] + 1, opening[2] - 2, opening[3] - 2, s.fireLit(), s.embers(), s.ticks());
         }

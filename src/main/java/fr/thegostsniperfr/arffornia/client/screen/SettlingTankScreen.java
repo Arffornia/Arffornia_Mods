@@ -87,7 +87,22 @@ public class SettlingTankScreen extends AbstractContainerScreen<SettlingTankMenu
                 graphics.fill(px, py, px + 2, py + 2, 0xFF3C3A38);
             }
         }
-        VanillaGui.pipe(graphics, 3, x + TANK_X + TANK_W + 2, y + SettlingTankMenu.SLAG_Y + 8, x + ARROW_X - 3, y + SettlingTankMenu.SLAG_Y + 8);
+        int pipeY = y + SettlingTankMenu.SLAG_Y + 8;
+        int pipeFrom = x + TANK_X + TANK_W + 2;
+        int pipeTo = x + ARROW_X - 3;
+        VanillaGui.pipe(graphics, 3, pipeFrom, pipeY, pipeTo, pipeY);
+        // flanges, so the long run reads as a pipe and not as an empty progress bar
+        for (int fx = pipeFrom + 12; fx < pipeTo - 4; fx += 18) {
+            graphics.fill(fx, pipeY - 3, fx + 2, pipeY + 4, VanillaGui.PIPE_EDGE);
+        }
+        if (settling) {
+            // slag pellets riding the pipe toward the slot while the tank settles
+            int run = pipeTo - pipeFrom - 2;
+            int shift = Math.round((ticks + partialTick) / 2F) % 12;
+            for (int px = shift; px < run; px += 12) {
+                graphics.fill(pipeFrom + 1 + px, pipeY, pipeFrom + 3 + px, pipeY + 1, 0xFF3C3A38);
+            }
+        }
         VanillaGui.arrow(graphics, x + ARROW_X, y + SettlingTankMenu.SLAG_Y, settling ? progress : 0F);
     }
 

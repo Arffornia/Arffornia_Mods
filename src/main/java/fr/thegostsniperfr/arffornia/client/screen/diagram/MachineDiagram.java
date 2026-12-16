@@ -23,6 +23,11 @@ public interface MachineDiagram {
     /** Lang keys of the steps, in order. */
     List<String> stepKeys();
 
+    /** Lang keys of the steps as the machine runs now: a step may be named after the drive feeding it. */
+    default List<String> stepKeys(DiagramState state) {
+        return stepKeys();
+    }
+
     /** How each step is drawn now. */
     List<StepState> steps(DiagramState state);
 

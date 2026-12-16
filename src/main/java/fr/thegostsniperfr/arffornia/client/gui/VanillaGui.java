@@ -86,13 +86,19 @@ public final class VanillaGui {
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
     }
 
-    /** The furnace arrow, filled left to right. */
+    /**
+     * The furnace arrow, filled left to right. Vanilla's white fill is near the panel grey and read as empty, so the
+     * empty arrow is darkened and the fill drawn green: the progress shows at a glance.
+     */
     public static void arrow(GuiGraphics g, int x, int y, float fraction) {
+        g.setColor(0.62F, 0.62F, 0.62F, 1F);
         g.blit(FURNACE, x, y, 79, 34, ARROW_W, ARROW_H, 256, 256);
         int filled = Math.round(ARROW_W * clamp(fraction));
         if (filled > 0) {
+            g.setColor(0.33F, 0.8F, 0.27F, 1F);
             g.blitSprite(BURN, ARROW_W, ARROW_H, 0, 0, x, y, filled, ARROW_H);
         }
+        g.setColor(1F, 1F, 1F, 1F);
     }
 
     /** The furnace flame meter, lit from the bottom up. */

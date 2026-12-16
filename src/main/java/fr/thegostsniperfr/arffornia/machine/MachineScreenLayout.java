@@ -8,8 +8,8 @@ import java.util.List;
 /**
  * Where a machine screen puts its slots (owner pick 2026-12-16, docs design/game-screens.md): inputs in a column on the
  * left with the fire under them, the process window in the middle, the progress arrow and the 26 px result slot on the
- * right with the second output centred under it. The menu places its slots from it on both sides; the screen draws
- * around them. Positions are those of the item, one pixel inside the slot frame, as vanilla's {@code Slot}.
+ * right, and under them direction B's corner: the second output under the arrow's head and the tank's glass gauge in the
+ * bottom-right corner. The menu places its slots from it on both sides; the screen draws around them. Positions are those of the item, one pixel inside the slot frame, as vanilla's {@code Slot}.
  */
 public record MachineScreenLayout(List<Pos> inputs, List<Pos> outputs, Pos fuel) {
     public static final int WIDTH = 190;
@@ -28,11 +28,13 @@ public record MachineScreenLayout(List<Pos> inputs, List<Pos> outputs, Pos fuel)
     /** The 26 px result slot's frame; the first output's item sits 5 px inside it. */
     public static final int BIG_SLOT_X = 157;
     public static final int BIG_SLOT_Y = 39;
-    /** The tank or energy column under the arrow. */
-    public static final int GAUGE_X = 137;
-    public static final int GAUGE_Y = 68;
-    public static final int GAUGE_W = 14;
+    /** The tank's glass gauge in the bottom-right corner, right-aligned with the result slot, its fluid drop above it. */
+    public static final int GAUGE_W = 12;
+    public static final int GAUGE_X = BIG_SLOT_X + 26 - GAUGE_W;
+    public static final int GAUGE_Y = 78;
     public static final int GAUGE_H = WINDOW_Y + WINDOW_H - GAUGE_Y;
+    /** The second output's item, under the arrow's head and overlapping the result slot's left edge, clear of the gauge. */
+    public static final int SECOND_OUTPUT_X = 147;
     private static final int INPUT_X = 8;
     private static final int SLOT = 18;
 
@@ -45,9 +47,8 @@ public record MachineScreenLayout(List<Pos> inputs, List<Pos> outputs, Pos fuel)
             inputs.add(new Pos(INPUT_X, WINDOW_Y + 1 + i * SLOT));
         }
         List<Pos> outputs = new ArrayList<>();
-        int bigX = BIG_SLOT_X + 5;
         for (int i = 0; i < slots.outputs(); i++) {
-            outputs.add(i == 0 ? new Pos(bigX, BIG_SLOT_Y + 5) : new Pos(bigX, BIG_SLOT_Y + 33 + (i - 1) * SLOT));
+            outputs.add(i == 0 ? new Pos(BIG_SLOT_X + 5, BIG_SLOT_Y + 5) : new Pos(SECOND_OUTPUT_X, BIG_SLOT_Y + 33 + (i - 1) * SLOT));
         }
         int flameY = WINDOW_Y + slots.inputs() * SLOT + 1;
         return new MachineScreenLayout(List.copyOf(inputs), List.copyOf(outputs), new Pos(INPUT_X, flameY + 16));

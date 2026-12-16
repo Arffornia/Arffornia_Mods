@@ -223,6 +223,53 @@ public final class MachineKit {
         }
     }
 
+    /** Half-widths of direction B's fluid drop inside its outline, one per row from its tip down. */
+    private static final int[] DROP_ROWS = {0, 0, 1, 2, 3, 3, 3, 3, 2, 1};
+    public static final int DROP_W = 9;
+    public static final int DROP_H = DROP_ROWS.length + 1;
+
+    /**
+     * Direction B's drop over the tank: what the tank holds, painted with the fluid's own texture and outlined dark; grey
+     * when the tank is empty.
+     */
+    public static void fluidDrop(GuiGraphics g, int x, int y, Fluid fluid, boolean empty) {
+        int cx = x + DROP_W / 2;
+        for (int row = 0; row < DROP_ROWS.length; row++) {
+            int half = DROP_ROWS[row];
+            g.fill(cx - half - 1, y + row, cx + half + 2, y + row + 1, 0xFF1E1E1E);
+        }
+        g.fill(cx - 1, y + DROP_ROWS.length, cx + 2, y + DROP_ROWS.length + 1, 0xFF1E1E1E);
+        for (int row = 1; row < DROP_ROWS.length; row++) {
+            int half = DROP_ROWS[row];
+            int left = cx - half;
+            int right = cx + half + 1;
+            if (half == 0) {
+                continue;
+            }
+            if (empty || fluid == Fluids.EMPTY) {
+                g.fill(left, y + row, right, y + row + 1, 0xFF8B8B8B);
+            } else {
+                g.enableScissor(left, y + row, right, y + row + 1);
+                fluidTile(g, x, y, fluid);
+                g.disableScissor();
+            }
+        }
+        g.fill(cx - 1, y + 4, cx, y + 6, 0xB4FFFFFF);
+    }
+
+    private static void fluidTile(GuiGraphics g, int x, int y, Fluid fluid) {
+        FluidStack stack = new FluidStack(fluid, 1);
+        IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(fluid);
+        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(extensions.getStillTexture(stack));
+        int tint = extensions.getTintColor(stack);
+        g.blit(x, y, 0, 16, 16, sprite, (tint >> 16 & 0xFF) / 255F, (tint >> 8 & 0xFF) / 255F, (tint & 0xFF) / 255F, 1F);
+    }
+
+    /** A short label centred over a gauge, so the player knows what the column holds without hovering it. */
+    public static void gaugeLabel(GuiGraphics g, Font font, Component text, int x, int y, int w) {
+        g.drawString(font, text, x + (w - font.width(text) + 1) / 2, y, VanillaGui.LABEL, false);
+    }
+
     /** A tube that is not built: a dashed outline where it would stand. */
     public static void missingGauge(GuiGraphics g, int x, int y, int w, int h) {
         for (int i = 0; i < w; i += 3) {

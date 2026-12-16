@@ -79,6 +79,18 @@ public class MultiblockPartBlockEntity extends BlockEntity {
         return Optional.of(mode);
     }
 
+    /** Sets the port's {@code face} to {@code mode}, one of its kind's modes; nothing when this part is not a port. */
+    public void setSide(Direction face, SideMode mode) {
+        if (sides == null || sides.get(face) == mode) {
+            return;
+        }
+        sides.set(face, mode);
+        setChanged();
+        if (level != null) {
+            level.invalidateCapabilities(worldPosition);
+        }
+    }
+
     /** A port is reached through its faces only: a query without a face gets nothing, so a switched-off face cannot be bypassed. */
     public SideMode side(@Nullable Direction face) {
         if (face == null || sides == null) {

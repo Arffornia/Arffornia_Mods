@@ -17,11 +17,14 @@ import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
 import fr.thegostsniperfr.arffornia.machine.smelter.SmelterBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.MachinePorts;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
+import fr.thegostsniperfr.arffornia.multiblock.PortKind;
+import fr.thegostsniperfr.arffornia.network.ServerboundTogglePortPacket;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
@@ -75,6 +78,7 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -915,7 +919,7 @@ public final class SmelterGameTests {
         MachineMenu server = new MachineMenu(1, player.getInventory(), machine);
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
         MachineMenu.writeOpenData(buf, machine.getBlockPos(), machine.type().id(), machine.type().layout(), machine.fuelSlot() != null,
-                machine.menuTank() != null);
+                machine.menuTank() != null, MachinePorts.entries(machine, MachinePorts.positions(machine)));
 
         MachineMenu client = new MachineMenu(1, player.getInventory(), buf);
 
@@ -926,6 +930,105 @@ public final class SmelterGameTests {
             Slot b = client.slots.get(i);
             helper.assertTrue(a.x == b.x && a.y == b.y, "Slot " + i + " should be at " + a.x + "," + a.y + " on both sides, client has " + b.x + "," + b.y);
         }
+        helper.succeed();
+    }
+
+    /** The owner with the machine's menu open, as the server holds it while the screen shows. */
+    private static MachineMenu openMenu(FakePlayer player, MultiblockMachineBlockEntity machine) {
+        MachineMenu menu = new MachineMenu(7, player.getInventory(), machine);
+        player.containerMenu = menu;
+        return menu;
+    }
+
+    private static int portIndex(GameTestHelper helper, MultiblockMachineBlockEntity machine, BlockPos relative) {
+        return MachinePorts.positions(machine).indexOf(helper.absolutePos(new Built(Map.of(), Rotation.NONE, Mirror.NONE).at(relative)));
+    }
+
+    private static Set<Direction> outsideFaces(GameTestHelper helper, MultiblockMachineBlockEntity machine, BlockPos port) {
+        Set<Direction> faces = EnumSet.noneOf(Direction.class);
+        for (Direction face : Direction.values()) {
+            BlockPos next = port.relative(face);
+            if (!machine.parts().contains(next) && !next.equals(machine.getBlockPos())) {
+                faces.add(face);
+            }
+        }
+        return faces;
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void portsPanelSwitchesAPortOffOnEveryOutsideFaceAndTheClientSeesIt(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id);
+        FakePlayer owner = playerOnProgression(helper, id);
+        MachineMenu menu = openMenu(owner, machine);
+        int index = portIndex(helper, machine, INPUT_PORT);
+        BlockPos port = helper.absolutePos(new Built(Map.of(), Rotation.NONE, Mirror.NONE).at(INPUT_PORT));
+        MultiblockPartBlockEntity part = (MultiblockPartBlockEntity) helper.getLevel().getBlockEntity(port);
+        Set<Direction> outside = outsideFaces(helper, machine, port);
+
+        boolean off = ServerboundTogglePortPacket.apply(owner, new ServerboundTogglePortPacket(menu.containerId, index, false));
+        MachinePorts.State afterOff = MachinePorts.state(machine, port);
+        boolean allOff = outside.stream().allMatch(face -> part.side(face) == SideMode.NONE);
+        boolean on = ServerboundTogglePortPacket.apply(owner, new ServerboundTogglePortPacket(menu.containerId, index, true));
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        MachineMenu.writeOpenData(buf, machine.getBlockPos(), machine.type().id(), machine.type().layout(), machine.fuelSlot() != null,
+                machine.menuTank() != null, MachinePorts.entries(machine, MachinePorts.positions(machine)));
+        MachineMenu client = new MachineMenu(7, owner.getInventory(), buf);
+
+        helper.assertTrue(index >= 0, "The input port should be listed in the Ports panel");
+        helper.assertTrue(!outside.isEmpty(), "The input port shows faces outside the structure");
+        helper.assertTrue(off && allOff && afterOff == MachinePorts.State.OFF, "Switching it off should close every outside face, got " + afterOff);
+        helper.assertTrue(on && MachinePorts.state(machine, port) == MachinePorts.State.ON, "Switching it on should open them again");
+        helper.assertTrue(client.ports().size() == menu.ports().size() && client.ports().get(index).kind() == PortKind.ITEM_INPUT,
+                "The client menu should list the same ports, got " + client.ports());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void portsPanelPartlyOffWhenTheWrenchClosedOneFace(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id);
+        BlockPos port = helper.absolutePos(new Built(Map.of(), Rotation.NONE, Mirror.NONE).at(INPUT_PORT));
+        MultiblockPartBlockEntity part = (MultiblockPartBlockEntity) helper.getLevel().getBlockEntity(port);
+        Direction face = outsideFaces(helper, machine, port).iterator().next();
+
+        part.cycleSide(face);
+
+        helper.assertTrue(outsideFaces(helper, machine, port).size() < 2 || MachinePorts.state(machine, port) == MachinePorts.State.PARTIAL,
+                "One closed face of several should read partly off, got " + MachinePorts.state(machine, port));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void portToggleIsRefusedForAStrangerAFarPlayerAClosedMenuOrABadIndex(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id);
+        BlockPos port = helper.absolutePos(new Built(Map.of(), Rotation.NONE, Mirror.NONE).at(INPUT_PORT));
+        int index = portIndex(helper, machine, INPUT_PORT);
+        FakePlayer owner = playerOnProgression(helper, id);
+        MachineMenu menu = openMenu(owner, machine);
+        FakePlayer stranger = playerOnProgression(helper, GameTestIds.next());
+        MachineMenu strangerMenu = openMenu(stranger, machine);
+        FakePlayer far = playerOnProgression(helper, id);
+        MachineMenu farMenu = openMenu(far, machine);
+        Vec3 away = helper.absoluteVec(new Vec3(2.5, 1, 40.5));
+        far.moveTo(away.x, away.y, away.z, 0, 0);
+        FakePlayer closed = playerOnProgression(helper, id);
+
+        boolean byStranger = ServerboundTogglePortPacket.apply(stranger, new ServerboundTogglePortPacket(strangerMenu.containerId, index, false));
+        boolean byFar = ServerboundTogglePortPacket.apply(far, new ServerboundTogglePortPacket(farMenu.containerId, index, false));
+        boolean byClosed = ServerboundTogglePortPacket.apply(closed, new ServerboundTogglePortPacket(menu.containerId, index, false));
+        boolean wrongMenu = ServerboundTogglePortPacket.apply(owner, new ServerboundTogglePortPacket(menu.containerId + 1, index, false));
+        boolean negative = ServerboundTogglePortPacket.apply(owner, new ServerboundTogglePortPacket(menu.containerId, -1, false));
+        boolean past = ServerboundTogglePortPacket.apply(owner, new ServerboundTogglePortPacket(menu.containerId, menu.ports().size(), false));
+        boolean huge = ServerboundTogglePortPacket.apply(owner, new ServerboundTogglePortPacket(menu.containerId, Integer.MAX_VALUE, false));
+
+        helper.assertTrue(!byStranger, "A player of another progression must not switch a port");
+        helper.assertTrue(!byFar, "A player out of reach must not switch a port");
+        helper.assertTrue(!byClosed, "A player without the menu open must not switch a port");
+        helper.assertTrue(!wrongMenu, "A payload naming another menu must be refused");
+        helper.assertTrue(!negative && !past && !huge, "A port index out of range must be refused");
+        helper.assertTrue(MachinePorts.state(machine, port) == MachinePorts.State.ON, "The port must stay on, got " + MachinePorts.state(machine, port));
         helper.succeed();
     }
 }

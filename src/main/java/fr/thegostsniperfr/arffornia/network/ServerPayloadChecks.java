@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.network;
 
+import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
@@ -56,6 +57,15 @@ public final class ServerPayloadChecks {
      */
     public static boolean mayUseMachine(ServerPlayer player, @Nullable BlockEntity machine, BlockPos claimedPos, long machineProgressionId) {
         return machine == null || !machine.getBlockPos().equals(claimedPos) || MachineProgressions.checkUse(player, machineProgressionId);
+    }
+
+    /**
+     * A change to a machine's configuration from its open menu: the menu is open on that machine, within reach, and the
+     * player is on the progression the machine belongs to (told why otherwise).
+     */
+    public static boolean mayConfigureMachine(ServerPlayer player, AbstractContainerMenu menu, @Nullable MachineBlockEntity machine) {
+        return machine != null && isInteractingWith(player, menu, machine, machine.getBlockPos())
+                && MachineProgressions.checkUse(player, machine.linkedProgressionId());
     }
 
     /** True when {@code player} is within {@link #MAX_INTERACTION_DISTANCE} of the centre of {@code pos}, in its level. */

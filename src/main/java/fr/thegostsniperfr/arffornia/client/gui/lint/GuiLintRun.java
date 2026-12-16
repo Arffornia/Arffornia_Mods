@@ -407,7 +407,7 @@ public final class GuiLintRun {
     private static MachineMenu machine(Minecraft mc, MachineType type, boolean fuel, boolean tank, MachineStatus status, int progress, int burn,
                                        int drive) {
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
-        MachineMenu.writeOpenData(buf, base, type.id(), type.layout(), fuel, tank);
+        MachineMenu.writeOpenData(buf, base, type.id(), type.layout(), fuel, tank, List.of());
         MachineMenu menu = new MachineMenu(1, mc.player.getInventory(), buf);
         setData(menu, MachineData.PROGRESS, progress);
         setData(menu, MachineData.STATUS, status.ordinal());

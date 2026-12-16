@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.machine;
 
+import fr.thegostsniperfr.arffornia.multiblock.MachinePorts;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
@@ -214,7 +215,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
 
     /** What the client menu needs to build itself; read back by the menu type's factory. */
     protected void writeMenuData(RegistryFriendlyByteBuf buf) {
-        MachineMenu.writeOpenData(buf, worldPosition, type.id(), type.layout(), fuelSlot() != null, menuTank() != null);
+        MachineMenu.writeOpenData(buf, worldPosition, type.id(), type.layout(), fuelSlot() != null, menuTank() != null,
+                MachinePorts.entries(this, MachinePorts.positions(this)));
     }
 
     @Override

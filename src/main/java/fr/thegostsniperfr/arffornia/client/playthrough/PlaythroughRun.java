@@ -84,8 +84,11 @@ public final class PlaythroughRun {
     static final String MODEL_PROPERTY = "arffornia.playthroughModel";
     /** Set: a failed step ends the run instead of being skipped, so a pass means no skip at all. */
     static final String NO_SKIP_PROPERTY = "arffornia.playthroughNoSkip";
-    /** Under the CI step timeout (15 min, playthrough.yml), so a stuck run still writes its report before the kill. */
-    private static final long WATCHDOG_MS = 10 * 60_000;
+    /**
+     * Above the worst legitimate run (every step at its budget, about 16 min for new_player) and under the CI step
+     * timeout (20 min, playthrough.yml, game start included), so a stuck run still writes its report before the kill.
+     */
+    private static final long WATCHDOG_MS = 17 * 60_000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     private static PlaythroughRun instance;

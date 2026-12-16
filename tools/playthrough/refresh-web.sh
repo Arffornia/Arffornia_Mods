@@ -73,10 +73,12 @@ json.dump(model, open(os.path.join(tmp, "api/progression/model.json"), "w", enco
 
 # The dev backend of a playthrough reads model-snapshot.json: a page showing other milestones fails like a tutorial bug.
 snapshot = json.load(open(snapshot_path, encoding="utf-8"))
-def keys(m): return (m["version"], sorted(x["key"] for x in m["milestones"]))
-if keys(model) != keys(snapshot):
+site = {m["key"]: m for m in model["milestones"]}
+kept = {m["key"]: m for m in snapshot["milestones"]}
+if model["version"] != snapshot["version"] or site.keys() != kept.keys() or any(
+        {field: site[key].get(field) for field in milestone} != milestone for key, milestone in kept.items()):
     sys.exit(f"refresh-web: the site's model (version {model['version']}) differs from {snapshot_path} "
-             f"(version {snapshot['version']}); run tools/progression/refresh-model-snapshot.sh first")
+             f"(version {snapshot['version']}); run tools/progression/refresh-model-snapshot.sh {base} first")
 
 wanted = set()
 for milestone in model["milestones"]:

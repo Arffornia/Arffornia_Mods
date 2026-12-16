@@ -21,10 +21,10 @@ class DumpCommandTest {
     }
 
     @Test
-    void acceptsTheServerFolderItselfOnADedicatedServer() {
-        Optional<Path> target = DumpCommand.resolveInside(DEDICATED_SERVER_DIRECTORY, "");
+    void acceptsANestedFolderOnADedicatedServer() {
+        Optional<Path> target = DumpCommand.resolveInside(DEDICATED_SERVER_DIRECTORY, "dumps/today");
 
-        assertEquals(Optional.of(Path.of("").toAbsolutePath().normalize()), target);
+        assertEquals(Optional.of(Path.of("dumps/today").toAbsolutePath().normalize()), target);
     }
 
     @Test
@@ -44,6 +44,13 @@ class DumpCommandTest {
     @Test
     void refusesAnAbsoluteFolderOutsideTheServerDirectory() {
         Optional<Path> target = DumpCommand.resolveInside(Path.of("/srv/minecraft"), "/tmp/dump");
+
+        assertTrue(target.isEmpty());
+    }
+
+    @Test
+    void refusesAnAbsoluteFolderOutsideADedicatedServerDirectory() {
+        Optional<Path> target = DumpCommand.resolveInside(DEDICATED_SERVER_DIRECTORY, "/nonexistent-arffornia-root/dump");
 
         assertTrue(target.isEmpty());
     }

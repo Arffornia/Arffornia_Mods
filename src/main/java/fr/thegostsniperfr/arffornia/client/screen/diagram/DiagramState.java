@@ -29,13 +29,20 @@ public record DiagramState(MachineStatus status, float progress, float burn, int
         return drive == MachineData.DRIVE_ROTATION;
     }
 
-    /** Whether the fire is the drive the diagram shows: a firebox machine not running on rotation or FE. */
-    /** How much flame the firebox shows: the burn left while fuel pays, none while a fuel machine runs on FE. */
+    /**
+     * How much flame the firebox shows: the burn left while fuel pays, full while FE or rotation drives a firebox
+     * machine. A machine that is not running shows no flame, so a stuck step never looks busy.
+     */
     public float fireLit() {
-        if (firePowered()) {
-            return burn;
+        if (!running()) {
+            return 0F;
         }
-        return running() && !hasFuel ? 1F : 0F;
+        return firePowered() ? Math.max(0.25F, burn) : 1F;
+    }
+
+    /** Coals still glowing: fuel left in a stopped firebox machine. */
+    public boolean embers() {
+        return !running() && hasFuel && burn > 0;
     }
 
     public boolean firePowered() {

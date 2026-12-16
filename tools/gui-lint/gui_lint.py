@@ -187,7 +187,7 @@ def ink_rows(image, x0, x1, y0, y1, fg, bg):
 def cap_band_centre(rows, cap_px, letters, expected_baseline):
     """Centre (in rows) of the cap-height band that ends on the baseline. The baseline is a sharp fall of ink going down
     (letter bodies end there; descenders are few, accents sit above); crossbars make other sharp falls, so among the
-    falls at least half the sharpest, the one nearest where the font metrics put the baseline. Text without letters or
+    falls at least half the sharpest, and the last inked row, the one nearest where the font metrics put the baseline. Text without letters or
     digits (a minus, a cross) has no baseline to speak of: the centre of its ink then."""
     inked = [i for i, c in enumerate(rows) if c > 0]
     if not inked:
@@ -196,7 +196,8 @@ def cap_band_centre(rows, cap_px, letters, expected_baseline):
         return (inked[0] + inked[-1] + 1) / 2
     padded = rows + [0]
     falls = [padded[r] - padded[r + 1] for r in range(len(rows))]
-    sharp = [r for r in range(len(rows)) if falls[r] >= 0.5 * max(falls)]
+    # The last inked row always ends a letter body or a descender: a "4" falls most at its crossbar, not its foot.
+    sharp = [r for r in range(len(rows)) if falls[r] >= 0.5 * max(falls) or r == inked[-1]]
     fall = min(sharp, key=lambda r: (abs(r + 1 - expected_baseline), -r))
     return fall + 1 - cap_px / 2
 
@@ -350,7 +351,9 @@ def check(layout, image):
     def container_of(box):
         anchor = (box["x"] + min(2.0, box["w"] / 2), box["y"] + box["h"] / 2)
         owners = [c for c in containers if c["order"] < box["order"] and inside(anchor, c) and c is not box]
-        return min(owners, key=lambda c: c["w"] * c["h"]) if owners else None
+        # A small box the kit declared (chip, well, badge) holds its text even over a smaller piece of a tiled texture.
+        declared = [c for c in owners if c["kind"] in CONTAINERS - {"panel", "card"}]
+        return min(declared or owners, key=lambda c: c["w"] * c["h"]) if owners else None
 
     texts = [b for b in boxes if b["kind"] == "text"]
     for t in texts:

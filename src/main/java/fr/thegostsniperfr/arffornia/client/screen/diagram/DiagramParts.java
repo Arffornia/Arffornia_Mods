@@ -1,18 +1,11 @@
 package fr.thegostsniperfr.arffornia.client.screen.diagram;
 
 import fr.thegostsniperfr.arffornia.client.gui.VanillaGui;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * Pieces of the machine diagrams, drawn from vanilla block textures at one texel per GUI pixel and flat pixel colours:
@@ -99,12 +92,12 @@ public final class DiagramParts {
         return opening;
     }
 
-    /** Coal on a grate with vanilla fire on it, {@code lit} high in 0..1; grey ash when out. */
-    static void fireBed(GuiGraphics g, int x, int y, int w, int h, float lit, float ticks) {
+    /** Coal on a grate with vanilla fire on it, {@code lit} high in 0..1; dull red embers or grey ash when out. */
+    static void fireBed(GuiGraphics g, int x, int y, int w, int h, float lit, boolean embers, float ticks) {
         int bedY = y + h - 3;
         g.fill(x, bedY, x + w, bedY + 2, 0xFF282828);
         for (int i = 0; i < w; i += 3) {
-            g.fill(x + i, bedY, x + i + 1, bedY + 1, lit > 0 ? 0xFF141414 : ASH);
+            g.fill(x + i, bedY, x + i + 1, bedY + 1, lit > 0 ? 0xFF141414 : embers ? 0xFF8C2A0E : ASH);
         }
         if (lit <= 0) {
             return;
@@ -226,61 +219,13 @@ public final class DiagramParts {
         g.fill(x, y + 3, x + 9, y + 4, 0xFF7C7C82);
     }
 
-    /** A vertical tank gauge in a sunken frame: the fluid's still texture up to its level, and quarter marks. */
-    public static void tank(GuiGraphics g, int x, int y, int w, int h, Fluid fluid, int amount, int capacity) {
-        VanillaGui.inset(g, x, y, w, h, 0xFF2A2A2A);
-        int ix = x + 1;
-        int iy = y + 1;
-        int iw = w - 2;
-        int ih = h - 2;
-        if (capacity > 0 && amount > 0 && fluid != Fluids.EMPTY) {
-            int filled = Math.max(1, (int) ((long) ih * Math.min(amount, capacity) / capacity));
-            FluidStack stack = new FluidStack(fluid, 1);
-            IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(fluid);
-            TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(extensions.getStillTexture(stack));
-            int tint = extensions.getTintColor(stack);
-            float red = (tint >> 16 & 0xFF) / 255.0F;
-            float green = (tint >> 8 & 0xFF) / 255.0F;
-            float blue = (tint & 0xFF) / 255.0F;
-            int top = iy + ih - filled;
-            g.enableScissor(ix, top, ix + iw, iy + ih);
-            for (int tileY = iy + ih - 16; tileY > top - 16; tileY -= 16) {
-                for (int tileX = ix; tileX < ix + iw; tileX += 16) {
-                    g.blit(tileX, tileY, 0, 16, 16, sprite, red, green, blue, 1.0F);
-                }
-            }
-            g.disableScissor();
-            // a dark fluid such as tar vanishes in the dark well: mark its surface
-            g.fill(ix, top, ix + iw, top + 1, 0xFFB08C5A);
-        }
-        for (int mark = 1; mark < 4; mark++) {
-            int markY = iy + ih * mark / 4;
-            g.fill(ix, markY, ix + 3, markY + 1, 0xFFC6C6C6);
-        }
+    /** A tray of smooth stone the finished pieces slide along. */
+    static void tray(GuiGraphics g, int x, int y, int w) {
+        VanillaGui.tile(g, SMOOTH_STONE, x, y, w, 3);
+        g.fill(x, y + 3, x + w, y + 4, 0xFF2A2A2A);
     }
 
-    /** A tank that is not built: a dashed outline where it would stand. */
-    static void missingTank(GuiGraphics g, int x, int y, int w, int h) {
-        for (int i = 0; i < w; i += 3) {
-            g.fill(x + i, y, x + Math.min(i + 2, w), y + 1, 0xFF555555);
-            g.fill(x + i, y + h - 1, x + Math.min(i + 2, w), y + h, 0xFF555555);
-        }
-        for (int i = 0; i < h; i += 3) {
-            g.fill(x, y + i, x + 1, y + Math.min(i + 2, h), 0xFF555555);
-            g.fill(x + w - 1, y + i, x + w, y + Math.min(i + 2, h), 0xFF555555);
-        }
-    }
-
-    /** A vertical FE gauge in a sunken frame, redstone up to the stored fraction. */
-    static void energy(GuiGraphics g, int x, int y, int w, int h, float fraction) {
-        VanillaGui.inset(g, x, y, w, h, 0xFF2A2A2A);
-        int filled = Math.round((h - 2) * VanillaGui.clamp(fraction));
-        if (filled > 0) {
-            VanillaGui.tile(g, REDSTONE, x + 1, y + h - 1 - filled, w - 2, filled, x, y, 0, 1);
-        }
-    }
-
-    /** "n. Name" in the step's colour, underlined while it runs; returns its width. */
+    /** "n. Name" in the step's colour, underlined while it runs; returns its width. Used by the Space Elevator's cost panel. */
     public static int step(GuiGraphics g, Font font, Component text, int x, int y, StepState state) {
         int colour = switch (state) {
             case ACTIVE -> VanillaGui.STEP_ACTIVE;
@@ -293,13 +238,5 @@ public final class DiagramParts {
             VanillaGui.underline(g, x, y, w - 1, colour);
         }
         return w;
-    }
-
-    static int stepRight(GuiGraphics g, Font font, Component text, int right, int y, StepState state) {
-        return step(g, font, text, right - font.width(text), y, state);
-    }
-
-    public static Component numbered(int n, String key) {
-        return Component.translatable("gui.arffornia.machine.step", n, Component.translatable(key));
     }
 }

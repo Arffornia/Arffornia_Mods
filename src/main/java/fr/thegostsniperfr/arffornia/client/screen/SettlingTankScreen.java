@@ -1,9 +1,9 @@
 package fr.thegostsniperfr.arffornia.client.screen;
 
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.MachineFamily;
+import fr.thegostsniperfr.arffornia.client.gui.MachineKit;
 import fr.thegostsniperfr.arffornia.client.gui.VanillaGui;
-import fr.thegostsniperfr.arffornia.client.screen.diagram.DiagramParts;
-import fr.thegostsniperfr.arffornia.client.screen.diagram.StepState;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
@@ -17,14 +17,15 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import java.util.List;
 
 /**
- * The Settling Tank in the vanilla look (decision 2026-12-16): the tank in section with its fluid, slag settling to the
- * bottom while lava rests in it, the slag led out to its slot; what it holds and its size beside the tank.
+ * The Settling Tank in the machine screens' look (owner pick 2026-12-16): the name on the heat family's plaque, the
+ * tank as a glass gauge with its fluid, slag settling to the bottom while lava rests in it, the slag led out to its slot
+ * along the filling arrow; what it holds and its size beside the tank.
  */
 public class SettlingTankScreen extends AbstractContainerScreen<SettlingTankMenu> {
     private static final int TANK_X = 9;
-    private static final int TANK_Y = 17;
+    private static final int TANK_Y = 20;
     private static final int TANK_W = 36;
-    private static final int TANK_H = 52;
+    private static final int TANK_H = 49;
     private static final int ARROW_X = SettlingTankMenu.SLAG_X - VanillaGui.ARROW_W - 4;
     private static final int TEXT_X = 50;
     private float ticks;
@@ -68,17 +69,17 @@ public class SettlingTankScreen extends AbstractContainerScreen<SettlingTankMenu
         int y = topPos;
         VanillaGui.panel(graphics, x, y, imageWidth, imageHeight);
         menu.slots.forEach(slot -> VanillaGui.slot(graphics, x + slot.x, y + slot.y));
-        DiagramParts.tank(graphics, x + TANK_X, y + TANK_Y, TANK_W, TANK_H, menu.fluid(), menu.amount(), menu.capacity());
+        MachineKit.glassGauge(graphics, MachineFamily.HEAT, x + TANK_X, y + TANK_Y, TANK_W, TANK_H, menu.fluid(), menu.amount(), menu.capacity());
         float progress = menu.progress() / (float) MachineData.PROGRESS_SCALE;
         boolean settling = menu.status() == MachineStatus.RUNNING;
-        int floor = y + TANK_Y + TANK_H - 1;
+        int floor = y + TANK_Y + TANK_H - 4;
         int layer = Math.round(progress * 5);
         if (layer > 0) {
-            VanillaGui.tile(graphics, VanillaGui.block("gravel"), x + TANK_X + 1, floor - layer, TANK_W - 2, layer);
+            VanillaGui.tile(graphics, VanillaGui.block("gravel"), x + TANK_X + 3, floor - layer, TANK_W - 4, layer);
         }
         if (settling) {
             float t = ticks + partialTick;
-            int fluidTop = y + TANK_Y + TANK_H - Math.round((TANK_H - 2) * Math.min(1F, menu.amount() / (float) Math.max(1, menu.capacity())));
+            int fluidTop = floor - Math.round((TANK_H - 8) * Math.min(1F, menu.amount() / (float) Math.max(1, menu.capacity())));
             for (int k = 0; k < 4; k++) {
                 float phase = (t / 60F + k / 4F) % 1F;
                 int py = fluidTop + Math.round(phase * (floor - layer - fluidTop - 2));
@@ -95,7 +96,7 @@ public class SettlingTankScreen extends AbstractContainerScreen<SettlingTankMenu
         Component fluid = menu.amount() > 0 && menu.fluid() != Fluids.EMPTY
                 ? new FluidStack(menu.fluid(), 1).getHoverName()
                 : Component.translatable("gui.arffornia.settling_tank.empty");
-        graphics.drawString(font, title, titleLabelX, titleLabelY, VanillaGui.LABEL, false);
+        MachineKit.plaque(graphics, font, MachineFamily.HEAT, 6, 3, title);
         graphics.drawString(font, fluid, TEXT_X, 20, VanillaGui.LABEL, false);
         graphics.drawString(font, Component.translatable("gui.arffornia.settling_tank.amount", menu.amount() / 1000, menu.capacity() / 1000),
                 TEXT_X, 31, VanillaGui.STEP_IDLE, false);
@@ -104,7 +105,7 @@ public class SettlingTankScreen extends AbstractContainerScreen<SettlingTankMenu
                 ? Component.translatable("gui.arffornia.settling_tank.settling")
                 : Component.translatable(status.translationKey());
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, VanillaGui.LABEL, false);
-        DiagramParts.step(graphics, font, text, TEXT_X, 42,
-                status == MachineStatus.RUNNING ? StepState.DONE : status == MachineStatus.OUTPUT_FULL ? StepState.BLOCKED : StepState.IDLE);
+        graphics.drawString(font, text, TEXT_X, 42,
+                status == MachineStatus.RUNNING ? VanillaGui.STEP_DONE : status == MachineStatus.OUTPUT_FULL ? VanillaGui.RED : VanillaGui.STEP_IDLE, false);
     }
 }

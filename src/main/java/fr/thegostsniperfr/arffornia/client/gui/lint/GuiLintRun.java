@@ -44,6 +44,8 @@ import fr.thegostsniperfr.arffornia.machine.MachineType;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonRole;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
+import fr.thegostsniperfr.arffornia.multiblock.MachinePorts;
+import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundCratePreviewPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPylonScreenPacket;
@@ -58,6 +60,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
@@ -108,7 +111,7 @@ public final class GuiLintRun {
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = only(List.of("space_elevator", "space_elevator_build", "machine", "smelter_full", "smelter_no_fuel",
-            "smelter_no_tank", "smelter_rotation", "smelter_slow", "alloy_furnace", "assembler", "tunnel_kiln", "injector", "settling_tank", "pylon", "crate_preview",
+            "smelter_no_tank", "smelter_rotation", "smelter_slow", "smelter_ready", "smelter_status", "smelter_ports", "alloy_furnace", "assembler", "assembler_missing", "tunnel_kiln", "injector", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong"));
@@ -278,12 +281,13 @@ public final class GuiLintRun {
                 open(mc, screen);
                 screen.showBuildTab(build);
             }
-            case "machine", "smelter_full", "smelter_no_fuel", "smelter_no_tank", "smelter_rotation", "smelter_slow" -> {
+            case "machine", "smelter_full", "smelter_no_fuel", "smelter_no_tank", "smelter_rotation", "smelter_slow", "smelter_ready", "smelter_status", "smelter_ports" -> {
                 // The coal-fired Smelter (spec 028) with its tar tank, working, then each state tied to a step.
                 MachineStatus status = switch (name) {
                     case "smelter_full" -> MachineStatus.OUTPUT_FULL;
                     case "smelter_no_fuel", "smelter_slow" -> MachineStatus.NO_ENERGY;
                     case "smelter_no_tank" -> MachineStatus.NO_FLUID_PORT;
+                    case "smelter_ready" -> MachineStatus.IDLE;
                     default -> MachineStatus.RUNNING;
                 };
                 boolean rotation = name.equals("smelter_rotation") || name.equals("smelter_slow");
@@ -293,14 +297,22 @@ public final class GuiLintRun {
                 setData(menu, MachineData.FLUID_AMOUNT, 750);
                 setData(menu, MachineData.FLUID_CAPACITY, 4_000);
                 setData(menu, MachineData.FLUID_ID, BuiltInRegistries.FLUID.getId(ModFluids.WOOD_TAR.get()));
-                menu.getSlot(0).set(new ItemStack(Items.RAW_IRON, 12));
+                boolean idle = status == MachineStatus.IDLE;
+                menu.getSlot(0).set(idle ? ItemStack.EMPTY : new ItemStack(Items.RAW_IRON, 12));
+                if (idle) {
+                    setData(menu, MachineData.PROGRESS, 0);
+                }
                 boolean full = status == MachineStatus.OUTPUT_FULL;
                 menu.getSlot(3).set(new ItemStack(Items.IRON_INGOT, full ? 64 : 6));
                 menu.getSlot(4).set(full ? new ItemStack(Items.IRON_INGOT, 64) : ItemStack.EMPTY);
                 if (!rotation) {
                     menu.getSlot(5).set(status == MachineStatus.NO_ENERGY ? ItemStack.EMPTY : new ItemStack(Items.COAL, 5));
                 }
-                open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.smelter")));
+                MachineScreen screen = new MachineScreen(menu, inventory, Component.translatable("block.arffornia.smelter"));
+                open(mc, screen);
+                if (name.equals("smelter_status") || name.equals("smelter_ports")) {
+                    screen.openTab(name.substring("smelter_".length()));
+                }
             }
             case "alloy_furnace" -> {
                 MachineMenu menu = machine(mc, MachineTypes.ALLOY_FURNACE, true, false, MachineStatus.RUNNING, 300, 700, MachineData.DRIVE_FUEL);
@@ -318,6 +330,16 @@ public final class GuiLintRun {
                 menu.getSlot(0).set(new ItemStack(Items.OAK_PLANKS, 12));
                 menu.getSlot(4).set(new ItemStack(ModItems.TARRED_PLANK.get(), 8));
                 menu.getSlot(6).set(new ItemStack(Items.COAL, 5));
+                open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.assembler")));
+            }
+            case "assembler_missing" -> {
+                // The waxed wire recipe with its honeycomb missing: the ghost in the empty input, the title row asks for it.
+                MachineMenu menu = machine(mc, MachineTypes.ASSEMBLER, true, true, MachineStatus.IDLE, 0, 600, MachineData.DRIVE_FUEL);
+                setData(menu, MachineData.FLUID_AMOUNT, 0);
+                setData(menu, MachineData.FLUID_CAPACITY, 4_000);
+                menu.getSlot(0).set(new ItemStack(Items.COPPER_INGOT, 12));
+                menu.getSlot(1).set(new ItemStack(Items.STRING, 8));
+                menu.getSlot(6).set(new ItemStack(Items.COAL, 9));
                 open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.assembler")));
             }
             case "tunnel_kiln" -> {
@@ -407,13 +429,19 @@ public final class GuiLintRun {
     private static MachineMenu machine(Minecraft mc, MachineType type, boolean fuel, boolean tank, MachineStatus status, int progress, int burn,
                                        int drive) {
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
-        MachineMenu.writeOpenData(buf, base, type.id(), type.layout(), fuel, tank, List.of());
+        // the Smelter's ports as the GameTest structure has them; the last one switched off with the Wrench
+        List<MachinePorts.Entry> ports = type == MachineTypes.SMELTER ? List.of(new MachinePorts.Entry(PortKind.ITEM_INPUT, Direction.UP),
+                new MachinePorts.Entry(PortKind.FIREBOX, Direction.NORTH), new MachinePorts.Entry(PortKind.ITEM_OUTPUT, Direction.WEST),
+                new MachinePorts.Entry(PortKind.FLUID_OUTPUT, Direction.EAST)) : List.of();
+        MachineMenu.writeOpenData(buf, base, type.id(), type.layout(), fuel, tank, ports);
         MachineMenu menu = new MachineMenu(1, mc.player.getInventory(), buf);
         setData(menu, MachineData.PROGRESS, progress);
         setData(menu, MachineData.STATUS, status.ordinal());
         setData(menu, MachineData.BURN, burn);
         setData(menu, MachineData.DRIVE, drive);
         setData(menu, MachineData.TIME, 200);
+        setData(menu, MachineData.COUNT, MachinePorts.pack(List.of(MachinePorts.State.ON, MachinePorts.State.ON, MachinePorts.State.PARTIAL,
+                MachinePorts.State.OFF), 0));
         setEnergy(menu, 0, type.energyCapacity());
         return menu;
     }
@@ -487,7 +515,8 @@ public final class GuiLintRun {
                         widget.getMessage().getString());
             }
         }
-        if (screen instanceof AbstractContainerScreen<?> container) {
+        boolean slotsHidden = screen instanceof MachineScreen machine && machine.hidesSlots();
+        if (screen instanceof AbstractContainerScreen<?> container && !slotsHidden) {
             for (Slot slot : container.getMenu().slots) {
                 if (slot.isActive()) {
                     GuiLint.target("slot", container.getGuiLeft() + slot.x, container.getGuiTop() + slot.y, 16, 16, "");

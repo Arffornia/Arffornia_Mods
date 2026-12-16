@@ -1,22 +1,36 @@
 package fr.thegostsniperfr.arffornia.client.screen.diagram;
 
+import fr.thegostsniperfr.arffornia.client.gui.MachineFamily;
+import fr.thegostsniperfr.arffornia.client.gui.MachineKit;
 import fr.thegostsniperfr.arffornia.client.gui.VanillaGui;
-import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
+import java.util.List;
+
 /**
  * The Particle Accelerator seen from above (spec 022): the charge is injected into the ring, laps faster and faster,
- * then collides in the detector. 0-20 % inject, 20-80 % accelerate, 80-100 % collide.
+ * then collides in the detector. Steps: 1 inject, 2 accelerate, 3 collide; 0-20 %, 20-80 %, 80-100 %.
  */
-public final class AcceleratorDiagram implements MachineDiagram {
-    private static final float[] PHASES = {0F, 0.2F, 0.8F, 1F};
-    private static final int CX = 100;
-    private static final int CY = 64;
-    private static final int R = 26;
+public final class AcceleratorDiagram extends ProcessDiagram {
+    private static final int CX = 46;
+    private static final int CY = 44;
+    private static final int R = 28;
+
+    public AcceleratorDiagram() {
+        super(new float[] {0F, 0.2F, 0.8F, 1F}, new int[] {0, 1, 2}, -1, "gui.arffornia.machine.step.inject",
+                "gui.arffornia.machine.step.accelerate", "gui.arffornia.machine.step.collide");
+    }
+
+    @Override
+    public MachineFamily family() {
+        return MachineFamily.ELECTRIC;
+    }
 
     @Override
     public void draw(GuiGraphics g, Font font, DiagramState s) {
+        VanillaGui.pipe(g, 3, 0, CY, CX - R - 3, CY);
+        VanillaGui.pipe(g, 3, CX + R + 6, CY, W, CY);
         for (int a = 0; a < 360; a += 6) {
             double rad = Math.toRadians(a);
             int x = CX + (int) Math.round(Math.cos(rad) * R);
@@ -26,11 +40,9 @@ public final class AcceleratorDiagram implements MachineDiagram {
         }
         VanillaGui.tile(g, DiagramParts.IRON, CX + R - 6, CY - 8, 12, 16);
         g.renderOutline(CX + R - 6, CY - 8, 12, 16, 0xFF1E1E1E);
-        VanillaGui.pipe(g, 3, 28, CY, CX - R - 3, CY);
-        VanillaGui.pipe(g, 3, CX + R + 6, CY, 182, CY, 182, 77);
         if (s.running()) {
-            int phase = s.currentPhase(PHASES);
-            float f = s.phaseFraction(PHASES);
+            int phase = s.currentPhase(phases());
+            float f = s.phaseFraction(phases());
             float laps = phase == 0 ? 0 : s.ticks() * (0.05F + 0.25F * (phase == 1 ? f : 1F));
             double rad = Math.PI + laps;
             int x = CX + (int) Math.round(Math.cos(rad) * R);
@@ -41,25 +53,12 @@ public final class AcceleratorDiagram implements MachineDiagram {
                 g.fill(CX + R - 4, CY - 3, CX + R + 4, CY + 3, 0xFFFFF0A0);
             }
         }
-        if (!s.hasFuel() && !s.onRotation()) {
-            DiagramParts.energy(g, 9, 86, 18, 18, s.energyCapacity() > 0 ? s.energy() / (float) s.energyCapacity() : 0);
-        }
     }
 
     @Override
-    public void labels(GuiGraphics g, Font font, DiagramState s) {
-        DiagramParts.step(g, font, DiagramParts.numbered(1, "gui.arffornia.machine.step.inject"), 30, 22, s.phase(0, PHASES));
-        if (s.status() == MachineStatus.NO_ENERGY) {
-            FurnaceDiagram.noPower(g, font, s, CX - R, CY - R, 2 * R, 2 * R);
-        } else {
-            DiagramParts.step(g, font, DiagramParts.numbered(2, "gui.arffornia.machine.step.accelerate"), 34, 96, s.phase(1, PHASES));
-        }
-        if (s.status() == MachineStatus.OUTPUT_FULL) {
-            FurnaceDiagram.outputFull(g, font, s, 3);
-        } else {
-            DiagramParts.stepRight(g, font, DiagramParts.numbered(3, "gui.arffornia.machine.step.collide"), 192, FurnaceDiagram.outLabelY(s),
-                    s.phase(2, PHASES));
-        }
-        TunnelKilnDiagram.powerLabel(g, font, s, 9, 107);
+    public void chips(GuiGraphics g, Font font, DiagramState s, List<StepState> steps) {
+        MachineKit.tag(g, font, 2, 20, CX - R + 2, 25, 1, steps.get(0));
+        MachineKit.tag(g, font, 2, 72, CX - 10, CY + R - 1, 2, steps.get(1));
+        MachineKit.tag(g, font, W - 12, 20, CX + R, CY - 9, 3, steps.get(2));
     }
 }

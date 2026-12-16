@@ -161,6 +161,7 @@ public final class VanillaGui {
     public static void badge(GuiGraphics g, Font font, int x, int y) {
         g.fill(x, y, x + 9, y + 9, RED);
         g.renderOutline(x, y, 9, 9, 0xFF5A0000);
+        GuiLint.box(g, "badge", x, y, 9, 9, WHITE, RED, "", false);
         g.drawString(font, "!", x + 4 - font.width("!") / 2 + 1, y + 1, WHITE, false);
     }
 

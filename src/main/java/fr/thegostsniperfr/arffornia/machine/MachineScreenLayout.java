@@ -6,17 +6,34 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Where a machine screen puts its slots (decision 2026-12-16: the vanilla frame, inputs on the left, the machine drawn
- * in the middle, outputs on the right). The menu places its slots from it on both sides; the screen draws its diagram
+ * Where a machine screen puts its slots (owner pick 2026-12-16, docs design/game-screens.md): inputs in a column on the
+ * left with the fire under them, the process window in the middle, the progress arrow and the 26 px result slot on the
+ * right with the second output centred under it. The menu places its slots from it on both sides; the screen draws
  * around them. Positions are those of the item, one pixel inside the slot frame, as vanilla's {@code Slot}.
  */
 public record MachineScreenLayout(List<Pos> inputs, List<Pos> outputs, Pos fuel) {
-    public static final int WIDTH = 200;
+    public static final int WIDTH = 190;
     public static final int HEIGHT = 222;
     public static final int INVENTORY_X = (WIDTH - 9 * 18) / 2 + 1;
     public static final int INVENTORY_Y = HEIGHT - 82;
     public static final int INVENTORY_LABEL_Y = HEIGHT - 94;
-    public static final int OUTPUT_X = WIDTH - 26;
+    /** The process window's frame. */
+    public static final int WINDOW_X = 27;
+    public static final int WINDOW_Y = 19;
+    public static final int WINDOW_W = 106;
+    public static final int WINDOW_H = 106;
+    /** The furnace arrow from the window to the result slot. */
+    public static final int ARROW_X = WINDOW_X + WINDOW_W;
+    public static final int ARROW_Y = 44;
+    /** The 26 px result slot's frame; the first output's item sits 5 px inside it. */
+    public static final int BIG_SLOT_X = 157;
+    public static final int BIG_SLOT_Y = 39;
+    /** The tank or energy column under the arrow. */
+    public static final int GAUGE_X = 137;
+    public static final int GAUGE_Y = 68;
+    public static final int GAUGE_W = 14;
+    public static final int GAUGE_H = WINDOW_Y + WINDOW_H - GAUGE_Y;
+    private static final int INPUT_X = 8;
     private static final int SLOT = 18;
 
     public record Pos(int x, int y) {
@@ -24,26 +41,20 @@ public record MachineScreenLayout(List<Pos> inputs, List<Pos> outputs, Pos fuel)
 
     public static MachineScreenLayout of(ResourceLocation machine, SlotLayout slots) {
         List<Pos> inputs = new ArrayList<>();
+        for (int i = 0; i < slots.inputs(); i++) {
+            inputs.add(new Pos(INPUT_X, WINDOW_Y + 1 + i * SLOT));
+        }
         List<Pos> outputs = new ArrayList<>();
-        String path = machine.getPath();
-        if (slots.inputs() == 4) {
-            for (int i = 0; i < 4; i++) {
-                inputs.add(new Pos(10 + (i % 2) * SLOT, 18 + (i / 2) * SLOT));
-            }
-        } else if (path.equals("smelter") || path.equals("alloy_furnace") || slots.inputs() == 3) {
-            for (int i = 0; i < slots.inputs(); i++) {
-                inputs.add(new Pos(10 + (i % 3) * SLOT, 18 + (i / 3) * SLOT));
-            }
-        } else {
-            int top = 54 - slots.inputs() * SLOT / 2;
-            for (int i = 0; i < slots.inputs(); i++) {
-                inputs.add(new Pos(10, top + i * SLOT));
-            }
-        }
-        int outputTop = slots.outputs() == 1 ? 80 : 71;
+        int bigX = BIG_SLOT_X + 5;
         for (int i = 0; i < slots.outputs(); i++) {
-            outputs.add(new Pos(OUTPUT_X - (i / 3) * SLOT, outputTop + (i % 3) * SLOT));
+            outputs.add(i == 0 ? new Pos(bigX, BIG_SLOT_Y + 5) : new Pos(bigX, BIG_SLOT_Y + 33 + (i - 1) * SLOT));
         }
-        return new MachineScreenLayout(List.copyOf(inputs), List.copyOf(outputs), new Pos(10, 87));
+        int flameY = WINDOW_Y + slots.inputs() * SLOT + 1;
+        return new MachineScreenLayout(List.copyOf(inputs), List.copyOf(outputs), new Pos(INPUT_X, flameY + 16));
+    }
+
+    /** The flame meter above the fuel slot. */
+    public Pos flame() {
+        return new Pos(fuel.x() + 1, fuel.y() - 16);
     }
 }

@@ -51,9 +51,13 @@ public class SpaceElevatorRenderer extends GeoBlockRenderer<SpaceElevatorBlockEn
         if (elevator.builtPhase() < ElevatorPhases.FOUNDATION) {
             return;
         }
-        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        Vec3 axis = axis(elevator);
-        elevator.freezeAnimation(Math.hypot(camera.x - axis.x, camera.z - axis.z) > ANIMATION_DISTANCE);
+        Minecraft minecraft = Minecraft.getInstance();
+        // GeckoLib holds the animation while the game is paused, so the opening blend must not be timed then.
+        if (!minecraft.isPaused()) {
+            Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
+            Vec3 axis = axis(elevator);
+            elevator.freezeAnimation(Math.hypot(camera.x - axis.x, camera.z - axis.z) > ANIMATION_DISTANCE);
+        }
         super.render(elevator, partialTick, poseStack, buffers, packedLight, packedOverlay);
     }
 

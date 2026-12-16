@@ -116,10 +116,10 @@ paths:
   is `build_elevator`. The controller draws the Arffornia_Assets model with GeckoLib
   (`client/multiblock/SpaceElevatorRenderer`): `python3 tools/elevator/import_model.py <Assets checkout>` exports and
   copies it (it re-sorts keyframes: GeckoLib plays them in file order), then re-run `layout.py` if the shape changed.
-  `ElevatorModelParts` maps each top-level bone to its phase like `layout.py`; `halo_<n>` also waits for stage `n`
-  (`openStage` in the update tag, `STAGE_EVENT` from `Progressions.stageOpened`). One controller plays `unpowered`,
+  `ElevatorModelParts` maps each top-level bone to its phase like `layout.py` (field rings stand with the tower, as
+  their cells do). One controller plays `unpowered`,
   or `idle` once the crown stands (`isPowered`, which also gates the glow layer), blending 10 ticks; `LAUNCH_EVENT` and
-  `STAGE_EVENT` trigger `launch` and `stage_up_<n>`. `builtPhase()`, not `phase()`, decides what is drawn, so a
+  `STAGE_EVENT` (from `Progressions.stageOpened`) trigger `launch` and `stage_up_<n>`. `builtPhase()`, not `phase()`, decides what is drawn, so a
   tutorial plot draws no tower. The render box is `ElevatorLayout.renderBox`, the view distance the chunk render
   distance, and past 64 blocks the animation freezes (`freezeAnimation`). GameTests: `SpaceElevatorBuildGameTests`,
   `SpaceElevatorSafetyGameTests` (23x57x23 `platform_elevator`, written by `tools/elevator/platform.py`); screenshots: `make scene SCENE=elevator`.

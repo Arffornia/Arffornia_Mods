@@ -7,8 +7,8 @@ import java.util.List;
 /**
  * Which build phase draws each top-level bone of the Space Elevator model, the same split as the part blocks
  * ({@code tools/elevator/layout.py}): pads, legs, deck, bay and core with the foundation; mast, rails, hoops, clamps,
- * field rings and the climber with the tower; crown and beacon last. A field ring {@code halo_<n>} also waits for the
- * team's stage {@code n} to open.
+ * field rings and the climber with the tower; crown and beacon last. The field rings stand with the tower because their
+ * part blocks do: a ring hidden until its stage would leave invisible collision.
  */
 public final class ElevatorModelParts {
     private record Rule(String prefix, int phase) {
@@ -31,8 +31,6 @@ public final class ElevatorModelParts {
             new Rule("bay", ElevatorPhases.FOUNDATION),
             new Rule("leg_", ElevatorPhases.FOUNDATION));
 
-    private static final String HALO = "halo_";
-
     private ElevatorModelParts() {
     }
 
@@ -46,13 +44,7 @@ public final class ElevatorModelParts {
         throw new IllegalArgumentException("no build phase for Space Elevator bone " + topLevelBone);
     }
 
-    public static boolean isShown(String topLevelBone, int builtPhase, int openStage) {
-        if (phaseOf(topLevelBone) > builtPhase) {
-            return false;
-        }
-        if (topLevelBone.startsWith(HALO)) {
-            return Integer.parseInt(topLevelBone.substring(HALO.length())) <= Math.max(1, openStage);
-        }
-        return true;
+    public static boolean isShown(String topLevelBone, int builtPhase) {
+        return phaseOf(topLevelBone) <= builtPhase;
     }
 }

@@ -29,7 +29,7 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  */
 public class SpaceElevatorRenderer extends GeoBlockRenderer<SpaceElevatorBlockEntity> {
     public static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "space_elevator");
-    /** Past this distance from the tower's axis the animation stops on its last pose (issue #224 render budget). */
+    /** Past this distance from the tower's axis the animation stops on its last pose, to save its cost. */
     static final double ANIMATION_DISTANCE = 64;
 
     public SpaceElevatorRenderer() {
@@ -62,7 +62,7 @@ public class SpaceElevatorRenderer extends GeoBlockRenderer<SpaceElevatorBlockEn
                           VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
         if (!isReRender) {
             for (GeoBone bone : model.topLevelBones()) {
-                bone.setHidden(!ElevatorModelParts.isShown(bone.getName(), elevator.builtPhase(), elevator.openStage()));
+                bone.setHidden(!ElevatorModelParts.isShown(bone.getName(), elevator.builtPhase()));
             }
         }
         super.preRender(poseStack, elevator, model, buffers, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
@@ -107,5 +107,12 @@ public class SpaceElevatorRenderer extends GeoBlockRenderer<SpaceElevatorBlockEn
     @Override
     public int getViewDistance() {
         return Minecraft.getInstance().options.getEffectiveRenderDistance() * 16;
+    }
+
+    /** Measured to the nearest point of the tower: the controller stands at its front edge, 18 blocks from the back. */
+    @Override
+    public boolean shouldRender(SpaceElevatorBlockEntity elevator, Vec3 camera) {
+        double range = getViewDistance();
+        return getRenderBoundingBox(elevator).distanceToSqr(camera) < range * range;
     }
 }

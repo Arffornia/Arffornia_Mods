@@ -94,7 +94,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     private int paidPhases = 0;
     private long lastLaunchGameTime = Long.MIN_VALUE;
     public static final int LAUNCH_EVENT = 1;
-    /** A stage of the team opened; the parameter is the stage. Brings in that stage's field ring. */
+    /** A stage of the team opened; the parameter is the stage. Plays the arrival of that stage's field ring. */
     public static final int STAGE_EVENT = 2;
     private static final String ANIMATIONS = "state";
     /** About half a second, so the hoops ease from one animation into the next instead of snapping. */
@@ -102,10 +102,10 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.space_elevator.idle");
     private static final RawAnimation UNPOWERED = RawAnimation.begin().thenLoop("animation.space_elevator.unpowered");
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
-    /** The team's open stage as the server last sent it; only the client reads it, to draw the field rings. */
-    private int openStage = 1;
     /** The tick the animation stopped on while the camera is far, or -1 while it plays. Client only. */
     private double frozenTick = -1;
+    /** The tick this Elevator was first drawn, or -1. Client only. */
+    private double drawnSince = -1;
 
     public enum BuildStatus { BUILT, COMPLETE, NOT_SERVING, MISSING, BLOCKED, OCCUPIED }
 
@@ -295,7 +295,6 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     @Override
     public boolean triggerEvent(int id, int param) {
         if (id == STAGE_EVENT) {
-            openStage = Math.max(openStage, param);
             if (level != null && level.isClientSide()) {
                 stageUpAnimation(param).ifPresent(name -> triggerAnim(ANIMATIONS, name));
             }
@@ -313,7 +312,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return true;
     }
 
-    /** Tells the team's loaded Elevator that {@code stage} opened, so its clients bring in the stage's field ring. */
+    /** Tells the team's loaded Elevator that {@code stage} opened, so nearby clients play its field ring arriving. */
     public static void stageOpened(MinecraftServer server, long progressionId, int stage) {
         PlacedElevators.get(server).first(progressionId).ifPresent(at -> {
             ServerLevel placedIn = server.getLevel(at.dimension());
@@ -328,7 +327,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return stage >= 2 && stage <= 5 ? java.util.Optional.of("stage_up_" + stage) : java.util.Optional.empty();
     }
 
-    /** Powered once the crown stands: the hoops turn and the lights come on (issue #224). */
+    /** Powered once the crown stands: the hoops turn and the lights come on. */
     public boolean isPowered() {
         return phase >= ElevatorPhases.LAST;
     }
@@ -341,16 +340,19 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return phase;
     }
 
-    public int openStage() {
-        return openStage;
-    }
-
-    /** Stops the animation on its current pose while {@code frozen}, and lets it play on when it is not. Client only. */
+    /**
+     * Stops the animation on its current pose while {@code frozen}, and lets it play on when it is not. Client only.
+     * It first plays past the opening blend, or a tower first seen from afar would stay in the bind pose.
+     */
     public void freezeAnimation(boolean frozen) {
+        double now = RenderUtil.getCurrentTick();
+        if (drawnSince < 0) {
+            drawnSince = now;
+        }
         if (!frozen) {
             frozenTick = -1;
-        } else if (frozenTick < 0) {
-            frozenTick = RenderUtil.getCurrentTick();
+        } else if (frozenTick < 0 && now - drawnSince > BLEND_TICKS) {
+            frozenTick = now;
         }
     }
 
@@ -652,9 +654,6 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         }
         this.phase = Math.clamp(pTag.getInt("phase"), ElevatorPhases.KIT, ElevatorPhases.LAST);
         this.paidPhases = pTag.getInt("paidPhases") & phasesUpTo(this.phase);
-        if (pTag.contains("openStage")) {
-            this.openStage = pTag.getInt("openStage");
-        }
 
     }
 
@@ -696,11 +695,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider pRegistries) {
-        CompoundTag tag = saveWithoutMetadata(pRegistries);
-        if (level instanceof ServerLevel serverLevel) {
-            tag.putInt("openStage", Progressions.find(serverLevel.getServer(), linkedProgressionId).map(p -> Math.max(1, p.openStage())).orElse(1));
-        }
-        return tag;
+        return saveWithoutMetadata(pRegistries);
     }
 
     @Nullable

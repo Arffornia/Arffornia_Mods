@@ -35,19 +35,16 @@ class ElevatorModelPartsTest {
     void theFoundationShowsLegsAndBayButNotTheMastOrCrown() {
         int foundation = ElevatorPhases.FOUNDATION;
 
-        assertTrue(ElevatorModelParts.isShown("leg_se_pad", foundation, 1));
-        assertTrue(ElevatorModelParts.isShown("bay", foundation, 1));
-        assertFalse(ElevatorModelParts.isShown("mast", foundation, 1));
-        assertFalse(ElevatorModelParts.isShown("crown", foundation, 1));
+        assertTrue(ElevatorModelParts.isShown("leg_se_pad", foundation));
+        assertTrue(ElevatorModelParts.isShown("bay", foundation));
+        assertFalse(ElevatorModelParts.isShown("mast", foundation));
+        assertFalse(ElevatorModelParts.isShown("crown", foundation));
     }
 
+    /** Their part blocks rise with the tower, so a ring drawn later would leave invisible collision. */
     @Test
-    void aFieldRingWaitsForItsStageToOpen() {
-        int tower = ElevatorPhases.TOWER;
-
-        assertTrue(ElevatorModelParts.isShown("halo_2", tower, 2));
-        assertFalse(ElevatorModelParts.isShown("halo_3", tower, 2));
-        assertFalse(ElevatorModelParts.isShown("halo_2", ElevatorPhases.FOUNDATION, 5));
+    void everyFieldRingStandsWithTheTower() {
+        assertEquals(ElevatorPhases.TOWER, ElevatorModelParts.phaseOf("halo_5"));
     }
 
     @Test

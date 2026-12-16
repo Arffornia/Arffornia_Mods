@@ -326,8 +326,8 @@ final class Hands {
     }
 
     /**
-     * Stands in for the website's answer to {@code /api/embed/progression/state} (a fixture: staging refuses the dev
-     * backend's token, so the page would show no player): the page's own fetch of that URL gets {@code stateJson},
+     * Stands in for the website's answer to {@code /api/embed/progression/state} (a fixture: that endpoint needs a real
+     * website token, so the page would show no player): the page's own fetch of that URL gets {@code stateJson},
      * then the page refreshes as it does when the game shows it.
      */
     void webPlayerState(String stateJson) {
@@ -725,8 +725,11 @@ final class Hands {
                     // (often at the 30 to 40 fps a software-rendered CI runner draws).
                     String jump = keyboardKey(mc.options.keyJump, "jump");
                     xdo("keydown", jump);
-                    waitFor(() -> !mc.player.onGround(), 500);
-                    xdo("keyup", jump);
+                    try {
+                        waitFor(() -> !mc.player.onGround(), 500);
+                    } finally {
+                        xdo("keyup", jump);
+                    }
                 }
                 // The whole correction at once: a few degrees per loop turn the player in a circle around the waypoint
                 // when a loop takes several frames (5 to 6 at the 30 to 40 fps of a software-rendered CI runner).

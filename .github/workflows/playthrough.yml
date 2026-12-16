@@ -1,6 +1,7 @@
 # Tutorial playthroughs (spec 023): a dev client under Xvfb with llvmpipe plays new_player and first_steps with real
-# keys and mouse, no skip allowed. Blocking on every PR that can change what a player does: the tutorials touch the
-# engine, blocks, recipes, the elevator, screens and lang files, so only docs and agent files are left out.
+# keys and mouse, no skip allowed. Runs on every PR that can change what a player does (main has no required checks:
+# agents merge only on green): the tutorials touch the engine, blocks, recipes, the elevator, screens and lang files,
+# so only top-level docs, docs/ and agent files are left out; in-game guide pages (*.md under src/) still run it.
 # No network service is needed during the run: the viewer page is the committed snapshot served on loopback
 # (src/test/playthrough/web), the browser runtime is installed beforehand (make webgui-runtime) and cached.
 name: Playthrough
@@ -8,7 +9,7 @@ name: Playthrough
 on:
   pull_request:
     paths-ignore:
-      - '**.md'
+      - '*.md'
       - 'docs/**'
       - '.claude/**'
   push:
@@ -22,14 +23,16 @@ permissions:
 
 concurrency:
   group: playthrough-${{ github.ref }}
-  cancel-in-progress: true
+  # Every main commit and nightly keeps its own result; only a superseded PR push is cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   LIBGL_ALWAYS_SOFTWARE: '1'
 
 jobs:
-  # Downloads once per change of the Makefile and saves the cache at once, so the matrix never downloads in parallel
-  # (Maven Central answers 429 to bursts from runners) and a failed playthrough does not lose the cache.
+  # Downloads once per change of the Makefile and saves the cache at once, so the matrix normally never downloads in
+  # parallel (Maven Central answers 429 to bursts from runners) and a failed playthrough does not lose the cache. If the
+  # save failed anyway, make playthrough downloads what is missing (Google's mirror first).
   deps:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -93,7 +96,6 @@ jobs:
             ~/.wmc/runtime
             run/playthrough/mods/*.jar
           key: playthrough-deps-${{ hashFiles('Makefile') }}
-          fail-on-cache-miss: true
 
       - name: Build the mod
         run: ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx2g classes

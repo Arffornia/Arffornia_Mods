@@ -84,7 +84,8 @@ public final class PlaythroughRun {
     static final String MODEL_PROPERTY = "arffornia.playthroughModel";
     /** Set: a failed step ends the run instead of being skipped, so a pass means no skip at all. */
     static final String NO_SKIP_PROPERTY = "arffornia.playthroughNoSkip";
-    private static final long WATCHDOG_MS = 20 * 60_000;
+    /** Under the CI step timeout (15 min, playthrough.yml), so a stuck run still writes its report before the kill. */
+    private static final long WATCHDOG_MS = 10 * 60_000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     private static PlaythroughRun instance;
@@ -539,7 +540,7 @@ public final class PlaythroughRun {
         return state.join();
     }
 
-    /** {@code fixtures.page_state}: the page gets the player's website state (staging refuses the dev token). */
+    /** {@code fixtures.page_state}: the page gets the player's website state (its state endpoint needs a real website token). */
     private void pageStateFixture(Hands hands, StepLog log) {
         JsonObject fixtures = solution.has("fixtures") ? solution.getAsJsonObject("fixtures") : new JsonObject();
         if (!fixtures.has("page_state") || !fixtures.get("page_state").getAsBoolean()) {

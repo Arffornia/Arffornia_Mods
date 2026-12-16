@@ -39,7 +39,7 @@ paths:
   get the pack's WebGUI config (`webgui-config` in the Makefile), so WebGUI's developer HUD stays off. Output: screenshots, `report.json`, `report.md` (per-frame metrics of every
   cinematic, per shot: a cut is counted, not measured as a jump) in `build/playthrough/<id>`; exit 1 when a step fails. The viewer page is the committed
   snapshot of the website's embed page (`src/test/playthrough/web`, refreshed from production with
-  `tools/playthrough/refresh-web.sh`), served on loopback by `PageServer`; `-PembedUrl=<url>` uses a live website instead.
+  `tools/playthrough/refresh-web.sh`, which stops when the site's model differs from `model-snapshot.json`: refresh that one first), served on loopback by `PageServer`; `-PembedUrl=<url>` uses a live website instead.
   `make playthrough` first installs WebGUI's Chromium runtime (`make webgui-runtime`, into `~/.wmc/runtime`), so a run
   needs no network. CI: `playthrough.yml` replays both tutorials on every PR (docs-only changes excepted); a failed run
   uploads the report, the last 20 screenshots, the game logs and any `hs_err` file. Actions for the rewind and

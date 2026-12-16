@@ -6,6 +6,10 @@
 set -euo pipefail
 
 base="${1:-https://arffornia.com}"
+case "$base" in
+  https://*) ;;
+  *) echo "refresh-web: the base must be an https:// URL, got $base" >&2; exit 2 ;;
+esac
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 out="$root/src/test/playthrough/web"
 tmp="$(mktemp -d)"
@@ -20,14 +24,22 @@ done
 fetch /api/progression/model "$tmp/api/progression/model.raw.json"
 fetch /icons/manifest.json "$tmp/icons/manifest.raw.json"
 
-python3 - "$tmp" "$base" <<'PY'
+python3 - "$tmp" "$base" "$root/src/test/resources/progression/model-snapshot.json" <<'PY'
 import json, os, re, subprocess, sys, urllib.parse
 
-tmp, base = sys.argv[1:3]
+tmp, base, snapshot_path = sys.argv[1:4]
 escaped = base.replace("/", "\\/")
 
+root = os.path.realpath(tmp)
+
 def fetch(path):
-    dest = os.path.join(tmp, urllib.parse.unquote(path.split("?")[0]).lstrip("/"))
+    # Paths come from the downloaded page and model: a hostile or broken site must not write outside the snapshot.
+    rel = urllib.parse.unquote(path.split("?")[0]).lstrip("/")
+    if not re.fullmatch(r"[\w./-]+", rel) or any(part in ("", ".", "..") for part in rel.split("/")):
+        sys.exit(f"refresh-web: refusing the path {path!r}")
+    dest = os.path.realpath(os.path.join(root, rel))
+    if os.path.commonpath([root, dest]) != root:
+        sys.exit(f"refresh-web: refusing the path {path!r}")
     if os.path.exists(dest):
         return dest
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -58,6 +70,13 @@ while pending:
 model = json.load(open(os.path.join(tmp, "api/progression/model.raw.json"), encoding="utf-8"))
 os.remove(os.path.join(tmp, "api/progression/model.raw.json"))
 json.dump(model, open(os.path.join(tmp, "api/progression/model.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
+# The dev backend of a playthrough reads model-snapshot.json: a page showing other milestones fails like a tutorial bug.
+snapshot = json.load(open(snapshot_path, encoding="utf-8"))
+def keys(m): return (m["version"], sorted(x["key"] for x in m["milestones"]))
+if keys(model) != keys(snapshot):
+    sys.exit(f"refresh-web: the site's model (version {model['version']}) differs from {snapshot_path} "
+             f"(version {snapshot['version']}); run tools/progression/refresh-model-snapshot.sh first")
 
 wanted = set()
 for milestone in model["milestones"]:

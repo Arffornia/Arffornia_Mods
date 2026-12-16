@@ -113,7 +113,7 @@ public final class RecipeGraphDump {
     }
 
     private static JsonObject describe(RecipeHolder<?> holder, HolderLookup.Provider registries, RegistryOps<JsonElement> ops) {
-        // A staged recipe is written as the original it wraps, so the dump is the same whichever recipe pack is loaded.
+        // A staged recipe is written as the recipe it wraps, so a pack's lock does not end up wrapped twice by the generator.
         Recipe<?> recipe = holder.value() instanceof StagedCraftingRecipe staged ? staged.inner() : holder.value();
         JsonObject row = new JsonObject();
         row.addProperty("id", holder.id().toString());

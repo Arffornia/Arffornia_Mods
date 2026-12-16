@@ -16,6 +16,7 @@ out
 # gradle
 build
 !tools/build/
+!src/test/playthrough/web/build/
 .gradle
 __pycache__/
 

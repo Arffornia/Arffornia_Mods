@@ -658,7 +658,11 @@ final class Hands {
         return path;
     }
 
-    /** Holds the forward key and steers with the mouse along the path; jumps onto higher blocks; a human time budget. */
+    /**
+     * Holds the forward key and steers with the mouse along the path; jumps onto higher blocks; a human time budget.
+     * The budget and the stall check count client ticks, not wall time: under llvmpipe on a shared CI runner the game
+     * runs slower than real time and hitches for up to a second, which slows the player and the clock alike.
+     */
     private void walkPath(List<BlockPos> path) {
         if (path.isEmpty()) {
             return;
@@ -666,14 +670,15 @@ final class Hands {
         closeScreens();
         BlockPos end = path.getLast();
         double length = path.size();
-        long budgetMs = (long) ((length / WALK_SPEED) * 2000) + 5000;
+        long budgetTicks = (long) ((length / WALK_SPEED) * 40) + 100;
         String forward = forwardCombo();
         run.action("walk " + path.size() + " blocks to " + end.toShortString());
         long began = System.currentTimeMillis();
+        int beganTick = client(() -> mc.player.tickCount);
         int index = 0;
         int bestIndex = -1;
         double best = Double.MAX_VALUE;
-        long lastProgress = began;
+        int lastProgress = beganTick;
         try {
             xdo("keydown", forward);
             while (index < path.size()) {
@@ -684,21 +689,22 @@ final class Hands {
                     index++;
                     continue;
                 }
-                long now = System.currentTimeMillis();
+                int now = client(() -> mc.player.tickCount);
                 if (index != bestIndex || d < best - 0.05) {
                     bestIndex = index;
                     best = d;
                     lastProgress = now;
-                } else if (now - lastProgress > 600) {
+                } else if (now - lastProgress > 12) {
                     // The gradual turn lets the body catch a pillar corner; a player who bumps into one looks straight at
                     // where they are going and walks on.
                     xdo("keyup", forward);
                     lookAt(new Vec3(centre.x, eye().y, centre.z));
                     xdo("keydown", forward);
-                    lastProgress = System.currentTimeMillis();
+                    lastProgress = client(() -> mc.player.tickCount);
                 }
-                if (System.currentTimeMillis() - began > budgetMs) {
-                    throw new Blocked("walking took longer than a human budget (" + budgetMs + " ms), still " + (path.size() - index) + " blocks to go");
+                if (now - beganTick > budgetTicks) {
+                    throw new Blocked("walking took longer than a human budget (" + budgetTicks + " ticks, " + (System.currentTimeMillis() - began)
+                            + " ms), still " + (path.size() - index) + " blocks to go");
                 }
                 if (index == path.size() - 1 && d < 1.2) {
                     xdo("keyup", forward);
@@ -716,6 +722,8 @@ final class Hands {
                 turnToward(new Vec3(centre.x, eye().y, centre.z), 4f);
                 sleep(30);
             }
+            int ticks = client(() -> mc.player.tickCount) - beganTick;
+            note("walked in " + ticks + " ticks, " + (System.currentTimeMillis() - began) + " ms");
         } finally {
             xdo("keyup", forward);
             frames(2);

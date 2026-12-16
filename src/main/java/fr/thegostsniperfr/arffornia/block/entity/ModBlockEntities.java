@@ -10,6 +10,7 @@ import fr.thegostsniperfr.arffornia.machine.accelerator.DetectorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.alloy.AlloyFurnaceBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.assembler.AssemblerBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.SteamTurbineBlockEntity;
@@ -47,6 +48,10 @@ public class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AlloyFurnaceBlockEntity>> ALLOY_FURNACE_BE =
             BLOCK_ENTITIES.register("alloy_furnace", () ->
                     BlockEntityType.Builder.of(AlloyFurnaceBlockEntity::new, ModBlocks.ALLOY_FURNACE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AssemblerBlockEntity>> ASSEMBLER_BE =
+            BLOCK_ENTITIES.register("assembler", () ->
+                    BlockEntityType.Builder.of(AssemblerBlockEntity::new, ModBlocks.ASSEMBLER.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TutorialGateBlockEntity>> TUTORIAL_GATE_BE =
             BLOCK_ENTITIES.register("tutorial_gate", () -> BlockEntityType.Builder.of(TutorialGateBlockEntity::new, ModBlocks.TUTORIAL_GATE.get()).build(null));

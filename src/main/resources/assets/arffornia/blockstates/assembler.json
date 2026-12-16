@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "arffornia:block/assembler"
+    },
+    "facing=east": {
+      "model": "arffornia:block/assembler"
+    },
+    "facing=south": {
+      "model": "arffornia:block/assembler"
+    },
+    "facing=west": {
+      "model": "arffornia:block/assembler"
+    }
+  }
+}

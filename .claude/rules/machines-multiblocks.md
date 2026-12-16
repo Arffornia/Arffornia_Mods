@@ -33,7 +33,16 @@ paths:
   firebox) and burns it at the vanilla rate when its FE buffer cannot pay (`MachineBlockEntity.drawPower`). The
   Smelter (`SmelterBlockEntity`, 3 inputs) takes one fluid output port in a middle-layer brick: a 4,000 mB tank for
   recipe `fluid_results`; without it such a recipe waits (`NO_FLUID_PORT`). A port part fills or empties a held bucket.
-  Recipes with `fluid_ingredients` are skipped until the Assembler (Mods#207) drains a fluid input.
+  Recipes with `fluid_ingredients` run only on a machine with a fluid input (`MachineBlockEntity.fluidInput`): checked
+  when the recipe is picked (same-fluid ingredients add up), drained at commit with the items. The Assembler tank
+  takes only fluids its recipes use. The Assembler (`machine/assembler/`, Mods#207,
+  `AssemblerGameTests`) is a 3x2x3 template (`ASSEMBLER_LAYERS`) with a 4,000 mB input tank behind its fluid input port.
+  The kinetic input port (`compat/create/`, registered only when Create is loaded; data names it through
+  `neoforge:mod_loaded` or lenient ids; its recipe and loot table are hand-written in `src/main/resources` because
+  datagen runs without Create; immovable: `PushReaction.BLOCK` and `create:non_movable`) is a third drive at every energy port position: a Create kinetic block that stays
+  in place when its structure forms (`FormsInPlace`) and powers crafts while it turns at 32 RPM or more (`KineticDrive`,
+  4 SU per RPM). Power order: rotation, FE, fuel. The machine screen shows a fuel slot under a flame when the structure
+  has fireboxes and a tank gauge for the fluid input or output (`MachineMenu.writeOpenData` flags).
   `arffornia:line` (`LineShape`): an entry, a straight run of 3x3 casing rings around an open centre (windows allowed
   in segment rings), then an exit block; ports sit in the end rings. The Tunnel Kiln (`machine/tunnel/`,
   `TunnelKilnGameTests`, 7x6x30 `platform_tunnel`) runs single-ingredient `arffornia:machine` recipes: each lot stays

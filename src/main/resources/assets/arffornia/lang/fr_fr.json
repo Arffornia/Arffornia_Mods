@@ -155,7 +155,7 @@
   "gui.arffornia.machine.side.both": "entrée et sortie",
   "gui.arffornia.machine.status.idle": "En attente",
   "gui.arffornia.machine.status.running": "En marche",
-  "gui.arffornia.machine.status.no_energy": "Pas d'énergie",
+  "gui.arffornia.machine.status.no_energy": "Ni combustible ni énergie",
   "gui.arffornia.machine.status.output_full": "Sortie pleine",
   "gui.arffornia.machine.status.locked": "Verrouillé",
   "gui.arffornia.staged.locked": "Verrouillé pour ton équipe",
@@ -820,5 +820,23 @@
   "item.arffornia.galena_crystal": "Cristal de galène",
   "item.arffornia.crystal_detector": "Détecteur à galène",
   "block.arffornia.firebox": "Foyer",
-  "gui.arffornia.machine.status.no_fluid_port": "Port de sortie de fluide requis"
+  "gui.arffornia.machine.status.no_fluid_port": "Port de sortie de fluide requis",
+
+  "block.arffornia.assembler_controller": "Contrôleur d'assembleuse",
+  "block.arffornia.assembler": "Assembleuse",
+  "block.arffornia.kinetic_input_port": "Port d'entrée cinétique",
+  "gui.arffornia.machine.tank": "%s : %s / %s mB",
+  "gui.arffornia.machine.tank_empty": "Vide : 0 / %s mB",
+  "gui.arffornia.machine.fuel": "Combustible : charbon, charbon de bois, bois, tout combustible de four",
+  "jei.arffornia.machine.time": "%s s",
+  "arffornia.ponder.assembler.header": "L'Assembleuse",
+  "arffornia.ponder.assembler.text_1": "L'Assembleuse réunit des objets et du goudron de bois en pièces. C'est une multistructure.",
+  "arffornia.ponder.assembler.text_2": "Première couche : des carcasses de machine.",
+  "arffornia.ponder.assembler.text_3": "Deuxième couche : le contrôleur entre les ports d'objets, et derrière eux le moteur et le port de fluide.",
+  "arffornia.ponder.assembler.text_4": "Troisième couche : des barreaux de fer dessus.",
+  "arffornia.ponder.assembler.text_5": "Le moteur l'alimente : un Port d'entrée d'énergie pour les FE...",
+  "arffornia.ponder.assembler.text_6": "...ou un Foyer pour le charbon, ou avec Create un Port d'entrée cinétique à 32 tr/min ou plus. Tous vont à la même vitesse.",
+  "arffornia.ponder.assembler.text_7": "Utilise la Clé sur le contrôleur. L'Assembleuse se forme.",
+  "arffornia.ponder.assembler.text_8": "Verse le goudron de bois dans le port de fluide, avec un seau ou un tuyau.",
+  "arffornia.ponder.assembler.text_9": "Les objets vont dans le port d'entrée. La pièce sort par le port de sortie."
 }

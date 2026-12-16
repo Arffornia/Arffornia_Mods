@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "arffornia:block/kinetic_input_port"
+    },
+    "axis=z": {
+      "model": "arffornia:block/kinetic_input_port",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "arffornia:block/kinetic_input_port",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

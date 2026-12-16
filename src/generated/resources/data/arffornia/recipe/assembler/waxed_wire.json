@@ -1,0 +1,32 @@
+{
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "ingredients": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "c:ingots/copper"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "minecraft:string"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "minecraft:honeycomb"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "results": [
+    {
+      "count": 4,
+      "id": "arffornia:waxed_wire"
+    }
+  ],
+  "time": 200
+}

@@ -1,5 +1,9 @@
 {
   "values": [
+    {
+      "id": "arffornia:kinetic_input_port",
+      "required": false
+    },
     "arffornia:space_elevator",
     "arffornia:space_elevator_part_block"
   ]

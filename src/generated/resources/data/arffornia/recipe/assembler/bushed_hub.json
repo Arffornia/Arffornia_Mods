@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "fluid_ingredients": [
+    {
+      "amount": 50,
+      "fluid": "arffornia:wood_tar"
+    }
+  ],
+  "ingredients": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "create:shaft"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "c:ingots/copper"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "results": [
+    {
+      "count": 1,
+      "id": "arffornia:bushed_hub"
+    }
+  ],
+  "time": 200
+}

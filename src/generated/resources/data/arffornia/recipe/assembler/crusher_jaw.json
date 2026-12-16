@@ -1,0 +1,26 @@
+{
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "ingredients": [
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "arffornia:crucible_steel_ingot"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "arffornia:gunmetal_ingot"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "results": [
+    {
+      "count": 1,
+      "id": "arffornia:crusher_jaw"
+    }
+  ],
+  "time": 200
+}

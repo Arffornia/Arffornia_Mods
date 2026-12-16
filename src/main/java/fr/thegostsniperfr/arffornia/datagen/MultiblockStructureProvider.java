@@ -68,15 +68,21 @@ public final class MultiblockStructureProvider implements DataProvider {
                 'E', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState());
     }
 
-    /** Spec 028: a firebox may drive a kiln in place of its energy port; the Assembler takes the same drive blocks. */
-    private static JsonObject fireboxForEnergyPort() {
-        return substitute("arffornia:energy_input_port", "arffornia:firebox");
+    /**
+     * Spec 028: a firebox or, with Create, a kinetic input port may drive a machine in place of its energy port; the
+     * Smelter, the Alloy Furnace kilns and the Assembler take the same drive blocks. Without Create the port's id is
+     * dropped when the definition loads.
+     */
+    private static JsonObject drivesForEnergyPort() {
+        JsonObject json = substitute("arffornia:energy_input_port", "arffornia:firebox");
+        json.getAsJsonArray("with").add("arffornia:kinetic_input_port");
+        return json;
     }
 
     /** Spec 028: a Smelter keeps what it distils (wood tar) in a fluid output port set in place of one brick of its middle layer. */
     private static JsonArray smelterSubstitutes() {
         JsonArray substitutes = new JsonArray();
-        substitutes.add(fireboxForEnergyPort());
+        substitutes.add(drivesForEnergyPort());
         JsonObject port = substitute("minecraft:bricks", "arffornia:fluid_output_port");
         port.addProperty("layer", 1);
         port.addProperty("max", 1);
@@ -96,16 +102,62 @@ public final class MultiblockStructureProvider implements DataProvider {
     private static final Map<GuideMarkdown.Language, String> SMELTER_NOTES = Map.of(
             GuideMarkdown.Language.EN, """
                     A Firebox may take the place of the Energy Input Port: it burns furnace fuel while the Smelter works, \
-                    so the Smelter needs no electricity. Put the fuel in by hand or with a hopper.
+                    so the Smelter needs no electricity. Put the fuel in by hand or with a hopper. With Create, a Kinetic \
+                    Input Port turned at 32 RPM or more works too.
 
                     One brick of the middle layer may be a Fluid Output Port. The Smelter needs it to keep wood tar: \
                     empty it with a bucket or a pipe.""",
             GuideMarkdown.Language.FR, """
                     Un Foyer peut remplacer le Port d'entrée d'énergie : il brûle du combustible de four pendant que la \
-                    Fonderie travaille, sans électricité. Mets le combustible à la main ou avec un entonnoir.
+                    Fonderie travaille, sans électricité. Mets le combustible à la main ou avec un entonnoir. Avec Create, \
+                    un Port d'entrée cinétique tourné à 32 tr/min ou plus marche aussi.
 
                     Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fonderie en a besoin pour \
                     garder le goudron de bois : vide-le avec un seau ou un tuyau.""");
+
+    /** Spec 028: the Assembler, 3 wide, 2 deep, 3 high; its drive (D) sits at the back, beside the fluid input port. */
+    static final String[][] ASSEMBLER_LAYERS = {
+            {"CCC", "CCC"},
+            {"IKO", "DFC"},
+            {"RRR", "RRR"},
+    };
+
+    static Map<Character, BlockState> assemblerKeys() {
+        return Map.of(
+                'C', ModBlocks.MACHINE_CASING.get().defaultBlockState(),
+                'K', ModBlocks.ASSEMBLER_CONTROLLER.get().defaultBlockState(),
+                'I', ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState(),
+                'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
+                'D', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState(),
+                'F', ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState(),
+                'R', Blocks.IRON_BARS.defaultBlockState());
+    }
+
+    private static JsonArray assemblerSubstitutes() {
+        JsonArray substitutes = new JsonArray();
+        substitutes.add(drivesForEnergyPort());
+        return substitutes;
+    }
+
+    private static final Map<GuideMarkdown.Language, String> ASSEMBLER_NOTES = Map.of(
+            GuideMarkdown.Language.EN, """
+                    The Assembler joins up to four items and one fluid into one part, one part at a time. Put the items \
+                    into the Item Input Port and wood tar into the Fluid Input Port, with a bucket or a pipe; take the part \
+                    from the Item Output Port.
+
+                    The drive block at the back powers it. Pick one: the Energy Input Port (any mod's electricity, 2,000 FE \
+                    a part), a Firebox (furnace fuel, one coal for eight parts) or, with Create, a Kinetic Input Port turned \
+                    by a shaft at 32 RPM or more. All three work at the same speed. Without fuel, power or rotation the \
+                    Assembler waits.""",
+            GuideMarkdown.Language.FR, """
+                    L'Assembleuse réunit jusqu'à quatre objets et un fluide en une pièce, une pièce à la fois. Mets les \
+                    objets dans le Port d'entrée d'objets et le goudron de bois dans le Port d'entrée de fluide, avec un seau \
+                    ou un tuyau ; prends la pièce dans le Port de sortie d'objets.
+
+                    Le bloc moteur à l'arrière l'alimente. Choisis-en un : le Port d'entrée d'énergie (l'électricité de \
+                    n'importe quel mod, 2 000 FE par pièce), un Foyer (du combustible de four, un charbon pour huit pièces) \
+                    ou, avec Create, un Port d'entrée cinétique tourné par un axe à 32 tr/min ou plus. Les trois vont à la \
+                    même vitesse. Sans combustible, énergie ni rotation, l'Assembleuse attend.""");
 
     /** The Particle Accelerator's Injector (spec 022): the beam starts and ends at its controller, in the front face. */
     private static final String[][] INJECTOR_LAYERS = {
@@ -147,6 +199,8 @@ public final class MultiblockStructureProvider implements DataProvider {
         return List.of(
                 new Multiblock("smelter", "arffornia:smelter_controller", "arffornia:smelter", SMELTER_LAYERS, smelterKeys(),
                         smelterSubstitutes(), SMELTER_NOTES),
+                new Multiblock("assembler", "arffornia:assembler_controller", "arffornia:assembler", ASSEMBLER_LAYERS, assemblerKeys(),
+                        assemblerSubstitutes(), ASSEMBLER_NOTES),
                 new Multiblock("particle_injector", "arffornia:injector_controller", "arffornia:particle_injector", INJECTOR_LAYERS, injectorKeys()),
                 new Multiblock("spectrometer", "arffornia:spectrometer_core", "arffornia:spectrometer", DETECTOR_LAYERS, detectorKeys(ModBlocks.SPECTROMETER_CORE.get())),
                 new Multiblock("calorimeter", "arffornia:calorimeter_core", "arffornia:calorimeter", DETECTOR_LAYERS, detectorKeys(ModBlocks.CALORIMETER_CORE.get())),
@@ -183,7 +237,7 @@ public final class MultiblockStructureProvider implements DataProvider {
         shape.add("units", units);
         shape.addProperty("max_links", 16);
         JsonArray substitutes = new JsonArray();
-        substitutes.add(fireboxForEnergyPort());
+        substitutes.add(drivesForEnergyPort());
         shape.add("substitutes", substitutes);
         JsonObject json = new JsonObject();
         json.add("shape", shape);

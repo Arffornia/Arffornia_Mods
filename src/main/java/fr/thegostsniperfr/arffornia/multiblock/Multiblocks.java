@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.block.state.BlockState;
@@ -107,6 +108,10 @@ public final class Multiblocks {
             if (pos.equals(formation.trigger())) {
                 continue;
             }
+            if (level.getBlockEntity(pos) instanceof FormsInPlace inPlace) {
+                inPlace.joinStructure(formation.trigger());
+                continue;
+            }
             BlockState original = level.getBlockState(pos);
             level.setBlock(pos, ModBlocks.MULTIBLOCK_PART.get().defaultBlockState(), Block.UPDATE_ALL);
             if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part) {
@@ -121,6 +126,13 @@ public final class Multiblocks {
         }
         // Neighbours may have cached "no capability" while the parts were being placed, before the master existed.
         formation.positions().forEach(level::invalidateCapabilities);
+    }
+
+    /** A {@link FormsInPlace} block of the structure whose master is at {@code master} was removed: the structure comes apart. */
+    public static void partRemoved(Level level, BlockPos pos, BlockPos master) {
+        if (level.getBlockEntity(master) instanceof MultiblockMachineBlockEntity machine && machine.parts().contains(pos)) {
+            machine.disassemble(pos);
+        }
     }
 
     /** What a formed block drops: the block it replaced. Whether a player may harvest it is decided by {@link #canHarvest}. */

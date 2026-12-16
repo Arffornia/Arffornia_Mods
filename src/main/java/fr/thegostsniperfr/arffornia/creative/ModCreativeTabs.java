@@ -3,7 +3,9 @@ package fr.thegostsniperfr.arffornia.creative;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.item.ModItems;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -53,6 +55,9 @@ public class ModCreativeTabs {
                         output.accept(ModBlocks.TUTORIAL_GATE.get());
                         ModItems.COMPONENTS.forEach(component -> output.accept(component.get()));
                         output.accept(ModBlocks.FIREBOX.get());
+                        output.accept(ModBlocks.ASSEMBLER_CONTROLLER.get());
+                        BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "kinetic_input_port"))
+                                .ifPresent(output::accept);
                         output.accept(ModItems.WOOD_TAR_BUCKET.get());
                         ModItems.MATERIALS.forEach(material -> output.accept(material.get()));
                     })

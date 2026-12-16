@@ -1,0 +1,41 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ingots/constantan"
+      }
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "ingredients": [
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "arffornia:waxed_wire"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "c:ingots/constantan"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "arffornia:gunmetal_ingot"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "results": [
+    {
+      "count": 2,
+      "id": "arffornia:thermopile"
+    }
+  ],
+  "time": 200
+}

@@ -1,0 +1,665 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import com.mojang.authlib.GameProfile;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.compat.create.CreateTestSupport;
+import fr.thegostsniperfr.arffornia.fluid.ModFluids;
+import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.machine.KineticDrive;
+import fr.thegostsniperfr.arffornia.machine.MachineStatus;
+import fr.thegostsniperfr.arffornia.machine.MachineTypes;
+import fr.thegostsniperfr.arffornia.machine.assembler.AssemblerBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.BlockCapability;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Spec 028: the Assembler. It forms with each of its three drives (firebox, FE port, Create kinetic port),
+ * stops without power, and makes every shipped part from the real pack items.
+ */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class AssemblerGameTests {
+    private static final String PLATFORM = "platform";
+    private static final int CRAFT_TICKS = 200;
+    private static final int CRAFT_TIMEOUT = CRAFT_TICKS * 2;
+    private static final int FLUID_CAPACITY = 4_000;
+
+    /** Front (north) row first, west to east; layers bottom to top. */
+    private static final String[][] ASSEMBLER = {
+            {"CCC", "CCC"},
+            {"IKO", "DFC"},
+            {"RRR", "RRR"},
+    };
+    /** The pivot: the front row is at z - 1, the back row at z, the bottom layer at y - 1. */
+    private static final BlockPos ORIGIN = new BlockPos(2, 2, 2);
+    private static final BlockPos INPUT_PORT = new BlockPos(-1, 0, -1);
+    private static final BlockPos CONTROLLER = new BlockPos(0, 0, -1);
+    private static final BlockPos DRIVE = new BlockPos(-1, 0, 0);
+    private static final BlockPos FLUID_PORT = new BlockPos(0, 0, 0);
+    /** Outside the structure, behind the drive (south of it). */
+    private static final BlockPos MOTOR_BEHIND = new BlockPos(-1, 0, 1);
+    /** Outside the structure, beside the drive (west of it). */
+    private static final BlockPos MOTOR_BESIDE = new BlockPos(-2, 0, 0);
+
+    private AssemblerGameTests() {
+    }
+
+    // ---- building --------------------------------------------------------------------------------------------------
+
+    private static BlockState stateOf(char key, BlockState drive) {
+        return switch (key) {
+            case 'C' -> ModBlocks.MACHINE_CASING.get().defaultBlockState();
+            case 'K' -> ModBlocks.ASSEMBLER_CONTROLLER.get().defaultBlockState();
+            case 'I' -> ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState();
+            case 'O' -> ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState();
+            case 'F' -> ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState();
+            case 'R' -> Blocks.IRON_BARS.defaultBlockState();
+            case 'D' -> drive;
+            default -> throw new IllegalArgumentException("unknown key " + key);
+        };
+    }
+
+    private static void build(GameTestHelper helper, Mirror mirror, Rotation rotation, BlockState drive) {
+        for (int y = 0; y < ASSEMBLER.length; y++) {
+            for (int z = 0; z < ASSEMBLER[y].length; z++) {
+                for (int x = 0; x < ASSEMBLER[y][z].length(); x++) {
+                    BlockPos relative = new BlockPos(x - 1, y - 1, z - 1);
+                    helper.setBlock(at(mirror, rotation, relative), stateOf(ASSEMBLER[y][z].charAt(x), drive));
+                }
+            }
+        }
+    }
+
+    private static BlockPos at(Mirror mirror, Rotation rotation, BlockPos relative) {
+        return ORIGIN.offset(StructureTemplate.transform(relative, mirror, rotation, BlockPos.ZERO));
+    }
+
+    private static BlockPos at(BlockPos relative) {
+        return at(Mirror.NONE, Rotation.NONE, relative);
+    }
+
+    private static Block kineticPort() {
+        Block port = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("arffornia:kinetic_input_port"));
+        if (port == Blocks.AIR) {
+            throw new IllegalStateException("arffornia:kinetic_input_port should be registered with Create loaded");
+        }
+        return port;
+    }
+
+    private static BlockState kineticPort(Direction.Axis axis) {
+        return kineticPort().defaultBlockState().setValue(BlockStateProperties.AXIS, axis);
+    }
+
+    private static BlockState firebox() {
+        return ModBlocks.FIREBOX.get().defaultBlockState();
+    }
+
+    private static BlockState energyPort() {
+        return ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState();
+    }
+
+    /** A creative motor at {@code relative}, its shaft facing {@code towardsPort}, turning at {@code rpm}. */
+    private static void motor(GameTestHelper helper, BlockPos relative, Direction towardsPort, int rpm) {
+        Block motor = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:creative_motor"));
+        helper.assertTrue(motor != Blocks.AIR, "create:creative_motor should be registered");
+        helper.setBlock(relative, motor.defaultBlockState().setValue(BlockStateProperties.FACING, towardsPort));
+        CreateTestSupport.setMotorSpeed(helper.getLevel(), helper.absolutePos(relative), rpm);
+    }
+
+    // Every fake player keeps advancement progress for the whole pack until the server stops; one shared profile keeps
+    // the suite inside the heap. Tests only use it in their first tick, so sharing is safe.
+    private static final GameProfile OWNER = new GameProfile(UUID.nameUUIDFromBytes("arffornia-assembler-owner".getBytes(StandardCharsets.UTF_8)), "assembler_owner");
+
+    private static FakePlayer player(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        ProgressionBackends.fake().createProgression(id);
+        Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(), null, false));
+        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), OWNER);
+        Vec3 pos = helper.absoluteVec(new Vec3(2.5, 1, 0.5));
+        player.moveTo(pos.x, pos.y, pos.z, 0, 0);
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) id);
+        return player;
+    }
+
+    private static Multiblocks.Result wrench(GameTestHelper helper, BlockPos relative) {
+        return Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(relative), player(helper)).orElseThrow();
+    }
+
+    private static AssemblerBlockEntity formed(GameTestHelper helper, Mirror mirror, Rotation rotation, BlockState drive) {
+        build(helper, mirror, rotation, drive);
+        BlockPos controller = at(mirror, rotation, CONTROLLER);
+        Multiblocks.Result result = wrench(helper, controller);
+        helper.assertTrue(result == Multiblocks.Result.FORMED, "The Assembler should form with " + drive + ", got " + result);
+        helper.assertTrue(helper.getBlockState(controller).is(ModBlocks.ASSEMBLER.get()),
+                "The controller should become the formed Assembler, got " + helper.getBlockState(controller));
+        return (AssemblerBlockEntity) helper.getBlockEntity(controller);
+    }
+
+    private static AssemblerBlockEntity formed(GameTestHelper helper, BlockState drive) {
+        return formed(helper, Mirror.NONE, Rotation.NONE, drive);
+    }
+
+    /** An Assembler on FE: a full buffer, as if a generator fed its energy port. */
+    private static AssemblerBlockEntity powered(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, energyPort());
+        machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
+        return machine;
+    }
+
+    /** An Assembler on a firebox holding one coal: enough for eight crafts. */
+    private static AssemblerBlockEntity fired(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, firebox());
+        insert(helper, at(DRIVE), new ItemStack(Items.COAL));
+        return machine;
+    }
+
+    private static <T> T capability(GameTestHelper helper, BlockCapability<T, Direction> capability, BlockPos relative, Direction side) {
+        return helper.getLevel().getCapability(capability, helper.absolutePos(relative), side);
+    }
+
+    private static <T> T capability(GameTestHelper helper, BlockCapability<T, Direction> capability, BlockPos relative) {
+        return capability(helper, capability, relative, Direction.UP);
+    }
+
+    private static void insert(GameTestHelper helper, BlockPos port, ItemStack... stacks) {
+        IItemHandler handler = capability(helper, Capabilities.ItemHandler.BLOCK, port);
+        helper.assertTrue(handler != null, "The port at " + port + " should take items");
+        for (ItemStack stack : stacks) {
+            ItemStack rest = stack.copy();
+            for (int slot = 0; slot < handler.getSlots() && !rest.isEmpty(); slot++) {
+                rest = handler.insertItem(slot, rest, false);
+            }
+            helper.assertTrue(rest.isEmpty(), "The port should take " + stack);
+        }
+    }
+
+    private static void fillTar(GameTestHelper helper, int amount) {
+        IFluidHandler port = capability(helper, Capabilities.FluidHandler.BLOCK, at(FLUID_PORT));
+        helper.assertTrue(port != null, "The fluid input port should take fluid");
+        int filled = port.fill(new FluidStack(ModFluids.WOOD_TAR.get(), amount), IFluidHandler.FluidAction.EXECUTE);
+        helper.assertTrue(filled == amount, "The port should take " + amount + " mB of tar, took " + filled);
+    }
+
+    private static ItemStack output(AssemblerBlockEntity machine) {
+        return machine.items().getStackInSlot(MachineTypes.ASSEMBLER.layout().outputSlot(0));
+    }
+
+    private static int inputCount(AssemblerBlockEntity machine, Item item) {
+        int count = 0;
+        for (int slot = 0; slot < 4; slot++) {
+            ItemStack stack = machine.items().getStackInSlot(slot);
+            if (stack.is(item)) {
+                count += stack.getCount();
+            }
+        }
+        return count;
+    }
+
+    private static Item item(String id) {
+        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+        if (item == Items.AIR) {
+            throw new IllegalStateException(id + " should be registered by the pack mods");
+        }
+        return item;
+    }
+
+    /** The first item of a {@code c:} tag, from whichever pack mod fills it. */
+    private static Item fromTag(String tag) {
+        TagKey<Item> key = TagKey.create(Registries.ITEM, ResourceLocation.parse(tag));
+        return BuiltInRegistries.ITEM.getTag(key).flatMap(set -> set.stream().findFirst())
+                .orElseThrow(() -> new IllegalStateException("no item in " + tag)).value();
+    }
+
+    private static void succeedWhenMade(GameTestHelper helper, AssemblerBlockEntity machine, ItemStack expected) {
+        helper.succeedWhen(() -> {
+            ItemStack made = output(machine);
+            helper.assertTrue(made.is(expected.getItem()) && made.getCount() == expected.getCount(),
+                    "Expected " + expected + ", got " + made + " (" + machine.status() + ")");
+        });
+    }
+
+    /** Asserts the Assembler made {@code expected} with coal alone: no FE in its buffer and no Create block anywhere. */
+    private static void succeedWhenMadeOnFireOnly(GameTestHelper helper, AssemblerBlockEntity machine, ItemStack expected) {
+        helper.forEveryBlockInStructure(absolute -> {
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(helper.getLevel().getBlockState(absolute).getBlock());
+            helper.assertFalse(id.getNamespace().equals("create"), "No Create block may be placed, found " + id + " at " + absolute);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(machine.energy().getEnergyStored() == 0, "No FE may be involved");
+            ItemStack made = output(machine);
+            helper.assertTrue(made.is(expected.getItem()) && made.getCount() == expected.getCount(),
+                    "Expected " + expected + ", got " + made + " (" + machine.status() + ")");
+        });
+    }
+
+    private static ItemStack[] waxedWireInputs() {
+        return new ItemStack[]{new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.STRING), new ItemStack(Items.HONEYCOMB)};
+    }
+
+    private static void assertStaysWithoutEnergy(GameTestHelper helper, AssemblerBlockEntity machine, int delay) {
+        helper.runAfterDelay(delay, () -> {
+            helper.assertTrue(machine.status() == MachineStatus.NO_ENERGY, "Expected NO_ENERGY, got " + machine.status());
+            helper.assertTrue(inputCount(machine, Items.COPPER_INGOT) == 1 && output(machine).isEmpty(), "Nothing may be used or made");
+            helper.succeed();
+        });
+    }
+
+    // ---- formation -------------------------------------------------------------------------------------------------
+
+    @GameTest(template = PLATFORM)
+    public static void assemblerFormsWithAnEnergyInputPortAsItsDrive(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, energyPort());
+
+        helper.assertTrue(machine.type() == MachineTypes.ASSEMBLER, "The master should be an Assembler, got " + machine.type().id());
+        helper.assertTrue(capability(helper, Capabilities.EnergyStorage.BLOCK, at(DRIVE)) != null, "The energy port should take FE");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void assemblerFormsWithAFireboxAsItsDrive(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, firebox());
+
+        helper.assertTrue(machine.fireboxes() == 1, "One firebox expected, got " + machine.fireboxes());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void assemblerFormsWithAKineticInputPortTurnedFromBehind(GameTestHelper helper) {
+        formed(helper, kineticPort(Direction.Axis.Z));
+
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void assemblerFormsWithAKineticInputPortTurnedFromTheSide(GameTestHelper helper) {
+        formed(helper, kineticPort(Direction.Axis.X));
+
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void assemblerFormsTurnedAndMirrored(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, Mirror.FRONT_BACK, Rotation.CLOCKWISE_90, energyPort());
+
+        helper.assertTrue(machine.type() == MachineTypes.ASSEMBLER, "A turned, mirrored Assembler should form");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void fireboxDriveFuelAcceptsCoal(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, firebox());
+
+        ItemStack rest = machine.fuel().insertItem(0, new ItemStack(Items.COAL), false);
+
+        helper.assertTrue(rest.isEmpty() && machine.fuel().getStackInSlot(0).is(Items.COAL), "The firebox should take coal, left " + rest);
+        helper.succeed();
+    }
+
+    // ---- power -----------------------------------------------------------------------------------------------------
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void fireboxWithoutCoalLeavesTheAssemblerWithoutEnergy(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, firebox());
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        assertStaysWithoutEnergy(helper, machine, 40);
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void energyPortWithAnEmptyBufferLeavesTheAssemblerWithoutEnergy(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, energyPort());
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        assertStaysWithoutEnergy(helper, machine, 40);
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void kineticPortWithoutRotationLeavesTheAssemblerWithoutEnergy(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, kineticPort(Direction.Axis.Z));
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        assertStaysWithoutEnergy(helper, machine, 40);
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void kineticPortUnder32RpmStaysWithoutEnergy(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, kineticPort(Direction.Axis.Z));
+        motor(helper, at(MOTOR_BEHIND), Direction.NORTH, KineticDrive.MIN_RPM - 1);
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        assertStaysWithoutEnergy(helper, machine, CRAFT_TICKS + 40);
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void kineticPortAt64RpmMakesThePart(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, kineticPort(Direction.Axis.Z));
+        motor(helper, at(MOTOR_BEHIND), Direction.NORTH, 64);
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.WAXED_WIRE.get(), 4));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void kineticPortAtExactly32RpmMakesThePart(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, kineticPort(Direction.Axis.Z));
+        motor(helper, at(MOTOR_BEHIND), Direction.NORTH, KineticDrive.MIN_RPM);
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.WAXED_WIRE.get(), 4));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void kineticPortTurnedFromTheSideAt64RpmMakesThePart(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, kineticPort(Direction.Axis.X));
+        motor(helper, at(MOTOR_BESIDE), Direction.EAST, 64);
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.WAXED_WIRE.get(), 4));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void fireboxWithCoalRunsACraft(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.BLISTER_STEEL_INGOT.get(), 3), new ItemStack(item("create:cogwheel")));
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(machine.energy().getEnergyStored() == 0, "No FE may be involved");
+            helper.assertTrue(output(machine).is(ModItems.STEEL_GEAR.get()), "A steel gear expected, got " + output(machine) + " (" + machine.status() + ")");
+            helper.assertTrue(machine.fuel().getStackInSlot(0).isEmpty(), "The coal should be burning");
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void energyPortWithAFullBufferRunsACraft(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        int full = machine.energy().getMaxEnergyStored();
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        helper.succeedWhen(() -> {
+            ItemStack made = output(machine);
+            helper.assertTrue(made.is(ModItems.WAXED_WIRE.get()) && made.getCount() == 4,
+                    "4 waxed wire expected, got " + made + " (" + machine.status() + ")");
+            helper.assertTrue(machine.energy().getEnergyStored() < full, "The craft should draw FE");
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 60)
+    public static void assemblerRunsWhileCrafting(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(machine.status() == MachineStatus.RUNNING, "Expected RUNNING mid-craft, got " + machine.status());
+            helper.succeed();
+        });
+    }
+
+    // ---- fluid -----------------------------------------------------------------------------------------------------
+
+    @GameTest(template = PLATFORM)
+    public static void fluidInputPortTakesWoodTarUpTo4000mB(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, energyPort());
+        IFluidHandler port = capability(helper, Capabilities.FluidHandler.BLOCK, at(FLUID_PORT), Direction.SOUTH);
+        helper.assertTrue(port != null, "The fluid input port should take fluid");
+
+        int filled = port.fill(new FluidStack(ModFluids.WOOD_TAR.get(), FLUID_CAPACITY + 1_000), IFluidHandler.FluidAction.EXECUTE);
+
+        helper.assertTrue(AssemblerBlockEntity.FLUID_CAPACITY == FLUID_CAPACITY, "The tank should hold 4,000 mB");
+        helper.assertTrue(filled == FLUID_CAPACITY, "The port should take 4,000 mB, took " + filled);
+        helper.assertTrue(machine.fluidInput().getFluid().is(ModFluids.WOOD_TAR.get()) && machine.fluidInput().getFluidAmount() == FLUID_CAPACITY,
+                "The tank should hold 4,000 mB of tar, holds " + machine.fluidInput().getFluid());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void tarredPlankDrainsExactly100mBOfTar(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        fillTar(helper, 1_000);
+        insert(helper, at(INPUT_PORT), new ItemStack(Items.OAK_PLANKS, 4));
+
+        helper.succeedWhen(() -> {
+            ItemStack made = output(machine);
+            helper.assertTrue(made.is(ModItems.TARRED_PLANK.get()) && made.getCount() == 4,
+                    "4 tarred planks expected, got " + made + " (" + machine.status() + ")");
+            helper.assertTrue(machine.fluidInput().getFluidAmount() == 900, "Exactly 100 mB should be drained, left " + machine.fluidInput().getFluidAmount());
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void tarredPlankWaitsWithAnEmptyTank(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        int full = machine.energy().getMaxEnergyStored();
+        insert(helper, at(INPUT_PORT), new ItemStack(Items.OAK_PLANKS, 4));
+
+        helper.runAfterDelay(CRAFT_TICKS + 40, () -> {
+            helper.assertTrue(machine.status() == MachineStatus.IDLE, "Expected IDLE without tar, got " + machine.status());
+            helper.assertTrue(inputCount(machine, Items.OAK_PLANKS) == 4 && output(machine).isEmpty(), "The planks must stay and nothing be made");
+            helper.assertTrue(machine.energy().getEnergyStored() == full, "No FE may be drawn");
+            helper.succeed();
+        });
+    }
+
+    // ---- part recipes ----------------------------------------------------------------------------------------------
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void assemblerMakesTarredPlanksFromPlanksAndTar(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        fillTar(helper, 100);
+        insert(helper, at(INPUT_PORT), new ItemStack(Items.SPRUCE_PLANKS, 4));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.TARRED_PLANK.get(), 4));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void assemblerMakesABushedHubFromAShaftCopperAndTar(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        fillTar(helper, 50);
+        insert(helper, at(INPUT_PORT), new ItemStack(item("create:shaft")), new ItemStack(Items.COPPER_INGOT, 2));
+
+        helper.succeedWhen(() -> {
+            ItemStack made = output(machine);
+            helper.assertTrue(made.is(ModItems.BUSHED_HUB.get()) && made.getCount() == 1,
+                    "A bushed hub expected, got " + made + " (" + machine.status() + ")");
+            helper.assertTrue(machine.fluidInput().isEmpty(), "The 50 mB of tar should be used");
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void assemblerMakesASteelGearFromBlisterSteelAndACogwheel(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.BLISTER_STEEL_INGOT.get(), 3), new ItemStack(item("create:cogwheel")));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.STEEL_GEAR.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void assemblerMakesWaxedWireOnAFireboxWithoutCreate(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.WAXED_WIRE.get(), 4));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void assemblerMakesAThermopileOnAFireboxWithoutCreate(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.WAXED_WIRE.get(), 2), new ItemStack(Items.IRON_INGOT),
+                new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.THERMOPILE.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void assemblerMakesACrusherJawOnAFireboxWithoutCreate(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.CRUCIBLE_STEEL_INGOT.get(), 2), new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.CRUSHER_JAW.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void assemblerMakesACrystalDetectorOnAFireboxWithoutCreate(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.GALENA_CRYSTAL.get()), new ItemStack(ModItems.WAXED_WIRE.get()),
+                new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.CRYSTAL_DETECTOR.get(), 1));
+    }
+
+    // ---- combos: the base recipe still runs without the combo input (the firebox tests above), the combo gives more --
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void constantanGivesTwoThermopilesInsteadOfOne(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.WAXED_WIRE.get(), 2), new ItemStack(fromTag("c:ingots/constantan")),
+                new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.THERMOPILE.get(), 2));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void thermopileBaseRecipeRunsWithoutConstantanOnFe(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.WAXED_WIRE.get(), 2), new ItemStack(Items.IRON_INGOT),
+                new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.THERMOPILE.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void chargedCertusGivesTwoCrystalDetectorsInsteadOfOne(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(item("ae2:charged_certus_quartz_crystal")), new ItemStack(ModItems.WAXED_WIRE.get()),
+                new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.CRYSTAL_DETECTOR.get(), 2));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void crystalDetectorBaseRecipeRunsWithoutCertusOnFe(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.GALENA_CRYSTAL.get()), new ItemStack(ModItems.WAXED_WIRE.get()),
+                new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.CRYSTAL_DETECTOR.get(), 1));
+    }
+
+    // ---- combo against base: both recipes could run, the combo's larger yield wins ----------------------------------
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void constantanWinsOverIronWhenBothAreLoaded(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.WAXED_WIRE.get(), 2), new ItemStack(Items.IRON_INGOT),
+                new ItemStack(fromTag("c:ingots/constantan")), new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.THERMOPILE.get(), 2));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void chargedCertusWinsOverGalenaWhenBothAreLoaded(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.GALENA_CRYSTAL.get()), new ItemStack(item("ae2:charged_certus_quartz_crystal")),
+                new ItemStack(ModItems.WAXED_WIRE.get()), new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.CRYSTAL_DETECTOR.get(), 2));
+    }
+
+    // ---- kinetic port lifecycle --------------------------------------------------------------------------------------
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void kineticPortSlowedBelow32RpmMidCraftStopsTheAssembler(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, kineticPort(Direction.Axis.Z));
+        motor(helper, at(MOTOR_BEHIND), Direction.NORTH, 64);
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(machine.status() == MachineStatus.RUNNING, "Expected RUNNING at 64 RPM, got " + machine.status());
+            CreateTestSupport.setMotorSpeed(helper.getLevel(), helper.absolutePos(at(MOTOR_BEHIND)), KineticDrive.MIN_RPM / 2);
+        });
+        assertStaysWithoutEnergy(helper, machine, CRAFT_TICKS + 40);
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void breakingTheKineticPortTakesTheAssemblerApart(GameTestHelper helper) {
+        formed(helper, kineticPort(Direction.Axis.Z));
+
+        helper.destroyBlock(at(DRIVE));
+
+        helper.assertTrue(helper.getBlockState(at(CONTROLLER)).is(ModBlocks.ASSEMBLER_CONTROLLER.get()),
+                "The controller should be back after the port breaks, got " + helper.getBlockState(at(CONTROLLER)));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void kineticDrivesSurviveASaveAndReload(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, kineticPort(Direction.Axis.Z));
+        var registries = helper.getLevel().registryAccess();
+
+        AssemblerBlockEntity reloaded = new AssemblerBlockEntity(machine.getBlockPos(), machine.getBlockState());
+        reloaded.loadWithComponents(machine.saveWithoutMetadata(registries), registries);
+
+        helper.assertTrue(reloaded.kineticDrives().equals(List.of(helper.absolutePos(at(DRIVE)))),
+                "Expected the port as the kinetic drive after reload, got " + reloaded.kineticDrives());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void kineticPortCannotBeMovedByPistons(GameTestHelper helper) {
+        helper.assertTrue(kineticPort().defaultBlockState().getPistonPushReaction() == PushReaction.BLOCK,
+                "The kinetic port should refuse to be pushed");
+        helper.assertTrue(kineticPort().defaultBlockState().is(BlockTags.create(ResourceLocation.parse("create:non_movable"))),
+                "The kinetic port should be tagged create:non_movable");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void assemblerTankRefusesWater(GameTestHelper helper) {
+        formed(helper, energyPort());
+        IFluidHandler port = capability(helper, Capabilities.FluidHandler.BLOCK, at(FLUID_PORT), Direction.SOUTH);
+
+        int filled = port.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
+
+        helper.assertTrue(filled == 0, "Water should not enter the Assembler tank, filled " + filled);
+        helper.succeed();
+    }
+}

@@ -13,7 +13,13 @@ public final class MachineData {
     public static final int CAPACITY_LOW = 3;
     public static final int CAPACITY_HIGH = 4;
     public static final int STATUS = 5;
-    public static final int COUNT = 6;
+    /** Fire left in a firebox machine, in {@link #PROGRESS_SCALE} parts of the fuel item burning. */
+    public static final int BURN = 6;
+    /** The tank the screen shows (the Assembler's fluid input, the Smelter's tar): amount and capacity in mB, fluid id. */
+    public static final int FLUID_AMOUNT = 7;
+    public static final int FLUID_CAPACITY = 8;
+    public static final int FLUID_ID = 9;
+    public static final int COUNT = 10;
     public static final int PROGRESS_SCALE = 1000;
 
     private MachineData() {

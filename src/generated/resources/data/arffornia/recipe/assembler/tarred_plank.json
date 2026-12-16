@@ -1,0 +1,26 @@
+{
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "fluid_ingredients": [
+    {
+      "amount": 100,
+      "fluid": "arffornia:wood_tar"
+    }
+  ],
+  "ingredients": [
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "minecraft:planks"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "results": [
+    {
+      "count": 4,
+      "id": "arffornia:tarred_plank"
+    }
+  ],
+  "time": 200
+}

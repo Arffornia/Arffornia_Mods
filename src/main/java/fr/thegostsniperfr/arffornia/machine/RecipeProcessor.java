@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,8 +33,8 @@ import java.util.function.ToIntFunction;
  * only taken at commit, so stopping or breaking the machine mid-craft never loses items.
  * <p>
  * The search runs again after the inventory changed, and every second while idle; a craft in progress keeps its recipe.
- * Otherwise recipes with more ingredients come first, so an optional combo (spec 028: crucible steel with coke) wins
- * over its base recipe.
+ * Otherwise recipes with more ingredients come first, then those that give more, so an optional combo (spec 028:
+ * crucible steel with coke, a thermopile with constantan) wins over its base recipe.
  * A machine with {@link MachineType.RecipeSelection#SELECTED} only ever considers the recipe the player selected.
  * <p>
  * A machine may run a batch of several crafts at once, in the recipe's time: inputs, results and energy scale with the
@@ -41,8 +42,9 @@ import java.util.function.ToIntFunction;
  * progress keeps its batch while it still fits, so items arriving mid-craft do not restart it.
  * <p>
  * Fluid results (spec 028) go into the machine's fluid output; a recipe that has some waits while the machine has none
- * ({@link MachineStatus#NO_FLUID_PORT}) or while it is full. Recipes with fluid ingredients are skipped: no machine
- * drains a fluid input yet (the Assembler, Mods#207, adds it).
+ * ({@link MachineStatus#NO_FLUID_PORT}) or while it is full. Fluid ingredients (the Assembler's wood tar) must be in the
+ * machine's fluid input when the recipe is chosen and are drained at commit, with the items; a machine without a fluid
+ * input skips such recipes.
  */
 public final class RecipeProcessor {
     /** An idle machine looks again this often, so a milestone completed meanwhile starts it without an inventory change. */
@@ -64,6 +66,8 @@ public final class RecipeProcessor {
     private int batch = 1;
     private int foundBatch = 1;
     private MachineStatus status = MachineStatus.IDLE;
+    @Nullable
+    private IFluidHandler fluidInput;
     @Nullable
     private IFluidHandler fluidOutput;
 
@@ -121,10 +125,12 @@ public final class RecipeProcessor {
 
     /**
      * One server tick; returns true when the saved state changed. {@code reportsTriggers} false keeps this machine off
-     * the trigger bus (a replayed tutorial machine). {@code fluidOutput} is null when the machine has no fluid output.
+     * the trigger bus (a replayed tutorial machine). {@code fluidInput} and {@code fluidOutput} are null when the machine
+     * has none.
      */
-    public boolean tick(ServerLevel level, IItemHandlerModifiable items, Power power, @Nullable IFluidHandler fluidOutput,
-                        long progressionId, boolean reportsTriggers) {
+    public boolean tick(ServerLevel level, IItemHandlerModifiable items, Power power, @Nullable IFluidHandler fluidInput,
+                        @Nullable IFluidHandler fluidOutput, long progressionId, boolean reportsTriggers) {
+        this.fluidInput = fluidInput;
         this.fluidOutput = fluidOutput;
         MinecraftServer server = level.getServer();
         if (!Progressions.isServing(server, progressionId)) {
@@ -186,12 +192,13 @@ public final class RecipeProcessor {
                 .filter(holder -> !selectionRequired || holder.id().equals(selected))
                 .sorted(Comparator.comparing((RecipeHolder<MachineRecipe> holder) -> !(progress > 0 && isPreferred(holder)))
                         .thenComparing(holder -> -holder.value().ingredients().size())
+                        .thenComparing(holder -> -holder.value().mainResult().getCount())
                         .thenComparing(holder -> holder.id().toString()))
                 .toList();
         MachineStatus best = MachineStatus.IDLE;
         for (RecipeHolder<MachineRecipe> holder : candidates) {
             MachineRecipe recipe = holder.value();
-            if (!recipe.fluidIngredients().isEmpty() || recipe.allocate(inputs).isEmpty()) {
+            if ((!recipe.fluidIngredients().isEmpty() && fluidInput == null) || recipe.allocate(inputs).isEmpty() || !fluidsPresent(recipe)) {
                 continue;
             }
             if (!Stages.isUnlocked(level.getServer(), progressionId, recipe.stage())) {
@@ -233,7 +240,49 @@ public final class RecipeProcessor {
     }
 
     private boolean batchFits(IItemHandlerModifiable items, List<ItemStack> inputs, MachineRecipe scaled) {
-        return scaled.allocate(inputs).isPresent() && resultsFit(items, scaled);
+        return scaled.allocate(inputs).isPresent() && fluidsPresent(scaled) && resultsFit(items, scaled);
+    }
+
+    /** Whether the fluid input holds every fluid ingredient; ingredients of the same fluid add up. */
+    private boolean fluidsPresent(MachineRecipe recipe) {
+        if (recipe.fluidIngredients().isEmpty()) {
+            return true;
+        }
+        if (fluidInput == null) {
+            return false;
+        }
+        int[] left = new int[fluidInput.getTanks()];
+        for (int tank = 0; tank < left.length; tank++) {
+            left[tank] = fluidInput.getFluidInTank(tank).getAmount();
+        }
+        for (SizedFluidIngredient ingredient : recipe.fluidIngredients()) {
+            boolean found = false;
+            for (int tank = 0; tank < left.length && !found; tank++) {
+                FluidStack held = fluidInput.getFluidInTank(tank);
+                if (!held.isEmpty() && left[tank] >= ingredient.amount() && ingredient.ingredient().test(held)) {
+                    left[tank] -= ingredient.amount();
+                    found = true;
+                }
+            }
+            if (!found) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** What to drain for {@code ingredient}: the matching fluid of the input at the ingredient's amount, or empty. */
+    private FluidStack drainable(SizedFluidIngredient ingredient) {
+        if (fluidInput == null) {
+            return FluidStack.EMPTY;
+        }
+        for (int tank = 0; tank < fluidInput.getTanks(); tank++) {
+            FluidStack held = fluidInput.getFluidInTank(tank);
+            if (!held.isEmpty() && held.getAmount() >= ingredient.amount() && ingredient.ingredient().test(held)) {
+                return held.copyWithAmount(ingredient.amount());
+            }
+        }
+        return FluidStack.EMPTY;
     }
 
     private boolean isPreferred(RecipeHolder<MachineRecipe> holder) {
@@ -280,7 +329,7 @@ public final class RecipeProcessor {
 
     private boolean commit(IItemHandlerModifiable items, MachineRecipe recipe) {
         Optional<int[]> allocation = recipe.allocate(inputs(items));
-        if (allocation.isEmpty() || !resultsFit(items, recipe)) {
+        if (allocation.isEmpty() || !fluidsPresent(recipe) || !resultsFit(items, recipe)) {
             current = null;
             return false;
         }
@@ -289,6 +338,9 @@ public final class RecipeProcessor {
             if (taken[slot] > 0) {
                 items.extractItem(slot, taken[slot], false);
             }
+        }
+        for (SizedFluidIngredient ingredient : recipe.fluidIngredients()) {
+            fluidInput.drain(drainable(ingredient), IFluidHandler.FluidAction.EXECUTE);
         }
         for (int i = 0; i < recipe.results().size(); i++) {
             items.insertItem(layout.outputSlot(i), recipe.results().get(i).copy(), false);

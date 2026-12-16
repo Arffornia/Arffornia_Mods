@@ -1,0 +1,86 @@
+---
+navigation:
+  title: Assembler
+  parent: multiblocks/index.md
+  icon: arffornia:assembler_controller
+item_ids:
+  - arffornia:assembler_controller
+---
+
+# Assembler
+
+Build the structure, then use the Wrench on <ItemLink id="arffornia:assembler_controller" optional /> to form it.
+
+The Assembler joins up to four items and one fluid into one part, one part at a time. Put the items into the Item Input Port and wood tar into the Fluid Input Port, with a bucket or a pipe; take the part from the Item Output Port.
+
+The drive block at the back powers it. Pick one: the Energy Input Port (any mod's electricity, 2,000 FE a part), a Firebox (furnace fuel, one coal for eight parts) or, with Create, a Kinetic Input Port turned by a shaft at 32 RPM or more. All three work at the same speed. Without fuel, power or rotation the Assembler waits.
+
+## Blocks needed
+
+| Block | Count |
+|---|---|
+| <ItemLink id="arffornia:machine_casing" optional /> | 7 |
+| <ItemLink id="minecraft:iron_bars" optional /> | 6 |
+| <ItemLink id="arffornia:assembler_controller" optional /> | 1 |
+| <ItemLink id="arffornia:energy_input_port" optional /> | 1 |
+| <ItemLink id="arffornia:fluid_input_port" optional /> | 1 |
+| <ItemLink id="arffornia:item_input_port" optional /> | 1 |
+| <ItemLink id="arffornia:item_output_port" optional /> | 1 |
+
+## Whole structure
+
+<GameScene zoom="3">
+  <Block id="arffornia:machine_casing" x="0" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="1" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="2" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="0" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="1" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="2" y="0" z="1" />
+  <Block id="arffornia:item_input_port" x="0" y="1" z="0" />
+  <Block id="arffornia:assembler_controller" x="1" y="1" z="0" />
+  <Block id="arffornia:item_output_port" x="2" y="1" z="0" />
+  <Block id="arffornia:energy_input_port" x="0" y="1" z="1" />
+  <Block id="arffornia:fluid_input_port" x="1" y="1" z="1" />
+  <Block id="arffornia:machine_casing" x="2" y="1" z="1" />
+  <Block id="minecraft:iron_bars" x="0" y="2" z="0" />
+  <Block id="minecraft:iron_bars" x="1" y="2" z="0" />
+  <Block id="minecraft:iron_bars" x="2" y="2" z="0" />
+  <Block id="minecraft:iron_bars" x="0" y="2" z="1" />
+  <Block id="minecraft:iron_bars" x="1" y="2" z="1" />
+  <Block id="minecraft:iron_bars" x="2" y="2" z="1" />
+</GameScene>
+
+## Layer by layer
+
+### Layer 1 of 3
+
+<GameScene zoom="4">
+  <Block id="arffornia:machine_casing" x="0" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="1" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="2" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="0" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="1" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="2" y="0" z="1" />
+</GameScene>
+
+### Layer 2 of 3
+
+<GameScene zoom="4">
+  <Block id="arffornia:item_input_port" x="0" y="0" z="0" />
+  <Block id="arffornia:assembler_controller" x="1" y="0" z="0" />
+  <Block id="arffornia:item_output_port" x="2" y="0" z="0" />
+  <Block id="arffornia:energy_input_port" x="0" y="0" z="1" />
+  <Block id="arffornia:fluid_input_port" x="1" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="2" y="0" z="1" />
+</GameScene>
+
+### Layer 3 of 3
+
+<GameScene zoom="4">
+  <Block id="minecraft:iron_bars" x="0" y="0" z="0" />
+  <Block id="minecraft:iron_bars" x="1" y="0" z="0" />
+  <Block id="minecraft:iron_bars" x="2" y="0" z="0" />
+  <Block id="minecraft:iron_bars" x="0" y="0" z="1" />
+  <Block id="minecraft:iron_bars" x="1" y="0" z="1" />
+  <Block id="minecraft:iron_bars" x="2" y="0" z="1" />
+</GameScene>

@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -29,6 +31,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -60,6 +63,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
                 case MachineData.CAPACITY_LOW -> MachineData.low(energy.getMaxEnergyStored());
                 case MachineData.CAPACITY_HIGH -> MachineData.high(energy.getMaxEnergyStored());
                 case MachineData.STATUS -> status().ordinal();
+                case MachineData.BURN -> menuBurn();
+                case MachineData.FLUID_AMOUNT -> menuTank() != null ? menuTank().getFluidInTank(0).getAmount() : 0;
+                case MachineData.FLUID_CAPACITY -> menuTank() != null ? menuTank().getTankCapacity(0) : 0;
+                case MachineData.FLUID_ID -> menuTank() != null ? BuiltInRegistries.FLUID.getId(menuTank().getFluidInTank(0).getFluid()) : 0;
                 default -> 0;
             };
         }
@@ -114,7 +121,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         boolean changed;
         processing = true;
         try {
-            changed = canOperate() ? processor.tick(level, items, this::drawPower, fluidOutput(), linkedProgressionId, !replayed) : processor.halt(MachineStatus.NOT_FORMED);
+            changed = canOperate() ? processor.tick(level, items, this::drawPower, fluidInput(), fluidOutput(), linkedProgressionId, !replayed) : processor.halt(MachineStatus.NOT_FORMED);
         } finally {
             processing = false;
         }
@@ -133,10 +140,40 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         return energy.consume(fePerTick);
     }
 
+    /** Where recipe fluid ingredients are drained from; null when this machine has no fluid input. */
+    @Nullable
+    protected IFluidHandler fluidInput() {
+        return null;
+    }
+
     /** Where recipe fluid results go; null when this machine has no fluid output. */
     @Nullable
     protected IFluidHandler fluidOutput() {
         return null;
+    }
+
+    /** The tank the screen shows: the fluid input, else the fluid output; null shows none. */
+    @Nullable
+    public IFluidHandler menuTank() {
+        IFluidHandler input = fluidInput();
+        IFluidHandler tank = input != null ? input : fluidOutput();
+        return tank != null && tank.getTanks() > 0 && tank.getTankCapacity(0) > 0 ? tank : null;
+    }
+
+    /** The fuel slot the screen shows, or null when this machine burns no fuel. */
+    @Nullable
+    public IItemHandlerModifiable fuelSlot() {
+        return null;
+    }
+
+    /** Fire left, in {@link MachineData#PROGRESS_SCALE} parts; 0 for a machine without fuel. */
+    protected int menuBurn() {
+        return 0;
+    }
+
+    // A fuel that leaves an item behind (a lava bucket) would jam the only slot: nothing can take the remainder out.
+    public static boolean isFuel(ItemStack stack) {
+        return stack.getBurnTime(RecipeType.SMELTING) > 0 && !stack.hasCraftingRemainingItem();
     }
 
     /** The progress arrow of the screen, in {@link MachineData#PROGRESS_SCALE} parts. */
@@ -165,7 +202,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
 
     /** What the client menu needs to build itself; read back by the menu type's factory. */
     protected void writeMenuData(RegistryFriendlyByteBuf buf) {
-        MachineMenu.writeOpenData(buf, worldPosition, type.layout());
+        MachineMenu.writeOpenData(buf, worldPosition, type.layout(), fuelSlot() != null, menuTank() != null);
     }
 
     @Override

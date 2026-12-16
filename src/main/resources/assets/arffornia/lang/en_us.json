@@ -155,7 +155,7 @@
   "gui.arffornia.machine.side.both": "input and output",
   "gui.arffornia.machine.status.idle": "Idle",
   "gui.arffornia.machine.status.running": "Working",
-  "gui.arffornia.machine.status.no_energy": "No energy",
+  "gui.arffornia.machine.status.no_energy": "No fuel or power",
   "gui.arffornia.machine.status.output_full": "Output full",
   "gui.arffornia.machine.status.locked": "Locked",
   "gui.arffornia.staged.locked": "Locked for your team",
@@ -820,5 +820,23 @@
   "item.arffornia.galena_crystal": "Galena Crystal",
   "item.arffornia.crystal_detector": "Crystal Detector",
   "block.arffornia.firebox": "Firebox",
-  "gui.arffornia.machine.status.no_fluid_port": "Needs a fluid output port"
+  "gui.arffornia.machine.status.no_fluid_port": "Needs a fluid output port",
+
+  "block.arffornia.assembler_controller": "Assembler Controller",
+  "block.arffornia.assembler": "Assembler",
+  "block.arffornia.kinetic_input_port": "Kinetic Input Port",
+  "gui.arffornia.machine.tank": "%s: %s / %s mB",
+  "gui.arffornia.machine.tank_empty": "Empty: 0 / %s mB",
+  "gui.arffornia.machine.fuel": "Fuel: coal, charcoal, wood, any furnace fuel",
+  "jei.arffornia.machine.time": "%s s",
+  "arffornia.ponder.assembler.header": "The Assembler",
+  "arffornia.ponder.assembler.text_1": "The Assembler joins items and wood tar into parts. It is a multiblock.",
+  "arffornia.ponder.assembler.text_2": "First layer: machine casings.",
+  "arffornia.ponder.assembler.text_3": "Second layer: the controller between the item ports, and behind them the drive and the fluid port.",
+  "arffornia.ponder.assembler.text_4": "Third layer: iron bars on top.",
+  "arffornia.ponder.assembler.text_5": "The drive powers it: an Energy Input Port for FE...",
+  "arffornia.ponder.assembler.text_6": "...or a Firebox for coal, or with Create a Kinetic Input Port at 32 RPM or more. All run at the same speed.",
+  "arffornia.ponder.assembler.text_7": "Use the Wrench on the controller. The Assembler forms.",
+  "arffornia.ponder.assembler.text_8": "Pour wood tar into the fluid port, with a bucket or a pipe.",
+  "arffornia.ponder.assembler.text_9": "Items go in the input port. The part comes out of the output port."
 }

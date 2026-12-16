@@ -1,6 +1,8 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
+import fr.thegostsniperfr.arffornia.machine.KineticDrive;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineType;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
@@ -10,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -49,7 +52,8 @@ import java.util.List;
  * Spec 028: a structure built with one or more fireboxes keeps a fuel slot, filled through any firebox, and burns
  * vanilla furnace fuel at the vanilla rate while a craft runs (one tick of burn time per craft tick and per craft of the
  * batch) whenever its FE buffer cannot pay. A machine that declares a {@link #fluidOutputCapacity()} and is built with a
- * fluid output port gets a tank for recipe fluid results, drained through that port.
+ * fluid output port gets a tank for recipe fluid results, drained through that port. A kinetic input port
+ * ({@link KineticDrive}) stays a Create block in the formed structure and powers crafts for free while it turns fast enough.
  */
 public class MultiblockMachineBlockEntity extends MachineBlockEntity implements GeoBlockEntity {
     private static final int IDLE_AFTER_TICKS = 20;
@@ -63,7 +67,10 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     private int ticksSinceRunning = IDLE_AFTER_TICKS;
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private int fireboxes;
+    private List<BlockPos> kineticDrives = List.of();
     private int burnLeft;
+    /** Burn time of the fuel item last put on the fire, for the screen's flame. */
+    private int burnTotal;
     private final ItemStackHandler fuel = new ItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -125,6 +132,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         this.mirrored = formation.mirrored();
         this.units = formation.units();
         this.fireboxes = countPorts(PortKind.FIREBOX);
+        this.kineticDrives = parts.stream().filter(pos -> level != null && level.getBlockEntity(pos) instanceof KineticDrive).toList();
         this.hasFluidOutput = fluidOutputCapacity() > 0 && countPorts(PortKind.FLUID_OUTPUT) > 0;
         fluidTank.setCapacity(hasFluidOutput ? fluidOutputCapacity() : 0);
         linkToProgression(progressionId);
@@ -146,9 +154,15 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return 0;
     }
 
-    // A fuel that leaves an item behind (a lava bucket) would jam the only slot: nothing can take the remainder out.
-    public static boolean isFuel(ItemStack stack) {
-        return stack.getBurnTime(RecipeType.SMELTING) > 0 && !stack.hasCraftingRemainingItem();
+    @Nullable
+    @Override
+    public IItemHandlerModifiable fuelSlot() {
+        return fireboxes > 0 ? fuel : null;
+    }
+
+    @Override
+    protected int menuBurn() {
+        return burnTotal > 0 ? MachineData.scaledProgress(burnLeft, burnTotal) : 0;
     }
 
     /** How many fireboxes power this structure. */
@@ -180,9 +194,15 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return itemView(mode);
     }
 
+    /** Where the structure's kinetic input ports stand. */
+    public List<BlockPos> kineticDrives() {
+        return kineticDrives;
+    }
+
+    /** Rotation first, since it costs nothing once a wheel turns, then FE, then fuel. */
     @Override
     protected boolean drawPower(int fePerTick, int batch) {
-        if (super.drawPower(fePerTick, batch)) {
+        if (turning() || super.drawPower(fePerTick, batch)) {
             return true;
         }
         if (fireboxes == 0) {
@@ -196,10 +216,23 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
             }
             fuel.extractItem(0, 1, false);
             burnLeft += burnTime;
+            burnTotal = burnLeft;
         }
         burnLeft = Math.max(0, burnLeft - batch);
         setChanged();
         return true;
+    }
+
+    private boolean turning() {
+        if (level == null) {
+            return false;
+        }
+        for (BlockPos pos : kineticDrives) {
+            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof KineticDrive drive && drive.turnsFastEnough()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Nullable
@@ -235,8 +268,13 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         }
         disassembling = true;
         for (BlockPos pos : parts) {
-            if (!pos.equals(removed) && level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.belongsTo(worldPosition)) {
+            if (pos.equals(removed)) {
+                continue;
+            }
+            if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.belongsTo(worldPosition)) {
                 level.setBlock(pos, part.original(), 3);
+            } else if (level.getBlockEntity(pos) instanceof FormsInPlace inPlace) {
+                inPlace.leaveStructure();
             }
         }
         if (!worldPosition.equals(removed)) {
@@ -315,6 +353,10 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         tag.putInt("units", units);
         tag.putInt("fireboxes", fireboxes);
         tag.putInt("burnLeft", burnLeft);
+        tag.putInt("burnTotal", burnTotal);
+        ListTag drives = new ListTag();
+        kineticDrives.forEach(pos -> drives.add(NbtUtils.writeBlockPos(pos)));
+        tag.put("kineticDrives", drives);
         tag.put("fuel", fuel.serializeNBT(registries));
         tag.putBoolean("hasFluidOutput", hasFluidOutput);
         tag.put("fluidTank", fluidTank.writeToNBT(registries, new CompoundTag()));
@@ -329,11 +371,17 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
             NbtUtils.readBlockPos(wrap(entry), "pos").ifPresent(loaded::add);
         }
         parts = List.copyOf(loaded);
+        List<BlockPos> drives = new ArrayList<>();
+        for (Tag entry : tag.getList("kineticDrives", Tag.TAG_INT_ARRAY)) {
+            NbtUtils.readBlockPos(wrap(entry), "pos").ifPresent(drives::add);
+        }
+        kineticDrives = List.copyOf(drives);
         mirrored = tag.getBoolean("mirrored");
         units = Math.max(1, tag.getInt("units"));
         working = tag.getBoolean("working");
         fireboxes = Math.max(0, tag.getInt("fireboxes"));
         burnLeft = Math.max(0, tag.getInt("burnLeft"));
+        burnTotal = Math.max(burnLeft, tag.getInt("burnTotal"));
         if (tag.contains("fuel")) {
             fuel.deserializeNBT(registries, tag.getCompound("fuel"));
         }

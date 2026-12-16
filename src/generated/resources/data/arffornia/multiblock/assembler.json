@@ -1,0 +1,14 @@
+{
+  "master": "arffornia:assembler",
+  "structure": "arffornia:multiblock/assembler",
+  "substitutes": [
+    {
+      "block": "arffornia:energy_input_port",
+      "with": [
+        "arffornia:firebox",
+        "arffornia:kinetic_input_port"
+      ]
+    }
+  ],
+  "trigger": "arffornia:assembler_controller"
+}

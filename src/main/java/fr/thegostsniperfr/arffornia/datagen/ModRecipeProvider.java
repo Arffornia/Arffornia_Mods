@@ -39,6 +39,11 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('B', Items.BRICKS).define('F', Items.FURNACE).define('I', Items.IRON_INGOT)
                 .unlockedBy("has_furnace", has(Items.FURNACE))
                 .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.ASSEMBLER_CONTROLLER.get())
+                .pattern("IPI").pattern("CTC").pattern("III")
+                .define('I', Items.IRON_INGOT).define('P', Items.PISTON).define('C', Items.COPPER_INGOT).define('T', Items.CRAFTING_TABLE)
+                .unlockedBy("has_piston", has(Items.PISTON))
+                .save(output);
         ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.ALLOY_CRUCIBLE.get())
                 .pattern("B B").pattern("BCB").pattern("BRB")
                 .define('B', Items.BRICKS).define('C', Items.CAULDRON).define('R', Items.REDSTONE)

@@ -1,5 +1,14 @@
-// 1.21.1	2026-12-15T23:29:25.596677714	Arffornia material recipes
+// 1.21.1	2026-12-16T01:02:07.190834351	Arffornia material recipes
 19b4b48d475e9f0307becc6689ad284664149ae0 data/arffornia/recipe/alloy_furnace/gunmetal.json
+effa49b5ca35ac067dffd96bc4cdf1698be2d394 data/arffornia/recipe/assembler/bushed_hub.json
+04adab346c3e32f67e80ff35c09bd1ae2e318444 data/arffornia/recipe/assembler/crusher_jaw.json
+cfd39be55e0bda2fbcfb210db7ee5b027e435100 data/arffornia/recipe/assembler/crystal_detector.json
+10bdd8ee356909d14a1429dab04214d317cf143e data/arffornia/recipe/assembler/crystal_detector_certus.json
+92f31701b9ad2dd5a110931fe33371a05ca8421c data/arffornia/recipe/assembler/steel_gear.json
+2b5117a086f1c5d23db50ee678857f3c631283a6 data/arffornia/recipe/assembler/tarred_plank.json
+72f2811f35803b914bfa884471dbd0eb84ea1a20 data/arffornia/recipe/assembler/thermopile.json
+09f049455ed222c0d7996b525cb0d7a2b2fff7a9 data/arffornia/recipe/assembler/thermopile_constantan.json
+e8310cc6138c05f707ee13810c275c4ed8985005 data/arffornia/recipe/assembler/waxed_wire.json
 00af19e9212cc2a8673a2f1c312a2b54e4386323 data/arffornia/recipe/smelter/blister_steel.json
 28808386daa68a7ff8fd6c7b7cb00da9289b0872 data/arffornia/recipe/smelter/crucible_steel.json
 6c6563ca47f4b9384a8a2e4c6c8bb5ac7cc84fbc data/arffornia/recipe/smelter/crucible_steel_coke.json

@@ -53,7 +53,58 @@ public final class MaterialRecipeProvider implements DataProvider {
         list.add(new Recipe("alloy_furnace/gunmetal", withTags(machine("alloy_furnace",
                 List.of(sized(tag("c:ingots/copper"), 6), sized(tag("c:ingots/tin"), 1), sized(tag("c:ingots/zinc"), 1)),
                 stack(own("gunmetal_ingot"), 8)), "c:ingots/tin", "c:ingots/zinc")));
+        list.addAll(assemblerRecipes());
         return list;
+    }
+
+    /** Spec 028: the seven parts and the two combos, made only by the Assembler. */
+    private static List<Recipe> assemblerRecipes() {
+        List<Recipe> list = new ArrayList<>();
+        list.add(new Recipe("assembler/tarred_plank", withFluid(machine("assembler",
+                List.of(sized(tag("minecraft:planks"), 4)), stack(own("tarred_plank"), 4)), 100)));
+        list.add(new Recipe("assembler/bushed_hub", withMod(withFluid(machine("assembler",
+                List.of(sized(item("create:shaft"), 1), sized(tag("c:ingots/copper"), 2)), stack(own("bushed_hub"), 1)), 50), "create")));
+        list.add(new Recipe("assembler/steel_gear", withMod(machine("assembler",
+                List.of(sized(item(own("blister_steel_ingot")), 3), sized(item("create:cogwheel"), 1)), stack(own("steel_gear"), 1)), "create")));
+        list.add(new Recipe("assembler/waxed_wire", machine("assembler",
+                List.of(sized(tag("c:ingots/copper"), 1), sized(item("minecraft:string"), 1), sized(item("minecraft:honeycomb"), 1)),
+                stack(own("waxed_wire"), 4))));
+        list.add(new Recipe("assembler/thermopile", machine("assembler",
+                List.of(sized(item(own("waxed_wire")), 2), sized(tag("c:ingots/iron"), 1), sized(item(own("gunmetal_ingot")), 1)),
+                stack(own("thermopile"), 1))));
+        list.add(new Recipe("assembler/crusher_jaw", machine("assembler",
+                List.of(sized(item(own("crucible_steel_ingot")), 2), sized(item(own("gunmetal_ingot")), 1)), stack(own("crusher_jaw"), 1))));
+        list.add(new Recipe("assembler/crystal_detector", machine("assembler",
+                List.of(sized(item(own("galena_crystal")), 1), sized(item(own("waxed_wire")), 1), sized(item(own("gunmetal_ingot")), 1)),
+                stack(own("crystal_detector"), 1))));
+        list.add(new Recipe("assembler/thermopile_constantan", withTags(machine("assembler",
+                List.of(sized(item(own("waxed_wire")), 2), sized(tag("c:ingots/constantan"), 1), sized(item(own("gunmetal_ingot")), 1)),
+                stack(own("thermopile"), 2)), "c:ingots/constantan")));
+        list.add(new Recipe("assembler/crystal_detector_certus", withMod(machine("assembler",
+                List.of(sized(item("ae2:charged_certus_quartz_crystal"), 1), sized(item(own("waxed_wire")), 1),
+                        sized(item(own("gunmetal_ingot")), 1)), stack(own("crystal_detector"), 2)), "ae2")));
+        return list;
+    }
+
+    private static JsonObject withFluid(JsonObject json, int woodTar) {
+        JsonArray fluids = new JsonArray();
+        JsonObject tar = new JsonObject();
+        tar.addProperty("fluid", own("wood_tar"));
+        tar.addProperty("amount", woodTar);
+        fluids.add(tar);
+        json.add("fluid_ingredients", fluids);
+        return json;
+    }
+
+    /** Loads the recipe only with {@code mod}, whose item it names. */
+    private static JsonObject withMod(JsonObject json, String mod) {
+        JsonArray conditions = new JsonArray();
+        JsonObject loaded = new JsonObject();
+        loaded.addProperty("type", "neoforge:mod_loaded");
+        loaded.addProperty("modid", mod);
+        conditions.add(loaded);
+        json.add("neoforge:conditions", conditions);
+        return json;
     }
 
     @Override

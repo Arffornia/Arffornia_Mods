@@ -5,7 +5,8 @@
     {
       "block": "arffornia:energy_input_port",
       "with": [
-        "arffornia:firebox"
+        "arffornia:firebox",
+        "arffornia:kinetic_input_port"
       ]
     },
     {

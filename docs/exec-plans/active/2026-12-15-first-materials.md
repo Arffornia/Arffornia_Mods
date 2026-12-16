@@ -49,7 +49,39 @@ the Water power milestone (Mods#208), final models and textures (Assets#26), gen
 - [x] Step 5 (2026-12-16)
 - [x] Step 6 (2026-12-16)
 - [x] Docs, AGENTS.md and rules updated
-- [ ] PR opened
+- [x] PR opened: #225, merged as 00e9ba1 (2026-12-16)
+
+## Mods#207: the Assembler (2026-12-16)
+Issue: https://github.com/Arffornia/Arffornia_Mods/issues/207 · branch `feat/207-assembler`.
+Goal: the Assembler multiblock (3x2x3, `MachineTypes.ASSEMBLER`, `SlotLayout(4, 2)`, 4,000 mB tar tank), its three
+drives (energy input port, firebox, Create kinetic input port, also accepted at the Smelter and kiln energy port), the
+seven part recipes and two combos, fluid ingredients drained, the fuel slot and tank in the machine screen, JEI, Ponder,
+guide page. Out of scope: keystone replacements (Mods#208), final model (Assets#26).
+
+7. Fluid ingredients: `RecipeProcessor` checks the machine's fluid input when it picks a recipe and drains it at commit
+   — verify: GameTests `tarredPlankDrainsExactly100mBOfTar`, `tarredPlankWaitsWithAnEmptyTank`.
+8. Kinetic port (`compat/create/`, registered only with Create): a Create kinetic block that stays in place when the
+   structure forms (`FormsInPlace`), powers crafts at 32 RPM or more (`KineticDrive`), 4 SU per RPM — verify: GameTests
+   `kineticPort*`.
+9. Assembler: blocks, block entity, structure and substitutes by datagen, recipes by datagen — verify: GameTests per
+   drive, per part, per combo, no-Create firebox runs.
+10. Menu: fuel slot under a flame and a tank gauge in `MachineScreen`; protocol 1.11 — verify: `make gui-lint` shots.
+11. JEI category, Ponder scene, guide page en and fr — verify: in-game screenshots, ux-evaluator.
+12. Review, PR, merge, playthroughs on main, Assembler GUI screenshots FR and EN at GUI scale 2 and 3.
+
+Progress (Mods#207):
+- [x] Steps 7-11 written; tests by an independent writer from the acceptance criteria (2026-12-16)
+- [ ] Step 12
+
+Decisions (Mods#207):
+| Date | Decision | Options considered | Why | Decided by |
+|---|---|---|---|---|
+| 2026-12-16 | Fluid ingredients are drained at commit, not when the craft starts | start (spec text) / commit | items are taken at commit so a stopped craft never loses inputs; the fluid follows the same rule | agent (reversible) |
+| 2026-12-16 | Rotation powers first, then FE, then fuel | any order | rotation is free once a wheel turns; FE and fuel are spent | agent (reversible) |
+| 2026-12-16 | The kinetic port stays a Create block in the formed structure (`FormsInPlace`) | part block / stay in place | a part block would cut the shaft | agent (reversible) |
+| 2026-12-16 | Without Create, substitutes drop the kinetic port's id instead of failing the definition | fail / drop | dev runs and datagen have no Create | agent (reversible) |
+| 2026-12-16 | A tie between recipes of equal ingredient count goes to the larger yield | id order / yield | a combo with as many ingredients as its base (thermopile, crystal detector) must win | agent (reversible) |
+| 2026-12-16 | `NO_ENERGY` reads "No fuel or power" for every machine | new status / reword | the spec's status, true for every drive | agent (reversible) |
 
 ## Decision log
 | Date | Decision | Options considered | Why | Decided by |

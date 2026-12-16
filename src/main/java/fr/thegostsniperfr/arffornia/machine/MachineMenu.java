@@ -24,31 +24,40 @@ public class MachineMenu extends AbstractContainerMenu {
     public static final int OUTPUT_X = 116;
     public static final int SLOTS_Y = 17;
     public static final int COLUMNS = 3;
+    /** Under the progress bar, between inputs and outputs, with the flame above it as in a furnace. */
+    public static final int FUEL_X = 98;
+    public static final int FUEL_Y = 47;
     private static final int SLOT_SIZE = 18;
     private static final int PLAYER_INVENTORY_Y = 84;
 
     private final SlotLayout layout;
+    private final boolean hasFuel;
+    private final boolean hasTank;
     private final BlockPos pos;
     private final ContainerData data;
     @Nullable
     private final MachineBlockEntity machine;
 
     public MachineMenu(int containerId, Inventory inventory, MachineBlockEntity machine) {
-        this(containerId, inventory, machine.getBlockPos(), machine.type().layout(), machine.items(), machine.data(), machine);
+        this(containerId, inventory, machine.getBlockPos(), machine.type().layout(), machine.items(), machine.fuelSlot(),
+                machine.menuTank() != null, machine.data(), machine);
     }
 
     public MachineMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf extraData) {
-        this(containerId, inventory, extraData.readBlockPos(), SlotLayout.STREAM_CODEC.decode(extraData));
+        this(containerId, inventory, extraData.readBlockPos(), SlotLayout.STREAM_CODEC.decode(extraData), extraData.readBoolean(), extraData.readBoolean());
     }
 
-    private MachineMenu(int containerId, Inventory inventory, BlockPos pos, SlotLayout layout) {
-        this(containerId, inventory, pos, layout, new ItemStackHandler(layout.size()), new SimpleContainerData(MachineData.COUNT), null);
+    private MachineMenu(int containerId, Inventory inventory, BlockPos pos, SlotLayout layout, boolean hasFuel, boolean hasTank) {
+        this(containerId, inventory, pos, layout, new ItemStackHandler(layout.size()), hasFuel ? new ItemStackHandler(1) : null,
+                hasTank, new SimpleContainerData(MachineData.COUNT), null);
     }
 
     private MachineMenu(int containerId, Inventory inventory, BlockPos pos, SlotLayout layout, IItemHandlerModifiable items,
-                        ContainerData data, @Nullable MachineBlockEntity machine) {
+                        @Nullable IItemHandlerModifiable fuel, boolean hasTank, ContainerData data, @Nullable MachineBlockEntity machine) {
         super(ModMenuTypes.MACHINE_MENU.get(), containerId);
         this.layout = layout;
+        this.hasFuel = fuel != null;
+        this.hasTank = hasTank;
         this.pos = pos;
         this.data = data;
         this.machine = machine;
@@ -63,6 +72,14 @@ public class MachineMenu extends AbstractContainerMenu {
                 }
             });
         }
+        if (fuel != null) {
+            addSlot(new SlotItemHandler(fuel, 0, FUEL_X, FUEL_Y) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return MachineBlockEntity.isFuel(stack);
+                }
+            });
+        }
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
                 addSlot(new Slot(inventory, column + row * 9 + 9, 8 + column * SLOT_SIZE, PLAYER_INVENTORY_Y + row * SLOT_SIZE));
@@ -74,13 +91,25 @@ public class MachineMenu extends AbstractContainerMenu {
         addDataSlots(data);
     }
 
-    public static void writeOpenData(RegistryFriendlyByteBuf buf, BlockPos pos, SlotLayout layout) {
+    public static void writeOpenData(RegistryFriendlyByteBuf buf, BlockPos pos, SlotLayout layout, boolean hasFuel, boolean hasTank) {
         buf.writeBlockPos(pos);
         SlotLayout.STREAM_CODEC.encode(buf, layout);
+        buf.writeBoolean(hasFuel);
+        buf.writeBoolean(hasTank);
     }
 
     public SlotLayout layout() {
         return layout;
+    }
+
+    /** Whether the machine burns fuel: a firebox structure shows its fuel slot. */
+    public boolean hasFuel() {
+        return hasFuel;
+    }
+
+    /** Whether the screen shows a tank (the Assembler's wood tar, the Smelter's output). */
+    public boolean hasTank() {
+        return hasTank;
     }
 
     public BlockPos pos() {
@@ -99,10 +128,17 @@ public class MachineMenu extends AbstractContainerMenu {
         }
         ItemStack source = slot.getItem();
         ItemStack moved = source.copy();
-        int machineSlots = layout.size();
+        int machineSlots = layout.size() + (hasFuel ? 1 : 0);
         boolean fromMachine = index < machineSlots;
-        if (fromMachine ? !moveItemStackTo(source, machineSlots, slots.size(), true) : !moveItemStackTo(source, 0, layout.inputs(), false)) {
-            return ItemStack.EMPTY;
+        if (fromMachine) {
+            if (!moveItemStackTo(source, machineSlots, slots.size(), true)) {
+                return ItemStack.EMPTY;
+            }
+        } else {
+            boolean toFuel = hasFuel && MachineBlockEntity.isFuel(source) && moveItemStackTo(source, layout.size(), machineSlots, false);
+            if (!toFuel && !moveItemStackTo(source, 0, layout.inputs(), false)) {
+                return ItemStack.EMPTY;
+            }
         }
         if (source.isEmpty()) {
             slot.set(ItemStack.EMPTY);

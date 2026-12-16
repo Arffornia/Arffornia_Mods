@@ -8,12 +8,18 @@ import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
  * The screen every machine shares, drawn by the component kit so a new {@link fr.thegostsniperfr.arffornia.machine.SlotLayout}
- * needs no art: slots, an energy gauge, a progress bar and the machine status.
+ * needs no art: slots, an energy gauge, a progress bar and the machine status; for a firebox machine its fuel slot under
+ * a flame, as in a furnace, and for a machine with a tank (spec 028) a fluid gauge on the right.
  */
 public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final int GAUGE_X = 10;
@@ -22,6 +28,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final int GAUGE_HEIGHT = 52;
     private static final int BAR_WIDTH = 24;
     private static final int BAR_HEIGHT = 8;
+    private static final int TANK_X = 156;
+    private static final int FLAME_SIZE = 14;
+    private static final int FLAME_X = MachineMenu.FUEL_X + 1;
+    private static final int FLAME_Y = MachineMenu.FUEL_Y - FLAME_SIZE - 2;
+    private static final ResourceLocation FLAME = ResourceLocation.withDefaultNamespace("container/furnace/lit_progress");
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -43,6 +54,19 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (isHovering(GAUGE_X, GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, mouseX, mouseY)) {
             graphics.renderTooltip(font, Component.translatable("gui.arffornia.machine.energy",
                     MachineData.energy(menu.data()), MachineData.capacity(menu.data())), mouseX, mouseY);
+        } else if (menu.hasTank() && isHovering(TANK_X, GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, mouseX, mouseY)) {
+            int amount = menu.data().get(MachineData.FLUID_AMOUNT);
+            int capacity = menu.data().get(MachineData.FLUID_CAPACITY);
+            Component tank = amount > 0 && fluid() != Fluids.EMPTY
+                    ? Component.translatable("gui.arffornia.machine.tank", new FluidStack(fluid(), 1).getHoverName(), amount, capacity)
+                    : Component.translatable("gui.arffornia.machine.tank_empty", capacity);
+            graphics.renderTooltip(font, tank, mouseX, mouseY);
+        } else if (menu.hasFuel() && hoveredSlot == null
+                && isHovering(MachineMenu.FUEL_X, FLAME_Y, 16, MachineMenu.FUEL_Y + 16 - FLAME_Y, mouseX, mouseY)) {
+            graphics.renderTooltip(font, Component.translatable("gui.arffornia.machine.fuel"), mouseX, mouseY);
+        } else if (menu.hasFuel() && hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.x == MachineMenu.FUEL_X
+                && hoveredSlot.y == MachineMenu.FUEL_Y) {
+            graphics.renderTooltip(font, Component.translatable("gui.arffornia.machine.fuel"), mouseX, mouseY);
         }
     }
 
@@ -67,6 +91,20 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         ArfKit.gauge(graphics, leftPos + GAUGE_X, topPos + GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, energy, ArfTokens.ACCENT);
         ArfKit.progress(graphics, leftPos + barX(), topPos + MachineMenu.SLOTS_Y + 4, barWidth(), BAR_HEIGHT,
                 menu.data().get(MachineData.PROGRESS) / (float) MachineData.PROGRESS_SCALE);
+        if (menu.hasFuel()) {
+            int lit = (int) Math.ceil(FLAME_SIZE * Math.min(1F, menu.data().get(MachineData.BURN) / (float) MachineData.PROGRESS_SCALE));
+            if (lit > 0) {
+                graphics.blitSprite(FLAME, FLAME_SIZE, FLAME_SIZE, 0, FLAME_SIZE - lit, leftPos + FLAME_X, topPos + FLAME_Y + FLAME_SIZE - lit, FLAME_SIZE, lit);
+            }
+        }
+        if (menu.hasTank()) {
+            FluidGauge.render(graphics, leftPos + TANK_X, topPos + GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, fluid(),
+                    menu.data().get(MachineData.FLUID_AMOUNT), menu.data().get(MachineData.FLUID_CAPACITY));
+        }
+    }
+
+    private Fluid fluid() {
+        return BuiltInRegistries.FLUID.byId(menu.data().get(MachineData.FLUID_ID));
     }
 
     @Override

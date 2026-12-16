@@ -6,15 +6,11 @@ import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
@@ -65,30 +61,7 @@ public class SettlingTankScreen extends AbstractContainerScreen<SettlingTankMenu
     }
 
     private void renderGauge(GuiGraphics graphics, int x, int y) {
-        ArfKit.well(graphics, x - 1, y - 1, GAUGE_WIDTH + 2, GAUGE_HEIGHT + 2);
-        int capacity = menu.capacity();
-        if (capacity > 0 && menu.amount() > 0 && menu.fluid() != Fluids.EMPTY) {
-            int filled = Math.max(1, (int) ((long) GAUGE_HEIGHT * Math.min(menu.amount(), capacity) / capacity));
-            FluidStack stack = new FluidStack(menu.fluid(), 1);
-            IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(menu.fluid());
-            TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(extensions.getStillTexture(stack));
-            int tint = extensions.getTintColor(stack);
-            float red = (tint >> 16 & 0xFF) / 255.0F;
-            float green = (tint >> 8 & 0xFF) / 255.0F;
-            float blue = (tint & 0xFF) / 255.0F;
-            int top = y + GAUGE_HEIGHT - filled;
-            graphics.enableScissor(x, top, x + GAUGE_WIDTH, y + GAUGE_HEIGHT);
-            for (int tileY = y + GAUGE_HEIGHT - 16; tileY > top - 16; tileY -= 16) {
-                for (int tileX = x; tileX < x + GAUGE_WIDTH; tileX += 16) {
-                    graphics.blit(tileX, tileY, 0, 16, 16, sprite, red, green, blue, 1.0F);
-                }
-            }
-            graphics.disableScissor();
-        }
-        for (int mark = 1; mark < 4; mark++) {
-            int markY = y + GAUGE_HEIGHT * mark / 4;
-            graphics.fill(x, markY, x + 4, markY + 1, ArfTokens.PLUM_300);
-        }
+        FluidGauge.render(graphics, x, y, GAUGE_WIDTH, GAUGE_HEIGHT, menu.fluid(), menu.amount(), menu.capacity());
     }
 
     @Override

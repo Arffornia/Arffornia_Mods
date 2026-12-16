@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "ingredients": [
+    {
+      "count": 3,
+      "ingredient": {
+        "item": "arffornia:blister_steel_ingot"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "create:cogwheel"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "results": [
+    {
+      "count": 1,
+      "id": "arffornia:steel_gear"
+    }
+  ],
+  "time": 200
+}

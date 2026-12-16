@@ -11,7 +11,7 @@ item_ids:
 
 Build the structure, then use the Wrench on <ItemLink id="arffornia:smelter_controller" optional /> to form it.
 
-A Firebox may take the place of the Energy Input Port: it burns furnace fuel while the Smelter works, so the Smelter needs no electricity. Put the fuel in by hand or with a hopper.
+A Firebox may take the place of the Energy Input Port: it burns furnace fuel while the Smelter works, so the Smelter needs no electricity. Put the fuel in by hand or with a hopper. With Create, a Kinetic Input Port turned at 32 RPM or more works too.
 
 One brick of the middle layer may be a Fluid Output Port. The Smelter needs it to keep wood tar: empty it with a bucket or a pipe.
 

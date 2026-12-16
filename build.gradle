@@ -326,6 +326,9 @@ dependencies {
     compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.7") { transitive = false }
     // PneumaticCraft dismantles its blocks for other mods' wrenches from a serverbound packet: the claim check mixes in there.
     compileOnly("curse.maven:pneumaticcraft-281849:6288626") { transitive = false }
+    // Spec 028 kinetic input port: a Create kinetic block, registered only when Create is loaded (the pack ships this file).
+    compileOnly("curse.maven:create-328085:6641610") { transitive = false }
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:1.0.4") { transitive = false }
 
     compileOnly 'net.luckperms:api:5.4'
 

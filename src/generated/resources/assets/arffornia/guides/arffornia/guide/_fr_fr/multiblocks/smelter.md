@@ -11,7 +11,7 @@ item_ids:
 
 Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:smelter_controller" optional /> pour la former.
 
-Un Foyer peut remplacer le Port d'entrée d'énergie : il brûle du combustible de four pendant que la Fonderie travaille, sans électricité. Mets le combustible à la main ou avec un entonnoir.
+Un Foyer peut remplacer le Port d'entrée d'énergie : il brûle du combustible de four pendant que la Fonderie travaille, sans électricité. Mets le combustible à la main ou avec un entonnoir. Avec Create, un Port d'entrée cinétique tourné à 32 tr/min ou plus marche aussi.
 
 Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fonderie en a besoin pour garder le goudron de bois : vide-le avec un seau ou un tuyau.
 

@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "S",
+    "C",
+    "G"
+  ],
+  "key": {
+    "S": {
+      "item": "create:shaft"
+    },
+    "C": {
+      "item": "arffornia:machine_casing"
+    },
+    "G": {
+      "item": "arffornia:steel_gear"
+    }
+  },
+  "result": {
+    "id": "arffornia:kinetic_input_port",
+    "count": 1
+  }
+}

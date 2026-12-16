@@ -7,6 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 
 import java.util.List;
@@ -25,9 +26,17 @@ import java.util.Optional;
 public record Substitute(Block block, List<Block> with, Optional<Integer> layer, Optional<Integer> max) {
     public static final int MAX_PER_STRUCTURE = 16;
 
+    /**
+     * Ids of blocks from a mod that is not loaded are dropped: the kinetic input port exists only with Create, and a
+     * structure stays buildable with its other drives without it.
+     */
+    private static final Codec<List<Block>> PRESENT_BLOCKS = ResourceLocation.CODEC.listOf(1, 8).xmap(
+            ids -> ids.stream().flatMap(id -> BuiltInRegistries.BLOCK.getOptional(id).stream()).toList(),
+            blocks -> blocks.stream().map(BuiltInRegistries.BLOCK::getKey).toList());
+
     public static final Codec<Substitute> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             BuiltInRegistries.BLOCK.byNameCodec().fieldOf("block").forGetter(Substitute::block),
-            BuiltInRegistries.BLOCK.byNameCodec().listOf(1, 8).fieldOf("with").forGetter(Substitute::with),
+            PRESENT_BLOCKS.fieldOf("with").forGetter(Substitute::with),
             Codec.intRange(0, 64).optionalFieldOf("layer").forGetter(Substitute::layer),
             Codec.intRange(1, 64).optionalFieldOf("max").forGetter(Substitute::max)
     ).apply(instance, Substitute::new));

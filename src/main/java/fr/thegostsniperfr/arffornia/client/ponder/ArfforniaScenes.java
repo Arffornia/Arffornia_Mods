@@ -203,6 +203,72 @@ final class ArfforniaScenes {
         scene.markAsFinished();
     }
 
+    static void assembler(SceneBuilder scene, SceneBuildingUtil util) {
+        scene.title("assembler", "The Assembler");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        Selection structure = util.select().fromTo(1, 1, 1, 3, 3, 2);
+        BlockPos controller = util.grid().at(2, 2, 1);
+        Vec3 controllerFront = util.vector().blockSurface(controller, Direction.NORTH);
+
+        scene.overlay().showOutline(PonderPalette.WHITE, "ghost", structure, 80);
+        scene.overlay().showText(70).text("The Assembler joins items and wood tar into parts. It is a multiblock.")
+                .pointAt(util.vector().topOf(2, 3, 2)).placeNearTarget().attachKeyFrame();
+        scene.idle(80);
+
+        scene.world().showSection(util.select().layer(1), Direction.DOWN);
+        scene.overlay().showText(50).text("First layer: machine casings.")
+                .pointAt(util.vector().topOf(1, 1, 1)).placeNearTarget().attachKeyFrame();
+        scene.idle(60);
+        scene.world().showSection(util.select().layer(2), Direction.DOWN);
+        scene.overlay().showText(80).text("Second layer: the controller between the item ports, and behind them the drive and the fluid port.")
+                .pointAt(controllerFront).placeNearTarget().attachKeyFrame();
+        scene.idle(90);
+        scene.world().showSection(util.select().layer(3), Direction.DOWN);
+        scene.overlay().showText(50).text("Third layer: iron bars on top.")
+                .pointAt(util.vector().topOf(2, 3, 2)).placeNearTarget().attachKeyFrame();
+        scene.idle(60);
+
+        BlockPos drive = util.grid().at(1, 2, 2);
+        scene.overlay().showOutline(PonderPalette.BLUE, "drive", util.select().position(drive), 140);
+        scene.overlay().showText(70).text("The drive powers it: an Energy Input Port for FE...")
+                .colored(PonderPalette.BLUE).pointAt(util.vector().blockSurface(drive, Direction.WEST)).placeNearTarget().attachKeyFrame();
+        scene.idle(75);
+        scene.world().setBlock(drive, ModBlocks.FIREBOX.get().defaultBlockState(), true);
+        scene.overlay().showText(70).text("...or a Firebox for coal, or with Create a Kinetic Input Port at 32 RPM or more. All run at the same speed.")
+                .colored(PonderPalette.BLUE).pointAt(util.vector().blockSurface(drive, Direction.WEST)).placeNearTarget();
+        scene.idle(80);
+
+        scene.overlay().showControls(controllerFront, Pointing.DOWN, 40).rightClick().withItem(new ItemStack(ModItems.WRENCH.get()));
+        scene.overlay().showText(60).text("Use the Wrench on the controller. The Assembler forms.")
+                .pointAt(controllerFront).placeNearTarget().attachKeyFrame();
+        scene.idle(30);
+        scene.effects().indicateSuccess(controller);
+        scene.idle(40);
+
+        Vec3 fluidPort = util.vector().blockSurface(util.grid().at(2, 2, 2), Direction.UP);
+        scene.overlay().showControls(fluidPort, Pointing.DOWN, 50).withItem(new ItemStack(ModItems.WOOD_TAR_BUCKET.get()));
+        scene.overlay().showText(70).text("Pour wood tar into the fluid port, with a bucket or a pipe.")
+                .pointAt(fluidPort).placeNearTarget().attachKeyFrame();
+        scene.idle(80);
+
+        Vec3 input = util.vector().blockSurface(util.grid().at(1, 2, 1), Direction.NORTH);
+        Vec3 output = util.vector().blockSurface(util.grid().at(3, 2, 1), Direction.NORTH);
+        scene.overlay().showControls(input, Pointing.DOWN, 40).withItem(new ItemStack(Items.OAK_PLANKS, 4));
+        scene.overlay().showText(80).text("Items go in the input port. The part comes out of the output port.")
+                .pointAt(input).placeNearTarget().attachKeyFrame();
+        scene.effects().emitParticles(util.vector().topOf(drive), scene.effects().simpleParticleEmitter(ParticleTypes.SMOKE, new Vec3(0, 0.05, 0)), 1, 90);
+        scene.idle(40);
+        for (int i = 0; i < 2; i++) {
+            scene.world().createItemEntity(output.add(0, 0, -0.2), new Vec3(0, 0.18, -0.1), new ItemStack(ModItems.TARRED_PLANK.get(), 4));
+            scene.idle(20);
+        }
+        scene.idle(40);
+        scene.world().modifyEntities(ItemEntity.class, ItemEntity::discard);
+        scene.markAsFinished();
+    }
+
     /** Swaps the built blocks for the formed machine, as {@code Multiblocks.tryForm} does in a real world. */
     private static void form(SceneBuilder scene, SceneBuildingUtil util, BlockPos controller) {
         Selection structure = util.select().fromTo(1, 1, 1, 3, 3, 3);

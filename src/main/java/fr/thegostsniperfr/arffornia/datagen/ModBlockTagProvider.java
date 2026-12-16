@@ -38,7 +38,10 @@ public final class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.INJECTOR_CONTROLLER.get(), ModBlocks.PARTICLE_INJECTOR.get(), ModBlocks.SPECTROMETER_CORE.get(),
                 ModBlocks.SPECTROMETER.get(), ModBlocks.CALORIMETER_CORE.get(), ModBlocks.CALORIMETER.get(),
                 ModBlocks.QUANTUM_TRAP_CORE.get(), ModBlocks.QUANTUM_TRAP.get(), ModBlocks.VOID_ANALYSER_CORE.get(), ModBlocks.VOID_ANALYSER.get(),
-                ModBlocks.PYLON_MK1.get(), ModBlocks.PYLON_MK2.get(), ModBlocks.PYLON_MK3.get(), ModBlocks.FIREBOX.get());
+                ModBlocks.PYLON_MK1.get(), ModBlocks.PYLON_MK2.get(), ModBlocks.PYLON_MK3.get(), ModBlocks.FIREBOX.get(),
+                ModBlocks.ASSEMBLER_CONTROLLER.get(), ModBlocks.ASSEMBLER.get());
+        // Registered only with Create (spec 028 kinetic input port).
+        tag(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "kinetic_input_port"));
         // The Elevator's controller holds the only record of its tower: nothing may move it or blow holes in the tower.
         tag(BlockTags.WITHER_IMMUNE).add(ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());
         tag(BlockTags.DRAGON_IMMUNE).add(ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());

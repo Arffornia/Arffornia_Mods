@@ -37,6 +37,12 @@
     "arffornia:accelerator_pylon_mk1",
     "arffornia:accelerator_pylon_mk2",
     "arffornia:accelerator_pylon_mk3",
-    "arffornia:firebox"
+    "arffornia:firebox",
+    "arffornia:assembler_controller",
+    "arffornia:assembler",
+    {
+      "id": "arffornia:kinetic_input_port",
+      "required": false
+    }
   ]
 }

@@ -39,7 +39,8 @@ public final class PonderSchematicProvider implements DataProvider {
                         {"            ", " gggggggggg ", "            ", "          E ", "            "},
                         {"            ", "            ", "            ", "          e ", "            "},
                 },
-                "smelter", smelter());
+                "smelter", smelter(),
+                "assembler", assembler());
     }
 
     private static String[][] smelter() {
@@ -53,6 +54,17 @@ public final class PonderSchematicProvider implements DataProvider {
             for (int z = 0; z < 3; z++) {
                 layers[y + 1][z + 1] = " " + structure[y][z] + " ";
             }
+        }
+        return layers;
+    }
+
+    /** The Assembler on a 5x5 plate, its front row at z 1; its controller is 'A' here, since 'K' is the Smelter's. */
+    private static String[][] assembler() {
+        String[][] structure = MultiblockStructureProvider.ASSEMBLER_LAYERS;
+        String[][] layers = new String[structure.length + 1][];
+        layers[0] = plate(5, 5);
+        for (int y = 0; y < structure.length; y++) {
+            layers[y + 1] = new String[]{"     ", " " + structure[y][0].replace('K', 'A') + " ", " " + structure[y][1] + " ", "     ", "     "};
         }
         return layers;
     }
@@ -72,6 +84,12 @@ public final class PonderSchematicProvider implements DataProvider {
 
     static Map<Character, BlockState> keys() {
         Map<Character, BlockState> keys = new HashMap<>(MultiblockStructureProvider.smelterKeys());
+        MultiblockStructureProvider.assemblerKeys().forEach((key, state) -> {
+            if (key != 'K') {
+                keys.putIfAbsent(key, state);
+            }
+        });
+        keys.put('A', ModBlocks.ASSEMBLER_CONTROLLER.get().defaultBlockState());
         keys.put('p', Blocks.SNOW_BLOCK.defaultBlockState());
         keys.put('q', Blocks.WHITE_CONCRETE.defaultBlockState());
         keys.put('E', ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());

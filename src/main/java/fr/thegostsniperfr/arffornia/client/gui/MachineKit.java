@@ -299,10 +299,13 @@ public final class MachineKit {
         return 11 + font.width(Component.translatable("gui.arffornia.machine.ready"));
     }
 
-    /** Direction C's ready stamp: a green check and "Ready" in white with the vanilla shadow, for a dark backdrop. */
+    /** Direction C's ready stamp: a green check and "Ready" in white on a dark plate rimmed green, over whatever the drawing has there. */
     public static void readyStamp(GuiGraphics g, Font font, int x, int y) {
+        int w = readyStampWidth(font);
+        g.fill(x - 3, y - 2, x + w + 2, y + 10, 0xFF3C783C);
+        g.fill(x - 2, y - 1, x + w + 1, y + 9, 0xFF1E1E1E);
         g.blitSprite(CHECKMARK, x, y, 9, 8);
-        GuiLint.box(g, "well", x - 1, y - 1, readyStampWidth(font) + 2, 10, VanillaGui.WHITE, 0xFF1E1E1E, "", false);
+        GuiLint.box(g, "well", x - 2, y - 1, w + 3, 10, VanillaGui.WHITE, 0xFF1E1E1E, "", false);
         g.drawString(font, Component.translatable("gui.arffornia.machine.ready"), x + 11, y, VanillaGui.WHITE, true);
     }
 }

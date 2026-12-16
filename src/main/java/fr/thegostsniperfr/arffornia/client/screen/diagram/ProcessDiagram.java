@@ -38,6 +38,11 @@ abstract class ProcessDiagram implements MachineDiagram {
         return keys;
     }
 
+    /** The result cannot leave: the outputs are full, or a fluid result has no port to go out through. */
+    private static boolean outBlocked(DiagramState s) {
+        return s.status() == MachineStatus.OUTPUT_FULL || s.status() == MachineStatus.NO_FLUID_PORT;
+    }
+
     private int outStep() {
         return keys.size() - 1;
     }
@@ -50,7 +55,7 @@ abstract class ProcessDiagram implements MachineDiagram {
             StepState state;
             if (step == fireStep && s.status() == MachineStatus.NO_ENERGY) {
                 state = StepState.BLOCKED;
-            } else if (step == outStep() && s.status() == MachineStatus.OUTPUT_FULL) {
+            } else if (step == outStep() && outBlocked(s)) {
                 state = StepState.BLOCKED;
             } else if (!s.running()) {
                 state = StepState.IDLE;
@@ -78,7 +83,7 @@ abstract class ProcessDiagram implements MachineDiagram {
         if (s.status() == MachineStatus.NO_ENERGY) {
             return fireStep;
         }
-        if (s.status() == MachineStatus.OUTPUT_FULL) {
+        if (outBlocked(s)) {
             return outStep();
         }
         return s.running() ? phaseSteps[s.currentPhase(phases)] : -1;

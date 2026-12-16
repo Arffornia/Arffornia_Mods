@@ -70,6 +70,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final int FLYOUT_W = 128;
     private static final int FLYOUT_PAD = 7;
     private static final int CLOSE = 11;
+    /** Light red: 4.5:1 and more on the banner's near-black. */
+    private static final int BANNER_URGENT = 0xFFFF7070;
     private static final ResourceLocation TAB = ResourceLocation.withDefaultNamespace("advancements/tab_left_middle");
     private static final ResourceLocation TAB_TOP = ResourceLocation.withDefaultNamespace("advancements/tab_left_top");
     private static final ResourceLocation TAB_HOVER = ResourceLocation.withDefaultNamespace("advancements/tab_left_middle_selected");
@@ -250,6 +252,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             if (tab >= 0) {
                 graphics.renderTooltip(font, tabName(tabs.get(tab)), mouseX, mouseY);
             }
+            renderPortTooltip(graphics, mouseX, mouseY);
             return;
         }
         super.render(graphics, mouseX, mouseY, partialTick);
@@ -258,6 +261,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         renderFlyout(graphics, state, mouseX, mouseY);
         graphics.pose().popPose();
         if (insideFlyout(mouseX, mouseY)) {
+            renderPortTooltip(graphics, mouseX, mouseY);
             return;
         }
         renderTooltip(graphics, mouseX, mouseY);
@@ -534,6 +538,19 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
     }
 
+    /** Over a partly switched-off port's row: what "partly off" means. */
+    private void renderPortTooltip(GuiGraphics g, int mouseX, int mouseY) {
+        int[] box = flyoutBox();
+        if (box == null || open != Tab.PORTS) {
+            return;
+        }
+        for (int i = 0; i < menu.ports().size(); i++) {
+            if (menu.portState(i) == MachinePorts.State.PARTIAL && inside(mouseX, mouseY, box[0], box[1] + 24 + i * PORT_ROW, box[2], PORT_ROW)) {
+                g.renderTooltip(font, font.split(Component.translatable("gui.arffornia.machine.port.partial_hint"), 160), mouseX, mouseY);
+            }
+        }
+    }
+
     /** One row per port: its block in a frame of its role colour, what it carries, its side and state, and an on/off box. */
     private void renderPorts(GuiGraphics g, int[] box, int mouseX, int mouseY) {
         for (int i = 0; i < menu.ports().size(); i++) {
@@ -617,7 +634,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         }
         if (s.hasFuel()) {
             MachineScreenLayout.Pos flame = menu.screenLayout().flame();
-            VanillaGui.flame(g, leftPos + flame.x(), topPos + flame.y(), s.running() || s.burn() > 0 ? s.burn() : 0F);
+            VanillaGui.flame(g, leftPos + flame.x(), topPos + flame.y(), s.running() ? s.burn() : 0F);
         } else if (showsEnergy(s)) {
             int[] box = energyBox();
             MachineKit.energyGauge(g, leftPos + box[0], topPos + box[1], box[2], box[3], s.energy() / (float) s.energyCapacity());
@@ -646,7 +663,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         g.pose().translate(wx + 1, wy + 1, 0);
         diagram.draw(g, font, s);
         diagram.chips(g, font, s, steps);
-        if (ready(s)) {
+        if (ready(s) && banner(s).isEmpty()) {
             MachineKit.readyStamp(g, font, MachineDiagram.W - 3 - MachineKit.readyStampWidth(font), 3);
         }
         g.pose().popPose();
@@ -667,7 +684,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                     graphics.renderItem(new ItemStack(Items.CLOCK), x, y);
                 }
             }
-            case PORTS -> graphics.renderItem(new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), x, y);
+            case PORTS -> graphics.renderItem(new ItemStack(Items.HOPPER), x, y);
             case RECIPES -> graphics.renderItem(new ItemStack(Items.BOOK), x, y);
         }
     }
@@ -678,26 +695,66 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         DiagramState state = state(0);
         int plaqueW = MachineKit.plaque(graphics, font, diagram.family(), PLAQUE_X, PLAQUE_Y, title);
-        Component right = state.running() && state.craftTicks() > 0
-                ? Component.translatable("gui.arffornia.machine.progress", Math.round(state.progress() * 100), state.secondsLeft())
-                : ask(state);
+        Component right = header(state);
         if (right != null) {
-            int w = font.width(right);
-            int rightEdge = imageWidth - 7;
-            if (PLAQUE_X + plaqueW + 6 + w <= rightEdge) {
-                boolean urgent = !state.running() && state.status() != MachineStatus.IDLE || !hints.missing().isEmpty() && state.status() == MachineStatus.IDLE;
-                graphics.drawString(font, right, rightEdge - w, PLAQUE_Y + 4, urgent ? VanillaGui.RED : VanillaGui.LABEL, false);
+            boolean urgent = urgent(state);
+            if (fitsHeader(right)) {
+                graphics.drawString(font, right, imageWidth - 7 - font.width(right), PLAQUE_Y + 4, urgent ? VanillaGui.RED : VanillaGui.LABEL, false);
+            } else if (state.running()) {
+                Component percent = Component.translatable("gui.arffornia.machine.percent", Math.round(state.progress() * 100));
+                graphics.drawString(font, percent, imageWidth - 7 - font.width(percent), PLAQUE_Y + 4, VanillaGui.LABEL, false);
+            }
+        }
+        List<FormattedCharSequence> banner = banner(state);
+        if (!banner.isEmpty()) {
+            int bx = WINDOW_X + 1;
+            int by = WINDOW_Y + 1;
+            int bh = banner.size() * 9 + 3;
+            graphics.fill(bx, by, bx + MachineDiagram.W, by + bh, 0xE0101010);
+            GuiLint.box(graphics, "well", bx, by, MachineDiagram.W, bh, BANNER_URGENT, 0xFF101010, "", false);
+            for (int i = 0; i < banner.size(); i++) {
+                graphics.drawString(font, banner.get(i), bx + 3, by + 2 + i * 9, urgent(state) ? BANNER_URGENT : VanillaGui.WHITE, false);
             }
         }
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, VanillaGui.LABEL, false);
         drawBlocked(graphics, state);
     }
 
+    /** The title row's words: the progress while it runs, else what to do now. */
+    @Nullable
+    private Component header(DiagramState s) {
+        return s.running() && s.craftTicks() > 0
+                ? Component.translatable("gui.arffornia.machine.progress", Math.round(s.progress() * 100), s.secondsLeft())
+                : ask(s);
+    }
+
+    private boolean urgent(DiagramState s) {
+        return !s.running() && s.status() != MachineStatus.IDLE || !hints.missing().isEmpty() && s.status() == MachineStatus.IDLE;
+    }
+
+    private boolean fitsHeader(Component text) {
+        return PLAQUE_X + MachineKit.plaqueWidth(font, title) + 6 + font.width(text) <= imageWidth - 7;
+    }
+
+    /**
+     * What to do now when it is too long for the title row beside a long name (French mostly): up to two lines across the
+     * top of the process window instead of dropping it. Empty when the title row holds it or nothing is asked.
+     */
+    private List<FormattedCharSequence> banner(DiagramState s) {
+        Component text = header(s);
+        if (text == null || s.running() || fitsHeader(text)) {
+            return List.of();
+        }
+        List<FormattedCharSequence> lines = font.split(text, MachineDiagram.W - 6);
+        return lines.size() > 2 ? lines.subList(0, 2) : lines;
+    }
+
     /** The one place the player must act on, framed red with a badge: the outputs, the fuel or power, the missing tank. */
     private void drawBlocked(GuiGraphics g, DiagramState s) {
         switch (s.status()) {
             case OUTPUT_FULL -> {
-                int bottom = menu.layout().outputs() > 1 ? output(menu.layout().outputs() - 1).y + 17 : BIG_SLOT_Y + MachineKit.BIG_SLOT;
+                // below the second output's role outline, with the same 1 px gap the frame keeps around every slot
+                int bottom = menu.layout().outputs() > 1 ? output(menu.layout().outputs() - 1).y + 19 : BIG_SLOT_Y + MachineKit.BIG_SLOT;
                 VanillaGui.blocked(g, BIG_SLOT_X, BIG_SLOT_Y, MachineKit.BIG_SLOT, bottom - BIG_SLOT_Y);
                 VanillaGui.badge(g, font, BIG_SLOT_X + MachineKit.BIG_SLOT - 5, BIG_SLOT_Y - 6);
             }

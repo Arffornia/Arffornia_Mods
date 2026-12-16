@@ -87,7 +87,7 @@ public class SettlingTankScreen extends AbstractContainerScreen<SettlingTankMenu
                 graphics.fill(px, py, px + 2, py + 2, 0xFF3C3A38);
             }
         }
-        VanillaGui.pipe(graphics, 3, x + TANK_X + TANK_W, y + SettlingTankMenu.SLAG_Y + 8, x + ARROW_X - 1, y + SettlingTankMenu.SLAG_Y + 8);
+        VanillaGui.pipe(graphics, 3, x + TANK_X + TANK_W + 2, y + SettlingTankMenu.SLAG_Y + 8, x + ARROW_X - 3, y + SettlingTankMenu.SLAG_Y + 8);
         VanillaGui.arrow(graphics, x + ARROW_X, y + SettlingTankMenu.SLAG_Y, settling ? progress : 0F);
     }
 

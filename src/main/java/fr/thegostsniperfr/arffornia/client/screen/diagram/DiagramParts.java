@@ -19,10 +19,8 @@ public final class DiagramParts {
     static final ResourceLocation IRON = VanillaGui.block("iron_block");
     static final ResourceLocation ANVIL = VanillaGui.block("anvil");
     static final ResourceLocation RAIL = VanillaGui.block("rail");
-    static final ResourceLocation FIRE = VanillaGui.block("fire_0");
     static final ResourceLocation LAVA = VanillaGui.block("lava_still");
     static final ResourceLocation REDSTONE = VanillaGui.block("redstone_block");
-    static final int FIRE_FRAMES = 32;
     static final int LAVA_FRAMES = 20;
 
     static final int CAVITY = 0xFF261E1C;
@@ -87,30 +85,45 @@ public final class DiagramParts {
     static int[] firebox(GuiGraphics g, int x, int y, int w, int h) {
         VanillaGui.tile(g, COBBLE, x, y, w, h);
         g.renderOutline(x, y, w, h, 0xFF1E1E1E);
-        int[] opening = {x + 5, y + 2, w - 10, h - 4};
-        VanillaGui.inset(g, opening[0], opening[1], opening[2], opening[3], 0xFF181210);
+        int[] opening = {x + 4, y + 2, w - 8, h - 3};
+        g.fill(opening[0], opening[1], opening[0] + opening[2], opening[1] + opening[3], 0xFF0C0806);
+        g.fill(opening[0] + 1, opening[1] + 1, opening[0] + opening[2] - 1, opening[1] + opening[3], 0xFF181210);
         return opening;
     }
 
-    /** Coal on a grate with vanilla fire on it, {@code lit} high in 0..1; dull red embers or grey ash when out. */
+    /**
+     * Coal on a grate under flame tongues, {@code lit} high in 0..1; dull red embers or grey ash when out. Drawn by hand:
+     * a slice of vanilla's 16 px fire this short is only its striped base and reads as a bar, not a fire.
+     */
     static void fireBed(GuiGraphics g, int x, int y, int w, int h, float lit, boolean embers, float ticks) {
-        int bedY = y + h - 3;
+        int bedY = y + h - 2;
         g.fill(x, bedY, x + w, bedY + 2, 0xFF282828);
         for (int i = 0; i < w; i += 3) {
-            g.fill(x + i, bedY, x + i + 1, bedY + 1, lit > 0 ? 0xFF141414 : embers ? 0xFF8C2A0E : ASH);
+            g.fill(x + i, bedY, x + i + 1, bedY + 1, lit > 0 ? 0xFFE0661A : embers ? 0xFF8C2A0E : ASH);
         }
         if (lit <= 0) {
             return;
         }
-        int flameH = Math.max(4, Math.min(h - 3, Math.round((h - 3) * (0.5F + 0.5F * lit))));
-        int frame = VanillaGui.frame(ticks, 1);
-        g.fill(x, bedY - 1, x + w, bedY, 0xFFB4460A);
-        // vanilla fire frames leave gaps between their flames: overlap tiles every 6 px so the bed burns end to end
-        for (int fx = x, k = 0; fx < x + w; fx += 6, k++) {
-            int fw = Math.min(16, x + w - fx);
-            g.blit(FIRE, fx, bedY - flameH, (k * 5) % 16 > 16 - fw ? 0 : (k * 5) % 16, 16 * Math.floorMod(frame + k * 7, FIRE_FRAMES) + 16 - flameH,
-                    fw, flameH, 16, 16 * FIRE_FRAMES);
+        int maxH = Math.round((h - 3) * (0.5F + 0.5F * lit));
+        int step = (int) (ticks / 3);
+        for (int c = 0; c < w; c++) {
+            int tongue = (c + 1) / 4;
+            int edge = Math.min((c + 1) % 4, 3 - (c + 1) % 4);
+            int height = Math.round(maxH * (0.55F + 0.45F * noise(tongue * 7 + step))) - (edge == 0 ? 2 : 0);
+            for (int d = 0; d < height; d++) {
+                int colour = d == 0 ? 0xFFB83A0A : d <= 2 ? 0xFFE8701A : edge > 0 && d >= height / 2 ? 0xFFFFE27A : 0xFFFFA62E;
+                g.fill(x + c, bedY - height + d, x + c + 1, bedY - height + d + 1, colour);
+            }
         }
+    }
+
+    /** A steady pseudo-random 0..1 for flame heights: the same tongue keeps its height for a few frames. */
+    private static float noise(int n) {
+        int h = n * 0x9E3779B1;
+        h ^= h >>> 15;
+        h *= 0x85EBCA77;
+        h ^= h >>> 13;
+        return (h & 0xFF) / 255F;
     }
 
     /** Gears turning in place of a fire: the Create kinetic port in a firebox hatch. */

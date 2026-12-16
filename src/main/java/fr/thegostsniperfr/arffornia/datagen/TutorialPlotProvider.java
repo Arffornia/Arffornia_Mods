@@ -52,7 +52,7 @@ public final class TutorialPlotProvider implements DataProvider {
     public static final BlockPos WORKSHOP_BARREL = new BlockPos(9, DECK + 1, 9);
     /** The Smelter's controller, at the front (south) of the 3x3x3 structure whose west corner is x 26. */
     public static final BlockPos SMELTER_CONTROLLER = new BlockPos(27, DECK + 2, 8);
-    public static final BlockPos SMELTER_OUTPUT = new BlockPos(28, DECK + 2, 7);
+    public static final BlockPos SMELTER_OUTPUT = new BlockPos(28, DECK + 1, 7);
 
     private final PackOutput output;
     private final Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
@@ -226,13 +226,13 @@ public final class TutorialPlotProvider implements DataProvider {
         chimney(5, 5, 6);
     }
 
-    /** The Smelter steps: a Smelter missing its item output port, which the player places, then forms with the Wrench. */
+    /** The Smelter steps: a coal-fired Smelter missing its item output port, which the player places, then forms with the Wrench. */
     private void smelterBay() {
         floor(24, 4, 30, 10, Blocks.POLISHED_BLACKSTONE);
         String[][] layers = {
-                {"CCC", "CCC", "CCC"},
-                {"BEB", "I#O", "BKB"},
-                {"BBB", "BBB", "BBB"},
+                {"CCC", "CCO", "CHC"},
+                {"BBB", "B#B", "BKB"},
+                {"BBB", "BIB", "BBB"},
         };
         for (int y = 0; y < layers.length; y++) {
             for (int z = 0; z < 3; z++) {
@@ -246,7 +246,7 @@ public final class TutorialPlotProvider implements DataProvider {
                         case 'B' -> Blocks.BRICKS.defaultBlockState();
                         case '#' -> Blocks.MAGMA_BLOCK.defaultBlockState();
                         case 'I' -> ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState();
-                        case 'E' -> ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState();
+                        case 'H' -> ModBlocks.FIREBOX.get().defaultBlockState();
                         case 'K' -> ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH);
                         default -> throw new IllegalStateException("smelter key " + layers[y][z].charAt(x));
                     });

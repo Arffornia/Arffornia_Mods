@@ -3,9 +3,8 @@
   "structure": "arffornia:multiblock/smelter",
   "substitutes": [
     {
-      "block": "arffornia:energy_input_port",
+      "block": "arffornia:firebox",
       "with": [
-        "arffornia:firebox",
         "arffornia:kinetic_input_port"
       ]
     },

@@ -28,7 +28,12 @@ paths:
   (`machine/settling/`, `SettlingTankGameTests`, 12x11x12 `platform_tank`) sizes its tank from the interior volume.
 - Spec 028 (`FirstMaterialsGameTests`): a template or a linked unit may list `substitutes` (`Substitute`: other blocks
   accepted where the pattern has `block`, optionally only on one `layer` and at most `max` times; synced to the
-  hologram). The Smelter and every Alloy Furnace kiln take `arffornia:firebox` (`PortKind.FIREBOX`) at the energy port;
+  hologram). Every Alloy Furnace kiln takes `arffornia:firebox` (`PortKind.FIREBOX`) at the energy port. The tier-0
+  Smelter (Mods#216) is coal-fired and laid out like its model (`SMELTER_LAYERS`): a firebox hatch under the fire window
+  (or a kinetic input port), the item output port low in the middle of the tap side, the item input port in the middle
+  of the top layer under the crown hopper (a hopper on top feeds ore), no energy port; the kilns keep the earlier layout (`KILN_LAYERS`). A Smelter saved without
+  `layout` 2 predates it: it idles until a player is within 32 blocks, then comes apart like a broken controller,
+  dropping its items and fuel (its tank is lost) in front of them; it keeps no `layout` while it waits;
   a structure with fireboxes keeps one fuel slot (`MultiblockMachineBlockEntity.fuel`, filled by hand or through any
   firebox) and burns it at the vanilla rate when its FE buffer cannot pay (`MachineBlockEntity.drawPower`). The
   Smelter (`SmelterBlockEntity`, 3 inputs) takes one fluid output port in a middle-layer brick: a 4,000 mB tank for
@@ -39,7 +44,7 @@ paths:
   `AssemblerGameTests`) is a 3x2x3 template (`ASSEMBLER_LAYERS`) with a 4,000 mB input tank behind its fluid input port.
   The kinetic input port (`compat/create/`, registered only when Create is loaded; data names it through
   `neoforge:mod_loaded` or lenient ids; its recipe and loot table are hand-written in `src/main/resources` because
-  datagen runs without Create; immovable: `PushReaction.BLOCK` and `create:non_movable`) is a third drive at every energy port position: a Create kinetic block that stays
+  datagen runs without Create; immovable: `PushReaction.BLOCK` and `create:non_movable`) is a third drive at every energy port position (and in the Smelter's firebox hatch): a Create kinetic block that stays
   in place when its structure forms (`FormsInPlace`) and powers crafts while it turns at 32 RPM or more (`KineticDrive`,
   4 SU per RPM). Power order: rotation, FE, fuel. The machine screen shows a fuel slot under a flame when the structure
   has fireboxes and a tank gauge for the fluid input or output (`MachineMenu.writeOpenData` flags).

@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import io.netty.channel.embedded.EmbeddedChannel;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.item.ModItems;
@@ -10,6 +11,7 @@ import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
+import fr.thegostsniperfr.arffornia.machine.smelter.SmelterBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
@@ -26,11 +28,15 @@ import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
@@ -43,9 +49,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.BlockCapability;
@@ -54,10 +63,10 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -82,14 +91,17 @@ public final class SmelterGameTests {
 
     /** The Smelter template, relative to its centre block: layers bottom to top, rows front (north) to back, west to east. */
     private static final String[][] LAYERS = {
-            {"CCC", "CCC", "CCC"},
-            {"BKB", "O#I", "BEB"},
-            {"BBB", "BBB", "BBB"},
+            {"CHC", "OCC", "CCC"},
+            {"BKB", "B#B", "BBB"},
+            {"BBB", "BIB", "BBB"},
     };
     private static final BlockPos CONTROLLER = new BlockPos(0, 0, -1);
-    private static final BlockPos INPUT_PORT = new BlockPos(1, 0, 0);
-    private static final BlockPos OUTPUT_PORT = new BlockPos(-1, 0, 0);
-    private static final BlockPos ENERGY_PORT = new BlockPos(0, 0, 1);
+    /** In the middle of the top, under the model's crown hopper. */
+    private static final BlockPos INPUT_PORT = new BlockPos(0, 1, 0);
+    /** Low on the tap and mould side. */
+    private static final BlockPos OUTPUT_PORT = new BlockPos(-1, -1, 0);
+    /** The fuel hatch, under the fire window. */
+    private static final BlockPos FIREBOX = new BlockPos(0, -1, -1);
     private static final BlockPos BRICK = new BlockPos(1, 1, 1);
     private static final BlockPos CASING = new BlockPos(0, -1, 0);
 
@@ -110,7 +122,7 @@ public final class SmelterGameTests {
             case 'K' -> ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState();
             case 'I' -> ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState();
             case 'O' -> ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState();
-            case 'E' -> ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState();
+            case 'H' -> ModBlocks.FIREBOX.get().defaultBlockState();
             default -> throw new IllegalArgumentException("unknown key " + key);
         };
     }
@@ -416,14 +428,17 @@ public final class SmelterGameTests {
         ItemStack rest = input.insertItem(0, new ItemStack(Items.RAW_IRON, 4), false);
         IItemHandler output = capability(helper, Capabilities.ItemHandler.BLOCK, built.at(OUTPUT_PORT), Direction.WEST);
         ItemStack extracted = output.extractItem(0, 64, false);
-        IEnergyStorage energy = capability(helper, Capabilities.EnergyStorage.BLOCK, built.at(ENERGY_PORT), Direction.SOUTH);
-        int received = energy.receiveEnergy(500, false);
+        IItemHandler hatch = capability(helper, Capabilities.ItemHandler.BLOCK, built.at(FIREBOX), Direction.NORTH);
+        ItemStack fuelRest = hatch.insertItem(0, new ItemStack(Items.COAL, 2), false);
 
         helper.assertTrue(rest.isEmpty() && machine.items().getStackInSlot(0).is(Items.RAW_IRON), "The input port should fill the machine");
         helper.assertTrue(input.extractItem(0, 1, true).isEmpty(), "The input port must not give items back");
         helper.assertTrue(extracted.is(Items.IRON_INGOT) && extracted.getCount() == 3, "The output port should drain the machine");
-        helper.assertTrue(received == 500 && machine.energy().getEnergyStored() == 500, "The energy port should charge the machine");
-        helper.assertTrue(energy.extractEnergy(100, true) == 0, "Cables must not drain the machine");
+        helper.assertTrue(fuelRest.isEmpty() && machine.fuel().getStackInSlot(0).is(Items.COAL), "The hatch should take the fuel");
+        for (BlockPos pos : machine.parts()) {
+            helper.assertTrue(helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, pos, Direction.UP) == null,
+                    "The coal-fired Smelter takes no FE, yet " + pos + " does");
+        }
         helper.assertTrue(capability(helper, Capabilities.ItemHandler.BLOCK, built.at(BRICK), Direction.UP) == null, "A brick is not a port");
         helper.succeed();
     }
@@ -702,20 +717,151 @@ public final class SmelterGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void smelterFormsWithAKineticInputPortAtItsEnergyPort(GameTestHelper helper) {
+    public static void smelterFormsWithAKineticInputPortInItsHatch(GameTestHelper helper) {
         int id = GameTestIds.next();
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         Block port = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("arffornia:kinetic_input_port"));
         helper.assertTrue(port != Blocks.AIR, "arffornia:kinetic_input_port should be registered with Create loaded");
-        helper.setBlock(built.at(ENERGY_PORT), port.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+        helper.setBlock(built.at(FIREBOX), port.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
 
         Multiblocks.Result result = wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
 
         helper.assertTrue(result == Multiblocks.Result.FORMED, "Smelter should form with a kinetic port, got " + result);
         MultiblockMachineBlockEntity machine = (MultiblockMachineBlockEntity) helper.getBlockEntity(built.at(CONTROLLER));
-        helper.assertTrue(machine.kineticDrives().equals(List.of(helper.absolutePos(built.at(ENERGY_PORT)))),
+        helper.assertTrue(machine.kineticDrives().equals(List.of(helper.absolutePos(built.at(FIREBOX)))),
                 "The port should be the Smelter's kinetic drive, got " + machine.kineticDrives());
-        helper.assertTrue(helper.getBlockState(built.at(ENERGY_PORT)).is(port), "The port should stay in place once formed");
+        helper.assertTrue(helper.getBlockState(built.at(FIREBOX)).is(port), "The port should stay in place once formed");
+        helper.succeed();
+    }
+
+    // ---- coal-fired layout ----------------------------------------------------------------------------------------
+
+    @GameTest(template = PLATFORM)
+    public static void smelterDoesNotFormWithAnEnergyPortInItsHatch(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        Built built = build(helper, Rotation.NONE, Mirror.NONE);
+        helper.setBlock(built.at(FIREBOX), ModBlocks.ENERGY_INPUT_PORT.get());
+
+        Multiblocks.Result result = wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
+
+        helper.assertTrue(result == Multiblocks.Result.INCOMPLETE, "The tier-0 Smelter takes no power port, got " + result);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void hopperOnTheInputPortFeedsOreAndCoalInTheHatchSmeltsIt(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        registerRecipe(helper, id, ironRecipe(id, Items.IRON_ORE));
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        Built built = new Built(Map.of(), Rotation.NONE, Mirror.NONE);
+        BlockPos hopper = built.at(INPUT_PORT).above();
+        helper.setBlock(hopper, Blocks.HOPPER);
+        ((HopperBlockEntity) helper.getBlockEntity(hopper)).setItem(0, new ItemStack(Items.IRON_ORE, 2));
+        IItemHandler hatch = capability(helper, Capabilities.ItemHandler.BLOCK, built.at(FIREBOX), Direction.NORTH);
+
+        ItemStack fuelRest = hatch.insertItem(0, new ItemStack(Items.COAL), false);
+
+        helper.assertTrue(fuelRest.isEmpty(), "The hatch should take coal");
+        IItemHandler tap = capability(helper, Capabilities.ItemHandler.BLOCK, built.at(OUTPUT_PORT), Direction.WEST);
+        helper.succeedWhen(() -> {
+            boolean ingotAtTheTap = false;
+            for (int slot = 0; slot < tap.getSlots(); slot++) {
+                ingotAtTheTap |= tap.extractItem(slot, 1, true).is(Items.IRON_INGOT);
+            }
+            helper.assertTrue(ingotAtTheTap, "Ingots should reach the output port, status " + machine.status()
+                    + ", inputs " + machine.items().getStackInSlot(0) + ", fuel " + machine.fuel().getStackInSlot(0));
+            helper.assertTrue(machine.energy().getEnergyStored() == 0, "No FE may be involved");
+        });
+    }
+
+    /** Own batch: a player from another test standing near would take it apart early. */
+    @GameTest(template = PLATFORM, batch = "smelter_legacy_layout", timeoutTicks = 200)
+    public static void smelterFormedWithTheOldLayoutWaitsForAPlayerThenComesApartAndDropsWhatItHeld(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        Built built = build(helper, Rotation.NONE, Mirror.NONE);
+        wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
+        SmelterBlockEntity machine = (SmelterBlockEntity) helper.getBlockEntity(built.at(CONTROLLER));
+        machine.items().setStackInSlot(0, new ItemStack(Items.RAW_GOLD, 5));
+        machine.items().setStackInSlot(MachineTypes.SMELTER.layout().outputSlot(0), new ItemStack(Items.GOLD_INGOT, 3));
+        machine.fuel().insertItem(0, new ItemStack(Items.COAL, 4), false);
+
+        machine.loadWithComponents(legacySave(helper, machine), helper.getLevel().registryAccess());
+
+        helper.assertTrue(machine.legacyLayout(), "A save without a layout predates the coal-fired Smelter");
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(helper.getBlockEntity(built.at(CONTROLLER)) == machine && !machine.parts().isEmpty(),
+                    "With no player near, the old Smelter should wait instead of dropping its items to despawn");
+            helper.assertTrue(dropped(helper, built.at(CONTROLLER), Items.RAW_GOLD) == 0, "Nothing should drop before a player comes");
+            ServerPlayer visitor = joined(helper);
+            helper.runAfterDelay(100, () -> leave(visitor));
+            Vec3 near = Vec3.atCenterOf(helper.absolutePos(built.at(CONTROLLER).above(6)));
+            visitor.teleportTo(near.x, near.y, near.z);
+            helper.succeedWhen(() -> {
+                helper.assertBlockPresent(ModBlocks.SMELTER_CONTROLLER.get(), built.at(CONTROLLER));
+                assertBlocksRestored(helper, built, BlockPos.ZERO.below(64));
+                helper.assertTrue(dropped(helper, built.at(CONTROLLER), Items.RAW_GOLD) == 5, "The inputs should drop");
+                helper.assertTrue(dropped(helper, built.at(CONTROLLER), Items.GOLD_INGOT) == 3, "The outputs should drop");
+                helper.assertTrue(dropped(helper, built.at(CONTROLLER), Items.COAL) == 4, "The fuel should drop");
+                leave(visitor);
+            });
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = "smelter_legacy_save")
+    public static void oldSmelterSavedBeforeItComesApartStaysMarkedAsOld(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        SmelterBlockEntity machine = (SmelterBlockEntity) formed(helper, id);
+        var registries = helper.getLevel().registryAccess();
+        CompoundTag current = machine.saveWithoutMetadata(registries);
+        machine.loadWithComponents(legacySave(helper, machine), registries);
+
+        machine.loadWithComponents(machine.saveWithoutMetadata(registries), registries);
+
+        helper.assertTrue(machine.legacyLayout(), "Saving a waiting old Smelter must not mark it as current");
+        machine.loadWithComponents(current, registries);
+        helper.succeed();
+    }
+
+    private static CompoundTag legacySave(GameTestHelper helper, SmelterBlockEntity machine) {
+        CompoundTag saved = machine.saveWithoutMetadata(helper.getLevel().registryAccess());
+        saved.remove("layout");
+        return saved;
+    }
+
+    /** Scheduled work stops once a test passes, so a joined player leaves on success and, as a fallback, before the timeout. */
+    private static void leave(ServerPlayer player) {
+        if (player.server.getPlayerList().getPlayer(player.getUUID()) == player) {
+            player.server.getPlayerList().remove(player);
+        }
+    }
+
+    /** A player in the level, with NeoForge's mock connection so mod payloads sent on join are accepted. */
+    private static ServerPlayer joined(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "smelt" + GameTestIds.next()), false);
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        NetworkRegistry.configureMockConnection(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        return player;
+    }
+
+    private static int dropped(GameTestHelper helper, BlockPos relative, Item item) {
+        AABB around = new AABB(helper.absolutePos(relative)).inflate(2.0);
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, around, entity -> entity.getItem().is(item)).stream()
+                .mapToInt(entity -> entity.getItem().getCount()).sum();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void smelterSavedWithTheCoalLayoutStaysFormedAfterLoad(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        SmelterBlockEntity machine = (SmelterBlockEntity) formed(helper, id);
+        var registries = helper.getLevel().registryAccess();
+
+        machine.loadWithComponents(machine.saveWithoutMetadata(registries), registries);
+
+        helper.assertFalse(machine.legacyLayout(), "A Smelter saved with the current layout must stay formed");
         helper.succeed();
     }
 }

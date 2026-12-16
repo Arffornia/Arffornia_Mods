@@ -51,13 +51,36 @@ public final class MultiblockStructureProvider implements DataProvider {
         this.output = output;
     }
 
+    /**
+     * The tier-0 Smelter, a coal-fired kiln laid out like its model (Arffornia_Assets {@code smelter_beehive_s1}): the
+     * fuel hatch (H, a firebox) under the fire window in the middle of the front, the item output port low in the middle
+     * of the tap and mould side, the item input port in the middle of the top layer, under the crown hopper.
+     */
     static final String[][] SMELTER_LAYERS = {
+            {"CHC", "OCC", "CCC"},
+            {"BKB", "B#B", "BBB"},
+            {"BBB", "BIB", "BBB"},
+    };
+
+    static Map<Character, BlockState> smelterKeys() {
+        return Map.of(
+                'C', ModBlocks.MACHINE_CASING.get().defaultBlockState(),
+                'B', Blocks.BRICKS.defaultBlockState(),
+                '#', Blocks.MAGMA_BLOCK.defaultBlockState(),
+                'K', ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState(),
+                'I', ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState(),
+                'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
+                'H', ModBlocks.FIREBOX.get().defaultBlockState());
+    }
+
+    /** An Alloy Furnace kiln keeps the Smelter's earlier layout, with a drive at its energy port (spec 022, spec 028). */
+    static final String[][] KILN_LAYERS = {
             {"CCC", "CCC", "CCC"},
             {"BKB", "O#I", "BEB"},
             {"BBB", "BBB", "BBB"},
     };
 
-    static Map<Character, BlockState> smelterKeys() {
+    static Map<Character, BlockState> kilnKeys() {
         return Map.of(
                 'C', ModBlocks.MACHINE_CASING.get().defaultBlockState(),
                 'B', Blocks.BRICKS.defaultBlockState(),
@@ -70,8 +93,8 @@ public final class MultiblockStructureProvider implements DataProvider {
 
     /**
      * Spec 028: a firebox or, with Create, a kinetic input port may drive a machine in place of its energy port; the
-     * Smelter, the Alloy Furnace kilns and the Assembler take the same drive blocks. Without Create the port's id is
-     * dropped when the definition loads.
+     * Alloy Furnace kilns and the Assembler take the same drive blocks. Without Create the port's id is dropped when the
+     * definition loads.
      */
     private static JsonObject drivesForEnergyPort() {
         JsonObject json = substitute("arffornia:energy_input_port", "arffornia:firebox");
@@ -79,10 +102,14 @@ public final class MultiblockStructureProvider implements DataProvider {
         return json;
     }
 
-    /** Spec 028: a Smelter keeps what it distils (wood tar) in a fluid output port set in place of one brick of its middle layer. */
+    /**
+     * Spec 028: the tier-0 Smelter burns fuel in its hatch and takes no FE; with Create a kinetic input port
+     * may stand in the hatch instead. It keeps what it distils (wood tar) in a fluid output port set in place of one
+     * brick of its middle layer.
+     */
     private static JsonArray smelterSubstitutes() {
         JsonArray substitutes = new JsonArray();
-        substitutes.add(drivesForEnergyPort());
+        substitutes.add(substitute("arffornia:firebox", "arffornia:kinetic_input_port"));
         JsonObject port = substitute("minecraft:bricks", "arffornia:fluid_output_port");
         port.addProperty("layer", 1);
         port.addProperty("max", 1);
@@ -101,16 +128,20 @@ public final class MultiblockStructureProvider implements DataProvider {
 
     private static final Map<GuideMarkdown.Language, String> SMELTER_NOTES = Map.of(
             GuideMarkdown.Language.EN, """
-                    A Firebox may take the place of the Energy Input Port: it burns furnace fuel while the Smelter works, \
-                    so the Smelter needs no electricity. Put the fuel in by hand or with a hopper. With Create, a Kinetic \
-                    Input Port turned at 32 RPM or more works too.
+                    The Smelter burns coal or any furnace fuel: put it in the Firebox, the hatch under the fire window, by \
+                    hand or with a hopper. Ore goes in through the Item Input Port in the middle of the top, under the \
+                    crown's hopper: a hopper set on top feeds it. Ingots come out of the Item Output Port, low on the tap \
+                    side. It takes no electricity. With Create, a Kinetic Input Port turned at 32 RPM or more may take the \
+                    Firebox's place.
 
                     One brick of the middle layer may be a Fluid Output Port. The Smelter needs it to keep wood tar: \
                     empty it with a bucket or a pipe.""",
             GuideMarkdown.Language.FR, """
-                    Un Foyer peut remplacer le Port d'entrée d'énergie : il brûle du combustible de four pendant que la \
-                    Fonderie travaille, sans électricité. Mets le combustible à la main ou avec un entonnoir. Avec Create, \
-                    un Port d'entrée cinétique tourné à 32 tr/min ou plus marche aussi.
+                    La Fonderie brûle du charbon ou n'importe quel combustible de four : mets-le dans le Foyer, la trappe sous \
+                    la fenêtre du feu, à la main ou avec un entonnoir. Le minerai entre par le Port d'entrée d'objets au milieu \
+                    du sommet, sous la trémie : un entonnoir posé dessus l'alimente. Les lingots sortent par le Port de sortie \
+                    d'objets, en bas du côté du bec de coulée. Elle n'utilise pas d'électricité. Avec Create, un Port d'entrée \
+                    cinétique tourné à 32 tr/min ou plus peut prendre la place du Foyer.
 
                     Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fonderie en a besoin pour \
                     garder le goudron de bois : vide-le avec un seau ou un tuyau.""");
@@ -212,7 +243,7 @@ public final class MultiblockStructureProvider implements DataProvider {
     private static JsonObject alloyFurnace() {
         JsonObject unit = new JsonObject();
         JsonArray layers = new JsonArray();
-        for (String[] layer : SMELTER_LAYERS) {
+        for (String[] layer : KILN_LAYERS) {
             JsonArray rows = new JsonArray();
             for (String row : layer) {
                 rows.add(row);
@@ -221,7 +252,7 @@ public final class MultiblockStructureProvider implements DataProvider {
         }
         unit.add("layers", layers);
         JsonObject key = new JsonObject();
-        smelterKeys().entrySet().stream().sorted(Map.Entry.comparingByKey())
+        kilnKeys().entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .forEach(entry -> key.addProperty(entry.getKey().toString(), BuiltInRegistries.BLOCK.getKey(entry.getValue().getBlock()).toString()));
         unit.add("key", key);
         JsonObject shape = new JsonObject();

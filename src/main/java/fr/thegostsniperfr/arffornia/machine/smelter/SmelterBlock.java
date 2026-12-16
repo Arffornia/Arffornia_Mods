@@ -18,7 +18,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** The formed Smelter: a 3x3x3 electrically heated beehive kiln (Arffornia_Assets {@code smelter_beehive_s1}) that runs {@code arffornia:machine} recipes whose machine is {@code arffornia:smelter}. */
+/** The formed Smelter: a 3x3x3 coal-fired kiln (Arffornia_Assets {@code smelter_beehive_s1}) that runs {@code arffornia:machine} recipes whose machine is {@code arffornia:smelter}. */
 public class SmelterBlock extends MultiblockMasterBlock {
     public static final MapCodec<SmelterBlock> CODEC = simpleCodec(SmelterBlock::new);
 

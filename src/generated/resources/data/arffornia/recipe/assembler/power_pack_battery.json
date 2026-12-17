@@ -1,0 +1,51 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oritech"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "justdirethings"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "ingredients": [
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "arffornia:energy_lattice"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "oritech:advanced_battery"
+      },
+      "role": "energy"
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "justdirethings:ferricore_ingot"
+      },
+      "role": "structure"
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "process": "joining",
+  "results": [
+    {
+      "count": 1,
+      "id": "arffornia:power_pack"
+    }
+  ],
+  "route": {
+    "base": "arffornia:assembler/power_pack",
+    "gain": 1.92,
+    "kind": "alternative",
+    "why": "better_material"
+  },
+  "time": 200
+}

@@ -2,6 +2,8 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.machine.MachineTypes;
+import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,7 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Crafts every Arffornia component on a crafting grid from the real items of the pack mods, which the GameTest
+ * Crafts the hand-made Arffornia components on a crafting grid from the real items of the pack mods (the Assembler
+ * ones are in {@link AssemblerGameTests}), which the GameTest
  * server loads from {@code run/gametest/mods} (build.gradle {@code gameTestPackMods}). The machine routes of spec 026 are
  * checked on the loaded recipe: Arffornia has no compile dependency on Create, Mekanism or AE2, so the two
  * Mekanism and AE2 accessors are reached by reflection.
@@ -63,29 +66,6 @@ public final class ComponentRecipeGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void polymerPlateCraftsFromIndustrialForegoingPlastic(GameTestHelper helper) {
-        crafts(helper, "polymer_plate", "industrialforegoing:plastic", "industrialforegoing:plastic", "create:iron_sheet");
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void energyLatticeCraftsFromAnEnergyCellAndABattery(GameTestHelper helper) {
-        crafts(helper, "energy_lattice", "ae2:energy_cell", "oritech:basic_battery", "arffornia:osmium_lattice", "arffornia:osmium_lattice");
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void machineCorePackCraftsFromAnOritechCoreAndAMotor(GameTestHelper helper) {
-        crafts(helper, "machine_core_pack", "oritech:machine_core_2", "oritech:motor", "arffornia:drive_core",
-                "arffornia:drive_core");
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void growthMatrixCraftsFromEssencesFertilizerAndCrops(GameTestHelper helper) {
-        crafts(helper, "growth_matrix", "mysticalagriculture:inferium_essence", "mysticalagriculture:inferium_essence",
-                "mysticalagriculture:inferium_essence", "mysticalagriculture:inferium_essence", "industrialforegoing:fertilizer",
-                "industrialforegoing:fertilizer", "minecraft:carrot", "minecraft:potato", "arffornia:charged_lens");
-    }
-
-    @GameTest(template = PLATFORM)
     public static void relayCoreCraftsFromTheStageTwoComponentsAndCrushedOsmium(GameTestHelper helper) {
         crafts(helper, "relay_core", "arffornia:polymer_plate", "arffornia:polymer_plate", "arffornia:energy_lattice",
                 "arffornia:energy_lattice", "arffornia:machine_core_pack", "arffornia:machine_core_pack", "arffornia:growth_matrix",
@@ -99,26 +79,8 @@ public final class ComponentRecipeGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void pressureFrameCraftsFromCompressedIronAndSteel(GameTestHelper helper) {
-        crafts(helper, "pressure_frame", "pneumaticcraft:ingot_iron_compressed", "pneumaticcraft:ingot_iron_compressed",
-                "arffornia:polymer_plate", "arffornia:polymer_plate", "mekanism:ingot_steel");
-    }
-
-    @GameTest(template = PLATFORM)
     public static void logicModuleCraftsFromSiliconFluixAndAGoldSheet(GameTestHelper helper) {
         crafts(helper, "logic_module", "ae2:silicon", "ae2:fluix_crystal", "create:golden_sheet", "arffornia:drive_core");
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void powerPackCraftsFromEnergyLatticesABatteryAndFerricore(GameTestHelper helper) {
-        crafts(helper, "power_pack", "arffornia:energy_lattice", "arffornia:energy_lattice", "oritech:advanced_battery",
-                "justdirethings:ferricore_ingot");
-    }
-
-    @GameTest(template = PLATFORM)
-    public static void mobMatrixCraftsFromMobDropsEssencesAndFerricore(GameTestHelper helper) {
-        crafts(helper, "mob_matrix", "minecraft:bone", "minecraft:bone", "minecraft:rotten_flesh", "minecraft:rotten_flesh",
-                "mysticalagriculture:inferium_essence", "mysticalagriculture:inferium_essence", "justdirethings:ferricore_ingot");
     }
 
     @GameTest(template = PLATFORM)
@@ -212,13 +174,17 @@ public final class ComponentRecipeGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void everyComponentHasARecipe(GameTestHelper helper) {
-        var produced = helper.getLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream()
-                .map(holder -> holder.value().getResultItem(helper.getLevel().registryAccess()).getItem())
-                .toList();
+    public static void everyComponentHasACraftingOrAssemblerRecipe(GameTestHelper helper) {
+        var manager = helper.getLevel().getRecipeManager();
+        var registries = helper.getLevel().registryAccess();
+        var produced = new ArrayList<Item>();
+        manager.getAllRecipesFor(RecipeType.CRAFTING).forEach(holder -> produced.add(holder.value().getResultItem(registries).getItem()));
+        manager.getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream()
+                .filter(holder -> holder.value().machine().equals(MachineTypes.ASSEMBLER.id()))
+                .forEach(holder -> produced.add(holder.value().getResultItem(registries).getItem()));
 
         for (var component : ModItems.COMPONENTS) {
-            helper.assertTrue(produced.contains(component.get()), component.getId() + " has no crafting recipe");
+            helper.assertTrue(produced.contains(component.get()), component.getId() + " has no crafting or Assembler recipe");
         }
         helper.succeed();
     }

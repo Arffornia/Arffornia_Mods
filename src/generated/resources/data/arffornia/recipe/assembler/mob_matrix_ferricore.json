@@ -1,0 +1,57 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mysticalagriculture"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "justdirethings"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 4000,
+  "ingredients": [
+    {
+      "count": 3,
+      "ingredient": {
+        "tag": "c:bones"
+      }
+    },
+    {
+      "count": 3,
+      "ingredient": {
+        "item": "minecraft:rotten_flesh"
+      }
+    },
+    {
+      "count": 3,
+      "ingredient": {
+        "item": "mysticalagriculture:inferium_essence"
+      },
+      "role": "organic"
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "justdirethings:ferricore_ingot"
+      },
+      "role": "structure"
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "process": "joining",
+  "results": [
+    {
+      "count": 2,
+      "id": "arffornia:mob_matrix"
+    }
+  ],
+  "route": {
+    "base": "arffornia:assembler/mob_matrix",
+    "gain": 1.31,
+    "kind": "alternative",
+    "why": "better_material"
+  },
+  "time": 400
+}

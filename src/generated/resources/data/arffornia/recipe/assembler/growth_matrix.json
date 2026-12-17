@@ -1,0 +1,33 @@
+{
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "ingredients": [
+    {
+      "count": 6,
+      "ingredient": {
+        "item": "minecraft:bone_meal"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "c:crops"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "arffornia:charged_lens"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "process": "joining",
+  "results": [
+    {
+      "count": 1,
+      "id": "arffornia:growth_matrix"
+    }
+  ],
+  "time": 200
+}

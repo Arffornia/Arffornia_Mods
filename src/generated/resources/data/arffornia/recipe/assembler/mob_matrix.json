@@ -1,0 +1,45 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mysticalagriculture"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "ingredients": [
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "c:bones"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "minecraft:rotten_flesh"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "mysticalagriculture:inferium_essence"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "arffornia:crucible_steel_ingot"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "process": "joining",
+  "results": [
+    {
+      "count": 1,
+      "id": "arffornia:mob_matrix"
+    }
+  ],
+  "time": 200
+}

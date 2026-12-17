@@ -1,0 +1,47 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "industrialforegoing"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 4000,
+  "ingredients": [
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "industrialforegoing:plastic"
+      },
+      "role": "structure"
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "c:ingots/iron"
+      },
+      "role": "structure"
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "minecraft:paper"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "process": "forming",
+  "results": [
+    {
+      "count": 2,
+      "id": "arffornia:polymer_plate"
+    }
+  ],
+  "route": {
+    "base": "arffornia:assembler/polymer_plate",
+    "gain": 1.48,
+    "kind": "alternative",
+    "why": "abundant_input"
+  },
+  "time": 400
+}

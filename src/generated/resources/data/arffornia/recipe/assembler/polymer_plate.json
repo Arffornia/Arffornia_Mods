@@ -1,0 +1,27 @@
+{
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "fluid_ingredients": [
+    {
+      "amount": 100,
+      "fluid": "arffornia:wood_tar"
+    }
+  ],
+  "ingredients": [
+    {
+      "count": 3,
+      "ingredient": {
+        "item": "minecraft:paper"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "process": "forming",
+  "results": [
+    {
+      "count": 1,
+      "id": "arffornia:polymer_plate"
+    }
+  ],
+  "time": 200
+}

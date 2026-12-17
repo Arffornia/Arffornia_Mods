@@ -20,9 +20,7 @@ Every input below can be made during stage 3. The flagship, <ItemLink id="arffor
 
 ## Pressure Frame
 
-PneumaticCraft compressed iron and steel holding two Polymer Plates.
-
-<RecipeFor id="arffornia:pressure_frame" />
+Two Polymer Plates held in a riveted frame of 3 crucible steel ingots with a gunmetal fitting, in the Assembler (<ItemLink id="arffornia:assembler_controller" optional />). With PneumaticCraft, 2 <ItemLink id="pneumaticcraft:ingot_iron_compressed" optional /> and a steel ingot replace the crucible steel and gunmetal.
 
 ## Logic Module
 
@@ -32,15 +30,11 @@ AE2 silicon and fluix crystal on a Create golden sheet, with a Drive Core.
 
 ## Power Pack
 
-Two Energy Lattices, an Oritech advanced battery and a Just Dire Things ferricore ingot.
-
-<RecipeFor id="arffornia:power_pack" />
+Two Energy Lattices, an AE2 energy cell, 4 Waxed Wire and 2 crucible steel ingots for the case, in the Assembler (<ItemLink id="arffornia:assembler_controller" optional />). With Oritech and Just Dire Things, an <ItemLink id="oritech:advanced_battery" optional /> and a <ItemLink id="justdirethings:ferricore_ingot" optional /> replace the cell, wire and steel.
 
 ## Mob Matrix
 
-Bones, rotten flesh and inferium essence bound with ferricore.
-
-<RecipeFor id="arffornia:mob_matrix" />
+2 bones, 2 rotten flesh and 2 inferium essence bound to a crucible steel ingot in the Assembler (<ItemLink id="arffornia:assembler_controller" optional />). With Just Dire Things, a <ItemLink id="justdirethings:ferricore_ingot" optional /> replaces the steel; with 3 of each organic input it makes two.
 
 ## Control Frame
 

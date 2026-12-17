@@ -18,17 +18,14 @@
   "arffornia.configuration.clientSecret.tooltip": "Le secret client du compte de service pour l'authentification à l'API. Garde-le privé.",
   "arffornia.configuration.migrateOnStartup": "Migrer les recettes au démarrage",
   "arffornia.configuration.migrateOnStartup.tooltip": "Si activé, le mod migre les recettes vanilla des objets existants au prochain démarrage du serveur. Désactive-le après une migration réussie.",
-
   "key.arffornia.open_graph": "Ouvrir le graphe de progression",
   "key.category.arffornia": "Mod Arffornia",
-
   "item.arffornia.wrench": "Clé à molette",
   "item.arffornia.station_compass": "Boussole de la station",
   "item.arffornia.station_compass.points": "Indique la station",
   "item.arffornia.station_compass.use": "Clic droit : retour à la station (reste immobile 3 s)",
   "block.arffornia.space_elevator": "Ascenseur spatial",
   "creativetab.arffornia_tab": "Arffornia",
-
   "screen.arffornia.progression": "Progression",
   "gui.arffornia.progression.browser_failed": "Le visualiseur de progression n'a pas pu démarrer : le navigateur intégré (WebGUI) n'a pas pu se charger.",
   "gui.arffornia.progression.browser_failed.hint": "Relance le jeu. Si ça se reproduit, envoie logs/latest.log au staff.",
@@ -77,12 +74,10 @@
   "chat.arffornia.space_elevator.part_held": "Démonte l'ascenseur spatial depuis son contrôleur, en %s %s %s",
   "tutorial.arffornia.first_steps.build_foundation.objective": "Bâtis les fondations de ton ascenseur spatial",
   "tutorial.arffornia.first_steps.build_foundation.hint": "Ouvre-le : l'onglet Chantier liste ce qu'il faut. Mets-le dedans, puis Bâtir.",
-
   "gui.arffornia.ellipsis": "%s…",
   "hud.arffornia.target.none": "Aucun",
   "hud.arffornia.target.unknown": "Objectif inconnu",
   "hud.arffornia.target.error": "Indisponible",
-
   "chat.arffornia.sync_failed": "Attention : impossible de synchroniser tes données de progression. La boutique et la progression peuvent être indisponibles.",
   "chat.arffornia.machine.not_linked": "Cette machine n'appartient à aucune progression. Ramasse-la et repose-la.",
   "chat.arffornia.machine.other_team": "Cette machine appartient à une autre équipe.",
@@ -115,7 +110,6 @@
   "title.arffornia.rewards.pending": "Des récompenses t'attendent",
   "title.arffornia.rewards.claim_hint": "Tape %s",
   "chat.arffornia.rewards.click_to_claim": "Clique pour récupérer tes récompenses",
-
   "commands.arffornia.claim_reward.cooldown": "Patiente avant de réutiliser cette commande.",
   "commands.arffornia.claim_reward.checking": "Recherche de récompenses en attente...",
   "commands.arffornia.claim_reward.triggered": "Récupération des récompenses lancée pour %s",
@@ -140,14 +134,12 @@
   "commands.arffornia.dump.outside_server": "Le dossier d'export doit rester dans le dossier du serveur.",
   "commands.arffornia.dump.done": "%s recettes, %s objets et %s tags écrits dans %s",
   "commands.arffornia.dump.failed": "Échec de l'export : %s",
-
   "pack.arffornia.progression": "Recettes de progression Arffornia",
   "commands.arffornia.recipes.reload.started": "Téléchargement du datapack de recettes...",
   "commands.arffornia.recipes.reload.updated": "Recettes mises à jour : %s fichiers de recettes, rechargement en %s ms, gel serveur le plus long %s ms.",
   "commands.arffornia.recipes.reload.unchanged": "Le datapack de recettes est déjà à jour.",
   "commands.arffornia.recipes.reload.busy": "Une mise à jour des recettes est déjà en cours.",
   "commands.arffornia.recipes.reload.failed": "Échec de la mise à jour des recettes (%s). Les dernières recettes valides restent actives.",
-
   "gui.arffornia.machine.energy": "%s / %s FE",
   "gui.arffornia.machine.side.none": "désactivée",
   "gui.arffornia.machine.side.input": "entrée",
@@ -191,7 +183,6 @@
   "block.arffornia.item_output_port": "Port de sortie d'objets",
   "block.arffornia.energy_input_port": "Port d'entrée d'énergie",
   "block.arffornia.smelter": "Fonderie",
-
   "item.arffornia.crate_key": "Clé de coffre",
   "item.arffornia.crate_key.named": "Clé : %s",
   "item.arffornia.crate_key.blank": "Cette clé n'ouvre aucun coffre.",
@@ -212,7 +203,6 @@
   "title.arffornia.rewards.streak_key": "Jour %s · une clé t'attend",
   "title.arffornia.rewards.open_at_spawn": "Ouvre-la aux coffres, au spawn",
   "title.arffornia.rewards.free_slots": "Inventaire plein : libère %s emplacement(s)",
-
   "block.arffornia.crate": "Coffre",
   "chat.arffornia.crate.not_configured": "Ce coffre n'est pas encore configuré. Un admin le règle avec /arffornia crate set.",
   "chat.arffornia.crate.busy": "Ce coffre est occupé, réessaie dans quelques secondes.",
@@ -248,7 +238,6 @@
   "gui.arffornia.crate.streak": "Série : %s jour(s) · Record : %s",
   "gui.arffornia.crate.hint_open": "Clic droit sur le coffre avec sa clé pour l'ouvrir.",
   "gui.arffornia.crate.hint_skip": "Accroupi + clic droit pendant le tirage pour le passer.",
-
   "gui.arffornia.brand.eyebrow": "MINECRAFT MODDÉ · SAISON %s",
   "gui.arffornia.brand.wordmark": "ARFFORNIA",
   "gui.arffornia.brand.disclaimer": "PRODUIT MINECRAFT NON OFFICIEL. NON APPROUVÉ PAR MOJANG OU MICROSOFT, NI ASSOCIÉ À EUX.",
@@ -343,7 +332,6 @@
   "chat.arffornia.multiblock.line.incomplete": "%s incomplet : %s blocs manquants ou incorrects. Regarde l'entrée avec la clé pour les voir.",
   "chat.arffornia.multiblock.line.port_count": "%s a besoin de %s à %s %s à ce bout, trouvé %s.",
   "gui.arffornia.machine.status.paused": "En pause : chunk non chargé",
-
   "item.arffornia.drive_core": "Noyau d'entraînement",
   "item.arffornia.osmium_lattice": "Treillis d'osmium",
   "item.arffornia.charged_lens": "Lentille chargée",
@@ -360,7 +348,6 @@
   "item.arffornia.control_frame": "Châssis de contrôle",
   "item.arffornia.living_core": "Noyau vivant",
   "item.arffornia.matrix_core": "Noyau matrice",
-
   "gui.arffornia.achievements.title": "Succès",
   "gui.arffornia.achievements.button": "Succès",
   "gui.arffornia.achievements.summary": "%s niveaux de badge obtenus",
@@ -451,7 +438,6 @@
   "command.arffornia.tutorial.admin.test_passed": "Test de %s réussi : chaque étape s’est terminée avec sa solution.",
   "gui.arffornia.tutorial.gate.cancelled": "Portail du tutoriel : annulé",
   "gui.arffornia.tutorial.gate.countdown": "Portail du tutoriel : le tutoriel commence dans %s s. Descends pour annuler.",
-
   "key.arffornia.tutorial_menu": "Menu des tutoriels",
   "key.arffornia.tutorial_hint": "Aide du tutoriel (maintenir : passer l'étape)",
   "gui.arffornia.tutorial.key": "[%s]",
@@ -709,10 +695,9 @@
   "gui.arffornia.pylon.ring": "Anneau de l'Injecteur en %s, %s, %s",
   "gui.arffornia.pylon.no_links": "Pas encore de liaison",
   "gui.arffornia.pylon.links": "De %s, %s, %s à %s, %s, %s",
-  "gui.arffornia.pylon.less": "\u2212",
+  "gui.arffornia.pylon.less": "−",
   "gui.arffornia.pylon.more": "+",
   "chat.arffornia.accelerator.problem_line": " - %s",
-
   "arffornia.ponder.space_elevator.header": "L'ascenseur spatial",
   "arffornia.ponder.space_elevator.text_1": "Voici l'ascenseur spatial. Un seul suffit pour ton équipe.",
   "arffornia.ponder.space_elevator.text_2": "Appuie sur [G] pour ouvrir la progression. Choisis un objectif et cible-le.",
@@ -759,7 +744,6 @@
   "chat.arffornia.accelerator.run_status": "%s : faisceau %s / %s, %s collisions, %s FE/t.",
   "jei.arffornia.accelerator.detector_unknown": "détecteur inconnu",
   "fx.arffornia.accelerator.event": "Événement %s · %s",
-
   "commands.arffornia.zone.unknown": "Zone inconnue %s",
   "commands.arffornia.zone.list": "%s zone(s) : %s",
   "commands.arffornia.zone.failed": "La zone %s n'a pas pu être posée : %s",
@@ -829,7 +813,6 @@
   "item.arffornia.crystal_detector": "Détecteur à galène",
   "block.arffornia.firebox": "Foyer",
   "gui.arffornia.machine.status.no_fluid_port": "Port de sortie de fluide requis",
-
   "block.arffornia.assembler_controller": "Contrôleur d'assembleuse",
   "block.arffornia.assembler": "Assembleuse",
   "block.arffornia.kinetic_input_port": "Port d'entrée cinétique",
@@ -846,5 +829,37 @@
   "arffornia.ponder.assembler.text_6": "...ou un Foyer pour le charbon, ou avec Create un Port d'entrée cinétique à 32 tr/min ou plus. Tous vont à la même vitesse.",
   "arffornia.ponder.assembler.text_7": "Utilise la Clé sur le contrôleur. L'Assembleuse se forme.",
   "arffornia.ponder.assembler.text_8": "Verse le goudron de bois dans le port de fluide, avec un seau ou un tuyau.",
-  "arffornia.ponder.assembler.text_9": "Les objets vont dans le port d'entrée. La pièce sort par le port de sortie."
+  "arffornia.ponder.assembler.text_9": "Les objets vont dans le port d'entrée. La pièce sort par le port de sortie.",
+  "gui.arffornia.smelter.state.melting": "Fonte : %s",
+  "gui.arffornia.smelter.state.melting_short": "Fonte du minerai",
+  "gui.arffornia.smelter.state.no_fuel": "Arrêtée : mets du charbon dans le foyer",
+  "gui.arffornia.smelter.state.output_full": "Arrêtée : la sortie est pleine, vide-la",
+  "gui.arffornia.smelter.state.waiting": "Ajoute du minerai et du charbon",
+  "gui.arffornia.smelter.state.nothing": "Pas assez pour une fournée, ou ça ne fond pas",
+  "gui.arffornia.smelter.part.charge": "Minerai",
+  "gui.arffornia.smelter.part.firebox": "Foyer",
+  "gui.arffornia.smelter.part.output": "Sortie",
+  "gui.arffornia.smelter.part.bath": "Bain",
+  "gui.arffornia.smelter.bath.empty": "Vide",
+  "gui.arffornia.smelter.bath.level": "%s %%",
+  "gui.arffornia.smelter.bath.frozen": "%s %%, solide",
+  "gui.arffornia.smelter.tab.kiln": "Four",
+  "gui.arffornia.smelter.tab.numbers": "Chiffres",
+  "gui.arffornia.smelter.numbers.progress": "Fonte : %s %%",
+  "gui.arffornia.smelter.numbers.fire": "Feu restant : %s %%",
+  "gui.arffornia.smelter.numbers.tank": "Réservoir : %s / %s mB",
+  "gui.arffornia.smelter.state.no_rotation": "Arrêtée : le port cinétique doit tourner",
+  "gui.arffornia.smelter.fire.lit": "Allumé",
+  "gui.arffornia.smelter.fire.out": "Éteint",
+  "arffornia.configuration.machineScreen": "Écrans des machines",
+  "arffornia.configuration.openingSeconds": "Durée d'ouverture (la première)",
+  "arffornia.configuration.openingSeconds.tooltip": "Temps d'ouverture d'une machine la première fois dans une session. Une touche ou un clic la passe.",
+  "arffornia.configuration.reopeningSeconds": "Durée d'ouverture (ensuite)",
+  "arffornia.configuration.reopeningSeconds.tooltip": "Temps d'ouverture les fois suivantes dans la même session.",
+  "arffornia.configuration.motion": "Mouvement des écrans de machine",
+  "arffornia.configuration.motion.tooltip": "Complet : ouverture et machine animée. Réduit : sans ouverture, la machine montre son état. Fixe : une image immobile.",
+  "arffornia.configuration.autoStatic": "Image fixe si lent",
+  "arffornia.configuration.autoStatic.tooltip": "Passe seul à une image fixe quand les images prennent plus de 50 ms pendant 3 secondes.",
+  "gui.arffornia.smelter.state.output_or_tank": "Arrêtée : vide la sortie ou le réservoir de goudron",
+  "gui.arffornia.smelter.state.waiting_kinetic": "Ajoute du minerai"
 }

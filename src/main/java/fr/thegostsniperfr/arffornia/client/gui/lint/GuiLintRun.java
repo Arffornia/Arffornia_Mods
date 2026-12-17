@@ -22,6 +22,8 @@ import fr.thegostsniperfr.arffornia.client.achievement.AchievementsScreen;
 import fr.thegostsniperfr.arffornia.client.crate.CratePreviewScreen;
 import fr.thegostsniperfr.arffornia.client.recipe.LockedCraftPreview;
 import fr.thegostsniperfr.arffornia.client.screen.MachineScreen;
+import fr.thegostsniperfr.arffornia.client.screen.smelter.MachineMotion;
+import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import fr.thegostsniperfr.arffornia.client.screen.SettlingTankScreen;
 import fr.thegostsniperfr.arffornia.client.screen.SpaceElevatorScreen;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
@@ -40,6 +42,7 @@ import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
+import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.SlotLayout;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonRole;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
@@ -105,7 +108,7 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "machine", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_figures", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
@@ -113,7 +116,7 @@ public final class GuiLintRun {
      * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
      * off in these shots (toasts only draw while the GUI is shown, so the HUD layers are cancelled instead).
      */
-    private static final Set<String> UNDER_TOASTS = Set.of("space_elevator", "machine", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final Set<String> UNDER_TOASTS = Set.of("space_elevator", "machine", "smelter", "assembler", "settling_tank", "pylon", "crate_preview",
             "achievements", "tutorial_menu");
     private static final int TOASTS = 2;
     private static final long TOAST_SETTLE_MAX_MS = 5000;
@@ -277,10 +280,7 @@ public final class GuiLintRun {
             }
             case "machine" -> {
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
-                buf.writeBlockPos(base);
-                SlotLayout.STREAM_CODEC.encode(buf, new SlotLayout(3, 2));
-                buf.writeBoolean(false);
-                buf.writeBoolean(false);
+                MachineMenu.writeOpenData(buf, MachineTypes.ALLOY_FURNACE.id(), base, new SlotLayout(3, 2), false, false);
                 MachineMenu menu = new MachineMenu(1, inventory, buf);
                 setData(menu, MachineData.PROGRESS, 420);
                 setData(menu, MachineData.ENERGY_LOW, MachineData.low(12_000));
@@ -290,12 +290,37 @@ public final class GuiLintRun {
                 setData(menu, MachineData.STATUS, MachineStatus.RUNNING.ordinal());
                 menu.getSlot(0).set(new ItemStack(Items.RAW_IRON, 12));
                 menu.getSlot(3).set(new ItemStack(Items.IRON_INGOT, 5));
-                open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.smelter")));
+                open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.alloy_furnace")));
+            }
+            case "smelter", "smelter_no_fuel", "smelter_empty", "smelter_figures" -> {
+                // The open-machine Smelter: melting iron, stopped with half a bath setting for lack of coal, or new and empty.
+                boolean running = name.equals("smelter") || name.equals("smelter_figures");
+                boolean empty = name.equals("smelter_empty");
+                RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
+                MachineMenu.writeOpenData(buf, MachineTypes.SMELTER.id(), base, new SlotLayout(3, 2), true, false);
+                MachineMenu menu = new MachineMenu(1, inventory, buf);
+                setData(menu, MachineData.PROGRESS, running ? 640 : empty ? 0 : 480);
+                setData(menu, MachineData.STATUS, (running ? MachineStatus.RUNNING : empty ? MachineStatus.IDLE : MachineStatus.NO_ENERGY).ordinal());
+                setData(menu, MachineData.BURN, running ? 700 : 0);
+                if (!empty) {
+                    menu.getSlot(0).set(new ItemStack(Items.RAW_IRON, 12));
+                    menu.getSlot(1).set(new ItemStack(Items.RAW_COPPER, 6));
+                    menu.getSlot(3).set(new ItemStack(Items.IRON_INGOT, 5));
+                }
+                if (running) {
+                    menu.getSlot(5).set(new ItemStack(Items.COAL, 9));
+                }
+                MachineMotion.forcedOpeningSeconds = 0F;
+                SmelterScreen screen = new SmelterScreen(menu, inventory, Component.translatable("block.arffornia.smelter"));
+                if (name.equals("smelter_figures")) {
+                    screen.showFigures();
+                }
+                open(mc, screen);
             }
             case "assembler" -> {
                 // Spec 028: a firebox Assembler making tarred planks: four inputs, the fuel slot and its flame, the tar tank.
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
-                MachineMenu.writeOpenData(buf, base, new SlotLayout(4, 2), true, true);
+                MachineMenu.writeOpenData(buf, MachineTypes.ASSEMBLER.id(), base, new SlotLayout(4, 2), true, true);
                 MachineMenu menu = new MachineMenu(1, inventory, buf);
                 setData(menu, MachineData.PROGRESS, 420);
                 setData(menu, MachineData.CAPACITY_LOW, MachineData.low(20_000));

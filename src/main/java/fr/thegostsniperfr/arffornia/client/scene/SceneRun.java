@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.jei.AcceleratorRecipeCategory;
 import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
+import fr.thegostsniperfr.arffornia.client.screen.smelter.MachineMotion;
+import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -42,6 +44,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Dev screenshot harness ({@code make scene SCENE=<name>}), inert unless {@code -Darffornia.scene=<name>} is set (the
@@ -55,7 +59,8 @@ public final class SceneRun {
     static final String PROPERTY = "arffornia.scene";
     /** A shot whose name ends with this opens JEI on the Particle Accelerator recipes. */
     public static final String JEI_SUFFIX = "_jei";
-    private static final int FPS_FRAMES = 600;
+    private static final Pattern OPENING = Pattern.compile("_open(\\d+)$");
+    private static final int FPS_FRAMES = Integer.getInteger("arffornia.scene.fpsFrames", 600);
     private static final String WORLD = "arffornia-scene";
     private static final String ZONE_PREFIX = "zone:";
     private static final long ZONE_SEED = 20261208L;
@@ -141,6 +146,7 @@ public final class SceneRun {
                 if (frame > 0) {
                     if (!captureArmed && ++frameTicks >= Shot.FRAME_TICKS) {
                         frameTicks = 0;
+                        armOpening(shot);
                         captureArmed = true;
                     }
                     return;
@@ -166,8 +172,16 @@ public final class SceneRun {
                     timingFrames = true;
                     return;
                 }
+                armOpening(shot);
                 captureArmed = true;
             }
+        }
+    }
+
+    /** An opening shot ({@code _open<ms>}) is taken at a forced time, 33 ms per frame, so its GIF plays at real speed. */
+    private static void armOpening(Shot shot) {
+        if (OPENING.matcher(shot.name()).find()) {
+            SmelterScreen.forcedOpenMillis = frame * 33.0F;
         }
     }
 
@@ -257,6 +271,17 @@ public final class SceneRun {
         Shot shot = shots.get(next);
         ticks = 0;
         mc.options.hideGui = !shot.gui();
+        if (shot.name().startsWith("smelter_screen_")) {
+            Matcher scale = Pattern.compile("_gs(\\d)").matcher(shot.name());
+            int guiScale = scale.find() ? Integer.parseInt(scale.group(1)) : 2;
+            if (mc.options.guiScale().get() != guiScale) {
+                mc.options.guiScale().set(guiScale);
+                mc.resizeDisplay();
+            }
+            Matcher open = OPENING.matcher(shot.name());
+            MachineMotion.forcedOpeningSeconds = open.find() ? Integer.parseInt(open.group(1)) / 1000F : 0F;
+            SmelterScreen.forcedOpenMillis = open.find(0) ? 0F : null;
+        }
         mc.gui.getChat().clearMessages(false);
         ElevatorPreview.pin(SceneBuilder.elevatorPreviewSite(shot).orElse(null), Direction.NORTH);
         server.execute(() -> {

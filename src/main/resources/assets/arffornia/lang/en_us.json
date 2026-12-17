@@ -18,17 +18,14 @@
   "arffornia.configuration.clientSecret.tooltip": "The service account client secret for API authentication. Keep it private.",
   "arffornia.configuration.migrateOnStartup": "Migrate recipes on startup",
   "arffornia.configuration.migrateOnStartup.tooltip": "If true, the mod migrates vanilla recipes for existing items on the next server startup. Set it back to false after a successful run.",
-
   "key.arffornia.open_graph": "Open Progression Graph",
   "key.category.arffornia": "Arffornia Mod",
-
   "item.arffornia.wrench": "Wrench",
   "item.arffornia.station_compass": "Station Compass",
   "item.arffornia.station_compass.points": "Points to the station",
   "item.arffornia.station_compass.use": "Right-click: back to the station (stand still 3 s)",
   "block.arffornia.space_elevator": "Space Elevator",
   "creativetab.arffornia_tab": "Arffornia",
-
   "screen.arffornia.progression": "Progression",
   "gui.arffornia.progression.browser_failed": "The progression viewer could not start: the embedded browser (WebGUI) failed to load.",
   "gui.arffornia.progression.browser_failed.hint": "Restart the game. If it happens again, send logs/latest.log to the staff.",
@@ -77,12 +74,10 @@
   "chat.arffornia.space_elevator.part_held": "Take the Space Elevator down from its controller, at %s %s %s",
   "tutorial.arffornia.first_steps.build_foundation.objective": "Build your Space Elevator's foundation",
   "tutorial.arffornia.first_steps.build_foundation.hint": "Open it: the Build tab lists what it needs. Put that in, then press Build.",
-
   "gui.arffornia.ellipsis": "%s…",
   "hud.arffornia.target.none": "None",
   "hud.arffornia.target.unknown": "Unknown target",
   "hud.arffornia.target.error": "Unavailable",
-
   "chat.arffornia.sync_failed": "Warning: could not synchronize your progression data. Shop and progression features may be unavailable.",
   "chat.arffornia.machine.not_linked": "This machine belongs to no progression. Pick it up and place it again.",
   "chat.arffornia.machine.other_team": "This machine belongs to another team.",
@@ -115,7 +110,6 @@
   "title.arffornia.rewards.pending": "Rewards waiting for you",
   "title.arffornia.rewards.claim_hint": "Type %s",
   "chat.arffornia.rewards.click_to_claim": "Click to claim your rewards",
-
   "commands.arffornia.claim_reward.cooldown": "Please wait before using this command again.",
   "commands.arffornia.claim_reward.checking": "Checking for pending rewards...",
   "commands.arffornia.claim_reward.triggered": "Triggered reward claim for %s",
@@ -140,14 +134,12 @@
   "commands.arffornia.dump.outside_server": "The dump folder must stay inside the server folder.",
   "commands.arffornia.dump.done": "%s recipes, %s items and %s tags written to %s",
   "commands.arffornia.dump.failed": "Dump failed: %s",
-
   "pack.arffornia.progression": "Arffornia progression recipes",
   "commands.arffornia.recipes.reload.started": "Downloading the recipe datapack...",
   "commands.arffornia.recipes.reload.updated": "Recipes updated: %s recipe files, reload took %s ms, longest server freeze %s ms.",
   "commands.arffornia.recipes.reload.unchanged": "The recipe datapack is already up to date.",
   "commands.arffornia.recipes.reload.busy": "A recipe update is already running.",
   "commands.arffornia.recipes.reload.failed": "Recipe update failed (%s). The last valid recipes stay active.",
-
   "gui.arffornia.machine.energy": "%s / %s FE",
   "gui.arffornia.machine.side.none": "off",
   "gui.arffornia.machine.side.input": "input",
@@ -191,7 +183,6 @@
   "block.arffornia.item_output_port": "Item Output Port",
   "block.arffornia.energy_input_port": "Energy Input Port",
   "block.arffornia.smelter": "Smelter",
-
   "item.arffornia.crate_key": "Crate Key",
   "item.arffornia.crate_key.named": "%s Key",
   "item.arffornia.crate_key.blank": "This key opens no crate.",
@@ -212,7 +203,6 @@
   "title.arffornia.rewards.streak_key": "Day %s · a key is waiting",
   "title.arffornia.rewards.open_at_spawn": "Open it at the crates, at spawn",
   "title.arffornia.rewards.free_slots": "Inventory full: free %s slot(s)",
-
   "block.arffornia.crate": "Crate",
   "chat.arffornia.crate.not_configured": "This crate is not set up yet. An admin sets it with /arffornia crate set.",
   "chat.arffornia.crate.busy": "This crate is busy, try again in a few seconds.",
@@ -248,7 +238,6 @@
   "gui.arffornia.crate.streak": "Streak: %s day(s) · Best: %s",
   "gui.arffornia.crate.hint_open": "Right-click the crate with its key to open it.",
   "gui.arffornia.crate.hint_skip": "Sneak + right-click during the roll to skip it.",
-
   "gui.arffornia.brand.eyebrow": "MODDED MINECRAFT · SEASON %s",
   "gui.arffornia.brand.wordmark": "ARFFORNIA",
   "gui.arffornia.brand.disclaimer": "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.",
@@ -343,7 +332,6 @@
   "chat.arffornia.multiblock.line.incomplete": "%s incomplete: %s blocks missing or wrong. Look at the entry with the Wrench to see them.",
   "chat.arffornia.multiblock.line.port_count": "%s needs %s to %s %s at that end, found %s.",
   "gui.arffornia.machine.status.paused": "Paused: chunk not loaded",
-
   "item.arffornia.drive_core": "Drive Core",
   "item.arffornia.osmium_lattice": "Osmium Lattice",
   "item.arffornia.charged_lens": "Charged Lens",
@@ -360,7 +348,6 @@
   "item.arffornia.control_frame": "Control Frame",
   "item.arffornia.living_core": "Living Core",
   "item.arffornia.matrix_core": "Matrix Core",
-
   "gui.arffornia.achievements.title": "Achievements",
   "gui.arffornia.achievements.button": "Achievements",
   "gui.arffornia.achievements.summary": "%s badge levels earned",
@@ -451,7 +438,6 @@
   "command.arffornia.tutorial.admin.test_passed": "Test of %s passed: every step completed with its solution.",
   "gui.arffornia.tutorial.gate.cancelled": "Tutorial gate: cancelled",
   "gui.arffornia.tutorial.gate.countdown": "Tutorial gate: the tutorial starts in %s s. Step off to cancel.",
-
   "key.arffornia.tutorial_menu": "Tutorial menu",
   "key.arffornia.tutorial_hint": "Tutorial hint (hold: skip step)",
   "gui.arffornia.tutorial.key": "[%s]",
@@ -709,10 +695,9 @@
   "gui.arffornia.pylon.ring": "Ring of the Injector at %s, %s, %s",
   "gui.arffornia.pylon.no_links": "No links yet",
   "gui.arffornia.pylon.links": "From %s, %s, %s to %s, %s, %s",
-  "gui.arffornia.pylon.less": "\u2212",
+  "gui.arffornia.pylon.less": "−",
   "gui.arffornia.pylon.more": "+",
   "chat.arffornia.accelerator.problem_line": " - %s",
-
   "arffornia.ponder.space_elevator.header": "The Space Elevator",
   "arffornia.ponder.space_elevator.text_1": "This is the Space Elevator. One per team is enough.",
   "arffornia.ponder.space_elevator.text_2": "Press [G] to open the progression. Pick a goal and target it.",
@@ -759,7 +744,6 @@
   "chat.arffornia.accelerator.run_status": "%s: beam %s / %s, %s collisions, %s FE/t.",
   "jei.arffornia.accelerator.detector_unknown": "unknown detector",
   "fx.arffornia.accelerator.event": "Event %s · %s",
-
   "commands.arffornia.zone.unknown": "Unknown zone %s",
   "commands.arffornia.zone.list": "%s zone(s): %s",
   "commands.arffornia.zone.failed": "Zone %s could not be placed: %s",
@@ -829,7 +813,6 @@
   "item.arffornia.crystal_detector": "Crystal Detector",
   "block.arffornia.firebox": "Firebox",
   "gui.arffornia.machine.status.no_fluid_port": "Needs a fluid output port",
-
   "block.arffornia.assembler_controller": "Assembler Controller",
   "block.arffornia.assembler": "Assembler",
   "block.arffornia.kinetic_input_port": "Kinetic Input Port",
@@ -846,5 +829,37 @@
   "arffornia.ponder.assembler.text_6": "...or a Firebox for coal, or with Create a Kinetic Input Port at 32 RPM or more. All run at the same speed.",
   "arffornia.ponder.assembler.text_7": "Use the Wrench on the controller. The Assembler forms.",
   "arffornia.ponder.assembler.text_8": "Pour wood tar into the fluid port, with a bucket or a pipe.",
-  "arffornia.ponder.assembler.text_9": "Items go in the input port. The part comes out of the output port."
+  "arffornia.ponder.assembler.text_9": "Items go in the input port. The part comes out of the output port.",
+  "gui.arffornia.smelter.state.melting": "Melting %s",
+  "gui.arffornia.smelter.state.melting_short": "Melting the ore",
+  "gui.arffornia.smelter.state.no_fuel": "Stopped: put coal in the firebox",
+  "gui.arffornia.smelter.state.output_full": "Stopped: the output is full, empty it",
+  "gui.arffornia.smelter.state.waiting": "Add ore and coal to start",
+  "gui.arffornia.smelter.state.nothing": "Not enough for a batch yet, or it cannot melt",
+  "gui.arffornia.smelter.part.charge": "Ore",
+  "gui.arffornia.smelter.part.firebox": "Firebox",
+  "gui.arffornia.smelter.part.output": "Output",
+  "gui.arffornia.smelter.part.bath": "Bath",
+  "gui.arffornia.smelter.bath.empty": "Empty",
+  "gui.arffornia.smelter.bath.level": "%s%%",
+  "gui.arffornia.smelter.bath.frozen": "%s%%, solid",
+  "gui.arffornia.smelter.tab.kiln": "Kiln",
+  "gui.arffornia.smelter.tab.numbers": "Figures",
+  "gui.arffornia.smelter.numbers.progress": "Melt: %s%%",
+  "gui.arffornia.smelter.numbers.fire": "Fuel left: %s%%",
+  "gui.arffornia.smelter.numbers.tank": "Tank: %s / %s mB",
+  "gui.arffornia.smelter.state.no_rotation": "Stopped: the kinetic port needs rotation",
+  "gui.arffornia.smelter.fire.lit": "Burning",
+  "gui.arffornia.smelter.fire.out": "Fire out",
+  "arffornia.configuration.machineScreen": "Machine screens",
+  "arffornia.configuration.openingSeconds": "Opening time (first)",
+  "arffornia.configuration.openingSeconds.tooltip": "How long a machine takes to open the first time you open one in a session. Any key or click skips it.",
+  "arffornia.configuration.reopeningSeconds": "Opening time (later)",
+  "arffornia.configuration.reopeningSeconds.tooltip": "How long it takes to open again later in the same session.",
+  "arffornia.configuration.motion": "Machine screen motion",
+  "arffornia.configuration.motion.tooltip": "Full: opening and live machine. Reduced: no opening, the machine still shows its state. Static: a still picture.",
+  "arffornia.configuration.autoStatic": "Still picture when slow",
+  "arffornia.configuration.autoStatic.tooltip": "Switch to a still picture by itself when frames take longer than 50 ms for 3 seconds.",
+  "gui.arffornia.smelter.state.output_or_tank": "Stopped: empty the output or drain the tar tank",
+  "gui.arffornia.smelter.state.waiting_kinetic": "Add ore to start"
 }

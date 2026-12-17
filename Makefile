@@ -212,7 +212,12 @@ capsule-preview:
 	done
 	ls -la $(CAPSULE_GIFS)
 
-## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene-gpu: the scene on a headless weston with the real GPU (frame times worth comparing, 1080p window, SCENE_FPS_FRAMES frames per _fps shot); never on the desktop
+SCENE_FPS_FRAMES ?= 1500
+scene-gpu:
+	$(MAKE) scene SCENE=$(SCENE) SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) XVFB_RUN=$(CURDIR)/tools/scene/gpu-display.sh GRADLE_ARGS="$(GRADLE_ARGS) -PsceneFpsFrames=$(SCENE_FPS_FRAMES)"
+
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia

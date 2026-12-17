@@ -202,7 +202,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
 
     /** What the client menu needs to build itself; read back by the menu type's factory. */
     protected void writeMenuData(RegistryFriendlyByteBuf buf) {
-        MachineMenu.writeOpenData(buf, worldPosition, type.layout(), fuelSlot() != null, menuTank() != null);
+        MachineMenu.writeOpenData(buf, type.id(), worldPosition, type.layout(), fuelSlot() != null, menuTank() != null);
     }
 
     @Override

@@ -12,11 +12,11 @@ import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtension
 import net.neoforged.neoforge.fluids.FluidStack;
 
 /** A tank drawn in a well: the fluid's still texture up to its level, and quarter marks. */
-final class FluidGauge {
+public final class FluidGauge {
     private FluidGauge() {
     }
 
-    static void render(GuiGraphics graphics, int x, int y, int width, int height, Fluid fluid, int amount, int capacity) {
+    public static void render(GuiGraphics graphics, int x, int y, int width, int height, Fluid fluid, int amount, int capacity) {
         ArfKit.well(graphics, x - 1, y - 1, width + 2, height + 2);
         if (capacity > 0 && amount > 0 && fluid != Fluids.EMPTY) {
             int filled = Math.max(1, (int) ((long) height * Math.min(amount, capacity) / capacity));

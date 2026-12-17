@@ -58,6 +58,27 @@ final class AcceleratorFxScene {
     private record Ring(InjectorBlockEntity injector, BlockPos controller, List<BlockPos> detectors) {
     }
 
+    /**
+     * A fed ring of the {@link #run} size (octagon scaled by 3, two Spectrometers) for the performance benchmark;
+     * returns the Injector, which the benchmark keeps powered and fed.
+     */
+    static InjectorBlockEntity runningRing(ServerLevel level, ServerPlayer player, BlockPos ground) {
+        openStages(level.getServer(), player);
+        Ring ring = ring(level, player, ground.above(), 3, List.of(new int[] {24, 24}, new int[] {-24, 24}), ModBlocks.SPECTROMETER_CORE.get());
+        registerRecipes(level.getServer(), ring.injector().ringState().energyCeiling() * 0.95);
+        feed(ring.injector());
+        topUp(ring.injector());
+        return ring.injector();
+    }
+
+    /** Power, iron and water back to full, as a player's supply lines would keep them. */
+    static void keepRunning(InjectorBlockEntity injector) {
+        topUp(injector);
+        injector.items().insertItem(0, new ItemStack(Items.IRON_INGOT, 64), false);
+        injector.items().insertItem(1, new ItemStack(Items.IRON_INGOT, 64), false);
+        injector.medium().fill(new FluidStack(Fluids.WATER, InjectorBlockEntity.TANK_CAPACITY), IFluidHandler.FluidAction.EXECUTE);
+    }
+
     static List<Shot> run(ServerLevel level, ServerPlayer player, BlockPos ground) {
         openStages(level.getServer(), player);
         BlockPos controller = ground.above();

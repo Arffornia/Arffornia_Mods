@@ -246,6 +246,19 @@ neoForge {
             jvmArgument '-Xmx3G'
         }
 
+        // Spec 029 server benchmark (make perf): only PerfBenchmark, whose template is in the arffornia_perf namespace.
+        perfServer {
+            type = "gameTestServer"
+            gameDirectory = project.file('run/perf')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'arffornia_perf'
+            systemProperty 'arffornia.backend', 'fake'
+            systemProperty 'arffornia.perf.out', providers.gradleProperty('perfOut').getOrElse(project.file('build/perf/server.json').absolutePath)
+            systemProperty 'arffornia.perf.commit', providers.gradleProperty('perfCommit').getOrElse('unknown')
+            systemProperty 'arffornia.perf.smelters', providers.gradleProperty('perfSmelters').getOrElse('50')
+            systemProperty 'arffornia.perf.measureTicks', providers.gradleProperty('perfMeasureTicks').getOrElse('1200')
+            jvmArgument '-Xmx3G'
+        }
+
         data {
             data()
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
@@ -320,6 +333,13 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     dependsOn syncGameTestPackMods
     doFirst {
         gameTestWorld.deleteDir()
+    }
+}
+
+def perfWorld = file('run/perf/world')
+tasks.matching { it.name == 'runPerfServer' }.configureEach {
+    doFirst {
+        perfWorld.deleteDir()
     }
 }
 

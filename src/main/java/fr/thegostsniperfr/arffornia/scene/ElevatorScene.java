@@ -119,7 +119,7 @@ final class ElevatorScene {
     }
 
     /** The kit as a player places it, facing north, then each phase paid into its storage and built. */
-    private static void place(ServerLevel level, ServerPlayer player, BlockPos controller, int phase) {
+    static void place(ServerLevel level, ServerPlayer player, BlockPos controller, int phase) {
         level.setBlock(controller, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState().setValue(SpaceElevator.FACING, Direction.NORTH), Block.UPDATE_ALL);
         ModBlocks.SPACE_ELEVATOR.get().setPlacedBy(level, controller, level.getBlockState(controller), player, new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
         if (!(level.getBlockEntity(controller) instanceof SpaceElevatorBlockEntity elevator)) {

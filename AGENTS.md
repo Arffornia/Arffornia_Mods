@@ -28,10 +28,11 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 | `src/main/templates/META-INF/neoforge.mods.toml` | Mod metadata (expanded from `gradle.properties`) |
 | `earlywindow/` | Gradle subproject: spec 007 early loading window (own jar, no Minecraft classes) |
 | `tools/` | Zone builder, gui-lint, token/font/key generators, scene and screen helpers |
-| `.github/workflows/` | `ci.yml` (PR build), `build.yml` (tag release), `prerelease.yml` (`edge`, `pr-<n>`), `security.yml`, `ui-tests.yml`, `gametest.yml`, `ingame-gates.yml` (gui-lint), `playthrough.yml` (tutorial playthroughs, every PR) |
+| `.github/workflows/` | `ci.yml` (PR build), `build.yml` (tag release), `prerelease.yml` (`edge`, `pr-<n>`), `security.yml`, `ui-tests.yml`, `gametest.yml`, `ingame-gates.yml` (gui-lint), `playthrough.yml` (tutorial playthroughs, every PR), `perf.yml` (spec 029 benchmark and budgets) |
 
 ## Commands
 - `make check` (= `./gradlew build`), `make test`, `make gametest` (`runGameTestServer`), `make data`, `make run-client`.
+- Performance (spec 029): `make perf` (server benchmark + budget gate), `make perf-models`, `make perf-client` (local GPU).
 - Visual checks: `make screens`, `make gui-lint`, `make scene SCENE=…`, `make tutorial-screens`, `make playthrough TUT=…`,
   `make zone ZONE=…`; details in the matching `.claude/rules/*.md`.
 - Gradle: always `--no-daemon -Dorg.gradle.jvmargs=-Xmx2g`; never run two Gradle builds at once. A cold build takes
@@ -85,6 +86,7 @@ Topic gotchas live in path-scoped rules, loaded when you touch matching files:
 | `.claude/rules/machines-multiblocks.md` | Multiblocks, heliostat, particle accelerator, GeckoLib models |
 | `.claude/rules/earlywindow.md` | Early loading window, motion tests |
 | `.claude/rules/build-config-gametest.md` | `build.gradle`, config secrets, GameTest ids and pack mods |
+| `.claude/rules/performance.md` | Performance benchmark, budgets, model budgets (spec 029) |
 
 ## Related repos
 - `Arffornia_Website` — Laravel API and DB (`routes/api.php`), source of milestones/recipes/rewards.

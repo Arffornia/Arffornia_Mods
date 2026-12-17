@@ -1,0 +1,112 @@
+{
+  "_doc": "Spec 029 budgets. Reference machine: the owner's workstation (make perf); CI multiplies time budgets by ci_time_factor. Raise a budget only in a PR that says why.",
+  "ci_time_factor": 3,
+  "server": {
+    "delta_mspt_median_ms": 2.0,
+    "loaded_mspt_p95_ms": 10.0,
+    "working_fraction": {
+      "arffornia:smelter": 0.9,
+      "arffornia:tunnel_kiln": 0.75,
+      "arffornia:settling_tank": 0.5,
+      "arffornia:heliostat_receiver": 1.0,
+      "arffornia:particle_injector": 1.0,
+      "arffornia:space_elevator": 1.0
+    },
+    "block_entities": {
+      "arffornia:smelter": {
+        "mean_us_per_entity": 5
+      },
+      "arffornia:tunnel_kiln": {
+        "mean_us_per_entity": 15
+      },
+      "arffornia:settling_tank": {
+        "mean_us_per_entity": 10
+      },
+      "arffornia:heliostat_receiver": {
+        "mean_us_per_entity": 20
+      },
+      "arffornia:steam_turbine": {
+        "mean_us_per_entity": 5
+      },
+      "arffornia:particle_injector": {
+        "mean_us_per_entity": 30
+      },
+      "arffornia:space_elevator": {
+        "mean_us_per_entity": 2,
+        "may_not_tick": true
+      }
+    }
+  },
+  "network": {
+    "bytes_per_second": 4000,
+    "by_kind_bytes_per_second": {
+      "be_data:arffornia:smelter": 500,
+      "be_data:arffornia:tunnel_kiln": 2000,
+      "be_data:arffornia:settling_tank": 1000,
+      "be_data:arffornia:particle_injector": 500,
+      "be_data:arffornia:heliostat_receiver": 500,
+      "be_data:arffornia:space_elevator": 100
+    }
+  },
+  "client": {
+    "reference_view": "perf_sky_fps",
+    "delta_median_ms": 4.0,
+    "views": {
+      "perf_sky_fps": {
+        "median_ms": 8.0,
+        "p95_ms": 12.0
+      },
+      "perf_overview_fps": {
+        "median_ms": 16.7,
+        "p95_ms": 25.0
+      },
+      "perf_smelters_fps": {
+        "median_ms": 16.7,
+        "p95_ms": 25.0
+      },
+      "perf_elevator_fps": {
+        "median_ms": 16.7,
+        "p95_ms": 25.0
+      }
+    }
+  },
+  "models": {
+    "world": {
+      "cubes": 400,
+      "bones": 48
+    },
+    "world_lod": {
+      "cubes": 120,
+      "bones": 16,
+      "max_share_of_world": 0.3
+    },
+    "gui_cutaway": {
+      "cubes": 1500,
+      "bones": 96
+    },
+    "overrides": {
+      "world:space_elevator": {
+        "cubes": 1500,
+        "bones": 80
+      },
+      "world_lod:space_elevator": {
+        "cubes": 450,
+        "bones": 24
+      }
+    }
+  },
+  "waivers": {
+    "network:be_data:arffornia:tunnel_kiln": {
+      "limit": 16000,
+      "issue": "Arffornia_Mods#245"
+    },
+    "network:clientbound bytes/s, whole factory": {
+      "limit": 17000,
+      "issue": "Arffornia_Mods#245"
+    },
+    "client:perf_smelters_fps cost over perf_sky_fps": {
+      "limit": 7.0,
+      "issue": "Arffornia_Mods#246"
+    }
+  }
+}

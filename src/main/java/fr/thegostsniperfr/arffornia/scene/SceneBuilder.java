@@ -101,7 +101,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "perf", "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -156,6 +156,11 @@ public final class SceneBuilder {
         if (scene.equals("elevator")) {
             shots.addAll(ElevatorScene.build(server, level, player, origin));
         }
+        if (scene.equals("perf")) {
+            PerfScenario.Layout layout = PerfScenario.build(server, level, player, origin,
+                    Integer.getInteger("arffornia.perf.smelters", PerfScenario.DEFAULT_SMELTERS));
+            shots.addAll(PerfScenario.views(layout, PerfScenario.mostlyWorking(layout)));
+        }
         if (scene.equals("tour")) {
             shots.addAll(tour(server, level, player, new BlockPos(origin.getX(), 120, origin.getZ())));
         }
@@ -165,7 +170,7 @@ public final class SceneBuilder {
         return shots;
     }
 
-    private static void prepareWorld(MinecraftServer server, ServerLevel level, ServerPlayer player) {
+    static void prepareWorld(MinecraftServer server, ServerLevel level, ServerPlayer player) {
         level.setDayTime(6000);
         level.setWeatherParameters(1_000_000, 0, false, false);
         GameRules rules = level.getGameRules();
@@ -183,7 +188,7 @@ public final class SceneBuilder {
     // ---- Smelter ---------------------------------------------------------------------------------------------------
 
     /** The Smelter has no shipped recipes yet; a scene-only one makes it work. */
-    private static void registerSmelterRecipe(MinecraftServer server) {
+    static void registerSmelterRecipe(MinecraftServer server) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "scene/smelter_iron");
         MachineRecipe recipe = new MachineRecipe(MachineTypes.SMELTER.id(), Optional.empty(),
                 List.of(SizedIngredient.of(Items.RAW_IRON, 1)), List.of(new ItemStack(Items.IRON_INGOT)), 400, 200);
@@ -194,7 +199,7 @@ public final class SceneBuilder {
         manager.replaceRecipes(recipes);
     }
 
-    private static List<Shot> smelter(ServerLevel level, ServerPlayer player, BlockPos ground, String name, boolean working) {
+    static List<Shot> smelter(ServerLevel level, ServerPlayer player, BlockPos ground, String name, boolean working) {
         BlockPos controller = ground.above();
         place(level, controller, ModBlocks.SMELTER_CONTROLLER.get(), Direction.SOUTH);
         fill(level, controller, Direction.SOUTH);
@@ -308,7 +313,7 @@ public final class SceneBuilder {
      * A 5x5x5 tank, glass windows in its front and east faces, filled to 60 % with lava and settling slag, then its
      * screen. The controller faces south, towards the camera.
      */
-    private static List<Shot> settlingTank(ServerLevel level, ServerPlayer player, BlockPos ground) {
+    static List<Shot> settlingTank(ServerLevel level, ServerPlayer player, BlockPos ground) {
         BlockPos low = ground.offset(-2, 1, -2);
         BlockPos high = low.offset(4, 4, 4);
         BlockPos controller = new BlockPos(low.getX() + 2, low.getY() + 2, high.getZ());
@@ -341,7 +346,7 @@ public final class SceneBuilder {
      * A 12-segment kiln running east, glass in the south wall of its segments, firing raw iron (a scene-only recipe) so lots ride the
      * conveyor, then its screen. Built the way a player would: entry, exit, then what the hologram asks for.
      */
-    private static List<Shot> tunnelKiln(MinecraftServer server, ServerLevel level, ServerPlayer player, BlockPos ground) {
+    static List<Shot> tunnelKiln(MinecraftServer server, ServerLevel level, ServerPlayer player, BlockPos ground) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "scene/tunnel_iron");
         MachineRecipe recipe = new MachineRecipe(MachineTypes.TUNNEL_KILN.id(), Optional.empty(),
                 List.of(SizedIngredient.of(Items.RAW_IRON, 1)), List.of(new ItemStack(Items.IRON_INGOT)), 400, 240);

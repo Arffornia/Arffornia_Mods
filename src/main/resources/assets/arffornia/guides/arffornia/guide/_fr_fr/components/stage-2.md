@@ -18,27 +18,19 @@ Chaque ingrédient ci-dessous se fabrique pendant l'étape 2. Le composant phare
 
 ## Plaque de polymère
 
-Du plastique d'Industrial Foregoing pressé sur une plaque de fer.
-
-<RecipeFor id="arffornia:polymer_plate" />
+Du papier stratifié au goudron de bois et pressé dans l'assembleuse (<ItemLink id="arffornia:assembler_controller" optional />) (carton bakélisé, années 1910) : 3 papiers et 100 mB de goudron de bois. Avec Industrial Foregoing, 2 <ItemLink id="industrialforegoing:plastic" optional />, un lingot de fer et 2 papiers en font deux.
 
 ## Treillis énergétique
 
-Une cellule d'énergie d'AE2 et une batterie d'Oritech sur deux treillis d'osmium.
-
-<RecipeFor id="arffornia:energy_lattice" />
+Une pile sèche montée dans l'assembleuse (<ItemLink id="arffornia:assembler_controller" optional />) : 2 treillis d'osmium, 4 lingots de cuivre, 2 lingots de zinc et 2 séparateurs en papier (pile de Zamboni, 1812). Avec Oritech, une cellule d'énergie d'AE2 et une <ItemLink id="oritech:basic_battery" optional /> remplacent le cuivre, le zinc et le papier ; avec 3 treillis d'osmium, elles en font deux.
 
 ## Pack de cœurs machine
 
-Un cœur de machine et un moteur d'Oritech, entraînés par deux noyaux d'entraînement.
-
-<RecipeFor id="arffornia:machine_core_pack" />
+Une petite dynamo bobinée dans l'assembleuse (<ItemLink id="arffornia:assembler_controller" optional />) : 2 noyaux d'entraînement, un engrenage en acier, 4 fils cirés et 2 lingots de fer pour l'anneau de fer doux (Gramme, 1871). Avec Oritech, un <ItemLink id="oritech:machine_core_2" optional /> et un <ItemLink id="oritech:motor" optional /> remplacent l'engrenage et le fer, contre un noyau d'entraînement de plus.
 
 ## Matrice de croissance
 
-De l'essence d'inferium, de l'engrais d'Industrial Foregoing et des cultures, concentrés par une lentille chargée.
-
-<RecipeFor id="arffornia:growth_matrix" />
+De l'engrais de poudre d'os et des cultures, concentrés par une lentille chargée dans l'assembleuse (<ItemLink id="arffornia:assembler_controller" optional />) : 6 poudres d'os, 2 cultures et 1 lentille. Avec Mystical Agriculture et Industrial Foregoing, 4 essences d'inferium et 2 <ItemLink id="industrialforegoing:fertilizer" optional /> remplacent la poudre d'os et en font quatre.
 
 ## Noyau relais
 

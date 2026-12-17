@@ -1,0 +1,57 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oritech"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "ingredients": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "oritech:machine_core_2"
+      },
+      "role": "motion"
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "oritech:motor"
+      },
+      "role": "motion"
+    },
+    {
+      "count": 3,
+      "ingredient": {
+        "item": "arffornia:drive_core"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "item": "arffornia:waxed_wire"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "process": "joining",
+  "results": [
+    {
+      "count": 1,
+      "id": "arffornia:machine_core_pack"
+    }
+  ],
+  "route": {
+    "base": "arffornia:assembler/machine_core_pack",
+    "gain": 1.46,
+    "kind": "alternative",
+    "why": "skip_step"
+  },
+  "time": 200
+}

@@ -1,0 +1,57 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mysticalagriculture"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "industrialforegoing"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 8000,
+  "ingredients": [
+    {
+      "count": 4,
+      "ingredient": {
+        "item": "mysticalagriculture:inferium_essence"
+      },
+      "role": "organic"
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "industrialforegoing:fertilizer"
+      },
+      "role": "organic"
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "c:crops"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "arffornia:charged_lens"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "process": "joining",
+  "results": [
+    {
+      "count": 4,
+      "id": "arffornia:growth_matrix"
+    }
+  ],
+  "route": {
+    "base": "arffornia:assembler/growth_matrix",
+    "gain": 1.81,
+    "kind": "alternative",
+    "why": "better_material"
+  },
+  "time": 800
+}

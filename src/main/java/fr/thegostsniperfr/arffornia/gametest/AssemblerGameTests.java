@@ -54,7 +54,7 @@ import java.util.UUID;
 
 /**
  * Spec 028: the Assembler. It forms with each of its three drives (firebox, FE port, Create kinetic port),
- * stops without power, and makes every shipped part from the real pack items.
+ * stops without power, and makes every shipped part and the stage 2 and 3 basics from the real pack items.
  */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
@@ -62,6 +62,8 @@ public final class AssemblerGameTests {
     private static final String PLATFORM = "platform";
     private static final int CRAFT_TICKS = 200;
     private static final int CRAFT_TIMEOUT = CRAFT_TICKS * 2;
+    /** An alternative that makes several parts takes as long per part as its base: up to 800 ticks a craft. */
+    private static final int SLOW_CRAFT_TIMEOUT = CRAFT_TICKS * 5;
     private static final int FLUID_CAPACITY = 4_000;
 
     /** Front (north) row first, west to east; layers bottom to top. */
@@ -544,6 +546,143 @@ public final class AssemblerGameTests {
                 new ItemStack(ModItems.GUNMETAL_INGOT.get()));
 
         succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.CRYSTAL_DETECTOR.get(), 1));
+    }
+
+    // ---- stage 2 and 3 basics: the base recipe on a firebox, then the alternative of the mods outside the slice -------
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void assemblerHammersAnIronSheetFromTwoIngots(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(Items.IRON_INGOT, 2));
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(item("create:iron_sheet"), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void polymerPlateBaseIsPaperLaminatedWithTarOnAFirebox(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        fillTar(helper, 100);
+        insert(helper, at(INPUT_PORT), new ItemStack(Items.PAPER, 3));
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.POLYMER_PLATE.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = SLOW_CRAFT_TIMEOUT)
+    public static void polymerPlateAlternativeUsesIndustrialForegoingPlastic(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(item("industrialforegoing:plastic"), 2), new ItemStack(Items.IRON_INGOT),
+                new ItemStack(Items.PAPER, 2));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.POLYMER_PLATE.get(), 2));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void energyLatticeBaseIsADryPileOnAFirebox(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.OSMIUM_LATTICE.get(), 2), new ItemStack(Items.COPPER_INGOT, 4),
+                new ItemStack(fromTag("c:ingots/zinc"), 2), new ItemStack(Items.PAPER, 2));
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.ENERGY_LATTICE.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = SLOW_CRAFT_TIMEOUT)
+    public static void energyLatticeAlternativeUsesAnEnergyCellAndAnOritechBattery(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(item("ae2:energy_cell")), new ItemStack(item("oritech:basic_battery")),
+                new ItemStack(ModItems.OSMIUM_LATTICE.get(), 3));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.ENERGY_LATTICE.get(), 2));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void machineCorePackBaseIsAWoundDynamoOnAFirebox(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.DRIVE_CORE.get(), 2), new ItemStack(ModItems.STEEL_GEAR.get()),
+                new ItemStack(ModItems.WAXED_WIRE.get(), 4), new ItemStack(Items.IRON_INGOT, 2));
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.MACHINE_CORE_PACK.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void machineCorePackAlternativeUsesAnOritechCoreAndMotor(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(item("oritech:machine_core_2")), new ItemStack(item("oritech:motor")),
+                new ItemStack(ModItems.DRIVE_CORE.get(), 3), new ItemStack(ModItems.WAXED_WIRE.get(), 4));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.MACHINE_CORE_PACK.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void growthMatrixBaseIsBoneMealAndCropsOnAFirebox(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(Items.BONE_MEAL, 6), new ItemStack(Items.CARROT, 2),
+                new ItemStack(ModItems.CHARGED_LENS.get()));
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.GROWTH_MATRIX.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = SLOW_CRAFT_TIMEOUT)
+    public static void growthMatrixAlternativeUsesEssenceAndIndustrialForegoingFertilizer(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(item("mysticalagriculture:inferium_essence"), 4),
+                new ItemStack(item("industrialforegoing:fertilizer"), 2), new ItemStack(Items.POTATO, 2),
+                new ItemStack(ModItems.CHARGED_LENS.get()));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.GROWTH_MATRIX.get(), 4));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void pressureFrameBaseIsCrucibleSteelAndGunmetalOnAFirebox(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.POLYMER_PLATE.get(), 2), new ItemStack(ModItems.CRUCIBLE_STEEL_INGOT.get(), 3),
+                new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.PRESSURE_FRAME.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void pressureFrameAlternativeUsesCompressedIronAndSteel(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(item("pneumaticcraft:ingot_iron_compressed"), 2),
+                new ItemStack(ModItems.POLYMER_PLATE.get(), 2), new ItemStack(fromTag("c:ingots/steel")));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.PRESSURE_FRAME.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void powerPackBaseIsLatticesAnEnergyCellAndWireOnAFirebox(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.ENERGY_LATTICE.get(), 2), new ItemStack(item("ae2:energy_cell")),
+                new ItemStack(ModItems.WAXED_WIRE.get(), 4), new ItemStack(ModItems.CRUCIBLE_STEEL_INGOT.get(), 2));
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.POWER_PACK.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void powerPackAlternativeUsesAnOritechBatteryAndFerricore(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.ENERGY_LATTICE.get(), 2), new ItemStack(item("oritech:advanced_battery")),
+                new ItemStack(item("justdirethings:ferricore_ingot")));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.POWER_PACK.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void mobMatrixBaseIsMobDropsEssenceAndCrucibleSteelOnAFirebox(GameTestHelper helper) {
+        AssemblerBlockEntity machine = fired(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(Items.BONE, 2), new ItemStack(Items.ROTTEN_FLESH, 2),
+                new ItemStack(item("mysticalagriculture:inferium_essence"), 2), new ItemStack(ModItems.CRUCIBLE_STEEL_INGOT.get()));
+
+        succeedWhenMadeOnFireOnly(helper, machine, new ItemStack(ModItems.MOB_MATRIX.get(), 1));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = SLOW_CRAFT_TIMEOUT)
+    public static void mobMatrixAlternativeUsesFerricore(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(Items.BONE, 3), new ItemStack(Items.ROTTEN_FLESH, 3),
+                new ItemStack(item("mysticalagriculture:inferium_essence"), 3), new ItemStack(item("justdirethings:ferricore_ingot")));
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.MOB_MATRIX.get(), 2));
     }
 
     // ---- combos: the base recipe still runs without the combo input (the firebox tests above), the combo gives more --

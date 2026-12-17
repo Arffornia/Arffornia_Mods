@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "ingredients": [
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "c:ingots/iron"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "process": "forming",
+  "results": [
+    {
+      "count": 1,
+      "id": "create:iron_sheet"
+    }
+  ],
+  "time": 200
+}

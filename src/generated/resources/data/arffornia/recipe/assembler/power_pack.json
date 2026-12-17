@@ -1,0 +1,45 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 2000,
+  "ingredients": [
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "arffornia:energy_lattice"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "ae2:energy_cell"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "item": "arffornia:waxed_wire"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "arffornia:crucible_steel_ingot"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "process": "joining",
+  "results": [
+    {
+      "count": 1,
+      "id": "arffornia:power_pack"
+    }
+  ],
+  "time": 200
+}

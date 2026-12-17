@@ -18,27 +18,19 @@ Every input below can be made during stage 2. The flagship, <ItemLink id="arffor
 
 ## Polymer Plate
 
-Industrial Foregoing plastic pressed on an iron plate.
-
-<RecipeFor id="arffornia:polymer_plate" />
+Paper laminated with wood tar and pressed in the Assembler (<ItemLink id="arffornia:assembler_controller" optional />) (paper phenolic board, 1910s): 3 paper and 100 mB of wood tar. With Industrial Foregoing, 2 <ItemLink id="industrialforegoing:plastic" optional />, an iron ingot and 2 paper make two.
 
 ## Energy Lattice
 
-An AE2 energy cell and an Oritech battery on two Osmium Lattices.
-
-<RecipeFor id="arffornia:energy_lattice" />
+A dry pile assembled in the Assembler (<ItemLink id="arffornia:assembler_controller" optional />): 2 Osmium Lattices, 4 copper ingots, 2 zinc ingots and 2 paper separators (Zamboni pile, 1812). With Oritech, an AE2 energy cell and an <ItemLink id="oritech:basic_battery" optional /> replace the copper, zinc and paper; with 3 Osmium Lattices they make two.
 
 ## Machine Core Pack
 
-An Oritech machine core and motor driven by two Drive Cores.
-
-<RecipeFor id="arffornia:machine_core_pack" />
+A small dynamo wound in the Assembler (<ItemLink id="arffornia:assembler_controller" optional />): 2 Drive Cores, a Steel Gear, 4 Waxed Wire and 2 iron ingots for the soft iron ring (Gramme, 1871). With Oritech, a <ItemLink id="oritech:machine_core_2" optional /> and a <ItemLink id="oritech:motor" optional /> replace the gear and the iron, for one more Drive Core.
 
 ## Growth Matrix
 
-Inferium essence, Industrial Foregoing fertilizer and crops, focused by a Charged Lens.
-
-<RecipeFor id="arffornia:growth_matrix" />
+Bone meal fertiliser and crops, focused by a Charged Lens in the Assembler (<ItemLink id="arffornia:assembler_controller" optional />): 6 bone meal, 2 crops and 1 lens. With Mystical Agriculture and Industrial Foregoing, 4 inferium essence and 2 <ItemLink id="industrialforegoing:fertilizer" optional /> replace the bone meal and make four.
 
 ## Relay Core
 

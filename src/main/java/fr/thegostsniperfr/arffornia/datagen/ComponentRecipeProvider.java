@@ -29,6 +29,11 @@ import java.util.concurrent.CompletableFuture;
  * machines' own recipe types are used, so JEI and the recipe dump list them with the machine. The Drive Core hand
  * recipe ends in {@code _manual_only}: Create's mixer also runs shapeless recipes, and a basin fed one item at a time
  * fills the cheaper-looking 3-item hand recipe before the 5-item mixing one, which would silently cancel the discount.
+ * <p>
+ * The stage 2 and 3 basics that no other component needs at the crafting table are Assembler recipes (spec 029 item
+ * b5, owner go 2026-12-17 for the playable slice): their base recipe takes only vanilla, Arffornia and the tour mods'
+ * items, and runs on the firebox. The shipped recipes that needed Oritech, Industrial Foregoing, PneumaticCraft or Just
+ * Dire Things are now spec 029 alternatives in the same machine, loaded only with those mods.
  */
 public final class ComponentRecipeProvider implements DataProvider {
     private static final JsonElement IRON_PLATE = anyOf(item("create:iron_sheet"), tag("c:plates/iron"));
@@ -54,26 +59,11 @@ public final class ComponentRecipeProvider implements DataProvider {
                 flatten(item("mysticalagriculture:prosperity_shard"), REDSTONE, times(2, GLASS))));
         list.add(recipe("seed_core", List.of(), times(2, own("drive_core")), times(2, own("osmium_lattice")), own("charged_lens")));
 
-        list.add(recipe("polymer_plate", List.of("industrialforegoing", "create"), times(2, item("industrialforegoing:plastic")), IRON_PLATE));
-        list.add(recipe("energy_lattice", List.of("ae2", "oritech"), item("ae2:energy_cell"), item("oritech:basic_battery"),
-                times(2, own("osmium_lattice"))));
-        list.add(recipe("machine_core_pack", List.of("oritech"), item("oritech:machine_core_2"), item("oritech:motor"),
-                times(2, own("drive_core"))));
-        list.add(recipe("growth_matrix", List.of("mysticalagriculture", "industrialforegoing"),
-                times(4, item("mysticalagriculture:inferium_essence")), times(2, item("industrialforegoing:fertilizer")),
-                times(2, tag("c:crops")), own("charged_lens")));
         list.add(recipe("relay_core", List.of("create"), times(2, own("polymer_plate")), times(2, own("energy_lattice")),
                 times(2, own("machine_core_pack")), own("growth_matrix"), item("create:crushed_raw_osmium")));
 
-        list.add(recipe("pressure_frame", List.of("pneumaticcraft"), times(2, item("pneumaticcraft:ingot_iron_compressed")),
-                times(2, own("polymer_plate")), tag("c:ingots/steel")));
         list.add(recipe("logic_module", List.of("ae2", "create"), item("ae2:silicon"), item("ae2:fluix_crystal"),
                 anyOf(item("create:golden_sheet"), tag("c:plates/gold")), own("drive_core")));
-        list.add(recipe("power_pack", List.of("oritech", "justdirethings"), times(2, own("energy_lattice")),
-                item("oritech:advanced_battery"), item("justdirethings:ferricore_ingot")));
-        list.add(recipe("mob_matrix", List.of("mysticalagriculture", "justdirethings"), times(2, tag("c:bones")),
-                times(2, item("minecraft:rotten_flesh")), times(2, item("mysticalagriculture:inferium_essence")),
-                item("justdirethings:ferricore_ingot")));
         list.add(recipe("control_frame", List.of(), own("pressure_frame"), own("logic_module")));
         list.add(recipe("living_core", List.of(), own("power_pack"), own("mob_matrix")));
         list.add(recipe("matrix_core", List.of("mekanism"), own("control_frame"), own("living_core"),
@@ -97,10 +87,156 @@ public final class ComponentRecipeProvider implements DataProvider {
         return list;
     }
 
+    private static final JsonElement PAPER = item("minecraft:paper");
+    private static final JsonElement CRUCIBLE_STEEL = item(own("crucible_steel_ingot"));
+    private static final JsonElement INFERIUM = item("mysticalagriculture:inferium_essence");
+
+    /** The basics' Assembler recipes, at {@code recipe/assembler/<name>.json}: each base, then its alternatives. */
+    private static List<MachineRecipe> assemblerRecipes() {
+        List<MachineRecipe> list = new ArrayList<>();
+        // Create's press is locked until the tour's first automation, and the tour's first Drive Cores need a plate.
+        list.add(assembler("iron_sheet", "forming", List.of("create"), List.of(), entries(2, tag("c:ingots/iron")),
+                0, "create:iron_sheet", 1, 200));
+
+        list.add(assembler("polymer_plate", "forming", List.of(), List.of(), entries(3, PAPER), 100, own("polymer_plate"), 1, 200));
+        list.add(alternative(assembler("polymer_plate_plastic", "forming", List.of("industrialforegoing"), List.of(),
+                entries(2, role(item("industrialforegoing:plastic"), "structure"), 1, role(tag("c:ingots/iron"), "structure"),
+                        2, PAPER), 0, own("polymer_plate"), 2, 400), "polymer_plate", 1.48, "abundant_input"));
+
+        list.add(assembler("energy_lattice", "joining", List.of(), List.of("c:ingots/zinc"),
+                entries(2, item(own("osmium_lattice")), 4, tag("c:ingots/copper"), 2, tag("c:ingots/zinc"), 2, PAPER),
+                0, own("energy_lattice"), 1, 200));
+        list.add(alternative(assembler("energy_lattice_battery", "joining", List.of("ae2", "oritech"), List.of(),
+                entries(1, role(item("ae2:energy_cell"), "energy"), 1, role(item("oritech:basic_battery"), "energy"),
+                        3, item(own("osmium_lattice"))), 0, own("energy_lattice"), 2, 400),
+                "energy_lattice", 1.84, "better_material"));
+
+        list.add(assembler("machine_core_pack", "joining", List.of("create"), List.of(),
+                entries(2, item(own("drive_core")), 1, item(own("steel_gear")), 4, item(own("waxed_wire")), 2, tag("c:ingots/iron")),
+                0, own("machine_core_pack"), 1, 200));
+        list.add(alternative(assembler("machine_core_pack_oritech", "joining", List.of("oritech", "create"), List.of(),
+                entries(1, role(item("oritech:machine_core_2"), "motion"), 1, role(item("oritech:motor"), "motion"),
+                        3, item(own("drive_core")), 4, item(own("waxed_wire"))), 0, own("machine_core_pack"), 1, 200),
+                "machine_core_pack", 1.46, "skip_step"));
+
+        list.add(assembler("growth_matrix", "joining", List.of(), List.of(),
+                entries(6, item("minecraft:bone_meal"), 2, tag("c:crops"), 1, item(own("charged_lens"))),
+                0, own("growth_matrix"), 1, 200));
+        list.add(alternative(assembler("growth_matrix_fertilizer", "joining", List.of("mysticalagriculture", "industrialforegoing"), List.of(),
+                entries(4, role(INFERIUM, "organic"), 2, role(item("industrialforegoing:fertilizer"), "organic"),
+                        2, tag("c:crops"), 1, item(own("charged_lens"))), 0, own("growth_matrix"), 4, 800),
+                "growth_matrix", 1.81, "better_material"));
+
+        list.add(assembler("pressure_frame", "joining", List.of(), List.of(),
+                entries(2, item(own("polymer_plate")), 3, CRUCIBLE_STEEL, 1, item(own("gunmetal_ingot"))),
+                0, own("pressure_frame"), 1, 200));
+        list.add(alternative(assembler("pressure_frame_compressed_iron", "joining", List.of("pneumaticcraft"), List.of("c:ingots/steel"),
+                entries(2, role(item("pneumaticcraft:ingot_iron_compressed"), "structure"), 2, item(own("polymer_plate")),
+                        1, role(tag("c:ingots/steel"), "structure")), 0, own("pressure_frame"), 1, 200),
+                "pressure_frame", 1.72, "better_material"));
+
+        list.add(assembler("power_pack", "joining", List.of("ae2"), List.of(),
+                entries(2, item(own("energy_lattice")), 1, item("ae2:energy_cell"), 4, item(own("waxed_wire")), 2, CRUCIBLE_STEEL),
+                0, own("power_pack"), 1, 200));
+        list.add(alternative(assembler("power_pack_battery", "joining", List.of("oritech", "justdirethings"), List.of(),
+                entries(2, item(own("energy_lattice")), 1, role(item("oritech:advanced_battery"), "energy"),
+                        1, role(item("justdirethings:ferricore_ingot"), "structure")), 0, own("power_pack"), 1, 200),
+                "power_pack", 1.92, "better_material"));
+
+        list.add(assembler("mob_matrix", "joining", List.of("mysticalagriculture"), List.of(),
+                entries(2, tag("c:bones"), 2, item("minecraft:rotten_flesh"), 2, INFERIUM, 1, CRUCIBLE_STEEL),
+                0, own("mob_matrix"), 1, 200));
+        list.add(alternative(assembler("mob_matrix_ferricore", "joining", List.of("mysticalagriculture", "justdirethings"), List.of(),
+                entries(3, tag("c:bones"), 3, item("minecraft:rotten_flesh"), 3, role(INFERIUM, "organic"),
+                        1, role(item("justdirethings:ferricore_ingot"), "structure")), 0, own("mob_matrix"), 2, 400),
+                "mob_matrix", 1.31, "better_material"));
+        return list;
+    }
+
+    /** An {@code arffornia:machine} recipe of the Assembler; {@code tags} must each be filled for it to load. */
+    private static MachineRecipe assembler(String name, String process, List<String> mods, List<String> tags,
+                                           List<JsonObject> ingredients, int woodTar, String result, int count, int time) {
+        JsonObject json = new JsonObject();
+        json.addProperty("type", "arffornia:machine");
+        addConditions(json, mods);
+        if (!tags.isEmpty()) {
+            JsonArray conditions = json.has("neoforge:conditions") ? json.getAsJsonArray("neoforge:conditions") : new JsonArray();
+            for (String tag : tags) {
+                JsonObject empty = new JsonObject();
+                empty.addProperty("type", "neoforge:tag_empty");
+                empty.addProperty("tag", tag);
+                JsonObject not = new JsonObject();
+                not.addProperty("type", "neoforge:not");
+                not.add("value", empty);
+                conditions.add(not);
+            }
+            json.add("neoforge:conditions", conditions);
+        }
+        json.addProperty("machine", own("assembler"));
+        json.addProperty("process", process);
+        JsonArray inputs = new JsonArray();
+        ingredients.forEach(inputs::add);
+        json.add("ingredients", inputs);
+        if (woodTar > 0) {
+            JsonArray fluids = new JsonArray();
+            JsonObject tar = new JsonObject();
+            tar.addProperty("fluid", own("wood_tar"));
+            tar.addProperty("amount", woodTar);
+            fluids.add(tar);
+            json.add("fluid_ingredients", fluids);
+        }
+        JsonArray results = new JsonArray();
+        results.add(stack(result, count));
+        json.add("results", results);
+        json.addProperty("energy", MaterialRecipeProvider.ENERGY * time / MaterialRecipeProvider.TIME);
+        json.addProperty("time", time);
+        return new MachineRecipe("assembler/" + name, json);
+    }
+
+    /** Spec 029: marks {@code recipe} as an alternative of {@code assembler/<base>}, with its authored gain. */
+    private static MachineRecipe alternative(MachineRecipe recipe, String base, double gain, String why) {
+        JsonObject route = new JsonObject();
+        route.addProperty("kind", "alternative");
+        route.addProperty("base", own("assembler/" + base));
+        route.addProperty("gain", gain);
+        route.addProperty("why", why);
+        recipe.json().add("route", route);
+        return recipe;
+    }
+
+    /** Count and ingredient pairs, as sized machine ingredients. */
+    private static List<JsonObject> entries(Object... countsAndIngredients) {
+        List<JsonObject> out = new ArrayList<>();
+        for (int i = 0; i < countsAndIngredients.length; i += 2) {
+            JsonObject entry = new JsonObject();
+            JsonElement ingredient = (JsonElement) countsAndIngredients[i + 1];
+            if (ingredient instanceof JsonObject object && object.has(ROLE_KEY)) {
+                entry.addProperty("role", object.get(ROLE_KEY).getAsString());
+                ingredient = object.get("of");
+            }
+            entry.add("ingredient", ingredient);
+            entry.addProperty("count", (int) countsAndIngredients[i]);
+            out.add(entry);
+        }
+        return out;
+    }
+
+    /** Spec 029 role of a non-neutral input of an alternative; {@link #entries} moves it onto the sized entry. */
+    private static JsonObject role(JsonElement ingredient, String role) {
+        JsonObject tagged = new JsonObject();
+        tagged.addProperty(ROLE_KEY, role);
+        tagged.add("of", ingredient);
+        return tagged;
+    }
+
+    private static final String ROLE_KEY = "arffornia:role";
+
     @Override
     public CompletableFuture<?> run(CachedOutput cache) {
-        var folder = output.getOutputFolder(PackOutput.Target.DATA_PACK).resolve(Arffornia.MODID).resolve("recipe/component");
+        var root = output.getOutputFolder(PackOutput.Target.DATA_PACK).resolve(Arffornia.MODID).resolve("recipe");
+        var folder = root.resolve("component");
         List<CompletableFuture<?>> writes = new ArrayList<>();
+        assemblerRecipes().forEach(recipe -> writes.add(DataProvider.saveStable(cache, recipe.json(), root.resolve(recipe.name() + ".json"))));
         recipes().forEach(recipe -> writes.add(DataProvider.saveStable(cache, json(recipe), folder.resolve(recipe.name() + ".json"))));
         machineRecipes().forEach(recipe -> writes.add(DataProvider.saveStable(cache, recipe.json(), folder.resolve(recipe.name() + ".json"))));
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));

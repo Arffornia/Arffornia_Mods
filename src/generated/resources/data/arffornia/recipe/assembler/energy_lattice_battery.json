@@ -1,0 +1,51 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "oritech"
+    }
+  ],
+  "type": "arffornia:machine",
+  "energy": 4000,
+  "ingredients": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "ae2:energy_cell"
+      },
+      "role": "energy"
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "oritech:basic_battery"
+      },
+      "role": "energy"
+    },
+    {
+      "count": 3,
+      "ingredient": {
+        "item": "arffornia:osmium_lattice"
+      }
+    }
+  ],
+  "machine": "arffornia:assembler",
+  "process": "joining",
+  "results": [
+    {
+      "count": 2,
+      "id": "arffornia:energy_lattice"
+    }
+  ],
+  "route": {
+    "base": "arffornia:assembler/energy_lattice",
+    "gain": 1.84,
+    "kind": "alternative",
+    "why": "better_material"
+  },
+  "time": 400
+}

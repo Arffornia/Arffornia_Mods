@@ -74,7 +74,7 @@ public final class HttpProgressionBackend implements ProgressionBackend {
     }
 
     @Override
-    public CompletableFuture<Boolean> resetProgression(UUID playerUuid) {
-        return api.resetProgression(playerUuid);
+    public CompletableFuture<Boolean> resetProgression(UUID playerUuid, ResetScope scope) {
+        return api.resetProgression(playerUuid, scope.wireName());
     }
 }

@@ -53,6 +53,25 @@ public interface ProgressionBackend {
     /** A read-only token of the in-game progression page, or null. */
     CompletableFuture<ArfforniaApiDtos.EmbedToken> mintEmbedToken(UUID playerUuid);
 
-    /** Puts the player's active progression back to a new player's (milestones, deliveries, target, stage); false on failure. */
-    CompletableFuture<Boolean> resetProgression(UUID playerUuid);
+    /**
+     * Admin reset (staging only); false on failure. {@code ALL}: the active progression (milestones, deliveries, target,
+     * stage) and the player's paths. {@code PATHS}: only the paths (chosen path, path XP, quests, level and tour kits).
+     */
+    CompletableFuture<Boolean> resetProgression(UUID playerUuid, ResetScope scope);
+
+    /** What the admin reset clears on the website; {@code wireName} is the API's {@code scope}. */
+    enum ResetScope {
+        ALL("all"),
+        PATHS("paths");
+
+        private final String wireName;
+
+        ResetScope(String wireName) {
+            this.wireName = wireName;
+        }
+
+        public String wireName() {
+            return wireName;
+        }
+    }
 }

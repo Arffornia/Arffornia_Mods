@@ -40,6 +40,7 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     private final Map<Long, List<ArfforniaApiDtos.ProgressionEvent>> receivedEvents = new ConcurrentHashMap<>();
     private final Map<String, ArfforniaApiDtos.ModelMilestone> modelMilestones = new ConcurrentHashMap<>();
     private final Set<String> refusedMilestones = ConcurrentHashMap.newKeySet();
+    private final Map<String, List<ResetScope>> resetScopesByPlayer = new ConcurrentHashMap<>();
 
     public static String compact(UUID uuid) {
         return uuid.toString().replace("-", "");
@@ -288,12 +289,20 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     }
 
     @Override
-    public CompletableFuture<Boolean> resetProgression(UUID playerUuid) {
+    public CompletableFuture<Boolean> resetProgression(UUID playerUuid, ResetScope scope) {
         String player = compact(playerUuid);
-        Long progressionId = activeProgressionByPlayer.get(player);
-        if (unreachablePlayers.contains(player) || progressionId == null || !completedByProgression.containsKey(progressionId)) {
+        if (unreachablePlayers.contains(player)) {
             return CompletableFuture.completedFuture(false);
         }
+        if (scope == ResetScope.PATHS) {
+            resetScopesByPlayer.computeIfAbsent(player, p -> new CopyOnWriteArrayList<>()).add(scope);
+            return CompletableFuture.completedFuture(true);
+        }
+        Long progressionId = activeProgressionByPlayer.get(player);
+        if (progressionId == null || !completedByProgression.containsKey(progressionId)) {
+            return CompletableFuture.completedFuture(false);
+        }
+        resetScopesByPlayer.computeIfAbsent(player, p -> new CopyOnWriteArrayList<>()).add(scope);
         completedByProgression.get(progressionId).clear();
         completedKeysByProgression.remove(progressionId);
         openStageByProgression.remove(progressionId);
@@ -304,6 +313,11 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
                     targetKeyByPlayer.remove(member);
                 });
         return CompletableFuture.completedFuture(true);
+    }
+
+    /** The scopes of the resets the website accepted for this player, oldest first. */
+    public List<ResetScope> resetScopesOf(UUID playerUuid) {
+        return List.copyOf(resetScopesByPlayer.getOrDefault(compact(playerUuid), List.of()));
     }
 
     /** Completes a milestone by key, as an acknowledged Space Elevator delivery would. */

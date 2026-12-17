@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Spec 029 performance gate: compares benchmark results with tools/perf/budgets.json.
+"""Spec 032 performance gate: compares benchmark results with tools/perf/budgets.json.
 
   check.py results --server build/perf/server.json [--client build/perf/client.json] [--ci] --report build/perf/report.md
-  check.py models <geo dir> [<java src dir>]
+  check.py models <assets/<modid> dir> [<java src dir>]
   check.py fps <fps.txt> <out.json>
 
 Exit 1 when a budget is exceeded. On CI (--ci) time budgets are multiplied by budgets.ci_time_factor, since shared
@@ -123,7 +123,7 @@ def cmd_results(args):
     if args.client:
         client = load(args.client)
         server_commit = load(args.server).get("commit") if args.server else None
-        if server_commit and client.get("commit") != server_commit:
+        if server_commit in (None, "unknown") or client.get("commit") != server_commit:
             notes.append(f"client: skipped, its run is from commit {client.get('commit')} (run make perf-client again)")
         else:
             check_client(gate, client, budgets)
@@ -150,8 +150,8 @@ def geo_counts(path):
 
 def classify(rel):
     """World model geo/block/<id>, distance LOD geo/block/lod/<id>, GUI cutaway geo/gui/<id>; None for a misplaced GUI model."""
-    parts = rel.parts
-    if parts[:2] == ("geo", "gui"):
+    parts = rel.parts[rel.parts.index("geo") + 1:] if "geo" in rel.parts else rel.parts
+    if parts[:1] == ("gui",):
         return "gui_cutaway"
     if "gui" in parts:
         return None

@@ -24,8 +24,8 @@ paths:
 - `make perf-client` (local, needs the NVIDIA GLX): `make scene SCENE=perf` on a headless weston through
   `tools/perf/gpu-run.sh`, render distance 12, four `_fps` views; `build/perf/client.json`.
 - `make perf-models`: cube and bone budgets for `geo/block/<id>` (world), `geo/block/lod/<id>` (distance LOD, at most
-  30 % of the world model) and `geo/gui/<id>` (GUI cutaway, drawn only by screens: a `"geo/gui/` path outside
-  `client/screen/` fails).
+  30 % of the world model) and `geo/gui/<id>` (GUI cutaway, drawn only by screens: `geo/gui/` named in Java outside
+  `client/screen/` fails, and a model with `gui` in its path outside `geo/gui/` fails).
 - A new ticking block entity type needs a budget entry, or the gate fails. A budget is raised only in a PR that says
   why. A known problem gets a waiver (a ratchet with its issue), never a raised budget.
 - Rules: parts never tick; masters sleep when idle; no `getBlockEntity`/`getBlockState` on a position not proven

@@ -278,7 +278,7 @@ playthrough: playthrough-deps
 	env -u WAYLAND_DISPLAY -u DISPLAY $(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientPlaythrough -Ptutorial=$(TUT) -PplaythroughOut=$(PLAYTHROUGH_OUT) $(if $(NO_SKIP),-PnoSkip=true)
 
 PERF_OUT ?= $(CURDIR)/build/perf
-PERF_COMMIT = $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)$(shell git diff --quiet HEAD 2>/dev/null || echo -dirty)
+PERF_COMMIT = $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)$(shell git diff --quiet HEAD 2>/dev/null || echo -dirty-$$(git diff HEAD | sha1sum | cut -c1-8))
 
 ## perf: spec 032 server benchmark (50 Smelters, Tunnel Kilns, Settling Tanks, Heliostat Field, running accelerator ring, Space Elevator) then the budget gate; JSON and report.md into PERF_OUT (CI=1: CI time factor)
 perf:

@@ -115,6 +115,16 @@ class CheckTest(unittest.TestCase):
         waivers = {"client:smelters cost over sky": {"limit": 4, "issue": "#1"}}
         self.assertEqual(self.run_with_client({"sky": (1, 2), "smelters": (4, 6)}, waivers=waivers), 0)
 
+    def test_client_is_not_gated_when_the_commits_are_unknown(self):
+        budgets = json.loads(json.dumps(BUDGETS))
+        budgets["client"]["views"] = {"sky": {"median_ms": 5, "p95_ms": 8}}
+        self.budgets.write_text(json.dumps(budgets))
+        budgets_result = server_result()
+        budgets_result["commit"] = "unknown"
+        client = self.dir / "client.json"
+        client.write_text(json.dumps({"commit": "unknown", "views": []}))
+        self.assertEqual(self.run_results(budgets_result, "--client", str(client)), 0)
+
     def test_client_from_another_commit_is_not_gated(self):
         self.assertEqual(self.run_with_client({"sky": (1, 2), "smelters": (9, 16)}, commit="old"), 0)
 
@@ -157,6 +167,11 @@ class CheckTest(unittest.TestCase):
     def test_models_fail_when_a_gui_cutaway_sits_where_world_renderers_load(self):
         self.write_geo("geo/block/gui/smelter.geo.json", 25)
         self.assertEqual(self.run_models(), 1)
+
+    def test_models_classify_from_the_geo_folder_whatever_the_root(self):
+        self.assertEqual(check.classify(Path("gui/smelter.geo.json")), "gui_cutaway")
+        self.assertEqual(check.classify(Path("assets/arffornia/geo/gui/smelter.geo.json")), "gui_cutaway")
+        self.assertEqual(check.classify(Path("geo/block/lod/smelter.geo.json")), "world_lod")
 
     def test_models_fail_when_a_lod_has_no_world_model(self):
         self.write_geo("geo/block/lod/ghost.geo.json", 1)

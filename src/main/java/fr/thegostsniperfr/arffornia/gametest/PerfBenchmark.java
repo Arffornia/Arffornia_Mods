@@ -193,8 +193,6 @@ public final class PerfBenchmark {
             switch (phase) {
                 case SETTLE -> {
                     if (phaseTick >= SETTLE_TICKS) {
-                        // On during the baseline too, so the MSPT delta holds the factory and not the tracker's own cost.
-                        TimeTracker.BLOCK_ENTITY_UPDATE.enable(3600);
                         next(Phase.BASELINE);
                     }
                 }

@@ -10,7 +10,9 @@ import java.util.Locale;
 /**
  * SPIKE: per-frame cost of the cutaway viewport, written by the scene harness next to the frame times. CPU time and
  * render-thread allocations cover the model, its glow layer, the flush and the locator items; GPU time comes from a
- * {@code GL_TIME_ELAPSED} query around the flush, read three frames later so it never stalls the pipeline.
+ * {@code GL_TIME_ELAPSED} query around the flush, read four frames later so it never stalls the pipeline. Records only
+ * while the scene harness times frames: vanilla runs its own {@code GL_TIME_ELAPSED} query while F3 is open, and GL
+ * allows one active query per target.
  */
 public final class CutawayStats {
     private static final int CAPACITY = 8192;
@@ -28,6 +30,8 @@ public final class CutawayStats {
     private static int queryIndex;
     private static long started;
     private static long allocStarted;
+    /** Set by the scene harness for the frames it times. */
+    public static boolean recording;
 
     private CutawayStats() {
     }
@@ -37,11 +41,17 @@ public final class CutawayStats {
     }
 
     static void begin() {
+        if (!recording) {
+            return;
+        }
         allocStarted = allocatedBytes();
         started = System.nanoTime();
     }
 
     static void beginGpu() {
+        if (!recording) {
+            return;
+        }
         if (queries == null) {
             queries = new int[QUERIES];
             for (int i = 0; i < QUERIES; i++) {
@@ -59,12 +69,18 @@ public final class CutawayStats {
     }
 
     static void endGpu() {
+        if (!recording) {
+            return;
+        }
         GL15.glEndQuery(GL33.GL_TIME_ELAPSED);
         pending[queryIndex % QUERIES] = true;
         queryIndex++;
     }
 
     static void end() {
+        if (!recording) {
+            return;
+        }
         long nanos = System.nanoTime() - started;
         long bytes = allocatedBytes() - allocStarted;
         if (cpuCount < CAPACITY) {
@@ -91,6 +107,7 @@ public final class CutawayStats {
     }
 
     public static void reset() {
+        Arrays.fill(pending, false);
         cpuCount = 0;
         gpuCount = 0;
         allocCount = 0;

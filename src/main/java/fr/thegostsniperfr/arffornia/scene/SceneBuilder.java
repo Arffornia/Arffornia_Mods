@@ -238,6 +238,7 @@ public final class SceneBuilder {
             form(level, player, controller);
             BlockPos centre = controller.north();
             fireSmelter(level, centre.above(), centre.offset(0, -1, 1));
+            Predicate<MinecraftServer> ready = isWorking(level, controller);
             if (site == 1) {
                 for (int i = 0; i < 10; i++) {
                     BlockPos other = ground.offset(-10 + (i % 5) * 5, 0, -7 - (i / 5) * 6);
@@ -247,12 +248,12 @@ public final class SceneBuilder {
                     form(level, player, otherController);
                     BlockPos otherCentre = otherController.north();
                     fireSmelter(level, otherCentre.above(), otherCentre.offset(0, -1, 1));
+                    ready = ready.and(isWorking(level, otherController));
                 }
             }
             Vec3 middle = Vec3.atCenterOf(centre);
             Vec3 eye = middle.add(2.5, 2.5, 7.5);
             Vec3 target = middle.add(0, 0.5, -3);
-            Predicate<MinecraftServer> ready = isWorking(level, controller);
             String prefix = site == 0 ? "cutaway_one" : "cutaway_eleven";
             for (String scale : List.of("_gs2", "_gs4")) {
                 shots.add(new Shot(prefix + "_closed" + scale + Shot.FPS_SUFFIX, eye, target, Optional.empty(), ready, server -> {

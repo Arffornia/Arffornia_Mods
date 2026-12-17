@@ -177,6 +177,7 @@ public final class SceneRun {
                         frameAllocs.clear();
                     }
                     timingFrames = true;
+                    CutawayStats.recording = true;
                     return;
                 }
                 armOpening(shot);
@@ -194,6 +195,9 @@ public final class SceneRun {
 
     @SubscribeEvent
     public static void onFramePre(RenderFrameEvent.Pre event) {
+        if (!active()) {
+            return;
+        }
         preNanos = System.nanoTime();
         preAlloc = CutawayStats.allocatedBytes();
     }
@@ -205,6 +209,7 @@ public final class SceneRun {
             frameNanos.add(now - lastFrameNanos);
             renderNanos.add(now - preNanos);
             frameAllocs.add(CutawayStats.allocatedBytes() - preAlloc);
+            CutawayStats.recording = frameNanos.size() < FPS_FRAMES;
         }
         lastFrameNanos = now;
         if (!captureArmed || System.getProperty(PROPERTY) == null) {

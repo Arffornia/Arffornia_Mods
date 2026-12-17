@@ -143,7 +143,7 @@ public class CutawayScreen extends AbstractContainerScreen<MachineMenu> {
         }
         // the bone poses copied above are only valid now: the next world render of any Smelter overwrites the bones
         drawAtBone(graphics, baked, "body", 0.0F, 49.0F / 16.0F, 0.0F, menu.getSlot(0).getItem());
-        drawAtBone(graphics, baked, "fire", Float.NaN, 0, 0, menu.getSlot(menu.layout().size()).getItem());
+        drawAtBone(graphics, baked, "fire", Float.NaN, 0, 0, fuel());
         drawAtBone(graphics, baked, "ingot_hot", Float.NaN, 0, 0, menu.getSlot(menu.layout().outputSlot(0)).getItem());
         graphics.flush();
         pose.popPose();
@@ -151,9 +151,14 @@ public class CutawayScreen extends AbstractContainerScreen<MachineMenu> {
         CutawayStats.end();
         Lighting.setupFor3DItems();
         drawTag(graphics, baked, "body", 0.0F, 49.0F / 16.0F, 0.0F, menu.getSlot(0).getItem());
-        drawTag(graphics, baked, "fire", Float.NaN, 0, 0, menu.getSlot(menu.layout().size()).getItem());
+        drawTag(graphics, baked, "fire", Float.NaN, 0, 0, fuel());
         drawTag(graphics, baked, "ingot_hot", Float.NaN, 0, 0, menu.getSlot(menu.layout().outputSlot(0)).getItem());
         graphics.disableScissor();
+    }
+
+    /** A Smelter whose firebox hatch was swapped for a kinetic port has no fuel slot: that index is the player's inventory. */
+    private ItemStack fuel() {
+        return menu.hasFuel() ? menu.getSlot(menu.layout().size()).getItem() : ItemStack.EMPTY;
     }
 
     /** {@code x} NaN: at the bone's pivot. */

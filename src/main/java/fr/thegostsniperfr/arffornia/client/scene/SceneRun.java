@@ -4,6 +4,9 @@ import com.mojang.blaze3d.platform.NativeImage;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.jei.AcceleratorRecipeCategory;
 import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
+import fr.thegostsniperfr.arffornia.client.screen.cutaway.CutawayScreen;
+import fr.thegostsniperfr.arffornia.client.screen.cutaway.CutawayScreens;
+import fr.thegostsniperfr.arffornia.client.screen.cutaway.CutawayStats;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -55,7 +58,7 @@ public final class SceneRun {
     static final String PROPERTY = "arffornia.scene";
     /** A shot whose name ends with this opens JEI on the Particle Accelerator recipes. */
     public static final String JEI_SUFFIX = "_jei";
-    private static final int FPS_FRAMES = 600;
+    private static final int FPS_FRAMES = Integer.getInteger("arffornia.scene.fpsFrames", 600);
     private static final String WORLD = "arffornia-scene";
     private static final String ZONE_PREFIX = "zone:";
     private static final long ZONE_SEED = 20261208L;
@@ -83,6 +86,10 @@ public final class SceneRun {
     private static final List<Long> frameNanos = new ArrayList<>();
     private static boolean timingFrames;
     private static long lastFrameNanos;
+    private static final List<Long> renderNanos = new ArrayList<>();
+    private static final List<Long> frameAllocs = new ArrayList<>();
+    private static long preNanos;
+    private static long preAlloc;
 
     private SceneRun() {
     }
@@ -141,6 +148,7 @@ public final class SceneRun {
                 if (frame > 0) {
                     if (!captureArmed && ++frameTicks >= Shot.FRAME_TICKS) {
                         frameTicks = 0;
+                        armOpening(shot);
                         captureArmed = true;
                     }
                     return;
@@ -163,12 +171,31 @@ public final class SceneRun {
                     Arffornia.LOGGER.warn("Scene shot {}: condition never held, shooting anyway", shot.name());
                 }
                 if (shot.name().endsWith(Shot.FPS_SUFFIX) && frameNanos.size() < FPS_FRAMES) {
+                    if (!timingFrames) {
+                        CutawayStats.reset();
+                        renderNanos.clear();
+                        frameAllocs.clear();
+                    }
                     timingFrames = true;
                     return;
                 }
+                armOpening(shot);
                 captureArmed = true;
             }
         }
+    }
+
+    /** SPIKE: the cutaway opening is shot at a forced time, 33 ms per frame, so the GIF plays at its real speed. */
+    private static void armOpening(Shot shot) {
+        if (shot.name().endsWith("_open")) {
+            CutawayScreen.forcedOpenMillis = frame * 33.0F;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFramePre(RenderFrameEvent.Pre event) {
+        preNanos = System.nanoTime();
+        preAlloc = CutawayStats.allocatedBytes();
     }
 
     @SubscribeEvent
@@ -176,6 +203,8 @@ public final class SceneRun {
         long now = System.nanoTime();
         if (timingFrames && lastFrameNanos != 0 && frameNanos.size() < FPS_FRAMES) {
             frameNanos.add(now - lastFrameNanos);
+            renderNanos.add(now - preNanos);
+            frameAllocs.add(CutawayStats.allocatedBytes() - preAlloc);
         }
         lastFrameNanos = now;
         if (!captureArmed || System.getProperty(PROPERTY) == null) {
@@ -237,8 +266,13 @@ public final class SceneRun {
         double mean = sorted.stream().mapToLong(Long::longValue).average().orElse(0) / 1e6;
         double median = sorted.get(sorted.size() / 2) / 1e6;
         double p95 = sorted.get((int) (sorted.size() * 0.95)) / 1e6;
-        return String.format(java.util.Locale.ROOT, "%s frames=%d mean_ms=%.2f median_ms=%.2f p95_ms=%.2f fps=%.1f",
-                name, sorted.size(), mean, median, p95, 1000 / mean);
+        List<Long> render = renderNanos.stream().sorted().toList();
+        List<Long> alloc = frameAllocs.stream().sorted().toList();
+        Minecraft mc = Minecraft.getInstance();
+        return String.format(java.util.Locale.ROOT, "%s frames=%d mean_ms=%.2f median_ms=%.2f p95_ms=%.2f fps=%.1f render_median_ms=%.2f render_p95_ms=%.2f frame_alloc_median_kb=%.1f window=%dx%d gui_scale=%d screen=%s",
+                name, sorted.size(), mean, median, p95, 1000 / mean, render.get(render.size() / 2) / 1e6, render.get((int) (render.size() * 0.95)) / 1e6,
+                alloc.get(alloc.size() / 2) / 1024.0, mc.getWindow().getWidth(), mc.getWindow().getHeight(), (int) mc.getWindow().getGuiScale(),
+                mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + CutawayStats.drain();
     }
 
     /** Zone previews get real terrain from a fixed seed, so placement is tested where a server would place it. */
@@ -257,6 +291,16 @@ public final class SceneRun {
         Shot shot = shots.get(next);
         ticks = 0;
         mc.options.hideGui = !shot.gui();
+        if (shot.name().startsWith("cutaway_")) {
+            int guiScale = shot.name().contains("_gs4") ? 4 : 2;
+            if (mc.options.guiScale().get() != guiScale) {
+                mc.options.guiScale().set(guiScale);
+                mc.resizeDisplay();
+            }
+            CutawayScreens.enabled = shot.name().contains("_cut");
+            CutawayScreen.forcedOpenMillis = null;
+            CutawayScreen.restoreBones = !shot.name().contains("_leak");
+        }
         mc.gui.getChat().clearMessages(false);
         ElevatorPreview.pin(SceneBuilder.elevatorPreviewSite(shot).orElse(null), Direction.NORTH);
         server.execute(() -> {

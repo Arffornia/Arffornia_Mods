@@ -74,7 +74,7 @@ public class ArfforniaClient {
     @SubscribeEvent
     public static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenuTypes.SPACE_ELEVATOR_MENU.get(), SpaceElevatorScreen::new);
-        event.register(ModMenuTypes.MACHINE_MENU.get(), MachineScreen::new);
+        event.register(ModMenuTypes.MACHINE_MENU.get(), fr.thegostsniperfr.arffornia.client.screen.cutaway.CutawayScreens::create);
         event.register(ModMenuTypes.SETTLING_TANK_MENU.get(), SettlingTankScreen::new);
     }
 

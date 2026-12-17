@@ -192,6 +192,19 @@ neoForge {
             programArgument('--username=SceneTest')
         }
 
+        // SPIKE: cutaway GUI frame cost (scene "cutaway" at 1920x1080 on a GPU display).
+        clientCutaway {
+            client()
+            gameDirectory = project.file('run/scene')
+            systemProperty 'arffornia.scene', 'cutaway'
+            systemProperty 'arffornia.scene.out', providers.gradleProperty('sceneOut').getOrElse(project.file('build/cutaway').absolutePath)
+            systemProperty 'arffornia.scene.fpsFrames', '1500'
+            systemProperty 'arffornia.scene.timeoutMs', '1200000'
+            systemProperty 'arffornia.backend', 'fake'
+            jvmArgument '-Xmx3G'
+            programArguments.addAll '--username=SceneTest', '--width=1920', '--height=1080'
+        }
+
         // Zone preview (make spawn-preview): places a tools/build zone with /arffornia zone place and shoots its cameras.
         clientZone {
             client()

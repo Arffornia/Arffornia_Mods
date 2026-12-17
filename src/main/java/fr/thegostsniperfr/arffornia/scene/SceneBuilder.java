@@ -101,7 +101,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "cutaway", "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -155,6 +155,10 @@ public final class SceneBuilder {
         }
         if (scene.equals("elevator")) {
             shots.addAll(ElevatorScene.build(server, level, player, origin));
+        }
+        if (scene.equals("cutaway")) {
+            registerSmelterRecipe(server);
+            shots.addAll(cutaway(level, player, origin));
         }
         if (scene.equals("tour")) {
             shots.addAll(tour(server, level, player, new BlockPos(origin.getX(), 120, origin.getZ())));
@@ -216,6 +220,64 @@ public final class SceneBuilder {
                 new Shot(name + "_back", middle.add(-2, 1.2, -8), middle.add(0, 1, 0), Optional.empty(), ready),
                 new Shot(name + "_close8", middle.add(4.6, 4.4, 5.6), middle.add(0, 1, 0), Optional.empty(), ready),
                 new Shot(name + "_far16", middle.add(9.2, 7.5, 11.2), middle.add(0, 1, 0), Optional.empty(), ready));
+    }
+
+    /**
+     * SPIKE (cutaway GUI frame cost): site A has one working Smelter, site B (out of render distance of A) the same plus
+     * ten working Smelters behind it. Each view is timed closed, with the shared machine screen ({@code _van}) and with
+     * the cutaway screen ({@code _cut}), at GUI scale 2 and 4 ({@code _gs4}); then the opening animation frame by frame
+     * and a check of the hidden bone leaking into the world render.
+     */
+    private static List<Shot> cutaway(ServerLevel level, ServerPlayer player, BlockPos origin) {
+        List<Shot> shots = new ArrayList<>();
+        for (int site = 0; site < 2; site++) {
+            BlockPos ground = origin.offset(0, 0, site * SMELTER_APART);
+            BlockPos controller = ground.above();
+            place(level, controller, ModBlocks.SMELTER_CONTROLLER.get(), Direction.SOUTH);
+            fill(level, controller, Direction.SOUTH);
+            form(level, player, controller);
+            BlockPos centre = controller.north();
+            fireSmelter(level, centre.above(), centre.offset(0, -1, 1));
+            if (site == 1) {
+                for (int i = 0; i < 10; i++) {
+                    BlockPos other = ground.offset(-10 + (i % 5) * 5, 0, -7 - (i / 5) * 6);
+                    BlockPos otherController = other.above();
+                    place(level, otherController, ModBlocks.SMELTER_CONTROLLER.get(), Direction.SOUTH);
+                    fill(level, otherController, Direction.SOUTH);
+                    form(level, player, otherController);
+                    BlockPos otherCentre = otherController.north();
+                    fireSmelter(level, otherCentre.above(), otherCentre.offset(0, -1, 1));
+                }
+            }
+            Vec3 middle = Vec3.atCenterOf(centre);
+            Vec3 eye = middle.add(2.5, 2.5, 7.5);
+            Vec3 target = middle.add(0, 0.5, -3);
+            Predicate<MinecraftServer> ready = isWorking(level, controller);
+            String prefix = site == 0 ? "cutaway_one" : "cutaway_eleven";
+            for (String scale : List.of("_gs2", "_gs4")) {
+                shots.add(new Shot(prefix + "_closed" + scale + Shot.FPS_SUFFIX, eye, target, Optional.empty(), ready, server -> {
+                }, true));
+                shots.add(new Shot(prefix + "_van" + scale + Shot.FPS_SUFFIX, eye, target, Optional.of(controller), ready, server -> {
+                }, true));
+                shots.add(new Shot(prefix + "_cut" + scale + Shot.FPS_SUFFIX, eye, target, Optional.of(controller), ready, server -> {
+                }, true));
+            }
+            if (site == 0) {
+                shots.add(new Shot(prefix + "_cut_gs2_open", eye, target, Optional.of(controller), ready, server -> {
+                }, true, 12));
+                Vec3 front = middle.add(0.5, 0.6, 4.5);
+                shots.add(new Shot(prefix + "_front_before_leak", front, middle, Optional.empty(), ready));
+                shots.add(new Shot(prefix + "_cut_gs2_leak", eye, target, Optional.of(controller), ready, server -> {
+                }, true));
+                shots.add(new Shot(prefix + "_front_after_leak", front, middle, Optional.empty(), ready));
+            }
+        }
+        // the leak check leaves the shared bone hidden in every Smelter, so it runs last
+        List<Shot> ordered = new ArrayList<>();
+        shots.stream().filter(s -> s.name().startsWith("cutaway_one") && !s.name().contains("leak")).forEach(ordered::add);
+        shots.stream().filter(s -> s.name().startsWith("cutaway_eleven")).forEach(ordered::add);
+        shots.stream().filter(s -> s.name().contains("leak")).forEach(ordered::add);
+        return ordered;
     }
 
     /** Coal in the Smelter's hatch and raw iron in a vanilla hopper set on its input port, as a player feeds it. */

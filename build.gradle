@@ -246,7 +246,7 @@ neoForge {
             jvmArgument '-Xmx3G'
         }
 
-        // Spec 029 server benchmark (make perf): only PerfBenchmark, whose template is in the arffornia_perf namespace.
+        // Spec 032 server benchmark (make perf): only PerfBenchmark, whose template is in the arffornia_perf namespace.
         perfServer {
             type = "gameTestServer"
             gameDirectory = project.file('run/perf')
@@ -336,11 +336,12 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     }
 }
 
-def perfWorld = file('run/perf/world')
+// A Delete task, unlike File.deleteDir, does not follow symlinks out of the run folder.
+def cleanPerfWorld = tasks.register('cleanPerfWorld', Delete) {
+    delete file('run/perf/world')
+}
 tasks.matching { it.name == 'runPerfServer' }.configureEach {
-    doFirst {
-        perfWorld.deleteDir()
-    }
+    dependsOn cleanPerfWorld
 }
 
 dependencies {

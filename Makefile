@@ -280,7 +280,7 @@ playthrough: playthrough-deps
 PERF_OUT ?= $(CURDIR)/build/perf
 PERF_COMMIT = $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)$(shell git diff --quiet HEAD 2>/dev/null || echo -dirty)
 
-## perf: spec 029 server benchmark (50 Smelters, Tunnel Kilns, Settling Tanks, Heliostat Field, running accelerator ring, Space Elevator) then the budget gate; JSON and report.md into PERF_OUT (CI=1: CI time factor)
+## perf: spec 032 server benchmark (50 Smelters, Tunnel Kilns, Settling Tanks, Heliostat Field, running accelerator ring, Space Elevator) then the budget gate; JSON and report.md into PERF_OUT (CI=1: CI time factor)
 perf:
 	rm -f $(PERF_OUT)/server.json $(PERF_OUT)/report.md
 	$(GRADLE) $(GRADLE_ARGS) runPerfServer -PperfOut=$(PERF_OUT)/server.json -PperfCommit=$(PERF_COMMIT)

@@ -60,7 +60,7 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 /**
- * The server performance benchmark of spec 029 ({@code make perf}): builds {@link PerfScenario} next to a player on an
+ * The server performance benchmark of spec 032 ({@code make perf}): builds {@link PerfScenario} next to a player on an
  * in-memory connection, then times every server tick, every block entity tick (NeoForge's {@link TimeTracker}) and
  * every clientbound byte, and writes them as JSON for {@code tools/perf/check.py}. It is registered only when
  * {@code -Darffornia.perf.out} is set, and its template lives in the {@code arffornia_perf} namespace, so the normal
@@ -158,9 +158,13 @@ public final class PerfBenchmark {
             NetworkRegistry.configureMockConnection(connection);
             server.getPlayerList().placeNewPlayer(connection, joined, cookie);
             joined.setGameMode(GameType.CREATIVE);
-            Vec3 eye = Vec3.atCenterOf(origin).add(71, 30, 29);
+            Vec3 eye = eye();
             joined.teleportTo(level, eye.x, eye.y, eye.z, 0, 0);
             return joined;
+        }
+
+        private Vec3 eye() {
+            return Vec3.atCenterOf(origin).add(71, 30, 29);
         }
 
         private void onTickPre(ServerTickEvent.Pre event) {
@@ -189,6 +193,8 @@ public final class PerfBenchmark {
             switch (phase) {
                 case SETTLE -> {
                     if (phaseTick >= SETTLE_TICKS) {
+                        // On during the baseline too, so the MSPT delta holds the factory and not the tracker's own cost.
+                        TimeTracker.BLOCK_ENTITY_UPDATE.enable(3600);
                         next(Phase.BASELINE);
                     }
                 }
@@ -198,6 +204,9 @@ public final class PerfBenchmark {
                         long started = System.nanoTime();
                         PerfScenario.prepare(server, level, player);
                         layout = PerfScenario.build(server, level, player, origin, SMELTERS);
+                        // Building the ring moves the player to its boosters; the network numbers are taken from the eye.
+                        Vec3 eye = eye();
+                        player.teleportTo(level, eye.x, eye.y, eye.z, 0, 0);
                         buildNanos = System.nanoTime() - started;
                         Arffornia.LOGGER.info("Perf benchmark built {} masters in {} ms", layout.machineCount(), buildNanos / 1_000_000);
                         next(Phase.WARMUP);

@@ -1,6 +1,6 @@
 name: Performance
 
-# Spec 029: the server benchmark (make perf) and the model budgets (make perf-models) against tools/perf/budgets.json.
+# Spec 032: the server benchmark (make perf) and the model budgets (make perf-models) against tools/perf/budgets.json.
 # Every PR and main, plus a nightly run so slow drift shows even on quiet weeks. CI=true scales time budgets by
 # ci_time_factor; byte and count budgets are never scaled. Client frame times need a GPU and stay local (make perf-client).
 on:
@@ -14,8 +14,9 @@ on:
 permissions:
   contents: read
 
+# Only PR runs cancel each other; main pushes and the nightly keep every result.
 concurrency:
-  group: perf-${{ github.ref }}
+  group: perf-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:

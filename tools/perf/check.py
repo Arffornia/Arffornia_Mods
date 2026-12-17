@@ -87,7 +87,7 @@ def check_server(gate, server, budgets, time_factor):
         gate.check("network", kind, value, limit, "B/s")
     for kind, group in net["by_kind"].items():
         if group.get("unmeasured_packets"):
-            gate.require("network", f"{kind} encoded", True, f"{group['unmeasured_packets']} packets not encodable (counted, no bytes)")
+            gate.require("network", f"{kind} encoded", False, f"{group['unmeasured_packets']} packets not encodable, so their bytes are missing")
 
 
 def check_client(gate, client, budgets):
@@ -122,11 +122,15 @@ def cmd_results(args):
                      f"loaded median {server['mspt']['loaded']['median_ms']} ms, p95 {server['mspt']['loaded']['p95_ms']} ms")
     if args.client:
         client = load(args.client)
-        check_client(gate, client, budgets)
-        notes.append(f"client: {client.get('gpu', 'unknown GPU')}")
+        server_commit = load(args.server).get("commit") if args.server else None
+        if server_commit and client.get("commit") != server_commit:
+            notes.append(f"client: skipped, its run is from commit {client.get('commit')} (run make perf-client again)")
+        else:
+            check_client(gate, client, budgets)
+            notes.append(f"client: commit {client.get('commit')}, {client.get('gpu', 'unknown GPU')}")
     if budgets.get("waivers"):
         notes.append("waivers: " + ", ".join(f"{key} ({w['issue']})" for key, w in budgets["waivers"].items()))
-    report = gate.markdown("Performance budgets (spec 029)", notes)
+    report = gate.markdown("Performance budgets (spec 032)", notes)
     if args.report:
         Path(args.report).parent.mkdir(parents=True, exist_ok=True)
         Path(args.report).write_text(report, encoding="utf-8")
@@ -145,10 +149,12 @@ def geo_counts(path):
 
 
 def classify(rel):
-    """World model geo/block/<id>, distance LOD geo/block/lod/<id>, GUI cutaway geo/gui/<id>."""
+    """World model geo/block/<id>, distance LOD geo/block/lod/<id>, GUI cutaway geo/gui/<id>; None for a misplaced GUI model."""
     parts = rel.parts
-    if parts[:2] == ("geo", "gui") or "gui" in parts:
+    if parts[:2] == ("geo", "gui"):
         return "gui_cutaway"
+    if "gui" in parts:
+        return None
     if "lod" in parts:
         return "world_lod"
     return "world"
@@ -163,6 +169,9 @@ def cmd_models(args):
         rel = path.relative_to(root)
         kind = classify(rel)
         name = path.name.removesuffix(".geo.json")
+        if kind is None:
+            gate.require("models", f"{rel} placed", False, "a GUI cutaway lives in geo/gui/, where world renderers cannot load it")
+            continue
         limits = dict(budgets[kind])
         limits.update(budgets.get("overrides", {}).get(f"{kind}:{name}", {}))
         bones, cubes = geo_counts(path)
@@ -175,15 +184,17 @@ def cmd_models(args):
         if classify(rel) == "world_lod":
             name = path.name.removesuffix(".geo.json")
             _, cubes = geo_counts(path)
-            if name in world:
-                gate.check("models", f"{rel} share of world model", round(cubes / world[name], 3), budgets["world_lod"]["max_share_of_world"], "")
+            if name not in world:
+                gate.require("models", f"{rel} has a world model", False, f"no geo/block/{name}.geo.json to be the LOD of")
+                continue
+            gate.check("models", f"{rel} share of world model", round(cubes / world[name], 3), budgets["world_lod"]["max_share_of_world"], "")
     if args.java:
         # A GUI cutaway model is drawn only by its screen: no world renderer may name one.
         for java in sorted(Path(args.java).rglob("*.java")):
             text = java.read_text(encoding="utf-8")
-            if re.search(r'"geo/gui/', text) and "/client/screen/" not in java.as_posix():
+            if "geo/gui/" in text and "/client/screen/" not in java.as_posix():
                 gate.require("models", f"{java.name} uses a GUI cutaway model", False, "only screens may draw geo/gui models")
-    print(gate.markdown("Model budgets (spec 029)", [f"{len(world)} world models under {root}"]))
+    print(gate.markdown("Model budgets (spec 032)", [f"{len(world)} world models under {root}"]))
     return 1 if gate.failed else 0
 
 

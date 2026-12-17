@@ -12,7 +12,7 @@ paths:
   - "tools/perf/**"
 ---
 
-# Performance budgets and pipeline (spec 029)
+# Performance budgets and pipeline (spec 032)
 
 - `make perf`: headless benchmark (`gametest/PerfBenchmark`, run `perfServer`, template namespace `arffornia_perf` so
   `make gametest` never runs it). It builds `scene/PerfScenario` (50 Smelters, 4 Tunnel Kilns, 2 Settling Tanks, a
@@ -32,4 +32,4 @@ paths:
   loaded (`isLoaded`; a server read of an unloaded chunk loads it on the main thread); capabilities through
   `BlockCapabilityCache`; recipe lookups cached; sync only state changes, never the parts list; no allocation per
   tick or per frame in renderers; render box cached and sized to the structure; `getViewDistance` sized to it;
-  animation only near (spec 029 distance tiers).
+  animation only near (spec 032 distance tiers).

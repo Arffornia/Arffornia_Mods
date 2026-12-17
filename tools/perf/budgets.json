@@ -1,5 +1,5 @@
 {
-  "_doc": "Spec 029 budgets. Reference machine: the owner's workstation (make perf); CI multiplies time budgets by ci_time_factor. Raise a budget only in a PR that says why.",
+  "_doc": "Spec 032 budgets. Reference machine: the owner's workstation (make perf); CI multiplies time budgets by ci_time_factor. Raise a budget only in a PR that says why.",
   "ci_time_factor": 3,
   "server": {
     "delta_mspt_median_ms": 2.0,
@@ -90,7 +90,7 @@
         "bones": 80
       },
       "world_lod:space_elevator": {
-        "cubes": 450,
+        "cubes": 400,
         "bones": 24
       }
     }

@@ -64,6 +64,60 @@ class CheckTest(unittest.TestCase):
     def test_results_fail_when_a_ticking_type_has_no_budget(self):
         self.assertEqual(self.run_results(server_result(extra_types=["arffornia:new_machine"])), 1)
 
+    def test_results_fail_when_the_factory_adds_too_much_tick_time(self):
+        self.assertEqual(self.run_results(server_result(delta=2.5)), 1)
+
+    def test_results_fail_when_an_expected_type_never_ticked(self):
+        result = server_result()
+        result["block_entities"] = {}
+        self.assertEqual(self.run_results(result), 1)
+
+    def test_results_accept_a_type_that_may_not_tick(self):
+        budgets = json.loads(json.dumps(BUDGETS))
+        budgets["server"]["block_entities"]["arffornia:space_elevator"] = {"mean_us_per_entity": 1, "may_not_tick": True}
+        self.budgets.write_text(json.dumps(budgets))
+        self.assertEqual(self.run_results(server_result()), 0)
+
+    def test_results_fail_when_a_master_type_is_missing_from_the_scenario(self):
+        result = server_result()
+        result["scenario"]["masters_by_type"] = {}
+        self.assertEqual(self.run_results(result), 1)
+
+    def test_results_fail_when_packets_could_not_be_encoded(self):
+        result = server_result()
+        result["network"]["by_kind"]["payload:arffornia:odd"] = {"bytes_per_second": 0, "unmeasured_packets": 3}
+        self.assertEqual(self.run_results(result), 1)
+
+    def run_with_client(self, views, commit="abc", waivers=None):
+        budgets = json.loads(json.dumps(BUDGETS))
+        budgets["client"]["views"] = {"sky": {"median_ms": 5, "p95_ms": 8}, "smelters": {"median_ms": 10, "p95_ms": 15}}
+        if waivers:
+            budgets["waivers"] = waivers
+        self.budgets.write_text(json.dumps(budgets))
+        client = self.dir / "client.json"
+        client.write_text(json.dumps({"commit": commit, "gpu": "test", "views": [
+            {"name": name, "median_ms": median, "p95_ms": p95} for name, (median, p95) in views.items()]}))
+        return self.run_results(server_result(), "--client", str(client))
+
+    def test_client_passes_within_frame_budgets(self):
+        self.assertEqual(self.run_with_client({"sky": (1, 2), "smelters": (2.5, 4)}), 0)
+
+    def test_client_fails_when_a_view_is_over_its_frame_budget(self):
+        self.assertEqual(self.run_with_client({"sky": (1, 2), "smelters": (2.5, 16)}), 1)
+
+    def test_client_fails_when_a_view_was_not_timed(self):
+        self.assertEqual(self.run_with_client({"sky": (1, 2)}), 1)
+
+    def test_client_fails_when_a_view_costs_too_much_over_the_reference(self):
+        self.assertEqual(self.run_with_client({"sky": (1, 2), "smelters": (4, 6)}), 1)
+
+    def test_client_cost_waiver_key_matches_the_check_name(self):
+        waivers = {"client:smelters cost over sky": {"limit": 4, "issue": "#1"}}
+        self.assertEqual(self.run_with_client({"sky": (1, 2), "smelters": (4, 6)}, waivers=waivers), 0)
+
+    def test_client_from_another_commit_is_not_gated(self):
+        self.assertEqual(self.run_with_client({"sky": (1, 2), "smelters": (9, 16)}, commit="old"), 0)
+
     def write_geo(self, rel, cubes, bones=1):
         path = self.dir / "assets" / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,6 +153,14 @@ class CheckTest(unittest.TestCase):
         java.parent.mkdir(parents=True)
         java.write_text('ResourceLocation m = id("geo/gui/smelter.geo.json");')
         self.assertEqual(self.run_models(self.dir / "java"), 1)
+
+    def test_models_fail_when_a_gui_cutaway_sits_where_world_renderers_load(self):
+        self.write_geo("geo/block/gui/smelter.geo.json", 25)
+        self.assertEqual(self.run_models(), 1)
+
+    def test_models_fail_when_a_lod_has_no_world_model(self):
+        self.write_geo("geo/block/lod/ghost.geo.json", 1)
+        self.assertEqual(self.run_models(), 1)
 
     def test_fps_converts_scene_lines_to_json(self):
         fps = self.dir / "fps.txt"

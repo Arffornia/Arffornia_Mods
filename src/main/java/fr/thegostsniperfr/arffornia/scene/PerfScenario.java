@@ -34,7 +34,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
- * The performance benchmark's factory (spec 029): many working Smelters, Tunnel Kilns across chunk borders, Settling
+ * The performance benchmark's factory (spec 032): many working Smelters, Tunnel Kilns across chunk borders, Settling
  * Tanks, a Heliostat Field, a running Particle Accelerator ring and a finished Space Elevator, built through the same
  * helpers as the dev scenes. The server benchmark ({@code make perf}) times its ticks; the client benchmark
  * ({@code make perf-client}, scene {@code perf}) times frames from fixed views of it.
@@ -66,7 +66,7 @@ public final class PerfScenario {
         public Map<String, Map<String, Integer>> states(ServerLevel level) {
             Map<String, Map<String, Integer>> states = new LinkedHashMap<>();
             masters.forEach((type, positions) -> positions.forEach(pos -> states.computeIfAbsent(type, key -> new java.util.TreeMap<>())
-                    .merge(stateOf(level.getBlockEntity(pos)), 1, Integer::sum)));
+                    .merge(level.isLoaded(pos) ? stateOf(level.getBlockEntity(pos)) : "unloaded", 1, Integer::sum)));
             return states;
         }
 
@@ -74,7 +74,7 @@ public final class PerfScenario {
         public Map<String, Integer> working(ServerLevel level) {
             Map<String, Integer> working = new LinkedHashMap<>();
             masters.forEach((type, positions) -> working.put(type,
-                    (int) positions.stream().filter(pos -> isWorking(level.getBlockEntity(pos))).count()));
+                    (int) positions.stream().filter(pos -> level.isLoaded(pos) && isWorking(level.getBlockEntity(pos))).count()));
             return working;
         }
 
@@ -133,7 +133,7 @@ public final class PerfScenario {
         HeliostatScene.build(level, player, heliostat);
         record(level, masters, heliostat.above(6));
         BlockPos accelerator = origin.offset(ACCELERATOR);
-        InjectorBlockEntity injector = AcceleratorFxScene.runningRing(level, player, accelerator);
+        AcceleratorFxScene.Ring ring = AcceleratorFxScene.runningRing(level, player, accelerator);
         record(level, masters, accelerator.above());
         BlockPos elevator = origin.offset(ELEVATOR);
         ElevatorScene.place(level, player, elevator, ElevatorPhases.LAST);
@@ -142,9 +142,10 @@ public final class PerfScenario {
         Vec3 centre = Vec3.atCenterOf(origin.offset((AREA_MIN.getX() + AREA_MAX.getX()) / 2, 4, (AREA_MIN.getZ() + AREA_MAX.getZ()) / 2));
         Vec3 tower = Vec3.atCenterOf(elevator).add(0, 27, ElevatorLayout.CENTRE_Z);
         Layout layout = new Layout(origin, masters, centre, tower);
-        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, ServerTickEvent.Post.class, event -> {
+        // LOWEST and registered after the benchmark's own LOWEST listener, so the upkeep runs after the tick is timed.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ServerTickEvent.Post.class, event -> {
             if (event.getServer().getTickCount() % UPKEEP_TICKS == 0) {
-                upkeep(level, layout, injector);
+                upkeep(level, layout, ring);
             }
         });
         return layout;
@@ -154,11 +155,12 @@ public final class PerfScenario {
      * The benchmark's supply lines: raw iron in, products out, energy full, the ring powered, so every machine keeps working for the
      * whole run. The benchmark measures machines, not logistics.
      */
-    private static void upkeep(ServerLevel level, Layout layout, InjectorBlockEntity injector) {
+    private static void upkeep(ServerLevel level, Layout layout, AcceleratorFxScene.Ring ring) {
+        InjectorBlockEntity injector = ring.injector();
         if (injector.isRemoved()) {
             return;
         }
-        AcceleratorFxScene.keepRunning(injector);
+        AcceleratorFxScene.keepRunning(level, ring);
         layout.masters().values().forEach(positions -> positions.forEach(pos -> {
             if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof MachineBlockEntity machine && machine != injector) {
                 IItemHandler output = machine.itemView(SideMode.OUTPUT);

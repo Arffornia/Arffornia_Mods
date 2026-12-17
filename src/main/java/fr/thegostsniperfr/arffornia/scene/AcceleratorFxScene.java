@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.accelerator.AcceleratorLinks;
+import fr.thegostsniperfr.arffornia.machine.accelerator.DetectorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlockEntity.RunState;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonConfig;
@@ -55,7 +56,36 @@ final class AcceleratorFxScene {
     private AcceleratorFxScene() {
     }
 
-    private record Ring(InjectorBlockEntity injector, BlockPos controller, List<BlockPos> detectors) {
+    record Ring(InjectorBlockEntity injector, BlockPos controller, List<BlockPos> detectors) {
+    }
+
+    /**
+     * A fed ring of the {@link #run} size (octagon scaled by 3, two Spectrometers) for the performance benchmark;
+     * the benchmark keeps it powered, fed and emptied with {@link #keepRunning}.
+     */
+    static Ring runningRing(ServerLevel level, ServerPlayer player, BlockPos ground) {
+        openStages(level.getServer(), player);
+        Ring ring = ring(level, player, ground.above(), 3, List.of(new int[] {24, 24}, new int[] {-24, 24}), ModBlocks.SPECTROMETER_CORE.get());
+        registerRecipes(level.getServer(), ring.injector().ringState().energyCeiling() * 0.95);
+        feed(ring.injector());
+        topUp(ring.injector());
+        return ring;
+    }
+
+    /** Power, iron and water back to full and the detectors emptied, as a player's supply lines would keep them. */
+    static void keepRunning(ServerLevel level, Ring ring) {
+        InjectorBlockEntity injector = ring.injector();
+        for (BlockPos pos : ring.detectors()) {
+            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof DetectorBlockEntity detector) {
+                for (int slot = 0; slot < detector.items().getSlots(); slot++) {
+                    detector.items().extractItem(slot, Integer.MAX_VALUE, false);
+                }
+            }
+        }
+        topUp(injector);
+        injector.items().insertItem(0, new ItemStack(Items.IRON_INGOT, 64), false);
+        injector.items().insertItem(1, new ItemStack(Items.IRON_INGOT, 64), false);
+        injector.medium().fill(new FluidStack(Fluids.WATER, InjectorBlockEntity.TANK_CAPACITY), IFluidHandler.FluidAction.EXECUTE);
     }
 
     static List<Shot> run(ServerLevel level, ServerPlayer player, BlockPos ground) {

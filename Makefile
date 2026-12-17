@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
+.PHONY: perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -157,6 +157,7 @@ screens-approve:
 SCENE ?= all
 SCENE_LANG ?= en_us
 SCENE_OUT ?= $(CURDIR)/build/scenes
+SCENE_RENDER_DISTANCE ?= 6
 SCENE_DIR = run/scene
 # Mekanism gives the alloy scenes their tin and bronze; same file and sha1 as Provisioning's launcher lock.
 MEKANISM_JAR = $(SCENE_DIR)/mods/Mekanism-1.21.1-10.7.14.79.jar
@@ -225,7 +226,7 @@ scene:
 		echo "$(CREATE_SHA1)  $(CREATE_JAR)" | sha1sum -c --quiet; \
 	else rm -f $(CREATE_JAR); fi
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(SCENE_DIR)/config/fml.toml
-	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\nmaxFps:260\nenableVsync:false\npauseOnLostFocus:false\ntutorialStep:none\nlang:$(SCENE_LANG)\n' > $(SCENE_DIR)/options.txt
+	printf 'onboardAccessibility:false\nrenderDistance:$(SCENE_RENDER_DISTANCE)\nsimulationDistance:$(SCENE_RENDER_DISTANCE)\nmaxFps:260\nenableVsync:false\npauseOnLostFocus:false\ntutorialStep:none\nlang:$(SCENE_LANG)\n' > $(SCENE_DIR)/options.txt
 	cd tools/scene/recipe-pack && python3 -c "import sys,zipfile,pathlib; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(p) for p in sorted(pathlib.Path('.').rglob('*')) if p.is_file()]" $(CURDIR)/$(SCENE_DIR)/arffornia/recipe-pack.zip
 	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientScene -Pscene=$(SCENE) -PsceneOut=$(SCENE_OUT)
 	cat $(SCENE_OUT)/shots.txt
@@ -275,3 +276,26 @@ playthrough: playthrough-deps
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(PLAYTHROUGH_DIR)/config/fml.toml
 	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\nmaxFps:30\npauseOnLostFocus:false\ntutorialStep:none\nguiScale:3\nlang:en_us\n' > $(PLAYTHROUGH_DIR)/options.txt
 	env -u WAYLAND_DISPLAY -u DISPLAY $(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientPlaythrough -Ptutorial=$(TUT) -PplaythroughOut=$(PLAYTHROUGH_OUT) $(if $(NO_SKIP),-PnoSkip=true)
+
+PERF_OUT ?= $(CURDIR)/build/perf
+PERF_COMMIT = $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)$(shell git diff --quiet HEAD 2>/dev/null || echo -dirty-$$(git diff HEAD | sha1sum | cut -c1-8))
+
+## perf: spec 032 server benchmark (50 Smelters, Tunnel Kilns, Settling Tanks, Heliostat Field, running accelerator ring, Space Elevator) then the budget gate; JSON and report.md into PERF_OUT (CI=1: CI time factor)
+perf:
+	rm -f $(PERF_OUT)/server.json $(PERF_OUT)/report.md
+	$(GRADLE) $(GRADLE_ARGS) runPerfServer -PperfOut=$(PERF_OUT)/server.json -PperfCommit=$(PERF_COMMIT)
+	$(MAKE) perf-check
+
+## perf-check: the budget gate on the last results in PERF_OUT (tools/perf/budgets.json), and the checker's own tests
+perf-check:
+	python3 -m unittest discover -s tools/perf
+	python3 tools/perf/check.py results --server $(PERF_OUT)/server.json $(if $(wildcard $(PERF_OUT)/client.json),--client $(PERF_OUT)/client.json) $(if $(CI),--ci) --report $(PERF_OUT)/report.md
+
+## perf-models: cube and bone budgets of every GeckoLib model (world, distance LOD, GUI cutaway), and no GUI model in a world renderer
+perf-models:
+	python3 tools/perf/check.py models src/main/resources/assets/arffornia src/main/java
+
+## perf-client: frame times of the perf scene on the real GPU (headless weston on the NVIDIA GLX, tools/perf/gpu-run.sh) into PERF_OUT/client.json; local only
+perf-client:
+	$(MAKE) scene SCENE=perf SCENE_OUT=$(PERF_OUT)/client-shots SCENE_RENDER_DISTANCE=12 XVFB_RUN=$(CURDIR)/tools/perf/gpu-run.sh
+	python3 tools/perf/check.py fps $(PERF_OUT)/client-shots/fps.txt $(PERF_OUT)/client.json --gpu "$$(cat $(PERF_OUT)/client-shots/gpu.txt 2>/dev/null || echo unknown)" --commit $(PERF_COMMIT)

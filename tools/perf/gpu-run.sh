@@ -13,7 +13,7 @@ runtime=$(mktemp -d "${TMPDIR:-/tmp}/arf-perf-XXXXXX")
 chmod 700 "$runtime"
 export XDG_RUNTIME_DIR=$runtime
 unset WAYLAND_DISPLAY DISPLAY
-nix shell nixpkgs#weston -c weston --backend=headless --renderer=gl --xwayland --shell=kiosk --width=1600 --height=900 \
+nix shell nixpkgs#weston -c weston --backend=headless --renderer=gl --xwayland --shell=kiosk --width="${ARF_GPU_WIDTH:-1600}" --height="${ARF_GPU_HEIGHT:-900}" \
   --refresh-rate=1000000 --socket=arf-perf --idle-time=0 > "$runtime/weston.log" 2>&1 &
 weston=$!
 trap 'kill $weston 2>/dev/null || true; rm -rf "$runtime"' EXIT

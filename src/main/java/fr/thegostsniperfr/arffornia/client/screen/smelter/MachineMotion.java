@@ -8,9 +8,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Optional;
+
 /**
- * How much the open-machine screens move: the client config, the full opening only on the first open of a session, and
- * the fall back to a still picture when frames get slow.
+ * How much the open-machine screens move: the client config, the arrival played on each open, and the fall back to a still
+ * picture when frames get slow.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class MachineMotion {
@@ -18,10 +20,9 @@ public final class MachineMotion {
     private static final float SLOW_SECONDS = 3;
     private static final float STALL_MS = 250;
 
-    /** Set by the scene harness to shoot one opening length; null in play. */
+    /** Set by the scene and lint harnesses: the arrival to shoot, or empty for none; null in play. */
     @Nullable
-    public static Float forcedOpeningSeconds;
-    private static boolean openedThisSession;
+    public static Optional<ClientConfig.MachineEntry> forcedEntry;
     private static boolean tripped;
     private static float frameMs = 16;
     private static float slowFor;
@@ -33,14 +34,21 @@ public final class MachineMotion {
         return tripped ? ClientConfig.MachineMotion.STATIC : ClientConfig.MACHINE_MOTION.get();
     }
 
-    /** The opening length for a screen opening now; the next one in this session gets the shorter length. */
-    public static float takeOpeningSeconds() {
-        if (forcedOpeningSeconds != null) {
-            return forcedOpeningSeconds;
+    /** The arrival a screen opening now plays, or empty when the motion setting or a slow client rules it out. */
+    public static Optional<ClientConfig.MachineEntry> entry() {
+        if (forcedEntry != null) {
+            return forcedEntry;
         }
-        double seconds = openedThisSession ? ClientConfig.MACHINE_REOPENING_SECONDS.get() : ClientConfig.MACHINE_OPENING_SECONDS.get();
-        openedThisSession = true;
-        return level() == ClientConfig.MachineMotion.FULL ? (float) seconds : 0;
+        return level() == ClientConfig.MachineMotion.FULL ? Optional.of(ClientConfig.MACHINE_ENTRY.get()) : Optional.empty();
+    }
+
+    /** The next arrival in the config, saved, for the in-screen key that compares them. */
+    public static ClientConfig.MachineEntry cycleEntry() {
+        ClientConfig.MachineEntry[] all = ClientConfig.MachineEntry.values();
+        ClientConfig.MachineEntry next = all[(ClientConfig.MACHINE_ENTRY.get().ordinal() + 1) % all.length];
+        ClientConfig.MACHINE_ENTRY.set(next);
+        ClientConfig.MACHINE_ENTRY.save();
+        return next;
     }
 
     /** Feeds one frame time; after {@value #SLOW_SECONDS} s of frames over {@value #SLOW_FRAME_MS} ms the screens go still. */
@@ -65,7 +73,6 @@ public final class MachineMotion {
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
-        openedThisSession = false;
         tripped = false;
         slowFor = 0;
     }

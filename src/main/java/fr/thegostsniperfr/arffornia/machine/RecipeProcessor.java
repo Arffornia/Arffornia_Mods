@@ -115,6 +115,11 @@ public final class RecipeProcessor {
         inventoryChanged = true;
     }
 
+    /** Stops where it is, keeping the craft's progress for when it may go on. */
+    public void hold(MachineStatus why) {
+        status = why;
+    }
+
     /** Stops without losing anything; returns true when the saved state changed. */
     public boolean halt(MachineStatus why) {
         boolean changed = progress != 0;

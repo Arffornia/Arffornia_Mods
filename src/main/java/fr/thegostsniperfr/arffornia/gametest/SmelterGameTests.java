@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.machine.RedstoneMode;
 import io.netty.channel.embedded.EmbeddedChannel;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -771,6 +772,30 @@ public final class SmelterGameTests {
             helper.assertTrue(ingotAtTheTap, "Ingots should reach the output port, status " + machine.status()
                     + ", inputs " + machine.items().getStackInSlot(0) + ", fuel " + machine.fuel().getStackInSlot(0));
             helper.assertTrue(machine.energy().getEnergyStored() == 0, "No FE may be involved");
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 300)
+    public static void redstoneModeHoldsTheBatchWhereItIsUntilTheSignalAllowsIt(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        registerRecipe(helper, id, new MachineRecipe(MachineTypes.SMELTER.id(), Optional.of(Stages.milestoneStage(id)),
+                List.of(SizedIngredient.of(Items.COPPER_ORE, 1)), List.of(new ItemStack(Items.COPPER_INGOT, 1)), 0, 100));
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        machine.items().setStackInSlot(0, new ItemStack(Items.COPPER_ORE, 1));
+        machine.fuel().insertItem(0, new ItemStack(Items.COAL, 4), false);
+
+        helper.runAfterDelay(30, () -> {
+            int reached = machine.progress();
+            helper.assertTrue(reached > 0, "The Smelter should be melting before the switch, status " + machine.status());
+            machine.cycleRedstone();
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(machine.redstone() == RedstoneMode.ACTIVE_WITH_SIGNAL, "One click asks for a signal");
+                helper.assertTrue(machine.status() == MachineStatus.REDSTONE, "No signal: paused, got " + machine.status());
+                helper.assertTrue(machine.progress() == reached, "The pause keeps the batch where it was: " + reached + " -> " + machine.progress());
+                machine.cycleRedstone();
+                helper.succeedWhen(() -> helper.assertTrue(machine.items().getStackInSlot(MachineTypes.SMELTER.layout().outputSlot(0)).is(Items.COPPER_INGOT),
+                        "Without a signal the next mode lets it finish, status " + machine.status()));
+            });
         });
     }
 

@@ -229,9 +229,10 @@ public final class SceneBuilder {
 
     /**
      * The Smelter's open-machine screen ({@code make scene-gpu SCENE=smelter_screen}): frame times of a working Smelter with no screen, then
-     * with its screen open, at GUI scale 2 and 4; the opening shot frame by frame at each candidate length
-     * ({@code _open<ms>}, 33 ms per frame so the GIFs play at their real speed); the screen still at GUI scale 2, 3 and
-     * 4; and a second Smelter fed ore but no coal, stopped, with its screen.
+     * with its screen open, at GUI scale 2 and 4; each arrival frame by frame ({@code _fly_in}, {@code _ignition},
+     * {@code _assembly}, 33 ms per frame so the GIFs play at their real speed) and timed at its busiest moment
+     * ({@code _at<ms>_fps}); the screen still at GUI scale 2, 3 and 4; and a second Smelter fed ore but no coal, stopped,
+     * with its screen.
      */
     private static List<Shot> smelterScreen(ServerLevel level, ServerPlayer player, BlockPos origin) {
         List<Shot> shots = new ArrayList<>();
@@ -252,9 +253,13 @@ public final class SceneBuilder {
             shots.add(new Shot("smelter_screen_open" + scale + Shot.FPS_SUFFIX, eye, target, menu, ready, server -> {
             }, true));
         }
-        for (int millis : new int[]{350, 600, 900}) {
-            shots.add(new Shot("smelter_screen_gs3_open" + millis, eye, target, menu, ready, server -> {
-            }, true, (int) Math.ceil(millis / 33.0) + 8));
+        // the busiest frame of each arrival: mid-dive, sparks and glow at their height, panels and model all moving
+        Map<String, Integer> busiest = Map.of("fly_in", 300, "ignition", 250, "assembly", 300);
+        for (String entry : List.of("fly_in", "ignition", "assembly")) {
+            shots.add(new Shot("smelter_screen_gs3_" + entry, eye, target, menu, ready, server -> {
+            }, true, (int) Math.ceil(800 / 33.0) + 12));
+            shots.add(new Shot("smelter_screen_gs2_" + entry + "_at" + busiest.get(entry) + Shot.FPS_SUFFIX, eye, target, menu, ready, server -> {
+            }, true));
         }
         for (String scale : List.of("_gs2", "_gs3", "_gs4")) {
             shots.add(new Shot("smelter_screen_running" + scale, eye, target, menu, ready, server -> {

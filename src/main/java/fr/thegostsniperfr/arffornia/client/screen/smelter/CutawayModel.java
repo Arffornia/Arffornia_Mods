@@ -20,6 +20,7 @@ import software.bernie.geckolib.loading.math.MathValue;
 import software.bernie.geckolib.loading.object.BakedAnimations;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoObjectRenderer;
+import software.bernie.geckolib.util.Color;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import software.bernie.geckolib.util.RenderUtil;
 
@@ -28,8 +29,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The screen model of a machine ({@code geo/block/<machine>_cutaway.geo.json}, Arffornia_Assets {@code <machine>_cutaway.mjs}),
- * drawn only by its screen. It is a separate model from the world one, so nothing set here reaches a machine in the world.
+ * The screen model of a machine ({@code geo/gui/<machine>.geo.json}, Arffornia_Assets {@code <machine>_cutaway.mjs}), drawn
+ * only by its screen (spec 032: no world renderer may load a {@code geo/gui} model). It is a separate model from the world one, so nothing set here reaches a machine in the world.
  * No GeckoLib controller runs: the screen poses every animated bone itself each frame, from the model's own animations
  * sampled at the screen's clocks, so the opening plays at the configured speed and the loops follow the real machine.
  * The pose of each {@code loc_*} bone is read during the same pass, where the screen draws real items and pins labels.
@@ -56,12 +57,13 @@ final class CutawayModel {
     private final Map<String, Vector3f> locators = new HashMap<>();
     private final Animatable animatable = new Animatable();
     private final Renderer renderer;
+    private int tint = 0xFFFFFFFF;
 
     CutawayModel(String name) {
         this.name = name;
-        this.geo = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "geo/block/" + name + ".geo.json");
-        this.animations = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "animations/block/" + name + ".animation.json");
-        this.texture = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/block/" + name + ".png");
+        this.geo = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "geo/gui/" + name + ".geo.json");
+        this.animations = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "animations/gui/" + name + ".animation.json");
+        this.texture = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/cutaway/" + name + ".png");
         this.renderer = new Renderer(new Model());
     }
 
@@ -73,10 +75,15 @@ final class CutawayModel {
         poses.values().forEach(Pose::reset);
     }
 
+    /** Multiplies every face's colour this frame (ARGB); white draws the texture as it is. */
+    void tint(int argb) {
+        tint = argb;
+    }
+
     /** Samples {@code animation} at {@code seconds} into the poses of the bones it moves (linear between keys). */
     void sample(String animation, double seconds) {
         BakedAnimations baked = GeckoLibCache.getBakedAnimations().get(animations);
-        Animation anim = baked == null ? null : baked.getAnimation("animation." + name + "." + animation);
+        Animation anim = baked == null ? null : baked.getAnimation("animation." + name + "_cutaway." + animation);
         if (anim == null) {
             return;
         }
@@ -149,6 +156,11 @@ final class CutawayModel {
         @Override
         public RenderType getRenderType(Animatable animatable, ResourceLocation texture, @Nullable MultiBufferSource buffers, float partialTick) {
             return RenderType.entityCutout(texture);
+        }
+
+        @Override
+        public Color getRenderColor(Animatable animatable, float partialTick, int packedLight) {
+            return new Color(tint);
         }
 
         @Override

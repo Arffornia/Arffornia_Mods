@@ -33,6 +33,8 @@ public class MachineMenu extends AbstractContainerMenu {
     private static final int SLOT_SIZE = 18;
     private static final int PLAYER_INVENTORY_Y = 84;
 
+    public static final int CYCLE_REDSTONE = 0;
+
     private final ResourceLocation machineId;
     private final SlotLayout layout;
     private final boolean hasFuel;
@@ -185,6 +187,16 @@ public class MachineMenu extends AbstractContainerMenu {
                 .map(RecipeHolder::value)
                 .filter(recipe -> recipe.machine().equals(machineId))
                 .anyMatch(recipe -> recipe.ingredients().stream().anyMatch(ingredient -> ingredient.ingredient().test(stack)));
+    }
+
+    /** Menu button {@value #CYCLE_REDSTONE}: the next redstone mode. Vanilla sends it only for the open menu and checks {@link #stillValid}. */
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id != CYCLE_REDSTONE || machine == null || !stillValid(player)) {
+            return false;
+        }
+        machine.cycleRedstone();
+        return true;
     }
 
     @Override

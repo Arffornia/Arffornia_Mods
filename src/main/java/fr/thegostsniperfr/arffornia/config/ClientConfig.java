@@ -10,12 +10,16 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue TARGET_HUD_OFFSET_X;
     public static final ModConfigSpec.IntValue TARGET_HUD_OFFSET_Y;
     public static final ModConfigSpec.BooleanValue TUTORIAL_COMPACT;
-    public static final ModConfigSpec.DoubleValue MACHINE_OPENING_SECONDS;
-    public static final ModConfigSpec.DoubleValue MACHINE_REOPENING_SECONDS;
+    public static final ModConfigSpec.EnumValue<MachineEntry> MACHINE_ENTRY;
     public static final ModConfigSpec.EnumValue<MachineMotion> MACHINE_MOTION;
     public static final ModConfigSpec.BooleanValue MACHINE_AUTO_STATIC;
 
-    /** How much an open-machine screen moves: everything, only state changes (no opening), or a still picture. */
+    /** How an open-machine screen arrives, once per open: see {@code client/screen/smelter/EntryTimeline}. */
+    public enum MachineEntry {
+        FLY_IN, IGNITION, ASSEMBLY
+    }
+
+    /** How much an open-machine screen moves: everything, only state changes (no arrival), or a still picture. */
     public enum MachineMotion {
         FULL, REDUCED, STATIC
     }
@@ -46,14 +50,11 @@ public final class ClientConfig {
                 .define("tutorialCompact", false);
         builder.pop();
         builder.push("machineScreen");
-        MACHINE_OPENING_SECONDS = builder
-                .comment("How long a machine takes to open the first time you open one in a session. Any key or click skips it.")
-                .defineInRange("openingSeconds", 0.6, 0.0, 2.0);
-        MACHINE_REOPENING_SECONDS = builder
-                .comment("How long it takes to open again later in the same session.")
-                .defineInRange("reopeningSeconds", 0.3, 0.0, 2.0);
+        MACHINE_ENTRY = builder
+                .comment("How the machine arrives when you open its screen (under 0.8 s, any key or click skips it). FLY_IN: the view dives from the block in the world. IGNITION: the kiln lights up. ASSEMBLY: the panels slide in around the turning machine.")
+                .defineEnum("entry", MachineEntry.FLY_IN);
         MACHINE_MOTION = builder
-                .comment("FULL: opening and live machine. REDUCED: no opening, the machine still shows its state. STATIC: a still picture.")
+                .comment("FULL: arrival and live machine. REDUCED: no arrival, the machine still shows its state. STATIC: a still picture.")
                 .defineEnum("motion", MachineMotion.FULL);
         MACHINE_AUTO_STATIC = builder
                 .comment("Switch to a still picture by itself when frames take longer than 50 ms for 3 seconds.")

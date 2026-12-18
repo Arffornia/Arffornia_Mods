@@ -58,6 +58,8 @@ final class CutawayModel {
     private final Animatable animatable = new Animatable();
     private final Renderer renderer;
     private int tint = 0xFFFFFFFF;
+    /** Set for the pass that draws only the shell, see-through, while it melts away in the arrival. */
+    private boolean shellPass;
 
     CutawayModel(String name) {
         this.name = name;
@@ -124,6 +126,24 @@ final class CutawayModel {
         renderer.render(poseStack, animatable, buffers, null, null, packedLight, partialTick);
     }
 
+    /**
+     * Draws only the shell halves, see-through at the tint's alpha, over a model drawn without them: the front wall
+     * melting away in the arrival. Locators are left as the main pass recorded them.
+     */
+    void renderShell(PoseStack poseStack, MultiBufferSource buffers, int packedLight, float partialTick) {
+        shellPass = true;
+        try {
+            renderer.render(poseStack, animatable, buffers, null, null, packedLight, partialTick);
+        } finally {
+            shellPass = false;
+        }
+    }
+
+    /** Takes the recorded locators through a projective lens, after a pass drawn in a camera's view space. */
+    void projectLocators(org.joml.Matrix4fc lens) {
+        locators.values().forEach(lens::transformProject);
+    }
+
     /** A locator's position in the space the model was drawn in (GUI pixels), or null when the model has no such bone. */
     @Nullable
     Vector3f locator(String name) {
@@ -155,7 +175,7 @@ final class CutawayModel {
         /** Culled: the shell's faces towards the inside are never drawn, so the cut shows its section, not its back. */
         @Override
         public RenderType getRenderType(Animatable animatable, ResourceLocation texture, @Nullable MultiBufferSource buffers, float partialTick) {
-            return RenderType.entityCutout(texture);
+            return shellPass ? RenderType.entityTranslucent(texture) : RenderType.entityCutout(texture);
         }
 
         @Override
@@ -169,12 +189,19 @@ final class CutawayModel {
                                       int packedLight, int packedOverlay, int colour) {
             Pose pose = poses.get(bone.getName());
             boolean wasHidden = bone.isHidden();
-            if (pose != null) {
+            if (shellPass && bone.getParent() == null) {
+                if (!bone.getName().startsWith("shell_")) {
+                    return;
+                }
+                bone.updatePosition(0, 0, 0);
+                bone.updateScale(1, 1, 1);
+                bone.setHidden(false);
+            } else if (pose != null) {
                 bone.updatePosition(pose.x, pose.y, pose.z);
                 bone.updateScale(pose.sx, pose.sy, pose.sz);
                 bone.setHidden(pose.hidden);
             }
-            if (!isReRender && bone.getName().startsWith("loc_")) {
+            if (!isReRender && !shellPass && bone.getName().startsWith("loc_")) {
                 poseStack.pushPose();
                 RenderUtil.prepMatrixForBone(poseStack, bone);
                 locators.put(bone.getName(), poseStack.last().pose().transformPosition(bone.getPivotX() / 16F, bone.getPivotY() / 16F, bone.getPivotZ() / 16F, new Vector3f()));

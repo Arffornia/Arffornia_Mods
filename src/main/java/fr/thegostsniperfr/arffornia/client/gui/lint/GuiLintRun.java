@@ -310,7 +310,7 @@ public final class GuiLintRun {
                 if (running) {
                     menu.getSlot(5).set(new ItemStack(Items.COAL, 9));
                 }
-                MachineMotion.forcedEntry = Optional.empty();
+                MachineMotion.forcedArrival = false;
                 SmelterScreen screen = new SmelterScreen(menu, inventory, Component.translatable("block.arffornia.smelter"));
                 if (name.equals("smelter_figures")) {
                     screen.showFigures();

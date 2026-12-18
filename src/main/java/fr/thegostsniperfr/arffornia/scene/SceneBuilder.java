@@ -253,14 +253,21 @@ public final class SceneBuilder {
             shots.add(new Shot("smelter_screen_open" + scale + Shot.FPS_SUFFIX, eye, target, menu, ready, server -> {
             }, true));
         }
-        // the busiest frame of each arrival: mid-dive, sparks and glow at their height, panels and model all moving
-        Map<String, Integer> busiest = Map.of("fly_in", 300, "ignition", 250, "assembly", 300);
-        for (String entry : List.of("fly_in", "ignition", "assembly")) {
-            shots.add(new Shot("smelter_screen_gs3_" + entry, eye, target, menu, ready, server -> {
-            }, true, (int) Math.ceil(800 / 33.0) + 12));
-            shots.add(new Shot("smelter_screen_gs2_" + entry + "_at" + busiest.get(entry) + Shot.FPS_SUFFIX, eye, target, menu, ready, server -> {
+        // the arrival frame by frame from two places, each after the world view it starts from (no screen, same camera):
+        // where the scenes look from, and low on the left, looking up at the kiln from under its front corner; then
+        // timed at its busiest moment (mid-flight, the front wall melting, sparks and glow at their height)
+        Vec3 low = middle.add(-3.2, -0.6, 4.2);
+        Vec3 lowTarget = middle.add(0.3, 1.4, 0);
+        for (String place : List.of("", "_low")) {
+            Vec3 from = place.isEmpty() ? eye : low;
+            Vec3 at = place.isEmpty() ? target : lowTarget;
+            shots.add(new Shot("smelter_screen_world" + place + "_gs3", from, at, Optional.empty(), ready, server -> {
             }, true));
+            shots.add(new Shot("smelter_screen_gs3_arrival" + place, from, at, menu, ready, server -> {
+            }, true, (int) Math.ceil(850 / 33.0) + 10));
         }
+        shots.add(new Shot("smelter_screen_gs2_arrival_at320" + Shot.FPS_SUFFIX, eye, target, menu, ready, server -> {
+        }, true));
         for (String scale : List.of("_gs2", "_gs3", "_gs4")) {
             shots.add(new Shot("smelter_screen_running" + scale, eye, target, menu, ready, server -> {
             }, true));

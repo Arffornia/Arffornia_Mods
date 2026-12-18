@@ -5,7 +5,6 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.jei.AcceleratorRecipeCategory;
 import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
 import fr.thegostsniperfr.arffornia.client.screen.smelter.MachineMotion;
-import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
@@ -45,8 +44,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -63,7 +60,7 @@ public final class SceneRun {
     /** A shot whose name ends with this opens JEI on the Particle Accelerator recipes. */
     public static final String JEI_SUFFIX = "_jei";
     /** A Smelter screen shot that plays an arrival: frame by frame, or held at {@code _at<ms>} (a frame-time shot). */
-    private static final Pattern ENTRY = Pattern.compile("_(fly_in|ignition|assembly)(?:_at(\\d+))?");
+    private static final Pattern ENTRY = Pattern.compile("_arrival(?:_at(\\d+))?");
     private static final int FPS_FRAMES = Integer.getInteger("arffornia.scene.fpsFrames", 600);
     private static final String WORLD = "arffornia-scene";
     private static final String ZONE_PREFIX = "zone:";
@@ -185,7 +182,7 @@ public final class SceneRun {
     /** An arrival shot is taken at a forced time, 33 ms per frame, so its GIF plays at real speed. */
     private static void armOpening(Shot shot) {
         Matcher entry = ENTRY.matcher(shot.name());
-        if (entry.find() && entry.group(2) == null) {
+        if (entry.find() && entry.group(1) == null) {
             SmelterScreen.forcedOpenMillis = frame * 33.0F;
         }
     }
@@ -285,8 +282,8 @@ public final class SceneRun {
             }
             Matcher entry = ENTRY.matcher(shot.name());
             boolean plays = entry.find();
-            MachineMotion.forcedEntry = plays ? Optional.of(ClientConfig.MachineEntry.valueOf(entry.group(1).toUpperCase(Locale.ROOT))) : Optional.empty();
-            SmelterScreen.forcedOpenMillis = !plays ? null : entry.group(2) != null ? Float.parseFloat(entry.group(2)) : 0F;
+            MachineMotion.forcedArrival = plays;
+            SmelterScreen.forcedOpenMillis = !plays ? null : entry.group(1) != null ? Float.parseFloat(entry.group(1)) : 0F;
         }
         mc.gui.getChat().clearMessages(false);
         ElevatorPreview.pin(SceneBuilder.elevatorPreviewSite(shot).orElse(null), Direction.NORTH);

@@ -46,12 +46,18 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import fr.thegostsniperfr.arffornia.machine.RedstoneMode;
 import org.jetbrains.annotations.Nullable;
-import fr.thegostsniperfr.arffornia.config.ClientConfig.MachineEntry;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.world.phys.AABB;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
+import org.lwjgl.opengl.GL11;
 import org.joml.Vector3f;
 
 /**
@@ -75,11 +81,13 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     private static final float PITCH = 24;
     private static final float YAW = -24;
     private static final float WORK_LOOP = 8;
-    /** The model's yaw when its front faces the viewer, to start a fly-in at the angle the player saw the block from. */
-    private static final float FRONT_YAW = 0;
     private static final int FLOW_MS = 450;
-    private static final int INVENTORY_RISE = 24;
-    private static final int ENTRY_NAME_MS = 2500;
+    /** The model point the view centres: the kiln's middle, 1.3 blocks over its floor centre. */
+    private static final Vector3f PIVOT = new Vector3f(0, 1.3F, 0);
+    private static final Vector3f WORLD_LIGHT_0 = new Vector3f(0.2F, 1.0F, -0.7F).normalize();
+    private static final Vector3f WORLD_LIGHT_1 = new Vector3f(-0.2F, 1.0F, 0.7F).normalize();
+    private static final Vector3f INVENTORY_LIGHT_0 = new Vector3f(0.2F, -1.0F, 1.0F).normalize();
+    private static final Vector3f INVENTORY_LIGHT_1 = new Vector3f(-0.2F, -1.0F, 0.0F).normalize();
     private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "smelter_screen_glow");
     private static final int GLOW_SIZE = 64;
     private static final int TOP_CLEARANCE = 34;
@@ -101,16 +109,21 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     private static CutawayModel model;
     private static boolean glowReady;
 
-    private Optional<MachineEntry> entry = Optional.empty();
-    private EntryTimeline.Start entryStart = EntryTimeline.Start.SETTLED;
+    /** The world block whose model the arrival lifts out of the world: the world does not draw it meanwhile. */
+    @Nullable
+    private static BlockPos lifted;
+
+    private boolean arrives;
+    @Nullable
+    private ArrivalCamera arrival;
+    private final Quaternionf blockTurn = new Quaternionf();
+    private int worldLight = LightTexture.FULL_BRIGHT;
+    private float drawScale;
     private EntryTimeline.Frame frame = EntryTimeline.SETTLED;
     private float entryT = 1;
     private long openedAt;
     private boolean skipped;
-    private long entryNamedAt = -ENTRY_NAME_MS;
-    private boolean clipping;
     private final float[] spark = new float[3];
-    private final float[] offset = new float[2];
     private final BatchClock batch = new BatchClock();
     private int chargeSeen = -1;
     private int outputSeen = -1;
@@ -157,40 +170,50 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     private void startEntry() {
-        entry = MachineMotion.entry();
-        entryStart = entry.filter(e -> e == MachineEntry.FLY_IN).map(e -> flyInStart()).orElse(EntryTimeline.Start.SETTLED);
+        arrives = MachineMotion.arrival();
+        arrival = arrives ? arrivalCamera() : null;
+        lifted = arrival != null ? menu.pos() : null;
         openedAt = Util.getMillis();
         skipped = false;
     }
 
+    /** Whether the world must not draw the machine at {@code pos}: the arrival has lifted its model into the screen. */
+    public static boolean liftedOutOfWorld(BlockPos pos) {
+        return pos.equals(lifted);
+    }
+
     /**
-     * Where the block stood on the player's screen when the menu opened, relative to the settled model: projected with
-     * the camera, at the size a block had there, turned as the player saw it.
+     * The arrival's camera, from the world camera as the player last saw the block (its turn, place and lens) to this
+     * screen's view of the model; null when the world view is unknown or the block is not in front of the camera.
+     * The model is placed as the world draws the machine ({@code MultiblockMachineRenderer}): at the floor centre of
+     * the structure, turned with the controller's facing.
      */
-    private EntryTimeline.Start flyInStart() {
+    @Nullable
+    private ArrivalCamera arrivalCamera() {
         Camera camera = minecraft.gameRenderer.getMainCamera();
-        if (minecraft.level == null || !camera.isInitialized()) {
-            return EntryTimeline.Start.SETTLED;
+        float lens = MachineMotion.worldLens();
+        if (minecraft.level == null || !camera.isInitialized() || Float.isNaN(lens)
+                || !(minecraft.level.getBlockEntity(menu.pos()) instanceof MultiblockMachineBlockEntity machine) || machine.parts().isEmpty()) {
+            return null;
         }
-        BlockPos pos = menu.pos();
-        Direction facing = minecraft.level.getBlockState(pos).getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(Direction.SOUTH);
-        // the controller sits in the kiln's front face; the kiln's middle is one block behind it, at the height the
-        // settled view centres on (matched by eye on the first frame of a recorded fly-in)
-        Vec3 middle = Vec3.atCenterOf(pos.relative(facing.getOpposite())).add(0, -0.15, 0);
+        Direction facing = machine.getBlockState().getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(Direction.SOUTH);
+        AABB bounds = machine.bounds();
+        Vec3 centre = bounds.getCenter();
         Vec3 eye = camera.getPosition();
-        Vector3f view = camera.rotation().conjugate(new Quaternionf())
-                .transform(new Vector3f((float) (middle.x - eye.x), (float) (middle.y - eye.y), (float) (middle.z - eye.z)));
-        float depth = -view.z;
-        if (depth < 0.5F) {
-            return EntryTimeline.Start.SETTLED;
+        Quaternionf view = camera.rotation().conjugate(new Quaternionf());
+        blockTurn.rotationY((float) Math.toRadians(-facing.toYRot()));
+        Vector3f origin = view.transform(new Vector3f((float) (centre.x - eye.x), (float) (bounds.minY - eye.y), (float) (centre.z - eye.z)));
+        if (view.transform(new Vector3f(PIVOT)).add(origin).z > -0.3F) {
+            return null;
         }
-        float tanHalf = (float) Math.tan(Math.toRadians(minecraft.options.fov().get()) / 2);
-        float x = width / 2F * (1 + view.x / depth / (tanHalf * width / height));
-        float y = height / 2F * (1 - view.y / depth / tanHalf);
-        float perBlock = height / 2F / (tanHalf * depth);
-        float seenFrom = Mth.wrapDegrees(camera.getYRot() - facing.toYRot() - 180);
-        return new EntryTimeline.Start(x - (leftPos + viewX() + viewW / 2F), y - (topPos + HEADER + viewH * 0.5F), perBlock / kilnScale(),
-                Mth.wrapDegrees(FRONT_YAW - seenFrom - YAW), camera.getXRot() - PITCH);
+        worldLight = LevelRenderer.getLightColor(minecraft.level, menu.pos());
+        return new ArrivalCamera(new Quaternionf(view).mul(blockTurn), origin, height / 2F * lens, width, height, guiTurn(), PIVOT, kilnScale(),
+                leftPos + viewX() + viewW / 2F, topPos + HEADER + viewH * 0.5F);
+    }
+
+    /** The screen's turn of the model: seen from the front right, from above. */
+    private static Quaternionf guiTurn() {
+        return new Quaternionf().rotationX((float) Math.toRadians(PITCH)).rotateY((float) Math.toRadians(YAW));
     }
 
     private int rightColumn() {
@@ -249,11 +272,11 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
 
     /** The share of the arrival played, 1 once it ended, was skipped or is not played. */
     private float entryProgress() {
-        if (skipped || entry.isEmpty()) {
+        if (skipped || !arrives) {
             return 1;
         }
         float elapsed = forcedOpenMillis != null ? forcedOpenMillis : Util.getMillis() - openedAt;
-        return Math.min(1, Math.max(0, elapsed / (EntryTimeline.seconds(entry.get()) * 1000)));
+        return Math.min(1, Math.max(0, elapsed / (EntryTimeline.SECONDS * 1000)));
     }
 
     @Override
@@ -282,12 +305,6 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (Keybindings.MACHINE_ENTRY_KEY.matches(keyCode, scanCode)) {
-            MachineMotion.cycleEntry();
-            startEntry();
-            entryNamedAt = Util.getMillis();
-            return true;
-        }
         skipped = true;
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
@@ -310,13 +327,12 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             workClock = (workClock + seconds) % WORK_LOOP;
         }
         entryT = entryProgress();
-        frame = entry.map(e -> EntryTimeline.at(e, entryT, entryStart)).orElse(EntryTimeline.SETTLED);
+        frame = arrives ? EntryTimeline.at(entryT) : EntryTimeline.SETTLED;
+        if (frame.settled()) {
+            lifted = null;
+        }
         watchFlow(state);
         super.render(graphics, mouseX, mouseY, partialTick);
-        if (clipping) {
-            graphics.disableScissor();
-            clipping = false;
-        }
         renderTooltip(graphics, mouseX, mouseY);
         partTooltip(graphics, state, mouseX, mouseY);
         int tabX = leftPos + panelW;
@@ -347,21 +363,13 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        if (!frame.settled() && entry.orElse(null) == MachineEntry.ASSEMBLY) {
-            // the panel unfolds from its middle line; everything drawn until the end of the labels is clipped to it
-            int half = Math.round(imageHeight * frame.reveal() / 2);
-            int middle = topPos + imageHeight / 2;
-            graphics.enableScissor(leftPos - 1, middle - half, leftPos + imageWidth + 1, middle + half);
-            clipping = true;
-        }
         boolean chromeFades = frame.chrome() < 1;
         if (chromeFades) {
             graphics.setColor(1, 1, 1, frame.chrome());
         }
         ArfKit.panel(graphics, leftPos, topPos, panelW, imageHeight);
         for (Slot slot : menu.slots) {
-            float[] at = slotOffset(slot);
-            ArfKit.slot(graphics, Math.round(leftPos + slot.x + at[0]), Math.round(topPos + slot.y + at[1]));
+            ArfKit.slot(graphics, leftPos + slot.x, topPos + slot.y);
         }
         if (frame.settled()) {
             for (int i = 0; i < menu.layout().inputs(); i++) {
@@ -386,41 +394,11 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         }
     }
 
-    /** How far a slot still is from its place during an assembly arrival, in GUI px, into {@link #offset}. */
-    private float[] slotOffset(Slot slot) {
-        offset[0] = offset[1] = 0;
-        if (frame.settled()) {
-            return offset;
-        }
-        // machine slots index their own handlers: charge 0.., outputs after the charge, the fuel hatch 0 in its own
-        int index = slot.getContainerSlot();
-        boolean ownSlot = !(slot.container instanceof Inventory);
-        int shift = COLUMN + 2 * PAD;
-        if (ownSlot && index < menu.layout().inputs()) {
-            offset[0] = -shift * frame.leftSlide();
-        } else if (ownSlot) {
-            offset[0] = shift * frame.rightSlide();
-        } else {
-            int row = index < 9 ? 3 : index / 9 - 1;
-            offset[1] = INVENTORY_RISE * EntryTimeline.inventoryRowOut(entry.orElse(MachineEntry.FLY_IN), entryT, row);
-        }
-        return offset;
-    }
-
     @Override
     protected void renderSlot(GuiGraphics graphics, Slot slot) {
-        if (frame.settled()) {
+        if (frame.chrome() >= 0.6F) {
             super.renderSlot(graphics, slot);
-            return;
         }
-        if (frame.chrome() < 0.6F) {
-            return;
-        }
-        float[] at = slotOffset(slot);
-        graphics.pose().pushPose();
-        graphics.pose().translate(at[0], at[1], 0);
-        super.renderSlot(graphics, slot);
-        graphics.pose().popPose();
     }
 
     /** A faded picture of what goes in an empty slot, so a new player sees ore on the left and coal in the firebox. */
@@ -515,7 +493,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             fire.sy *= frame.flame();
         }
         for (String bone : new String[]{"stream", "ingot_hot", "slag_drip"}) {
-            geo.pose(bone).hidden = !state.running() || frame.flame() < 1;
+            geo.pose(bone).hidden = !state.running();
         }
         float level = state.bathLevel() * frame.bath();
         CutawayModel.Pose bath = geo.pose("bath");
@@ -528,30 +506,37 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         // the screen shows the kiln cut open from the first frame: the shell halves are never drawn
         geo.pose("shell_l").hidden = true;
         geo.pose("shell_r").hidden = true;
-        geo.tint(tint(frame, burning));
+        int tint = tint(frame, burning);
+        geo.tint(tint);
 
         graphics.flush();
-        // a fly-in starts outside the viewport, where the block was in the world: the kiln is clipped only once it is in
-        boolean framed = frame.chrome() >= 1 || entry.orElse(null) != MachineEntry.FLY_IN;
-        if (framed) {
+        // the arrival starts where the block was in the world: the kiln is clipped to its view only once it is in it
+        boolean travelling = arrival != null && frame.travel() < 1;
+        if (!travelling) {
             ArfKit.scissor(graphics, vx + 1, vy + 1, vx + viewW - 1, vy + viewH - 1);
         }
         // a dim backdrop with a lighter floor band, so the kiln stands in a room rather than in a black box
         graphics.fillGradient(vx + 1, vy + 1, vx + viewW - 1, vy + viewH - 1, fade(BACKDROP_TOP, frame.chrome()), fade(BACKDROP_FLOOR, frame.chrome()));
+        if (travelling) {
+            renderTravelling(graphics, geo, partialTick, tint);
+            heat(graphics, geo);
+            return;
+        }
+        drawScale = kilnScale();
         PoseStack pose = graphics.pose();
         pose.pushPose();
         // the model spans about 4 blocks across with its tap and mould, 3 high with the hopper
-        float scale = kilnScale() * frame.modelScale();
-        pose.translate(vx + viewW / 2F + frame.modelDx(), vy + viewH * 0.5F + frame.modelDy(), 250);
+        float scale = kilnScale();
+        pose.translate(vx + viewW / 2F, vy + viewH * 0.5F, ArrivalCamera.DEPTH);
         pose.scale(scale, -scale, scale);
-        pose.mulPose(Axis.XP.rotationDegrees(PITCH + frame.pitch()));
-        pose.mulPose(Axis.YP.rotationDegrees(YAW + frame.yaw()));
-        pose.translate(-0.5F, -0.51F - 1.3F, -0.5F);
+        pose.mulPose(Axis.XP.rotationDegrees(PITCH));
+        pose.mulPose(Axis.YP.rotationDegrees(YAW));
+        pose.translate(-0.5F, -0.51F - PIVOT.y, -0.5F);
         Lighting.setupForEntityInInventory();
         geo.render(pose, graphics.bufferSource(), LightTexture.FULL_BRIGHT, partialTick);
         graphics.flush();
-        // the real stacks appear once the panel is there and the kiln is lit enough to see them in it
-        if (frame.chrome() >= 0.6F && frame.light() >= 0.6F) {
+        // the real stacks appear once the panel is there
+        if (frame.chrome() >= 0.6F) {
             for (int i = 0; i < Math.min(3, menu.layout().inputs()); i++) {
                 itemAt(graphics, geo.locator(MELT[i]), menu.getSlot(i).getItem(), 0.34F);
             }
@@ -570,20 +555,70 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         pose.popPose();
         Lighting.setupFor3DItems();
         heat(graphics, geo);
-        if (framed) {
-            graphics.disableScissor();
+        graphics.disableScissor();
+    }
+
+    /**
+     * The kiln through the arrival's camera: the GUI's projection gets the camera's lens in front of it for this draw,
+     * the world's light on the block fades to the screen's full light, and the world's two sun directions turn into the
+     * screen's. The front wall, drawn by the world, melts away in a second, see-through pass. The depth is cleared around
+     * the draw, so the model, nearer than any GUI layer at the start, neither cuts nor is cut by the panel.
+     */
+    private void renderTravelling(GuiGraphics graphics, CutawayModel geo, float partialTick, int tint) {
+        arrival.at(frame.travel());
+        drawScale = arrival.scale;
+        Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix())
+                .mul(graphics.pose().last().pose()).mul(arrival.lens);
+        Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        VertexSorting savedSorting = RenderSystem.getVertexSorting();
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.identity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
+        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        float toScreen = frame.travel();
+        RenderSystem.setShaderLights(light(WORLD_LIGHT_0, INVENTORY_LIGHT_0, toScreen), light(WORLD_LIGHT_1, INVENTORY_LIGHT_1, toScreen));
+        PoseStack pose = new PoseStack();
+        pose.last().pose().set(arrival.model).translate(-0.5F, -0.51F, -0.5F);
+        pose.last().normal().set(arrival.normal);
+        int packedLight = towardsFullLight(worldLight, 1 - frame.worldLight());
+        geo.render(pose, graphics.bufferSource(), packedLight, partialTick);
+        graphics.flush();
+        if (frame.shell() > 0.01F) {
+            geo.tint(Math.round(frame.shell() * 255) << 24 | tint & 0xFFFFFF);
+            geo.renderShell(pose, graphics.bufferSource(), packedLight, partialTick);
+            graphics.flush();
         }
+        geo.projectLocators(arrival.lens);
+        RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
+        modelView.popMatrix();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        Lighting.setupFor3DItems();
+    }
+
+    /** A light direction on its way from the world's sun on the block to the screen's, in this frame's normal space. */
+    private Vector3f light(Vector3f world, Vector3f screen, float toScreen) {
+        Vector3f out = arrival.light(world, blockTurn, new Vector3f());
+        return out.lerp(screen, toScreen).normalize();
+    }
+
+    /** The block's packed world light moved towards full light; the light map is filtered, so a fraction of a level shows. */
+    private static int towardsFullLight(int packed, float k) {
+        int block = packed & 0xFFFF;
+        int sky = packed >>> 16 & 0xFFFF;
+        block = Math.round(block + (240 - block) * k);
+        sky = Math.round(sky + (240 - sky) * k);
+        return block | sky << 16;
     }
 
     /** The model's colour this frame: dim and cold before an ignition, fire-coloured as it catches, white when settled. */
     private static int tint(EntryTimeline.Frame frame, boolean burning) {
-        float light = burning ? frame.light() : 1 - (1 - frame.light()) * 0.6F;
         float warmth = burning ? frame.warmth() : 0;
-        float cold = (1 - light) / 0.78F;
-        float r = light * (1 - 0.25F * cold);
-        float g = light * (1 - 0.2F * cold) * (1 - 0.38F * warmth);
-        float b = light * (1 - 0.6F * warmth);
-        return 0xFF000000 | channel(r) << 16 | channel(g) << 8 | channel(b);
+        float g = 1 - 0.3F * warmth;
+        float b = 1 - 0.5F * warmth;
+        return 0xFF000000 | 0xFF << 16 | channel(g) << 8 | channel(b);
     }
 
     private static int channel(float value) {
@@ -599,7 +634,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         }
         if (frame.glow() > 0.01F) {
             ensureGlow();
-            float size = kilnScale() * 3.2F;
+            float size = drawScale * 3.2F;
             RenderSystem.enableBlend();
             RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
             graphics.pose().pushPose();
@@ -612,7 +647,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             RenderSystem.defaultBlendFunc();
         }
         if (frame.sparkAge() >= 0) {
-            float perPx = kilnScale() / 16;
+            float perPx = drawScale / 16;
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 340);
             for (int i = 0; i < EntryTimeline.SPARKS; i++) {
@@ -719,7 +754,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         Matrix4f m = pose.last().pose();
         // a flat icon facing the player, like a slot, standing on its part: crisp at every scale
         double guiScale = minecraft.getWindow().getGuiScale();
-        float scale = (float) (Math.max(1, Math.round(kilnScale() * frame.modelScale() * size * guiScale / 16)) * 16 / guiScale);
+        float scale = (float) (Math.max(1, Math.round(kilnScale() * size * guiScale / 16)) * 16 / guiScale);
         m.identity().translate(Math.round(point.x), Math.round(point.y - scale / 2), point.z + 20);
         m.scale(scale, -scale, scale);
         pose.last().normal().identity();
@@ -770,7 +805,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         }
         ArfKit.containerTitle(graphics, title, PAD, 5, panelW - 2 * PAD);
         ArfKit.label(graphics, playerInventoryTitle, inventoryLabelX,
-                Math.round(inventoryLabelY + INVENTORY_RISE * EntryTimeline.inventoryRowOut(entry.orElse(MachineEntry.FLY_IN), entryT, 0)), 9 * ArfKit.SLOT);
+                inventoryLabelY, 9 * ArfKit.SLOT);
         if (chromeFades) {
             graphics.setColor(1, 1, 1, 1);
         }
@@ -779,12 +814,6 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         }
         if (view == 0 && frame.leaders() > 0.02F) {
             leaders(graphics, state, state.fault(), mouseX - leftPos, mouseY - topPos);
-        }
-        if (Util.getMillis() - entryNamedAt < ENTRY_NAME_MS) {
-            Component name = Component.translatable("gui.arffornia.smelter.entry", Component.translatable(
-                    "gui.arffornia.smelter.entry." + ClientConfig.MACHINE_ENTRY.get().name().toLowerCase(java.util.Locale.ROOT)));
-            int w = Math.round(ArfKit.width(name, ArfKit.Font.LABEL, ArfKit.CAPTION)) + ArfTokens.SPACE_3 + 1;
-            ArfKit.badge(graphics, name, panelW - PAD - w, 3, ArfTokens.ACCENT);
         }
         graphics.pose().popPose();
     }
@@ -806,8 +835,8 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         }
 
         SmelterState.Part fault = state.fault();
-        float left = -(COLUMN + 2 * PAD) * frame.leftSlide();
-        float right = (COLUMN + 2 * PAD) * frame.rightSlide();
+        float left = 0;
+        float right = 0;
         caption(graphics, PAD + left, HEADER + 4, "gui.arffornia.smelter.part.charge", fault == SmelterState.Part.CHARGE, alpha);
         caption(graphics, rightColumn() + right, HEADER + 48, "gui.arffornia.smelter.part.output", fault == SmelterState.Part.OUTPUT, alpha);
         if (menu.hasFuel()) {
@@ -957,6 +986,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     @Override
     public void removed() {
         super.removed();
+        lifted = null;
         lastFrameNanos = 0;
     }
 

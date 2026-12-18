@@ -13,12 +13,4 @@ public class Keybindings {
             GLFW.GLFW_KEY_G,
             "key.category.arffornia"
     );
-    /** In a machine screen: switch to the next arrival and play it, so the three can be compared in game. */
-    public static final KeyMapping MACHINE_ENTRY_KEY = new KeyMapping(
-            "key.arffornia.machine_entry",
-            KeyConflictContext.GUI,
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_F7,
-            "key.category.arffornia"
-    );
 }

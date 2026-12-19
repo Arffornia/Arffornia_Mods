@@ -224,7 +224,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     }
 
     public boolean stillValid(Player player) {
-        return level != null && level.getBlockEntity(worldPosition) == this && canOperate()
+        return level != null && player.level() == level && level.getBlockEntity(worldPosition) == this && canOperate()
                 && player.distanceToSqr(worldPosition.getCenter()) <= MAX_MENU_DISTANCE_SQR
                 && (!(player instanceof ServerPlayer serverPlayer) || MachineProgressions.isOwner(serverPlayer, linkedProgressionId));
     }
@@ -311,11 +311,6 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
 
     public RedstoneMode redstone() {
         return redstone;
-    }
-
-    /** The next redstone mode, from the machine's screen. */
-    public void cycleRedstone() {
-        setRedstone(redstone.next());
     }
 
     /** A redstone mode picked on the machine's screen. */

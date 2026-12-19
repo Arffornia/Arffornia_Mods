@@ -14,10 +14,6 @@ public enum RedstoneMode {
         };
     }
 
-    public RedstoneMode next() {
-        return values()[(ordinal() + 1) % values().length];
-    }
-
     public String translationKey() {
         return "gui.arffornia.machine.redstone." + name().toLowerCase(Locale.ROOT);
     }

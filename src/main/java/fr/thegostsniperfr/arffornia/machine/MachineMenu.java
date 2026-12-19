@@ -1,10 +1,12 @@
 package fr.thegostsniperfr.arffornia.machine;
 
+import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import fr.thegostsniperfr.arffornia.screen.ModMenuTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -33,7 +35,6 @@ public class MachineMenu extends AbstractContainerMenu {
     private static final int SLOT_SIZE = 18;
     private static final int PLAYER_INVENTORY_Y = 84;
 
-    public static final int CYCLE_REDSTONE = 0;
     /** Menu buttons from this id on pick a redstone mode by its ordinal. */
     public static final int SET_REDSTONE = 1;
 
@@ -192,17 +193,14 @@ public class MachineMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Menu button {@value #CYCLE_REDSTONE}: the next redstone mode; {@value #SET_REDSTONE} plus a mode's ordinal: that
-     * mode. Vanilla sends it only for the open menu and checks {@link #stillValid}.
+     * Menu button {@value #SET_REDSTONE} plus a mode's ordinal: that redstone mode. Only the Smelter's screen has the
+     * control, so no other machine takes it: its screen could not set the mode back.
      */
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (machine == null || !stillValid(player)) {
+        if (machine == null || !MachineTypes.SMELTER.id().equals(machineId) || !(player instanceof ServerPlayer serverPlayer)
+                || !ServerPayloadChecks.isInteractingWith(serverPlayer, this, machine, machine.getBlockPos())) {
             return false;
-        }
-        if (id == CYCLE_REDSTONE) {
-            machine.cycleRedstone();
-            return true;
         }
         int mode = id - SET_REDSTONE;
         if (mode < 0 || mode >= RedstoneMode.values().length) {

@@ -52,15 +52,7 @@ public enum ArfIcons {
             "..rrwrr..",
             ".rrrrrrr.",
             ".rrrwrrr.",
-            "rrrrrrrrr"),
-    LIST(
-            "ww.wwwwww",
-            ".........",
-            "ww.wwwww.",
-            ".........",
-            "ww.wwwwww",
-            ".........",
-            "ww.wwww..");
+            "rrrrrrrrr");
 
     private final String[] rows;
 

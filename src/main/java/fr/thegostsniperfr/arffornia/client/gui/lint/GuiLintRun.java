@@ -108,7 +108,7 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_figures", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
@@ -292,9 +292,9 @@ public final class GuiLintRun {
                 menu.getSlot(3).set(new ItemStack(Items.IRON_INGOT, 5));
                 open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.alloy_furnace")));
             }
-            case "smelter", "smelter_no_fuel", "smelter_empty", "smelter_figures" -> {
+            case "smelter", "smelter_no_fuel", "smelter_empty" -> {
                 // The open-machine Smelter: melting iron, stopped with half a bath setting for lack of coal, or new and empty.
-                boolean running = name.equals("smelter") || name.equals("smelter_figures");
+                boolean running = name.equals("smelter");
                 boolean empty = name.equals("smelter_empty");
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
                 MachineMenu.writeOpenData(buf, MachineTypes.SMELTER.id(), base, new SlotLayout(3, 2), true, false);
@@ -311,11 +311,7 @@ public final class GuiLintRun {
                     menu.getSlot(5).set(new ItemStack(Items.COAL, 9));
                 }
                 MachineMotion.forcedArrival = false;
-                SmelterScreen screen = new SmelterScreen(menu, inventory, Component.translatable("block.arffornia.smelter"));
-                if (name.equals("smelter_figures")) {
-                    screen.showFigures();
-                }
-                open(mc, screen);
+                open(mc, new SmelterScreen(menu, inventory, Component.translatable("block.arffornia.smelter")));
             }
             case "assembler" -> {
                 // Spec 028: a firebox Assembler making tarred planks: four inputs, the fuel slot and its flame, the tar tank.

@@ -30,7 +30,7 @@ class SmelterLayoutTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"320, 240, true", "427, 240, false", "640, 360, true", "640, 360, false"})
+    @CsvSource({"320, 240, true", "427, 240, false", "480, 270, true", "480, 270, false", "640, 360, true", "640, 360, false"})
     void noTwoCardsOverlapAndAllSitInTheBody(int screenW, int screenH, boolean tank) {
         SmelterLayout layout = SmelterLayout.fit(screenW, screenH, tank);
         List<Rect> cards = cards(layout);
@@ -46,7 +46,7 @@ class SmelterLayoutTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"320, 240, true", "640, 360, true", "640, 360, false"})
+    @CsvSource({"320, 240, true", "480, 270, true", "480, 270, false", "640, 360, true", "640, 360, false"})
     void bothColumnsEndLevelWithTheBathStrip(int screenW, int screenH, boolean tank) {
         SmelterLayout layout = SmelterLayout.fit(screenW, screenH, tank);
 
@@ -69,5 +69,21 @@ class SmelterLayoutTest {
         SmelterLayout layout = SmelterLayout.fit(screenW, screenH, true);
 
         assertTrue(screenH - layout.height() >= 34 || screenW - layout.width() >= 76, layout.width() + "x" + layout.height());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"480, 270, true", "480, 270, false"})
+    void compactCardsKeepALabelRowWhenTheBodyHasRoom(int screenW, int screenH, boolean tank) {
+        SmelterLayout layout = SmelterLayout.fit(screenW, screenH, tank);
+
+        assertTrue(layout.compact() && layout.labelRow() == SmelterLayout.COMPACT_LABEL_ROW, layout.bodyHeight() + " px body");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"320, 240, true", "320, 240, false", "427, 240, true"})
+    void aWindowOnly240HighDropsTheLabelRowToKeepItsCardsWhole(int screenW, int screenH, boolean tank) {
+        SmelterLayout layout = SmelterLayout.fit(screenW, screenH, tank);
+
+        assertEquals(0, layout.labelRow());
     }
 }

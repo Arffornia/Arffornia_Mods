@@ -6,9 +6,6 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
-import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,9 +19,10 @@ import java.util.Optional;
 /**
  * The milestones a plot's sandbox progression can deliver, {@code data/<namespace>/arffornia_tutorial_milestone/<key>.json}:
  * a title in English and French, the stage and what to deliver. The tour plays without the website (D2), so a
- * sandbox milestone cannot be read from it.
+ * sandbox milestone cannot be read from it. Loaded by {@link TutorialLoader} just before the tutorials, which are checked
+ * against them: two reload listeners apply in no fixed order.
  */
-public final class SandboxMilestones extends SimpleJsonResourceReloadListener {
+public final class SandboxMilestones {
     public static final String DIRECTORY = "arffornia_tutorial_milestone";
 
     public record Milestone(String key, Map<String, String> title, int stage, List<ItemStack> deliver, List<ItemStack> unlocks) {
@@ -48,16 +46,14 @@ public final class SandboxMilestones extends SimpleJsonResourceReloadListener {
 
     private static volatile Map<String, Milestone> milestones = Map.of();
 
-    public SandboxMilestones() {
-        super(new com.google.gson.Gson(), DIRECTORY);
+    private SandboxMilestones() {
     }
 
     public static Optional<Milestone> get(@Nullable String key) {
         return key == null ? Optional.empty() : Optional.ofNullable(milestones.get(key));
     }
 
-    @Override
-    protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager resources, ProfilerFiller profiler) {
+    static void apply(Map<ResourceLocation, JsonElement> files) {
         Map<String, Milestone> loaded = new HashMap<>();
         files.forEach((id, json) -> {
             try {

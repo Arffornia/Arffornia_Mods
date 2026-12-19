@@ -29,7 +29,6 @@ public final class TutorialEvents {
 
     @SubscribeEvent
     public static void onAddReloadListeners(AddReloadListenerEvent event) {
-        event.addListener(new SandboxMilestones());
         event.addListener(new TutorialLoader());
     }
 

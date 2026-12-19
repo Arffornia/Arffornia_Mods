@@ -2,10 +2,12 @@ package fr.thegostsniperfr.arffornia.client.screen.smelter;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
+import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -53,6 +55,14 @@ public final class MachineMotion {
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             worldLens = event.getProjectionMatrix().m11();
+        }
+    }
+
+    /** The arrival flies a copy of the machine out of the clicked block: the world's selection box would cut across it. */
+    @SubscribeEvent
+    public static void onBlockHighlight(RenderHighlightEvent.Block event) {
+        if (Minecraft.getInstance().screen instanceof SmelterScreen) {
+            event.setCanceled(true);
         }
     }
 

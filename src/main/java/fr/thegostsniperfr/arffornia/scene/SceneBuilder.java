@@ -230,10 +230,13 @@ public final class SceneBuilder {
                 new Shot(name + "_far16", middle.add(9.2, 7.5, 11.2), middle.add(0, 1, 0), Optional.empty(), ready));
     }
 
+    /** Frames shot per arrival, 33 ms each: a whole second, longer than the arrival, so its end and the still screen are in. */
+    private static final int ARRIVAL_FRAMES = 30;
+
     /**
      * The Smelter's open-machine screen ({@code make scene-gpu SCENE=smelter_screen}): frame times of a working Smelter with no screen, then
-     * with its screen open, at GUI scale 2 and 4; each arrival frame by frame ({@code _fly_in}, {@code _ignition},
-     * {@code _assembly}, 33 ms per frame so the GIFs play at their real speed) and timed at its busiest moment
+     * with its screen open, at GUI scale 2 and 4; the arrival frame by frame from two places, each after its world view
+     * (33 ms per frame so the GIFs play at their real speed), and timed at its busiest moment
      * ({@code _at<ms>_fps}); the screen still at GUI scale 2, 3 and 4; and a second Smelter fed ore but no coal, stopped,
      * with its screen.
      */
@@ -267,9 +270,9 @@ public final class SceneBuilder {
             shots.add(new Shot("smelter_screen_world" + place + "_gs3", from, at, Optional.empty(), ready, server -> {
             }, true));
             shots.add(new Shot("smelter_screen_gs3_arrival" + place, from, at, menu, ready, server -> {
-            }, true, (int) Math.ceil(850 / 33.0) + 10));
+            }, true, ARRIVAL_FRAMES));
         }
-        shots.add(new Shot("smelter_screen_gs2_arrival_at320" + Shot.FPS_SUFFIX, eye, target, menu, ready, server -> {
+        shots.add(new Shot("smelter_screen_gs2_arrival_at225" + Shot.FPS_SUFFIX, eye, target, menu, ready, server -> {
         }, true));
         for (String scale : List.of("_gs2", "_gs3", "_gs4")) {
             shots.add(new Shot("smelter_screen_running" + scale, eye, target, menu, ready, server -> {

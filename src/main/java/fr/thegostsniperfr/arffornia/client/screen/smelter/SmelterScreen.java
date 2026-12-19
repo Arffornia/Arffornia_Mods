@@ -36,7 +36,6 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -108,9 +107,6 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
 
     private static CutawayModel model;
     private static boolean glowReady;
-    /** The world block whose model the arrival lifts out of the world: the world does not draw it meanwhile. */
-    @Nullable
-    private static BlockPos lifted;
 
     private SmelterLayout L = SmelterLayout.roomy(false);
     private boolean arrives;
@@ -168,14 +164,8 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     private void startEntry() {
         arrives = MachineMotion.arrival();
         arrival = arrives ? arrivalCamera() : null;
-        lifted = arrival != null ? menu.pos() : null;
         openedAt = Util.getMillis();
         skipped = false;
-    }
-
-    /** Whether the world must not draw the machine at {@code pos}: the arrival has lifted its model into the screen. */
-    public static boolean liftedOutOfWorld(BlockPos pos) {
-        return pos.equals(lifted);
     }
 
     /**
@@ -350,9 +340,6 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         }
         entryT = entryProgress();
         frame = arrives ? EntryTimeline.at(entryT) : EntryTimeline.SETTLED;
-        if (frame.settled()) {
-            lifted = null;
-        }
         watchFlow(state);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
@@ -1318,7 +1305,6 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     @Override
     public void removed() {
         super.removed();
-        lifted = null;
         lastFrameNanos = 0;
     }
 

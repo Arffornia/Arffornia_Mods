@@ -8,8 +8,31 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EntryTimelineTest {
     @Test
-    void theArrivalLastsUnderNineTenthsOfASecond() {
-        assertTrue(EntryTimeline.SECONDS <= 0.9F);
+    void theArrivalLastsAboutSixTenthsOfASecond() {
+        assertEquals(0.6F, EntryTimeline.SECONDS, 0.05F);
+    }
+
+    @Test
+    void theFrameDrawsInOverTheSecondHalfAndIsWholeBeforeTheCameraLands() {
+        float halfway = EntryTimeline.at(0.5F).chrome();
+        float drawingIn = EntryTimeline.at(0.62F).chrome();
+        float landing = EntryTimeline.at(EntryTimeline.TRAVEL_END).chrome();
+
+        assertTrue(halfway == 0 && drawingIn > 0 && drawingIn < 1 && landing == 1, halfway + ", " + drawingIn + ", " + landing);
+    }
+
+    @Test
+    void everySparkHasBurnedOutBeforeTheScreenSettles() {
+        float[] spark = new float[3];
+        float oldest = (1 - EntryTimeline.IGNITE_AT) * EntryTimeline.SECONDS;
+
+        float alive = 0;
+        for (int i = 0; i < EntryTimeline.SPARKS; i++) {
+            EntryTimeline.spark(i, oldest, spark);
+            alive = Math.max(alive, spark[2]);
+        }
+
+        assertEquals(0, alive);
     }
 
     @Test

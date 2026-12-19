@@ -4,16 +4,18 @@ package fr.thegostsniperfr.arffornia.client.screen.smelter;
  * The arrival of an open-machine screen, as pure functions of the fraction {@code t} of it played. It starts on the
  * player's own view of the block (see {@link ArrivalCamera}); the camera turns and backs away to the screen's framing
  * while the kiln's front wall melts away and the kiln flares up: the light climbs from the world's to full, the fire
- * surges with sparks and a heat glow, and the bath fills to its level. The panel fades in around the model as it lands.
+ * surges with sparks and a heat glow, and the bath fills to its level. The panel fades in around the model before it lands.
+ * The arrival flies a copy of the model: the machine stays drawn in the world behind it.
  * It ends on {@link #SETTLED}, the screen as it stays, so skipping it never leaves a half-drawn screen.
  */
 public final class EntryTimeline {
-    public static final float SECONDS = 0.85F;
+    /** The whole arrival; every step below is a share of it. */
+    public static final float SECONDS = 0.6F;
     /** Fraction of the arrival at which the fire surges, as the front wall has half melted. */
     static final float IGNITE_AT = 0.32F;
     static final int SPARKS = 28;
-    private static final float SPARK_LIFE = 0.55F;
-    private static final float TRAVEL_END = 0.8F;
+    private static final float SPARK_LIFE = 0.4F;
+    static final float TRAVEL_END = 0.8F;
 
     /**
      * One frame of the arrival. {@code travel} is the share of the camera's way (eased), {@code shell} the opacity of
@@ -47,7 +49,8 @@ public final class EntryTimeline {
         float shell = 1 - inOutCubic(seg(k, 0.16F, 0.48F));
         float worldLight = 1 - outCubic(seg(k, 0.1F, 0.55F));
         float dim = outCubic(seg(k, 0.08F, 0.6F));
-        float chrome = outCubic(seg(k, 0.5F, 0.8F));
+        // the frame draws in over the second half, gently on both ends so it never pops, and is whole before the camera lands
+        float chrome = inOutCubic(seg(k, 0.5F, 0.75F));
         float warmth = seg(k, IGNITE_AT, 0.5F) * (1 - seg(k, 0.5F, 1));
         float glow = outCubic(seg(k, IGNITE_AT, 0.45F)) * (1 - inOutCubic(seg(k, 0.45F, 1)));
         // the fire surges past its height and settles back

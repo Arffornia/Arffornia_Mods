@@ -2,7 +2,6 @@ package fr.thegostsniperfr.arffornia.client.multiblock;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -36,7 +35,7 @@ public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachin
     @Override
     public void render(MultiblockMachineBlockEntity machine, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
                        int packedLight, int packedOverlay) {
-        if (!machine.parts().isEmpty() && !SmelterScreen.liftedOutOfWorld(machine.getBlockPos())) {
+        if (!machine.parts().isEmpty()) {
             super.render(machine, partialTick, poseStack, buffers, packedLight, packedOverlay);
         }
     }

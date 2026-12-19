@@ -36,6 +36,8 @@ public final class WebProgression {
     @Nullable private static WebBrowser browser;
     private static boolean visible;
     @Nullable private static String loadedUrl;
+    private static final PageLoad page = new PageLoad();
+    private static long lastRetryAt;
     @Nullable private static CefMessageRouter router;
     private static boolean bridgeInstalled;
     @Nullable private static Method offscreenOf;
@@ -52,7 +54,17 @@ public final class WebProgression {
             public void onLoadEnd(WebBrowser loaded, String url, int status) {
                 Minecraft.getInstance().execute(() -> {
                     if (loaded == browser) {
+                        page.onLoadEnd(status);
                         applyZoom(loaded);
+                    }
+                });
+            }
+
+            @Override
+            public void onLoadFailed(WebBrowser failed, String url, int errorCode, String errorText) {
+                Minecraft.getInstance().execute(() -> {
+                    if (failed == browser) {
+                        page.onLoadFailed(errorCode);
                     }
                 });
             }
@@ -82,6 +94,42 @@ public final class WebProgression {
             browser = null;
             loadedUrl = null;
         }
+        page.reset();
+    }
+
+    /**
+     * What the screen shows. A page Chromium could not load (website down) counts as no page, though Chromium paints
+     * its own error page into the texture.
+     */
+    static ProgressionViewState state(long loadingForMs) {
+        return ProgressionViewState.of(pageShown(), page.failed(), ProgressionWebSession.INSTANCE.failed(), loadingForMs);
+    }
+
+    private static boolean pageShown() {
+        return browser != null && browser.isTextureReady() && !page.failed();
+    }
+
+    /** False while WebGUI downloads or starts its runtime: a wait then says nothing about the website. */
+    static boolean runtimeReady() {
+        return WebBrowser.ready() && bridgeInstalled;
+    }
+
+    /** Also spaces page reloads: with a cached token a retry sends nothing, so the session cooldown alone would not. */
+    static boolean canRetry() {
+        return ProgressionWebSession.INSTANCE.canAsk() && System.currentTimeMillis() - lastRetryAt >= ProgressionWebSession.RETRY_SPACING_MS;
+    }
+
+    /** Asks for a session again and loads the page anew; false (nothing done) while a retry would be refused or too soon. */
+    static boolean retry() {
+        if (!canRetry() || !ProgressionWebSession.INSTANCE.retry()) {
+            return false;
+        }
+        lastRetryAt = System.currentTimeMillis();
+        if (!pageShown()) {
+            release();
+        }
+        ensureBrowser();
+        return true;
     }
 
     @Nullable
@@ -90,23 +138,38 @@ public final class WebProgression {
         return browser;
     }
 
-    static void shown(int pixelWidth, int pixelHeight) {
-        if (ProgressionWebSession.INSTANCE.url() == null) {
+    /** True when it started a new attempt (the screen restarts its load timer). */
+    static boolean shown() {
+        visible = true;
+        boolean retried = false;
+        ProgressionWebSession session = ProgressionWebSession.INSTANCE;
+        if (!pageShown() && (page.failed() || session.failed())) {
+            retried = retry();
+        } else if (session.failed() && session.canAsk()) {
+            // Keeps the offline badge on the loaded page until the answer says whether the website is back.
+            session.requestSession(false, answer -> {
+            });
+        } else if (session.url() == null) {
             prewarm();
         }
         if (browser != null && !currentPageUrl().equals(loadedUrl)) {
             release();
         }
         WebBrowser current = browser();
-        if (current == null) {
-            return;
+        if (current != null) {
+            present(current);
         }
-        current.resize(pixelWidth, pixelHeight);
+        return retried;
+    }
+
+    /** Full rate, focus and the page's shown event; also for a browser created while the screen is open (after Retry). */
+    private static void present(WebBrowser current) {
+        var window = Minecraft.getInstance().getWindow();
+        current.resize(Math.max(1, window.getWidth()), Math.max(1, window.getHeight()));
         applyZoom(current);
         current.setWindowlessFrameRate(ClientConfig.WEB_FPS.get());
         current.setFocus(true);
         current.executeJavaScript("window.dispatchEvent(new Event('arffornia:shown'))", "", 0);
-        visible = true;
         highlight(fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient.INSTANCE.viewerCard());
     }
 
@@ -199,6 +262,9 @@ public final class WebProgression {
         browser = WebBrowser.create(loadedUrl, false);
         browser.resize(Math.max(1, window.getWidth()), Math.max(1, window.getHeight()));
         browser.setWindowlessFrameRate(HIDDEN_FPS);
+        if (visible) {
+            present(browser);
+        }
     }
 
     private static String currentPageUrl() {

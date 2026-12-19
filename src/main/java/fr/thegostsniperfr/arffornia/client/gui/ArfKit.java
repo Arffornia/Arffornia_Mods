@@ -327,12 +327,16 @@ public final class ArfKit {
 
     /** A small pill with dark text: {@code colour} is the fill. Returns its width. */
     public static int badge(GuiGraphics g, Component text, int x, int y, int colour) {
-        int w = snap(width(text, Font.LABEL, CAPTION) + ArfTokens.SPACE_3);
+        int w = badgeWidth(text);
         int h = 12;
         chamfer(g, x, y, w, h, 3, 3, 3, 3, colour);
         centredText(g, text, Font.LABEL, CAPTION, x + w / 2f, y, h, ArfTokens.ON_ACCENT, TutorialPaint.Align.CENTER);
         GuiLint.box(g, "badge", x, y, w, h, colour, ArfTokens.SURFACE, text.getString(), false);
         return w;
+    }
+
+    public static int badgeWidth(Component text) {
+        return snap(width(text, Font.LABEL, CAPTION) + ArfTokens.SPACE_3);
     }
 
     /** A key cap such as {@code Ctrl + U}: dark plate, control border, the key in accent. Returns its width. */

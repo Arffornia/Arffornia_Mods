@@ -14,7 +14,7 @@ paths:
 
 - Tutorials (spec 023, `tutorial/`): files are `data/<ns>/arffornia_tutorial/<id>.json` (schema in docs
   `specs/023-tutorials/tutorial.schema.json`), validated by `TutorialParser` against `TutorialFormat` (typed triggers,
-  actions, solution actions); a refused file is logged with its path and its previous version stays (`TutorialRegistry`).
+  actions, solution actions); a refused file is logged with its path and its previous version stays (`TutorialRegistry`). A tutorial naming a sandbox milestone (plot tutorials), item or block that did not load is refused with no previous version (`TutorialRegistry.missingContent`), so it is never offered or started; `TutorialLoader` loads `SandboxMilestones` first for that check.
   Game events go through the `trigger/TriggerBus` (hooks publish there; `Tutorials` and `Achievements` subscribe), so a
   new trigger is published once. `Tutorials` runs the sessions on the server thread and keeps the `arffornia:tutorials`
   attachment; client UI and telemetry plug in through `TutorialHooks` (client actions arrive in `clientAction`), plots

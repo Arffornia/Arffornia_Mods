@@ -896,6 +896,6 @@
   "gui.arffornia.machine.redstone.active_without_signal.short": "Stops on signal",
   "gui.arffornia.smelter.eta.tiny_seconds": "~%s s",
   "gui.arffornia.smelter.eta.tiny_minutes": "~%s min",
-  "gui.arffornia.smelter.value.measuring": "Measuring",
+  "gui.arffornia.smelter.value.measuring": "Estimating",
   "gui.arffornia.smelter.bath.heating": "Heating"
 }

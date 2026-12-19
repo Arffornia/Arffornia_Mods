@@ -679,7 +679,8 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         int y = topPos + slot.y;
         graphics.renderFakeItem(hint, x, y);
         graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 200);
+        // over the hint item (about z 158), under the stack counts of the slots beside it (z 200)
+        graphics.pose().translate(0, 0, 160);
         graphics.fill(x, y, x + 16, y + 16, veil);
         graphics.pose().popPose();
     }

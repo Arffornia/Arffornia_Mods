@@ -373,10 +373,17 @@ public final class TutorialUi implements TutorialHooks {
                     send(player, menuPacket(player, arg));
                 }
             }
-            case BEGIN -> playable(arg).ifPresent(def -> {
-                closeChip(player);
-                notice(player, Tutorials.begin(player, def.id(), "menu"));
-            });
+            case BEGIN -> {
+                if (NEW_PLAYER.toString().equals(arg)) {
+                    closeChip(player);
+                    beginTour(player, "menu");
+                } else {
+                    playable(arg).ifPresentOrElse(def -> {
+                        closeChip(player);
+                        notice(player, Tutorials.begin(player, def.id(), "menu"));
+                    }, () -> notice(player, ServerLang.translatable("gui.arffornia.tutorial.notice.unknown")));
+                }
+            }
             case SKIP_TUTORIAL -> playable(arg).ifPresent(def -> {
                 Tutorials.skipTutorial(player, def.id());
                 send(player, menuPacket(player, "tutorials"));
@@ -485,25 +492,34 @@ public final class TutorialUi implements TutorialHooks {
             TutorialTelemetry.welcomeChoice(player, choice);
         }
         switch (choice) {
-            case "tour" -> {
-                Tutorials.Begin begin = Tutorials.begin(player, NEW_PLAYER, "card");
-                if (begin.outcome() != Tutorials.Outcome.QUEUED) {
-                    notice(player, begin);
-                }
-            }
+            case "tour" -> beginTour(player, "card");
             case "build" -> player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS)
                     .withCategory("builder", true).withCategory("factory", false));
             default -> startFirstSteps(player, "card");
         }
     }
 
+    /** The tour from the welcome card or the menu. */
+    private static void beginTour(ServerPlayer player, String entry) {
+        Tutorials.Begin begin = Tutorials.begin(player, NEW_PLAYER, entry);
+        // The tour is refused at load when its content is missing (the mod without Create): never a dead end.
+        if (begin.outcome() == Tutorials.Outcome.UNKNOWN) {
+            if (!startFirstSteps(player, entry)) {
+                notice(player, begin);
+            }
+        } else if (begin.outcome() != Tutorials.Outcome.QUEUED) {
+            notice(player, begin);
+        }
+    }
+
     /** {@code first_steps} starts once: after the tour, the rules, a closed card or while waiting for a room. */
-    static void startFirstSteps(ServerPlayer player, String entry) {
+    static boolean startFirstSteps(ServerPlayer player, String entry) {
         Optional<TutorialDef> def = TutorialRegistry.get(FIRST_STEPS);
         if (def.isEmpty() || Tutorials.sessionOf(player.getUUID()).isPresent()
                 || player.getData(ModAttachments.TUTORIALS).progress(FIRST_STEPS.toString()).status() != TutorialStatus.NOT_STARTED) {
-            return;
+            return false;
         }
-        Tutorials.begin(player, FIRST_STEPS, entry);
+        Tutorials.Outcome outcome = Tutorials.begin(player, FIRST_STEPS, entry).outcome();
+        return outcome == Tutorials.Outcome.STARTED || outcome == Tutorials.Outcome.RESUMED;
     }
 }

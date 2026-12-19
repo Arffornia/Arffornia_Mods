@@ -19,7 +19,9 @@ public final class MachineData {
     public static final int FLUID_AMOUNT = 7;
     public static final int FLUID_CAPACITY = 8;
     public static final int FLUID_ID = 9;
-    public static final int COUNT = 10;
+    /** The {@link RedstoneMode} of the machine, by ordinal. */
+    public static final int REDSTONE = 10;
+    public static final int COUNT = 11;
     public static final int PROGRESS_SCALE = 1000;
 
     private MachineData() {
@@ -47,6 +49,10 @@ public final class MachineData {
 
     public static int capacity(ContainerData data) {
         return join(data.get(CAPACITY_LOW), data.get(CAPACITY_HIGH));
+    }
+
+    public static RedstoneMode redstone(ContainerData data) {
+        return RedstoneMode.byOrdinal(data.get(REDSTONE));
     }
 
     public static MachineStatus status(ContainerData data) {

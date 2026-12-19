@@ -9,6 +9,10 @@ import fr.thegostsniperfr.arffornia.recipe.staged.StagedDelegatingRecipe;
 import fr.thegostsniperfr.arffornia.recipe.staged.StagedShapedRecipe;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
+import mezz.jei.api.gui.handlers.IGuiClickableArea;
+import mezz.jei.api.gui.handlers.IGuiContainerHandler;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -17,13 +21,19 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.renderer.Rect2i;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Collection;
+import java.util.List;
 
 @JeiPlugin
 public class ArfforniaJeiPlugin implements IModPlugin {
     public static IJeiRuntime RUNTIME;
     @Nullable
     private MachineRecipeCategory assembler;
+    @Nullable
+    private MachineRecipeCategory smelter;
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -40,6 +50,8 @@ public class ArfforniaJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(new AcceleratorRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
         assembler = new MachineRecipeCategory(registration.getJeiHelpers().getGuiHelper(), MachineTypes.ASSEMBLER, ModBlocks.ASSEMBLER_CONTROLLER.get());
         registration.addRecipeCategories(assembler);
+        smelter = new MachineRecipeCategory(registration.getJeiHelpers().getGuiHelper(), MachineTypes.SMELTER, ModBlocks.SMELTER_CONTROLLER.get());
+        registration.addRecipeCategories(smelter);
     }
 
     @Override
@@ -56,10 +68,27 @@ public class ArfforniaJeiPlugin implements IModPlugin {
         }
         registration.addRecipes(AcceleratorRecipeCategory.TYPE,
                 Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipes.ACCELERATOR_TYPE.get()));
-        if (assembler != null) {
-            registration.addRecipes(assembler.type(), Minecraft.getInstance().level.getRecipeManager()
-                    .getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream().filter(assembler::accepts).toList());
+        for (MachineRecipeCategory machine : new MachineRecipeCategory[]{assembler, smelter}) {
+            if (machine != null) {
+                registration.addRecipes(machine.type(), Minecraft.getInstance().level.getRecipeManager()
+                        .getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream().filter(machine::accepts).toList());
+            }
         }
+    }
+
+    /** The Smelter screen's bath read-out shows the Smelter's recipes on a click, as a furnace's arrow does. */
+    @Override
+    public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        registration.addGuiContainerHandler(SmelterScreen.class, new IGuiContainerHandler<>() {
+            @Override
+            public Collection<IGuiClickableArea> getGuiClickableAreas(SmelterScreen screen, double guiMouseX, double guiMouseY) {
+                if (smelter == null) {
+                    return List.of();
+                }
+                Rect2i area = screen.recipeArea();
+                return List.of(IGuiClickableArea.createBasic(area.getX(), area.getY(), area.getWidth(), area.getHeight(), smelter.type()));
+            }
+        });
     }
 
     @Override
@@ -67,6 +96,9 @@ public class ArfforniaJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.INJECTOR_CONTROLLER.get()), AcceleratorRecipeCategory.TYPE);
         if (assembler != null) {
             registration.addRecipeCatalyst(new ItemStack(ModBlocks.ASSEMBLER_CONTROLLER.get()), assembler.type());
+        }
+        if (smelter != null) {
+            registration.addRecipeCatalyst(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), smelter.type());
         }
     }
 }

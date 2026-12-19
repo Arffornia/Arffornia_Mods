@@ -32,7 +32,7 @@
   "screen.arffornia.progression": "Progression",
   "gui.arffornia.progression.browser_failed": "Le visualiseur de progression n'a pas pu démarrer : le navigateur intégré (WebGUI) n'a pas pu se charger.",
   "gui.arffornia.progression.browser_failed.hint": "Relance le jeu. Si ça se reproduit, envoie logs/latest.log au staff.",
-  "gui.arffornia.progression.unavailable": "Progression indisponible : impossible de joindre le serveur Arffornia. Réessaie plus tard.",
+  "gui.arffornia.progression.unavailable": "Progression indisponible : le site Arffornia ne répond pas. Réessaie dans un instant.",
   "gui.arffornia.progression.retry": "Réessayer",
   "gui.arffornia.progression.offline": "Hors ligne, peut-être pas à jour",
   "gui.arffornia.loading": "Chargement...",

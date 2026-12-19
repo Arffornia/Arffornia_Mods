@@ -84,6 +84,7 @@ public class ArfforniaClient {
         event.register(CrateRenderer.BASE);
         event.register(CrateRenderer.LID);
         event.register(CrateRenderer.SEAMS);
+        SpaceElevatorRenderer.registerAdditional(event);
     }
 
     @SubscribeEvent

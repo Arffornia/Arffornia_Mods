@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ConsoleLever;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
@@ -482,6 +483,36 @@ public final class SpaceElevatorBuildGameTests {
             helper.assertTrue(elevator.lastLaunchGameTime() >= launchedAt, "the launch event fired for the renderer");
             forget(helper, elevator);
         });
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 200)
+    public static void aLaunchThrowsTheConsoleLeverThenLetsItFallBack(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        String key = "gametest/elevator_lever_" + id;
+        FakePlayer player = builder(helper, id);
+        SpaceElevatorBlockEntity elevator = placed(helper, player);
+        fake().putModelMilestone(key, 1);
+        ProgressionModels.apply(helper.getLevel().getServer(), ProgressionModel.of(fake().model(), "test-" + key));
+        elevator.setCachedMilestoneDetails(new ArfforniaApiDtos.MilestoneDetails(id, key, "Test milestone " + id, "", 1, 1, 0,
+                Collections.emptyList(), List.of(new ArfforniaApiDtos.MilestoneRequirement("minecraft:iron_ingot", "Iron Ingot", 2))));
+        elevator.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 2));
+        elevator.launch(player);
+        stock(elevator, ElevatorPhases.FOUNDATION);
+        elevator.buildNextPhase(player);
+
+        helper.startSequence()
+                .thenExecuteAfter(2, () -> {
+                    helper.assertTrue(elevator.leverLean(0) == ConsoleLever.REST_DEGREES, "a refused launch leaves the lever at rest");
+                    MilestoneResult result = elevator.launch(player);
+                    helper.assertTrue(result != null && result.isCompleted(), "the launch goes through, got " + result);
+                })
+                .thenExecuteAfter(ConsoleLever.THROW_TICKS + 1, () -> helper.assertTrue(
+                        elevator.leverLean(0) == ConsoleLever.LAUNCH_DEGREES, "the lever is thrown, lean " + elevator.leverLean(0)))
+                .thenExecuteAfter(ConsoleLever.DURATION_TICKS, () -> {
+                    helper.assertTrue(elevator.leverLean(0) == ConsoleLever.REST_DEGREES, "the lever is back at rest, lean " + elevator.leverLean(0));
+                    forget(helper, elevator);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)

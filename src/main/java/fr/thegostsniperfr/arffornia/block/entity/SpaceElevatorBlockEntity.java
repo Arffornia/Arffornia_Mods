@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.block.entity;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.CapsuleIntake;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ConsoleLever;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorClearance;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
@@ -114,6 +115,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     private double frozenTick = -1;
     /** The tick this Elevator was first drawn, or -1. Client only. */
     private double drawnSince = -1;
+    /** The render tick the last launch reached this client. Client only. */
+    private double leverThrownTick;
 
     public enum BuildStatus { BUILT, COMPLETE, NOT_SERVING, MISSING, BLOCKED, OCCUPIED }
 
@@ -313,6 +316,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (level != null) {
             lastLaunchGameTime = level.getGameTime();
             if (level.isClientSide()) {
+                leverThrownTick = RenderUtil.getCurrentTick();
                 triggerAnim(ANIMATIONS, "launch");
             }
         }
@@ -392,6 +396,20 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     /** {@link Long#MIN_VALUE} until a delivery launched since this block entity loaded. */
     public long lastLaunchGameTime() {
         return lastLaunchGameTime;
+    }
+
+    /**
+     * The console lever's lean ({@link ConsoleLever}) at {@code partialTick} past the current tick. A client times it on
+     * its render clock: its game time is rewound by the server's time packets when the server lags.
+     */
+    public float leverLean(float partialTick) {
+        if (level == null || lastLaunchGameTime == Long.MIN_VALUE) {
+            return ConsoleLever.REST_DEGREES;
+        }
+        if (level.isClientSide()) {
+            return ConsoleLever.lean(RenderUtil.getCurrentTick() - leverThrownTick);
+        }
+        return ConsoleLever.lean(level.getGameTime() - lastLaunchGameTime + partialTick);
     }
 
     /**

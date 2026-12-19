@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorItem;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -114,7 +115,12 @@ public final class ElevatorPreview {
         RandomSource random = RandomSource.create();
         poseStack.pushPose();
         poseStack.translate(-camera.x, -camera.y, -camera.z);
-        drawGhost(poseStack, dispatcher, ghosts, random, site.controller(), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
+        drawGhost(poseStack, dispatcher, ghosts, random, site.controller(),
+                ModBlocks.SPACE_ELEVATOR.get().defaultBlockState().setValue(SpaceElevator.FACING, site.facing()));
+        poseStack.pushPose();
+        poseStack.translate(site.controller().getX(), site.controller().getY(), site.controller().getZ());
+        ConsoleLeverRenderer.drawAtRest(poseStack, ghosts, site.facing(), LightTexture.FULL_BRIGHT);
+        poseStack.popPose();
         for (ElevatorLayout.Cell cell : ElevatorLayout.all()) {
             BlockPos pos = ElevatorLayout.toWorld(site.controller(), site.facing(), cell.local());
             drawGhost(poseStack, dispatcher, ghosts, random, pos, SpaceElevatorPartBlock.of(cell.look()));

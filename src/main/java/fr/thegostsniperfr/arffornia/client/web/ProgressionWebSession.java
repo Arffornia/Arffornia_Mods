@@ -4,7 +4,7 @@ import fr.thegostsniperfr.arffornia.api.ApiText;
 import fr.thegostsniperfr.arffornia.network.ServerboundEmbedSessionPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTargetMilestoneKeyPacket;
 import fr.thegostsniperfr.arffornia.progression.web.ProgressionWebHooks;
-import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,6 +16,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 /**
  * Client side of the in-game progression page, without the browser: the page URL and the player's read-only token
@@ -32,6 +33,8 @@ public final class ProgressionWebSession implements ProgressionWebHooks.Client {
     public static final ProgressionWebSession INSTANCE = new ProgressionWebSession();
 
     private static final long TIMEOUT_MS = 15_000;
+    /** The server's mint cooldown plus a margin: it stamps a request at the tick that handles it, after network delay. */
+    static final long RETRY_SPACING_MS = ServerboundEmbedSessionPacket.MINT_COOLDOWN_MS + 1_000;
     private static final long MIN_REMAINING_SECONDS = 60;
 
     private static final Set<String> PAGE_LOCALES = Set.of("en", "fr");
@@ -40,13 +43,46 @@ public final class ProgressionWebSession implements ProgressionWebHooks.Client {
     @Nullable private Session session;
     private final List<Consumer<Optional<Session>>> sessionWaiters = new ArrayList<>();
     private long sessionAskedAt;
+    private boolean failed;
     @Nullable private Consumer<Boolean> targetWaiter;
     @Nullable private String targetKey;
     private long targetAskedAt;
     private Runnable onUrl = () -> {
     };
+    private final Consumer<CustomPacketPayload> toServer;
+    private final LongSupplier clock;
 
     private ProgressionWebSession() {
+        this(payload -> PacketDistributor.sendToServer(payload), System::currentTimeMillis);
+    }
+
+    ProgressionWebSession(Consumer<CustomPacketPayload> toServer, LongSupplier clock) {
+        this.toServer = toServer;
+        this.clock = clock;
+    }
+
+    /** True when the last session request ended without a token (the server could not reach the website, or no answer). */
+    boolean failed() {
+        return failed;
+    }
+
+    /**
+     * False while the server would refuse a new token (one mint per player per {@link ServerboundEmbedSessionPacket#MINT_COOLDOWN_MS}):
+     * asking then gets an instant empty answer even when the website is back.
+     */
+    boolean canAsk() {
+        return clock.getAsLong() - sessionAskedAt >= RETRY_SPACING_MS;
+    }
+
+    /** Asks the server again, clearing the failure so the screen shows loading meanwhile. False inside the cooldown. */
+    boolean retry() {
+        if (!canAsk()) {
+            return false;
+        }
+        failed = false;
+        requestSession(false, answer -> {
+        });
+        return true;
     }
 
     /** Called once the page URL is known, to load the page off-screen. */
@@ -83,15 +119,15 @@ public final class ProgressionWebSession implements ProgressionWebHooks.Client {
     }
 
     public void requestSession(boolean renew, Consumer<Optional<Session>> done) {
-        long nowSeconds = System.currentTimeMillis() / 1000;
+        long nowSeconds = clock.getAsLong() / 1000;
         if (!renew && session != null && session.expiresAt() - nowSeconds > MIN_REMAINING_SECONDS) {
             done.accept(Optional.of(session));
             return;
         }
         sessionWaiters.add(done);
-        if (sessionWaiters.size() == 1 || System.currentTimeMillis() - sessionAskedAt > TIMEOUT_MS) {
-            sessionAskedAt = System.currentTimeMillis();
-            PacketDistributor.sendToServer(new ServerboundEmbedSessionPacket(renew));
+        if (sessionWaiters.size() == 1 || clock.getAsLong() - sessionAskedAt > TIMEOUT_MS) {
+            sessionAskedAt = clock.getAsLong();
+            toServer.accept(new ServerboundEmbedSessionPacket(renew));
         }
     }
 
@@ -103,6 +139,7 @@ public final class ProgressionWebSession implements ProgressionWebHooks.Client {
             urlChanged = true;
         }
         session = token.isEmpty() ? null : new Session(token, expiresAt);
+        failed = session == null;
         List<Consumer<Optional<Session>>> waiters = List.copyOf(sessionWaiters);
         sessionWaiters.clear();
         waiters.forEach(waiter -> waiter.accept(Optional.ofNullable(session)));
@@ -119,8 +156,8 @@ public final class ProgressionWebSession implements ProgressionWebHooks.Client {
         }
         targetWaiter = done;
         targetKey = milestoneKey;
-        targetAskedAt = System.currentTimeMillis();
-        PacketDistributor.sendToServer(new ServerboundTargetMilestoneKeyPacket(Optional.ofNullable(milestoneKey)));
+        targetAskedAt = clock.getAsLong();
+        toServer.accept(new ServerboundTargetMilestoneKeyPacket(Optional.ofNullable(milestoneKey)));
     }
 
     @Override
@@ -136,8 +173,9 @@ public final class ProgressionWebSession implements ProgressionWebHooks.Client {
 
     /** Fails questions the server never answered (an old server, a lost packet). */
     public void tick() {
-        long now = System.currentTimeMillis();
+        long now = clock.getAsLong();
         if (!sessionWaiters.isEmpty() && now - sessionAskedAt > TIMEOUT_MS) {
+            failed = true;
             List<Consumer<Optional<Session>>> waiters = List.copyOf(sessionWaiters);
             sessionWaiters.clear();
             waiters.forEach(waiter -> waiter.accept(Optional.empty()));
@@ -151,6 +189,7 @@ public final class ProgressionWebSession implements ProgressionWebHooks.Client {
     public void clear() {
         url = null;
         session = null;
+        failed = false;
         List<Consumer<Optional<Session>>> waiters = List.copyOf(sessionWaiters);
         sessionWaiters.clear();
         waiters.forEach(waiter -> waiter.accept(Optional.empty()));

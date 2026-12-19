@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /** The client asks for the player's read-only token of the in-game progression page; {@code renew} after the page got a 401. */
 public record ServerboundEmbedSessionPacket(boolean renew) implements CustomPacketPayload {
     /** Each mint is one website call; a cached token is served whatever the cooldown. */
-    static final long MINT_COOLDOWN_MS = 5_000;
+    public static final long MINT_COOLDOWN_MS = 5_000;
 
     public static final Type<ServerboundEmbedSessionPacket> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "embed_session")

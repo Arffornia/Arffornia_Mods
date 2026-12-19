@@ -207,7 +207,8 @@ public final class GuiLintRun {
                     mc.options.guiScale().set(config.scale());
                     mc.resizeDisplay();
                 }
-                GLFW.glfwSetCursorPos(window.getWindow(), 0, 0);
+                // top middle: clear of every panel and of the corner icons, whose tooltip would sit in the shot
+                GLFW.glfwSetCursorPos(window.getWindow(), config.width() / 2.0, 0);
                 prepare(mc, screen());
                 at = Util.getMillis();
                 phase = Phase.SETTLE;

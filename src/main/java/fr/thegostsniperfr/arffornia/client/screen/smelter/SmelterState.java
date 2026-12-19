@@ -75,23 +75,20 @@ public record SmelterState(MachineStatus status, int progress, int burn, boolean
     public String chipKey() {
         return switch (status) {
             case RUNNING -> "gui.arffornia.smelter.chip.running";
-            case NO_ENERGY -> hasFirebox ? "gui.arffornia.smelter.chip.no_fuel" : "gui.arffornia.smelter.chip.no_rotation";
-            case OUTPUT_FULL -> "gui.arffornia.smelter.chip.output_full";
             case REDSTONE -> "gui.arffornia.smelter.chip.redstone";
+            // one word for every stop, as on the current-smelt card; the red card and the sentence name the cause
             default -> mood() == Mood.BLOCKED ? "gui.arffornia.smelter.chip.stopped" : "gui.arffornia.smelter.chip.waiting";
         };
     }
 
-    /** The current-smelt card's heading: a batch under way, one held part-melted, or none. */
+    /** The current-smelt card's heading: the same state word as the chip. */
     public String smeltKey() {
         if (running()) {
             return "gui.arffornia.smelter.smelt.running";
         }
-        return progress > 0 ? "gui.arffornia.smelter.smelt.paused" : "gui.arffornia.smelter.smelt.idle";
-    }
-
-    /** The word under the firebox. */
-    public String fireKey() {
-        return burning() ? "gui.arffornia.smelter.fire.lit" : "gui.arffornia.smelter.fire.out";
+        if (status == MachineStatus.REDSTONE) {
+            return "gui.arffornia.smelter.smelt.paused";
+        }
+        return mood() == Mood.BLOCKED ? "gui.arffornia.smelter.smelt.stopped" : "gui.arffornia.smelter.smelt.idle";
     }
 }

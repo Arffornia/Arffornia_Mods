@@ -2,6 +2,10 @@ package fr.thegostsniperfr.arffornia.client.screen.smelter;
 
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -73,13 +77,16 @@ class SmelterStateTest {
         assertEquals(SmelterState.Part.NONE, state.fault());
     }
 
-    @Test
-    void theChipNamesTheStopInAFewWords() {
-        assertEquals("gui.arffornia.smelter.chip.no_fuel", coal(MachineStatus.NO_ENERGY, 400, 0).chipKey());
+    @ParameterizedTest
+    @EnumSource(value = MachineStatus.class, names = {"NO_ENERGY", "OUTPUT_FULL"})
+    void everyStopReadsStoppedOnTheChipAndTheCurrentSmeltCard(MachineStatus status) {
+        SmelterState state = coal(status, 400, 0);
+
+        assertEquals(List.of("gui.arffornia.smelter.chip.stopped", "gui.arffornia.smelter.smelt.stopped"), List.of(state.chipKey(), state.smeltKey()));
     }
 
     @Test
-    void aBatchHeldPartMeltedIsPausedNotRunning() {
-        assertEquals("gui.arffornia.smelter.smelt.paused", coal(MachineStatus.NO_ENERGY, 400, 0).smeltKey());
+    void aRedstoneHoldReadsPausedNotStopped() {
+        assertEquals("gui.arffornia.smelter.smelt.paused", coal(MachineStatus.REDSTONE, 400, 0).smeltKey());
     }
 }

@@ -1042,15 +1042,26 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             if (labelled()) {
                 cardLabel(graphics, hearth, "gui.arffornia.smelter.part.firebox", fault == SmelterState.Part.FIREBOX, alpha);
             }
-            if (!L.compact()) {
-                ArfKit.centredText(graphics, Component.translatable(state.fireKey()), ArfKit.Font.LABEL, ArfKit.CAPTION, hearth.right() - 6, hearth.y() + 2,
-                        16, fade(state.burning() ? ArfTokens.ACCENT_TEXT : fault == SmelterState.Part.FIREBOX ? ArfKit.DANGER_TEXT : ArfTokens.TEXT_MUTED,
-                                alpha), TutorialPaint.Align.RIGHT);
+            // a fire that is out says nothing here: the chip and the current-smelt card say "Stopped", the red card shows where
+            if (!L.compact() && state.burning()) {
+                ArfKit.centredText(graphics, Component.translatable("gui.arffornia.smelter.fire.lit"), ArfKit.Font.LABEL, ArfKit.CAPTION, hearth.right() - 6,
+                        hearth.y() + 2, 16, fade(ArfTokens.ACCENT_TEXT, alpha), TutorialPaint.Align.RIGHT);
             }
             int slotY = hearth.y() + (L.compact() ? 4 + L.labelRow() : 20);
-            (state.burning() ? ArfIcons.FLAME : ArfIcons.FLAME_OUT).draw(graphics, hearth.x() + (L.compact() ? 25 : 28), slotY + 5, alpha);
-            ArfKit.centredText(graphics, percent(state.burn() / 1000F), ArfKit.Font.STRONG, L.compact() ? ArfKit.BODY : ArfKit.TITLE, hearth.right() - 6,
-                    slotY, 18, fade(ArfKit.GOLD, alpha), TutorialPaint.Align.RIGHT);
+            Component burn = percent(state.burn() / 1000F);
+            float burnSize = L.compact() ? ArfKit.BODY : ArfKit.TITLE;
+            ArfIcons flame = state.burning() ? ArfIcons.FLAME : ArfIcons.FLAME_OUT;
+            int numberX = hearth.right() - 6 - ArfKit.snap(ArfKit.width(burn, ArfKit.Font.STRONG, burnSize));
+            int flameX = hearth.x() + (L.compact() ? 25 : 28);
+            // French puts a space before "%", so the number can reach the flame: the flame keeps 2 px from it, moving up to
+            // the label row when the slot leaves no room beside the number, and goes only on a card with no label row
+            if (flameX + flame.width() + 2 <= numberX) {
+                flame.draw(graphics, flameX, slotY + 5, alpha);
+            } else if (L.compact() && labelled()) {
+                flame.draw(graphics, hearth.right() - 6 - flame.width(), hearth.y() + 3 + (L.labelRow() - flame.height()) / 2, alpha);
+            }
+            ArfKit.centredText(graphics, burn, ArfKit.Font.STRONG, burnSize, hearth.right() - 6, slotY, 18, fade(ArfKit.GOLD, alpha),
+                    TutorialPaint.Align.RIGHT);
         }
         Rect tar = L.tar();
         if (tar != null && labelled()) {
@@ -1145,8 +1156,8 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             ArfKit.text(graphics, eta, ArfKit.Font.STRONG, ArfKit.CAPTION, textX, y, fade(ArfKit.GOLD, alpha), TutorialPaint.Align.LEFT);
             return;
         }
-        if (L.compact()) {
-            if (!showsRecipeIcons() && !labelled()) {
+        if (L.compact() && !labelled()) {
+            if (!showsRecipeIcons()) {
                 List<FormattedText> heading = ArfKit.wrap(Component.translatable(state.smeltKey()), ArfKit.Font.LABEL, ArfKit.CAPTION, width, 2);
                 if (heading.size() * 10 <= card.bottom() - 4 - y) {
                     ArfKit.lines(graphics, heading, ArfKit.CAPTION, 10, card.x() + pad, y, fade(ArfTokens.TEXT_MUTED, alpha));

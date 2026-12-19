@@ -20,6 +20,7 @@ import org.lwjgl.glfw.GLFW;
 public final class WebProgressionScreen extends Screen {
     private static final int RETRY_MIN_WIDTH = 80;
     private static final int MARGIN = 6;
+    private static final int MESSAGE_MAX_WIDTH = 300;
 
     /** Set only by {@link #forTests}: a fixed state, without the browser. */
     @Nullable private final ProgressionViewState forced;
@@ -106,7 +107,7 @@ public final class WebProgressionScreen extends Screen {
         switch (state) {
             case UNAVAILABLE -> {
                 super.renderBackground(graphics, mouseX, mouseY, partialTick);
-                drawWrapped(graphics, Component.translatable("gui.arffornia.progression.unavailable"), height / 2 - 20, ArfTokens.TEXT);
+                drawUnavailable(graphics);
                 retry.visible = true;
                 retry.active = forced != null || WebProgression.canRetry();
                 retry.render(graphics, mouseX, mouseY, partialTick);
@@ -127,6 +128,29 @@ public final class WebProgressionScreen extends Screen {
                 graphics.drawCenteredString(font, Component.translatable("gui.arffornia.loading"), width / 2, height / 2, 0xFFFFFF);
             }
         }
+    }
+
+    /** The message and the Retry button on a panel: the blurred world behind is too light for text. */
+    private void drawUnavailable(GuiGraphics graphics) {
+        int pad = ArfTokens.SPACE_3;
+        int textWidth = Math.min(MESSAGE_MAX_WIDTH, width - 2 * MARGIN - 2 * pad);
+        var lines = font.split(Component.translatable("gui.arffornia.progression.unavailable"), textWidth);
+        int widest = retry.getWidth();
+        for (FormattedCharSequence line : lines) {
+            widest = Math.max(widest, font.width(line));
+        }
+        int lineStep = font.lineHeight + 2;
+        int panelWidth = widest + 2 * pad;
+        int panelHeight = pad + lines.size() * lineStep + ArfTokens.SPACE_2 + retry.getHeight() + pad;
+        int x = (width - panelWidth) / 2;
+        int y = (height - panelHeight) / 2;
+        ArfKit.panel(graphics, x, y, panelWidth, panelHeight);
+        int lineY = y + pad;
+        for (FormattedCharSequence line : lines) {
+            graphics.drawCenteredString(font, line, width / 2, lineY, ArfTokens.TEXT);
+            lineY += lineStep;
+        }
+        retry.setPosition((width - retry.getWidth()) / 2, lineY + ArfTokens.SPACE_2);
     }
 
     private void drawWrapped(GuiGraphics graphics, Component text, int top, int color) {

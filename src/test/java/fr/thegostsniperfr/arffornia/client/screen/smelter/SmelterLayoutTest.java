@@ -1,0 +1,73 @@
+package fr.thegostsniperfr.arffornia.client.screen.smelter;
+
+import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterLayout.Rect;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class SmelterLayoutTest {
+    private static List<Rect> cards(SmelterLayout layout) {
+        List<Rect> cards = new ArrayList<>(List.of(layout.ore(), layout.hearth(), layout.redstone(), layout.view(), layout.strip(), layout.output(),
+                layout.smelt()));
+        if (layout.tar() != null) {
+            cards.add(layout.tar());
+        }
+        return cards;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"320, 240, true", "320, 240, false", "427, 240, true", "480, 270, true", "640, 360, true", "640, 360, false", "960, 540, true"})
+    void theScreenFitsTheWindow(int screenW, int screenH, boolean tank) {
+        SmelterLayout layout = SmelterLayout.fit(screenW, screenH, tank);
+
+        assertTrue(layout.width() <= screenW && layout.height() <= screenH, layout.width() + "x" + layout.height() + " in " + screenW + "x" + screenH);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"320, 240, true", "427, 240, false", "640, 360, true", "640, 360, false"})
+    void noTwoCardsOverlapAndAllSitInTheBody(int screenW, int screenH, boolean tank) {
+        SmelterLayout layout = SmelterLayout.fit(screenW, screenH, tank);
+        List<Rect> cards = cards(layout);
+
+        for (Rect card : cards) {
+            assertTrue(card.x() >= 4 && card.right() <= layout.width() - 4 && card.y() >= layout.header() && card.bottom() <= layout.bodyHeight() - 6,
+                    card + " in the body");
+            for (Rect other : cards) {
+                boolean overlap = card != other && card.x() < other.right() && other.x() < card.right() && card.y() < other.bottom() && other.y() < card.bottom();
+                assertFalse(overlap, card + " overlaps " + other);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"320, 240, true", "640, 360, true", "640, 360, false"})
+    void bothColumnsEndLevelWithTheBathStrip(int screenW, int screenH, boolean tank) {
+        SmelterLayout layout = SmelterLayout.fit(screenW, screenH, tank);
+
+        assertEquals(layout.strip().bottom(), layout.redstone().bottom());
+        assertEquals(layout.strip().bottom(), layout.smelt().bottom());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"320, 240", "640, 360"})
+    void theInventoryFitsItsDrawer(int screenW, int screenH) {
+        SmelterLayout layout = SmelterLayout.fit(screenW, screenH, true);
+
+        assertTrue(layout.inventoryX() + 9 * SmelterLayout.SLOT <= layout.drawer().right() - 6);
+        assertTrue(layout.hotbarY() + SmelterLayout.SLOT <= layout.drawer().bottom() - 2);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"427, 240", "480, 270", "640, 360"})
+    void theScreenLeavesTheCornerIconsUncoveredWhenTheWindowHasRoom(int screenW, int screenH) {
+        SmelterLayout layout = SmelterLayout.fit(screenW, screenH, true);
+
+        assertTrue(screenH - layout.height() >= 34 || screenW - layout.width() >= 76, layout.width() + "x" + layout.height());
+    }
+}

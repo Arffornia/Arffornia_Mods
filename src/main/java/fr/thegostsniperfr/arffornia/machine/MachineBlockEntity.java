@@ -315,7 +315,12 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
 
     /** The next redstone mode, from the machine's screen. */
     public void cycleRedstone() {
-        redstone = redstone.next();
+        setRedstone(redstone.next());
+    }
+
+    /** A redstone mode picked on the machine's screen. */
+    public void setRedstone(RedstoneMode mode) {
+        redstone = mode;
         setChanged();
     }
 

@@ -72,4 +72,14 @@ class SmelterStateTest {
         assertEquals(SmelterState.Mood.BLOCKED, state.mood());
         assertEquals(SmelterState.Part.NONE, state.fault());
     }
+
+    @Test
+    void theChipNamesTheStopInAFewWords() {
+        assertEquals("gui.arffornia.smelter.chip.no_fuel", coal(MachineStatus.NO_ENERGY, 400, 0).chipKey());
+    }
+
+    @Test
+    void aBatchHeldPartMeltedIsPausedNotRunning() {
+        assertEquals("gui.arffornia.smelter.smelt.paused", coal(MachineStatus.NO_ENERGY, 400, 0).smeltKey());
+    }
 }

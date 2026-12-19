@@ -34,6 +34,8 @@ public class MachineMenu extends AbstractContainerMenu {
     private static final int PLAYER_INVENTORY_Y = 84;
 
     public static final int CYCLE_REDSTONE = 0;
+    /** Menu buttons from this id on pick a redstone mode by its ordinal. */
+    public static final int SET_REDSTONE = 1;
 
     private final ResourceLocation machineId;
     private final SlotLayout layout;
@@ -189,13 +191,24 @@ public class MachineMenu extends AbstractContainerMenu {
                 .anyMatch(recipe -> recipe.ingredients().stream().anyMatch(ingredient -> ingredient.ingredient().test(stack)));
     }
 
-    /** Menu button {@value #CYCLE_REDSTONE}: the next redstone mode. Vanilla sends it only for the open menu and checks {@link #stillValid}. */
+    /**
+     * Menu button {@value #CYCLE_REDSTONE}: the next redstone mode; {@value #SET_REDSTONE} plus a mode's ordinal: that
+     * mode. Vanilla sends it only for the open menu and checks {@link #stillValid}.
+     */
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id != CYCLE_REDSTONE || machine == null || !stillValid(player)) {
+        if (machine == null || !stillValid(player)) {
             return false;
         }
-        machine.cycleRedstone();
+        if (id == CYCLE_REDSTONE) {
+            machine.cycleRedstone();
+            return true;
+        }
+        int mode = id - SET_REDSTONE;
+        if (mode < 0 || mode >= RedstoneMode.values().length) {
+            return false;
+        }
+        machine.setRedstone(RedstoneMode.values()[mode]);
         return true;
     }
 

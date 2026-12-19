@@ -41,7 +41,9 @@ public final class EntryTimeline {
         }
         float k = Math.max(0, t);
         // slow off the world view, so the first frames still read as the block the player clicked, slow onto the panel
-        float travel = inOutCubic(seg(k, 0, TRAVEL_END));
+        // half ease-out: the model leaves its place as soon as the player clicks, and still lands softly
+        float way = seg(k, 0, TRAVEL_END);
+        float travel = (outCubic(way) + inOutCubic(way)) / 2;
         float shell = 1 - inOutCubic(seg(k, 0.16F, 0.48F));
         float worldLight = 1 - outCubic(seg(k, 0.1F, 0.55F));
         float dim = outCubic(seg(k, 0.08F, 0.6F));

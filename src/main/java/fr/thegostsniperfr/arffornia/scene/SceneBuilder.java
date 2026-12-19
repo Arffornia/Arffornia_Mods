@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -201,6 +202,8 @@ public final class SceneBuilder {
         recipes.removeIf(holder -> holder.id().equals(id));
         recipes.add(new RecipeHolder<>(id, recipe));
         manager.replaceRecipes(recipes);
+        // as a datapack reload would: the screen looks up what the charge makes in the client's copy
+        server.getPlayerList().broadcastAll(new ClientboundUpdateRecipesPacket(manager.getRecipes()));
     }
 
     static List<Shot> smelter(ServerLevel level, ServerPlayer player, BlockPos ground, String name, boolean working) {

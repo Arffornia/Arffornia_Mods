@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.gametest;
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.machine.RedstoneMode;
+import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import io.netty.channel.embedded.EmbeddedChannel;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -27,6 +28,8 @@ import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -797,6 +800,23 @@ public final class SmelterGameTests {
                         "Without a signal the next mode lets it finish, status " + machine.status()));
             });
         });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void theScreensModeButtonsPickARedstoneModeAndIgnoreUnknownIds(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos at = machine.getBlockPos();
+        player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 2.5);
+        MachineMenu menu = new MachineMenu(1, player.getInventory(), machine);
+
+        boolean picked = menu.clickMenuButton(player, MachineMenu.SET_REDSTONE + RedstoneMode.ACTIVE_WITHOUT_SIGNAL.ordinal());
+        boolean unknown = menu.clickMenuButton(player, MachineMenu.SET_REDSTONE + RedstoneMode.values().length);
+
+        helper.assertTrue(picked && machine.redstone() == RedstoneMode.ACTIVE_WITHOUT_SIGNAL, "The third button picks 'without signal', got " + machine.redstone());
+        helper.assertTrue(!unknown && machine.redstone() == RedstoneMode.ACTIVE_WITHOUT_SIGNAL, "An unknown id changes nothing");
+        helper.succeed();
     }
 
     /** Own batch: a player from another test standing near would take it apart early. */

@@ -108,7 +108,7 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_next", "space_elevator_tour", "machine", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "machine", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
@@ -259,7 +259,7 @@ public final class GuiLintRun {
         LockedCraftPreview.showForTests(null);
         var inventory = mc.player.getInventory();
         switch (name) {
-            case "space_elevator", "space_elevator_build", "space_elevator_next", "space_elevator_tour" -> {
+            case "space_elevator", "space_elevator_build", "space_elevator_next", "space_elevator_tour", "space_elevator_step" -> {
                 boolean build = name.equals("space_elevator_build");
                 BlockPos pos = base.offset(-2, 0, -6);
                 if (mc.level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
@@ -279,6 +279,10 @@ public final class GuiLintRun {
                         Component.translatable("block.arffornia.space_elevator"));
                 open(mc, screen);
                 screen.showBuildTab(build);
+                if (name.equals("space_elevator_step")) {
+                    TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
+                    TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("highlight", "{\"target\":{\"widget\":\"launch\"}}", Optional.empty()));
+                }
             }
             case "machine" -> {
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
@@ -489,6 +493,12 @@ public final class GuiLintRun {
             menuKey.addProperty("text", fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.MENU.getTranslatedKeyMessage().getString());
             menuKey.addProperty("why", "the tracker's menu key hint, the way back for a lost player (REC-01)");
             required.add(menuKey);
+        } else if (screen().equals("space_elevator_step")) {
+            JsonObject tracker = new JsonObject();
+            tracker.addProperty("kind", "tracker");
+            tracker.addProperty("text", "");
+            tracker.addProperty("why", "the tour's step, which fits beside or over the Space Elevator at every scale shot here");
+            required.add(tracker);
         }
         doc.add("required", required);
         if (UNDER_TOASTS.contains(screen())) {

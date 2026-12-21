@@ -163,6 +163,23 @@ public final class ComponentRecipeGameTests {
         helper.succeed();
     }
 
+    /** The hint of {@code first_steps/deliver_goal}: the press comes with a later goal, the hammer does not. */
+    @GameTest(template = PLATFORM)
+    public static void aDriveCoreNeedsNoPressWithAnEngineersHammer(GameTestHelper helper) {
+        var manager = helper.getLevel().getRecipeManager();
+        var hammered = grid(helper, List.of("minecraft:iron_ingot", "immersiveengineering:hammer"));
+
+        var plate = manager.getRecipeFor(RecipeType.CRAFTING, hammered, helper.getLevel()).orElseThrow().value()
+                .assemble(hammered, helper.getLevel().registryAccess());
+        var plateId = BuiltInRegistries.ITEM.getKey(plate.getItem()).toString();
+        var core = grid(helper, List.of("create:andesite_alloy", "create:andesite_alloy", plateId));
+        var crafted = manager.getRecipeFor(RecipeType.CRAFTING, core, helper.getLevel()).orElseThrow().value()
+                .assemble(core, helper.getLevel().registryAccess());
+
+        helper.assertValueEqual(BuiltInRegistries.ITEM.getKey(crafted.getItem()).toString(), "arffornia:drive_core", "crafted from a hammered " + plateId);
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM)
     public static void anIncompleteGridCraftsNoComponent(GameTestHelper helper) {
         var input = grid(helper, List.of("create:andesite_alloy", "create:iron_sheet"));

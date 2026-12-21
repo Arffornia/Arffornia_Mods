@@ -18,6 +18,8 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 
 /**
@@ -32,6 +34,9 @@ public final class TutorialHud {
     /** The target line's height; the tracker, chip and queue stack on it with {@link #GAP}, same width and edges. */
     public static final int TARGET_H = 15;
     public static final int GAP = 3;
+    private static final int COMPACT_H = 24;
+    /** Room kept around the tracker beside an open screen. */
+    private static final int SCREEN_EDGE = 4;
     /** Vanilla's bottom HUD block: hotbar with offhand slot and attack indicator, XP bar, hearts, food, armor, air. */
     private static final int HOTBAR_HALF = 121;
     private static final int HOTBAR_CLEARANCE = 60;
@@ -46,6 +51,9 @@ public final class TutorialHud {
     /** A window too short for the full tracker at GUI scale 2 or more leaves out the hint and the recipe grid rather than shrink text to scale 1. */
     private static boolean lean;
     private static int vw;
+    /** Set while the tracker is drawn over a screen: its top-left, instead of its place under the target line. */
+    @Nullable
+    private static int[] pinned;
     private static int vh;
 
     private TutorialHud() {
@@ -57,6 +65,9 @@ public final class TutorialHud {
 
     /** Top-left of a box of this size, next to the target line, in its corner. */
     private static int[] place(GuiGraphics g, int w, int h) {
+        if (pinned != null) {
+            return pinned;
+        }
         ClientConfig.HudCorner corner = ClientConfig.TARGET_HUD_CORNER.get();
         boolean right = corner == ClientConfig.HudCorner.TOP_RIGHT || corner == ClientConfig.HudCorner.BOTTOM_RIGHT;
         int[] at = HudPlacement.position(corner, ClientConfig.TARGET_HUD_OFFSET_X.get(), offsetY(g) + TARGET_H + GAP, w, h,
@@ -112,10 +123,14 @@ public final class TutorialHud {
             chosenWidth = WIDE <= room ? WIDE : NARROW;
             chosenLean = false;
         }
-        lean = chosenLean;
-        WIDTH = chosenWidth;
+        enter(g, chosenWidth, chosen, chosenLean, current);
+    }
+
+    private static void enter(GuiGraphics g, int w, int s, boolean l, int current) {
+        lean = l;
+        WIDTH = w;
         PAD = WIDTH == WIDE ? 8 : 6;
-        scale = chosen / (float) current;
+        scale = s / (float) current;
         vw = Math.round(g.guiWidth() / scale);
         vh = Math.round(g.guiHeight() / scale);
         g.pose().pushPose();
@@ -124,12 +139,16 @@ public final class TutorialHud {
     }
 
     private static boolean fitsHeight(int w, int s, boolean l, int current, int windowHeight) {
+        return (stackHeight(w, s, l, current) + TARGET_H + GAP + 4) * s + HOTBAR_CLEARANCE * current <= windowHeight;
+    }
+
+    private static int stackHeight(int w, int s, boolean l, int current) {
         lean = l;
         WIDTH = w;
         PAD = w == WIDE ? 8 : 6;
         FitScale.enter(s / (float) current);
         try {
-            return (stackHeight() + TARGET_H + GAP + 4) * s + HOTBAR_CLEARANCE * current <= windowHeight;
+            return stackHeight();
         } finally {
             FitScale.exit();
         }
@@ -140,7 +159,7 @@ public final class TutorialHud {
         TutorialClient client = TutorialClient.INSTANCE;
         ClientboundTutorialStepPacket step = client.step();
         if (step != null && step.visible()) {
-            return compact() ? 24 : trackerHeight(content(client));
+            return compact() ? COMPACT_H : trackerHeight(content(client));
         }
         return client.queuePosition() > 0 ? 44 : 20;
     }
@@ -185,13 +204,76 @@ public final class TutorialHud {
     private static void hudPanel(GuiGraphics g, int x, int y, int w, int h, int border) {
         BrandPaint.cutBox(g, x, y, w, h, 5, BrandPaint.HUD_GLASS);
         BrandPaint.cutEdge(g, x, y, w, h, 5, border);
-        GuiLint.box(g, "panel", x, y, w, h, border, 0, "", false);
+        GuiLint.box(g, Minecraft.getInstance().screen == null ? "panel" : "tracker", x, y, w, h, border, 0, "", false);
     }
 
     public static void render(GuiGraphics g, float holdProgress) {
         begin(g);
         draw(g, holdProgress);
         end(g);
+    }
+
+    /**
+     * The tracker while a container screen is open, clear of its panel ({@code left}..{@code bottom}, GUI px): beside it
+     * on the HUD's side or else the other, at the largest whole scale of 2 or more that fits; else as a strip under or
+     * over it; else not at all, since the outlined control of the step is what matters there.
+     */
+    public static void renderBeside(GuiGraphics g, int left, int top, int right, int bottom) {
+        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+        if (step == null || !step.visible()) {
+            return;
+        }
+        // Not ToastClearance.keepOut: it counts the widgets other mods add in the corners, which would leave no room at a large scale.
+        var window = Minecraft.getInstance().getWindow();
+        int current = Math.max(1, (int) window.getGuiScale());
+        ClientConfig.HudCorner corner = ClientConfig.TARGET_HUD_CORNER.get();
+        boolean rightFirst = corner == ClientConfig.HudCorner.TOP_RIGHT || corner == ClientConfig.HudCorner.BOTTOM_RIGHT;
+        boolean atBottom = corner == ClientConfig.HudCorner.BOTTOM_LEFT || corner == ClientConfig.HudCorner.BOTTOM_RIGHT;
+        int smallest = Math.min(2, current);
+        for (boolean l : new boolean[] {false, true}) {
+            for (int s = current; s >= smallest; s--) {
+                for (int w : new int[] {WIDE, NARROW}) {
+                    for (boolean onRight : new boolean[] {rightFirst, !rightFirst}) {
+                        int room = onRight ? window.getWidth() - right * current : left * current;
+                        if ((w + 2 * SCREEN_EDGE) * s > room) {
+                            continue;
+                        }
+                        int h = stackHeight(w, s, l, current);
+                        if ((h + 2 * SCREEN_EDGE) * s <= window.getHeight()) {
+                            enter(g, w, s, l, current);
+                            pinned = new int[] {onRight ? vw - w - SCREEN_EDGE : SCREEN_EDGE, atBottom ? vh - h - SCREEN_EDGE : SCREEN_EDGE};
+                            drawPinned(g, compact());
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+        for (int s = current; s >= smallest; s--) {
+            int needed = (COMPACT_H + 2 * SCREEN_EDGE) * s;
+            boolean under = window.getHeight() - bottom * current >= needed;
+            if ((under || top * current >= needed) && (WIDE + 2 * SCREEN_EDGE) * s <= window.getWidth()) {
+                enter(g, WIDE, s, false, current);
+                // On the right of the panel: other mods keep their buttons in the top left corner.
+                pinned = new int[] {Math.min(vw - SCREEN_EDGE, Math.round(right / scale)) - WIDE, under ? Math.round(bottom / scale) + SCREEN_EDGE : Math.round(top / scale) - COMPACT_H - SCREEN_EDGE};
+                drawPinned(g, true);
+                return;
+            }
+        }
+    }
+
+    private static void drawPinned(GuiGraphics g, boolean asStrip) {
+        TutorialClient client = TutorialClient.INSTANCE;
+        try {
+            if (asStrip) {
+                compactTracker(g, client, client.step(), 0);
+            } else {
+                tracker(g, client, client.step(), 0);
+            }
+        } finally {
+            pinned = null;
+            end(g);
+        }
     }
 
     private static void draw(GuiGraphics g, float holdProgress) {
@@ -441,14 +523,19 @@ public final class TutorialHud {
     private static void compactTracker(GuiGraphics g, TutorialClient client, ClientboundTutorialStepPacket step, float holdProgress) {
         Component counter = Component.translatable("gui.arffornia.tutorial.tracker.counter", step.step(), step.total());
         float counterW = ArfKit.width(counter, ArfKit.Font.UI, BrandPaint.SIZE);
-        int h = 24;
+        int h = COMPACT_H;
         int[] at = place(g, WIDTH, h);
         int x = at[0];
         int y = at[1];
         hudPanel(g, x, y, WIDTH, h, BrandPaint.EDGE);
         BrandPaint.tile(g, x + 3, y + 3, TILE, true, client.icon());
-        Component line = ArfKit.fit(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, WIDTH - 3 - TILE - 5 - counterW - 4 - PAD);
-        ArfKit.centredText(g, line, ArfKit.Font.DISPLAY, BrandPaint.SIZE, x + 3 + TILE + 5, y, h, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        float lineW = WIDTH - 3 - TILE - 5 - counterW - 4 - PAD;
+        if (pinned != null && ArfKit.width(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE) > lineW) {
+            ArfKit.lines(g, ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW, 2), BrandPaint.SIZE, 10, x + 3 + TILE + 5, y + 2, BrandPaint.TEXT);
+        } else {
+            ArfKit.centredText(g, ArfKit.fit(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW), ArfKit.Font.DISPLAY, BrandPaint.SIZE,
+                    x + 3 + TILE + 5, y, h, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        }
         ArfKit.centredText(g, counter, ArfKit.Font.UI, BrandPaint.SIZE, x + WIDTH - PAD, y, h, BrandPaint.ACCENT, TutorialPaint.Align.RIGHT);
         if (holdProgress > 0) {
             g.fill(x, y + h - 2, x + (int) (WIDTH * holdProgress), y + h, BrandPaint.ORANGE);

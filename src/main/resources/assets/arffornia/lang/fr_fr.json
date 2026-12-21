@@ -655,7 +655,7 @@
   "tutorial.arffornia.first_steps.target_goal.objective": "Appuie sur %key:key.arffornia.open_graph% et cible l'objectif Première énergie",
   "tutorial.arffornia.first_steps.target_goal.hint": "Le HUD montre alors ta cible et ce qu'elle demande.",
   "tutorial.arffornia.first_steps.deliver_goal.objective": "Livre ce que montre ton ascenseur spatial, puis lance",
-  "tutorial.arffornia.first_steps.deliver_goal.hint": "Ouvre-le pour voir ce que demande l'objectif. Maintiens W sur un objet pour sa recette.",
+  "tutorial.arffornia.first_steps.deliver_goal.hint": "%key:key.jei.showRecipe% sur un objet montre sa recette. Plaque de fer : lingot et %item:immersiveengineering:hammer% à l'établi.",
   "tutorial.arffornia.field_guide.title": "Guide de terrain",
   "tutorial.arffornia.field_guide.recipe_locked.text": "Bloqué. Un objectif le débloque : %key:key.arffornia.open_graph% montre lequel",
   "tutorial.arffornia.field_guide.elevator_item.text": "Pose-le. C'est ici que l'on livre les objectifs",

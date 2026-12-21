@@ -89,4 +89,12 @@ class ShippedTutorialsTest {
             }
         }
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en_us", "fr_fr"})
+    void theFirstGoalHintSaysHowToMakeAnIronPlateWithoutThePress(String code) throws IOException {
+        String hint = lang(code).get("tutorial.arffornia.first_steps.deliver_goal.hint");
+
+        assertTrue(hint.contains("%item:immersiveengineering:hammer%"), hint);
+    }
 }

@@ -306,10 +306,8 @@ public final class RewardHandlerGameTests {
         return new PendingReward(id, "path_level", List.copyOf(contents));
     }
 
-    @GameTest(template = "platform", timeoutTicks = 100)
-    public static void pathKitWithACosmeticIsDeliveredWithoutTheItemAbsentFromThePack(GameTestHelper helper) {
+    private static void isGivenWithoutTheAbsentItem(GameTestHelper helper, PendingReward kit) {
         ServerPlayer player = player(helper);
-        PendingReward kit = pathKit(GameTestIds.next(), new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16));
         ScriptedClient client = new ScriptedClient();
         client.pending.add(new RewardsClient.PendingResult.Found(List.of(kit)));
         client.claims.add(new RewardsClient.ClaimResult.Claimed(kit));
@@ -318,6 +316,17 @@ public final class RewardHandlerGameTests {
             helper.assertTrue(client.claimKeys.size() == 1, "the kit is claimed");
             helper.assertTrue(player.getInventory().countItem(Items.SPYGLASS) == 1, "the item of this pack is given");
         });
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void pathKitWithACosmeticIsDeliveredWithoutTheItemAbsentFromThePack(GameTestHelper helper) {
+        isGivenWithoutTheAbsentItem(helper, pathKit(GameTestIds.next(), new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16)));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void tourKitIsDeliveredWithoutTheItemAbsentFromThePack(GameTestHelper helper) {
+        isGivenWithoutTheAbsentItem(helper, new PendingReward(GameTestIds.next(), "tutorial",
+                List.of(new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16))));
     }
 
     private static void staysPending(GameTestHelper helper, PendingReward reward) {

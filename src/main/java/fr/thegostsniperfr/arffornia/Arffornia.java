@@ -21,6 +21,8 @@ import fr.thegostsniperfr.arffornia.item.ModDataComponents;
 import fr.thegostsniperfr.arffornia.fluid.ModFluids;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.JoinSync;
+import fr.thegostsniperfr.arffornia.progression.PlayerRefreshRetries;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.TargetNameSync;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
@@ -179,26 +181,22 @@ public class Arffornia {
             Progressions.sendCachedState(player);
         }
         if (this.rewardHandler != null && event.getEntity() instanceof ServerPlayer player) {
-            ArfforniaApiService.getInstance().ensurePlayerExists(player.getUUID(), player.getName().getString())
-                    .thenAccept(success -> {
-                        if (success) {
-                            player.getServer().execute(() -> {
-                                CompletableFuture<Boolean> teamSynced = ModList.get().isLoaded("ftbteams")
-                                        ? FTBTeamsEventHandler.syncCurrentTeam(player.getUUID())
-                                        : CompletableFuture.completedFuture(true);
-                                teamSynced.thenAcceptAsync(ignored -> Progressions.refreshPlayer(player), player.server);
-                            });
-                            this.rewardHandler.onPlayerJoined(player);
-
-                            TargetNameSync.send(player);
-
-                        } else {
-                            player.getServer().execute(() -> {
-                                player.sendSystemMessage(Component.translatable("chat.arffornia.sync_failed").withStyle(ChatFormatting.RED));
-                                LOGGER.error("Failed to ensure player {} exists in the database.", player.getName().getString());
-                            });
-                        }
+            JoinSync.start(player,
+                    () -> ArfforniaApiService.getInstance().ensurePlayerExists(player.getUUID(), player.getName().getString()),
+                    () -> syncRegisteredPlayer(player),
+                    () -> {
+                        player.sendSystemMessage(Component.translatable("chat.arffornia.sync_failed").withStyle(ChatFormatting.RED));
+                        LOGGER.error("Failed to ensure player {} exists in the database.", player.getName().getString());
                     });
         }
+    }
+
+    private void syncRegisteredPlayer(ServerPlayer player) {
+        this.rewardHandler.onPlayerJoined(player);
+        TargetNameSync.send(player);
+        CompletableFuture<Boolean> teamSynced = ModList.get().isLoaded("ftbteams")
+                ? FTBTeamsEventHandler.syncCurrentTeam(player.getUUID())
+                : CompletableFuture.completedFuture(true);
+        PlayerRefreshRetries.afterTeamSync(player, teamSynced);
     }
 }

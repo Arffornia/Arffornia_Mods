@@ -109,7 +109,7 @@ gui-lint:
 	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
 	$(call webgui-config,run/screens)
 	for lang in en_us fr_fr; do \
-		printf 'onboardAccessibility:false\nlang:%s\nguiScale:2\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\n' $$lang > run/screens/options.txt && \
+		printf 'onboardAccessibility:false\nlang:%s\nguiScale:2\ntutorialStep:none\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nrenderDistance:4\n' $$lang > run/screens/options.txt && \
 		tools/gui-lint/watch-client.sh $(GUI_LINT_OUT) $$lang \
 			$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots || exit 1; \
 	done

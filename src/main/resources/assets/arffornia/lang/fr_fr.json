@@ -112,6 +112,7 @@
   "chat.arffornia.rewards.all_claimed": "Toutes tes récompenses en attente ont été récupérées !",
   "chat.arffornia.rewards.error": "Une erreur est survenue lors de la récupération de tes récompenses. Réessaie plus tard.",
   "chat.arffornia.rewards.busy": "Tes récompenses sont déjà en cours de récupération, patiente.",
+  "chat.arffornia.rewards.after_tutorial": "Tes récompenses te sont gardées : utilise %s une fois revenu du tutoriel.",
   "chat.arffornia.rewards.unsupported": "Certaines récompenses ne peuvent pas encore être livrées sur ce serveur. Elles restent en attente.",
   "chat.arffornia.rewards.streak": "Série de connexions : jour %s !",
   "title.arffornia.rewards.streak": "Série de connexions : jour %s",

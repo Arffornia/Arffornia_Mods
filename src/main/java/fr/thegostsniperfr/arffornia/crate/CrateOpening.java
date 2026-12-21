@@ -10,6 +10,7 @@ import fr.thegostsniperfr.arffornia.item.CrateKeyItem;
 import fr.thegostsniperfr.arffornia.network.ClientboundCrateSequencePacket;
 import fr.thegostsniperfr.arffornia.shop.InventoryRoom;
 import fr.thegostsniperfr.arffornia.shop.LootStash;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -276,7 +277,10 @@ public final class CrateOpening {
         int missing = stash.deliver(target);
         target.sendSystemMessage(Component.translatable("chat.arffornia.crate.won", running.crate.name(),
                 ComponentUtils.formatList(running.loot, ComponentUtils.DEFAULT_SEPARATOR, CrateOpening::stackName)).withStyle(ChatFormatting.GREEN));
-        if (missing > 0) {
+        if (TutorialDimension.hasPlotInventory(target)) {
+            target.sendSystemMessage(Component.translatable("chat.arffornia.rewards.after_tutorial",
+                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
+        } else if (missing > 0) {
             CrateEvents.giveStashedLoot(target);
         }
     }

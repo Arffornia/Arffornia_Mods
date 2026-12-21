@@ -131,13 +131,14 @@ class HttpRewardsClientTest {
         assertEquals(List.of("key-0123456789abcdef", "key-0123456789abcdef"), claimKeys);
     }
 
-    @Test
-    void conflictIsRejectedWithoutRetry() throws Exception {
-        claimStatuses = new int[]{409};
+    @ParameterizedTest
+    @ValueSource(ints = {404, 409, 422})
+    void refusalOfTheWebsiteIsRejectedWithoutRetry(int status) throws Exception {
+        claimStatuses = new int[]{status};
 
         RewardsClient.ClaimResult result = client.claim(42, PLAYER, "key-0123456789abcdef").get(5, TimeUnit.SECONDS);
 
-        assertEquals(new RewardsClient.ClaimResult.Rejected(409), result);
+        assertEquals(new RewardsClient.ClaimResult.Rejected(status), result);
         assertEquals(1, claimCalls.get());
     }
 

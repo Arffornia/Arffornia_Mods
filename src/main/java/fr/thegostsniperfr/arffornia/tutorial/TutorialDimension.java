@@ -1,9 +1,11 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -30,5 +32,10 @@ public final class TutorialDimension {
 
     public static boolean isIn(Entity entity) {
         return is(entity.level());
+    }
+
+    /** A plot swaps the inventory out and puts it back on exit, so nothing given there may stay there. */
+    public static boolean hasPlotInventory(ServerPlayer player) {
+        return isIn(player) || player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent();
     }
 }

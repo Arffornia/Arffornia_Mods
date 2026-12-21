@@ -215,7 +215,7 @@ public final class CrateGameTests {
     public static void lootOfACrateThatEndsInsideATutorialPlotIsKeptForAfterwards(GameTestHelper helper) {
         FakePlayer player = player(helper, "tourist");
         CrateBlockEntity crate = crate(helper, STREAK);
-        giveKeys(player, STREAK, player.getUUID(), 1);
+        giveKeys(player, STREAK, player.getUUID(), 2);
         use(helper, player);
         player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.of(SavedInventory.capture(player))));
 

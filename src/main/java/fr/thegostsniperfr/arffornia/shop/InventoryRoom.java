@@ -56,6 +56,13 @@ public final class InventoryRoom {
         return leftovers;
     }
 
+    /** Puts back the main slots of a {@link #snapshot}. */
+    public static void restore(Inventory inventory, List<ItemStack> snapshot) {
+        for (int i = 0; i < MAIN_SLOTS; i++) {
+            inventory.setItem(i, snapshot.get(i));
+        }
+    }
+
     /** Full slots a list of stacks takes once merged into an empty inventory. */
     public static int slotsFor(List<ItemStack> stacks) {
         int slots = 0;

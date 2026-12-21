@@ -6,23 +6,30 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.shop.PendingReward;
-import fr.thegostsniperfr.arffornia.shop.RewardClaimLedger;
 import fr.thegostsniperfr.arffornia.shop.RewardEntry;
 import fr.thegostsniperfr.arffornia.shop.RewardHandler;
 import fr.thegostsniperfr.arffornia.shop.RewardsClient;
 import fr.thegostsniperfr.arffornia.tutorial.SavedInventory;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerPlayer;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Optional;
@@ -112,7 +119,28 @@ public final class RewardHandlerGameTests {
         runTwice(helper, handler, player, () -> {
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 2, "2 diamonds once");
             helper.assertTrue(client.claimKeys.size() == 1, "claimed once");
-            helper.assertTrue(RewardClaimLedger.get(helper.getLevel().getServer()).openClaimsOf(player.getUUID()).isEmpty(), "ledger closed");
+            helper.assertTrue(player.getData(ModAttachments.REWARD_CLAIMS).open().isEmpty(), "claim closed");
+        });
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void deliveredRewardIsInThePlayerFileBeforeTheNextAutosave(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        PendingReward reward = diamonds(GameTestIds.next(), 2);
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(reward)));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(reward));
+
+        claimOnce(helper, player, client, () -> {
+            Path file = helper.getLevel().getServer().getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(player.getUUID() + ".dat");
+            helper.assertTrue(Files.exists(file), "a crash now would lose a reward the website counts as delivered");
+            ServerPlayer reloaded = new FakePlayer(helper.getLevel(), player.getGameProfile());
+            try {
+                reloaded.load(NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            helper.assertTrue(reloaded.getInventory().countItem(Items.DIAMOND) == 2, "2 diamonds after a crash and restart");
         });
     }
 

@@ -19,7 +19,6 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -27,6 +26,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /** Maps each reward type to a fixed server-side action. Must run on the server thread. */
 public final class RewardDelivery {
@@ -34,9 +35,15 @@ public final class RewardDelivery {
             Items.SPAWNER, Items.TRIAL_SPAWNER, Items.VAULT, Items.KNOWLEDGE_BOOK, Items.BEDROCK, Items.END_PORTAL_FRAME, Items.REINFORCED_DEEPSLATE);
 
     private final MinecraftServer server;
+    private final PermissionGrants permissions;
 
     public RewardDelivery(MinecraftServer server) {
+        this(server, PermissionGrants.installed());
+    }
+
+    public RewardDelivery(MinecraftServer server, PermissionGrants permissions) {
         this.server = server;
+        this.permissions = permissions;
     }
 
     /** @return why this server cannot deliver the entry, or {@code null} when it can. */
@@ -54,14 +61,14 @@ public final class RewardDelivery {
                 yield crate != null && CrateDefinitions.server(crate) != null ? null : "unknown crate " + key.crate();
             }
             case RewardEntry.Permission permission -> {
-                if (!isLuckPermsLoaded()) yield "LuckPerms is not installed";
+                if (!permissions.isAvailable()) yield "LuckPerms is not installed";
                 yield ShopConfig.ALLOWED_PERMISSION_PREFIXES.get().stream().anyMatch(prefix -> RewardEntry.isNodeUnder(permission.node(), prefix))
                         ? null : "permission " + permission.node() + " is not in rewards.allowedPermissionPrefixes";
             }
             case RewardEntry.Rank rank -> {
-                if (!isLuckPermsLoaded()) yield "LuckPerms is not installed";
+                if (!permissions.isAvailable()) yield "LuckPerms is not installed";
                 if (!ShopConfig.ALLOWED_RANK_GROUPS.get().contains(rank.group())) yield "group " + rank.group() + " is not in rewards.allowedRankGroups";
-                yield LuckPermsRewards.groupExists(rank.group()) ? null : "LuckPerms group " + rank.group() + " does not exist";
+                yield permissions.groupExists(rank.group()) ? null : "LuckPerms group " + rank.group() + " does not exist";
             }
             case RewardEntry.AppliedByWebsite ignored -> null;
             case RewardEntry.Unsupported unsupported -> "unsupported entry " + unsupported.type() + ": " + unsupported.reason();
@@ -127,8 +134,8 @@ public final class RewardDelivery {
     }
 
     /**
-     * Gives a claimed reward. What does not fit any more (the inventory changed during the claim) goes to the
-     * {@link LootStash}, never to the ground.
+     * Gives a reward decided on this server, such as a tutorial's; a website reward goes through {@link RewardHandler}.
+     * What does not fit goes to the {@link LootStash}, never to the ground.
      */
     public void deliver(ServerPlayer player, PendingReward reward, Prepared prepared) {
         List<ItemStack> leftovers = InventoryRoom.give(player.getInventory(), prepared.stacks());
@@ -138,15 +145,23 @@ public final class RewardDelivery {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.stashed", InventoryRoom.slotsFor(leftovers),
                     Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
         }
-        for (RewardEntry action : prepared.actions()) {
-            switch (action) {
-                case RewardEntry.Permission permission -> LuckPermsRewards.setPermission(player.getUUID(), permission.node(), permission.value(), reward.id());
-                case RewardEntry.Rank rank -> LuckPermsRewards.addGroup(player.getUUID(), rank.group(), reward.id());
-                case RewardEntry.Unsupported unsupported ->
-                        Arffornia.LOGGER.error("Reward {}: skipped unsupported entry {} after claim", reward.id(), unsupported.type());
-                default -> Arffornia.LOGGER.error("Reward {}: unexpected action {}", reward.id(), action);
-            }
-        }
+        grantPermissions(player.getUUID(), prepared).exceptionally(error -> {
+            Arffornia.LOGGER.error("Reward {} for {}: a rank or permission was not granted", reward.id(), player.getUUID(), error);
+            return null;
+        });
+        logDelivered(player, reward, prepared);
+    }
+
+    /** Grants the ranks and permissions of a reward; completes once they are stored, exceptionally if one is not. */
+    public CompletableFuture<Void> grantPermissions(UUID player, Prepared prepared) {
+        return CompletableFuture.allOf(prepared.actions().stream().map(action -> switch (action) {
+            case RewardEntry.Permission permission -> permissions.setPermission(player, permission.node(), permission.value());
+            case RewardEntry.Rank rank -> permissions.addGroup(player, rank.group());
+            default -> CompletableFuture.failedFuture(new IllegalStateException("not a rank or permission: " + action));
+        }).toArray(CompletableFuture[]::new));
+    }
+
+    public void logDelivered(ServerPlayer player, PendingReward reward, Prepared prepared) {
         List<String> absent = absentKitItems(reward);
         if (!absent.isEmpty()) {
             Arffornia.LOGGER.warn("Reward {} ({}) for {} was given without items absent from this pack: {}", reward.id(), reward.source(),
@@ -201,9 +216,5 @@ public final class RewardDelivery {
         ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE,
                 ResourceLocation.fromNamespaceAndPath(box.getNamespace(), "lucky_box/" + box.getPath()));
         return server.reloadableRegistries().getLootTable(key);
-    }
-
-    private static boolean isLuckPermsLoaded() {
-        return ModList.get().isLoaded("luckperms");
     }
 }

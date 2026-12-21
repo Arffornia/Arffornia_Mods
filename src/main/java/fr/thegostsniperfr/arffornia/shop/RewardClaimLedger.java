@@ -13,12 +13,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Claims started but not yet delivered, saved with the world. Written before the claim request and removed once the
- * reward is delivered or rejected, so a lost response, a disconnect or a restart is resolved by claiming again with the
- * same key: the website answers with a replay and the reward is delivered once. Server thread only.
+ * Open claims written by earlier versions of the mod, in a world file of their own. Only read, once per player:
+ * {@link RewardClaims} replaced it. Server thread only.
  */
 public final class RewardClaimLedger extends SavedData {
-    private static final String NAME = "arffornia_reward_claims";
+    public static final String NAME = "arffornia_reward_claims";
 
     public record Entry(long rewardId, UUID player, String key) {
     }
@@ -30,26 +29,8 @@ public final class RewardClaimLedger extends SavedData {
                 new SavedData.Factory<>(RewardClaimLedger::new, RewardClaimLedger::load, null), NAME);
     }
 
-    /** The key to claim this reward with: the recorded one if a claim already started, else a new recorded one. */
-    public String keyFor(long rewardId, UUID player) {
-        Entry existing = entries.get(rewardId);
-        if (existing != null) {
-            return existing.key();
-        }
-        Entry entry = new Entry(rewardId, player, UUID.randomUUID().toString());
-        entries.put(rewardId, entry);
-        setDirty();
-        return entry.key();
-    }
-
     public List<Entry> openClaimsOf(UUID player) {
         return entries.values().stream().filter(e -> e.player().equals(player)).toList();
-    }
-
-    public void close(long rewardId) {
-        if (entries.remove(rewardId) != null) {
-            setDirty();
-        }
     }
 
     @Override
@@ -66,7 +47,7 @@ public final class RewardClaimLedger extends SavedData {
         return tag;
     }
 
-    private static RewardClaimLedger load(CompoundTag tag, HolderLookup.Provider registries) {
+    public static RewardClaimLedger load(CompoundTag tag, HolderLookup.Provider registries) {
         RewardClaimLedger ledger = new RewardClaimLedger();
         for (Tag t : tag.getList("claims", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) t;

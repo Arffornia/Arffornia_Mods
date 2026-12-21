@@ -245,7 +245,7 @@ public class RewardHandler {
     }
 
     private enum Outcome {
-        DELIVERED, NO_ROOM, FAILED
+        DELIVERED, NO_ROOM, UNDELIVERABLE, FAILED
     }
 
     /** What the claims of one attempt did, in order; the claims left open by an earlier attempt come first. */
@@ -403,7 +403,8 @@ public class RewardHandler {
         if (!blockers.isEmpty()) {
             Arffornia.LOGGER.error("Reward {} for {} is claimed but cannot be given by this server; its claim stays open: {}",
                     reward.id(), player.getName().getString(), blockers);
-            return notDelivered("undeliverable");
+            ArfforniaMetrics.increment(ArfforniaMetrics.REWARD_CLAIMS, "result", "undeliverable");
+            return CompletableFuture.completedFuture(Outcome.UNDELIVERABLE);
         }
         RewardDelivery.Prepared prepared = planned != null && planned.reward().contents().equals(reward.contents())
                 ? planned.prepared() : delivery.prepare(player, reward);
@@ -495,7 +496,7 @@ public class RewardHandler {
         if (anyFailed) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.error").withStyle(ChatFormatting.RED));
         }
-        if (!plan.undeliverable().isEmpty()) {
+        if (!plan.undeliverable().isEmpty() || outcomes.contains(Outcome.UNDELIVERABLE)) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.unsupported").withStyle(ChatFormatting.YELLOW));
         }
         if (!plan.tooLarge().isEmpty()) {

@@ -37,6 +37,13 @@ public sealed interface RewardEntry {
     record Key(String crate, int count) implements RewardEntry {
     }
 
+    /**
+     * An entry the website applied itself when it created the reward (spec 027): {@code currency} is in the player's
+     * ledger and {@code cosmetic} in their wardrobe before the claim, so there is nothing left to give here.
+     */
+    record AppliedByWebsite(String type) implements RewardEntry {
+    }
+
     /** A type this mod version does not know (added later on the website), or an entry that failed validation. */
     record Unsupported(String type, String reason) implements RewardEntry {
     }
@@ -89,6 +96,7 @@ public sealed interface RewardEntry {
                         ? new Key(crate, count)
                         : new Unsupported(type, "invalid crate or count");
             }
+            case "currency", "cosmetic" -> new AppliedByWebsite(type);
             default -> new Unsupported(type, "unknown type");
         };
     }

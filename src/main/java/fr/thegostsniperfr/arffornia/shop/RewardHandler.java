@@ -239,7 +239,7 @@ public class RewardHandler {
         List<PendingReward> fresh = found.rewards().stream().filter(r -> !toClaim.contains(r.id()) && eligible.test(r)).toList();
 
         Map<Long, Planned> planned = new HashMap<>();
-        RewardPlanner.Plan plan = RewardPlanner.plan(fresh, entry -> delivery.whyUndeliverable(entry) == null,
+        RewardPlanner.Plan plan = RewardPlanner.plan(fresh, reward -> delivery.blockers(reward).isEmpty(),
                 new InventoryPlanRoom(player, reward -> planned.computeIfAbsent(reward.id(),
                         id -> new Planned(reward, delivery.prepare(player, reward))).prepared()));
         logUndeliverable(uuid, plan.undeliverable());
@@ -287,8 +287,7 @@ public class RewardHandler {
 
     private void logUndeliverable(UUID uuid, List<PendingReward> rewards) {
         for (PendingReward reward : rewards) {
-            List<String> reasons = reward.contents().stream().map(delivery::whyUndeliverable).filter(r -> r != null).distinct().toList();
-            Arffornia.LOGGER.warn("Reward {} for {} stays pending: {}", reward.id(), uuid, reasons.isEmpty() ? "no contents" : reasons);
+            Arffornia.LOGGER.warn("Reward {} for {} stays pending: {}", reward.id(), uuid, delivery.blockers(reward));
         }
     }
 
@@ -318,12 +317,19 @@ public class RewardHandler {
                     ArfforniaMetrics.increment(ArfforniaMetrics.REWARD_CLAIMS, "result", "away");
                     return false;
                 }
+                PendingReward reward = claimed.reward();
+                List<String> blockers = delivery.blockers(reward);
+                if (!blockers.isEmpty()) {
+                    Arffornia.LOGGER.error("Reward {} for {} is claimed but cannot be given by this server; its claim stays open: {}",
+                            rewardId, player.getName().getString(), blockers);
+                    ArfforniaMetrics.increment(ArfforniaMetrics.REWARD_CLAIMS, "result", "undeliverable");
+                    return false;
+                }
                 ledger.close(rewardId);
                 try {
-                    PendingReward reward = claimed.reward();
                     RewardDelivery.Prepared prepared = planned != null && planned.reward().contents().equals(reward.contents())
                             ? planned.prepared() : delivery.prepare(player, reward);
-                    deliverClaimed(player, reward, prepared);
+                    delivery.deliver(player, reward, prepared);
                     if (reward.announce()) {
                         announcer.announce(player.getName().getString(), reward);
                     }
@@ -355,14 +361,6 @@ public class RewardHandler {
     private ServerPlayer deliverableTarget(UUID uuid) {
         ServerPlayer player = onlinePlayer.apply(uuid);
         return player != null && player.isAlive() && !player.hasDisconnected() && !TutorialDimension.hasPlotInventory(player) ? player : null;
-    }
-
-    private void deliverClaimed(ServerPlayer player, PendingReward reward, RewardDelivery.Prepared prepared) {
-        List<String> problems = reward.contents().stream().map(delivery::whyUndeliverable).filter(r -> r != null).toList();
-        if (!problems.isEmpty()) {
-            Arffornia.LOGGER.error("Reward {} for {} was claimed but some entries cannot be delivered: {}", reward.id(), player.getName().getString(), problems);
-        }
-        delivery.deliver(player, reward, prepared);
     }
 
     private void report(UUID uuid, ClaimSummary summary, int stashMissing) {

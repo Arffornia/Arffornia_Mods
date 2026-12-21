@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Chooses which pending rewards to claim now: a reward is claimed only when all of it is deliverable and fits in the
- * inventory (spec 020, "Inventory room"). A reward that cannot fit even an empty inventory stays pending for good.
+ * Chooses which pending rewards to claim now: a reward is claimed only when it is deliverable (see
+ * {@link RewardDelivery#blockers}) and fits in the inventory (spec 020, "Inventory room"). A reward that cannot fit even an empty inventory stays pending for good.
  */
 public final class RewardPlanner {
 
@@ -31,14 +31,14 @@ public final class RewardPlanner {
     private RewardPlanner() {
     }
 
-    public static Plan plan(List<PendingReward> rewards, Predicate<RewardEntry> deliverable, Room room) {
+    public static Plan plan(List<PendingReward> rewards, Predicate<PendingReward> deliverable, Room room) {
         List<PendingReward> toClaim = new ArrayList<>();
         List<PendingReward> undeliverable = new ArrayList<>();
         List<PendingReward> tooLarge = new ArrayList<>();
         int slotsToFree = 0;
 
         for (PendingReward reward : rewards) {
-            if (!reward.isFullySupported() || !reward.contents().stream().allMatch(deliverable)) {
+            if (!reward.isFullySupported() || !deliverable.test(reward)) {
                 undeliverable.add(reward);
                 continue;
             }

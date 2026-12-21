@@ -27,6 +27,12 @@ class RewardEntryTest {
     }
 
     @Test
+    void entriesTheWebsiteAppliesItselfAreKnown() {
+        assertEquals(new RewardEntry.AppliedByWebsite("cosmetic"), parse("{\"type\":\"cosmetic\",\"key\":\"arffornia:title/tinkerer\"}"));
+        assertEquals(new RewardEntry.AppliedByWebsite("currency"), parse("{\"type\":\"currency\",\"amount\":100}"));
+    }
+
+    @Test
     void unknownTypeIsUnsupportedNotAnError() {
         RewardEntry entry = parse("{\"type\":\"pet\",\"pet\":\"kitten\"}");
 

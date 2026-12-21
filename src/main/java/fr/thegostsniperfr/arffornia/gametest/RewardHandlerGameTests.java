@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -285,6 +286,84 @@ public final class RewardHandlerGameTests {
             helper.assertTrue(nothingDropped(helper, player), "nothing dropped");
             helper.succeed();
         }));
+    }
+
+    /** One attempt, then {@code assertions} on the server thread. */
+    private static void claimOnce(GameTestHelper helper, ServerPlayer player, ScriptedClient client, Runnable assertions) {
+        new RewardHandler(client, helper.getLevel().getServer(), uuid -> player).claimRewardsForPlayer(player)
+                .whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
+                    helper.assertTrue(error == null, "claim flow failed: " + error);
+                    assertions.run();
+                    helper.succeed();
+                }));
+    }
+
+    /** The shape of {@code PathProgress::grantLevels}: the kit file's items, then one cosmetic entry per cosmetic. */
+    private static PendingReward pathKit(long id, RewardEntry... items) {
+        List<RewardEntry> contents = new java.util.ArrayList<>(List.of(items));
+        contents.add(RewardEntry.parse(JsonParser.parseString("{\"type\":\"cosmetic\",\"key\":\"arffornia:title/tinkerer\"}")));
+        contents.add(RewardEntry.parse(JsonParser.parseString("{\"type\":\"currency\",\"amount\":50}")));
+        return new PendingReward(id, "path_level", List.copyOf(contents));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void pathKitWithACosmeticIsDeliveredWithoutTheItemAbsentFromThePack(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        PendingReward kit = pathKit(GameTestIds.next(), new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16));
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(kit)));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(kit));
+
+        claimOnce(helper, player, client, () -> {
+            helper.assertTrue(client.claimKeys.size() == 1, "the kit is claimed");
+            helper.assertTrue(player.getInventory().countItem(Items.SPYGLASS) == 1, "the item of this pack is given");
+        });
+    }
+
+    private static void staysPending(GameTestHelper helper, PendingReward reward) {
+        ServerPlayer player = player(helper);
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(reward)));
+
+        claimOnce(helper, player, client, () -> {
+            helper.assertTrue(client.claimKeys.isEmpty(), "never claimed, so the website keeps it");
+            helper.assertTrue(player.getInventory().isEmpty(), "nothing given");
+        });
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void pathKitWithNoItemOfThisPackStaysPending(GameTestHelper helper) {
+        staysPending(helper, pathKit(GameTestIds.next(), new RewardEntry.Item("othermod:pipe", 16)));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void pathKitWithAnUnknownEntryTypeStaysPending(GameTestHelper helper) {
+        staysPending(helper, pathKit(GameTestIds.next(), new RewardEntry.Item("minecraft:spyglass", 1),
+                RewardEntry.parse(JsonParser.parseString("{\"type\":\"pet\",\"pet\":\"kitten\"}"))));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void shopRewardWithAnItemAbsentFromThePackStaysPending(GameTestHelper helper) {
+        staysPending(helper, new PendingReward(GameTestIds.next(), "shop",
+                List.of(new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16))));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void claimAnsweredWithAnUnknownEntryTypeStaysOpen(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        long id = GameTestIds.next();
+        PendingReward known = diamonds(id, 2);
+        PendingReward changed = new PendingReward(id, "shop", List.of(new RewardEntry.Item("minecraft:diamond", 2), new RewardEntry.Unsupported("pet", "unknown type")));
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(known)));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(changed));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(known));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        runTwice(helper, handler, player, () -> {
+            helper.assertTrue(client.claimKeys.size() == 2 && client.claimKeys.get(0).equals(client.claimKeys.get(1)), "replayed with the same key, got " + client.claimKeys);
+            helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 2, "given once, when every entry is known");
+        });
     }
 
     private static void enterPlot(ServerPlayer player) {

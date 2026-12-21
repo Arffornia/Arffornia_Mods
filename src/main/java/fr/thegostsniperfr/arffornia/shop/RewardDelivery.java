@@ -24,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -62,8 +63,35 @@ public final class RewardDelivery {
                 if (!ShopConfig.ALLOWED_RANK_GROUPS.get().contains(rank.group())) yield "group " + rank.group() + " is not in rewards.allowedRankGroups";
                 yield LuckPermsRewards.groupExists(rank.group()) ? null : "LuckPerms group " + rank.group() + " does not exist";
             }
+            case RewardEntry.AppliedByWebsite ignored -> null;
             case RewardEntry.Unsupported unsupported -> "unsupported entry " + unsupported.type() + ": " + unsupported.reason();
         };
+    }
+
+    /** @return why this reward must wait on the website, empty when it can be claimed and given */
+    public List<String> blockers(PendingReward reward) {
+        if (reward.contents().isEmpty()) {
+            return List.of("no contents");
+        }
+        List<String> absent = absentKitItems(reward);
+        return reward.contents().stream()
+                .filter(entry -> !(entry instanceof RewardEntry.Item item && absent.contains(item.item())))
+                .map(this::whyUndeliverable).filter(Objects::nonNull).distinct().toList();
+    }
+
+    /**
+     * Items absent from this pack that a kit is given without (spec 027), as the website writes one kit for every pack.
+     * None for any other reward, which is given whole or waits, nor when the kit would give nothing at all here.
+     */
+    private List<String> absentKitItems(PendingReward reward) {
+        boolean givesSomething = reward.contents().stream()
+                .anyMatch(entry -> !(entry instanceof RewardEntry.AppliedByWebsite) && whyUndeliverable(entry) == null);
+        if (!reward.isEarnedKit() || !givesSomething) {
+            return List.of();
+        }
+        return reward.contents().stream()
+                .filter(entry -> entry instanceof RewardEntry.Item item && resolveItem(item.item()).isEmpty())
+                .map(entry -> ((RewardEntry.Item) entry).item()).distinct().toList();
     }
 
     /** What a reward gives, worked out before it is claimed: item stacks (lucky boxes already rolled) and other actions. */
@@ -86,6 +114,8 @@ public final class RewardDelivery {
                 }
                 case RewardEntry.Permission permission -> actions.add(permission);
                 case RewardEntry.Rank rank -> actions.add(rank);
+                case RewardEntry.AppliedByWebsite ignored -> {
+                }
                 case RewardEntry.Unsupported unsupported -> actions.add(unsupported);
             }
         }
@@ -116,6 +146,11 @@ public final class RewardDelivery {
                         Arffornia.LOGGER.error("Reward {}: skipped unsupported entry {} after claim", reward.id(), unsupported.type());
                 default -> Arffornia.LOGGER.error("Reward {}: unexpected action {}", reward.id(), action);
             }
+        }
+        List<String> absent = absentKitItems(reward);
+        if (!absent.isEmpty()) {
+            Arffornia.LOGGER.warn("Reward {} ({}) for {} was given without items absent from this pack: {}", reward.id(), reward.source(),
+                    player.getName().getString(), absent);
         }
         Arffornia.LOGGER.info("Delivered reward {} ({}) to {}: {} -> {}", reward.id(), reward.source(), player.getName().getString(),
                 reward.contents(), prepared.stacks());

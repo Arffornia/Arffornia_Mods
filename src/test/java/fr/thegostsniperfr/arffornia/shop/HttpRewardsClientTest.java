@@ -6,6 +6,8 @@ import fr.thegostsniperfr.arffornia.api.service.ApiHttp;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.helpers.NOPLogger;
 
 import java.io.IOException;
@@ -137,6 +139,16 @@ class HttpRewardsClientTest {
 
         assertEquals(new RewardsClient.ClaimResult.Rejected(409), result);
         assertEquals(1, claimCalls.get());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {401, 403, 408, 429})
+    void answerThatDoesNotSettleTheClaimIsAFailureSoItStaysOpen(int status) throws Exception {
+        claimStatuses = new int[]{status};
+
+        RewardsClient.ClaimResult result = client.claim(42, PLAYER, "key-0123456789abcdef").get(5, TimeUnit.SECONDS);
+
+        assertInstanceOf(RewardsClient.ClaimResult.Failed.class, result);
     }
 
     @Test

@@ -2,11 +2,14 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.shop.PendingReward;
 import fr.thegostsniperfr.arffornia.shop.RewardClaimLedger;
 import fr.thegostsniperfr.arffornia.shop.RewardEntry;
 import fr.thegostsniperfr.arffornia.shop.RewardHandler;
 import fr.thegostsniperfr.arffornia.shop.RewardsClient;
+import fr.thegostsniperfr.arffornia.tutorial.SavedInventory;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +24,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayDeque;
 import java.util.List;
+import java.util.Optional;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -32,7 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @PrefixGameTestTemplate(false)
 public final class RewardHandlerGameTests {
 
-    private static final class ScriptedClient implements RewardsClient {
+    private static class ScriptedClient implements RewardsClient {
         final Queue<PendingResult> pending = new ArrayDeque<>();
         final Queue<ClaimResult> claims = new ArrayDeque<>();
         final List<String> claimKeys = new CopyOnWriteArrayList<>();
@@ -281,5 +285,88 @@ public final class RewardHandlerGameTests {
             helper.assertTrue(nothingDropped(helper, player), "nothing dropped");
             helper.succeed();
         }));
+    }
+
+    private static void enterPlot(ServerPlayer player) {
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.of(SavedInventory.capture(player))));
+    }
+
+    private static void leavePlot(ServerPlayer player) {
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.empty()));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void itemClaimLeftOpenIsFinishedOnTheNextJoin(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        long id = GameTestIds.next();
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(id, 2))));
+        client.claims.add(new RewardsClient.ClaimResult.Failed());
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(diamonds(id, 2)));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        handler.claimRewardsForPlayer(player)
+                .thenComposeAsync(ignored -> handler.onPlayerJoined(player), helper.getLevel().getServer())
+                .whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
+                    helper.assertTrue(error == null, "join flow failed: " + error);
+                    helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 2, "delivered once, without the command");
+                    helper.assertTrue(client.claimKeys.size() == 2 && client.claimKeys.get(0).equals(client.claimKeys.get(1)), "replayed with the same key");
+                    helper.succeed();
+                }));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void rewardsAreNotClaimedInsideATutorialPlot(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        LootStash stash = LootStash.get(helper.getLevel().getServer());
+        stash.add(player.getUUID(), List.of(new ItemStack(Items.EMERALD, 3)), false);
+        enterPlot(player);
+        ScriptedClient client = new ScriptedClient();
+        long id = GameTestIds.next();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(diamonds(id, 2))));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(diamonds(id, 2)));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        handler.claimRewardsForPlayer(player).whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
+            helper.assertTrue(error == null, "claim flow failed: " + error);
+            helper.assertTrue(client.claimKeys.isEmpty(), "the reward stays pending on the website");
+            helper.assertTrue(player.getInventory().isEmpty(), "nothing goes to the inventory the plot throws away");
+            leavePlot(player);
+            stash.deliver(player);
+            helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 3, "the stash is kept for after the tutorial");
+            helper.succeed();
+        }));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void rewardClaimedWhileThePlayerEntersAPlotIsDeliveredOnTheNextJoin(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        long id = GameTestIds.next();
+        ScriptedClient client = new ScriptedClient() {
+            @Override
+            public synchronized CompletableFuture<ClaimResult> claim(long rewardId, UUID claimer, String idempotencyKey) {
+                if (claimKeys.isEmpty()) {
+                    enterPlot(player);
+                }
+                return super.claim(rewardId, claimer, idempotencyKey);
+            }
+        };
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(keys(id, 1))));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(keys(id, 1)));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(keys(id, 1)));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        handler.onPlayerJoined(player)
+                .thenComposeAsync(ignored -> {
+                    helper.assertTrue(player.getInventory().isEmpty(), "nothing goes to the inventory the plot throws away");
+                    leavePlot(player);
+                    return handler.onPlayerJoined(player);
+                }, helper.getLevel().getServer())
+                .whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
+                    helper.assertTrue(error == null, "join flow failed: " + error);
+                    helper.assertTrue(player.getInventory().countItem(ModItems.CRATE_KEY.get()) == 1, "key given once, after the plot");
+                    helper.assertTrue(client.claimKeys.size() == 2 && client.claimKeys.get(0).equals(client.claimKeys.get(1)), "replayed with the same key");
+                    helper.succeed();
+                }));
     }
 }

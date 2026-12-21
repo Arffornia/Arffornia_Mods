@@ -9,6 +9,8 @@ import fr.thegostsniperfr.arffornia.crate.CrateOpening;
 import fr.thegostsniperfr.arffornia.crate.CrateSequence;
 import fr.thegostsniperfr.arffornia.item.CrateKeyItem;
 import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.tutorial.SavedInventory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -25,6 +27,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /** Spec 020 Testing table, mod side: opening a crate with keys. */
@@ -204,6 +207,27 @@ public final class CrateGameTests {
             back.getInventory().clearContent();
             CrateEvents.giveStashedLoot(back);
             helper.assertTrue(lootCount(back) > 0, "the loot is given on the next join");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void lootOfACrateThatEndsInsideATutorialPlotIsKeptForAfterwards(GameTestHelper helper) {
+        FakePlayer player = player(helper, "tourist");
+        CrateBlockEntity crate = crate(helper, STREAK);
+        giveKeys(player, STREAK, player.getUUID(), 1);
+        use(helper, player);
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.of(SavedInventory.capture(player))));
+
+        player.setShiftKeyDown(true);
+        use(helper, player);
+
+        helper.runAfterDelay(CrateSequence.END - CrateSequence.REVEAL + 3, () -> {
+            helper.assertTrue(!crate.isOpening(), "the sequence ended");
+            helper.assertTrue(lootCount(player) == 0, "nothing goes to the inventory the plot throws away");
+            player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.empty()));
+            CrateEvents.giveStashedLoot(player);
+            helper.assertTrue(lootCount(player) > 0, "the loot is given after the tutorial");
             helper.succeed();
         });
     }

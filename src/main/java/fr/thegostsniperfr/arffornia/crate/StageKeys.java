@@ -81,7 +81,7 @@ public final class StageKeys {
         for (int stage : stages) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.stage_key.granted", stage).withStyle(ChatFormatting.GREEN));
         }
-        if (inTutorialPlot(player)) {
+        if (TutorialDimension.hasPlotInventory(player)) {
             LootStash.get(player.server).add(player.getUUID(), keys, false);
             player.sendSystemMessage(Component.translatable("chat.arffornia.stage_key.after_tutorial",
                     Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
@@ -105,11 +105,6 @@ public final class StageKeys {
 
     private static boolean isReal(long progressionId) {
         return progressionId != ModAttachments.NO_PROGRESSION && !TutorialSandbox.isSandboxId(progressionId);
-    }
-
-    /** A plot swaps the inventory out and puts it back on exit, so nothing given there may stay there. */
-    private static boolean inTutorialPlot(ServerPlayer player) {
-        return TutorialDimension.isIn(player) || player.getData(ModAttachments.TUTORIALS).savedInventory().isPresent();
     }
 
     /**

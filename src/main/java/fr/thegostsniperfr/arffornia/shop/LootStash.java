@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.shop;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -64,11 +65,14 @@ public final class LootStash extends SavedData {
     }
 
     /**
-     * Gives the player's released stacks that fit.
+     * Gives the player's released stacks that fit; in a tutorial plot nothing is given, and it all stays.
      *
      * @return the slots still missing for what stays, 0 when the stash is empty for them
      */
     public int deliver(ServerPlayer player) {
+        if (TutorialDimension.hasPlotInventory(player)) {
+            return 0;
+        }
         boolean changed = false;
         int missing = 0;
         Iterator<Entry> it = entries.iterator();

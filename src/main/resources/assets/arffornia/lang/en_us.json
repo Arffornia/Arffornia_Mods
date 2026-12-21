@@ -112,6 +112,7 @@
   "chat.arffornia.rewards.all_claimed": "All your pending rewards have been claimed successfully!",
   "chat.arffornia.rewards.error": "An error occurred while claiming your rewards. Please try again later.",
   "chat.arffornia.rewards.busy": "Your rewards are already being claimed, please wait.",
+  "chat.arffornia.rewards.after_tutorial": "Your rewards are kept for you: use %s once you are back from the tutorial.",
   "chat.arffornia.rewards.unsupported": "Some of your rewards cannot be delivered on this server yet. They stay waiting for you.",
   "chat.arffornia.rewards.streak": "Daily login streak: day %s!",
   "title.arffornia.rewards.streak": "Login streak: day %s",

@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -97,8 +98,14 @@ public final class HttpRewardsClient implements RewardsClient {
                 });
     }
 
+    /**
+     * The website's own refusals: unknown reward, not claimable, invalid request. Any other error, such as a rate limit
+     * or an expired token, says nothing about a claim the website may already have recorded, so its key must be kept.
+     */
+    private static final Set<Integer> SETTLED_REFUSALS = Set.of(404, 409, 422);
+
     private ClaimResult toClaimResult(long rewardId, @Nullable HttpResponse<String> response) {
-        if (response == null || response.statusCode() >= 500) {
+        if (response == null || !(ApiHttp.isSuccess(response.statusCode()) || SETTLED_REFUSALS.contains(response.statusCode()))) {
             logger.warn("Claim of reward {} failed with status {}", rewardId, response == null ? "no token" : response.statusCode());
             return new ClaimResult.Failed();
         }

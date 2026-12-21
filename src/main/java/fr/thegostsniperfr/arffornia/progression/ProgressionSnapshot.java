@@ -15,10 +15,11 @@ import java.util.Set;
  * <p>
  * {@code completedMilestones} are row ids from the old routes (the current datapack gates by them);
  * {@code completedKeys} and {@code openStage} come from the keyed state of spec 017. {@code openStage} is
- * {@link #UNKNOWN_STAGE} until that state was read once.
+ * {@link #UNKNOWN_STAGE} until that state was read once. {@code targetKey} and {@code currentMilestoneId} name the same
+ * target; the website keeps it after the milestone is done, so ask {@link #hasOpenTarget()} before showing it.
  */
 public record ProgressionSnapshot(long id, Set<Integer> completedMilestones, @Nullable Integer currentMilestoneId,
-                                  boolean retired, Set<String> completedKeys, int openStage) {
+                                  boolean retired, Set<String> completedKeys, int openStage, @Nullable String targetKey) {
     public static final int UNKNOWN_STAGE = 0;
 
     public static final Codec<ProgressionSnapshot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -27,13 +28,20 @@ public record ProgressionSnapshot(long id, Set<Integer> completedMilestones, @Nu
             Codec.INT.optionalFieldOf("target").forGetter(s -> Optional.ofNullable(s.currentMilestoneId())),
             Codec.BOOL.fieldOf("retired").forGetter(ProgressionSnapshot::retired),
             Codec.STRING.listOf().optionalFieldOf("completed_keys", List.of()).forGetter(s -> List.copyOf(s.completedKeys())),
-            Codec.INT.optionalFieldOf("open_stage", UNKNOWN_STAGE).forGetter(ProgressionSnapshot::openStage)
-    ).apply(instance, (id, completed, target, retired, keys, openStage) ->
-            new ProgressionSnapshot(id, Set.copyOf(completed), target.orElse(null), retired, Set.copyOf(keys), openStage)));
+            Codec.INT.optionalFieldOf("open_stage", UNKNOWN_STAGE).forGetter(ProgressionSnapshot::openStage),
+            Codec.STRING.optionalFieldOf("target_key").forGetter(s -> Optional.ofNullable(s.targetKey()))
+    ).apply(instance, (id, completed, target, retired, keys, openStage, targetKey) ->
+            new ProgressionSnapshot(id, Set.copyOf(completed), target.orElse(null), retired, Set.copyOf(keys), openStage, targetKey.orElse(null))));
 
     public ProgressionSnapshot {
         completedMilestones = Set.copyOf(completedMilestones);
         completedKeys = Set.copyOf(completedKeys);
+    }
+
+    /** A progression whose target key is not known. */
+    public ProgressionSnapshot(long id, Set<Integer> completedMilestones, @Nullable Integer currentMilestoneId, boolean retired,
+                               Set<String> completedKeys, int openStage) {
+        this(id, completedMilestones, currentMilestoneId, retired, completedKeys, openStage, null);
     }
 
     /** A progression known only through the old routes. */
@@ -61,26 +69,42 @@ public record ProgressionSnapshot(long id, Set<Integer> completedMilestones, @Nu
     public ProgressionSnapshot withCompletedMilestone(int milestoneId) {
         Set<Integer> completed = new HashSet<>(completedMilestones);
         completed.add(milestoneId);
-        return new ProgressionSnapshot(id, completed, currentMilestoneId, retired, completedKeys, openStage);
+        return new ProgressionSnapshot(id, completed, currentMilestoneId, retired, completedKeys, openStage, targetKey);
     }
 
     public ProgressionSnapshot withCompletedKey(String milestoneKey) {
         Set<String> keys = new HashSet<>(completedKeys);
         keys.add(milestoneKey);
-        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, keys, openStage);
+        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, keys, openStage, targetKey);
     }
 
     public ProgressionSnapshot withoutCompletedKey(String milestoneKey) {
         Set<String> keys = new HashSet<>(completedKeys);
         keys.remove(milestoneKey);
-        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, keys, openStage);
+        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, keys, openStage, targetKey);
     }
 
     public ProgressionSnapshot withKeyedState(Set<String> keys, int stage, boolean isRetired) {
-        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired || isRetired, keys, stage);
+        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired || isRetired, keys, stage, targetKey);
     }
 
     public ProgressionSnapshot withOpenStage(int stage) {
-        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, completedKeys, stage);
+        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, completedKeys, stage, targetKey);
+    }
+
+    /** The row id is dropped, as only the website can tell it: the next refresh reads it. */
+    public ProgressionSnapshot withTarget(@Nullable String milestoneKey) {
+        return new ProgressionSnapshot(id, completedMilestones, null, retired, completedKeys, openStage, milestoneKey);
+    }
+
+    /** The same progression, with the key of the target {@code currentMilestoneId} already names. */
+    public ProgressionSnapshot withTargetKey(@Nullable String milestoneKey) {
+        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, completedKeys, openStage, milestoneKey);
+    }
+
+    /** True while the team has a target it has not delivered yet. */
+    public boolean hasOpenTarget() {
+        boolean done = targetKey != null && isCompleted(targetKey) || currentMilestoneId != null && isCompleted(currentMilestoneId);
+        return !done && (targetKey != null || currentMilestoneId != null);
     }
 }

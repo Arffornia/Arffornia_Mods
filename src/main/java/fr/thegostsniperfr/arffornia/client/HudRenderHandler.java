@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.api.distmarker.Dist;
@@ -15,7 +16,7 @@ public class HudRenderHandler {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.screen == null && !mc.options.hideGui && !fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera.active()) {
             GuiGraphics guiGraphics = event.getGuiGraphics();
-            fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud.targetLine(guiGraphics, ClientProgressionData.currentMilestoneTarget);
+            fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud.targetLine(guiGraphics, SyncedProgressionState.goal());
         }
     }
 }

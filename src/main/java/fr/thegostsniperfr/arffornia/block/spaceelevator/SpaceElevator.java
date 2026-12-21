@@ -1,15 +1,12 @@
 package fr.thegostsniperfr.arffornia.block.spaceelevator;
 
-import com.google.gson.Gson;
 import com.mojang.serialization.MapCodec;
-import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
-import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,12 +38,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
-import fr.thegostsniperfr.arffornia.tutorial.SandboxMilestones;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
-import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
 
-import java.util.Optional;
 import java.util.stream.Stream;
 
 public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedBlock {
@@ -54,7 +47,6 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final MapCodec<SpaceElevator> CODEC = simpleCodec(SpaceElevator::new);
-    private static final Gson GSON = new Gson();
     private static final VoxelShape SHAPE = Stream.of(
             Block.box(0, 1, 0, 16, 16, 16),
             Block.box(0, 0, 0, 2, 1, 2),
@@ -155,52 +147,10 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                     return MachineProgressions.REFUSED;
                 }
 
-                if (TutorialSandbox.isSandboxId(progressionId)) {
-                    openSandboxMenu(serverPlayer, be, progressionId);
-                    return InteractionResult.sidedSuccess(false);
-                }
-                ProgressionSnapshot progression = Progressions.find(serverPlayer.server, progressionId).orElseThrow();
-                Integer targetId = progression.currentMilestoneId();
-                if (targetId == null) {
-                    be.setCachedMilestoneDetails(null);
-                    openMenu(serverPlayer, be, null, false);
-                    return InteractionResult.sidedSuccess(false);
-                }
-
-                ProgressionBackends.get().fetchMilestoneDetails(targetId, serverPlayer.clientInformation().language())
-                        .thenAcceptAsync(details -> {
-                            if (pLevel.getBlockEntity(pPos) != be) {
-                                return;
-                            }
-                            be.setCachedMilestoneDetails(details);
-                            boolean isCompleted = details != null && Progressions.find(serverPlayer.server, progressionId)
-                                    .map(current -> current.isCompleted(details.id())).orElse(false);
-                            openMenu(serverPlayer, be, details, isCompleted);
-                        }, pLevel.getServer());
+                ElevatorGoals.open(serverPlayer, be);
             }
         }
         return InteractionResult.sidedSuccess(pLevel.isClientSide());
-    }
-
-    /** In a tutorial plot the Elevator shows the session's sandbox target, read from the tutorial data, not the website. */
-    private void openSandboxMenu(ServerPlayer player, SpaceElevatorBlockEntity be, long sandboxId) {
-        Optional<TutorialSession> session = TutorialSandbox.sessionOf(sandboxId);
-        String target = session.map(TutorialSession::sandboxTarget).orElse(null);
-        ArfforniaApiDtos.MilestoneDetails details = SandboxMilestones.get(target)
-                .map(m -> m.details(player.clientInformation().language())).orElse(null);
-        be.setCachedMilestoneDetails(details);
-        openMenu(player, be, details, false);
-    }
-
-    private void openMenu(ServerPlayer player, SpaceElevatorBlockEntity be, @Nullable fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos.MilestoneDetails details, boolean isCompleted) {
-        player.getServer().execute(() -> {
-            player.openMenu(be, buf -> {
-                buf.writeBlockPos(be.getBlockPos());
-                String json = details != null ? GSON.toJson(details) : "";
-                buf.writeUtf(json);
-                buf.writeBoolean(isCompleted);
-            });
-        });
     }
 
     @Override

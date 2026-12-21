@@ -13,7 +13,7 @@
       "arffornia:osmium_lattice": 47,
       "create:andesite_alloy": 190
     },
-    "model_snapshot": ["tutorial/first_power"],
+    "model_snapshot": ["tutorial/first_power", "tutorial/first_automation"],
     "progression": 1,
     "page_state": true
   },
@@ -83,7 +83,7 @@
     },
     {
       "id": "deliver_goal",
-      "about": "Restarts the tutorial first (pause menu, confirmed): the steps done in the world (crafted, placed and founded Elevator) pass by themselves, the goal is targeted again, then the delivery goes on.",
+      "about": "Restarts the tutorial first (pause menu, confirmed): the steps done in the world (crafted, placed and founded Elevator) pass by themselves, the goal is targeted again, then the delivery goes on. After it the Elevator proposes the next goal: the graph opens from there, and one click targets it, which brings the Launch button back.",
       "target_s": 75,
       "budget_s": 180,
       "clues": ["what your Space Elevator shows", "Restart tutorial"],
@@ -99,7 +99,17 @@
         {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
         {"do": "deposit", "items": ["arffornia:drive_core", "arffornia:osmium_lattice", "create:andesite_alloy"]},
         {"do": "click_widget", "id": "launch"},
-        {"do": "wait", "s": 2},
+        {"do": "wait", "s": 2}
+      ],
+      "after": [
+        {"do": "click_text", "text": "See all goals"},
+        {"do": "wait_screen", "screen": "WebProgressionScreen"},
+        {"do": "escape"},
+        {"do": "expect_own_menu"},
+        {"do": "use", "target": "block:arffornia:space_elevator"},
+        {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
+        {"do": "click_text", "text": "First automation"},
+        {"do": "expect_widget", "id": "launch"},
         {"do": "escape"}
       ]
     }

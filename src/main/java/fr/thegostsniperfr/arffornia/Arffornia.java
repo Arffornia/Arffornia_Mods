@@ -24,7 +24,6 @@ import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.JoinSync;
 import fr.thegostsniperfr.arffornia.progression.PlayerRefreshRetries;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
-import fr.thegostsniperfr.arffornia.progression.TargetNameSync;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import fr.thegostsniperfr.arffornia.recipe.pack.RecipePack;
 import fr.thegostsniperfr.arffornia.recipe.pack.RecipePackUpdater;
@@ -173,7 +172,6 @@ public class Arffornia {
      * Fired when a player joins the server.
      * 1. Ensure the player exists in the backend database.
      * 2. Once confirmed, resync their FTB team, record the daily streak and check for rewards.
-     * 3. Fetch and send the current milestone target to the client.
      */
     @SubscribeEvent
     public void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -193,7 +191,6 @@ public class Arffornia {
 
     private void syncRegisteredPlayer(ServerPlayer player) {
         this.rewardHandler.onPlayerJoined(player);
-        TargetNameSync.send(player);
         CompletableFuture<Boolean> teamSynced = ModList.get().isLoaded("ftbteams")
                 ? FTBTeamsEventHandler.syncCurrentTeam(player.getUUID())
                 : CompletableFuture.completedFuture(true);

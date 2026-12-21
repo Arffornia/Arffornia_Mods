@@ -8,8 +8,11 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
+import fr.thegostsniperfr.arffornia.client.web.ProgressionWebSession;
+import fr.thegostsniperfr.arffornia.client.web.WebProgression;
 import fr.thegostsniperfr.arffornia.network.ServerboundBuildElevatorPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
+import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
@@ -20,13 +23,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * The Space Elevator: its storage on the left; on the right two tabs, the goal (the targeted milestone, what to
  * deliver with how much is inside, what it unlocks, Launch) and the build (the next phase, what it still needs, what
  * it opens, Build), then the player's inventory. Two kit panels sized to the 320x240 GUI canvas; the slots are where
- * {@link SpaceElevatorMenu} puts them. The build tab opens first while milestone deliveries are still closed.
+ * {@link SpaceElevatorMenu} puts them. Without a target the goal tab proposes the milestones to target next. The build tab opens first while milestone deliveries are still closed.
  */
 public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMenu> implements TutorialWidgetHost {
     private static final int STORAGE_W = 140;
@@ -35,11 +39,20 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     private static final int NAME_Y = 23;
     private static final int LABEL_Y = 38;
     private static final int BUTTON_Y = 88;
+    private static final int NO_GOAL_TITLE_Y = 21;
+    private static final int NEXT_ROW_Y = 36;
+    private static final int NEXT_ROW_PITCH = 19;
+    private static final int GRAPH_BUTTON_Y = 94;
+    private static final int GRAPH_BUTTON_H = 16;
     private static final int BUILD_ROW_Y = 40;
     private static final int BUILD_ROW_H = 17;
     private ArfButton launchButton;
     private ArfButton buildButton;
     private boolean launchPacketSent = false;
+    private final List<NextGoalButton> nextGoals = new ArrayList<>();
+    private ArfButton graphButton;
+    private ElevatorGoal laidOut;
+    private boolean targetRefused;
     private boolean buildTab;
     private boolean tooltipShowsClosed;
     private int goalTabX;
@@ -60,23 +73,36 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     protected void init() {
         super.init();
         this.topPos = ArfKit.clearOfSidebar(this.leftPos, this.topPos, this.imageHeight, this.height);
-        Component buttonText = this.menu.isMilestoneCompleted
-                ? Component.translatable("gui.arffornia.space_elevator.completed")
-                : Component.translatable("gui.arffornia.space_elevator.launch");
+        this.laidOut = this.menu.goal();
         int buttonX = this.leftPos + SpaceElevatorMenu.UNLOCKS_X - 1;
         this.launchButton = this.addRenderableWidget(new ArfButton(buttonX, this.topPos + BUTTON_Y, 72, ArfKit.BUTTON_H,
-                buttonText, ArfKit.Variant.PRIMARY, button -> {
+                Component.translatable("gui.arffornia.space_elevator.launch"), ArfKit.Variant.PRIMARY, button -> {
                     PacketDistributor.sendToServer(new ServerboundLaunchElevatorPacket(this.menu.blockEntity.getBlockPos()));
                     this.launchPacketSent = true;
                 }));
         this.buildButton = this.addRenderableWidget(new ArfButton(buttonX, this.topPos + BUTTON_Y, 72, ArfKit.BUTTON_H,
                 Component.translatable("gui.arffornia.space_elevator.build"), ArfKit.Variant.PRIMARY,
                 button -> PacketDistributor.sendToServer(new ServerboundBuildElevatorPacket(this.menu.blockEntity.getBlockPos()))));
+        this.nextGoals.clear();
+        int rowX = this.leftPos + SpaceElevatorMenu.SIDE_X + 8;
+        for (ElevatorGoal.Next next : this.laidOut.next()) {
+            this.nextGoals.add(this.addRenderableWidget(new NextGoalButton(rowX,
+                    this.topPos + NEXT_ROW_Y + this.nextGoals.size() * NEXT_ROW_PITCH, SIDE_W - 16, next, this::target)));
+        }
+        int graphY = this.nextGoals.isEmpty() ? GRAPH_BUTTON_Y : NEXT_ROW_Y + this.nextGoals.size() * NEXT_ROW_PITCH + 1;
+        this.graphButton = this.addRenderableWidget(new ArfButton(rowX, this.topPos + graphY, SIDE_W - 16, GRAPH_BUTTON_H,
+                Component.translatable("gui.arffornia.space_elevator.open_graph"), ArfKit.Variant.SECONDARY, button -> openGraph()));
         this.goalTabX = SpaceElevatorMenu.SIDE_X + 8;
         this.goalTabW = ArfKit.tabWidth(goalTabLabel());
         this.buildTabX = this.goalTabX + this.goalTabW;
         this.buildTabW = ArfKit.tabWidth(buildTabLabel());
         syncTab();
+    }
+
+    /** The graph is no container screen: left open behind it, the Elevator's menu would make the inventory ignore clicks. */
+    private void openGraph() {
+        this.minecraft.player.closeContainer();
+        WebProgression.open();
     }
 
     private Component goalTabLabel() {
@@ -92,8 +118,31 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
 
     private void syncTab() {
         this.menu.showingGoal = !buildTab;
-        this.launchButton.visible = !buildTab;
+        this.launchButton.visible = !buildTab && this.menu.details() != null;
+        boolean choosing = !buildTab && this.laidOut.kind() == ElevatorGoal.Kind.CHOOSE;
+        this.nextGoals.forEach(row -> row.visible = choosing);
+        this.graphButton.visible = choosing;
         this.buildButton.visible = buildTab && this.menu.blockEntity.phase() < ElevatorPhases.LAST;
+    }
+
+    /** The server answers with the new goal, which lays the tab out again; only a refusal needs an answer here. */
+    private void target(ElevatorGoal.Next next) {
+        this.targetRefused = false;
+        this.nextGoals.forEach(row -> row.active = false);
+        ProgressionWebSession.INSTANCE.requestTarget(next.key(), accepted -> {
+            this.targetRefused = !accepted;
+            this.nextGoals.forEach(row -> row.active = true);
+        });
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (!this.menu.goal().equals(this.laidOut)) {
+            this.launchPacketSent = false;
+            this.targetRefused = false;
+            rebuildWidgets();
+        }
     }
 
     /** Opens the build tab ({@code true}) or the goal tab; for tutorials and screenshots. */
@@ -143,8 +192,8 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         boolean open = this.menu.blockEntity.deliveriesOpen();
-        this.launchButton.active = open && !this.launchPacketSent && !this.menu.isMilestoneCompleted
-                && this.menu.blockEntity.areRequirementsMet(this.menu.initialDetails);
+        this.launchButton.active = open && !this.launchPacketSent
+                && this.menu.blockEntity.areRequirementsMet(this.menu.details());
         if (this.tooltipShowsClosed != !open) {
             this.tooltipShowsClosed = !open;
             this.launchButton.setTooltip(open ? null : Tooltip.create(Component.translatable("gui.arffornia.space_elevator.launch_closed",
@@ -177,10 +226,9 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
 
     private void renderGoal(GuiGraphics g) {
         int x = SpaceElevatorMenu.SIDE_X + 8;
-        ArfforniaApiDtos.MilestoneDetails details = this.menu.initialDetails;
+        ArfforniaApiDtos.MilestoneDetails details = this.menu.details();
         if (details == null) {
-            ArfKit.text(g, ArfKit.fit(this.title, ArfKit.Font.DISPLAY, ArfKit.TITLE, SIDE_W - 16), ArfKit.Font.DISPLAY, ArfKit.TITLE, x, NAME_Y,
-                    ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+            renderNoGoal(g, x);
             return;
         }
         Component stage = Component.translatable("gui.arffornia.space_elevator.stage",
@@ -203,6 +251,21 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
             ArfforniaApiDtos.MilestoneRequirement req = details.requirements().get(i);
             Item item = SpaceElevatorBlockEntity.requiredItem(req.itemId());
             renderProgress(g, item == null ? 0 : this.menu.blockEntity.countItems(item), req.amount(), x, SpaceElevatorMenu.DETAILS_Y + i * 18);
+        }
+    }
+
+    private void renderNoGoal(GuiGraphics g, int x) {
+        ElevatorGoal goal = this.laidOut;
+        String key = "gui.arffornia.space_elevator." + switch (goal.kind()) {
+            case CHOOSE -> targetRefused ? "refused" : "choose";
+            case TOUR -> "tour";
+            case TARGET, UNAVAILABLE -> "unavailable";
+        };
+        ArfKit.text(g, ArfKit.fit(Component.translatable(key), ArfKit.Font.DISPLAY, ArfKit.TITLE, SIDE_W - 16), ArfKit.Font.DISPLAY, ArfKit.TITLE,
+                x, NO_GOAL_TITLE_Y, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+        if (goal.next().isEmpty()) {
+            ArfKit.lines(g, ArfKit.wrap(Component.translatable(key + "_body"), ArfKit.Font.BODY, ArfKit.CAPTION, SIDE_W - 16, 4), ArfKit.CAPTION, 12,
+                    x, LABEL_Y, ArfTokens.TEXT);
         }
     }
 

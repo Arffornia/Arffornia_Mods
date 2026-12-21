@@ -1,1 +1,0 @@
-Method <fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket.handle(fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket, net.neoforged.neoforge.network.handling.IPayloadContext)> sets field <fr.thegostsniperfr.arffornia.client.ClientProgressionData.currentMilestoneTarget> in (ClientboundUpdateTargetNamePacket.java:32)

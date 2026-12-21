@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.network;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorGoals;
 import fr.thegostsniperfr.arffornia.progression.web.TargetMilestones;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -36,6 +37,10 @@ public record ServerboundTargetMilestoneKeyPacket(Optional<String> milestoneKey)
             }
             TargetMilestones.request(player, key).thenAccept(accepted -> {
                 if (!player.hasDisconnected()) {
+                    if (!accepted) {
+                        // What an open Elevator proposed is no longer available.
+                        ElevatorGoals.proposeAgain(player);
+                    }
                     PacketDistributor.sendToPlayer(player, new ClientboundTargetMilestoneResultPacket(packet.milestoneKey(), accepted));
                 }
             });

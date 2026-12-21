@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class StageProgressTest {
     private static ArfforniaApiDtos.ProgressionState state(int openStage, List<ArfforniaApiDtos.StageState> stages) {
-        return new ArfforniaApiDtos.ProgressionState(1, 1, false, openStage, List.of(), stages);
+        return new ArfforniaApiDtos.ProgressionState(1, 1, false, openStage, null, List.of(), stages);
     }
 
     @Test

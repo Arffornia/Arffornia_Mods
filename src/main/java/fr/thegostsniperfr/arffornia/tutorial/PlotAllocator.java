@@ -20,7 +20,6 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import fr.thegostsniperfr.arffornia.progression.Progressions;
-import fr.thegostsniperfr.arffornia.progression.TargetNameSync;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -273,7 +272,6 @@ public final class PlotAllocator implements TutorialSpaces {
         restore(player, goHome);
         if (goHome) {
             Progressions.sendCachedState(player);
-            TargetNameSync.send(player);
         }
     }
 

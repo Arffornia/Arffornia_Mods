@@ -45,6 +45,12 @@ public final class PacketHandler {
         );
 
         registrar.playToClient(
+                ClientboundElevatorGoalPacket.TYPE,
+                ClientboundElevatorGoalPacket.STREAM_CODEC,
+                ClientboundElevatorGoalPacket::handle
+        );
+
+        registrar.playToClient(
                 ClientboundMultiblocksPacket.TYPE,
                 ClientboundMultiblocksPacket.STREAM_CODEC,
                 ClientboundMultiblocksPacket::handle

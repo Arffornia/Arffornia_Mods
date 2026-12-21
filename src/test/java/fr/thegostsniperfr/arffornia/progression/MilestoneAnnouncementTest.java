@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MilestoneAnnouncementTest {
     private static final ProgressionModel MODEL = new ProgressionModel(1, "e", Map.of(
-            "steam", new ProgressionModel.Rule(1, List.of(), Map.of("en", "Steam power", "fr", "Vapeur"))));
+            "steam", new ProgressionModel.Rule(1, List.of(), Map.of("en", "Steam power", "fr", "Vapeur"), "")));
 
     private static String titleIn(Component message) {
         Object title = ((TranslatableContents) message.getContents()).getArgs()[1];

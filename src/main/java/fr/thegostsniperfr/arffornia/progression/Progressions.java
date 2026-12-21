@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.progression;
 
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorGoals;
 
 import fr.thegostsniperfr.arffornia.recipe.staged.CraftingGrids;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
@@ -13,6 +14,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundProgressionStatePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import fr.thegostsniperfr.arffornia.crate.StageKeys;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
@@ -105,6 +107,7 @@ public final class Progressions {
             online.setData(ModAttachments.ACTIVE_PROGRESSION, current);
             if (previous != current) {
                 CraftingGrids.rematch(online);
+                sendCachedState(online);
             }
             CompletableFuture<Void> refreshCurrent = refreshProgression(server, current);
             if (previous != current && previous != ModAttachments.NO_PROGRESSION) {
@@ -138,9 +141,12 @@ public final class Progressions {
                     ProgressionSnapshot fresh = toSnapshot(progressionId, data);
                     if (state != null) {
                         ProgressionModels.ensureVersion(server, state.snapshotVersion());
-                        fresh = withKeyedState(server, fresh, state);
+                        fresh = withKeyedState(server, fresh, state).withTargetKey(state.target());
                     } else if (previous != null) {
                         fresh = fresh.withKeyedState(previous.completedKeys(), previous.openStage(), false);
+                        if (previous.currentMilestoneId() == null || previous.currentMilestoneId().equals(fresh.currentMilestoneId())) {
+                            fresh = fresh.withTargetKey(previous.targetKey());
+                        }
                     }
                     store(server, fresh);
                 }, server);
@@ -148,7 +154,8 @@ public final class Progressions {
 
     /**
      * Applies a keyed state the website just answered (state read or events reply). Milestones still waiting in the
-     * outbox stay completed: the website has not seen them yet. Call on the server thread.
+     * outbox stay completed: the website has not seen them yet. The target stays the known one: only the game changes
+     * it, and this answer may have left the website before the last change. Call on the server thread.
      */
     public static void applyKeyedState(MinecraftServer server, long progressionId, ArfforniaApiDtos.ProgressionState state) {
         find(server, progressionId).ifPresent(snapshot -> {
@@ -170,6 +177,14 @@ public final class Progressions {
         find(server, progressionId).ifPresent(snapshot -> {
             PROGRESSION_APPLIED.merge(progressionId, REQUESTS.incrementAndGet(), Math::max);
             store(server, snapshot.withCompletedKey(milestoneKey));
+        });
+    }
+
+    /** Records the target the website just accepted, so the team sees it before the next refresh answers. */
+    public static void recordTarget(MinecraftServer server, long progressionId, @Nullable String milestoneKey) {
+        find(server, progressionId).ifPresent(snapshot -> {
+            PROGRESSION_APPLIED.merge(progressionId, REQUESTS.incrementAndGet(), Math::max);
+            store(server, snapshot.withTarget(milestoneKey));
         });
     }
 
@@ -195,9 +210,11 @@ public final class Progressions {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (activeProgressionOf(player) == snapshot.id()) {
                 PacketDistributor.sendToPlayer(player, new ClientboundProgressionStatePacket(snapshot));
+                TargetNameSync.send(player);
                 CraftingGrids.rematch(player);
             }
         }
+        ElevatorGoals.refreshOpen(server, snapshot.id());
     }
 
     /** Spec 024 {@code stage_opened}: for the online players of the progression; the last stage is the model's highest. */
@@ -217,6 +234,7 @@ public final class Progressions {
     public static void sendCachedState(ServerPlayer player) {
         find(player.server, activeProgressionOf(player))
                 .ifPresent(snapshot -> PacketDistributor.sendToPlayer(player, new ClientboundProgressionStatePacket(snapshot)));
+        TargetNameSync.send(player);
     }
 
     /** Records {@code request} as applied for {@code key} unless a newer request was already applied. */

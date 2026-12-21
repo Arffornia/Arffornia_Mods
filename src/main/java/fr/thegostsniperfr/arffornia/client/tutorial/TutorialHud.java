@@ -2,12 +2,14 @@ package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.HudPlacement;
+import fr.thegostsniperfr.arffornia.client.Keybindings;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.FitScale;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -153,14 +155,14 @@ public final class TutorialHud {
         g.pose().popPose();
     }
 
-    /** The target line: "Milestone" in the accent, then the milestone, in the tracker's panel family. */
-    public static void targetLine(GuiGraphics g, Component target) {
+    /** The target line: "Milestone" in the accent, then the milestone; without one, the key that opens the graph and what to do there. */
+    public static void targetLine(GuiGraphics g, ClientboundUpdateTargetNamePacket goal) {
         begin(g);
-        drawTargetLine(g, target);
+        drawTargetLine(g, goal);
         end(g);
     }
 
-    private static void drawTargetLine(GuiGraphics g, Component target) {
+    private static void drawTargetLine(GuiGraphics g, ClientboundUpdateTargetNamePacket goal) {
         int[] at = HudPlacement.position(ClientConfig.TARGET_HUD_CORNER.get(), ClientConfig.TARGET_HUD_OFFSET_X.get(), offsetY(g), WIDTH, TARGET_H,
                 vw, vh);
         int x = at[0];
@@ -169,10 +171,14 @@ public final class TutorialHud {
         BrandPaint.cutEdge(g, x, y, WIDTH, TARGET_H, 3, BrandPaint.EDGE);
         g.fill(x, y + 3, x + 2, y + TARGET_H, BrandPaint.ORANGE);
         GuiLint.box(g, "panel", x, y, WIDTH, TARGET_H, BrandPaint.EDGE, 0, "", false);
-        Component label = Component.translatable("hud.arffornia.target.label");
-        float labelW = ArfKit.centredText(g, label, ArfKit.Font.UI, BrandPaint.SIZE, x + 6, y, TARGET_H, BrandPaint.ACCENT, TutorialPaint.Align.LEFT);
-        ArfKit.centredText(g, ArfKit.fit(target, ArfKit.Font.LABEL, BrandPaint.SIZE, WIDTH - 12 - labelW - 4), ArfKit.Font.LABEL, BrandPaint.SIZE,
-                x + 6 + labelW + 4, y, TARGET_H, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        float leadW = switch (goal.kind()) {
+            case MILESTONE -> ArfKit.centredText(g, Component.translatable("hud.arffornia.target.label"), ArfKit.Font.UI, BrandPaint.SIZE, x + 6, y,
+                    TARGET_H, BrandPaint.ACCENT, TutorialPaint.Align.LEFT) + 4;
+            case CHOOSE -> BrandPaint.kbd(g, Keybindings.OPEN_GRAPH_KEY.getTranslatedKeyMessage(), x + 6, y + 1, BrandPaint.ACCENT) + 4;
+            case TOUR -> 0;
+        };
+        ArfKit.centredText(g, ArfKit.fit(goal.targetName(), ArfKit.Font.LABEL, BrandPaint.SIZE, WIDTH - 12 - leadW), ArfKit.Font.LABEL, BrandPaint.SIZE,
+                x + 6 + leadW, y, TARGET_H, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
     }
 
     /** The HUD's panel: flat and see-through over the world, a plain edge (an orange one while it asks for attention). */

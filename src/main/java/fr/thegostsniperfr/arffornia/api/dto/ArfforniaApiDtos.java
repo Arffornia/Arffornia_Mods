@@ -121,6 +121,7 @@ public class ArfforniaApiDtos {
             @SerializedName("snapshot_version") int snapshotVersion,
             boolean retired,
             @SerializedName("open_stage") int openStage,
+            @Nullable String target,
             List<CompletedMilestone> completed,
             @Nullable List<StageState> stages
     ) {
@@ -155,7 +156,15 @@ public class ArfforniaApiDtos {
     public record ModelDocument(int version, List<ModelMilestone> milestones) {
     }
 
-    public record ModelMilestone(String key, int stage, @Nullable List<String> requires, @Nullable Map<String, String> title) {
+    public record ModelMilestone(String key, int stage, @Nullable List<String> requires, @Nullable Map<String, String> title,
+                                 @Nullable List<ModelItem> unlocks, @Nullable ModelValidation validation) {
+    }
+
+    /** An item id, or a tag starting with {@code #}. */
+    public record ModelItem(@Nullable String item) {
+    }
+
+    public record ModelValidation(@Nullable List<ModelItem> items) {
     }
 
     /**

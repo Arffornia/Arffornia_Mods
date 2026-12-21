@@ -10,6 +10,8 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.multiblock.ElevatorPreview;
 import fr.thegostsniperfr.arffornia.client.multiblock.SpaceElevatorRenderer;
 import net.minecraft.core.BlockPos;
+import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
+import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
@@ -268,12 +270,8 @@ public final class SceneRun {
                 if (server.overworld().getBlockEntity(pos) instanceof MachineBlockEntity machine) {
                     machine.openMenu(player);
                 } else if (server.overworld().getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
-                    String details = new com.google.gson.Gson().toJson(elevator.getCachedMilestoneDetails());
-                    player.openMenu(elevator, buf -> {
-                        buf.writeBlockPos(pos);
-                        buf.writeUtf(details);
-                        buf.writeBoolean(false);
-                    });
+                    ElevatorGoal goal = ElevatorGoal.target(elevator.getCachedMilestoneDetails());
+                    player.openMenu(elevator, buf -> SpaceElevatorMenu.writeOpenData(buf, pos, goal));
                 }
             });
         });

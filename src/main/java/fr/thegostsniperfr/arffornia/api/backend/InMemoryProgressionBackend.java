@@ -71,6 +71,12 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
         return this;
     }
 
+    /** The website stops describing this milestone, as when it goes down. */
+    public InMemoryProgressionBackend forgetMilestone(String key) {
+        milestones.values().removeIf(details -> key.equals(details.key()));
+        return this;
+    }
+
     public InMemoryProgressionBackend putMilestone(ArfforniaApiDtos.MilestoneDetails details) {
         milestones.put(details.id(), details);
         return this;
@@ -89,7 +95,11 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
 
     /** Adds a milestone to the published model (shared by every test, so use distinct keys). */
     public InMemoryProgressionBackend putModelMilestone(String key, int stage, String... requires) {
-        modelMilestones.put(key, new ArfforniaApiDtos.ModelMilestone(key, stage, List.of(requires), null));
+        return putModelMilestone(key, key, stage, requires);
+    }
+
+    public InMemoryProgressionBackend putModelMilestone(String key, String title, int stage, String[] requires) {
+        modelMilestones.put(key, new ArfforniaApiDtos.ModelMilestone(key, stage, List.of(requires), Map.of("en", title), null, null));
         return this;
     }
 
@@ -199,6 +209,15 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
                 .findFirst().orElse(null);
     }
 
+    @Nullable
+    private String targetKeyOf(long progressionId) {
+        return activeProgressionByPlayer.entrySet().stream()
+                .filter(e -> e.getValue() == progressionId)
+                .map(e -> targetKeyByPlayer.get(e.getKey()))
+                .filter(java.util.Objects::nonNull)
+                .findFirst().orElse(null);
+    }
+
     @Override
     public CompletableFuture<ArfforniaApiDtos.ProgressionState> fetchProgressionState(long progressionId) {
         if (!completedByProgression.containsKey(progressionId)) {
@@ -246,7 +265,7 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
         List<ArfforniaApiDtos.CompletedMilestone> completed = completedKeysByProgression.getOrDefault(progressionId, Set.of()).stream()
                 .sorted().map(key -> new ArfforniaApiDtos.CompletedMilestone(key, "2026-01-01T00:00:00Z")).toList();
         return new ArfforniaApiDtos.ProgressionState(progressionId, 1, retiredProgressions.contains(progressionId),
-                openStageByProgression.getOrDefault(progressionId, 1), completed, null);
+                openStageByProgression.getOrDefault(progressionId, 1), targetKeyOf(progressionId), completed, null);
     }
 
     @Override

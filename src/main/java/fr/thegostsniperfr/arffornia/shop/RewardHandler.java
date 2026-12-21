@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.shop;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.metrics.ArfforniaMetrics;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -24,6 +25,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Delivers website rewards: list the player's pending rewards, claim each one with a key recorded in
@@ -33,7 +35,8 @@ import java.util.function.Predicate;
  *
  * <p>Spec 020 "Inventory room": a reward is claimed only when all of it fits in the inventory, lucky boxes rolled first.
  * Nothing is ever dropped: a reward too large for any inventory stays pending, and what no longer fits at delivery goes
- * to the {@link LootStash}. Rewards made only of keys are claimed on join (D5).
+ * to the {@link LootStash}. Rewards made only of keys are claimed on join (D5), and
+ * claims left open are finished then. Nothing is given in a tutorial plot, whose inventory is thrown away.
  */
 public class RewardHandler {
     private final RewardsClient client;
@@ -96,18 +99,27 @@ public class RewardHandler {
     private CompletableFuture<JoinOutcome> claimKeysOnJoin(UUID uuid, RewardsClient.PendingResult result) {
         ServerPlayer player = deliverableTarget(uuid);
         if (player == null || !(result instanceof RewardsClient.PendingResult.Found found)) {
+            if (result instanceof RewardsClient.PendingResult.Found waiting && !waiting.rewards().isEmpty()) {
+                tellIfInPlot(uuid);
+            }
             return CompletableFuture.completedFuture(JoinOutcome.NOTHING);
         }
+        Set<Long> open = RewardClaimLedger.get(server).openClaimsOf(uuid).stream().map(RewardClaimLedger.Entry::rewardId).collect(Collectors.toSet());
         int stashMissing = LootStash.get(server).deliver(player);
-        boolean othersWaiting = stashMissing > 0 || found.rewards().stream().anyMatch(r -> !onlyKeys(r));
+        boolean othersWaiting = stashMissing > 0 || found.rewards().stream().anyMatch(r -> !onlyKeys(r) && !open.contains(r.id()));
         boolean keysWaiting = found.rewards().stream().anyMatch(RewardHandler::onlyKeys);
-        if (!keysWaiting || !claimsInFlight.add(uuid)) {
+        if (!keysWaiting && open.isEmpty() || !claimsInFlight.add(uuid)) {
             return CompletableFuture.completedFuture(new JoinOutcome(0, 0, othersWaiting || keysWaiting));
         }
         return planAndClaim(player, found, RewardHandler::onlyKeys)
-                .whenComplete((ignored, error) -> claimsInFlight.remove(uuid))
+                .whenComplete((summary, error) -> {
+                    claimsInFlight.remove(uuid);
+                    if (summary != null && summary.outcomes().contains(false)) {
+                        tellIfInPlot(uuid);
+                    }
+                })
                 .thenApply(summary -> new JoinOutcome(summary.keysDelivered(), summary.plan().slotsToFree(),
-                        othersWaiting || !summary.plan().undeliverable().isEmpty() || !summary.plan().tooLarge().isEmpty()));
+                        othersWaiting || summary.outcomes().subList(0, open.size()).contains(false) || !summary.plan().undeliverable().isEmpty() || !summary.plan().tooLarge().isEmpty()));
     }
 
     // The chat lines stay for the log; the title is what the player actually sees on join.
@@ -176,6 +188,11 @@ public class RewardHandler {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.busy").withStyle(ChatFormatting.YELLOW));
             return CompletableFuture.completedFuture(null);
         }
+        if (TutorialDimension.hasPlotInventory(player)) {
+            claimsInFlight.remove(uuid);
+            tellAfterTutorial(player);
+            return CompletableFuture.completedFuture(null);
+        }
         int stashMissing = LootStash.get(server).deliver(player);
 
         return client.fetchPending(uuid)
@@ -192,6 +209,7 @@ public class RewardHandler {
     private CompletableFuture<Void> claimAll(UUID uuid, RewardsClient.PendingResult result, int stashMissing) {
         ServerPlayer player = deliverableTarget(uuid);
         if (player == null) {
+            tellIfInPlot(uuid);
             return CompletableFuture.completedFuture(null);
         }
         switch (result) {
@@ -332,10 +350,11 @@ public class RewardHandler {
         }
     }
 
+    /** Null while the player cannot keep what they are given; the claim then stays open and is replayed later. */
     @Nullable
     private ServerPlayer deliverableTarget(UUID uuid) {
         ServerPlayer player = onlinePlayer.apply(uuid);
-        return player != null && player.isAlive() && !player.hasDisconnected() ? player : null;
+        return player != null && player.isAlive() && !player.hasDisconnected() && !TutorialDimension.hasPlotInventory(player) ? player : null;
     }
 
     private void deliverClaimed(ServerPlayer player, PendingReward reward, RewardDelivery.Prepared prepared) {
@@ -349,6 +368,7 @@ public class RewardHandler {
     private void report(UUID uuid, ClaimSummary summary, int stashMissing) {
         ServerPlayer player = deliverableTarget(uuid);
         if (player == null) {
+            tellIfInPlot(uuid);
             return;
         }
         RewardPlanner.Plan plan = summary.plan();
@@ -380,6 +400,17 @@ public class RewardHandler {
         } else if (delivered > 0 && !anyFailed) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.all_claimed").withStyle(ChatFormatting.GREEN));
         }
+    }
+
+    private void tellIfInPlot(UUID uuid) {
+        ServerPlayer player = onlinePlayer.apply(uuid);
+        if (player != null && TutorialDimension.hasPlotInventory(player)) {
+            tellAfterTutorial(player);
+        }
+    }
+
+    private static void tellAfterTutorial(ServerPlayer player) {
+        player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.after_tutorial", claimCommand()).withStyle(ChatFormatting.YELLOW));
     }
 
     private void sendTo(UUID uuid, Component message) {

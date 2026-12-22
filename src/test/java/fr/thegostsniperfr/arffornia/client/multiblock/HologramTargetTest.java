@@ -56,6 +56,15 @@ class HologramTargetTest {
     }
 
     @Test
+    void switchingToANeighbourKeepsTheHologramOfARightClickOn() {
+        target.click(FIRST, 0);
+        target.look(NEIGHBOUR, true, 10);
+        target.look(NEIGHBOUR, true, 10 + HologramTarget.SWITCH_TICKS);
+
+        assertTrue(NEIGHBOUR.equals(target.active()) && target.clicked(HologramTarget.CLICK_TICKS - 1));
+    }
+
+    @Test
     void aRightClickShowsTheHologramForAWhile() {
         target.click(FIRST, 0);
 

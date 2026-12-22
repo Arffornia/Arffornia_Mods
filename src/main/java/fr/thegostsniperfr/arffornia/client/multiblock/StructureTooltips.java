@@ -24,8 +24,12 @@ import java.util.Map;
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class StructureTooltips {
     private static final String JEI_USES_KEY = "key.jei.showUses";
-    private static final Map<Block, Integer> LAYERS_BELOW = new HashMap<>();
-    private static Collection<MultiblockDefinition> known = List.of();
+    /** Replaced whole, never changed: the game also builds tooltips on a background thread, for the recipe book's search. */
+    private static volatile Known known = new Known(List.of(), Map.of());
+
+    /** @param placing how to place each controller, for these definitions */
+    private record Known(Collection<MultiblockDefinition> definitions, Map<Block, Component> placing) {
+    }
 
     private StructureTooltips() {
     }
@@ -35,26 +39,38 @@ public final class StructureTooltips {
         List<Component> lines = event.getToolTip();
         if (event.getItemStack().is(ModItems.WRENCH.get())) {
             lines.add(Component.translatable("tooltip.arffornia.wrench.form").withStyle(ChatFormatting.GRAY));
-        } else if (event.getItemStack().getItem() instanceof BlockItem item
-                && MultiblockDefinitions.client().stream().anyMatch(definition -> definition.trigger() == item.getBlock())) {
+        } else if (event.getItemStack().getItem() instanceof BlockItem item && placing().containsKey(item.getBlock())) {
             if (ModList.get().isLoaded("jei")) {
                 lines.add(1, Component.translatable("tooltip.arffornia.controller.plan",
                         Component.keybind(JEI_USES_KEY).withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GRAY));
             }
-            int below = layersBelow(item.getBlock());
-            lines.add(ModList.get().isLoaded("jei") ? 2 : 1, (below > 0 ? Component.translatable("tooltip.arffornia.controller.place_raised", below)
-                    : Component.translatable("tooltip.arffornia.controller.place")).withStyle(ChatFormatting.GRAY));
+            lines.add(ModList.get().isLoaded("jei") ? 2 : 1, placing().get(item.getBlock()));
         }
     }
 
-    /** How many layers of its structure stand under a controller: on the ground itself, they would be in it. */
-    private static int layersBelow(Block controller) {
+    private static Map<Block, Component> placing() {
         Collection<MultiblockDefinition> definitions = MultiblockDefinitions.client();
-        if (definitions != known) {
-            known = definitions;
-            LAYERS_BELOW.clear();
+        Known current = known;
+        if (current.definitions() != definitions) {
+            Map<Block, Component> placing = new HashMap<>();
+            for (MultiblockDefinition definition : definitions) {
+                try {
+                    placing.put(definition.trigger(), placing(MultiblockPlan.of(definition)));
+                } catch (RuntimeException e) {
+                    Arffornia.LOGGER.error("No tooltip for the controller of {}: the server sent a definition that has no plan", definition.id(), e);
+                }
+            }
+            current = new Known(definitions, Map.copyOf(placing));
+            known = current;
         }
-        return LAYERS_BELOW.computeIfAbsent(controller, trigger -> known.stream().filter(definition -> definition.trigger() == trigger)
-                .mapToInt(definition -> MultiblockPlan.of(definition).trigger().getY()).max().orElse(0));
+        return current.placing();
+    }
+
+    /** Placed on the ground, a controller of an upper layer would have the layers below it in the ground. */
+    private static Component placing(MultiblockPlan plan) {
+        int below = plan.trigger().getY();
+        return plan.support().map(support -> Component.translatable("tooltip.arffornia.controller.place_on", support.getName()))
+                .orElseGet(() -> below == 0 ? Component.translatable("tooltip.arffornia.controller.place")
+                        : Component.translatable("tooltip.arffornia.controller.place_raised", below)).withStyle(ChatFormatting.GRAY);
     }
 }

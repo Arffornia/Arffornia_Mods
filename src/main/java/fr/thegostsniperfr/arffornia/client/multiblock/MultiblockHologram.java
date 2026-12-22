@@ -48,8 +48,12 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Draws the plan of one unformed structure in the world: the lowest unfinished layer as large ghosts, the layers above
@@ -85,6 +89,8 @@ public final class MultiblockHologram {
     private static List<BlockPlacement> cachedMissing = List.of();
     private static BuildProgress cachedProgress = BuildProgress.COMPLETE;
     private static boolean isReady;
+    private static List<Component> cachedSummary = List.of();
+    private static Map<BlockPlacement, PartChoice> cachedChoices = Map.of();
     /** A trigger a tutorial step points at (spec 023 {@code hologram}): its ghosts show without the Wrench. */
     @Nullable
     private static BlockPos pinned;
@@ -187,10 +193,15 @@ public final class MultiblockHologram {
             cachedMissing = List.of();
             cachedProgress = BuildProgress.COMPLETE;
             isReady = false;
+            cachedSummary = List.of();
+            cachedChoices = Map.of();
             definition(level, trigger).ifPresent(definition -> {
                 cachedMissing = definition.shape().missing(level, trigger, Multiblocks.planFacing(level.getBlockState(trigger)));
                 cachedProgress = BuildProgress.of(level, trigger, cachedMissing, plan(definition));
                 isReady = definition.shape().match(level, trigger).isPresent();
+                cachedSummary = summary(definition, cachedProgress);
+                cachedChoices = Stream.concat(cachedProgress.next().stream(), cachedProgress.wrong().stream()).distinct().collect(Collectors.toMap(
+                        Function.identity(), placement -> definition.shape().choice(placement.state(), placement.pos().getY() - trigger.getY())));
             });
         }
         return cachedMissing;
@@ -207,26 +218,24 @@ public final class MultiblockHologram {
         poseStack.pushPose();
         poseStack.translate(-origin.x, -origin.y, -origin.z);
         if (progress.buried() > 0) {
-            raised(poseStack, camera, minecraft, buffers, progress.buried(), plan(definition.get()), new BlockPlacement(trigger.above(progress.buried()), level.getBlockState(trigger)));
+            raised(poseStack, minecraft, buffers, new BlockPlacement(trigger.above(progress.buried()), level.getBlockState(trigger)));
+            label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(trigger), cachedSummary);
         } else {
+            Optional<BlockPlacement> aimed = aimed(progress, player, minecraft.hitResult);
             ghosts(poseStack, minecraft, buffers, progress.next(), NEXT_SCALE, NEXT_ALPHA);
             ghosts(poseStack, minecraft, buffers, progress.later(), LATER_SCALE, LATER_ALPHA);
-            boolean showsMovable = outlines(poseStack, buffers, progress, definition.get(), trigger, player);
-            labels(poseStack, camera, minecraft, buffers, progress, showsMovable, definition.get(), trigger, player);
+            outlines(poseStack, buffers, progress, aimed.orElse(null), player);
+            label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(trigger).add(0, 1.1, 0), cachedSummary);
+            aimed.ifPresent(placement -> label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(placement.pos()).add(0, 0.35, 0),
+                    describe(placement, progress.wrong().contains(placement))));
         }
         poseStack.popPose();
     }
 
-    private static void raised(PoseStack poseStack, Camera camera, Minecraft minecraft, MultiBufferSource.BufferSource buffers, int blocks,
-                               MultiblockPlan plan, BlockPlacement controller) {
+    private static void raised(PoseStack poseStack, Minecraft minecraft, MultiBufferSource.BufferSource buffers, BlockPlacement controller) {
         ghosts(poseStack, minecraft, buffers, List.of(controller), NEXT_SCALE, NEXT_ALPHA);
         LevelRenderer.renderLineBox(poseStack, buffers.getBuffer(RenderType.lines()), new AABB(controller.pos()).deflate(0.06), 1.0F, 1.0F, 1.0F, 1.0F);
         buffers.endBatch(RenderType.lines());
-        List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable("gui.arffornia.plan.buried").withStyle(ChatFormatting.GOLD));
-        plan.blocks().stream().filter(block -> block.pos().equals(plan.trigger().below()))
-                .forEach(block -> lines.add(Component.translatable("gui.arffornia.plan.below", block.state().getBlock().getName())));
-        label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(controller.pos().below(blocks)), lines);
     }
 
     private static void ghosts(PoseStack poseStack, Minecraft minecraft, MultiBufferSource.BufferSource buffers, List<BlockPlacement> placements,
@@ -250,82 +259,62 @@ public final class MultiblockHologram {
         buffers.endBatch(Sheets.translucentCullBlockSheet());
     }
 
-    /**
-     * Red: another block stands there. White: the block in hand goes there. Blue: a part that can move or be swapped.
-     *
-     * @return whether something is outlined in blue
-     */
-    private static boolean outlines(PoseStack poseStack, MultiBufferSource.BufferSource buffers, BuildProgress progress,
-                                 MultiblockDefinition definition, BlockPos trigger, LocalPlayer player) {
+    /** Red: another block stands there. White: the block in hand goes there. Blue: the part under the crosshair can move or be swapped. */
+    private static void outlines(PoseStack poseStack, MultiBufferSource.BufferSource buffers, BuildProgress progress,
+                                 @Nullable BlockPlacement aimed, LocalPlayer player) {
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         for (BlockPlacement placement : progress.wrong()) {
             LevelRenderer.renderLineBox(poseStack, lines, new AABB(placement.pos()).inflate(0.002), 1.0F, 0.2F, 0.2F, 1.0F);
         }
         Block held = player.getMainHandItem().getItem() instanceof BlockItem item ? item.getBlock() : Blocks.AIR;
-        Block filler = commonest(progress.next());
-        boolean showsMovable = false;
         for (BlockPlacement placement : progress.next()) {
-            PartChoice choice = choice(definition, trigger, placement);
+            PartChoice choice = choice(placement);
             AABB box = new AABB(placement.pos()).deflate(0.06);
             if (placement.state().is(held) || choice.accepts(held)) {
                 LevelRenderer.renderLineBox(poseStack, lines, box, 1.0F, 1.0F, 1.0F, 1.0F);
-            } else if (!choice.isFixed() && !placement.state().is(filler)) {
+            } else if (placement == aimed && !choice.isFixed()) {
                 LevelRenderer.renderLineBox(poseStack, lines, box, 0.35F, 0.65F, 1.0F, 1.0F);
-                showsMovable = true;
             }
         }
         buffers.endBatch(RenderType.lines());
-        return showsMovable;
     }
 
-    /** The layer's filler (casing, bricks): outlining each of its blocks because glass also fits would hide the ports. */
-    private static Block commonest(List<BlockPlacement> placements) {
-        Block best = Blocks.AIR;
-        long most = 1;
-        for (Block block : placements.stream().map(placement -> placement.state().getBlock()).distinct().toList()) {
-            long count = placements.stream().filter(placement -> placement.state().is(block)).count();
-            if (count > most) {
-                best = block;
-                most = count;
-            }
-        }
-        return best;
+    private static PartChoice choice(BlockPlacement placement) {
+        return cachedChoices.getOrDefault(placement, PartChoice.FIXED);
     }
 
-    private static PartChoice choice(MultiblockDefinition definition, BlockPos trigger, BlockPlacement placement) {
-        return definition.shape().choice(placement.state(), placement.pos().getY() - trigger.getY());
-    }
-
-    private static void labels(PoseStack poseStack, Camera camera, Minecraft minecraft, MultiBufferSource.BufferSource buffers, BuildProgress progress,
-                               boolean showsMovable, MultiblockDefinition definition, BlockPos trigger, LocalPlayer player) {
-        List<Component> summary = new ArrayList<>();
+    private static List<Component> summary(MultiblockDefinition definition, BuildProgress progress) {
         if (isReady) {
-            summary.add(Component.translatable("gui.arffornia.plan.ready", definition.trigger().getName()).withStyle(ChatFormatting.GREEN));
-        } else if (!progress.isComplete()) {
-            summary.add(Component.translatable("gui.arffornia.plan.left", progress.next().size(), progress.toPlace()));
-            if (!progress.wrong().isEmpty()) {
-                BlockState wanted = progress.wrong().getFirst().state();
-                summary.add((progress.wrong().size() == 1 && !wanted.isAir()
-                        ? Component.translatable("gui.arffornia.plan.wrong_one", wanted.getBlock().getName())
-                        : Component.translatable("gui.arffornia.plan.wrong", progress.wrong().size())).withStyle(ChatFormatting.RED));
-            }
-            if (showsMovable) {
-                summary.add(Component.translatable("gui.arffornia.plan.movable").withStyle(ChatFormatting.AQUA));
-            }
+            return List.of(Component.translatable("gui.arffornia.plan.ready", definition.trigger().getName()).withStyle(ChatFormatting.GREEN));
         }
-        label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(trigger).add(0, 1.1, 0), summary);
-        aimed(progress, player, minecraft.hitResult).ifPresent(placement -> {
-            List<Component> lines = new ArrayList<>();
-            boolean wrong = progress.wrong().contains(placement);
-            if (placement.state().isAir()) {
-                lines.add(Component.translatable("gui.arffornia.plan.clear").withStyle(ChatFormatting.RED));
-            } else {
-                Component name = placement.state().getBlock().getName();
-                lines.add(wrong ? Component.translatable("gui.arffornia.plan.replace", name).withStyle(ChatFormatting.RED) : name);
-                lines.addAll(choice(definition, trigger, placement).lines());
-            }
-            label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(placement.pos()).add(0, 0.35, 0), lines);
-        });
+        if (progress.isComplete()) {
+            return List.of();
+        }
+        if (progress.buried() > 0) {
+            Component tooLow = Component.translatable("gui.arffornia.plan.buried").withStyle(ChatFormatting.GOLD);
+            return List.of(tooLow, plan(definition).support().<Component>map(support -> Component.translatable("gui.arffornia.plan.below", support.getName()))
+                    .orElseGet(() -> Component.translatable("gui.arffornia.plan.raise")));
+        }
+        List<Component> lines = new ArrayList<>();
+        int toReplace = (int) progress.wrong().stream().filter(placement -> !placement.state().isAir()).count();
+        lines.add(Component.translatable("gui.arffornia.plan.left", progress.next().size(), progress.toPlace() + toReplace));
+        if (!progress.wrong().isEmpty()) {
+            lines.add((progress.wrong().size() == 1 && toReplace == 1
+                    ? Component.translatable("gui.arffornia.plan.wrong_one", progress.wrong().getFirst().state().getBlock().getName())
+                    : Component.translatable("gui.arffornia.plan.wrong", progress.wrong().size())).withStyle(ChatFormatting.RED));
+        }
+        return lines;
+    }
+
+    private static List<Component> describe(BlockPlacement placement, boolean isWrong) {
+        if (placement.state().isAir()) {
+            return List.of(Component.translatable("gui.arffornia.plan.clear").withStyle(ChatFormatting.RED));
+        }
+        Component name = placement.state().getBlock().getName();
+        List<Component> lines = new ArrayList<>();
+        lines.add(isWrong ? Component.translatable("gui.arffornia.plan.replace", name).withStyle(ChatFormatting.RED) : name);
+        lines.addAll(choice(placement).lines());
+        return lines;
     }
 
     /** The ghost or wrong block under the crosshair, unless a real block hides it. */

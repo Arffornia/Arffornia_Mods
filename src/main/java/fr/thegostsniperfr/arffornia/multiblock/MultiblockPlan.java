@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -37,6 +38,12 @@ public record MultiblockPlan(MultiblockDefinition definition, List<BlockPlacemen
 
     public int belowTrigger() {
         return (int) blocks.stream().filter(block -> block.pos().getY() < trigger.getY()).count();
+    }
+
+    /** The block that carries a controller of the second layer; empty when the controller stands on the ground or higher up. */
+    public Optional<Block> support() {
+        return trigger.getY() == 1 ? blocks.stream().filter(block -> block.pos().equals(trigger.below())).map(block -> block.state().getBlock()).findFirst()
+                : Optional.empty();
     }
 
     public int height() {

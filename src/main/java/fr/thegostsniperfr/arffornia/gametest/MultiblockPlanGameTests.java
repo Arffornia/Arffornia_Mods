@@ -179,7 +179,13 @@ public final class MultiblockPlanGameTests {
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void controllerAnswersAnEmptyHandAndLetsBlocksBePlaced(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
-        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "plan_reader"));
+        List<Component> answers = new ArrayList<>();
+        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "plan_reader")) {
+            @Override
+            public void displayClientMessage(Component message, boolean isAboveHotbar) {
+                answers.add(message);
+            }
+        };
         BlockPos pos = helper.absolutePos(CONTROLLER);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
 
@@ -187,7 +193,8 @@ public final class MultiblockPlanGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.MACHINE_CASING.get()));
         InteractionResult withCasing = helper.getBlockState(CONTROLLER).useWithoutItem(helper.getLevel(), player, hit);
 
-        helper.assertTrue(emptyHand.consumesAction() && withCasing == InteractionResult.PASS, "Got " + emptyHand + " and " + withCasing);
+        helper.assertTrue(emptyHand.consumesAction() && withCasing == InteractionResult.PASS && answers.size() == 1,
+                "Got " + emptyHand + " and " + withCasing + ", answers " + answers);
         helper.succeed();
     }
 
@@ -335,8 +342,9 @@ public final class MultiblockPlanGameTests {
         BlockPos far = helper.absolutePos(CONTROLLER).offset(5000, 0, 5000);
 
         boolean isAir = new LoadedBlocks(helper.getLevel()).getBlockState(far).isAir();
+        BlockPos trigger = Multiblocks.planTrigger(helper.getLevel(), far);
 
-        helper.assertTrue(isAir && !helper.getLevel().isLoaded(far), "The chunk at " + far + " was loaded");
+        helper.assertTrue(isAir && trigger.equals(far) && !helper.getLevel().isLoaded(far), "The chunk at " + far + " was loaded");
         helper.succeed();
     }
 

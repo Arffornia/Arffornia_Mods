@@ -44,7 +44,6 @@ final class HologramTarget {
     private void activate(BlockPos controller) {
         active = controller.immutable();
         candidate = null;
-        clickedUntil = Long.MIN_VALUE;
     }
 
     void clear() {

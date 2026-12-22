@@ -499,9 +499,9 @@ public final class SpaceElevatorBuildGameTests {
         stock(elevator, ElevatorPhases.FOUNDATION);
         elevator.buildNextPhase(player);
 
-        helper.assertTrue(elevator.lastLaunchGameTime() == Long.MIN_VALUE, "a refused launch signals nothing");
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
+                    helper.assertTrue(elevator.lastLaunchGameTime() == Long.MIN_VALUE, "a refused launch signals nothing");
                     MilestoneResult result = elevator.launch(player);
                     helper.assertTrue(result != null && result.isCompleted(), "the launch goes through, got " + result);
                 })

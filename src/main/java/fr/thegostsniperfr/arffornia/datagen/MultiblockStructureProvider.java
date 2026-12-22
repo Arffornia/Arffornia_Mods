@@ -3,20 +3,29 @@ package fr.thegostsniperfr.arffornia.datagen;
 import com.google.common.hash.Hashing;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockShape;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockShapes;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.io.ByteArrayOutputStream;
@@ -27,9 +36,11 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -277,6 +288,45 @@ public final class MultiblockStructureProvider implements DataProvider {
         return json;
     }
 
+    private static final Map<GuideMarkdown.Language, String> ALLOY_FURNACE_NOTES = Map.of(
+            GuideMarkdown.Language.EN, """
+                    The Alloy Furnace is a crucible fed by two to four kilns. Run Molten Channels, all at the crucible's height \
+                    and 16 at most, from the crucible to each kiln. A Smelter Controller stands in the middle of each kiln's \
+                    front, against its channel. Leave the kilns unformed: use the Wrench on the crucible only.
+
+                    A kiln is not laid out like a Smelter: follow the layers below. Its Energy Input Port may be a Firebox or, \
+                    with Create, a Kinetic Input Port.""",
+            GuideMarkdown.Language.FR, """
+                    Le Four à alliage est un creuset alimenté par deux à quatre fours. Pose des Rigoles de métal fondu, toutes à la \
+                    hauteur du creuset et 16 au plus, du creuset jusqu'à chaque four. Un Contrôleur de fonderie se place au \
+                    milieu de l'avant de chaque four, contre sa rigole. Ne forme pas les fours : utilise la clé sur le creuset \
+                    seulement.
+
+                    Un four n'a pas la même disposition qu'une Fonderie : suis les couches ci-dessous. Son Port d'entrée \
+                    d'énergie peut être un Foyer ou, avec Create, un Port d'entrée cinétique.""");
+
+    /** The guide page of the Alloy Furnace draws the plan of its shape, the one the hologram and JEI show. */
+    private static void writeAlloyFurnacePage(CachedOutput cache, Path assets, GuideMarkdown.Language language) {
+        MultiblockShape shape = MultiblockShapes.CODEC.parse(JsonOps.INSTANCE, alloyFurnace().get("shape")).getOrThrow();
+        MultiblockPlan plan = MultiblockPlan.of(new MultiblockDefinition(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "alloy_furnace"),
+                shape, ModBlocks.ALLOY_CRUCIBLE.get(), ModBlocks.ALLOY_FURNACE.get(), Optional.empty()));
+        char[][][] cells = new char[plan.height()][plan.span(Direction.Axis.Z)][plan.span(Direction.Axis.X)];
+        for (char[][] layer : cells) {
+            for (char[] row : layer) {
+                Arrays.fill(row, ' ');
+            }
+        }
+        Map<BlockState, Character> keys = new LinkedHashMap<>();
+        for (BlockPlacement block : plan.blocks()) {
+            char key = keys.computeIfAbsent(block.state(), state -> (char) ('A' + keys.size()));
+            cells[block.pos().getY()][block.pos().getZ()][block.pos().getX()] = key;
+        }
+        String[][] layers = Arrays.stream(cells).map(layer -> Arrays.stream(layer).map(String::new).toArray(String[]::new)).toArray(String[][]::new);
+        Map<Character, BlockState> states = new LinkedHashMap<>();
+        keys.forEach((state, key) -> states.put(key, state));
+        writeGuidePage(cache, assets, "alloy_furnace", "arffornia:alloy_crucible", layers, states, ALLOY_FURNACE_NOTES.get(language), language);
+    }
+
     /**
      * The Settling Tank (spec 022): a hollow box of tank casing from 3x3x3 to 9x9x9, glass allowed inside its faces.
      * Its guide page shows the smallest tank; the notes say how size sets the capacity.
@@ -437,6 +487,9 @@ public final class MultiblockStructureProvider implements DataProvider {
             writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, "settling_tank", "arffornia:settling_tank_controller",
                     SETTLING_TANK_EXAMPLE, settlingTankKeys(), SETTLING_TANK_NOTES.get(language), language)));
         }
+        for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
+            writes.add(CompletableFuture.runAsync(() -> writeAlloyFurnacePage(cache, assets, language)));
+        }
         for (Multiblock multiblock : multiblocks()) {
             writes.add(CompletableFuture.runAsync(() -> writeNbt(cache, data.resolve("structure/multiblock/" + multiblock.id() + ".nbt"), template(multiblock.layers(), multiblock.keys()))));
             writes.add(DataProvider.saveStable(cache, definition(multiblock), data.resolve("multiblock/" + multiblock.id() + ".json")));
@@ -453,8 +506,11 @@ public final class MultiblockStructureProvider implements DataProvider {
         String langCode = language.name().toLowerCase() + (language == GuideMarkdown.Language.EN ? "_us" : "_fr");
         Map<Character, String> blockIds = new LinkedHashMap<>();
         keys.forEach((key, value) -> blockIds.put(key, BuiltInRegistries.BLOCK.getKey(value.getBlock()).toString()));
+        Map<Character, String> facings = new LinkedHashMap<>();
+        keys.forEach((key, value) -> value.getOptionalValue(HorizontalDirectionalBlock.FACING).filter(facing -> facing != Direction.NORTH)
+                .ifPresent(facing -> facings.put(key, facing.getSerializedName())));
         String title = langValue(langCode, "block." + Arffornia.MODID + "." + id);
-        String page = GuideMarkdown.multiblockPage(language, title, trigger, List.of(layers), blockIds, notes);
+        String page = GuideMarkdown.multiblockPage(language, title, trigger, List.of(layers), blockIds, facings, notes);
         String folder = language == GuideMarkdown.Language.EN ? "" : "_" + langCode + "/";
         byte[] content = page.getBytes(StandardCharsets.UTF_8);
         try {

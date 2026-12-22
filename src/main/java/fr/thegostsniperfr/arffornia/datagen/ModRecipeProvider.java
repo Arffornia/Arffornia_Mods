@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.datagen;
 
+import fr.thegostsniperfr.arffornia.item.GuideBook;
+import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
+import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import fr.thegostsniperfr.arffornia.Arffornia;
@@ -24,6 +27,10 @@ public final class ModRecipeProvider extends RecipeProvider {
 
     @Override
     protected void buildRecipes(RecipeOutput output) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, GuideBook.stack().orElseThrow())
+                .requires(Items.BOOK).requires(Items.COPPER_INGOT)
+                .unlockedBy("has_book", has(Items.BOOK))
+                .save(output.withConditions(new ModLoadedCondition("guideme")), GuideBook.GUIDE);
         ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.MACHINE_CASING.get(), 4)
                 .pattern("ISI").pattern("S S").pattern("ISI")
                 .define('I', Items.IRON_INGOT).define('S', Items.STONE)

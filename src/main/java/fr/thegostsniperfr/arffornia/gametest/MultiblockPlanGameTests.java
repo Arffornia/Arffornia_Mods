@@ -10,6 +10,7 @@ import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.creative.ModCreativeTabs;
+import fr.thegostsniperfr.arffornia.item.GuideBook;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.BuildProgress;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
@@ -29,6 +30,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -421,6 +425,21 @@ public final class MultiblockPlanGameTests {
                 .map(Block.class::cast).toList();
 
         helper.assertTrue(without.isEmpty(), "Plans that do not list glass: " + without);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void bookAndCopperMakeTheArfforniaGuide(GameTestHelper helper) {
+        if (GuideBook.stack().isEmpty()) {
+            helper.succeed();
+            return;
+        }
+        CraftingInput grid = CraftingInput.of(2, 1, List.of(new ItemStack(Items.BOOK), new ItemStack(Items.COPPER_INGOT)));
+
+        ItemStack crafted = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel())
+                .map(recipe -> recipe.value().assemble(grid, helper.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
+
+        helper.assertTrue(ItemStack.isSameItemSameComponents(crafted, GuideBook.stack().get()), "Expected the Arffornia Guide, got " + crafted);
         helper.succeed();
     }
 

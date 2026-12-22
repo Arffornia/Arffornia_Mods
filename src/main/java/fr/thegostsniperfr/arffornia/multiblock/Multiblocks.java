@@ -109,6 +109,9 @@ public final class Multiblocks {
             return shape.problem(level, pos, machine).orElseGet(() -> Component.translatable("chat.arffornia.multiblock.incomplete", machine, 0))
                     .copy().withStyle(ChatFormatting.YELLOW);
         }
+        if (progress.buried() > 0) {
+            return Component.translatable("chat.arffornia.multiblock.status_buried", machine, progress.buried()).withStyle(ChatFormatting.YELLOW);
+        }
         return Component.translatable(progress.wrong().isEmpty() ? "chat.arffornia.multiblock.status" : "chat.arffornia.multiblock.status_wrong",
                 machine, progress.toPlace(), progress.wrong().size()).withStyle(ChatFormatting.YELLOW);
     }

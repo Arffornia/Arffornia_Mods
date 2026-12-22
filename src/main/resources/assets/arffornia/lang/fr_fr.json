@@ -901,6 +901,7 @@
   "arffornia.ponder.assembler.text_9": "Les objets vont dans le port d'entrée. La pièce sort par le port de sortie.",
   "chat.arffornia.multiblock.status": "%s : construction incomplète. Blocs à poser : %s. Le plan s'affiche autour du contrôleur, en commençant par la couche du bas.",
   "chat.arffornia.multiblock.status_wrong": "%s : construction incomplète. Blocs à poser : %s. Blocs à remplacer, entourés en rouge : %s. Le plan s'affiche autour du contrôleur, en commençant par la couche du bas.",
+  "chat.arffornia.multiblock.status_buried": "%s : construction incomplète. La couche du bas est dans le sol : pose le contrôleur plus haut (blocs : %s), ou creuse. Le plan s'affiche autour du contrôleur.",
   "chat.arffornia.multiblock.ready": "%s : tous les blocs sont en place. Utilise la Clé à molette sur le contrôleur pour former la machine.",
   "tooltip.arffornia.wrench.form": "À utiliser sur le contrôleur d'une machine finie pour la former",
   "tooltip.arffornia.controller.plan": "Appuie sur %s ici pour voir le plan de construction",

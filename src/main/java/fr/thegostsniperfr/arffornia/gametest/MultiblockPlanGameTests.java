@@ -40,7 +40,8 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class MultiblockPlanGameTests {
     private static final String PLATFORM = "platform_wide";
-    private static final BlockPos CONTROLLER = new BlockPos(6, 2, 6);
+    /** The platform's floor is at y = 1, so a structure one layer below its controller stands on it. */
+    private static final BlockPos CONTROLLER = new BlockPos(6, 3, 6);
 
     private MultiblockPlanGameTests() {
     }
@@ -151,7 +152,7 @@ public final class MultiblockPlanGameTests {
 
     @GameTest(template = PLATFORM)
     public static void controllerSetOnTheGroundIsReportedAsBuried(GameTestHelper helper) {
-        BlockPos onTheFloor = new BlockPos(6, 1, 6);
+        BlockPos onTheFloor = CONTROLLER.below();
         helper.setBlock(onTheFloor, ModBlocks.SMELTER_CONTROLLER.get());
         BlockPos trigger = helper.absolutePos(onTheFloor);
 
@@ -160,6 +161,7 @@ public final class MultiblockPlanGameTests {
 
         helper.assertTrue(progress.buried() == 1 && progress.next().stream().allMatch(block -> block.pos().getY() == trigger.getY()),
                 "The bottom layer is in the floor, got buried " + progress.buried());
+        assertStatus(helper, status(helper, onTheFloor), "status_buried", 1);
         helper.succeed();
     }
 

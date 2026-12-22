@@ -675,7 +675,7 @@
   "tutorial.arffornia.new_player.build_smelter.objective": "Place the %item:arffornia:item_output_port% where the ghost glows",
   "tutorial.arffornia.new_player.build_smelter.hint": "The Smelter melts ore into ingots over a coal fire. It is missing this one block.",
   "tutorial.arffornia.new_player.form_smelter.objective": "Press %key:key.use% on the %item:arffornia:smelter_controller% with the %item:arffornia:wrench%",
-  "tutorial.arffornia.new_player.form_smelter.hint": "Go round the corner to the grey block with a grille, outlined in orange. The all-orange one is done.",
+  "tutorial.arffornia.new_player.form_smelter.hint": "Go round the corner to the brass panel with a flame gauge and a red lever. The Item Output Port is already in place.",
   "tutorial.arffornia.new_player.launch.objective": "Press %key:key.use% on your Space Elevator to launch the capsule",
   "tutorial.arffornia.new_player.launch.hint": "Your factory is awake. One last click ends the tour.",
   "tutorial.arffornia.new_player.liftoff.objective": "Liftoff!",

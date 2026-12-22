@@ -1,3 +1,15 @@
 {
-  "parent": "arffornia:block/kinetic_input_port"
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "arffornia:block/metal_particle"
+  },
+  "children": {
+    "block": {
+      "parent": "arffornia:block/kinetic_input_port"
+    },
+    "gear": {
+      "parent": "arffornia:block/kinetic_input_port_gear"
+    }
+  }
 }

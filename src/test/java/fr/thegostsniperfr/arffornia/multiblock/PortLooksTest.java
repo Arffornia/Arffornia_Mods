@@ -1,0 +1,48 @@
+package fr.thegostsniperfr.arffornia.multiblock;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.core.Direction;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class PortLooksTest {
+    private static final Path BLOCKSTATES = Path.of("src/main/resources/assets/arffornia/blockstates");
+
+    @ParameterizedTest
+    @ValueSource(strings = {"item_input_port", "item_output_port", "fluid_input_port", "fluid_output_port", "energy_input_port", "firebox"})
+    void theModelledFrontIsDrawnOnTheSideThePortFaces(String port) throws IOException {
+        for (Direction front : Direction.values()) {
+            assertEquals(front, drawnFront(port, "facing=" + front.getSerializedName()), port + " facing " + front);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Direction.class)
+    void theGearOfTheKineticPortIsDrawnOnItsFront(Direction front) throws IOException {
+        boolean reversed = front.getAxisDirection() == Direction.AxisDirection.NEGATIVE;
+
+        assertEquals(front, drawnFront("kinetic_input_port", "axis=" + front.getAxis().getSerializedName() + ",reversed=" + reversed));
+    }
+
+    private static Direction drawnFront(String block, String variant) throws IOException {
+        JsonObject look = JsonParser.parseString(Files.readString(BLOCKSTATES.resolve(block + ".json")))
+                .getAsJsonObject().getAsJsonObject("variants").getAsJsonObject(variant);
+        Quaternionf turn = new Quaternionf().rotateYXZ((float) Math.toRadians(-degrees(look, "y")), (float) Math.toRadians(-degrees(look, "x")), 0);
+        Vector3f front = turn.transform(new Vector3f(0, 0, -1));
+        return Direction.getNearest(front.x, front.y, front.z);
+    }
+
+    private static int degrees(JsonObject look, String axis) {
+        return look.has(axis) ? look.get(axis).getAsInt() : 0;
+    }
+}

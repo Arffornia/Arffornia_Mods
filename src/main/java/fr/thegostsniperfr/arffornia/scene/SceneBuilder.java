@@ -101,7 +101,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "perf", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "perf", "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -155,6 +155,9 @@ public final class SceneBuilder {
         }
         if (scene.equals("elevator")) {
             shots.addAll(ElevatorScene.build(server, level, player, origin));
+        }
+        if (scene.equals("hand_blocks")) {
+            shots.addAll(HandBlocksScene.build(level, origin));
         }
         if (scene.equals("perf")) {
             PerfScenario.Layout layout = PerfScenario.build(server, level, player, origin,

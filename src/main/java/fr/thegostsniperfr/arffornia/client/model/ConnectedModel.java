@@ -2,14 +2,17 @@ package fr.thegostsniperfr.arffornia.client.model;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonDeserializationContext;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Transformation;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.Material;
@@ -44,8 +47,9 @@ import java.util.function.Function;
 
 /**
  * Block model loader {@code arffornia:connected}: walls of the same block join into one surface, with real relief.
- * {@code tiles} holds the 5 tiles of {@link ConnectedFace} in order, each as 4 quarter models whose quads all carry a
- * {@code cullface}, so a covered side costs nothing.
+ * {@code tiles} holds the 5 tiles of {@link ConnectedFace} in order, each as 4 quarter models. A block that joins nothing
+ * (a port, a controller) gives one {@code model} instead, for the same light on its relief. Every quad must carry a
+ * {@code cullface}, so a covered side costs nothing. {@code particle} is read from the outer model.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
@@ -63,6 +67,9 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
     }
 
     private static ConnectedModel read(JsonObject json, JsonDeserializationContext context) {
+        if (json.has("model")) {
+            return new ConnectedModel(new BlockModel[]{part(json.get("model"), context)});
+        }
         JsonArray tiles = GsonHelper.getAsJsonArray(json, "tiles");
         if (tiles.size() != ConnectedFace.TILES) {
             throw new JsonParseException("a connected model needs " + ConnectedFace.TILES + " tiles, got " + tiles.size());
@@ -74,10 +81,17 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
                 throw new JsonParseException("tile " + tile + " needs " + ConnectedFace.QUARTERS + " quarters, got " + models.size());
             }
             for (int quarter = 0; quarter < ConnectedFace.QUARTERS; quarter++) {
-                quarters[tile * ConnectedFace.QUARTERS + quarter] = context.deserialize(models.get(quarter), BlockModel.class);
+                quarters[tile * ConnectedFace.QUARTERS + quarter] = part(models.get(quarter), context);
             }
         }
         return new ConnectedModel(quarters);
+    }
+
+    private static BlockModel part(JsonElement json, JsonDeserializationContext context) {
+        if (!json.isJsonObject()) {
+            throw new JsonParseException("a part of a connected model must be a model object, got " + json);
+        }
+        return context.deserialize(json, BlockModel.class);
     }
 
     @Override
@@ -90,28 +104,40 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
     @Override
     public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter,
                            ModelState modelState, ItemOverrides overrides) {
+        if (quarters.length > 1 && !modelState.getRotation().equals(Transformation.identity())) {
+            throw new IllegalArgumentException("a connected model cannot be rotated by its blockstate: " + context.getModelName());
+        }
         BakedModel[] baked = new BakedModel[quarters.length];
         for (int i = 0; i < quarters.length; i++) {
             baked[i] = quarters[i].bake(baker, quarters[i], spriteGetter, modelState, true);
         }
-        return new Baked(baked, context);
+        return new Baked(baked, context, spriteGetter.apply(context.getMaterial("particle")), overrides);
     }
 
     private static final class Baked extends BakedModelWrapper<BakedModel> {
         private static final ModelProperty<short[]> KEYS = new ModelProperty<>();
 
         private final BakedModel[] quarters;
-        private final IGeometryBakingContext context;
+        private final ItemTransforms transforms;
+        private final boolean ambientOcclusion;
+        private final TextureAtlasSprite particle;
+        private final ItemOverrides overrides;
         private final AtomicReferenceArray<List<BakedQuad>> faces = new AtomicReferenceArray<>(FACES.length * ConnectedFace.KEYS);
 
-        private Baked(BakedModel[] quarters, IGeometryBakingContext context) {
+        private Baked(BakedModel[] quarters, IGeometryBakingContext context, TextureAtlasSprite particle, ItemOverrides overrides) {
             super(quarters[0]);
             this.quarters = quarters;
-            this.context = context;
+            this.transforms = context.getTransforms();
+            this.ambientOcclusion = context.useAmbientOcclusion();
+            this.particle = particle;
+            this.overrides = overrides;
         }
 
         @Override
         public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
+            if (quarters.length == 1) {
+                return modelData;
+            }
             short[] keys = new short[FACES.length];
             for (Direction face : FACES) {
                 BlockPos front = pos.relative(face);
@@ -151,17 +177,51 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
 
         private List<BakedQuad> assemble(Direction side, int key, RandomSource random) {
             List<BakedQuad> quads = new ArrayList<>();
+            if (quarters.length == 1) {
+                addLit(quads, quarters[0], side, random);
+                return List.copyOf(quads);
+            }
             for (int quarter = 0; quarter < ConnectedFace.QUARTERS; quarter++) {
-                BakedModel model = quarters[ConnectedFace.tileOf(key, quarter) * ConnectedFace.QUARTERS + quarter];
-                quads.addAll(model.getQuads(null, side, random, ModelData.EMPTY, null));
+                addLit(quads, quarters[ConnectedFace.tileOf(key, quarter) * ConnectedFace.QUARTERS + quarter], side, random);
             }
             return List.copyOf(quads);
+        }
+
+        private static void addLit(List<BakedQuad> quads, BakedModel model, Direction side, RandomSource random) {
+            for (BakedQuad quad : model.getQuads(null, side, random, ModelData.EMPTY, null)) {
+                quads.add(ReliefLight.litAs(quad, side));
+            }
+        }
+
+        @Override
+        public boolean useAmbientOcclusion() {
+            return ambientOcclusion;
+        }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() {
+            return particle;
+        }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon(ModelData data) {
+            return particle;
+        }
+
+        @Override
+        public ItemOverrides getOverrides() {
+            return overrides;
+        }
+
+        @Override
+        public ItemTransforms getTransforms() {
+            return transforms;
         }
 
         @Override
         public BakedModel applyTransform(ItemDisplayContext display, PoseStack pose,
                                          boolean leftHand) {
-            context.getTransforms().getTransform(display).apply(leftHand, pose);
+            transforms.getTransform(display).apply(leftHand, pose);
             return this;
         }
 

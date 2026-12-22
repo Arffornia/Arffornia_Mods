@@ -192,7 +192,8 @@ public final class TutorialTrail {
         shown = Mth.clamp(shown + (wanted ? 1 : -1) * frame * 4f, 0, 1);
         lastDrawn = 0;
         lastVisible = 0;
-        if (shown <= 0 || path.size() < 2) {
+        // One guide at a time: lights beside an arrow that points elsewhere read as two different places.
+        if (shown <= 0 || path.size() < 2 || pointerNeeded(Minecraft.getInstance())) {
             return;
         }
         Vec3 camera = event.getCamera().getPosition();
@@ -244,6 +245,17 @@ public final class TutorialTrail {
         return depth > 0 && Math.abs(to.dot(right)) < halfWidth && Math.abs(to.dot(right.cross(look))) < halfHeight;
     }
 
+    /** Whether the way to go is out of view, so an arrow must say where to turn. */
+    private static boolean pointerNeeded(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        if (player == null || target == null || mc.options.hideGui) {
+            return false;
+        }
+        Vec3 look = player.getLookAngle();
+        Vec3 to = way().subtract(player.getEyePosition());
+        return !isOnScreen(look, to) || hidden && !facing(look, to);
+    }
+
     /** Whether the way starts straight ahead, where the trail alone leads the player. */
     private static boolean facing(Vec3 look, Vec3 to) {
         Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
@@ -267,19 +279,17 @@ public final class TutorialTrail {
     static void renderPointer(GuiGraphics g, Minecraft mc) {
         pointerShown = false;
         LocalPlayer player = mc.player;
-        if (shown <= 0 || target == null || player == null) {
+        if (shown <= 0 || !pointerNeeded(mc)) {
             return;
         }
         Vec3 look = player.getLookAngle();
         Vec3 to = way().subtract(player.getEyePosition());
-        if (hidden ? facing(look, to) && lastVisible > 0 : isOnScreen(look, to)) {
-            return;
-        }
+        boolean ahead = hidden && facing(look, to);
         Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(look).normalize();
         double sx = to.dot(right);
-        double sy = hidden && !facing(look, to) ? 0 : to.dot(up);
-        if (Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
+        double sy = hidden && !ahead ? 0 : to.dot(up);
+        if (!ahead && Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
             sx = Math.copySign(to.length(), sx == 0 ? 1 : sx);
         }
         double angle = Math.atan2(-sy * 0.5, sx);

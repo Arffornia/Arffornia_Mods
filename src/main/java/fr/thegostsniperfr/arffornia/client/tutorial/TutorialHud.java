@@ -204,6 +204,10 @@ public final class TutorialHud {
 
     /** The target line: "Milestone" in the accent, then the milestone; without one, the key that opens the graph and what to do there. */
     public static void targetLine(GuiGraphics g, ClientboundUpdateTargetNamePacket goal) {
+        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+        if (step != null && GoalLine.hidden(goal.kind(), step.visible(), step.waitsOn())) {
+            return;
+        }
         begin(g);
         drawTargetLine(g, goal);
         end(g);
@@ -328,6 +332,8 @@ public final class TutorialHud {
     }
 
     private static final int NEED_ROW = 16;
+    /** A long item name shrinks to this size before it is cut. */
+    private static final float SMALLEST_NAME = 7;
 
     private static final int GRID_CELL = 18;
     private static final int GRID_H = 3 * GRID_CELL + 4;
@@ -464,8 +470,10 @@ public final class TutorialHud {
                 cy += NEED_ROW;
             }
             TutorialPaint.item(g, item, cx + 8, cy + 8, 16);
-            ArfKit.text(g, ArfKit.fit(item.getHoverName(), ArfKit.Font.LABEL, ArfKit.CAPTION, textW() - 18), ArfKit.Font.LABEL,
-                    ArfKit.CAPTION, cx + 18, cy + 4, BrandPaint.ACCENT, TutorialPaint.Align.LEFT);
+            float room = textW() - 18;
+            float size = Math.max(SMALLEST_NAME, Math.min(ArfKit.CAPTION, ArfKit.CAPTION * (room - 1) / ArfKit.width(item.getHoverName(), ArfKit.Font.LABEL, ArfKit.CAPTION)));
+            ArfKit.text(g, ArfKit.fit(item.getHoverName(), ArfKit.Font.LABEL, size, room), ArfKit.Font.LABEL,
+                    size, cx + 18, cy + 4, BrandPaint.ACCENT, TutorialPaint.Align.LEFT);
             cx += w;
         }
     }

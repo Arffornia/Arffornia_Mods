@@ -521,7 +521,7 @@ public final class PlaythroughRun {
                         item.getAsJsonObject().get("count").getAsInt()));
             }
             backend.putMilestone(new ArfforniaApiDtos.MilestoneDetails(id++, wanted.getAsString(),
-                    milestone.getAsJsonObject("title").get("en").getAsString(), "", stage, stage, 0, List.of(), needs));
+                    title.getOrDefault(Minecraft.getInstance().getLanguageManager().getSelected().substring(0, 2), title.get("en")), "", stage, stage, 0, List.of(), needs));
         }
     }
 
@@ -796,7 +796,7 @@ public final class PlaythroughRun {
             String seen = hands.client(() -> {
                 LocalPlayer player = Minecraft.getInstance().player;
                 List<TutorialClient.Highlight> blocks = TutorialClient.INSTANCE.highlights().stream()
-                        .filter(h -> h.kind() == TutorialClient.Kind.BLOCK && h.box() != null).toList();
+                        .filter(h -> h.kind() == TutorialClient.Kind.BLOCK && h.trail() && h.box() != null).toList();
                 if (blocks.isEmpty() || player == null) {
                     return "n/a: the step targets no block";
                 }

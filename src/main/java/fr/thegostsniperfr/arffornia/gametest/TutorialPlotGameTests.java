@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.config.TutorialConfig;
 import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -583,6 +584,17 @@ public final class TutorialPlotGameTests {
         restoreServerAllocator();
     }
 
+    // It takes every room: failing with its players online would fail every later plot test too.
+    @AfterBatch(batch = "tutorial_shared_rooms")
+    public static void afterSharedRooms(ServerLevel level) {
+        List.copyOf(level.getServer().getPlayerList().getPlayers()).forEach(TutorialPlotGameTests::leaveServer);
+    }
+
+    @AfterBatch(batch = "tutorial_gone_while_pasting")
+    public static void afterGoneWhilePasting(ServerLevel level) {
+        restoreServerAllocator();
+    }
+
     @AfterBatch(batch = "tutorial_queue")
     public static void afterQueue(ServerLevel level) {
         restoreServerAllocator();
@@ -596,6 +608,53 @@ public final class TutorialPlotGameTests {
     @AfterBatch(batch = "tutorial_offline")
     public static void afterOffline(ServerLevel level) {
         restoreServerAllocator();
+    }
+
+    private static String rooms() {
+        return PlotAllocator.current().orElseThrow().plots().stream().map(plot -> plot.state() + (plot.session() == null ? ""
+                : " " + plot.session().def().id() + " " + plot.session().online(plot.level().getServer()).stream().map(ServerPlayer::getScoreboardName).toList())).toList().toString();
+    }
+
+    /** The rule every other plot test relies on: a test that starts while the rooms are busy gets one when a test ends. */
+    @GameTest(template = "platform", timeoutTicks = 1200, batch = "tutorial_shared_rooms")
+    public static void aTestPlayerGetsARoomEvenWhenOtherTestsHoldThemAll(GameTestHelper helper) {
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        List<ServerPlayer> holders = new ArrayList<>();
+        for (int i = 0; i < TutorialConfig.MAX_PLOTS.get(); i++) {
+            holders.add(equipped(helper));
+        }
+        ServerPlayer late = equipped(helper);
+        holders.forEach(player -> Tutorials.begin(player, def.id(), "command"));
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(holders.stream().allMatch(TutorialPlotGameTests::inPlot), "every room is taken: " + rooms()))
+                .thenExecute(() -> {
+                    Tutorials.begin(late, def.id(), "command");
+                    holders.forEach(TutorialPlotGameTests::leaveServer);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(late), "the late player is in a room"))
+                .thenExecute(() -> leaveServer(late))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 400, batch = "tutorial_gone_while_pasting")
+    public static void aRoomBeingMadeForAPlayerWhoLeavesGoesToTheNextOne(GameTestHelper helper) {
+        PlotAllocator plots = ownAllocator(helper, 7, 1);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        ServerPlayer gone = equipped(helper);
+        ServerPlayer next = equipped(helper);
+        Tutorials.begin(gone, def.id(), "command");
+        leaveServer(gone);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(plots.plots().getFirst().state() == PlotAllocator.State.READY, "the room is made"))
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    Tutorials.begin(next, def.id(), "command");
+                    helper.assertTrue(inPlot(next), "the only room is free for the next player");
+                    leaveServer(next);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "platform", timeoutTicks = 400, batch = "tutorial_budget")

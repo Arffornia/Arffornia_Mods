@@ -29,6 +29,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
@@ -229,5 +230,23 @@ public final class RewardDeliveryGameTests {
         helper.assertTrue(missing == 1 && first == 64, "one stack given, one slot missing, got " + first + " and " + missing);
         helper.assertTrue(count(player, Items.DIAMOND) == 70, "the rest once there is room, got " + count(player, Items.DIAMOND));
         helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void aLuckyBoxGivesTheSameItemsEachTimeItsRewardIsTried(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        RewardDelivery delivery = new RewardDelivery(helper.getLevel().getServer());
+        PendingReward reward = boxes(GameTestIds.next());
+
+        List<String> rolls = Stream.generate(() -> delivery.prepare(player, reward).stacks().toString()).limit(5).distinct().toList();
+        String other = delivery.prepare(player, boxes(GameTestIds.next())).stacks().toString();
+
+        helper.assertTrue(rolls.size() == 1, "one roll for one reward, got " + rolls);
+        helper.assertTrue(!rolls.contains(other), "another reward has its own roll, got " + other + " twice");
+        helper.succeed();
+    }
+
+    private static PendingReward boxes(long id) {
+        return new PendingReward(id, "streak", List.of(new RewardEntry.LuckyBox("arffornia:streak", 20)));
     }
 }

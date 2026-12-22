@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
+import fr.thegostsniperfr.arffornia.api.WebsiteText;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorGoals;
 import fr.thegostsniperfr.arffornia.network.ClientboundProgressionStatePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
@@ -7,7 +9,6 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.recipe.staged.CraftingGrids;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -97,11 +98,24 @@ public final class TutorialSandbox {
         for (ServerPlayer member : session.online(server)) {
             PacketDistributor.sendToPlayer(member, new ClientboundProgressionStatePacket(snapshot));
             CraftingGrids.rematch(member);
-            String language = member.clientInformation().language();
-            Component target = SandboxMilestones.get(session.sandboxTarget())
-                    .map(m -> fr.thegostsniperfr.arffornia.api.WebsiteText.of(m.title(language)))
-                    .orElseGet(() -> Component.translatable("hud.arffornia.target.none"));
-            PacketDistributor.sendToPlayer(member, new ClientboundUpdateTargetNamePacket(target));
+            PacketDistributor.sendToPlayer(member, goal(session, member.clientInformation().language()));
         }
+        ElevatorGoals.refreshOpen(server, session.sandboxId());
+    }
+
+    /** The HUD's goal line inside a tutorial plot; empty for a player who is not in one. */
+    public static Optional<ClientboundUpdateTargetNamePacket> goalOf(ServerPlayer player, String language) {
+        return idOf(player).flatMap(TutorialSandbox::sessionOf).map(session -> goal(session, language));
+    }
+
+    private static ClientboundUpdateTargetNamePacket goal(TutorialSession session, String language) {
+        return openTarget(session)
+                .map(milestone -> ClientboundUpdateTargetNamePacket.milestone(WebsiteText.of(milestone.title(language))))
+                .orElseGet(ClientboundUpdateTargetNamePacket::tour);
+    }
+
+    /** The session's target while it is not delivered. */
+    public static Optional<SandboxMilestones.Milestone> openTarget(TutorialSession session) {
+        return SandboxMilestones.get(session.sandboxTarget()).filter(milestone -> !session.sandboxDelivered().contains(milestone.key()));
     }
 }

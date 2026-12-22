@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.progression.web;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorGoals;
 import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
@@ -49,10 +50,14 @@ public final class TargetMilestones {
             if (!accepted) {
                 return CompletableFuture.completedFuture(false);
             }
+            Progressions.recordTarget(server, progressionId, milestoneKey);
             if (milestoneKey != null && !player.isRemoved()) {
                 TriggerBus.fire(player, TriggerEvent.of("milestone_targeted", Map.of("milestone", milestoneKey)));
             }
-            return Progressions.refreshPlayer(player).handle((ignored, error) -> true);
+            return Progressions.refreshPlayer(player)
+                    .thenComposeAsync(ignored -> ElevatorGoals.lacksTargetId(server, progressionId)
+                            ? Progressions.refreshProgression(server, progressionId) : CompletableFuture.completedFuture(null), server)
+                    .handle((ignored, error) -> true);
         }, server);
     }
 }

@@ -223,6 +223,7 @@ public final class Tutorials {
         }
         setProgress(player, def, next.atStep(def.steps().get(index).id()));
         SESSIONS.put(player.getUUID(), session);
+        Progressions.sendCachedState(player);
         HOOKS.forEach(h -> h.started(session, player, resume));
         if (resume && def.space().isInstanced()) {
             for (int done = 0; done < index; done++) {
@@ -247,6 +248,7 @@ public final class Tutorials {
         }
         session.add(friend);
         SESSIONS.put(friend.getUUID(), session);
+        Progressions.sendCachedState(friend);
         TutorialProgress next = progress(friend, def.id()).begin(def.version(), def.steps().getFirst().id(), System.currentTimeMillis());
         setProgress(friend, def, next.atStep(session.step().id()));
         HOOKS.forEach(h -> h.started(session, friend, false));

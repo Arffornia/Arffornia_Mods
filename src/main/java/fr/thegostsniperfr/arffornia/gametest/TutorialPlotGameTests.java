@@ -32,6 +32,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -469,6 +471,35 @@ public final class TutorialPlotGameTests {
                     leaveServer(player);
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300, batch = "tutorial_hud_goal")
+    public static void theHudFollowsTheTourUntilAGoalIsTargetedAndAgainOnceItIsDelivered(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenWaitUntil(() -> assertHudGoal(helper, player, ClientboundUpdateTargetNamePacket.Kind.TOUR))
+                .thenExecute(() -> TargetMilestones.request(player, "tutorial/first_power"))
+                .thenWaitUntil(() -> assertHudGoal(helper, player, ClientboundUpdateTargetNamePacket.Kind.MILESTONE))
+                .thenExecute(() -> ProgressionEventSender.milestoneCompleted(player, "tutorial/first_power"))
+                .thenWaitUntil(() -> assertHudGoal(helper, player, ClientboundUpdateTargetNamePacket.Kind.TOUR))
+                .thenExecute(() -> {
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    /** The last goal line the server sent this player; packets leave at the end of the tick. */
+    private static void assertHudGoal(GameTestHelper helper, ServerPlayer player, ClientboundUpdateTargetNamePacket.Kind expected) {
+        var shown = ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
+                .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
+                .filter(ClientboundUpdateTargetNamePacket.class::isInstance).map(ClientboundUpdateTargetNamePacket.class::cast)
+                .reduce((before, after) -> after).map(ClientboundUpdateTargetNamePacket::kind).orElse(null);
+        helper.assertValueEqual(shown, expected, "HUD goal in the tour");
     }
 
     // ------------------------------------------------------------------ bot and party

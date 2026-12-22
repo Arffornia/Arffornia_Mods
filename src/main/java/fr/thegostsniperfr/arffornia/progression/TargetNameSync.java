@@ -2,9 +2,9 @@ package fr.thegostsniperfr.arffornia.progression;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.WebsiteText;
-import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
 import fr.thegostsniperfr.arffornia.i18n.LanguageWatch;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -13,9 +13,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.Optional;
 import java.util.UUID;
 
-/** The HUD's target milestone name, fetched from the website in the player's game language on join and again when they pick another one. */
+/** Keeps the HUD's goal line on the team's target: sent on join, on every change of the progression or the model, and when the player picks another language. */
 @EventBusSubscriber(modid = Arffornia.MODID)
 public final class TargetNameSync {
     private static final int TICKS_BETWEEN_CHECKS = 20;
@@ -25,34 +26,29 @@ public final class TargetNameSync {
     private TargetNameSync() {
     }
 
+    /** Call on the server thread. */
     public static void send(ServerPlayer player) {
-        String playerUuid = player.getUUID().toString().replace("-", "");
-        String language = player.clientInformation().language();
-        LANGUAGES.remember(player.getUUID(), language);
+        LANGUAGES.remember(player.getUUID(), player.clientInformation().language());
+        PacketDistributor.sendToPlayer(player, goalOf(player));
+    }
 
-        ArfforniaApiService.getInstance().fetchPlayerGraphData(playerUuid, language).thenAccept(graphData -> {
-            if (graphData != null && graphData.playerProgress() != null && graphData.playerProgress().currentTargetId() != null) {
-                int targetId = graphData.playerProgress().currentTargetId();
-                ArfforniaApiService.getInstance().fetchMilestoneDetails(targetId, language).thenAccept(details -> {
-                    if (!LANGUAGES.isCurrent(player.getUUID(), language)) {
-                        return;
-                    }
-                    if (details != null) {
-                        PacketDistributor.sendToPlayer(player, new ClientboundUpdateTargetNamePacket(WebsiteText.of(details.name())));
-                    } else {
-                        PacketDistributor.sendToPlayer(player, new ClientboundUpdateTargetNamePacket(Component.translatable("hud.arffornia.target.unknown")));
-                        Arffornia.LOGGER.warn("Could not fetch details for target milestone ID {} for player {}", targetId, player.getName().getString());
-                    }
-                });
-            } else {
-                PacketDistributor.sendToPlayer(player, new ClientboundUpdateTargetNamePacket(Component.translatable("hud.arffornia.target.none")));
-            }
-        }).exceptionally(ex -> {
-            Arffornia.LOGGER.error("Failed to fetch graph data for {}: {}", player.getName().getString(), ex.getMessage());
-            player.getServer().execute(() ->
-                    PacketDistributor.sendToPlayer(player, new ClientboundUpdateTargetNamePacket(Component.translatable("hud.arffornia.target.error"))));
-            return null;
-        });
+    /** What the HUD line says for {@code player}: their team's open target, else that a goal is to be chosen. */
+    private static ClientboundUpdateTargetNamePacket goalOf(ServerPlayer player) {
+        String language = player.clientInformation().language();
+        Optional<ClientboundUpdateTargetNamePacket> tour = TutorialSandbox.goalOf(player, language);
+        if (tour.isPresent()) {
+            return tour.get();
+        }
+        Optional<ProgressionSnapshot> progression = Progressions.find(player.server, Progressions.activeProgressionOf(player));
+        if (progression.isEmpty()) {
+            return ClientboundUpdateTargetNamePacket.milestone(Component.translatable("hud.arffornia.target.error"));
+        }
+        if (!progression.get().hasOpenTarget()) {
+            return ClientboundUpdateTargetNamePacket.choose();
+        }
+        return ClientboundUpdateTargetNamePacket.milestone(Optional.ofNullable(progression.get().targetKey())
+                .flatMap(key -> ProgressionModels.current(player.server).titleIn(key, language))
+                .<Component>map(WebsiteText::of).orElseGet(() -> Component.translatable("hud.arffornia.target.unknown")));
     }
 
     @SubscribeEvent

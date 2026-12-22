@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
@@ -499,7 +500,7 @@ public final class PlaythroughRun {
             List<String> requires = new ArrayList<>();
             milestone.getAsJsonArray("requires").forEach(r -> requires.add(r.getAsString()));
             int stage = milestone.get("stage").getAsInt();
-            backend.putModelMilestone(wanted.getAsString(), stage, requires.toArray(String[]::new));
+            backend.putModelMilestone(wanted.getAsString(), milestone.getAsJsonObject("title").get("en").getAsString(), stage, requires.toArray(String[]::new));
             List<ArfforniaApiDtos.MilestoneRequirement> needs = new ArrayList<>();
             for (JsonElement item : milestone.getAsJsonObject("validation").getAsJsonArray("items")) {
                 String itemId = item.getAsJsonObject().get("item").getAsString();
@@ -720,6 +721,9 @@ public final class PlaythroughRun {
         if (failure == null && log.ms > log.budgetS * 1000) {
             failure = "completed in " + log.ms + " ms, over the budget of " + log.budgetS + " s";
         }
+        if (failure == null && spec.has("after")) {
+            failure = playAfter(hands, spec.getAsJsonArray("after"), log);
+        }
         if (failure == null) {
             String missing = missingClue(hands, spec, log);
             if (missing != null) {
@@ -737,6 +741,21 @@ public final class PlaythroughRun {
         boolean goOn = advanced(hands, index) || !noSkip() && skip(hands, index, log);
         current = null;
         return goOn;
+    }
+
+    /** What the player does once the step is done ({@code after}): the actions above stop as soon as it completes. */
+    private String playAfter(Hands hands, JsonArray actions, StepLog log) {
+        try {
+            for (int a = 0; a < actions.size(); a++) {
+                JsonObject action = actions.get(a).getAsJsonObject();
+                perform(hands, action, log);
+                shot(String.format(Locale.ROOT, "z%02d-%s-after", a + 1, action.get("do").getAsString()));
+            }
+            return null;
+        } catch (Hands.Blocked blocked) {
+            shot("blocked");
+            return "after the step: " + blocked.getMessage();
+        }
     }
 
     /** Records where the screen says to go, and fails the step when nothing on screen says it. */
@@ -935,6 +954,17 @@ public final class PlaythroughRun {
             }
             case "click_text" -> hands.clickText(action.get("text").getAsString(), 5000);
             case "click_widget" -> hands.clickWidget(action.get("id").getAsString());
+            case "expect_widget" -> {
+                String id = action.get("id").getAsString();
+                if (!hands.waitFor(() -> Minecraft.getInstance().screen instanceof TutorialWidgetHost host && host.tutorialWidget(id) != null, 5000)) {
+                    throw new Hands.Blocked("widget \"" + id + "\" did not appear on screen " + screenName());
+                }
+            }
+            case "expect_own_menu" -> {
+                if (!hands.client(() -> Minecraft.getInstance().player.containerMenu == Minecraft.getInstance().player.inventoryMenu)) {
+                    throw new Hands.Blocked("a container is still open behind the screen: the inventory would ignore clicks");
+                }
+            }
             case "page_ready" -> {
                 if (!hands.client(PlaythroughWeb::usable)) {
                     throw new Hands.Blocked("the progression screen shows its browser error (WebGUI's Chromium did not start)");

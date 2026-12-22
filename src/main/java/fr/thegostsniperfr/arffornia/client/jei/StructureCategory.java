@@ -215,7 +215,7 @@ public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
             graphics.blitSprite(hovered ? BUTTON_HOVERED : BUTTON, 0, knobY(layers.shown), SLIDER_WIDTH, KNOB);
             Component label = Component.translatable("jei.arffornia.structure.layer", layers.shown, layers.count);
             Font font = Minecraft.getInstance().font;
-            graphics.drawString(font, label, (VIEW_SIZE - font.width(label)) / 2 - SLIDER_X, VIEW_SIZE + 3, TEXT, false);
+            graphics.drawString(font, label, -SLIDER_X, VIEW_SIZE + 3, TEXT, false);
         }
 
         @Override

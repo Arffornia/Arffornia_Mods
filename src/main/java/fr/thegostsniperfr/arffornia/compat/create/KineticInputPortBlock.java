@@ -5,10 +5,18 @@ import com.simibubi.create.foundation.block.IBE;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+
+import java.util.Arrays;
 
 /**
  * Spec 028 kinetic input port: a drive block for the Assembler, the Smelter and the Alloy Furnace kilns. A Create shaft
@@ -16,8 +24,51 @@ import net.minecraft.world.level.block.state.BlockState;
  * or more. It stays this block in the formed structure, so the shaft stays connected.
  */
 public class KineticInputPortBlock extends RotatedPillarKineticBlock implements IBE<KineticInputPortBlockEntity> {
+    /** Beside {@code axis} rather than a facing in its place: a port saved before it had a front keeps its axis, so its shaft. */
+    public static final BooleanProperty REVERSED = BooleanProperty.create("reversed");
+
     public KineticInputPortBlock(Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(REVERSED, false));
+    }
+
+    /** The side the gear is on; a shaft connects there and at the back. */
+    public static Direction front(BlockState state) {
+        return Direction.get(state.getValue(REVERSED) ? Direction.AxisDirection.NEGATIVE : Direction.AxisDirection.POSITIVE, state.getValue(AXIS));
+    }
+
+    public static BlockState withFront(BlockState state, Direction front) {
+        return state.setValue(AXIS, front.getAxis()).setValue(REVERSED, front.getAxisDirection() == Direction.AxisDirection.NEGATIVE);
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder.add(REVERSED));
+    }
+
+    /** Create picks the axis, to meet a shaft already there; the front is the end of it nearest to the player. */
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockState state = super.getStateForPlacement(context);
+        Direction.Axis axis = state.getValue(AXIS);
+        return Arrays.stream(context.getNearestLookingDirections()).filter(look -> look.getAxis() == axis).findFirst()
+                .map(look -> withFront(state, look.getOpposite())).orElse(state);
+    }
+
+    @Override
+    public BlockState getRotatedBlockState(BlockState state, Direction targetedFace) {
+        Direction front = front(state);
+        return withFront(state, front.getAxis() == targetedFace.getAxis() ? front.getOpposite() : front.getClockWise(targetedFace.getAxis()));
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return withFront(state, rotation.rotate(front(state)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return withFront(state, mirror.mirror(front(state)));
     }
 
     @Override

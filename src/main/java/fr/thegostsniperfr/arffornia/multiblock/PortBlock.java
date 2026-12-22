@@ -1,18 +1,34 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DirectionalBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
-/** A block placed in a structure where items or energy go in or out. Inert until the structure is formed. */
-public class PortBlock extends Block {
+/**
+ * A block placed in a structure where items or energy go in or out. Inert until the structure is formed. Its front looks
+ * at the player who placed it; that is only its look: it works from the same sides and a structure accepts it turned any way.
+ */
+public class PortBlock extends DirectionalBlock {
+    private static final List<Direction> FRONT_FIRST = List.of(Direction.NORTH, Direction.WEST, Direction.EAST, Direction.SOUTH, Direction.UP, Direction.DOWN);
+
     private final PortKind kind;
 
     public PortBlock(PortKind kind, Properties properties) {
         super(properties);
         this.kind = kind;
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     private static volatile Map<PortKind, Block> byKind;
@@ -28,7 +44,52 @@ public class PortBlock extends Block {
         return byKind.get(kind);
     }
 
+    public static BlockState of(PortKind kind, Direction front) {
+        return of(kind).defaultBlockState().setValue(FACING, front);
+    }
+
+    /** The same structure, front to the north, with each port turned to a side that leads out of it, its front if it can. */
+    public static List<BlockPlacement> turnedOutwards(List<BlockPlacement> structure) {
+        List<BlockPos> taken = structure.stream().filter(block -> !block.state().isAir()).map(BlockPlacement::pos).toList();
+        return structure.stream().map(block -> !(block.state().getBlock() instanceof PortBlock) ? block
+                : FRONT_FIRST.stream().filter(side -> leadsOut(taken, block.pos(), side)).findFirst()
+                .map(side -> new BlockPlacement(block.pos(), block.state().setValue(FACING, side))).orElse(block)).toList();
+    }
+
+    /** Whether the structure has nothing ahead of {@code from}: a hollow one has free places that lead nowhere. */
+    private static boolean leadsOut(List<BlockPos> taken, BlockPos from, Direction side) {
+        return taken.stream().noneMatch(pos -> {
+            int ahead = pos.subtract(from).get(side.getAxis()) * side.getAxisDirection().getStep();
+            return ahead > 0 && pos.equals(from.relative(side, ahead));
+        });
+    }
+
     public PortKind kind() {
         return kind;
+    }
+
+    @Override
+    protected MapCodec<? extends DirectionalBlock> codec() {
+        return simpleCodec(properties -> new PortBlock(kind, properties));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite());
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
     }
 }

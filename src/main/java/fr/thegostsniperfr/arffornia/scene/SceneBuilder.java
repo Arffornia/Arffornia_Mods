@@ -22,6 +22,8 @@ import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
+import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
@@ -330,9 +332,9 @@ public final class SceneBuilder {
             level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_ALL);
         }
         place(level, controller, ModBlocks.SETTLING_TANK_CONTROLLER.get(), Direction.SOUTH);
-        level.setBlock(controller.relative(Direction.NORTH, 4), ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState(), Block.UPDATE_ALL);
-        level.setBlock(new BlockPos(low.getX(), low.getY() + 2, low.getZ() + 2), ModBlocks.FLUID_OUTPUT_PORT.get().defaultBlockState(), Block.UPDATE_ALL);
-        level.setBlock(new BlockPos(high.getX(), low.getY() + 1, low.getZ() + 1), ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(controller.relative(Direction.NORTH, 4), PortBlock.of(PortKind.FLUID_INPUT, Direction.NORTH), Block.UPDATE_ALL);
+        level.setBlock(new BlockPos(low.getX(), low.getY() + 2, low.getZ() + 2), PortBlock.of(PortKind.FLUID_OUTPUT, Direction.WEST), Block.UPDATE_ALL);
+        level.setBlock(new BlockPos(high.getX(), low.getY() + 1, low.getZ() + 1), PortBlock.of(PortKind.ITEM_OUTPUT, Direction.EAST), Block.UPDATE_ALL);
         SettlingTankBlockEntity tank = (SettlingTankBlockEntity) form(level, player, controller);
         tank.tank().fill(new FluidStack(Fluids.LAVA, tank.tank().getCapacity() * 3 / 5), IFluidHandler.FluidAction.EXECUTE);
         Predicate<MinecraftServer> settling = server -> server.overworld().getBlockEntity(controller) instanceof SettlingTankBlockEntity machine

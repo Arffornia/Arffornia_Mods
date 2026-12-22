@@ -253,7 +253,8 @@ public record CuboidShape(List<Block> frame, List<Block> windows, Interior inter
             int needed = ports.getOrDefault(kind, new Range(0, 0)).min - counts.getOrDefault(kind, 0);
             for (; needed > 0 && spot < portSpots.size(); needed--, spot++) {
                 int index = portSpots.get(spot);
-                missing.set(index, new BlockPlacement(missing.get(index).pos(), PortBlock.of(kind).defaultBlockState()));
+                BlockPos pos = missing.get(index).pos();
+                missing.set(index, new BlockPlacement(pos, PortBlock.of(kind, box.outward(pos))));
             }
         }
         return missing;
@@ -347,6 +348,11 @@ public record CuboidShape(List<Block> frame, List<Block> windows, Interior inter
                 faces += (value == low.get(axis) ? 1 : 0) + (value == high.get(axis) ? 1 : 0);
             }
             return faces;
+        }
+
+        /** The way out of the box from a position in one of its faces. */
+        Direction outward(BlockPos pos) {
+            return frontOf(pos).orElse(pos.getY() == low.getY() ? Direction.DOWN : Direction.UP);
         }
 
         /** The side face {@code pos} lies in, when it lies in exactly one face and that face is not the top or bottom. */

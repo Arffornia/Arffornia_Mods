@@ -257,7 +257,7 @@ public record LineShape(List<Block> casing, List<Block> windows, Block exit, Cub
                 int needed = rules.getOrDefault(kind, new CuboidShape.Range(0, 0)).min() - counts.getOrDefault(kind, 0);
                 for (; needed > 0 && spot < spots.size(); needed--, spot++) {
                     int index = spots.get(spot);
-                    missing.set(index, new BlockPlacement(missing.get(index).pos(), PortBlock.of(kind).defaultBlockState()));
+                    missing.set(index, new BlockPlacement(missing.get(index).pos(), PortBlock.of(kind, step == 0 ? along.getOpposite() : along)));
                 }
             }
         }

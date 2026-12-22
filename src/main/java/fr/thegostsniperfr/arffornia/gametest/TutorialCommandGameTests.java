@@ -122,7 +122,8 @@ public final class TutorialCommandGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "platform", timeoutTicks = 300)
+    /** Its own batch: with every plot busy the owner gets the room card instead of being moved in. */
+    @GameTest(template = "platform", timeoutTicks = 300, batch = "tutorial_invite")
     public static void anInvitedFriendJoinsThePlot(GameTestHelper helper) {
         ServerPlayer owner = player(helper);
         ServerPlayer friend = player(helper);

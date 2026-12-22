@@ -926,5 +926,15 @@
   "gui.arffornia.plan.below": "Place here: %s, then the controller on top",
   "gui.arffornia.plan.raise": "Then place it higher (blocks: %s)",
   "gui.arffornia.plan.clear": "Remove this block: this place stays empty",
-  "gui.arffornia.plan.replace": "Replace with: %s"
+  "gui.arffornia.plan.replace": "Replace with: %s",
+  "jei.arffornia.structure": "Structure",
+  "jei.arffornia.structure.size": "%s x %s x %s blocks",
+  "jei.arffornia.structure.layer": "Layer %s of %s",
+  "jei.arffornia.structure.slider": "Drag or scroll to show the layers one by one",
+  "jei.arffornia.structure.wrench": "Last step: use it on the controller to form the machine",
+  "jei.arffornia.structure.last_step": "Last step: use the Wrench on the block %s",
+  "jei.arffornia.structure.on_layer": "Layer %s: %s",
+  "jei.arffornia.structure.guide": "Guide",
+  "jei.arffornia.structure.guide.open": "Open this machine's page in the Arffornia Guide",
+  "jei.arffornia.structure.guide.item": "To carry the guide: craft a book with a copper ingot"
 }

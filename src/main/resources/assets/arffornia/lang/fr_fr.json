@@ -926,5 +926,15 @@
   "gui.arffornia.plan.below": "Pose ici : %s, puis le contrôleur dessus",
   "gui.arffornia.plan.raise": "Puis repose-le plus haut (blocs : %s)",
   "gui.arffornia.plan.clear": "Enlève ce bloc : cet endroit reste vide",
-  "gui.arffornia.plan.replace": "Remplace par : %s"
+  "gui.arffornia.plan.replace": "Remplace par : %s",
+  "jei.arffornia.structure": "Structure",
+  "jei.arffornia.structure.size": "%s x %s x %s blocs",
+  "jei.arffornia.structure.layer": "Couche %s sur %s",
+  "jei.arffornia.structure.slider": "Glisse ou fais défiler pour voir les couches une par une",
+  "jei.arffornia.structure.wrench": "Dernière étape : à utiliser sur le contrôleur pour former la machine",
+  "jei.arffornia.structure.last_step": "Pour finir : utilise la Clé à molette sur le bloc %s",
+  "jei.arffornia.structure.on_layer": "Couche %s : %s",
+  "jei.arffornia.structure.guide": "Guide",
+  "jei.arffornia.structure.guide.open": "Ouvre la page de cette machine dans le Guide d'Arffornia",
+  "jei.arffornia.structure.guide.item": "Pour l'avoir sur toi : fabrique-le avec un livre et un lingot de cuivre"
 }

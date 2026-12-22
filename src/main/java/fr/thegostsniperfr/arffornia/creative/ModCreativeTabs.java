@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.creative;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.item.GuideBook;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -23,6 +24,7 @@ public class ModCreativeTabs {
                     .title(Component.translatable("creativetab.arffornia_tab"))
                     .displayItems((displayParameters, output) -> {
                         output.accept(ModItems.WRENCH.get());
+                        GuideBook.stack().ifPresent(output::accept);
                         output.accept(ModItems.STATION_COMPASS.get());
                         output.accept(ModBlocks.SPACE_ELEVATOR.get());
                         output.accept(ModBlocks.SMELTER_CONTROLLER.get());

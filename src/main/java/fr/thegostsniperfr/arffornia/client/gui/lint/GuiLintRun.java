@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.client.gui.lint;
 
+import net.minecraft.core.Direction;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -112,6 +115,7 @@ public final class GuiLintRun {
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     /**
      * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
@@ -132,6 +136,12 @@ public final class GuiLintRun {
     private static long at;
     private static boolean capturing;
     private static BlockPos base;
+    private static float homeYaw;
+    private static float homePitch;
+    /** Unformed Smelter controllers for the hologram shots, one block above the ground but the buried one. */
+    private static final BlockPos LONE = new BlockPos(20, 1, 0);
+    private static final BlockPos HALF_BUILT = new BlockPos(30, 1, 0);
+    private static final BlockPos BURIED = new BlockPos(40, 0, 0);
 
     private GuiLintRun() {
     }
@@ -240,10 +250,20 @@ public final class GuiLintRun {
     private static void build(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         base = mc.player.blockPosition();
+        homeYaw = mc.player.getYRot();
+        homePitch = mc.player.getXRot();
         server.execute(() -> {
             var level = server.overworld();
             level.setBlockAndUpdate(base.offset(-2, 0, -6), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
+            level.setBlockAndUpdate(LONE.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
+            level.setBlockAndUpdate(BURIED.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
+            BlockPos half = HALF_BUILT.offset(base);
+            level.setBlockAndUpdate(half, ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
+            MultiblockDefinitions.forTrigger(level, ModBlocks.SMELTER_CONTROLLER.get()).orElseThrow().shape().missing(level, half, Direction.SOUTH).stream()
+                    .filter(block -> block.pos().getY() < half.getY()).forEach(block -> level.setBlockAndUpdate(block.pos(), block.state()));
+            level.setBlockAndUpdate(half.east(), Blocks.DIRT.defaultBlockState());
             level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
         });
     }
 
@@ -258,6 +278,9 @@ public final class GuiLintRun {
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         LockedCraftPreview.showForTests(null);
+        if (!name.startsWith("hologram") && !mc.player.blockPosition().closerThan(base, 3)) {
+            stand(mc, base, homeYaw, homePitch, ItemStack.EMPTY);
+        }
         var inventory = mc.player.getInventory();
         switch (name) {
             case "space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step",
@@ -343,6 +366,13 @@ public final class GuiLintRun {
                 setData(menu, SettlingTankMenu.DEPTH, 5);
                 open(mc, new SettlingTankScreen(menu, inventory, Component.translatable("block.arffornia.settling_tank")));
             }
+            case "structure_smelter" -> StructurePageShot.open("smelter", ModBlocks.FIREBOX.get());
+            case "structure_settling_tank" -> StructurePageShot.open("settling_tank", Blocks.GLASS);
+            case "structure_alloy_furnace" -> StructurePageShot.open("alloy_furnace", ModBlocks.MOLTEN_CHANNEL.get());
+            case "structure_spectrometer" -> StructurePageShot.open("spectrometer", ModBlocks.SPECTROMETER_CORE.get());
+            case "hologram_lone" -> lookAtController(mc, LONE, 3, new ItemStack(ModItems.WRENCH.get()));
+            case "hologram_half_built" -> lookAtController(mc, HALF_BUILT, 3, new ItemStack(Items.BRICKS));
+            case "hologram_buried" -> lookAtController(mc, BURIED, 18, new ItemStack(ModItems.WRENCH.get()));
             case "crafting_locked" -> {
                 CraftingMenu menu = new CraftingMenu(1, inventory);
                 for (int slot : new int[]{1, 2, 3, 4, 6, 7, 8, 9}) {
@@ -402,6 +432,19 @@ public final class GuiLintRun {
 
     private static void setData(AbstractContainerMenu menu, int id, int value) {
         menu.setData(id, value);
+    }
+
+    /** Stands three blocks in front of a controller and looks at it with {@code held} in hand. */
+    private static void lookAtController(Minecraft mc, BlockPos controller, float pitch, ItemStack held) {
+        stand(mc, base.offset(controller.getX(), 0, controller.getZ() + 4), 180, pitch, held);
+    }
+
+    private static void stand(Minecraft mc, BlockPos pos, float yaw, float pitch, ItemStack held) {
+        mc.getSingleplayerServer().execute(() -> {
+            var player = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+            player.getInventory().setItem(player.getInventory().selected, held);
+            player.teleportTo(player.serverLevel(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, pitch);
+        });
     }
 
     private static void open(Minecraft mc, Screen screen) {

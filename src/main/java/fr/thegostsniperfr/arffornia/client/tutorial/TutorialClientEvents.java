@@ -165,12 +165,13 @@ public final class TutorialClientEvents {
     @SubscribeEvent
     public static void onScreenRender(ScreenEvent.Render.Post event) {
         Screen screen = event.getScreen();
-        if (screen instanceof AbstractContainerScreen<?> && TutorialHighlights.hasScreenHighlight(screen)) {
+        if (screen instanceof AbstractContainerScreen<?> container && TutorialHighlights.hasScreenHighlight(screen)) {
             var g = event.getGuiGraphics();
             g.pose().pushPose();
             g.pose().translate(0, 0, 400);
             TutorialHighlights.renderScreen(screen, g);
-            TutorialHud.render(g, 0);
+            TutorialHud.renderBeside(g, container.getGuiLeft(), container.getGuiTop(), container.getGuiLeft() + container.getXSize(),
+                    container.getGuiTop() + container.getYSize());
             g.pose().popPose();
         }
     }

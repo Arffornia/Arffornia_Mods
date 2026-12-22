@@ -32,7 +32,7 @@ clickable targets. Checks, with the rule they implement:
   P0  glyph-ink     GUI-12  on the glyph probe pages (one font family, flat background, the kit's text sizes): a copy
                             of a letter with fewer ink columns or rows than another copy of the same letter in the
                             same font and size, measured in the screenshot ("only" read as "orly")
-  P0  toast-cover   GUI-02  a toast (ours: tips, notices, achievements) over a widget, button or slot of the open screen:
+  P0  toast-cover   GUI-02  a toast (ours: tips, notices, achievements) or the tutorial tracker over a widget, button or slot of the open screen:
                             the container and kit screens are shot under a tip and an achievement toast; each must be
                             drawn clear or recorded as waiting, and both drawn where there is room (1080p, scale 1-2)
       target-size   GUI-14  a clickable box under 24x24 px at GUI scale 2 (12x12 GUI px)
@@ -55,7 +55,7 @@ HUD_KINDS = {"panel", "card", "chip", "keycap", "badge"}
 VANILLA_HUD_HALF = 121
 VANILLA_HUD_H = 59
 ADVISORY = ["target-size", "near-miss"]
-CONTAINERS = {"panel", "card", "button", "tab", "badge", "keycap", "field", "widget", "well", "chip"}
+CONTAINERS = {"panel", "tracker", "card", "button", "tab", "badge", "keycap", "field", "widget", "well", "chip"}
 KIT_BORDERED = {"button", "tab", "field", "chip"}
 TOLERANCE = 1.0
 
@@ -482,7 +482,7 @@ def check(layout, image):
         if drawn < layout.get("toastsDrawn", 0):
             found.append({"check": "toast-cover", "text": "", "kind": "toast", "rect": [0, 0, 0, 0],
                           "detail": f"only {drawn} of {layout['toastsDrawn']} toasts drawn where there is room for them"})
-    for toast in (b for b in boxes if b["kind"] == "toast"):
+    for toast in (b for b in boxes if b["kind"] in ("toast", "tracker")):
         for b in interactive:
             if intersection(toast, b) > 1:
                 report("toast-cover", toast, f"over {b['kind']} {b.get('text', '')[:30]!r}".rstrip())

@@ -655,7 +655,7 @@
   "tutorial.arffornia.first_steps.target_goal.objective": "Press %key:key.arffornia.open_graph% and target the goal First power",
   "tutorial.arffornia.first_steps.target_goal.hint": "The HUD then shows your target and what it asks for.",
   "tutorial.arffornia.first_steps.deliver_goal.objective": "Deliver what your Space Elevator shows, then launch",
-  "tutorial.arffornia.first_steps.deliver_goal.hint": "Open it to see what the goal asks. Hold W on an item to see how to make it.",
+  "tutorial.arffornia.first_steps.deliver_goal.hint": "%key:key.jei.showRecipe% on an item shows its recipe. Iron plate: ingot and %item:immersiveengineering:hammer% at a crafting table.",
   "tutorial.arffornia.field_guide.title": "Field guide",
   "tutorial.arffornia.field_guide.recipe_locked.text": "Locked. A goal unlocks it: %key:key.arffornia.open_graph% shows which",
   "tutorial.arffornia.field_guide.elevator_item.text": "Place it. This is where goals are delivered",

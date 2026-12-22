@@ -19,10 +19,20 @@ class PortLooksTest {
     private static final Path BLOCKSTATES = Path.of("src/main/resources/assets/arffornia/blockstates");
 
     @ParameterizedTest
-    @ValueSource(strings = {"item_input_port", "item_output_port", "fluid_input_port", "fluid_output_port", "energy_input_port", "firebox"})
+    @ValueSource(strings = {"item_output_port", "fluid_input_port", "energy_input_port"})
     void theModelledFrontIsDrawnOnTheSideThePortFaces(String port) throws IOException {
         for (Direction front : Direction.values()) {
             assertEquals(front, drawnFront(port, "facing=" + front.getSerializedName()), port + " facing " + front);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"item_input_port", "fluid_output_port", "firebox"})
+    void aPortThatMovesKeepsItsFrontWhileTheMachineWorks(String port) throws IOException {
+        for (Direction front : Direction.values()) {
+            for (boolean working : new boolean[]{false, true}) {
+                assertEquals(front, drawnFront(port, "facing=" + front.getSerializedName() + ",working=" + working), port + " facing " + front);
+            }
         }
     }
 

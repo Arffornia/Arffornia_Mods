@@ -28,7 +28,7 @@ public final class TemplateShape implements MultiblockShape {
     private final int minY;
 
     private TemplateShape(List<BlockPlacement> blocks, BlockPos triggerPos, List<Substitute> substitutes) {
-        this.blocks = List.copyOf(blocks);
+        this.blocks = PortBlock.turnedOutwards(blocks);
         this.triggerPos = triggerPos;
         this.substitutes = List.copyOf(substitutes);
         this.minY = blocks.stream().mapToInt(block -> block.pos().getY()).min().orElse(0);

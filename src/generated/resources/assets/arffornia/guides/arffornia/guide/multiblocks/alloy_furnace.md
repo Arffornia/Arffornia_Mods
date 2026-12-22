@@ -56,7 +56,7 @@ A kiln is not laid out like a Smelter: follow the layers below. Its Energy Input
   <Block id="minecraft:bricks" x="6" y="1" z="0" />
   <Block id="arffornia:item_input_port" x="7" y="1" z="0" />
   <Block id="minecraft:bricks" x="8" y="1" z="0" />
-  <Block id="arffornia:energy_input_port" x="0" y="1" z="1" />
+  <Block id="arffornia:energy_input_port" x="0" y="1" z="1" p:facing="west" />
   <Block id="minecraft:magma_block" x="1" y="1" z="1" />
   <Block id="arffornia:smelter_controller" x="2" y="1" z="1" p:facing="east" />
   <Block id="arffornia:molten_channel" x="3" y="1" z="1" />
@@ -64,12 +64,12 @@ A kiln is not laid out like a Smelter: follow the layers below. Its Energy Input
   <Block id="arffornia:molten_channel" x="5" y="1" z="1" />
   <Block id="arffornia:smelter_controller" x="6" y="1" z="1" p:facing="west" />
   <Block id="minecraft:magma_block" x="7" y="1" z="1" />
-  <Block id="arffornia:energy_input_port" x="8" y="1" z="1" />
+  <Block id="arffornia:energy_input_port" x="8" y="1" z="1" p:facing="east" />
   <Block id="minecraft:bricks" x="0" y="1" z="2" />
-  <Block id="arffornia:item_input_port" x="1" y="1" z="2" />
+  <Block id="arffornia:item_input_port" x="1" y="1" z="2" p:facing="south" />
   <Block id="minecraft:bricks" x="2" y="1" z="2" />
   <Block id="minecraft:bricks" x="6" y="1" z="2" />
-  <Block id="arffornia:item_output_port" x="7" y="1" z="2" />
+  <Block id="arffornia:item_output_port" x="7" y="1" z="2" p:facing="south" />
   <Block id="minecraft:bricks" x="8" y="1" z="2" />
   <Block id="minecraft:bricks" x="0" y="2" z="0" />
   <Block id="minecraft:bricks" x="1" y="2" z="0" />
@@ -125,7 +125,7 @@ A kiln is not laid out like a Smelter: follow the layers below. Its Energy Input
   <Block id="minecraft:bricks" x="6" y="0" z="0" />
   <Block id="arffornia:item_input_port" x="7" y="0" z="0" />
   <Block id="minecraft:bricks" x="8" y="0" z="0" />
-  <Block id="arffornia:energy_input_port" x="0" y="0" z="1" />
+  <Block id="arffornia:energy_input_port" x="0" y="0" z="1" p:facing="west" />
   <Block id="minecraft:magma_block" x="1" y="0" z="1" />
   <Block id="arffornia:smelter_controller" x="2" y="0" z="1" p:facing="east" />
   <Block id="arffornia:molten_channel" x="3" y="0" z="1" />
@@ -133,12 +133,12 @@ A kiln is not laid out like a Smelter: follow the layers below. Its Energy Input
   <Block id="arffornia:molten_channel" x="5" y="0" z="1" />
   <Block id="arffornia:smelter_controller" x="6" y="0" z="1" p:facing="west" />
   <Block id="minecraft:magma_block" x="7" y="0" z="1" />
-  <Block id="arffornia:energy_input_port" x="8" y="0" z="1" />
+  <Block id="arffornia:energy_input_port" x="8" y="0" z="1" p:facing="east" />
   <Block id="minecraft:bricks" x="0" y="0" z="2" />
-  <Block id="arffornia:item_input_port" x="1" y="0" z="2" />
+  <Block id="arffornia:item_input_port" x="1" y="0" z="2" p:facing="south" />
   <Block id="minecraft:bricks" x="2" y="0" z="2" />
   <Block id="minecraft:bricks" x="6" y="0" z="2" />
-  <Block id="arffornia:item_output_port" x="7" y="0" z="2" />
+  <Block id="arffornia:item_output_port" x="7" y="0" z="2" p:facing="south" />
   <Block id="minecraft:bricks" x="8" y="0" z="2" />
 </GameScene>
 

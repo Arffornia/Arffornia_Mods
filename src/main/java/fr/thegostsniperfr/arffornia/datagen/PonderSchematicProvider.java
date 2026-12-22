@@ -112,7 +112,7 @@ public final class PonderSchematicProvider implements DataProvider {
                 }
             }
             writes.add(CompletableFuture.runAsync(() -> MultiblockStructureProvider.writeNbt(cache, ponder.resolve(name + ".nbt"),
-                    MultiblockStructureProvider.template(layers, used))));
+                    MultiblockStructureProvider.template(layers, MultiblockStructureProvider.portsOutwards(layers, used)))));
         });
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
     }

@@ -29,6 +29,9 @@ paths:
   never the player; a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).
+  A port has a front (`PortBlock.FACING`, towards the player who placed it) that is only its look: matching compares blocks, never states,
+  and a port works from the same sides whatever its front. Every shown structure turns its ports outwards (`PortBlock.turnedOutwards`). The
+  kinetic port keeps Create's `axis` and adds `reversed`, so a port saved before it had a front keeps its shaft (`PortFrontGameTests`).
   Fluid ports (`fluid_input`, `fluid_output`) reach `MultiblockMachineBlockEntity.fluidView`. A master refuses a
   definition past its code caps in `MultiblockMasterBlock.checkShape` (spec 022 caps rule). The Settling Tank
   (`machine/settling/`, `SettlingTankGameTests`, 12x11x12 `platform_tank`) sizes its tank from the interior volume.

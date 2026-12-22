@@ -39,8 +39,8 @@ The drive block at the back powers it. Pick one: the Energy Input Port (any mod'
   <Block id="arffornia:item_input_port" x="0" y="1" z="0" />
   <Block id="arffornia:assembler_controller" x="1" y="1" z="0" />
   <Block id="arffornia:item_output_port" x="2" y="1" z="0" />
-  <Block id="arffornia:energy_input_port" x="0" y="1" z="1" />
-  <Block id="arffornia:fluid_input_port" x="1" y="1" z="1" />
+  <Block id="arffornia:energy_input_port" x="0" y="1" z="1" p:facing="west" />
+  <Block id="arffornia:fluid_input_port" x="1" y="1" z="1" p:facing="south" />
   <Block id="arffornia:machine_casing" x="2" y="1" z="1" />
   <Block id="minecraft:iron_bars" x="0" y="2" z="0" />
   <Block id="minecraft:iron_bars" x="1" y="2" z="0" />
@@ -69,8 +69,8 @@ The drive block at the back powers it. Pick one: the Energy Input Port (any mod'
   <Block id="arffornia:item_input_port" x="0" y="0" z="0" />
   <Block id="arffornia:assembler_controller" x="1" y="0" z="0" />
   <Block id="arffornia:item_output_port" x="2" y="0" z="0" />
-  <Block id="arffornia:energy_input_port" x="0" y="0" z="1" />
-  <Block id="arffornia:fluid_input_port" x="1" y="0" z="1" />
+  <Block id="arffornia:energy_input_port" x="0" y="0" z="1" p:facing="west" />
+  <Block id="arffornia:fluid_input_port" x="1" y="0" z="1" p:facing="south" />
   <Block id="arffornia:machine_casing" x="2" y="0" z="1" />
 </GameScene>
 

@@ -47,7 +47,7 @@ public final class GuideMarkdown {
         return multiblockPage(language, title, triggerId, layers, blockIds, Map.of(), notes);
     }
 
-    /** @param facings the horizontal facing of the pattern characters that do not face north */
+    /** @param facings the facing of the pattern characters that do not face north */
     public static String multiblockPage(Language language, String title, String triggerId, List<String[]> layers, Map<Character, String> blockIds,
                                         Map<Character, String> facings, String notes) {
         StringBuilder page = new StringBuilder();

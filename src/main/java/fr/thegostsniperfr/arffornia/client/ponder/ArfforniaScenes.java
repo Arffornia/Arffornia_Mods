@@ -6,6 +6,8 @@ import fr.thegostsniperfr.arffornia.client.Keybindings;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
+import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import net.createmod.catnip.gui.element.ScreenElement;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -240,7 +242,7 @@ final class ArfforniaScenes {
         scene.overlay().showText(70).text("The drive powers it: an Energy Input Port for FE...")
                 .colored(PonderPalette.BLUE).pointAt(util.vector().blockSurface(drive, Direction.WEST)).placeNearTarget().attachKeyFrame();
         scene.idle(75);
-        scene.world().setBlock(drive, ModBlocks.FIREBOX.get().defaultBlockState(), true);
+        scene.world().setBlock(drive, PortBlock.of(PortKind.FIREBOX, Direction.WEST), true);
         scene.overlay().showText(70).text("...or a Firebox for coal, or with Create a Kinetic Input Port at 32 RPM or more. All run at the same speed.")
                 .colored(PonderPalette.BLUE).pointAt(util.vector().blockSurface(drive, Direction.WEST)).placeNearTarget();
         scene.idle(80);

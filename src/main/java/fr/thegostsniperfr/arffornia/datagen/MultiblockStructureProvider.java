@@ -13,6 +13,8 @@ import fr.thegostsniperfr.arffornia.multiblock.MultiblockShape;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockShapes;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Direction;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
@@ -37,6 +39,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
@@ -53,6 +56,10 @@ public final class MultiblockStructureProvider implements DataProvider {
                               JsonArray substitutes, Map<GuideMarkdown.Language, String> notes) {
         Multiblock(String id, String trigger, String master, String[][] layers, Map<Character, BlockState> keys) {
             this(id, trigger, master, layers, keys, new JsonArray(), Map.of());
+        }
+
+        Multiblock {
+            keys = portsOutwards(layers, keys);
         }
     }
 
@@ -481,11 +488,11 @@ public final class MultiblockStructureProvider implements DataProvider {
         writes.add(DataProvider.saveStable(cache, tunnelKiln(), data.resolve("multiblock/tunnel_kiln.json")));
         for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
             writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, "tunnel_kiln", "arffornia:tunnel_kiln_entry",
-                    TUNNEL_KILN_EXAMPLE, tunnelKilnKeys(), TUNNEL_KILN_NOTES.get(language), language)));
+                    TUNNEL_KILN_EXAMPLE, portsOutwards(TUNNEL_KILN_EXAMPLE, tunnelKilnKeys()), TUNNEL_KILN_NOTES.get(language), language)));
         }
         for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
             writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, "settling_tank", "arffornia:settling_tank_controller",
-                    SETTLING_TANK_EXAMPLE, settlingTankKeys(), SETTLING_TANK_NOTES.get(language), language)));
+                    SETTLING_TANK_EXAMPLE, portsOutwards(SETTLING_TANK_EXAMPLE, settlingTankKeys()), SETTLING_TANK_NOTES.get(language), language)));
         }
         for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
             writes.add(CompletableFuture.runAsync(() -> writeAlloyFurnacePage(cache, assets, language)));
@@ -507,8 +514,8 @@ public final class MultiblockStructureProvider implements DataProvider {
         Map<Character, String> blockIds = new LinkedHashMap<>();
         keys.forEach((key, value) -> blockIds.put(key, BuiltInRegistries.BLOCK.getKey(value.getBlock()).toString()));
         Map<Character, String> facings = new LinkedHashMap<>();
-        keys.forEach((key, value) -> value.getOptionalValue(HorizontalDirectionalBlock.FACING).filter(facing -> facing != Direction.NORTH)
-                .ifPresent(facing -> facings.put(key, facing.getSerializedName())));
+        keys.forEach((key, value) -> value.getOptionalValue(value.getBlock() instanceof PortBlock ? PortBlock.FACING : HorizontalDirectionalBlock.FACING)
+                .filter(facing -> facing != Direction.NORTH).ifPresent(facing -> facings.put(key, facing.getSerializedName())));
         String title = langValue(langCode, "block." + Arffornia.MODID + "." + id);
         String page = GuideMarkdown.multiblockPage(language, title, trigger, List.of(layers), blockIds, facings, notes);
         String folder = language == GuideMarkdown.Language.EN ? "" : "_" + langCode + "/";
@@ -538,6 +545,25 @@ public final class MultiblockStructureProvider implements DataProvider {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** The keys with the front of each port turned out of the pattern, which must hold each kind of port at most once. */
+    static Map<Character, BlockState> portsOutwards(String[][] layers, Map<Character, BlockState> keys) {
+        Map<BlockPos, Character> cells = new LinkedHashMap<>();
+        for (int y = 0; y < layers.length; y++) {
+            for (int z = 0; z < layers[y].length; z++) {
+                for (int x = 0; x < layers[y][z].length(); x++) {
+                    if (layers[y][z].charAt(x) != ' ') {
+                        cells.put(new BlockPos(x, y, z), layers[y][z].charAt(x));
+                    }
+                }
+            }
+        }
+        Map<Character, BlockState> turned = new HashMap<>(keys);
+        PortBlock.turnedOutwards(cells.entrySet().stream().map(cell -> new BlockPlacement(cell.getKey(), keys.get(cell.getValue()))).toList())
+                .stream().filter(block -> block.state().getBlock() instanceof PortBlock)
+                .forEach(block -> turned.put(cells.get(block.pos()), block.state()));
+        return turned;
     }
 
     /** A structure template from layers (bottom to top, rows north to south, characters west to east); a space is air. */

@@ -38,6 +38,7 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
 import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
 import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
 import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
+import net.neoforged.neoforge.common.util.TriState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -49,7 +50,8 @@ import java.util.function.Function;
  * Block model loader {@code arffornia:connected}: walls of the same block join into one surface, with real relief.
  * {@code tiles} holds the 5 tiles of {@link ConnectedFace} in order, each as 4 quarter models. A block that joins nothing
  * (a port, a controller) gives one {@code model} instead, for the same light on its relief. Every quad must carry a
- * {@code cullface}, so a covered side costs nothing. {@code particle} is read from the outer model.
+ * {@code cullface}, so a covered side costs nothing. {@code particle} and {@code display} are read from the outer model;
+ * its {@code transform}, {@code render_type}, {@code gui_light} and {@code ambientocclusion} are not supported.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
@@ -67,6 +69,9 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
     }
 
     private static ConnectedModel read(JsonObject json, JsonDeserializationContext context) {
+        if (json.has("model") == json.has("tiles")) {
+            throw new JsonParseException("a connected model needs either tiles or a model");
+        }
         if (json.has("model")) {
             return new ConnectedModel(new BlockModel[]{part(json.get("model"), context)});
         }
@@ -110,6 +115,9 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
         BakedModel[] baked = new BakedModel[quarters.length];
         for (int i = 0; i < quarters.length; i++) {
             baked[i] = quarters[i].bake(baker, quarters[i], spriteGetter, modelState, true);
+            if (!baked[i].getQuads(null, null, RandomSource.create(), ModelData.EMPTY, null).isEmpty()) {
+                throw new IllegalArgumentException("a connected model has a face without a cullface: " + context.getModelName());
+            }
         }
         return new Baked(baked, context, spriteGetter.apply(context.getMaterial("particle")), overrides);
     }
@@ -119,16 +127,15 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
 
         private final BakedModel[] quarters;
         private final ItemTransforms transforms;
-        private final boolean ambientOcclusion;
         private final TextureAtlasSprite particle;
         private final ItemOverrides overrides;
         private final AtomicReferenceArray<List<BakedQuad>> faces = new AtomicReferenceArray<>(FACES.length * ConnectedFace.KEYS);
+        private final AtomicReferenceArray<List<BakedQuad>> itemFaces = new AtomicReferenceArray<>(FACES.length);
 
         private Baked(BakedModel[] quarters, IGeometryBakingContext context, TextureAtlasSprite particle, ItemOverrides overrides) {
             super(quarters[0]);
             this.quarters = quarters;
             this.transforms = context.getTransforms();
-            this.ambientOcclusion = context.useAmbientOcclusion();
             this.particle = particle;
             this.overrides = overrides;
         }
@@ -164,38 +171,48 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
             if (side == null) {
                 return List.of();
             }
+            if (state == null) {
+                return cached(itemFaces, side.ordinal(), side, 0, random, false);
+            }
             short[] keys = data.get(KEYS);
             int key = keys == null ? 0 : keys[side.ordinal()];
-            int slot = side.ordinal() * ConnectedFace.KEYS + key;
-            List<BakedQuad> quads = faces.get(slot);
+            return cached(faces, side.ordinal() * ConnectedFace.KEYS + key, side, key, random, true);
+        }
+
+        private List<BakedQuad> cached(AtomicReferenceArray<List<BakedQuad>> cache, int slot, Direction side, int key,
+                                       RandomSource random, boolean inWorld) {
+            List<BakedQuad> quads = cache.get(slot);
             if (quads == null) {
                 quads = assemble(side, key, random);
-                faces.set(slot, quads);
+                if (inWorld) {
+                    quads = quads.stream().map(quad -> ReliefLight.litAs(quad, side)).toList();
+                }
+                cache.set(slot, quads);
             }
             return quads;
         }
 
         private List<BakedQuad> assemble(Direction side, int key, RandomSource random) {
-            List<BakedQuad> quads = new ArrayList<>();
             if (quarters.length == 1) {
-                addLit(quads, quarters[0], side, random);
-                return List.copyOf(quads);
+                return quarters[0].getQuads(null, side, random, ModelData.EMPTY, null);
             }
+            List<BakedQuad> quads = new ArrayList<>();
             for (int quarter = 0; quarter < ConnectedFace.QUARTERS; quarter++) {
-                addLit(quads, quarters[ConnectedFace.tileOf(key, quarter) * ConnectedFace.QUARTERS + quarter], side, random);
+                BakedModel model = quarters[ConnectedFace.tileOf(key, quarter) * ConnectedFace.QUARTERS + quarter];
+                quads.addAll(model.getQuads(null, side, random, ModelData.EMPTY, null));
             }
             return List.copyOf(quads);
         }
 
-        private static void addLit(List<BakedQuad> quads, BakedModel model, Direction side, RandomSource random) {
-            for (BakedQuad quad : model.getQuads(null, side, random, ModelData.EMPTY, null)) {
-                quads.add(ReliefLight.litAs(quad, side));
-            }
+        /** Smooth lighting reads the light inside the block itself for the walls of a relief, and turns them black. */
+        @Override
+        public boolean useAmbientOcclusion() {
+            return false;
         }
 
         @Override
-        public boolean useAmbientOcclusion() {
-            return ambientOcclusion;
+        public TriState useAmbientOcclusion(BlockState state, ModelData data, RenderType renderType) {
+            return TriState.FALSE;
         }
 
         @Override

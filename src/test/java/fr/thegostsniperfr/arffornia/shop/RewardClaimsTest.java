@@ -14,14 +14,14 @@ class RewardClaimsTest {
 
     @Test
     void openingAgainKeepsTheKeyOfAnOpenClaim() {
-        RewardClaims once = RewardClaims.NONE.opening(Map.of(7L, "first"));
+        RewardClaims once = RewardClaims.NONE.opening(List.of(7L));
 
-        assertEquals(once, once.opening(Map.of(7L, "second")));
+        assertEquals(once.open(), once.opening(List.of(7L)).open());
     }
 
     @Test
     void survivesASaveAndLoad() {
-        RewardClaims claims = RewardClaims.NONE.importing(List.of()).opening(Map.of(7L, "a", 4_000_000_000L, "b"));
+        RewardClaims claims = RewardClaims.NONE.importing(List.of()).opening(List.of(7L, 4_000_000_000L));
 
         JsonElement saved = RewardClaims.CODEC.encodeStart(JsonOps.INSTANCE, claims).getOrThrow();
 
@@ -30,9 +30,9 @@ class RewardClaimsTest {
 
     @Test
     void closingRemovesOnlyThatClaim() {
-        RewardClaims claims = RewardClaims.NONE.opening(Map.of(7L, "a", 8L, "b"));
+        RewardClaims claims = RewardClaims.NONE.opening(List.of(7L, 8L));
 
-        assertEquals(Map.of(8L, "b"), claims.closing(7L).open());
+        assertEquals(Map.of(8L, claims.open().get(8L)), claims.closing(7L).open());
     }
 
     @Test

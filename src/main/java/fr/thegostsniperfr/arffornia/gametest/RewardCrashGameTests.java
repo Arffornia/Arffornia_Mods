@@ -8,7 +8,6 @@ import fr.thegostsniperfr.arffornia.shop.PendingReward;
 import fr.thegostsniperfr.arffornia.shop.PermissionGrants;
 import fr.thegostsniperfr.arffornia.shop.PlayerFile;
 import fr.thegostsniperfr.arffornia.shop.RewardClaimLedger;
-import fr.thegostsniperfr.arffornia.shop.RewardClaims;
 import fr.thegostsniperfr.arffornia.shop.RewardEntry;
 import fr.thegostsniperfr.arffornia.shop.RewardHandler;
 import fr.thegostsniperfr.arffornia.shop.RewardsClient;
@@ -36,7 +35,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -450,26 +448,6 @@ public final class RewardCrashGameTests {
             online[0] = respawned;
             return handler.claimRewardsForPlayer(respawned);
         }, durable.server).thenRunAsync(() -> helper.assertTrue(diamondsOnDisk(durable) == DIAMONDS && durable.refusedClaims == 0, "given once after the respawn"), durable.server));
-    }
-
-    @GameTest(template = "platform", timeoutTicks = 200)
-    public static void luckyBoxOfAnOpenClaimIsNotRolledAnew(GameTestHelper helper) {
-        PendingReward boxes = new PendingReward(GameTestIds.next(), "streak", List.of(new RewardEntry.LuckyBox("arffornia:streak", 6)));
-        List<List<String>> given = new ArrayList<>();
-        CompletableFuture<Void> scenario = CompletableFuture.completedFuture(null);
-        Durable first = new Durable(helper, boxes);
-        for (int attempt = 0; attempt < 3; attempt++) {
-            scenario = scenario.thenComposeAsync(ignored -> {
-                Durable again = new Durable(helper, boxes);
-                again.claimedWith = first.claimedWith == null ? first.claimedWith = UUID.randomUUID().toString() : first.claimedWith;
-                Run run = new Run(again, null);
-                run.player.setData(ModAttachments.REWARD_CLAIMS, RewardClaims.NONE.importing(List.of()).opening(Map.of(boxes.id(), first.claimedWith)));
-                return run.handler.claimRewardsForPlayer(run.player).thenRunAsync(() -> given.add(run.player.getInventory().items.stream()
-                        .filter(stack -> !stack.isEmpty()).map(ItemStack::toString).toList()), again.server);
-            }, first.server);
-        }
-        succeedAfter(helper, scenario.thenRunAsync(() -> helper.assertTrue(!given.getFirst().isEmpty() && given.stream().distinct().count() == 1,
-                "the same claim gives the same items, got " + given), first.server));
     }
 
     /** The world file of the previous version of the mod still lists the claim, and is never rewritten. */

@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.shop;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.crate.CrateDefinitions;
 import fr.thegostsniperfr.arffornia.item.CrateKeyItem;
+import it.unimi.dsi.fastutil.HashCommon;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -106,12 +107,13 @@ public final class RewardDelivery {
     public record Prepared(List<ItemStack> stacks, List<RewardEntry> actions) {
     }
 
+    /**
+     * Rolls lucky boxes and builds the stacks of a deliverable reward. Rolling first lets the caller check the room. The
+     * same reward always rolls the same items, so refusing it with a full inventory does not give another try.
+     */
     public Prepared prepare(ServerPlayer player, PendingReward reward) {
-        return prepare(player, reward, RandomSource.create());
-    }
-
-    /** Rolls lucky boxes and builds the stacks of a deliverable reward. Rolling first lets the caller check the room. */
-    public Prepared prepare(ServerPlayer player, PendingReward reward, RandomSource random) {
+        RandomSource random = RandomSource.create(HashCommon.mix(player.server.overworld().getSeed() ^ HashCommon.mix(reward.id()))
+                ^ player.getUUID().getLeastSignificantBits() ^ reward.source().hashCode());
         List<ItemStack> stacks = new ArrayList<>();
         List<RewardEntry> actions = new ArrayList<>();
         for (RewardEntry entry : reward.contents()) {

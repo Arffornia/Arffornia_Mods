@@ -22,7 +22,6 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
  * Flywheel draws all of them in one instanced call; the renderer is Create's own fallback when Flywheel is off.
  */
 public final class KineticPortGear {
-    /** Modelled with its front to the north, as Create's own directional parts. */
     private static final PartialModel GEAR = PartialModel.of(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "block/kinetic_input_port_gear"));
 
     private KineticPortGear() {
@@ -35,14 +34,15 @@ public final class KineticPortGear {
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         SimpleBlockEntityVisualizer.builder(CreateCompat.KINETIC_INPUT_PORT_BE.get())
                 .factory((context, port, partialTick) -> new SingleAxisRotatingVisual<>(context, port, partialTick,
-                        Direction.get(Direction.AxisDirection.POSITIVE, front(port).getAxis()), Models.partial(GEAR, front(port))))
+                        Direction.get(Direction.AxisDirection.POSITIVE, back(port).getAxis()), Models.partial(GEAR, back(port))))
                 .skipVanillaRender(port -> true)
                 .apply();
         event.registerBlockEntityRenderer(CreateCompat.KINETIC_INPUT_PORT_BE.get(), Renderer::new);
     }
 
-    private static Direction front(KineticInputPortBlockEntity port) {
-        return port.getBlockState().getValue(DirectionalKineticBlock.FACING);
+    /** Create turns a part modelled to the south onto the side it is given; the gear is modelled to the north. */
+    private static Direction back(KineticInputPortBlockEntity port) {
+        return port.getBlockState().getValue(DirectionalKineticBlock.FACING).getOpposite();
     }
 
     private static final class Renderer extends KineticBlockEntityRenderer<KineticInputPortBlockEntity> {
@@ -52,7 +52,7 @@ public final class KineticPortGear {
 
         @Override
         protected SuperByteBuffer getRotatedModel(KineticInputPortBlockEntity port, BlockState state) {
-            return CachedBuffers.partialFacing(GEAR, state);
+            return CachedBuffers.partialFacing(GEAR, state, back(port));
         }
     }
 }

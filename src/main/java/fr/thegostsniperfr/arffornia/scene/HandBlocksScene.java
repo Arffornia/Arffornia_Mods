@@ -47,16 +47,21 @@ final class HandBlocksScene {
         List<Block> set = List.of(casing, port, ModBlocks.ITEM_OUTPUT_PORT.get(), ModBlocks.FLUID_INPUT_PORT.get(), ModBlocks.FLUID_OUTPUT_PORT.get(),
                 ModBlocks.ENERGY_INPUT_PORT.get(), ModBlocks.FIREBOX.get(), ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.ASSEMBLER_CONTROLLER.get());
         for (int i = 0; i < set.size(); i++) {
-            set(level, bench.offset(2 * i, 1, 0), set.get(i));
-            set(level, bench.offset(2 * i, 0, 0), Blocks.SMOOTH_STONE);
+            onStone(level, bench.offset(2 * (i % 5), i / 5 * 2, i / 5 * 3), set.get(i));
         }
-        BlockPos gear = bench.offset(2 * set.size(), 1, 0);
-        Vec3 row = Vec3.atCenterOf(bench.offset(set.size(), 1, 0));
-        shots.add(shot("hand_blocks_set", row.add(-3, 3, -10), row));
-        shots.add(frames("hand_blocks_firebox", Vec3.atCenterOf(bench.offset(12, 1, 0)), 40));
-        shots.add(frames("hand_blocks_rollers", Vec3.atCenterOf(bench.offset(2, 1, 0)), 48));
-        if (motorised(level, gear)) {
-            shots.add(frames("hand_blocks_gear", Vec3.atCenterOf(gear), 40));
+        BlockPos gear = bench.offset(8, 3, 3);
+        Vec3 benchCentre = Vec3.atCenterOf(bench.offset(4, 2, 1));
+        BlockPos firebox = bench.offset(24, 0, 0);
+        BlockPos rollers = bench.offset(32, 0, 0);
+        BlockPos turning = bench.offset(40, 1, 0);
+        onStone(level, firebox, ModBlocks.FIREBOX.get());
+        onStone(level, rollers, port);
+        shots.add(frames("hand_blocks_firebox", Vec3.atCenterOf(firebox.above()), 26));
+        shots.add(frames("hand_blocks_rollers", Vec3.atCenterOf(rollers.above()), 42));
+        boolean withCreate = motorised(level, gear) && motorised(level, turning);
+        shots.add(shot("hand_blocks_set", benchCentre.add(-2, 2, -6), benchCentre));
+        if (withCreate) {
+            shots.add(frames("hand_blocks_gear", Vec3.atCenterOf(turning), 40));
             shots.add(row(level, origin.offset(-FIELD_APART, 0, 0), true, "hand_blocks_gears_turning"));
             shots.add(row(level, origin.offset(-FIELD_APART, 0, FIELD_APART), false, "hand_blocks_gears_still"));
         }
@@ -70,8 +75,13 @@ final class HandBlocksScene {
     }
 
     private static Shot frames(String name, Vec3 block, int count) {
-        return new Shot(name, block.add(-1.1, 0.9, -2.1), block, Optional.empty(), server -> true, server -> {
+        return new Shot(name, block.add(-0.9, 0.8, -1.7), block, Optional.empty(), server -> true, server -> {
         }, false, count);
+    }
+
+    private static void onStone(ServerLevel level, BlockPos pos, Block block) {
+        set(level, pos, Blocks.SMOOTH_STONE);
+        set(level, pos.above(), block);
     }
 
     /** The rotation port with a Create motor behind it; false without Create. */

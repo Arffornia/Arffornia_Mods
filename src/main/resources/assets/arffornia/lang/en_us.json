@@ -692,7 +692,7 @@
   "tutorial.arffornia.first_steps.deliver_goal.objective": "Deliver what your Space Elevator shows, then launch",
   "tutorial.arffornia.first_steps.deliver_goal.done": "First steps done. %key:key.arffornia.open_graph% opens the graph: your next goals and what they ask for.",
   "tutorial.arffornia.first_steps.deliver_goal.hint": "Open the Elevator, it outlines what is missing. Iron plate: an ingot and the %item:immersiveengineering:hammer%.",
-  "tutorial.arffornia.first_steps.deliver_goal.open": "Open the outlined block: it says what to bring. Iron plate: craft an ingot with the %item:immersiveengineering:hammer%.",
+  "tutorial.arffornia.first_steps.deliver_goal.open": "Open the outlined block: it says what to bring. Iron plate: craft ingot + %item:immersiveengineering:hammer%.",
   "tutorial.arffornia.field_guide.title": "Field guide",
   "tutorial.arffornia.field_guide.recipe_locked.text": "Locked. A goal unlocks it: %key:key.arffornia.open_graph% shows which",
   "tutorial.arffornia.field_guide.elevator_item.text": "The Space Elevator is where your team delivers its goals",

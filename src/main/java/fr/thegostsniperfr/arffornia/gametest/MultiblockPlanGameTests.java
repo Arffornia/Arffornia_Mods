@@ -47,6 +47,8 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class MultiblockPlanGameTests {
     private static final String PLATFORM = "platform_wide";
+    /** Its own batch: more tests in the shared one move the Elevator tests, whose neighbours then reach into their platform. */
+    private static final String BATCH = "multiblock_plan";
     /** The platform's floor is at y = 1, so a structure one layer below its controller stands on it. */
     private static final BlockPos CONTROLLER = new BlockPos(6, 3, 6);
 
@@ -75,7 +77,7 @@ public final class MultiblockPlanGameTests {
         return plan;
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void everyShippedPlanFormsWhenBuiltAsDrawn(GameTestHelper helper) {
         List<ResourceLocation> broken = MultiblockDefinitions.server().stream().filter(definition -> !MultiblockPlan.of(definition).forms())
                 .map(MultiblockDefinition::id).toList();
@@ -84,7 +86,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void smelterPlanCountsItsBlocksControllerFirst(GameTestHelper helper) {
         MultiblockPlan plan = MultiblockPlan.of(definition(helper, ModBlocks.SMELTER_CONTROLLER.get()));
 
@@ -94,7 +96,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void loneCrucibleShowsItsChannelsAndKilns(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModBlocks.ALLOY_CRUCIBLE.get());
 
@@ -107,7 +109,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void settlingTankPlanPutsItsPortsInTheSides(GameTestHelper helper) {
         MultiblockPlan plan = MultiblockPlan.of(definition(helper, ModBlocks.SETTLING_TANK_CONTROLLER.get()));
 
@@ -117,7 +119,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void planNamesWhatMayReplaceABlock(GameTestHelper helper) {
         MultiblockPlan plan = MultiblockPlan.of(definition(helper, ModBlocks.SMELTER_CONTROLLER.get()));
 
@@ -130,7 +132,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void loneControllerSaysHowManyBlocksToPlace(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
 
@@ -138,7 +140,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void wrongBlockIsCountedApart(GameTestHelper helper) {
         MultiblockPlan plan = build(helper, ModBlocks.SMELTER_CONTROLLER.get());
         BlockPos corner = CONTROLLER.subtract(plan.trigger());
@@ -149,7 +151,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void finishedStructureAsksForTheWrench(GameTestHelper helper) {
         build(helper, ModBlocks.SMELTER_CONTROLLER.get());
 
@@ -157,7 +159,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void controllerSetOnTheGroundIsReportedAsBuried(GameTestHelper helper) {
         BlockPos onTheFloor = CONTROLLER.below();
         helper.setBlock(onTheFloor, ModBlocks.SMELTER_CONTROLLER.get());
@@ -173,7 +175,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void controllerAnswersAnEmptyHandAndLetsBlocksBePlaced(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
         FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "plan_reader"));
@@ -188,7 +190,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void controllerLeavesTheClickToAnOffHandWrenchOrBlock(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
         FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "off_hand"));
@@ -204,7 +206,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void planFacesWhereItsControllerFaces(GameTestHelper helper) {
         for (Direction front : Direction.Plane.HORIZONTAL) {
             BlockState controller = ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, front);
@@ -219,7 +221,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void kilnControllerShowsItsFurnacesPlan(GameTestHelper helper) {
         MultiblockPlan plan = build(helper, ModBlocks.ALLOY_CRUCIBLE.get());
         BlockPos crucible = helper.absolutePos(CONTROLLER);
@@ -236,7 +238,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void finishedSmelterBesideACrucibleKeepsItsOwnPlan(GameTestHelper helper) {
         MultiblockPlan plan = build(helper, ModBlocks.SMELTER_CONTROLLER.get());
         BlockPos front = CONTROLLER.relative(definition(helper, ModBlocks.SMELTER_CONTROLLER.get()).shape()
@@ -249,7 +251,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void windowsAreBlocksOfThePlan(GameTestHelper helper) {
         List<Block> without = Stream.of(ModBlocks.SETTLING_TANK_CONTROLLER.get(), ModBlocks.TUNNEL_KILN_ENTRY.get())
                 .filter(trigger -> !MultiblockPlan.of(definition(helper, trigger)).accepted().containsAll(List.of(Blocks.GLASS, Blocks.TINTED_GLASS)))
@@ -259,7 +261,7 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void internalAndRetiredBlocksStayOutOfThePlayersLists(GameTestHelper helper) {
         List<String> hidden = List.of("multiblock_part", "space_elevator_part_block", "crafter_block", "crafter_part_block");
         CreativeModeTab tab = ModCreativeTabs.ARFFORNIA_TAB.get();

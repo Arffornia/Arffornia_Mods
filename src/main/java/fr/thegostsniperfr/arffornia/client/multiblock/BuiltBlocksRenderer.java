@@ -67,9 +67,17 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
         Built known = built.get(machine);
         if (known == null || now - known.at() >= REFRESH_TICKS || now < known.at()) {
             known = new Built(now, look(machine, level));
-            built.put(machine, known);
+            if (hasEveryPart(machine, level)) {
+                built.put(machine, known);
+            }
         }
         return known.pieces();
+    }
+
+    /** Parts can reach the client after their master; a look made without them is not kept. */
+    private static boolean hasEveryPart(MultiblockMachineBlockEntity machine, Level level) {
+        return machine.parts().stream().map(level::getBlockEntity)
+                .allMatch(entity -> entity instanceof MultiblockPartBlockEntity part ? !part.original().isAir() : entity != null);
     }
 
     private static List<Piece> look(MultiblockMachineBlockEntity machine, Level level) {

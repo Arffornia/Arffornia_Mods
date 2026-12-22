@@ -48,7 +48,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     public enum Kind { BLOCK, SLOT, WIDGET }
 
     /** A highlight of the current step; {@code box} is in world coordinates; {@code trail} leads the player to a block. */
-    public record Highlight(Kind kind, @Nullable AABB box, int slot, String widget, boolean trail) {
+    public record Highlight(Kind kind, @Nullable AABB box, int slot, String widget, @Nullable String milestone, boolean trail) {
     }
 
     private static final Map<String, BiConsumer<JsonObject, Optional<BlockPos>>> EXTRA_ACTIONS = new HashMap<>();
@@ -63,6 +63,9 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     private Component hudText;
     private String hudProgress = "";
     private final List<Highlight> highlights = new ArrayList<>();
+    /** What to do at the highlighted block, in place of the step's hint; null when the highlight says nothing. */
+    @Nullable
+    private Component routeHint;
     @Nullable
     private String viewerCard;
     private long chipUntil;
@@ -102,7 +105,19 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     }
 
     public Optional<Component> hint() {
-        return step == null ? Optional.empty() : step.hint().map(KeyText::expand);
+        return rawHint().map(KeyText::expand);
+    }
+
+    /** What the open screen says about its outlined part, else what to do at the highlighted block, else the step's hint. */
+    private Optional<Component> rawHint() {
+        if (step == null) {
+            return Optional.empty();
+        }
+        Component onScreen = TutorialHighlights.screenHint(Minecraft.getInstance().screen);
+        if (onScreen != null) {
+            return Optional.of(onScreen);
+        }
+        return routeHint != null ? Optional.of(routeHint) : step.hint();
     }
 
     /** The items the objective and hint name, but the tracker's own icon: drawn as icon chips under the text. */
@@ -112,7 +127,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
             return items;
         }
         List<ItemStack> named = new ArrayList<>(KeyText.items(hudText != null ? hudText : step.objective()));
-        step.hint().ifPresent(hint -> named.addAll(KeyText.items(hint)));
+        rawHint().ifPresent(hint -> named.addAll(KeyText.items(hint)));
         ItemStack icon = icon();
         for (ItemStack stack : named) {
             if (!(!icon.isEmpty() && stack.is(icon.getItem())) && items.stream().noneMatch(known -> known.is(stack.getItem()))) {
@@ -175,6 +190,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
 
     private void clear() {
         highlights.clear();
+        routeHint = null;
         if (viewerCard != null) {
             viewerCard = null;
             WebProgression.highlight(null);
@@ -220,7 +236,13 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
                     hudProgress = args.get("progress").getAsString();
                 }
             }
-            case "highlight" -> highlight(args.getAsJsonObject("target"), origin);
+            case "highlight" -> {
+                if (args.has("replace")) {
+                    highlights.removeIf(shown -> shown.kind() == Kind.BLOCK);
+                    routeHint = args.has("text") ? TutorialTexts.text(args.get("text")) : null;
+                }
+                highlight(args.getAsJsonObject("target"), origin);
+            }
             case "hologram" -> {
                 if (args.has("pos")) {
                     MultiblockHologram.pin(at(args.getAsJsonArray("pos"), origin));
@@ -265,16 +287,17 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
             viewerCard = target.get("viewer_card").getAsString();
             WebProgression.highlight(viewerCard);
         } else if (target.has("slot")) {
-            highlights.add(new Highlight(Kind.SLOT, null, target.get("slot").getAsInt(), "", false));
+            highlights.add(new Highlight(Kind.SLOT, null, target.get("slot").getAsInt(), "", null, false));
         } else if (target.has("widget")) {
-            highlights.add(new Highlight(Kind.WIDGET, null, -1, target.get("widget").getAsString(), false));
+            highlights.add(new Highlight(Kind.WIDGET, null, -1, target.get("widget").getAsString(),
+                    target.has("milestone") ? target.get("milestone").getAsString() : null, false));
         } else if (origin.isPresent() && target.has("block")) {
-            highlights.add(new Highlight(Kind.BLOCK, new AABB(at(target.getAsJsonArray("block"), origin)), -1, "", trail));
+            highlights.add(new Highlight(Kind.BLOCK, new AABB(at(target.getAsJsonArray("block"), origin)), -1, "", null, trail));
         } else if (origin.isPresent() && target.has("area")) {
             JsonArray area = target.getAsJsonArray("area");
             BlockPos from = at(area.get(0).getAsJsonArray(), origin);
             BlockPos to = at(area.get(1).getAsJsonArray(), origin);
-            highlights.add(new Highlight(Kind.BLOCK, AABB.encapsulatingFullBlocks(from, to), -1, "", trail));
+            highlights.add(new Highlight(Kind.BLOCK, AABB.encapsulatingFullBlocks(from, to), -1, "", null, trail));
         }
     }
 

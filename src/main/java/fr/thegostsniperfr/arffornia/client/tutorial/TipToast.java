@@ -54,6 +54,11 @@ public final class TipToast implements Toast {
         LIVE.add(this);
     }
 
+    /** Whether the player can read {@code message} on a toast now. */
+    public static boolean shows(String message) {
+        return LIVE.stream().anyMatch(toast -> toast.screenX >= 0 && !toast.expired && toast.text.getString().equals(message));
+    }
+
     /** Closes the tip under the mouse, if any. */
     static boolean click(double mouseX, double mouseY) {
         for (TipToast toast : java.util.List.copyOf(LIVE)) {

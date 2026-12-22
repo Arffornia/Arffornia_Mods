@@ -31,6 +31,9 @@ public final class ElevatorGoals {
     public static void open(ServerPlayer player, SpaceElevatorBlockEntity elevator) {
         MinecraftServer server = player.server;
         long progressionId = elevator.getLinkedProgressionId();
+        if (TutorialSandbox.isEnding(progressionId)) {
+            return;
+        }
         if (lacksTargetId(server, progressionId)) {
             Progressions.refreshProgression(server, progressionId).whenCompleteAsync((ignored, error) -> openNow(player, elevator), server);
         } else {

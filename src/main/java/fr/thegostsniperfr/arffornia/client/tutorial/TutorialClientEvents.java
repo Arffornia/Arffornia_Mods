@@ -1,5 +1,11 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
+import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
+import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
+import net.neoforged.neoforge.client.event.ToastAddEvent;
+import net.minecraft.client.gui.components.toasts.RecipeToast;
+import net.minecraft.client.gui.components.toasts.AdvancementToast;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
@@ -162,18 +168,41 @@ public final class TutorialClientEvents {
         TutorialTrail.render(event);
     }
 
+    /** The game's own toasts are stacked over the tracker, and say nothing a step needs. */
+    @SubscribeEvent
+    public static void onToast(ToastAddEvent event) {
+        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+        if (step != null && step.visible() && (event.getToast() instanceof RecipeToast || event.getToast() instanceof AdvancementToast)) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onScreenRender(ScreenEvent.Render.Post event) {
         Screen screen = event.getScreen();
-        if (screen instanceof AbstractContainerScreen<?> container && TutorialHighlights.hasScreenHighlight(screen)) {
+        if (screen instanceof AbstractContainerScreen<?> container
+                && (TutorialHighlights.hasScreenHighlight(screen) || TutorialHighlights.screenHint(screen) != null || TutorialHud.showsRecipeIn(screen))) {
             var g = event.getGuiGraphics();
             g.pose().pushPose();
             g.pose().translate(0, 0, 400);
             TutorialHighlights.renderScreen(screen, g);
-            TutorialHud.renderBeside(g, container.getGuiLeft(), container.getGuiTop(), container.getGuiLeft() + container.getXSize(),
+            TutorialHud.renderBeside(g, leftOf(container), container.getGuiTop(), container.getGuiLeft() + container.getXSize(),
                     container.getGuiTop() + container.getYSize());
             g.pose().popPose();
         }
+    }
+
+    /** Where the panel starts, its open recipe book and the book's tabs included: vanilla draws them 86 px left of the middle. */
+    private static int leftOf(AbstractContainerScreen<?> screen) {
+        boolean bookOpen = screen instanceof RecipeUpdateListener with && with.getRecipeBookComponent().isVisible();
+        return bookOpen ? Math.min(screen.getGuiLeft(), (screen.width - RecipeBookComponent.IMAGE_WIDTH) / 2 - 86 - BOOK_TABS) : screen.getGuiLeft();
+    }
+
+    private static final int BOOK_TABS = 30;
+
+    @SubscribeEvent
+    public static void onRecipesUpdated(RecipesUpdatedEvent event) {
+        RecipeProgress.forget();
     }
 
     @SubscribeEvent

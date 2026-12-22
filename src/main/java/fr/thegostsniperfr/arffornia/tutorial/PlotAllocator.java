@@ -666,6 +666,7 @@ public final class PlotAllocator implements TutorialSpaces {
     // ------------------------------------------------------------------ entering and leaving
 
     private void enter(Plot plot, TutorialSession session, ServerPlayer owner) {
+        boolean used = plot.state == State.HELD;
         plot.state = State.IN_USE;
         plot.session = session;
         plot.reservedFor = null;
@@ -674,6 +675,9 @@ public final class PlotAllocator implements TutorialSpaces {
         forceChunks(plot, true);
         PlotMarkers.linkMachines(level(), plot.origin, MAX_SIZE, session.sandboxId());
         moveIn(plot, owner);
+        if (used) {
+            rebuild(session, List.of(owner));
+        }
     }
 
     /** The save is written before the swap, and never over an older save that was not given back yet. */

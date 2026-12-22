@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.tutorial;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -31,16 +32,25 @@ public final class RecipeProgress {
         }
     }
 
+    /** The last recipe found: the tracker asks for it several times a frame, among thousands. */
+    private static RecipeHolder<CraftingRecipe> known;
+    private static String knownProgress = "";
+
     private RecipeProgress() {
+    }
+
+    static void forget() {
+        knownProgress = "";
     }
 
     public static boolean isRecipe(String progress) {
         return progress.startsWith(PREFIX);
     }
 
+    /** Empty once the player holds the item: "0 / 4" would send them back for ingredients they no longer need. */
     public static List<Need> of(String progress, Player player) {
         Optional<RecipeHolder<CraftingRecipe>> found = recipe(progress, player);
-        if (found.isEmpty()) {
+        if (found.isEmpty() || player.getInventory().contains(made -> made.is(resultItem(found.get(), player)))) {
             return List.of();
         }
         Map<Ingredient, Integer> needs = new LinkedHashMap<>();
@@ -86,12 +96,21 @@ public final class RecipeProgress {
         if (item == null) {
             return Optional.empty();
         }
+        if (progress.equals(knownProgress)) {
+            return Optional.of(known);
+        }
         for (RecipeHolder<CraftingRecipe> holder : player.level().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
-            if (BuiltInRegistries.ITEM.getKey(holder.value().getResultItem(player.level().registryAccess()).getItem()).equals(item)) {
+            if (BuiltInRegistries.ITEM.getKey(resultItem(holder, player)).equals(item)) {
+                knownProgress = progress;
+                known = holder;
                 return Optional.of(holder);
             }
         }
         return Optional.empty();
+    }
+
+    private static Item resultItem(RecipeHolder<CraftingRecipe> recipe, Player player) {
+        return recipe.value().getResultItem(player.level().registryAccess()).getItem();
     }
 
     private static boolean sameItems(Ingredient a, Ingredient b) {

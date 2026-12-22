@@ -236,6 +236,7 @@ TUT ?= new_player
 NO_SKIP ?=
 PLAYTHROUGH_OUT ?= $(CURDIR)/build/playthrough/$(TUT)
 PLAYTHROUGH_DIR = run/playthrough
+PLAYTHROUGH_LANG ?= en_us
 SOPHCORE_JAR = $(PLAYTHROUGH_DIR)/mods/sophisticatedcore-1.21.1-1.3.45.992.jar
 SOPHCORE_URL = https://edge.forgecdn.net/files/6555/839/sophisticatedcore-1.21.1-1.3.45.992.jar
 SOPHCORE_SHA1 = cb05b974b604a64041c606b57166e57990440a78
@@ -270,11 +271,11 @@ playthrough-deps: webgui-runtime
 	test -f $(SOPHSTORAGE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(SOPHSTORAGE_JAR) $(SOPHSTORAGE_URL)
 	echo "$(SOPHSTORAGE_SHA1)  $(SOPHSTORAGE_JAR)" | sha1sum -c --quiet
 
-## playthrough: plays tutorial TUT (new_player|first_steps) as a player would, screenshots and report into PLAYTHROUGH_OUT (NO_SKIP=1: no skip allowed); run through `nix develop -c` (xdotool, Chromium libraries)
+## playthrough: plays tutorial TUT (new_player|first_steps) as a player would, screenshots and report into PLAYTHROUGH_OUT (NO_SKIP=1: no skip allowed; PLAYTHROUGH_LANG=fr_fr: the French texts); run through `nix develop -c` (xdotool, Chromium libraries)
 playthrough: playthrough-deps
 	rm -rf $(PLAYTHROUGH_DIR)/saves $(PLAYTHROUGH_DIR)/logs $(PLAYTHROUGH_DIR)/crash-reports $(PLAYTHROUGH_DIR)/hs_err_pid*.log $(PLAYTHROUGH_OUT)
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(PLAYTHROUGH_DIR)/config/fml.toml
-	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\nmaxFps:30\npauseOnLostFocus:false\ntutorialStep:none\nguiScale:3\nlang:en_us\n' > $(PLAYTHROUGH_DIR)/options.txt
+	printf 'onboardAccessibility:false\nrenderDistance:6\nsimulationDistance:6\nmaxFps:30\npauseOnLostFocus:false\ntutorialStep:none\nguiScale:3\nlang:$(PLAYTHROUGH_LANG)\n' > $(PLAYTHROUGH_DIR)/options.txt
 	env -u WAYLAND_DISPLAY -u DISPLAY $(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientPlaythrough -Ptutorial=$(TUT) -PplaythroughOut=$(PLAYTHROUGH_OUT) $(if $(NO_SKIP),-PnoSkip=true)
 
 PERF_OUT ?= $(CURDIR)/build/perf

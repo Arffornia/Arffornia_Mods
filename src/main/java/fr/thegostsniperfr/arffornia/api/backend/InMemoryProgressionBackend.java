@@ -135,11 +135,11 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
 
     /** Adds a milestone to the published model (shared by every test, so use distinct keys). */
     public InMemoryProgressionBackend putModelMilestone(String key, int stage, String... requires) {
-        return putModelMilestone(key, key, stage, requires);
+        return putModelMilestone(key, Map.of("en", key), stage, requires);
     }
 
-    public InMemoryProgressionBackend putModelMilestone(String key, String title, int stage, String[] requires) {
-        modelMilestones.put(key, new ArfforniaApiDtos.ModelMilestone(key, stage, List.of(requires), Map.of("en", title), null, null));
+    public InMemoryProgressionBackend putModelMilestone(String key, Map<String, String> title, int stage, String[] requires) {
+        modelMilestones.put(key, new ArfforniaApiDtos.ModelMilestone(key, stage, List.of(requires), title, null, null));
         return this;
     }
 

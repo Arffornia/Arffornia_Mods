@@ -3,17 +3,21 @@ package fr.thegostsniperfr.arffornia.tutorial;
 import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorGoals;
 import fr.thegostsniperfr.arffornia.network.ClientboundProgressionStatePacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTourGoalsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.recipe.staged.CraftingGrids;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
@@ -52,6 +56,12 @@ public final class TutorialSandbox {
         return Tutorials.sessionOf(player.getUUID()).filter(s -> s.plot() != null).map(TutorialSession::sandboxId);
     }
 
+    /** A tour that ends on a wait plays its ending in the world, which a screen would hide. */
+    public static boolean isEnding(long sandboxId) {
+        return sessionOf(sandboxId).filter(session -> session.stepIndex() == session.def().steps().size() - 1
+                && session.def().steps().getLast().completeWhen().isWait()).isPresent();
+    }
+
     public static Optional<TutorialSession> sessionOf(long sandboxId) {
         return Tutorials.sessions().stream().filter(s -> s.sandboxId() == sandboxId && !s.ended()).findFirst();
     }
@@ -65,10 +75,17 @@ public final class TutorialSandbox {
         return new ProgressionSnapshot(session.sandboxId(), java.util.Set.of(), null, false, session.sandboxDelivered(), 1);
     }
 
-    /** Targets a milestone in the player's session; false when they have none. */
+    /**
+     * Targets a milestone in the player's session; false when they have none. A tutorial that teaches goals keeps to
+     * them: clearing the target or taking another one would leave its next step with nothing to deliver.
+     */
     public static boolean target(ServerPlayer player, @Nullable String milestoneKey) {
         Optional<TutorialSession> session = Tutorials.sessionOf(player.getUUID());
         if (session.isEmpty()) {
+            return false;
+        }
+        List<SandboxMilestones.Milestone> goals = goals(session.get());
+        if (!goals.isEmpty() && goals.stream().noneMatch(goal -> goal.key().equals(milestoneKey))) {
             return false;
         }
         session.get().sandboxTarget(milestoneKey);
@@ -99,6 +116,7 @@ public final class TutorialSandbox {
             PacketDistributor.sendToPlayer(member, new ClientboundProgressionStatePacket(snapshot));
             CraftingGrids.rematch(member);
             PacketDistributor.sendToPlayer(member, goal(session, member.clientInformation().language()));
+            PacketDistributor.sendToPlayer(member, goalsOf(member));
         }
         ElevatorGoals.refreshOpen(server, session.sandboxId());
     }
@@ -106,6 +124,25 @@ public final class TutorialSandbox {
     /** The HUD's goal line inside a tutorial plot; empty for a player who is not in one. */
     public static Optional<ClientboundUpdateTargetNamePacket> goalOf(ServerPlayer player, String language) {
         return idOf(player).flatMap(TutorialSandbox::sessionOf).map(session -> goal(session, language));
+    }
+
+    /** The milestones the tutorial's steps ask the player to target or deliver. */
+    private static List<SandboxMilestones.Milestone> goals(TutorialSession session) {
+        return session.def().steps().stream().map(step -> step.completeWhen().args()).filter(args -> args.has("milestone"))
+                .map(args -> args.get("milestone").getAsString()).distinct().flatMap(key -> SandboxMilestones.get(key).stream()).toList();
+    }
+
+    /** What the progression page shows inside a tutorial plot; empty for a player who is not in one. */
+    public static ClientboundTourGoalsPacket goalsOf(ServerPlayer player) {
+        return new ClientboundTourGoalsPacket(idOf(player).flatMap(TutorialSandbox::sessionOf).map(session -> new ClientboundTourGoalsPacket.Tour(
+                Optional.ofNullable(session.sandboxTarget()), List.copyOf(session.sandboxDelivered()),
+                goals(session).stream().map(goal -> new ClientboundTourGoalsPacket.Goal(goal.key(),
+                        goal.deliver().stream().map(stack -> new ClientboundTourGoalsPacket.Cost(idOf(stack), stack.getCount())).toList(),
+                        goal.unlocks().stream().map(TutorialSandbox::idOf).toList())).toList())));
+    }
+
+    private static String idOf(ItemStack stack) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
     private static ClientboundUpdateTargetNamePacket goal(TutorialSession session, String language) {

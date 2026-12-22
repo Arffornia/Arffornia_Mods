@@ -293,11 +293,13 @@ public final class MultiblockHologram {
         if (progress.buried() > 0) {
             Component tooLow = Component.translatable("gui.arffornia.plan.buried").withStyle(ChatFormatting.GOLD);
             return List.of(tooLow, plan(definition).support().<Component>map(support -> Component.translatable("gui.arffornia.plan.below", support.getName()))
-                    .orElseGet(() -> Component.translatable("gui.arffornia.plan.raise")));
+                    .orElseGet(() -> Component.translatable("gui.arffornia.plan.raise", progress.buried())));
         }
         List<Component> lines = new ArrayList<>();
         int toReplace = (int) progress.wrong().stream().filter(placement -> !placement.state().isAir()).count();
-        lines.add(Component.translatable("gui.arffornia.plan.left", progress.next().size(), progress.toPlace() + toReplace));
+        if (!progress.next().isEmpty()) {
+            lines.add(Component.translatable("gui.arffornia.plan.left", progress.next().size(), progress.toPlace() + toReplace));
+        }
         if (!progress.wrong().isEmpty()) {
             lines.add((progress.wrong().size() == 1 && toReplace == 1
                     ? Component.translatable("gui.arffornia.plan.wrong_one", progress.wrong().getFirst().state().getBlock().getName())

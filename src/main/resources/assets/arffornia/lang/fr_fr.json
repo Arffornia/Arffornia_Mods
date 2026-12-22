@@ -924,7 +924,7 @@
   "gui.arffornia.plan.buried": "Trop bas : casse-le à la pioche",
   "gui.arffornia.plan.wrong_one": "À remplacer (rouge) : 1, par %s",
   "gui.arffornia.plan.below": "Pose ici : %s, puis le contrôleur dessus",
-  "gui.arffornia.plan.raise": "Puis repose-le dans le cadre blanc",
+  "gui.arffornia.plan.raise": "Puis repose-le plus haut (blocs : %s)",
   "gui.arffornia.plan.clear": "Enlève ce bloc : cet endroit reste vide",
   "gui.arffornia.plan.replace": "Remplace par : %s"
 }

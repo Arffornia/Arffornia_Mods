@@ -924,7 +924,7 @@
   "gui.arffornia.plan.buried": "Too low: break it with a pickaxe",
   "gui.arffornia.plan.wrong_one": "To replace (red): 1, with %s",
   "gui.arffornia.plan.below": "Place here: %s, then the controller on top",
-  "gui.arffornia.plan.raise": "Then place it in the white frame",
+  "gui.arffornia.plan.raise": "Then place it higher (blocks: %s)",
   "gui.arffornia.plan.clear": "Remove this block: this place stays empty",
   "gui.arffornia.plan.replace": "Replace with: %s"
 }

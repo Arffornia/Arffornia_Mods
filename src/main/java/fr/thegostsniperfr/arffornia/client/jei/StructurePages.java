@@ -1,15 +1,22 @@
 package fr.thegostsniperfr.arffornia.client.jei;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
 import mezz.jei.api.recipe.IRecipeManager;
+import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,6 +34,18 @@ public final class StructurePages {
     public static void onClientTick(ClientTickEvent.Post event) {
         if (ModList.get().isLoaded("jei")) {
             Jei.refresh();
+        }
+    }
+
+    /**
+     * JEI's uses key on a controller in an inventory opens its plan. JEI alone would open on the crafting tab, because
+     * it puts first what the player can craft on the spot. The same key on the plan's own slots still lists every use.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onKeyPressed(ScreenEvent.KeyPressed.Pre event) {
+        if (ModList.get().isLoaded("jei") && event.getScreen() instanceof AbstractContainerScreen<?> screen && !(screen.getFocused() instanceof EditBox)
+                && screen.getSlotUnderMouse() != null && Jei.openPlan(screen.getSlotUnderMouse().getItem(), event.getKeyCode(), event.getScanCode())) {
+            event.setCanceled(true);
         }
     }
 
@@ -55,6 +74,20 @@ public final class StructurePages {
             }
             plans.sort(Comparator.comparingInt(plan -> plan.blocks().size()));
             return List.copyOf(plans);
+        }
+
+        private static boolean openPlan(ItemStack stack, int keyCode, int scanCode) {
+            IJeiRuntime jei = ArfforniaJeiPlugin.RUNTIME;
+            if (jei == null || jei.getIngredientListOverlay().hasKeyboardFocus()
+                    || !jei.getKeyMappings().getShowUses().isActiveAndMatches(InputConstants.getKey(keyCode, scanCode))) {
+                return false;
+            }
+            List<MultiblockPlan> plans = pages.stream().filter(plan -> stack.is(plan.definition().trigger().asItem())).toList();
+            if (plans.isEmpty()) {
+                return false;
+            }
+            jei.getRecipesGui().showRecipes(jei.getRecipeManager().getRecipeCategory(StructureCategory.TYPE), plans, List.of());
+            return true;
         }
 
         private static void refresh() {

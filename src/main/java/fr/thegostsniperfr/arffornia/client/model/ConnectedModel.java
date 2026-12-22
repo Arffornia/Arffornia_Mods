@@ -48,8 +48,7 @@ import java.util.function.Function;
 
 /**
  * Block model loader {@code arffornia:connected}: walls of the same block join into one surface, with real relief.
- * {@code tiles} holds the 5 tiles of {@link ConnectedFace} in order, each as 4 quarter models. A block that joins nothing
- * (a port, a controller) gives one {@code model} instead, for the same light on its relief. Every quad must carry a
+ * {@code tiles} holds the 5 tiles of {@link ConnectedFace} in order, each as 4 quarter models. Every quad must carry a
  * {@code cullface}, so a covered side costs nothing. {@code particle} and {@code display} are read from the outer model;
  * its {@code transform}, {@code render_type}, {@code gui_light} and {@code ambientocclusion} are not supported, nor is
  * NeoForge's experimental light pipeline, which is off by default.
@@ -70,12 +69,6 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
     }
 
     static ConnectedModel read(JsonObject json, JsonDeserializationContext context) {
-        if (json.has("model") == json.has("tiles")) {
-            throw new JsonParseException("a connected model needs either tiles or a model");
-        }
-        if (json.has("model")) {
-            return new ConnectedModel(new BlockModel[]{part(json.get("model"), context)});
-        }
         JsonArray tiles = GsonHelper.getAsJsonArray(json, "tiles");
         if (tiles.size() != ConnectedFace.TILES) {
             throw new JsonParseException("a connected model needs " + ConnectedFace.TILES + " tiles, got " + tiles.size());
@@ -110,7 +103,7 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
     @Override
     public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter,
                            ModelState modelState, ItemOverrides overrides) {
-        if (quarters.length > 1 && !modelState.getRotation().equals(Transformation.identity())) {
+        if (!modelState.getRotation().equals(Transformation.identity())) {
             throw new IllegalArgumentException("a connected model cannot be rotated by its blockstate: " + context.getModelName());
         }
         BakedModel[] baked = new BakedModel[quarters.length];
@@ -142,9 +135,6 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
 
         @Override
         public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
-            if (quarters.length == 1) {
-                return modelData;
-            }
             short[] keys = new short[FACES.length];
             for (Direction face : FACES) {
                 BlockPos front = pos.relative(face);
@@ -183,9 +173,6 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
         }
 
         private List<BakedQuad> assemble(Direction side, int key, RandomSource random) {
-            if (quarters.length == 1) {
-                return quarters[0].getQuads(null, side, random, ModelData.EMPTY, null);
-            }
             List<BakedQuad> quads = new ArrayList<>();
             for (int quarter = 0; quarter < ConnectedFace.QUARTERS; quarter++) {
                 BakedModel model = quarters[ConnectedFace.tileOf(key, quarter) * ConnectedFace.QUARTERS + quarter];

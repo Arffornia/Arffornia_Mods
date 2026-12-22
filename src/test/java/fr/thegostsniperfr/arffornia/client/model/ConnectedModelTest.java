@@ -11,8 +11,6 @@ class ConnectedModelTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "{}",
-            "{'model': {}, 'tiles': []}",
-            "{'model': null}",
             "{'tiles': []}",
             "{'tiles': [[], [], [], [], []]}",
             "{'tiles': [[null, null, null, null], [], [], [], []]}"})

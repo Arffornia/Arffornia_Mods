@@ -39,11 +39,7 @@ class ShippedConnectedModelsTest {
         JsonObject model = read(file);
 
         check(model, problems);
-        if (model.has("model")) {
-            check(model.getAsJsonObject("model"), problems);
-        } else {
-            model.getAsJsonArray("tiles").forEach(tile -> tile.getAsJsonArray().forEach(quarter -> check(quarter.getAsJsonObject(), problems)));
-        }
+        model.getAsJsonArray("tiles").forEach(tile -> tile.getAsJsonArray().forEach(quarter -> check(quarter.getAsJsonObject(), problems)));
 
         assertEquals(List.of(), problems);
     }

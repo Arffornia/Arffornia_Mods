@@ -5,8 +5,15 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
+import fr.thegostsniperfr.arffornia.multiblock.BuildProgress;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
+import fr.thegostsniperfr.arffornia.multiblock.PartChoice;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -18,7 +25,12 @@ import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -26,33 +38,82 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 /**
- * While the player holds the Wrench and looks at the trigger block of an unformed structure, draws the blocks still to
- * place as ghosts and outlines the wrong ones in red.
+ * Draws the plan of one unformed structure in the world: the lowest unfinished layer as large ghosts, the layers above
+ * as small faint ones, wrong blocks outlined in red. It shows while the player holds the Wrench or a block of the plan
+ * near the last controller looked at, and for a while after a right-click on a controller.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class MultiblockHologram {
-    private static final float GHOST_ALPHA = 0.45F;
-    private static final float GHOST_SCALE = 0.8F;
+    private static final float NEXT_ALPHA = 0.6F;
+    private static final float NEXT_SCALE = 0.8F;
+    private static final float LATER_ALPHA = 0.3F;
+    private static final float LATER_SCALE = 0.35F;
     private static final int REFRESH_TICKS = 10;
+    private static final double NEAR = 8;
+    private static final double LABEL_REACH = 6;
+    private static final float TEXT_SCALE = 0.02F;
+    private static final int TEXT_BACKGROUND = 0xB0101010;
+    private static final int TEXT_COLOUR = 0xFFFFFFFF;
+
+    private static final HologramTarget TARGET = new HologramTarget();
+    @Nullable
+    private static ClientLevel targetLevel;
+    @Nullable
+    private static MultiblockDefinition plannedDefinition;
+    private static Set<Block> plannedBlocks = Set.of();
 
     private static BlockPos cachedTrigger;
     private static long cachedAt = Long.MIN_VALUE;
     private static List<BlockPlacement> cachedMissing = List.of();
+    private static BuildProgress cachedProgress = BuildProgress.COMPLETE;
     /** A trigger a tutorial step points at (spec 023 {@code hologram}): its ghosts show without the Wrench. */
-    @org.jetbrains.annotations.Nullable
+    @Nullable
     private static BlockPos pinned;
 
     private MultiblockHologram() {
     }
 
-    public static void pin(@org.jetbrains.annotations.Nullable BlockPos trigger) {
+    public static void pin(@Nullable BlockPos trigger) {
         pinned = trigger;
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft.level;
+        if (level != targetLevel) {
+            targetLevel = level;
+            TARGET.clear();
+        }
+        if (level == null) {
+            return;
+        }
+        if (TARGET.active() != null && level.isLoaded(TARGET.active()) && definition(level, TARGET.active()).isEmpty()) {
+            TARGET.clear();
+        }
+        BlockPos looked = minecraft.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+                && definition(level, hit.getBlockPos()).isPresent() ? hit.getBlockPos() : null;
+        TARGET.look(looked, level.getGameTime());
+    }
+
+    @SubscribeEvent
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getLevel() instanceof ClientLevel level && definition(level, event.getPos()).isPresent()
+                && !(event.getItemStack().getItem() instanceof BlockItem)) {
+            TARGET.click(event.getPos(), level.getGameTime());
+        }
     }
 
     @SubscribeEvent
@@ -63,25 +124,45 @@ public final class MultiblockHologram {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         ClientLevel level = minecraft.level;
-        if (pinned != null && player != null && level != null && level.isLoaded(pinned)) {
-            List<BlockPlacement> missing = missing(level, pinned, player);
-            if (!missing.isEmpty()) {
-                render(event.getPoseStack(), event.getCamera().getPosition(), minecraft, level, missing);
-                return;
-            }
-        }
-        if (player == null || level == null || !(player.getMainHandItem().is(ModItems.WRENCH.get()) || player.getOffhandItem().is(ModItems.WRENCH.get()))) {
+        if (player == null || level == null) {
             return;
         }
-        if (!(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+        if (pinned != null && level.isLoaded(pinned) && !missing(level, pinned, player).isEmpty()) {
+            render(event.getPoseStack(), event.getCamera(), minecraft, level, player, pinned);
             return;
         }
-        BlockPos trigger = hit.getBlockPos();
-        List<BlockPlacement> missing = missing(level, trigger, player);
-        if (missing.isEmpty()) {
+        BlockPos trigger = TARGET.active();
+        if (trigger == null || !level.isLoaded(trigger)) {
             return;
         }
-        render(event.getPoseStack(), event.getCamera().getPosition(), minecraft, level, missing);
+        Optional<MultiblockDefinition> definition = definition(level, trigger);
+        if (definition.isEmpty()) {
+            return;
+        }
+        boolean wanted = TARGET.clicked(level.getGameTime()) || isTool(player.getMainHandItem(), definition.get()) || isTool(player.getOffhandItem(), definition.get());
+        if (wanted && isNear(player, trigger, missing(level, trigger, player))) {
+            render(event.getPoseStack(), event.getCamera(), minecraft, level, player, trigger);
+        }
+    }
+
+    private static Optional<MultiblockDefinition> definition(ClientLevel level, BlockPos pos) {
+        return MultiblockDefinitions.forTrigger(level, level.getBlockState(pos).getBlock());
+    }
+
+    private static boolean isTool(ItemStack stack, MultiblockDefinition definition) {
+        if (stack.is(ModItems.WRENCH.get())) {
+            return true;
+        }
+        if (definition != plannedDefinition) {
+            plannedDefinition = definition;
+            plannedBlocks = MultiblockPlan.of(definition).accepted();
+        }
+        return stack.getItem() instanceof BlockItem item && plannedBlocks.contains(item.getBlock());
+    }
+
+    private static boolean isNear(LocalPlayer player, BlockPos trigger, List<BlockPlacement> missing) {
+        Vec3 eye = player.getEyePosition();
+        return trigger.closerToCenterThan(eye, NEAR) || missing.stream().anyMatch(placement -> placement.pos().closerToCenterThan(eye, NEAR));
     }
 
     private static List<BlockPlacement> missing(ClientLevel level, BlockPos trigger, LocalPlayer player) {
@@ -89,25 +170,41 @@ public final class MultiblockHologram {
         if (!trigger.equals(cachedTrigger) || now - cachedAt >= REFRESH_TICKS || now < cachedAt) {
             cachedTrigger = trigger;
             cachedAt = now;
-            cachedMissing = MultiblockDefinitions.forTrigger(level, level.getBlockState(trigger).getBlock())
+            cachedMissing = definition(level, trigger)
                     .map(definition -> definition.shape().missing(level, trigger, player.getDirection().getOpposite()))
                     .orElse(List.of());
+            cachedProgress = BuildProgress.of(level, trigger, cachedMissing);
         }
         return cachedMissing;
     }
 
-    private static void render(PoseStack poseStack, Vec3 camera, Minecraft minecraft, ClientLevel level, List<BlockPlacement> missing) {
+    private static void render(PoseStack poseStack, Camera camera, Minecraft minecraft, ClientLevel level, LocalPlayer player, BlockPos trigger) {
+        Optional<MultiblockDefinition> definition = definition(level, trigger);
+        if (definition.isEmpty()) {
+            return;
+        }
+        BuildProgress progress = cachedProgress;
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        BlockRenderDispatcher dispatcher = minecraft.getBlockRenderer();
-        VertexConsumer ghosts = new GhostVertexConsumer(buffers.getBuffer(Sheets.translucentCullBlockSheet()), GHOST_ALPHA);
-        RandomSource random = RandomSource.create();
+        Vec3 origin = camera.getPosition();
         poseStack.pushPose();
-        poseStack.translate(-camera.x, -camera.y, -camera.z);
-        for (BlockPlacement placement : missing) {
+        poseStack.translate(-origin.x, -origin.y, -origin.z);
+        ghosts(poseStack, minecraft, buffers, progress.next(), NEXT_SCALE, NEXT_ALPHA);
+        ghosts(poseStack, minecraft, buffers, progress.later(), LATER_SCALE, LATER_ALPHA);
+        outlines(poseStack, buffers, progress, definition.get(), trigger, player);
+        labels(poseStack, camera, minecraft, buffers, progress, definition.get(), trigger, player, level);
+        poseStack.popPose();
+    }
+
+    private static void ghosts(PoseStack poseStack, Minecraft minecraft, MultiBufferSource.BufferSource buffers, List<BlockPlacement> placements,
+                               float scale, float alpha) {
+        BlockRenderDispatcher dispatcher = minecraft.getBlockRenderer();
+        VertexConsumer ghosts = new GhostVertexConsumer(buffers.getBuffer(Sheets.translucentCullBlockSheet()), alpha);
+        RandomSource random = RandomSource.create();
+        for (BlockPlacement placement : placements) {
             BlockPos pos = placement.pos();
             poseStack.pushPose();
             poseStack.translate(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-            poseStack.scale(GHOST_SCALE, GHOST_SCALE, GHOST_SCALE);
+            poseStack.scale(scale, scale, scale);
             poseStack.translate(-0.5, -0.5, -0.5);
             BakedModel model = dispatcher.getBlockModel(placement.state());
             for (RenderType renderType : model.getRenderTypes(placement.state(), random, ModelData.EMPTY)) {
@@ -117,13 +214,108 @@ public final class MultiblockHologram {
             poseStack.popPose();
         }
         buffers.endBatch(Sheets.translucentCullBlockSheet());
+    }
+
+    /** Red: another block stands there. White: the block in hand goes there. Blue: a part that can move or be swapped. */
+    private static void outlines(PoseStack poseStack, MultiBufferSource.BufferSource buffers, BuildProgress progress,
+                                 MultiblockDefinition definition, BlockPos trigger, LocalPlayer player) {
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-        for (BlockPlacement placement : missing) {
-            if (!level.getBlockState(placement.pos()).canBeReplaced()) {
-                LevelRenderer.renderLineBox(poseStack, lines, new AABB(placement.pos()).inflate(0.002), 1.0F, 0.2F, 0.2F, 1.0F);
+        for (BlockPlacement placement : progress.wrong()) {
+            LevelRenderer.renderLineBox(poseStack, lines, new AABB(placement.pos()).inflate(0.002), 1.0F, 0.2F, 0.2F, 1.0F);
+        }
+        Block held = player.getMainHandItem().getItem() instanceof BlockItem item ? item.getBlock() : Blocks.AIR;
+        for (BlockPlacement placement : progress.next()) {
+            PartChoice choice = choice(definition, trigger, placement);
+            AABB box = new AABB(placement.pos()).deflate(0.06);
+            if (placement.state().is(held) || choice.accepts(held)) {
+                LevelRenderer.renderLineBox(poseStack, lines, box, 1.0F, 1.0F, 1.0F, 1.0F);
+            } else if (!choice.isFixed() && !placement.state().is(commonest(progress.next()))) {
+                LevelRenderer.renderLineBox(poseStack, lines, box, 0.35F, 0.65F, 1.0F, 1.0F);
             }
         }
         buffers.endBatch(RenderType.lines());
+    }
+
+    /** The layer's filler (casing, bricks): outlining each of its blocks because glass also fits would hide the ports. */
+    private static Block commonest(List<BlockPlacement> placements) {
+        Block best = Blocks.AIR;
+        long most = 1;
+        for (Block block : placements.stream().map(placement -> placement.state().getBlock()).distinct().toList()) {
+            long count = placements.stream().filter(placement -> placement.state().is(block)).count();
+            if (count > most) {
+                best = block;
+                most = count;
+            }
+        }
+        return best;
+    }
+
+    private static PartChoice choice(MultiblockDefinition definition, BlockPos trigger, BlockPlacement placement) {
+        return definition.shape().choice(placement.state(), placement.pos().getY() - trigger.getY());
+    }
+
+    private static void labels(PoseStack poseStack, Camera camera, Minecraft minecraft, MultiBufferSource.BufferSource buffers, BuildProgress progress,
+                               MultiblockDefinition definition, BlockPos trigger, LocalPlayer player, ClientLevel level) {
+        List<Component> summary = new ArrayList<>();
+        if (definition.shape().match(level, trigger).isPresent()) {
+            summary.add(Component.translatable("gui.arffornia.plan.ready").withStyle(ChatFormatting.GREEN));
+        } else if (!progress.isComplete()) {
+            if (progress.buried() > 0) {
+                summary.add(Component.translatable("gui.arffornia.plan.buried", progress.buried()).withStyle(ChatFormatting.GOLD));
+            }
+            summary.add(Component.translatable("gui.arffornia.plan.left", progress.next().size(), progress.toPlace()));
+            if (!progress.wrong().isEmpty()) {
+                summary.add(Component.translatable("gui.arffornia.plan.wrong", progress.wrong().size()).withStyle(ChatFormatting.RED));
+            }
+        }
+        label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(trigger).add(0, 1.1, 0), summary);
+        aimed(progress, player, minecraft.hitResult).ifPresent(placement -> {
+            List<Component> lines = new ArrayList<>();
+            boolean wrong = progress.wrong().contains(placement);
+            if (placement.state().isAir()) {
+                lines.add(Component.translatable("gui.arffornia.plan.clear").withStyle(ChatFormatting.RED));
+            } else {
+                Component name = placement.state().getBlock().getName();
+                lines.add(wrong ? Component.translatable("gui.arffornia.plan.replace", name).withStyle(ChatFormatting.RED) : name);
+                lines.addAll(choice(definition, trigger, placement).lines());
+            }
+            label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(placement.pos()).add(0, 0.35, 0), lines);
+        });
+    }
+
+    /** The ghost or wrong block under the crosshair, unless a real block hides it. */
+    private static Optional<BlockPlacement> aimed(BuildProgress progress, LocalPlayer player, @Nullable HitResult hit) {
+        Vec3 from = player.getEyePosition();
+        Vec3 to = from.add(player.getViewVector(1.0F).scale(LABEL_REACH));
+        double nearest = hit != null && hit.getType() != HitResult.Type.MISS ? hit.getLocation().distanceTo(from) + 0.01 : LABEL_REACH;
+        BlockPlacement aimed = null;
+        for (List<BlockPlacement> placements : List.of(progress.next(), progress.wrong())) {
+            for (BlockPlacement placement : placements) {
+                Optional<Vec3> entry = new AABB(placement.pos()).clip(from, to);
+                if (entry.isPresent() && entry.get().distanceTo(from) <= nearest) {
+                    nearest = entry.get().distanceTo(from);
+                    aimed = placement;
+                }
+            }
+        }
+        return Optional.ofNullable(aimed);
+    }
+
+    private static void label(PoseStack poseStack, Camera camera, Font font, MultiBufferSource.BufferSource buffers, Vec3 at, List<Component> lines) {
+        if (lines.isEmpty()) {
+            return;
+        }
+        poseStack.pushPose();
+        poseStack.translate(at.x, at.y, at.z);
+        poseStack.mulPose(camera.rotation());
+        poseStack.scale(TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE);
+        int y = -lines.size() * (font.lineHeight + 1);
+        for (Component line : lines) {
+            font.drawInBatch(line, -font.width(line) / 2.0F, y, TEXT_COLOUR, false, poseStack.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH,
+                    TEXT_BACKGROUND, LightTexture.FULL_BRIGHT);
+            y += font.lineHeight + 1;
+        }
+        buffers.endBatch();
         poseStack.popPose();
     }
 }

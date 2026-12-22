@@ -29,6 +29,11 @@ public final class MultiblockDefinitions {
         return server.values();
     }
 
+    /** The structures the connected server knows. */
+    public static Collection<MultiblockDefinition> client() {
+        return client.values();
+    }
+
     static void setServer(List<MultiblockDefinition> definitions) {
         server = byTrigger(definitions);
     }

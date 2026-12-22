@@ -6,6 +6,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.jetbrains.annotations.Nullable;
 
@@ -86,6 +87,20 @@ public final class TemplateShape implements MultiblockShape {
             }
         }
         return missing;
+    }
+
+    @Override
+    public PartChoice choice(BlockState expected, int aboveTrigger) {
+        int y = triggerPos.getY() - minY + aboveTrigger;
+        List<PartChoice.Alternative> alternatives = new ArrayList<>();
+        for (Substitute substitute : substitutes) {
+            for (Block with : substitute.with()) {
+                if (substitute.accepts(expected.getBlock(), with, y)) {
+                    alternatives.add(new PartChoice.Alternative(with, substitute.max()));
+                }
+            }
+        }
+        return new PartChoice(List.copyOf(alternatives), Optional.empty());
     }
 
     /** How many positions hold their block or an accepted substitute; with {@code limited}, 0 when a substitute is over its limit. */

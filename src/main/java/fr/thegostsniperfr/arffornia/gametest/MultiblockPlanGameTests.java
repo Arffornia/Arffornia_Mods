@@ -1,0 +1,192 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import com.mojang.authlib.GameProfile;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.creative.ModCreativeTabs;
+import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
+import fr.thegostsniperfr.arffornia.multiblock.BuildProgress;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
+import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
+import fr.thegostsniperfr.arffornia.multiblock.PartChoice;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.UUID;
+
+/** The building plan of every shipped structure, and what a player learns from an unformed controller. */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class MultiblockPlanGameTests {
+    private static final String PLATFORM = "platform_wide";
+    private static final BlockPos CONTROLLER = new BlockPos(6, 2, 6);
+
+    private MultiblockPlanGameTests() {
+    }
+
+    private static MultiblockDefinition definition(GameTestHelper helper, Block controller) {
+        return MultiblockDefinitions.forTrigger(helper.getLevel(), controller).orElseThrow();
+    }
+
+    private static Component status(GameTestHelper helper, BlockPos controller) {
+        return Multiblocks.status(helper.getLevel(), helper.absolutePos(controller), Direction.NORTH, definition(helper, helper.getBlockState(controller).getBlock()));
+    }
+
+    private static void assertStatus(GameTestHelper helper, Component status, String key, Object... counts) {
+        TranslatableContents contents = (TranslatableContents) status.getContents();
+        List<Object> found = List.of(contents.getArgs()).subList(1, contents.getArgs().length);
+        helper.assertTrue(contents.getKey().equals("chat.arffornia.multiblock." + key) && found.subList(0, counts.length).equals(List.of(counts)),
+                "Expected " + key + " " + List.of(counts) + ", got " + contents.getKey() + " " + found);
+    }
+
+    /** Builds the plan around {@link #CONTROLLER} and returns it. */
+    private static MultiblockPlan build(GameTestHelper helper, Block controller) {
+        MultiblockPlan plan = MultiblockPlan.of(definition(helper, controller));
+        plan.blocks().forEach(block -> helper.setBlock(CONTROLLER.offset(block.pos().subtract(plan.trigger())), block.state()));
+        return plan;
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void everyShippedPlanFormsWhenBuiltAsDrawn(GameTestHelper helper) {
+        List<ResourceLocation> broken = MultiblockDefinitions.server().stream().filter(definition -> !MultiblockPlan.of(definition).forms())
+                .map(MultiblockDefinition::id).toList();
+
+        helper.assertTrue(!MultiblockDefinitions.server().isEmpty() && broken.isEmpty(), "Plans that do not form: " + broken);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void smelterPlanCountsItsBlocksControllerFirst(GameTestHelper helper) {
+        MultiblockPlan plan = MultiblockPlan.of(definition(helper, ModBlocks.SMELTER_CONTROLLER.get()));
+
+        helper.assertTrue(List.copyOf(plan.counts().keySet()).getFirst() == ModBlocks.SMELTER_CONTROLLER.get()
+                        && plan.counts().get(Blocks.BRICKS) == 15 && plan.counts().get(ModBlocks.MACHINE_CASING.get()) == 7,
+                "Unexpected block list " + plan.counts());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void loneCrucibleShowsItsChannelsAndKilns(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.ALLOY_CRUCIBLE.get());
+
+        List<BlockPlacement> missing = definition(helper, ModBlocks.ALLOY_CRUCIBLE.get()).shape()
+                .missing(helper.getLevel(), helper.absolutePos(CONTROLLER), Direction.NORTH);
+
+        long kilns = missing.stream().filter(placement -> placement.state().is(ModBlocks.SMELTER_CONTROLLER.get())).count();
+        long channels = missing.stream().filter(placement -> placement.state().is(ModBlocks.MOLTEN_CHANNEL.get())).count();
+        helper.assertTrue(kilns == 2 && channels == 2, "Expected 2 kilns and 2 channels, got " + kilns + " and " + channels);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void settlingTankPlanPutsItsPortsInTheSides(GameTestHelper helper) {
+        MultiblockPlan plan = MultiblockPlan.of(definition(helper, ModBlocks.SETTLING_TANK_CONTROLLER.get()));
+
+        long sidePorts = plan.blocks().stream().filter(block -> block.pos().getY() == 1 && !plan.choice(block).isFixed()
+                && !block.state().is(ModBlocks.SETTLING_TANK_CASING.get())).count();
+        helper.assertTrue(sidePorts == 3, "Expected the three ports in the side faces, got " + plan.blocks());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void planNamesWhatMayReplaceABlock(GameTestHelper helper) {
+        MultiblockPlan plan = MultiblockPlan.of(definition(helper, ModBlocks.SMELTER_CONTROLLER.get()));
+
+        List<PartChoice> bricks = plan.blocks().stream().filter(block -> block.state().is(Blocks.BRICKS)).filter(block -> block.pos().getY() == 1)
+                .map(plan::choice).toList();
+        boolean topIsFixed = plan.blocks().stream().filter(block -> block.state().is(Blocks.BRICKS) && block.pos().getY() == 2)
+                .allMatch(block -> plan.choice(block).isFixed());
+        helper.assertTrue(!bricks.isEmpty() && bricks.stream().allMatch(choice -> choice.accepts(ModBlocks.FLUID_OUTPUT_PORT.get())) && topIsFixed,
+                "Only the middle bricks may be a fluid output port, got " + bricks);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void loneControllerSaysHowManyBlocksToPlace(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+
+        assertStatus(helper, status(helper, CONTROLLER), "status", 26);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void wrongBlockIsCountedApart(GameTestHelper helper) {
+        MultiblockPlan plan = build(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        BlockPos corner = CONTROLLER.subtract(plan.trigger());
+        helper.setBlock(corner, Blocks.DIRT);
+        helper.setBlock(corner.above(2), Blocks.AIR);
+
+        assertStatus(helper, status(helper, CONTROLLER), "status_wrong", 1, 1);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void finishedStructureAsksForTheWrench(GameTestHelper helper) {
+        build(helper, ModBlocks.SMELTER_CONTROLLER.get());
+
+        assertStatus(helper, status(helper, CONTROLLER), "ready");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void controllerSetOnTheGroundIsReportedAsBuried(GameTestHelper helper) {
+        BlockPos onTheFloor = new BlockPos(6, 1, 6);
+        helper.setBlock(onTheFloor, ModBlocks.SMELTER_CONTROLLER.get());
+        BlockPos trigger = helper.absolutePos(onTheFloor);
+
+        BuildProgress progress = BuildProgress.of(helper.getLevel(), trigger,
+                definition(helper, ModBlocks.SMELTER_CONTROLLER.get()).shape().missing(helper.getLevel(), trigger, Direction.NORTH));
+
+        helper.assertTrue(progress.buried() == 1 && progress.next().stream().allMatch(block -> block.pos().getY() == trigger.getY()),
+                "The bottom layer is in the floor, got buried " + progress.buried());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void controllerAnswersAnEmptyHandAndLetsBlocksBePlaced(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "plan_reader"));
+        BlockPos pos = helper.absolutePos(CONTROLLER);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
+
+        InteractionResult emptyHand = helper.getBlockState(CONTROLLER).useWithoutItem(helper.getLevel(), player, hit);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.MACHINE_CASING.get()));
+        InteractionResult withCasing = helper.getBlockState(CONTROLLER).useWithoutItem(helper.getLevel(), player, hit);
+
+        helper.assertTrue(emptyHand.consumesAction() && withCasing == InteractionResult.PASS, "Got " + emptyHand + " and " + withCasing);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void internalAndRetiredBlocksStayOutOfThePlayersLists(GameTestHelper helper) {
+        List<String> hidden = List.of("multiblock_part", "space_elevator_part_block", "crafter_block", "crafter_part_block");
+        CreativeModeTab tab = ModCreativeTabs.ARFFORNIA_TAB.get();
+        tab.buildContents(new CreativeModeTab.ItemDisplayParameters(helper.getLevel().enabledFeatures(), true, helper.getLevel().registryAccess()));
+
+        List<String> visible = hidden.stream().filter(id -> BuiltInRegistries.ITEM.keySet().contains(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, id))
+                || tab.getDisplayItems().stream().anyMatch(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().equals(id))).toList();
+        helper.assertTrue(!tab.getDisplayItems().isEmpty() && visible.isEmpty(), "Players can see " + visible);
+        helper.succeed();
+    }
+}

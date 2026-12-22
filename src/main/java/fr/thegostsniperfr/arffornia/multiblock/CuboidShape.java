@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -239,6 +240,11 @@ public record CuboidShape(List<Block> frame, List<Block> windows, Interior inter
                 missing.add(new BlockPlacement(pos.immutable(), Blocks.AIR.defaultBlockState()));
             }
         }
+        // Pipes and hoppers reach the sides first; a port under the floor is the last choice.
+        portSpots.sort(Comparator.comparingInt(index -> {
+            int y = missing.get(index).pos().getY();
+            return y == box.low().getY() ? 2 : y == box.high().getY() ? 1 : 0;
+        }));
         int spot = 0;
         for (PortKind kind : PortKind.values()) {
             int needed = ports.getOrDefault(kind, new Range(0, 0)).min - counts.getOrDefault(kind, 0);
@@ -248,6 +254,20 @@ public record CuboidShape(List<Block> frame, List<Block> windows, Interior inter
             }
         }
         return missing;
+    }
+
+    @Override
+    public PartChoice choice(BlockState expected, int aboveTrigger) {
+        if (expected.getBlock() instanceof PortBlock) {
+            return PartChoice.movable(Component.translatable("gui.arffornia.plan.port_in_face"));
+        }
+        return isFrame(expected) && !windows.isEmpty()
+                ? PartChoice.movable(Component.translatable("gui.arffornia.plan.window_in_face", windows.getFirst().getName())) : PartChoice.FIXED;
+    }
+
+    @Override
+    public Optional<Component> sizes() {
+        return min.equals(max) ? Optional.empty() : Optional.of(Component.translatable("gui.arffornia.plan.sizes.box", min.toString(), max.toString()));
     }
 
     private boolean isFrame(BlockState state) {

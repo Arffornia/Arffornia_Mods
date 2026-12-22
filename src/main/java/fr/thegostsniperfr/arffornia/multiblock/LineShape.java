@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -99,6 +100,20 @@ public record LineShape(List<Block> casing, List<Block> windows, Block exit, Cub
     @Override
     public Optional<Component> problem(BlockGetter level, BlockPos trigger, Component machine) {
         return evaluate(level, trigger).problem().map(problem -> problem.message(machine));
+    }
+
+    @Override
+    public PartChoice choice(BlockState expected, int aboveTrigger) {
+        if (expected.getBlock() instanceof PortBlock) {
+            return PartChoice.movable(Component.translatable("gui.arffornia.plan.port_at_end"));
+        }
+        return casing.contains(expected.getBlock()) && !windows.isEmpty()
+                ? PartChoice.movable(Component.translatable("gui.arffornia.plan.window_in_segment", windows.getFirst().getName())) : PartChoice.FIXED;
+    }
+
+    @Override
+    public Optional<Component> sizes() {
+        return Optional.of(Component.translatable("gui.arffornia.plan.sizes.line", segments.min(), segments.max()));
     }
 
     /** The direction the tunnel runs from its entry: away from the entry's front. */
@@ -231,6 +246,8 @@ public record LineShape(List<Block> casing, List<Block> windows, Block exit, Cub
             if (!end) {
                 continue;
             }
+            // The sides of the ring first: a port in a lower corner is hard to reach.
+            spots.sort(Comparator.comparingInt(index -> Math.abs(missing.get(index).pos().getY() - centre.getY())));
             int spot = 0;
             for (PortKind kind : PortKind.values()) {
                 int needed = rules.getOrDefault(kind, new CuboidShape.Range(0, 0)).min() - counts.getOrDefault(kind, 0);

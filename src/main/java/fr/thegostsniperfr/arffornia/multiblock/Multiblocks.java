@@ -16,6 +16,7 @@ import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.Stages;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -89,6 +90,27 @@ public final class Multiblocks {
         TriggerBus.fire(player, TriggerEvent.of("multiblock_formed",
                 Map.of("multiblock", BuiltInRegistries.BLOCK.getKey(definition.master()).toString())).at(pos));
         return Result.FORMED;
+    }
+
+    /** Tells the player what is left to build around the unformed controller at {@code pos}, or that the Wrench comes next. */
+    public static void explain(ServerLevel level, BlockPos pos, ServerPlayer player) {
+        MultiblockDefinitions.forTrigger(level, level.getBlockState(pos).getBlock())
+                .ifPresent(definition -> player.sendSystemMessage(status(level, pos, player.getDirection().getOpposite(), definition)));
+    }
+
+    public static Component status(BlockGetter level, BlockPos pos, Direction preferredFacing, MultiblockDefinition definition) {
+        MultiblockShape shape = definition.shape();
+        Component machine = definition.master().getName();
+        if (shape.match(level, pos).isPresent()) {
+            return Component.translatable("chat.arffornia.multiblock.ready", machine).withStyle(ChatFormatting.GREEN);
+        }
+        BuildProgress progress = BuildProgress.of(level, pos, shape.missing(level, pos, preferredFacing));
+        if (progress.isComplete()) {
+            return shape.problem(level, pos, machine).orElseGet(() -> Component.translatable("chat.arffornia.multiblock.incomplete", machine, 0))
+                    .copy().withStyle(ChatFormatting.YELLOW);
+        }
+        return Component.translatable(progress.wrong().isEmpty() ? "chat.arffornia.multiblock.status" : "chat.arffornia.multiblock.status_wrong",
+                machine, progress.toPlace(), progress.wrong().size()).withStyle(ChatFormatting.YELLOW);
     }
 
     /** Only a player on the progression a structure belongs to may change its ports. */

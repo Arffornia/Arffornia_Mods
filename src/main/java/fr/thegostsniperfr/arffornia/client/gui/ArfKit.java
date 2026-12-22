@@ -45,6 +45,14 @@ public final class ArfKit {
     public static final int WELL = ArfTokens.PLUM_950;
     public static final int PANEL_FILL = 0xF5000000 | (ArfTokens.SURFACE & 0xFFFFFF);
     public static final int GOLD = 0xFFFFCF7A;
+    /** The danger red lifted for text: {@link ArfTokens#STATE_DANGER} is 4.1:1 as text on the surface, this 7.9:1 on {@link #DANGER_PLATE}. */
+    public static final int DANGER_TEXT = 0xFFFF9DA0;
+    /** The fill of a card or chip that shows what stops a machine. */
+    public static final int DANGER_PLATE = 0xFF3A1820;
+    /** A tank of tar, and its lit top line: 3.5:1 on {@link #WELL}. */
+    public static final int TAR = 0xFF7A6248;
+    public static final int TAR_HI = 0xFFA08462;
+    public static final int SHADOW = 0x8C000000;
 
     public enum Variant { PRIMARY, SECONDARY, GHOST }
 
@@ -182,6 +190,18 @@ public final class ArfKit {
     public static void panel(GuiGraphics g, int x, int y, int w, int h) {
         framed(g, x, y, w, h, CUT, CUT, CUT, CUT, ArfTokens.BORDER, PANEL_FILL);
         g.fill(x + CUT, y, x + w - CUT, y + 2, ArfTokens.ACCENT);
+        GuiLint.box(g, "panel", x, y, w, h, ArfTokens.BORDER, 0, "", false);
+    }
+
+    /**
+     * A screen's outer frame: a hard 2 px drop shadow, a near-black outline, the quiet border ring and the panel fill,
+     * with its corners cut.
+     */
+    public static void frame(GuiGraphics g, int x, int y, int w, int h, float tl, float tr, float br, float bl) {
+        chamfer(g, x + 2, y + 2, w, h, tl, tr, br, bl, SHADOW);
+        chamfer(g, x, y, w, h, tl, tr, br, bl, ArfTokens.PLUM_950);
+        framed(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, tl - INSET), Math.max(0, tr - INSET), Math.max(0, br - INSET), Math.max(0, bl - INSET),
+                ArfTokens.BORDER, PANEL_FILL);
         GuiLint.box(g, "panel", x, y, w, h, ArfTokens.BORDER, 0, "", false);
     }
 

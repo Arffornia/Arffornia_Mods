@@ -1,10 +1,12 @@
 package fr.thegostsniperfr.arffornia.machine;
 
+import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import fr.thegostsniperfr.arffornia.screen.ModMenuTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -33,6 +35,10 @@ public class MachineMenu extends AbstractContainerMenu {
     private static final int SLOT_SIZE = 18;
     private static final int PLAYER_INVENTORY_Y = 84;
 
+    /** Menu buttons from this id on pick a redstone mode by its ordinal. */
+    public static final int SET_REDSTONE = 1;
+
+    private final ResourceLocation machineId;
     private final SlotLayout layout;
     private final boolean hasFuel;
     private final boolean hasTank;
@@ -42,22 +48,24 @@ public class MachineMenu extends AbstractContainerMenu {
     private final MachineBlockEntity machine;
 
     public MachineMenu(int containerId, Inventory inventory, MachineBlockEntity machine) {
-        this(containerId, inventory, machine.getBlockPos(), machine.type().layout(), machine.items(), machine.fuelSlot(),
+        this(containerId, inventory, machine.type().id(), machine.getBlockPos(), machine.type().layout(), machine.items(), machine.fuelSlot(),
                 machine.menuTank() != null, machine.data(), machine);
     }
 
     public MachineMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf extraData) {
-        this(containerId, inventory, extraData.readBlockPos(), SlotLayout.STREAM_CODEC.decode(extraData), extraData.readBoolean(), extraData.readBoolean());
+        this(containerId, inventory, extraData.readResourceLocation(), extraData.readBlockPos(), SlotLayout.STREAM_CODEC.decode(extraData),
+                extraData.readBoolean(), extraData.readBoolean());
     }
 
-    private MachineMenu(int containerId, Inventory inventory, BlockPos pos, SlotLayout layout, boolean hasFuel, boolean hasTank) {
-        this(containerId, inventory, pos, layout, new ItemStackHandler(layout.size()), hasFuel ? new ItemStackHandler(1) : null,
+    private MachineMenu(int containerId, Inventory inventory, ResourceLocation machineId, BlockPos pos, SlotLayout layout, boolean hasFuel, boolean hasTank) {
+        this(containerId, inventory, machineId, pos, layout, new ItemStackHandler(layout.size()), hasFuel ? new ItemStackHandler(1) : null,
                 hasTank, new SimpleContainerData(MachineData.COUNT), null);
     }
 
-    private MachineMenu(int containerId, Inventory inventory, BlockPos pos, SlotLayout layout, IItemHandlerModifiable items,
+    private MachineMenu(int containerId, Inventory inventory, ResourceLocation machineId, BlockPos pos, SlotLayout layout, IItemHandlerModifiable items,
                         @Nullable IItemHandlerModifiable fuel, boolean hasTank, ContainerData data, @Nullable MachineBlockEntity machine) {
         super(ModMenuTypes.MACHINE_MENU.get(), containerId);
+        this.machineId = machineId;
         this.layout = layout;
         this.hasFuel = fuel != null;
         this.hasTank = hasTank;
@@ -97,11 +105,18 @@ public class MachineMenu extends AbstractContainerMenu {
         addDataSlots(data);
     }
 
-    public static void writeOpenData(RegistryFriendlyByteBuf buf, BlockPos pos, SlotLayout layout, boolean hasFuel, boolean hasTank) {
+    public static void writeOpenData(RegistryFriendlyByteBuf buf, ResourceLocation machineId, BlockPos pos, SlotLayout layout, boolean hasFuel,
+                                     boolean hasTank) {
+        buf.writeResourceLocation(machineId);
         buf.writeBlockPos(pos);
         SlotLayout.STREAM_CODEC.encode(buf, layout);
         buf.writeBoolean(hasFuel);
         buf.writeBoolean(hasTank);
+    }
+
+    /** The {@link MachineType} id, so the client can pick the screen drawn for that machine. */
+    public ResourceLocation machineId() {
+        return machineId;
     }
 
     public SlotLayout layout() {
@@ -175,6 +190,24 @@ public class MachineMenu extends AbstractContainerMenu {
                 .map(RecipeHolder::value)
                 .filter(recipe -> recipe.machine().equals(machineId))
                 .anyMatch(recipe -> recipe.ingredients().stream().anyMatch(ingredient -> ingredient.ingredient().test(stack)));
+    }
+
+    /**
+     * Menu button {@value #SET_REDSTONE} plus a mode's ordinal: that redstone mode. Only the Smelter's screen has the
+     * control, so no other machine takes it: its screen could not set the mode back.
+     */
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (machine == null || !MachineTypes.SMELTER.id().equals(machineId) || !(player instanceof ServerPlayer serverPlayer)
+                || !ServerPayloadChecks.isInteractingWith(serverPlayer, this, machine, machine.getBlockPos())) {
+            return false;
+        }
+        int mode = id - SET_REDSTONE;
+        if (mode < 0 || mode >= RedstoneMode.values().length) {
+            return false;
+        }
+        machine.setRedstone(RedstoneMode.values()[mode]);
+        return true;
     }
 
     @Override

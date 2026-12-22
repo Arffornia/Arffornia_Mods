@@ -190,6 +190,11 @@ neoForge {
             systemProperty 'arffornia.scene.out', providers.gradleProperty('sceneOut').getOrElse(project.file('build/scenes').absolutePath)
             systemProperty 'arffornia.backend', 'fake'
             programArgument('--username=SceneTest')
+            // frame-time scenes (make scene-gpu) time a 1080p window
+            if (providers.gradleProperty('sceneFpsFrames').present) {
+                systemProperty 'arffornia.scene.fpsFrames', providers.gradleProperty('sceneFpsFrames').get()
+                programArguments.addAll '--width=1920', '--height=1080'
+            }
         }
 
         // Zone preview (make spawn-preview): places a tools/build zone with /arffornia zone place and shoots its cameras.

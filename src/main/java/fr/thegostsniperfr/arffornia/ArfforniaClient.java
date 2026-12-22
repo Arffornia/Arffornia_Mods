@@ -19,6 +19,9 @@ import fr.thegostsniperfr.arffornia.client.crate.CratePreviewScreen;
 import fr.thegostsniperfr.arffornia.client.crate.CrateRenderer;
 import fr.thegostsniperfr.arffornia.crate.CrateClientHooks;
 import fr.thegostsniperfr.arffornia.client.screen.MachineScreen;
+import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
+import fr.thegostsniperfr.arffornia.machine.MachineMenu;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import fr.thegostsniperfr.arffornia.client.screen.SettlingTankScreen;
 import fr.thegostsniperfr.arffornia.client.screen.SpaceElevatorScreen;
 import fr.thegostsniperfr.arffornia.screen.ModMenuTypes;
@@ -74,7 +77,8 @@ public class ArfforniaClient {
     @SubscribeEvent
     public static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenuTypes.SPACE_ELEVATOR_MENU.get(), SpaceElevatorScreen::new);
-        event.register(ModMenuTypes.MACHINE_MENU.get(), MachineScreen::new);
+        event.<MachineMenu, AbstractContainerScreen<MachineMenu>>register(ModMenuTypes.MACHINE_MENU.get(),
+                (menu, inventory, title) -> SmelterScreen.isSmelter(menu) ? new SmelterScreen(menu, inventory, title) : new MachineScreen(menu, inventory, title));
         event.register(ModMenuTypes.SETTLING_TANK_MENU.get(), SettlingTankScreen::new);
     }
 

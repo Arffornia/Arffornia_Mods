@@ -10,7 +10,8 @@
     "EditBoxLintMixin",
     "BakedGlyphLintMixin",
     "FontGlyphLintMixin",
-    "LivingEntityEffectParticlesMixin"
+    "LivingEntityEffectParticlesMixin",
+    "SlotPositionAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

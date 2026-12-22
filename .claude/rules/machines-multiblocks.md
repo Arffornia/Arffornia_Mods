@@ -108,6 +108,9 @@ paths:
   never edit them by hand. The master plays `working` while its status is RUNNING (synced in the update tag) and `idle` otherwise.
   A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
   it was built from (channels molten while working).
+- Hand-placed blocks: walls of the same block join through the model loader `arffornia:connected` (`client/model/ConnectedModel`,
+  5 tiles of 4 quarters). Models and textures are exported by Arffornia_Assets `node concepts/hand-blocks/v3/export.mjs` and copied
+  in; never edit them by hand. Every face needs a `cullface` (`ShippedConnectedModelsTest`). Look at them with `make scene SCENE=hand_blocks`.
 - Space Elevator (spec 025, amendment 2026-12-08, `block/spaceelevator/`): the kit (`SpaceElevatorItem`, recipe chest +
   4 iron + 4 copper ingots) places a controller facing the player plus the console above it; the tower stands behind
   it, 19x19 by 55 (`ElevatorLayout`, local x -9..9, y 0..54, z 0..18). The cells are the Arffornia_Assets model's

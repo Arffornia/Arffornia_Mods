@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -18,13 +19,16 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * A block placed in a structure where items or energy go in or out. Inert until the structure is formed. Its front looks
- * at the player who placed it; that is only its look: it works from the same sides and a structure accepts it turned any way.
+ * at the player who placed it, on a side no full block covers; that is only its look: it works from the same sides and a structure accepts it turned any way.
  */
 public class PortBlock extends DirectionalBlock {
     private static final List<Direction> FRONT_FIRST = List.of(Direction.NORTH, Direction.WEST, Direction.EAST, Direction.SOUTH, Direction.UP, Direction.DOWN);
@@ -89,7 +93,20 @@ public class PortBlock extends DirectionalBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite());
+        Player player = context.getPlayer();
+        List<Direction> towardsPlayer = Arrays.stream(player == null ? context.getNearestLookingDirections() : Direction.orderedByNearest(player))
+                .map(Direction::getOpposite).collect(Collectors.toList());
+        // A wall goes up layer by layer: the free top of a port is covered next, its side is not.
+        if (towardsPlayer.get(1).getAxis().isVertical()) {
+            Collections.swap(towardsPlayer, 1, 2);
+        }
+        return defaultBlockState().setValue(FACING, towardsPlayer.stream().filter(side -> !isCovered(context, side)).findFirst().orElse(towardsPlayer.getFirst()));
+    }
+
+    /** From an angle a player looks along a wall more than at it: the nearest side is then the next block of the wall. */
+    private static boolean isCovered(BlockPlaceContext context, Direction side) {
+        BlockPos next = context.getClickedPos().relative(side);
+        return context.getLevel().getBlockState(next).isFaceSturdy(context.getLevel(), next, side.getOpposite());
     }
 
     @Override

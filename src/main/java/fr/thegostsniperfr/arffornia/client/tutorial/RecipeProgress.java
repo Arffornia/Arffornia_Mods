@@ -32,7 +32,15 @@ public final class RecipeProgress {
         }
     }
 
+    /** The last recipe found: the tracker asks for it several times a frame, among thousands. */
+    private static RecipeHolder<CraftingRecipe> known;
+    private static String knownProgress = "";
+
     private RecipeProgress() {
+    }
+
+    static void forget() {
+        knownProgress = "";
     }
 
     public static boolean isRecipe(String progress) {
@@ -88,8 +96,13 @@ public final class RecipeProgress {
         if (item == null) {
             return Optional.empty();
         }
+        if (progress.equals(knownProgress)) {
+            return Optional.of(known);
+        }
         for (RecipeHolder<CraftingRecipe> holder : player.level().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
             if (BuiltInRegistries.ITEM.getKey(resultItem(holder, player)).equals(item)) {
+                knownProgress = progress;
+                known = holder;
                 return Optional.of(holder);
             }
         }

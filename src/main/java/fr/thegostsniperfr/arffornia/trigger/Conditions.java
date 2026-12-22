@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import com.google.gson.JsonPrimitive;
 
 /**
  * The typed conditions of spec 023, shared with the achievements of 024. At runtime an unknown condition never holds:
@@ -158,7 +159,7 @@ public final class Conditions {
         if ("team_has".equals(type) && condition.has("min_phase") && !condition.has("block")) {
             return Optional.of("condition 'team_has' takes 'min_phase' only with 'block'");
         }
-        if ("has_ingredients".equals(type) && !condition.get("item").getAsString().matches("([a-z0-9_.-]+:)?[a-z0-9_./-]+")) {
+        if ("has_ingredients".equals(type) && !(condition.get("item") instanceof JsonPrimitive item && item.getAsString().matches("([a-z0-9_.-]+:)?[a-z0-9_./-]+"))) {
             return Optional.of("condition 'has_ingredients' needs one item id");
         }
         if ("tutorial_status".equals(type) && !STATUSES.contains(condition.get("status").getAsString())) {

@@ -7,6 +7,8 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorGoals;
+import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.network.ClientboundTourGoalsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -305,9 +307,12 @@ public final class TutorialGuidanceGameTests {
                 .thenExecute(() -> {
                     NeoForge.EVENT_BUS.unregister(refusal);
                     ProgressionSnapshot team = Progressions.find(player.server, id).orElseThrow();
+                    boolean travelled = TutorialDimension.isIn(player);
+                    String asked = ((InMemoryProgressionBackend) ProgressionBackends.get()).targetKeyOf(player.getUUID());
                     leaveServer(player);
 
-                    helper.assertTrue(team.targetKey() == null, "the team's goal, got " + team.targetKey());
+                    helper.assertFalse(travelled, "the travel was refused");
+                    helper.assertTrue(team.targetKey() == null && asked == null, "the team's goal, got " + team.targetKey() + " and " + asked);
                 })
                 .thenSucceed();
     }

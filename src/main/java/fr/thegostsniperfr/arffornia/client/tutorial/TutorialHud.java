@@ -69,13 +69,19 @@ public final class TutorialHud {
     }
 
     /** Whether the player needs the step's recipe in front of them to fill the open crafting grid. */
-    public static boolean showsRecipeIn(Screen screen) {
+    static boolean showsRecipeIn(Screen screen) {
         TutorialClient client = TutorialClient.INSTANCE;
         var player = Minecraft.getInstance().player;
         return screen instanceof CraftingScreen && player != null && RecipeProgress.isRecipe(client.progress())
                 && !RecipeProgress.of(client.progress(), player).isEmpty();
     }
 
+    /** Whether the recipe's grid is on screen, for the playthrough. */
+    public static boolean showsGrid() {
+        return Util.getMillis() - gridAt < AREA_KEPT_MS;
+    }
+
+    private static long gridAt = -250;
     private static final long AREA_KEPT_MS = 250;
     @Nullable
     private static ToastClearance.Area area;
@@ -410,6 +416,7 @@ public final class TutorialHud {
         if (!grid.isEmpty()) {
             ty += 4;
             recipeGrid(g, grid, x + PAD, (int) ty);
+            gridAt = Util.getMillis();
             ty += GRID_H - 4;
         }
         keysLine(g, x + PAD, y + h - PAD - keysHeight(), holdProgress);

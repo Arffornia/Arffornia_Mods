@@ -21,6 +21,8 @@ import java.util.List;
  */
 public final class ToastClearance {
     private static final int GAP = 2;
+    /** The part of the window's height, from the top, where a toast beside the tracker leaves the crosshair free. */
+    private static final float CROSSHAIR_CLEAR = 0.45f;
 
     /** The toasts already placed in the frame being drawn, so two moved toasts never land on each other. */
     private static final List<Area> PLACED = new ArrayList<>();
@@ -82,7 +84,12 @@ public final class ToastClearance {
         }
         Area tracker = TutorialHud.trackerArea();
         if (tracker != null && tracker.overlaps(spot)) {
-            return held(g);
+            Area beside = new Area(tracker.x() - GAP - w, y, w, h);
+            if (dx != 0 || dy != 0 || beside.x() < 0 || y + h > g.guiHeight() * CROSSHAIR_CLEAR || keepOut != null && keepOut.overlaps(beside)) {
+                return held(g);
+            }
+            spot = beside;
+            dx = beside.x() - settledX;
         }
         for (Area other : PLACED) {
             if (other.overlaps(spot)) {

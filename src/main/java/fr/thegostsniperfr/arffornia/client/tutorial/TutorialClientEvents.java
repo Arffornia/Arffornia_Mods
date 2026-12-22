@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
+import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
+import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
 import net.neoforged.neoforge.client.event.ToastAddEvent;
 import net.minecraft.client.gui.components.toasts.RecipeToast;
 import net.minecraft.client.gui.components.toasts.AdvancementToast;
@@ -183,10 +186,23 @@ public final class TutorialClientEvents {
             g.pose().pushPose();
             g.pose().translate(0, 0, 400);
             TutorialHighlights.renderScreen(screen, g);
-            TutorialHud.renderBeside(g, container.getGuiLeft(), container.getGuiTop(), container.getGuiLeft() + container.getXSize(),
+            TutorialHud.renderBeside(g, leftOf(container), container.getGuiTop(), container.getGuiLeft() + container.getXSize(),
                     container.getGuiTop() + container.getYSize());
             g.pose().popPose();
         }
+    }
+
+    /** Where the panel starts, its open recipe book and the book's tabs included: vanilla draws them 86 px left of the middle. */
+    private static int leftOf(AbstractContainerScreen<?> screen) {
+        boolean bookOpen = screen instanceof RecipeUpdateListener with && with.getRecipeBookComponent().isVisible();
+        return bookOpen ? Math.min(screen.getGuiLeft(), (screen.width - RecipeBookComponent.IMAGE_WIDTH) / 2 - 86 - BOOK_TABS) : screen.getGuiLeft();
+    }
+
+    private static final int BOOK_TABS = 30;
+
+    @SubscribeEvent
+    public static void onRecipesUpdated(RecipesUpdatedEvent event) {
+        RecipeProgress.forget();
     }
 
     @SubscribeEvent

@@ -45,7 +45,8 @@ paths:
   uploads the report, the last 20 screenshots, the game logs and any `hs_err` file.
   `expect_guide` proves what the player is told at that moment: `hint` (lang key), and optionally `at` (the block that
   alone is outlined), `outlines` (`widget:<id>` or `item:<id>` on the open screen) and `recipe` (the tracker shows one).
-  `wait_screen` with `recipe` wants the recipe beside that screen; `expect_no_screen` wants the world in view.
+  `wait_screen` with `recipe` wants the recipe beside that screen; `expect_no_screen` wants the world in view and
+  `expect_toast` (`text`) a message on screen.
   `page_done` marks the tour's goal as done by the team. A `text` is a lang key, plain text or `{"en", "fr"}`;
   `PLAYTHROUGH_LANG=fr_fr` plays in French, without the clue check (clues are in English). Actions for the rewind and
   the preview: `pause_button` and `menu_button` (`text`, optional `confirm`, `expect_step`), `skip_camera`.

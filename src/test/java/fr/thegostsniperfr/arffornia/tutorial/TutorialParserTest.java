@@ -84,6 +84,13 @@ class TutorialParserTest {
     }
 
     @Test
+    void ingredientsOfSeveralItemsAreRefused() {
+        String message = refusal(file -> file.add("requires", JsonParser.parseString("[{\"type\": \"has_ingredients\", \"item\": [\"minecraft:stone\", \"minecraft:dirt\"]}]")));
+
+        assertEquals("requires[0]: condition 'has_ingredients' needs one item id", message);
+    }
+
+    @Test
     void ingredientsOfATagAreRefused() {
         String message = refusal(file -> file.add("requires", JsonParser.parseString("[{\"type\": \"has_ingredients\", \"item\": \"#minecraft:planks\"}]")));
 

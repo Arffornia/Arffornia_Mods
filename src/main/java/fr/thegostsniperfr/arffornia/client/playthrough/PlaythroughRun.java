@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import fr.thegostsniperfr.arffornia.client.tutorial.TipToast;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHighlights;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
@@ -802,7 +803,7 @@ public final class PlaythroughRun {
                 for (TutorialClient.Highlight h : blocks) {
                     Vec3 to = h.box().getCenter().subtract(player.getEyePosition());
                     double degrees = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, to.normalize().dot(player.getLookAngle())))));
-                    if (TutorialTrail.isOnScreen(player.getLookAngle(), to) && to.length() < 64) {
+                    if (!TutorialTrail.targetHidden() && TutorialTrail.isOnScreen(player.getLookAngle(), to) && to.length() < 64) {
                         return String.format(Locale.ROOT, "target in view: highlight %.0f blocks away, %.0f degrees off the crosshair", to.length(), degrees);
                     }
                 }
@@ -975,7 +976,7 @@ public final class PlaythroughRun {
                     throw new Hands.Blocked("screen " + screen + " did not open (screen: " + screenName() + ")");
                 }
                 hands.frames(10);
-                if (action.has("recipe") && !hands.client(() -> TutorialHud.showsRecipeIn(Minecraft.getInstance().screen))) {
+                if (action.has("recipe") && !hands.waitFor(TutorialHud::showsGrid, 2000)) {
                     throw new Hands.Blocked("the recipe of the step is not beside " + screen);
                 }
             }
@@ -987,6 +988,14 @@ public final class PlaythroughRun {
                 if (!hands.waitFor(() -> Minecraft.getInstance().screen instanceof TutorialWidgetHost host && host.tutorialWidget(id) != null, 5000)) {
                     throw new Hands.Blocked("widget \"" + id + "\" did not appear on screen " + screenName());
                 }
+            }
+            case "expect_toast" -> {
+                String told = KeyText.expand(Component.translatable(action.get("text").getAsString())).getString();
+                if (!hands.waitFor(() -> TipToast.shows(told), 20000)) {
+                    throw new Hands.Blocked("no message on screen says \"" + told + "\"");
+                }
+                hands.frames(20);
+                shot("toast");
             }
             case "expect_no_screen" -> {
                 if (!hands.client(() -> Minecraft.getInstance().screen == null)) {

@@ -191,6 +191,9 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
 
     private Guidance launchGuidance(@Nullable String milestone) {
         ArfforniaApiDtos.MilestoneDetails goal = this.menu.details();
+        if (goal == null && milestone != null && !this.launchPacketSent) {
+            return new Guidance(List.of(), Component.translatable("gui.arffornia.space_elevator.guide.other_goal"));
+        }
         if (goal == null || this.launchPacketSent || !this.menu.blockEntity.deliveriesOpen()) {
             return Guidance.NONE;
         }

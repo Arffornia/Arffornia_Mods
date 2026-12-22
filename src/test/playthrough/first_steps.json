@@ -113,7 +113,7 @@
         {"do": "click_text", "text": {"en": "First automation", "fr": "Première automatisation"}},
         {"do": "expect_widget", "id": "launch"},
         {"do": "escape"},
-        {"do": "wait", "s": 9}
+        {"do": "expect_toast", "text": "tutorial.arffornia.first_steps.deliver_goal.done"}
       ]
     }
   ]

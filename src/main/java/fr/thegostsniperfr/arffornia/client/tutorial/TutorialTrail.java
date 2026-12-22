@@ -47,6 +47,7 @@ public final class TutorialTrail {
     private static final int POINTER_ROOM = 18;
     /** How far along the trail the pointer leads when a wall hides the target, in blocks. */
     private static final double WAY_AHEAD = 4;
+    private static final double FACING_DEGREES = 20;
 
     private static List<TutorialClient.Highlight> seen = List.of();
     private static final Set<AABB> reached = new HashSet<>();
@@ -81,6 +82,11 @@ public final class TutorialTrail {
     /** Whether the screen-edge pointer toward an off-view target was drawn in the last frame. */
     public static boolean pointerShown() {
         return pointerShown;
+    }
+
+    /** Whether blocks hide the whole target from the player. */
+    public static boolean targetHidden() {
+        return hidden;
     }
 
     /** Motes drawn in the last frame, for the playthrough's comprehension check. */
@@ -238,6 +244,12 @@ public final class TutorialTrail {
         return depth > 0 && Math.abs(to.dot(right)) < halfWidth && Math.abs(to.dot(right.cross(look))) < halfHeight;
     }
 
+    /** Whether the way starts straight ahead, where the trail alone leads the player. */
+    private static boolean facing(Vec3 look, Vec3 to) {
+        Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
+        return degreesOff(flat, new Vec3(to.x, 0, to.z)) < FACING_DEGREES;
+    }
+
     /** Where to go first: the target, or the start of the trail when a wall hides the target, so both say the same thing. */
     private static Vec3 way() {
         if (!hidden || path.size() < 2) {
@@ -260,13 +272,13 @@ public final class TutorialTrail {
         }
         Vec3 look = player.getLookAngle();
         Vec3 to = way().subtract(player.getEyePosition());
-        if (!hidden && isOnScreen(look, to)) {
+        if (hidden ? facing(look, to) : isOnScreen(look, to)) {
             return;
         }
         Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(look).normalize();
         double sx = to.dot(right);
-        double sy = to.dot(up);
+        double sy = hidden ? 0 : to.dot(up);
         if (Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
             sx = Math.copySign(to.length(), sx == 0 ? 1 : sx);
         }

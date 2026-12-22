@@ -8,6 +8,7 @@ import fr.thegostsniperfr.arffornia.shop.PendingReward;
 import fr.thegostsniperfr.arffornia.shop.PermissionGrants;
 import fr.thegostsniperfr.arffornia.shop.PlayerFile;
 import fr.thegostsniperfr.arffornia.shop.RewardClaimLedger;
+import fr.thegostsniperfr.arffornia.shop.RewardClaims;
 import fr.thegostsniperfr.arffornia.shop.RewardEntry;
 import fr.thegostsniperfr.arffornia.shop.RewardHandler;
 import fr.thegostsniperfr.arffornia.shop.RewardsClient;
@@ -17,6 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -29,10 +31,12 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -204,7 +208,10 @@ public final class RewardCrashGameTests {
         Durable durable = new Durable(helper, reward());
         CompletableFuture<Void> runs = CompletableFuture.completedFuture(null);
         for (Kill kill : kills) {
-            runs = runs.thenComposeAsync(ignored -> new Run(durable, kill).play(), durable.server);
+            runs = runs.thenComposeAsync(ignored -> {
+                Run run = new Run(durable, kill);
+                return run.play().thenRunAsync(() -> helper.assertTrue(run.died.isDone(), kills + ": the server never got to " + kill), durable.server);
+            }, durable.server);
         }
         for (int restart = 1; restart <= 2; restart++) {
             String when = kills + ", restart " + restart;
@@ -273,12 +280,23 @@ public final class RewardCrashGameTests {
         succeedAfter(helper, crashThenRestart(helper, List.of(Kill.AFTER_THE_ITEMS_ARE_SAVED)));
     }
 
+    /** A claim already on the disk is not saved again, and nothing is left to do once the items are saved. */
+    private static boolean canFollow(Kill first, Kill second) {
+        return switch (first) {
+            case BEFORE_THE_CLAIM_IS_SAVED -> true;
+            case AFTER_THE_ITEMS_ARE_SAVED -> false;
+            default -> second != Kill.BEFORE_THE_CLAIM_IS_SAVED && second != Kill.AFTER_THE_CLAIM_IS_SAVED;
+        };
+    }
+
     @GameTest(template = "platform", timeoutTicks = 1200)
     public static void rewardArrivesOnceAfterAnyTwoCrashesInARow(GameTestHelper helper) {
         List<CompletableFuture<Void>> pairs = new ArrayList<>();
         for (Kill first : Kill.values()) {
             for (Kill second : Kill.values()) {
-                pairs.add(crashThenRestart(helper, List.of(first, second)));
+                if (canFollow(first, second)) {
+                    pairs.add(crashThenRestart(helper, List.of(first, second)));
+                }
             }
         }
         succeedAfter(helper, CompletableFuture.allOf(pairs.toArray(CompletableFuture[]::new)));
@@ -307,6 +325,7 @@ public final class RewardCrashGameTests {
         succeedAfter(helper, run.play().thenRunAsync(() -> {
             helper.assertTrue(durable.claimedWith == null, "the website still has the reward");
             helper.assertTrue(run.player.getInventory().countItem(Items.DIAMOND) == 0, "nothing given");
+            helper.assertTrue(run.player.getData(ModAttachments.REWARD_CLAIMS).open().isEmpty(), "no claim in memory that the disk does not have");
         }, durable.server).thenComposeAsync(ignored -> run.handler.claimRewardsForPlayer(run.player), durable.server)
                 .thenRunAsync(() -> helper.assertTrue(diamondsOnDisk(durable) == DIAMONDS, "given by the next attempt"), durable.server));
     }
@@ -367,10 +386,90 @@ public final class RewardCrashGameTests {
 
         succeedAfter(helper, run.play().thenRunAsync(() -> {
             helper.assertTrue(run.player.getInventory().countItem(Items.DIAMOND) == 0, "no room, nothing given");
+            helper.assertTrue(!durable.permissionStored, "no permission either while the claim waits");
             helper.assertTrue(!LootStash.has(run.player), "its claim stays open instead of going to the stash");
             run.player.getInventory().setItem(5, ItemStack.EMPTY);
         }, durable.server).thenComposeAsync(ignored -> run.handler.claimRewardsForPlayer(run.player), durable.server)
                 .thenRunAsync(() -> helper.assertTrue(diamondsOnDisk(durable) == DIAMONDS, "given once there is room"), durable.server));
+    }
+
+    /** The write is cut after the file was opened: the player file must still be the previous one, whole. */
+    @GameTest(template = "platform")
+    public static void crashWhileThePlayerFileIsWrittenLeavesThePreviousOne(GameTestHelper helper) {
+        Durable durable = new Durable(helper, reward());
+        Tag cut = (Tag) Proxy.newProxyInstance(Tag.class.getClassLoader(), new Class<?>[]{Tag.class}, (proxy, method, args) -> switch (method.getName()) {
+            case "write" -> throw new Killed();
+            case "getId" -> Tag.TAG_STRING;
+            default -> null;
+        });
+        ServerPlayer player = new FakePlayer(helper.getLevel(), durable.profile) {
+            @Override
+            public CompoundTag saveWithoutId(CompoundTag tag) {
+                CompoundTag saved = super.saveWithoutId(tag);
+                if (getInventory().countItem(Items.DIAMOND) > 1) {
+                    saved.put("cut", cut);
+                }
+                return saved;
+            }
+        };
+        PlayerFile file = PlayerFile.of(durable.server);
+        player.getInventory().add(new ItemStack(Items.DIAMOND));
+        try {
+            file.save(player);
+            player.getInventory().add(new ItemStack(Items.DIAMOND));
+            file.save(player);
+            helper.fail("the write was not cut");
+        } catch (Killed expected) {
+            helper.assertTrue(diamondsOnDisk(durable) == 1, "the previous file, got " + diamondsOnDisk(durable) + " diamonds");
+            helper.succeed();
+        } catch (IOException e) {
+            helper.fail("save failed: " + e);
+        }
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void claimLeftOpenByAPlayerWhoDiesIsFinishedAfterTheRespawn(GameTestHelper helper) {
+        Durable durable = new Durable(helper, reward());
+        ServerPlayer[] online = {durable.loadPlayer()};
+        Run website = new Run(durable, null) {
+            @Override
+            public CompletableFuture<ClaimResult> claim(long rewardId, UUID uuid, String key) {
+                if (durable.claimedWith == null) {
+                    online[0].setHealth(0);
+                }
+                return super.claim(rewardId, uuid, key);
+            }
+        };
+        RewardHandler handler = new RewardHandler(website, durable.server, uuid -> online[0], (buyer, reward) -> {
+        }, website, website);
+
+        succeedAfter(helper, handler.claimRewardsForPlayer(online[0]).thenComposeAsync(ignored -> {
+            helper.assertTrue(durable.claimedWith != null && online[0].getInventory().countItem(Items.DIAMOND) == 0, "claimed, not given to the dead player");
+            ServerPlayer respawned = new FakePlayer(helper.getLevel(), durable.profile);
+            respawned.restoreFrom(online[0], false);
+            online[0] = respawned;
+            return handler.claimRewardsForPlayer(respawned);
+        }, durable.server).thenRunAsync(() -> helper.assertTrue(diamondsOnDisk(durable) == DIAMONDS && durable.refusedClaims == 0, "given once after the respawn"), durable.server));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void luckyBoxOfAnOpenClaimIsNotRolledAnew(GameTestHelper helper) {
+        PendingReward boxes = new PendingReward(GameTestIds.next(), "streak", List.of(new RewardEntry.LuckyBox("arffornia:streak", 6)));
+        List<List<String>> given = new ArrayList<>();
+        CompletableFuture<Void> scenario = CompletableFuture.completedFuture(null);
+        Durable first = new Durable(helper, boxes);
+        for (int attempt = 0; attempt < 3; attempt++) {
+            scenario = scenario.thenComposeAsync(ignored -> {
+                Durable again = new Durable(helper, boxes);
+                again.claimedWith = first.claimedWith == null ? first.claimedWith = UUID.randomUUID().toString() : first.claimedWith;
+                Run run = new Run(again, null);
+                run.player.setData(ModAttachments.REWARD_CLAIMS, RewardClaims.NONE.importing(List.of()).opening(Map.of(boxes.id(), first.claimedWith)));
+                return run.handler.claimRewardsForPlayer(run.player).thenRunAsync(() -> given.add(run.player.getInventory().items.stream()
+                        .filter(stack -> !stack.isEmpty()).map(ItemStack::toString).toList()), again.server);
+            }, first.server);
+        }
+        succeedAfter(helper, scenario.thenRunAsync(() -> helper.assertTrue(!given.getFirst().isEmpty() && given.stream().distinct().count() == 1,
+                "the same claim gives the same items, got " + given), first.server));
     }
 
     /** The world file of the previous version of the mod still lists the claim, and is never rewritten. */

@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.GameMasterBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -105,14 +106,18 @@ public final class RewardDelivery {
     public record Prepared(List<ItemStack> stacks, List<RewardEntry> actions) {
     }
 
-    /** Rolls lucky boxes and builds the stacks of a deliverable reward. Rolling first lets the caller check the room. */
     public Prepared prepare(ServerPlayer player, PendingReward reward) {
+        return prepare(player, reward, RandomSource.create());
+    }
+
+    /** Rolls lucky boxes and builds the stacks of a deliverable reward. Rolling first lets the caller check the room. */
+    public Prepared prepare(ServerPlayer player, PendingReward reward, RandomSource random) {
         List<ItemStack> stacks = new ArrayList<>();
         List<RewardEntry> actions = new ArrayList<>();
         for (RewardEntry entry : reward.contents()) {
             switch (entry) {
                 case RewardEntry.Item item -> resolveItem(item.item()).ifPresent(i -> stacks.addAll(split(new ItemStack(i), item.count())));
-                case RewardEntry.LuckyBox box -> stacks.addAll(rollLuckyBox(player, box, reward.id()));
+                case RewardEntry.LuckyBox box -> stacks.addAll(rollLuckyBox(player, box, reward.id(), random));
                 case RewardEntry.Key key -> {
                     ResourceLocation crate = ResourceLocation.tryParse(key.crate());
                     if (crate != null) {
@@ -180,7 +185,7 @@ public final class RewardDelivery {
         return stacks;
     }
 
-    private List<ItemStack> rollLuckyBox(ServerPlayer player, RewardEntry.LuckyBox box, long rewardId) {
+    private List<ItemStack> rollLuckyBox(ServerPlayer player, RewardEntry.LuckyBox box, long rewardId, RandomSource random) {
         LootTable table = lootTable(box.box());
         LootParams params = new LootParams.Builder(player.serverLevel())
                 .withParameter(LootContextParams.THIS_ENTITY, player)
@@ -189,7 +194,7 @@ public final class RewardDelivery {
                 .create(LootContextParamSets.GIFT);
         List<ItemStack> all = new ArrayList<>();
         for (int roll = 0; roll < box.count(); roll++) {
-            List<ItemStack> loot = table.getRandomItems(params);
+            List<ItemStack> loot = table.getRandomItems(params, random);
             Arffornia.LOGGER.info("Reward {}: lucky box {} roll {} for {} gave {}", rewardId, box.box(), roll + 1, player.getName().getString(), loot);
             all.addAll(loot);
         }

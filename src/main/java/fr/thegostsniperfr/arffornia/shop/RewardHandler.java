@@ -13,12 +13,12 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -30,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Delivers website rewards, each exactly once, also across a crash of this server. In order:
@@ -281,15 +282,15 @@ public class RewardHandler {
     }
 
     /** Opens claims for these rewards and saves the player; false, with nothing opened, when that failed. */
-    private boolean openClaims(ServerPlayer player, Collection<Long> rewardIds) {
+    private boolean openClaims(ServerPlayer player, Map<Long, String> keys) {
         RewardClaims before = claimsOf(player);
-        player.setData(ModAttachments.REWARD_CLAIMS, before.opening(rewardIds));
+        player.setData(ModAttachments.REWARD_CLAIMS, before.opening(keys));
         try {
             playerFile.save(player);
             return true;
         } catch (IOException | RuntimeException e) {
             player.setData(ModAttachments.REWARD_CLAIMS, before);
-            Arffornia.LOGGER.error("Rewards {} for {} are not claimed: the player could not be saved", rewardIds, player.getName().getString(), e);
+            Arffornia.LOGGER.error("Rewards {} for {} are not claimed: the player could not be saved", keys.keySet(), player.getName().getString(), e);
             return false;
         }
     }
@@ -301,18 +302,20 @@ public class RewardHandler {
         List<PendingReward> fresh = found.rewards().stream().filter(r -> !toClaim.contains(r.id()) && eligible.test(r)).toList();
 
         Map<Long, Planned> planned = new HashMap<>();
+        Map<Long, String> newKeys = fresh.stream().collect(Collectors.toMap(PendingReward::id, reward -> UUID.randomUUID().toString(), (first, second) -> first));
         RewardPlanner.Plan plan = RewardPlanner.plan(fresh, reward -> delivery.blockers(reward).isEmpty(),
                 new InventoryPlanRoom(player, reward -> planned.computeIfAbsent(reward.id(),
-                        id -> new Planned(reward, delivery.prepare(player, reward))).prepared()));
+                        id -> new Planned(reward, delivery.prepare(player, reward, rollOf(newKeys.get(id))))).prepared()));
         logUndeliverable(uuid, plan.undeliverable());
         plan.tooLarge().forEach(reward -> Arffornia.LOGGER.warn(
                 "Reward {} for {} stays pending: it needs more than the {} inventory slots", reward.id(), uuid, InventoryRoom.MAIN_SLOTS));
         List<Long> opened = plan.toClaim().stream().map(PendingReward::id).toList();
+        newKeys.keySet().retainAll(opened);
         Tally tally = new Tally();
         if (toClaim.isEmpty() && opened.isEmpty()) {
             return CompletableFuture.completedFuture(new ClaimSummary(plan, tally));
         }
-        boolean recorded = opened.isEmpty() || openClaims(player, opened);
+        boolean recorded = opened.isEmpty() || openClaims(player, newKeys);
         if (recorded) {
             toClaim.addAll(opened);
         }
@@ -322,6 +325,11 @@ public class RewardHandler {
             }
             return new ClaimSummary(plan, tally);
         });
+    }
+
+    /** The luck of a claim: its lucky boxes give the same items each time it is replayed, so waiting for a better roll is useless. */
+    private static RandomSource rollOf(String claimKey) {
+        return RandomSource.create(UUID.fromString(claimKey).getMostSignificantBits());
     }
 
     /** A reward prepared (rolled) for the plan, so the claimed reward gives what was checked to fit. */
@@ -380,7 +388,7 @@ public class RewardHandler {
             case RewardsClient.ClaimResult.Claimed claimed -> deliverClaimed(uuid, claimed.reward(), planned, tally);
             case RewardsClient.ClaimResult.Rejected ignored -> {
                 ServerPlayer player = onlinePlayer.apply(uuid);
-                if (player != null) {
+                if (player != null && server.isSameThread()) {
                     player.setData(ModAttachments.REWARD_CLAIMS, claimsOf(player).closing(rewardId));
                 }
                 yield notDelivered("rejected");
@@ -406,8 +414,17 @@ public class RewardHandler {
             ArfforniaMetrics.increment(ArfforniaMetrics.REWARD_CLAIMS, "result", "undeliverable");
             return CompletableFuture.completedFuture(Outcome.UNDELIVERABLE);
         }
+        String key = claimsOf(player).open().get(reward.id());
+        if (key == null) {
+            Arffornia.LOGGER.error("Reward {} for {} has no open claim any more; it is not given again", reward.id(), player.getName().getString());
+            return notDelivered("delivery_failed");
+        }
         RewardDelivery.Prepared prepared = planned != null && planned.reward().contents().equals(reward.contents())
-                ? planned.prepared() : delivery.prepare(player, reward);
+                ? planned.prepared() : delivery.prepare(player, reward, rollOf(key));
+        int missing = InventoryRoom.slotsMissing(player.getInventory(), prepared.stacks());
+        if (missing > 0) {
+            return noRoom(player, reward, missing, tally);
+        }
         if (prepared.actions().isEmpty()) {
             return give(player, reward, prepared, tally);
         }
@@ -428,6 +445,13 @@ public class RewardHandler {
         return notDelivered("away");
     }
 
+    private static CompletableFuture<Outcome> noRoom(ServerPlayer player, PendingReward reward, int missing, Tally tally) {
+        Arffornia.LOGGER.info("Reward {} for {} no longer fits, {} slot(s) missing; its claim stays open", reward.id(), player.getName().getString(), missing);
+        tally.slotsToFree = Math.max(tally.slotsToFree, missing);
+        ArfforniaMetrics.increment(ArfforniaMetrics.REWARD_CLAIMS, "result", "no_room");
+        return CompletableFuture.completedFuture(Outcome.NO_ROOM);
+    }
+
     /** Gives the items and closes the claim in one save; when it cannot be saved, neither happened. */
     private CompletableFuture<Outcome> give(ServerPlayer player, PendingReward reward, RewardDelivery.Prepared prepared, Tally tally) {
         String name = player.getName().getString();
@@ -438,10 +462,7 @@ public class RewardHandler {
         }
         int missing = InventoryRoom.slotsMissing(player.getInventory(), prepared.stacks());
         if (missing > 0) {
-            Arffornia.LOGGER.info("Reward {} for {} no longer fits, {} slot(s) missing; its claim stays open", reward.id(), name, missing);
-            tally.slotsToFree = Math.max(tally.slotsToFree, missing);
-            ArfforniaMetrics.increment(ArfforniaMetrics.REWARD_CLAIMS, "result", "no_room");
-            return CompletableFuture.completedFuture(Outcome.NO_ROOM);
+            return noRoom(player, reward, missing, tally);
         }
 
         List<ItemStack> before = InventoryRoom.snapshot(player.getInventory());
@@ -470,11 +491,14 @@ public class RewardHandler {
         return CompletableFuture.completedFuture(Outcome.DELIVERED);
     }
 
-    /** Null while the player cannot keep what they are given; the claim then stays open and is replayed later. */
+    /**
+     * Null while the player cannot keep what they are given; the claim then stays open and is replayed later. So too once
+     * the server stops: its executor then runs tasks on the calling thread, while the server thread saves the player.
+     */
     @Nullable
     private ServerPlayer deliverableTarget(UUID uuid) {
         ServerPlayer player = onlinePlayer.apply(uuid);
-        return player != null && player.isAlive() && !player.hasDisconnected() && !TutorialDimension.hasPlotInventory(player) ? player : null;
+        return server.isSameThread() && player != null && player.isAlive() && !player.hasDisconnected() && !TutorialDimension.hasPlotInventory(player) ? player : null;
     }
 
     private void report(UUID uuid, ClaimSummary summary, int stashMissing) {

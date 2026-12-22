@@ -7,7 +7,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.UUID;
 
 /**
  * Claims started but not yet delivered, by reward id, with the key each one is claimed with. An attachment of the
@@ -30,10 +29,10 @@ public record RewardClaims(Map<Long, String> open, boolean legacyImported) {
         open = Collections.unmodifiableMap(new TreeMap<>(open));
     }
 
-    /** Opens a claim, with a new key, for each reward that has none yet. */
-    public RewardClaims opening(Collection<Long> rewardIds) {
+    /** Opens these claims, by reward id; one already open keeps its key. */
+    public RewardClaims opening(Map<Long, String> keys) {
         Map<Long, String> all = new TreeMap<>(open);
-        rewardIds.forEach(id -> all.computeIfAbsent(id, ignored -> UUID.randomUUID().toString()));
+        keys.forEach(all::putIfAbsent);
         return new RewardClaims(all, legacyImported);
     }
 

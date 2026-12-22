@@ -18,6 +18,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -188,13 +189,15 @@ public final class ProgressionEventSender {
     /** Sends the oldest pending events of one progression now, whatever the retry delay. At most one call per progression is in flight. */
     public static void send(MinecraftServer server, long progressionId) {
         ProgressionEventOutbox outbox = ProgressionEventOutbox.get(server);
-        List<ProgressionEventOutbox.Pending> batch = outbox.oldest(progressionId, MAX_BATCH);
+        List<ProgressionEventOutbox.Pending> batch = nextBatch(outbox, progressionId);
         if (batch.isEmpty() || IN_FLIGHT.contains(progressionId)) {
             return;
         }
         if (Progressions.find(server, progressionId).map(ProgressionSnapshot::retired).orElse(false)) {
             Arffornia.LOGGER.warn("Dropping {} progression events of retired progression {}.", batch.size(), progressionId);
-            outbox.remove(ids(outbox.oldest(progressionId, Integer.MAX_VALUE)));
+            List<ProgressionEventOutbox.Pending> dropped = outbox.oldest(progressionId, Integer.MAX_VALUE);
+            outbox.remove(ids(dropped));
+            NoyauDeliveries.refused(server, dropped);
             RETRIES.remove(progressionId);
             return;
         }
@@ -213,6 +216,13 @@ public final class ProgressionEventSender {
                 });
     }
 
+    /** A module delivery travels alone: a request refused because of another event says nothing about its items. */
+    private static List<ProgressionEventOutbox.Pending> nextBatch(ProgressionEventOutbox outbox, long progressionId) {
+        List<ProgressionEventOutbox.Pending> oldest = outbox.oldest(progressionId, MAX_BATCH);
+        return !oldest.isEmpty() && oldest.getFirst().delivery().isPresent() ? oldest.subList(0, 1)
+                : oldest.stream().takeWhile(event -> event.delivery().isEmpty()).toList();
+    }
+
     /** @return true when more events of this progression are waiting and may be sent right away */
     private static boolean handle(MinecraftServer server, long progressionId, List<ProgressionEventOutbox.Pending> batch,
                                   ArfforniaApiDtos.EventsReply reply) {
@@ -223,12 +233,22 @@ public final class ProgressionEventSender {
             batch.forEach(event -> sent.put(event.id(), event));
             Set<String> answered = new HashSet<>();
             Set<String> refusedKeys = new HashSet<>();
+            List<ProgressionEventOutbox.Pending> counted = new ArrayList<>();
+            List<ProgressionEventOutbox.Pending> refusedDeliveries = new ArrayList<>();
             for (ArfforniaApiDtos.EventResult result : reply.body().results()) {
                 ProgressionEventOutbox.Pending event = sent.get(result.id());
                 if (event == null) {
                     continue;
                 }
                 answered.add(event.id());
+                if (event.delivery().isPresent()) {
+                    boolean isRefused = ArfforniaApiDtos.EventResult.REJECTED.equals(result.status());
+                    if (isRefused) {
+                        Arffornia.LOGGER.warn("The website rejected the module delivery {} of progression {}: {}", event.delivery().get(), progressionId, result.reason());
+                    }
+                    (isRefused ? refusedDeliveries : counted).add(event);
+                    continue;
+                }
                 if (ArfforniaApiDtos.EventResult.REJECTED.equals(result.status())) {
                     Arffornia.LOGGER.warn("The website rejected milestone {} for progression {}: {}", event.milestoneKey(), progressionId, result.reason());
                     if ("unknown_milestone".equals(result.reason())) {
@@ -247,12 +267,17 @@ public final class ProgressionEventSender {
                 ProgressionModels.ensureVersion(server, reply.body().state().snapshotVersion());
                 Progressions.applyKeyedState(server, progressionId, reply.body().state());
             }
+            NoyauDeliveries.counted(counted);
+            NoyauDeliveries.refused(server, refusedDeliveries);
             return !answered.isEmpty() && !outbox.oldest(progressionId, 1).isEmpty();
         }
-        if (status == 400 || status == 404 || status == 422) {
+        // A 404 can come from a proxy during a deploy, after an attempt that was counted but not answered: items wait.
+        boolean mayAlreadyCount = status == 404 && batch.getFirst().delivery().isPresent();
+        if (!mayAlreadyCount && (status == 400 || status == 404 || status == 422)) {
             // The website will never accept this batch: keeping it would block every later event of the progression.
             Arffornia.LOGGER.error("The website refused {} progression events for progression {} (status {}); dropping them.", batch.size(), progressionId, status);
             outbox.remove(ids(batch));
+            NoyauDeliveries.refused(server, batch);
             RETRIES.remove(progressionId);
             return !outbox.oldest(progressionId, 1).isEmpty();
         }

@@ -21,6 +21,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
+import fr.thegostsniperfr.arffornia.network.ClientboundElevatorModulePacket;
+import fr.thegostsniperfr.arffornia.progression.StageModule;
+import net.neoforged.neoforge.network.PacketDistributor;
+import java.util.Objects;
+import java.util.Optional;
 
 public class SpaceElevatorMenu extends AbstractContainerMenu {
     private static final int INVENTORY_SLOTS = 70;
@@ -39,6 +44,9 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
     private ElevatorGoal goal;
     @Nullable
     private ArfforniaApiDtos.MilestoneDetails details;
+    @Nullable
+    private StageModule module;
+    private final Player viewer;
     private final Container requirementSlots;
     private final Container unlockSlots;
     /** Client side: whether the goal tab shows, so its display slots are drawn and hovered. */
@@ -61,6 +69,7 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
             throw new IllegalStateException("Incorrect BlockEntity type provided to SpaceElevatorMenu!");
         }
 
+        this.viewer = inv.player;
         this.requirementSlots = new SimpleContainer(REQUIREMENT_SLOTS);
         this.unlockSlots = new SimpleContainer(UNLOCK_SLOTS);
 
@@ -106,6 +115,26 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
     @Nullable
     public ArfforniaApiDtos.MilestoneDetails details() {
         return details;
+    }
+
+    /** The open stage's Noyau module, or null while the Elevator cannot take it or it is not known. */
+    @Nullable
+    public StageModule module() {
+        return module;
+    }
+
+    public void showModule(@Nullable StageModule shown) {
+        this.module = shown;
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        StageModule current = blockEntity.acceptsModules() ? blockEntity.noyauHandler().module().orElse(null) : null;
+        if (viewer instanceof ServerPlayer player && !Objects.equals(current, module)) {
+            module = current;
+            PacketDistributor.sendToPlayer(player, new ClientboundElevatorModulePacket(containerId, Optional.ofNullable(current)));
+        }
     }
 
     public void showGoal(ElevatorGoal shown) {

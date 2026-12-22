@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -40,6 +41,9 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     private final Map<Long, List<ArfforniaApiDtos.ProgressionEvent>> receivedEvents = new ConcurrentHashMap<>();
     private final Map<String, ArfforniaApiDtos.ModelMilestone> modelMilestones = new ConcurrentHashMap<>();
     private final Set<String> refusedMilestones = ConcurrentHashMap.newKeySet();
+    private final Map<Long, Runnable> whenEventsLeave = new ConcurrentHashMap<>();
+    /** The open stage of these progressions, whose module opens the next stage once it is delivered. */
+    private final Map<Long, ArfforniaApiDtos.StageState> stages = new ConcurrentHashMap<>();
     private final Map<String, List<ResetScope>> resetScopesByPlayer = new ConcurrentHashMap<>();
 
     public static String compact(UUID uuid) {
@@ -47,6 +51,11 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     }
 
     // ---- test setup -------------------------------------------------------------------------------------------
+
+    /** Runs {@code look} on the server thread each time the game sends events of {@code progressionId}. */
+    public void whenEventsLeave(long progressionId, Runnable look) {
+        whenEventsLeave.put(progressionId, look);
+    }
 
     /** Links a player to a progression (their "active progression"). */
     public InMemoryProgressionBackend linkPlayer(UUID player, long progressionId) {
@@ -91,6 +100,37 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     public InMemoryProgressionBackend setOpenStage(long progressionId, int stage) {
         openStageByProgression.put(progressionId, stage);
         return this;
+    }
+
+    /** Describes the open stage as the website does; it is passed once its threshold and module are reached. */
+    public InMemoryProgressionBackend setStage(long progressionId, int stage, int done, int total, double threshold, String item, int count) {
+        openStageByProgression.put(progressionId, stage);
+        stages.put(progressionId, new ArfforniaApiDtos.StageState(stage, true, done, total, threshold, List.of(new ArfforniaApiDtos.ModuleItem(item, count, 0))));
+        return this;
+    }
+
+    /** How many of the open stage's module items this progression delivered. */
+    public int moduleDelivered(long progressionId) {
+        return stages.get(progressionId).module().getFirst().delivered();
+    }
+
+    private ArfforniaApiDtos.EventResult deliverModule(long progressionId, ArfforniaApiDtos.ProgressionEvent event, Set<String> seen) {
+        if (seen.contains(event.id())) {
+            return new ArfforniaApiDtos.EventResult(event.id(), ArfforniaApiDtos.EventResult.DUPLICATE, null);
+        }
+        ArfforniaApiDtos.StageState stage = stages.get(progressionId);
+        ArfforniaApiDtos.ModuleItem part = stage == null ? null : stage.module().getFirst();
+        if (part == null || !part.item().equals(event.item()) || openStageByProgression.get(progressionId) != event.stage()) {
+            return new ArfforniaApiDtos.EventResult(event.id(), ArfforniaApiDtos.EventResult.REJECTED, "stage_not_current");
+        }
+        seen.add(event.id());
+        int delivered = part.delivered() + event.count();
+        stages.put(progressionId, new ArfforniaApiDtos.StageState(stage.number(), true, stage.done(), stage.total(), stage.threshold(),
+                List.of(new ArfforniaApiDtos.ModuleItem(part.item(), part.count(), delivered))));
+        if (delivered >= part.count() && stage.done() >= stage.threshold() * stage.total()) {
+            openStageByProgression.put(progressionId, stage.number() + 1);
+        }
+        return new ArfforniaApiDtos.EventResult(event.id(), ArfforniaApiDtos.EventResult.APPLIED, null);
     }
 
     /** Adds a milestone to the published model (shared by every test, so use distinct keys). */
@@ -234,6 +274,7 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     /** Same answers as the website: duplicate by event id or by milestone key, 409 for a retired progression. */
     @Override
     public CompletableFuture<ArfforniaApiDtos.EventsReply> sendProgressionEvents(long progressionId, List<ArfforniaApiDtos.ProgressionEvent> events) {
+        whenEventsLeave.getOrDefault(progressionId, () -> { }).run();
         return CompletableFuture.supplyAsync(() -> {
             if (unreachableProgressions.contains(progressionId)) {
                 return ArfforniaApiDtos.EventsReply.noAnswer();
@@ -249,6 +290,10 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
             List<ArfforniaApiDtos.EventResult> results = new ArrayList<>();
             for (ArfforniaApiDtos.ProgressionEvent event : events) {
                 receivedEvents.computeIfAbsent(progressionId, id -> new CopyOnWriteArrayList<>()).add(event);
+                if (ArfforniaApiDtos.ProgressionEvent.MODULE_DELIVERED.equals(event.type())) {
+                    results.add(deliverModule(progressionId, event, seen));
+                    continue;
+                }
                 if (refusedMilestones.contains(event.milestone())) {
                     results.add(new ArfforniaApiDtos.EventResult(event.id(), ArfforniaApiDtos.EventResult.REJECTED, "milestone_unavailable"));
                     continue;
@@ -265,7 +310,8 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
         List<ArfforniaApiDtos.CompletedMilestone> completed = completedKeysByProgression.getOrDefault(progressionId, Set.of()).stream()
                 .sorted().map(key -> new ArfforniaApiDtos.CompletedMilestone(key, "2026-01-01T00:00:00Z")).toList();
         return new ArfforniaApiDtos.ProgressionState(progressionId, 1, retiredProgressions.contains(progressionId),
-                openStageByProgression.getOrDefault(progressionId, 1), targetKeyOf(progressionId), completed, null);
+                openStageByProgression.getOrDefault(progressionId, 1), targetKeyOf(progressionId), completed,
+                Optional.ofNullable(stages.get(progressionId)).map(List::of).orElse(null));
     }
 
     @Override

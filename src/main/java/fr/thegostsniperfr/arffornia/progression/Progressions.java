@@ -143,7 +143,7 @@ public final class Progressions {
                         ProgressionModels.ensureVersion(server, state.snapshotVersion());
                         fresh = withKeyedState(server, fresh, state).withTargetKey(state.target());
                     } else if (previous != null) {
-                        fresh = fresh.withKeyedState(previous.completedKeys(), previous.openStage(), false);
+                        fresh = fresh.withKeyedState(previous.completedKeys(), previous.openStage(), false).withModule(previous.module());
                         if (previous.currentMilestoneId() == null || previous.currentMilestoneId().equals(fresh.currentMilestoneId())) {
                             fresh = fresh.withTargetKey(previous.targetKey());
                         }
@@ -169,7 +169,7 @@ public final class Progressions {
         if (state.completed() != null) {
             state.completed().forEach(milestone -> keys.add(milestone.key()));
         }
-        return snapshot.withKeyedState(keys, Math.max(1, state.openStage()), state.retired());
+        return snapshot.withKeyedState(keys, Math.max(1, state.openStage()), state.retired()).withModule(StageModule.current(state));
     }
 
     /** Records a milestone completed in game before the website confirms it, so gating sees it at once. */

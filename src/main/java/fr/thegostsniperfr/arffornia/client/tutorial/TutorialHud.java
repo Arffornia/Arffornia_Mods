@@ -62,7 +62,7 @@ public final class TutorialHud {
     private TutorialHud() {
     }
 
-    /** Where the tracker is over the world, in GUI px, so nothing is drawn under or over it; null when it is not there. */
+    /** Where the tracker is, in GUI px, so nothing is drawn under or over it; null when it is not there. */
     @Nullable
     public static ToastClearance.Area trackerArea() {
         return Util.getMillis() - areaAt < AREA_KEPT_MS ? area : null;
@@ -222,6 +222,11 @@ public final class TutorialHud {
                 x + 6 + leadW, y, TARGET_H, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
     }
 
+    private static void tookPlace(int x, int y, int h) {
+        area = new ToastClearance.Area(x * scale, y * scale, WIDTH * scale, h * scale);
+        areaAt = Util.getMillis();
+    }
+
     /** The HUD's panel: flat and see-through over the world, a plain edge (an orange one while it asks for attention). */
     private static void hudPanel(GuiGraphics g, int x, int y, int w, int h, int border) {
         BrandPaint.cutBox(g, x, y, w, h, 5, BrandPaint.HUD_GLASS);
@@ -364,12 +369,8 @@ public final class TutorialHud {
         var pose = g.pose();
         pose.pushPose();
         pose.translate(Math.round((1 - enter) * 24), 0, 0);
+        tookPlace(x, y, h);
         hudPanel(g, x, y, WIDTH, h, TitlePainter.lerp(BrandPaint.EDGE, BrandPaint.ORANGE, pulse));
-        if (pinned == null) {
-            area = new ToastClearance.Area(x * scale, y * scale, WIDTH * scale, h * scale);
-            areaAt = Util.getMillis();
-        }
-
         int tileX = x + PAD;
         int tileY = y + PAD;
         BrandPaint.tile(g, tileX, tileY, TILE, true, client.icon());
@@ -553,6 +554,7 @@ public final class TutorialHud {
         int[] at = place(g, WIDTH, h);
         int x = at[0];
         int y = at[1];
+        tookPlace(x, y, h);
         hudPanel(g, x, y, WIDTH, h, BrandPaint.EDGE);
         BrandPaint.tile(g, x + 3, y + 3, TILE, true, client.icon());
         float lineW = WIDTH - 3 - TILE - 5 - counterW - 4 - PAD;

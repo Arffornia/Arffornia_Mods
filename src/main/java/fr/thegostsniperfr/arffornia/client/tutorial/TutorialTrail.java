@@ -13,7 +13,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
@@ -43,6 +45,8 @@ public final class TutorialTrail {
     private static final double SEEN_PART = 0.85;
     /** Half the side of the square the edge pointer needs, in GUI px. */
     private static final int POINTER_ROOM = 18;
+    /** How far along the trail the pointer leads when a wall hides the target, in blocks. */
+    private static final double WAY_AHEAD = 4;
 
     private static List<TutorialClient.Highlight> seen = List.of();
     private static final Set<AABB> reached = new HashSet<>();
@@ -56,6 +60,8 @@ public final class TutorialTrail {
     private static int lastDrawn;
     private static int lastVisible;
     private static boolean pointerShown;
+    /** Whether blocks stand between the player and the whole target: it is then not in view, wherever they look. */
+    private static boolean hidden;
     private static long lastFrameAt;
 
     private TutorialTrail() {
@@ -118,7 +124,8 @@ public final class TutorialTrail {
             wanted = false;
             return;
         }
-        wanted = horizontal(player.position(), target) > NEAR && !lookingAt(player, target);
+        hidden = isHidden(player, target);
+        wanted = horizontal(player.position(), target) > NEAR && (hidden || !lookingAt(player, target));
         BlockPos feet = player.blockPosition();
         if (--repathIn <= 0 && (path.isEmpty() || !feet.equals(pathFrom))) {
             repathIn = REPATH_TICKS;
@@ -144,6 +151,20 @@ public final class TutorialTrail {
         double dx = Math.max(0, Math.max(box.minX - at.x, at.x - box.maxX));
         double dz = Math.max(0, Math.max(box.minZ - at.z, at.z - box.maxZ));
         return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    private static boolean isHidden(LocalPlayer player, AABB box) {
+        Vec3 eye = player.getEyePosition();
+        AABB inside = box.deflate(0.05);
+        for (int i = 0; i <= 8; i++) {
+            Vec3 point = i == 8 ? box.getCenter() : new Vec3((i & 1) == 0 ? inside.minX : inside.maxX,
+                    (i & 2) == 0 ? inside.minY : inside.maxY, (i & 4) == 0 ? inside.minZ : inside.maxZ);
+            var hit = player.level().clip(new ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+            if (hit.getType() == HitResult.Type.MISS || box.inflate(0.01).contains(hit.getLocation())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean lookingAt(LocalPlayer player, AABB box) {
@@ -217,8 +238,17 @@ public final class TutorialTrail {
         return depth > 0 && Math.abs(to.dot(right)) < halfWidth && Math.abs(to.dot(right.cross(look))) < halfHeight;
     }
 
+    /** Where to go first: the target, or the start of the trail when a wall hides the target, so both say the same thing. */
+    private static Vec3 way() {
+        if (!hidden || path.size() < 2) {
+            return target.getCenter();
+        }
+        TrailPath.Point ahead = TrailPath.at(path, Math.min(WAY_AHEAD, TrailPath.length(path)));
+        return new Vec3(ahead.x(), ahead.y() + 0.45, ahead.z());
+    }
+
     /**
-     * A chevron at the screen edge pointing toward the target while it is well out of view, since the trail starts at
+     * An arrow at the screen edge pointing toward the target while it is well out of view, since the trail starts at
      * the player's feet and runs behind them when they face away. It stays in the middle band of the screen, clear of
      * the toasts above and the tracker below; a target behind the player points to the nearer side to turn to.
      */
@@ -229,8 +259,8 @@ public final class TutorialTrail {
             return;
         }
         Vec3 look = player.getLookAngle();
-        Vec3 to = target.getCenter().subtract(player.getEyePosition());
-        if (isOnScreen(look, to)) {
+        Vec3 to = way().subtract(player.getEyePosition());
+        if (!hidden && isOnScreen(look, to)) {
             return;
         }
         Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
@@ -254,15 +284,18 @@ public final class TutorialTrail {
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
         g.pose().mulPose(Axis.ZP.rotation((float) angle));
-        chevron(g, 13, (alpha << 24) | 0x1A1020);
-        chevron(g, 10, (alpha << 24) | (ArfTokens.ACCENT & 0xFFFFFF));
+        arrow(g, 1, (alpha << 24) | 0x1A1020);
+        arrow(g, 0, (alpha << 24) | (ArfTokens.ACCENT & 0xFFFFFF));
         g.pose().popPose();
         pointerShown = true;
     }
 
-    private static void chevron(GuiGraphics g, int size, int colour) {
-        for (int i = 0; i <= size; i++) {
-            g.fill(i - size / 2, -(size - i), i - size / 2 + 1, size - i + 1, colour);
+    /** An arrow along +x around the origin, {@code grow} px larger on every side. */
+    private static void arrow(GuiGraphics g, int grow, int colour) {
+        g.fill(-12 - grow, -3 - grow, -grow, 3 + grow, colour);
+        for (int x = -grow; x < 13 + grow; x++) {
+            int half = Math.round((13 + grow - x) * 0.7f);
+            g.fill(x, -half, x + 1, half, colour);
         }
     }
 
@@ -274,5 +307,6 @@ public final class TutorialTrail {
         shown = 0;
         wanted = false;
         pointerShown = false;
+        hidden = false;
     }
 }

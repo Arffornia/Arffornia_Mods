@@ -878,7 +878,7 @@ public final class PlaythroughRun {
         for (JsonElement clue : spec.getAsJsonArray("clues")) {
             String text = clue.getAsString();
             if (text.startsWith("key:")) {
-                String label = hands.keyLabel(text.substring(4));
+                String label = hands.client(() -> KeyText.key(text.substring(4)).getString());
                 if (!String.join("\n", log.hud).toLowerCase(Locale.ROOT).contains(label.toLowerCase(Locale.ROOT))) {
                     return "the tracker never names the key " + label + " (" + text.substring(4) + ")";
                 }

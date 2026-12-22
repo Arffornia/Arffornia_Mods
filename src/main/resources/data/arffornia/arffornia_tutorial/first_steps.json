@@ -209,6 +209,11 @@
         {
           "type": "sound",
           "id": "minecraft:block.note_block.chime"
+        },
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.first_steps.deliver_goal.done",
+          "icon": "arffornia:space_elevator"
         }
       ],
       "solution": [

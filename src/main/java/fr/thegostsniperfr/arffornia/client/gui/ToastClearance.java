@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.gui;
 
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
+import fr.thegostsniperfr.arffornia.client.web.WebProgressionScreen;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -50,6 +51,10 @@ public final class ToastClearance {
             slidingThisFrame = false;
         }
         Minecraft mc = Minecraft.getInstance();
+        // The graph fills the window with a page whose controls are not widgets.
+        if (mc.screen instanceof WebProgressionScreen) {
+            return held(g);
+        }
         Area keepOut = mc.screen == null ? null : keepOut(mc.screen);
         Vector3f corner = g.pose().last().pose().transformPosition(new Vector3f());
         float settledX = g.guiWidth() - w;
@@ -75,7 +80,7 @@ public final class ToastClearance {
                 return held(g);
             }
         }
-        Area tracker = mc.screen == null ? TutorialHud.trackerArea() : null;
+        Area tracker = TutorialHud.trackerArea();
         if (tracker != null && tracker.overlaps(spot)) {
             return held(g);
         }

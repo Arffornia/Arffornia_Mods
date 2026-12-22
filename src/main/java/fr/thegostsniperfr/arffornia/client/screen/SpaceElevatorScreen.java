@@ -352,16 +352,19 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
                 module.milestonesMissing() == 0 ? ArfTokens.SECOND_TEXT : ArfTokens.TEXT, TutorialPaint.Align.LEFT);
         ArfKit.progress(g, column, LABEL_Y + 23, 72, 4, module.milestonesNeeded() == 0 ? 1 : Math.min(1, module.done() / (float) module.milestonesNeeded()));
         if (parts.size() == 1) {
-            // One item leaves room for its name; with more, the tooltips tell.
+            // One item leaves room for words; with more, the tooltips tell.
             Item item = SpaceElevatorBlockEntity.requiredItem(parts.getFirst().item());
             if (item != null) {
                 ArfKit.text(g, ArfKit.fit(item.getDescription(), ArfKit.Font.BODY, ArfKit.CAPTION, 82), ArfKit.Font.BODY, ArfKit.CAPTION, x, BUILD_ROW_Y + BUILD_ROW_H + 2,
                         ArfTokens.TEXT, TutorialPaint.Align.LEFT);
             }
+            if (canDeliver()) {
+                ArfKit.lines(g, ArfKit.wrap(Component.translatable("gui.arffornia.space_elevator.module_opens"), ArfKit.Font.BODY, ArfKit.CAPTION, 82, 3),
+                        ArfKit.CAPTION, 11, x, BUILD_ROW_Y + BUILD_ROW_H + 15, ArfTokens.SECOND_TEXT);
+            }
         }
-        if (!module.parts().isEmpty()) {
-            String state = canDeliver() ? "gui.arffornia.space_elevator.module_opens"
-                    : module.milestonesMissing() > 0 ? "gui.arffornia.space_elevator.module_done" : "gui.arffornia.space_elevator.module_complete";
+        if (!canDeliver() && !module.parts().isEmpty()) {
+            String state = module.milestonesMissing() > 0 ? "gui.arffornia.space_elevator.module_done" : "gui.arffornia.space_elevator.module_complete";
             ArfKit.lines(g, ArfKit.wrap(Component.translatable(state), ArfKit.Font.BODY, ArfKit.CAPTION, 72, 3),
                     ArfKit.CAPTION, 11, column, LABEL_Y + 34, ArfTokens.TEXT);
         }

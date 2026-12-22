@@ -79,7 +79,7 @@
   "gui.arffornia.space_elevator.tab.noyau": "Noyau",
   "gui.arffornia.space_elevator.module": "Module du palier %s",
   "gui.arffornia.space_elevator.milestones": "Objectifs :",
-  "gui.arffornia.space_elevator.module_opens": "Les deux ouvrent le palier suivant.",
+  "gui.arffornia.space_elevator.module_opens": "Module et objectifs ouvrent le palier suivant.",
   "gui.arffornia.space_elevator.module_done": "Module livré. Termine des objectifs.",
   "gui.arffornia.space_elevator.module_complete": "Module livré. Rien d'autre à y mettre.",
   "gui.arffornia.space_elevator.deliver": "Livrer",

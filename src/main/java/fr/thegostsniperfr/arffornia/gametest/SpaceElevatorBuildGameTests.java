@@ -73,7 +73,7 @@ public final class SpaceElevatorBuildGameTests {
      * Its own batch: another class's Elevator placed in a neighbouring test can reach into this platform, and the kit
      * then refuses the site for the other team's footprint.
      */
-    private static final String MODEL_BATCH = "elevator_model";
+    private static final String BATCH = "elevator_build";
     /** The floor block the kit is used on; the controller goes above it. The template's floor is at relative y 1. */
     private static final BlockPos FLOOR = new BlockPos(11, 1, 2);
     private static final BlockPos CONTROLLER = FLOOR.above();
@@ -136,7 +136,7 @@ public final class SpaceElevatorBuildGameTests {
         PlacedElevators.get(helper.getLevel().getServer()).remove(GlobalPos.of(helper.getLevel().dimension(), elevator.getBlockPos()));
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void placingTheKitRecordsAnUnbuiltElevatorForTheTeam(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -152,7 +152,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void theKitIsRefusedWhenABlockStandsWhereTheTowerGoes(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -168,7 +168,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void theKitIsRefusedWhenABlockStandsWhereTheSpireGoes(GameTestHelper helper) {
         FakePlayer player = builder(helper, GameTestIds.next());
         BlockPos spire = CONTROLLER.offset(0, ElevatorLayout.HEIGHT - 1, ElevatorLayout.CENTRE_Z);
@@ -181,7 +181,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void theKitIsRefusedWhenTooMuchOfTheBaseHangsOverNothing(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -198,7 +198,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void aTeamThatHasAnElevatorCannotPlaceASecondOne(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -219,7 +219,7 @@ public final class SpaceElevatorBuildGameTests {
      * The second kit goes one block behind the first: every cell of its own finished Elevator is free and on the
      * platform floor while the first is still a bare kit, so only the overlap of the two footprints can refuse it.
      */
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void aKitIsRefusedWhereAnotherTeamsElevatorWillStand(GameTestHelper helper) {
         FakePlayer first = builder(helper, GameTestIds.next());
         SpaceElevatorBlockEntity elevator = placed(helper, first);
@@ -251,7 +251,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void theKitIsRefusedToAPlayerWithoutAProgression(GameTestHelper helper) {
         FakePlayer player = builder(helper, GameTestIds.next());
         player.setData(ModAttachments.ACTIVE_PROGRESSION, ModAttachments.NO_PROGRESSION);
@@ -263,7 +263,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    @GameTest(template = PLATFORM, timeoutTicks = 200, batch = BATCH)
     public static void thePhasesRiseInOrderFromTheirMaterials(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -299,7 +299,7 @@ public final class SpaceElevatorBuildGameTests {
      * The model draws what is built and lights up with the crown; the part blocks keep their collision but draw nothing,
      * the model draws them.
      */
-    @GameTest(template = PLATFORM, timeoutTicks = 200, batch = MODEL_BATCH)
+    @GameTest(template = PLATFORM, timeoutTicks = 200, batch = BATCH)
     public static void theModelIsPoweredOnceTheCrownStandsAndThePartsOnlyCollide(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -322,7 +322,7 @@ public final class SpaceElevatorBuildGameTests {
     }
 
     /** A tutorial plot's compact Elevator counts as finished for deliveries but has no room for the tower. */
-    @GameTest(template = PLATFORM, batch = MODEL_BATCH)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void aTutorialPlotElevatorDrawsNoTower(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -339,7 +339,7 @@ public final class SpaceElevatorBuildGameTests {
     }
 
     /** The model's ports: the capsule port on the east face here (the front faces north) feeds the storage. */
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void theCapsulePortFeedsTheStorageOnceTheFoundationStands(GameTestHelper helper) {
         FakePlayer player = builder(helper, GameTestIds.next());
         SpaceElevatorBlockEntity elevator = placed(helper, player);
@@ -361,7 +361,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void aPhaseWaitsWhileABlockStandsInItsWay(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -379,7 +379,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void partsCannotBeMinedWhileTheControllerStands(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -395,7 +395,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void takingTheControllerDownRefundsThePaidPhases(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -415,7 +415,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void aPhaseTheTutorialBotBuiltIsNotRefunded(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -431,7 +431,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void onlyThePhasesThePlayerPaidAreRefundedAfterTheBotBuiltTheFoundation(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -454,7 +454,7 @@ public final class SpaceElevatorBuildGameTests {
                 .filter(entity -> entity.getItem().is(item)).mapToInt(entity -> entity.getItem().getCount()).sum();
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    @GameTest(template = PLATFORM, timeoutTicks = 200, batch = BATCH)
     public static void deliveriesOpenOnceTheFoundationStands(GameTestHelper helper) {
         int id = GameTestIds.next();
         String key = "gametest/elevator_build_" + id;
@@ -484,7 +484,7 @@ public final class SpaceElevatorBuildGameTests {
         });
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void theControllerKeepsItsFacingAndPhaseInItsSave(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -519,7 +519,7 @@ public final class SpaceElevatorBuildGameTests {
                 "nothing is consumed, got " + elevator.countItems(Items.STONE_BRICKS) + " bricks and " + elevator.countItems(Items.IRON_BLOCK) + " iron blocks");
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void aBuildRequestWithoutTheMenuOpenIsRefused(GameTestHelper helper) {
         FakePlayer player = builder(helper, GameTestIds.next());
         SpaceElevatorBlockEntity elevator = placed(helper, player);
@@ -536,7 +536,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void aBuildRequestFromTooFarIsRefused(GameTestHelper helper) {
         FakePlayer player = builder(helper, GameTestIds.next());
         SpaceElevatorBlockEntity elevator = placed(helper, player);
@@ -565,7 +565,7 @@ public final class SpaceElevatorBuildGameTests {
      * A player with their own Elevator's menu open names another team's Elevator, standing within reach of both. The
      * request is refused because it does not name the open menu's Elevator.
      */
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void aBuildRequestNamingAnotherTeamsElevatorFromYourOwnMenuIsRefused(GameTestHelper helper) {
         FakePlayer owner = builder(helper, GameTestIds.next());
         SpaceElevatorBlockEntity theirs = placed(helper, owner);
@@ -593,7 +593,7 @@ public final class SpaceElevatorBuildGameTests {
     }
 
     /** D9: another team's player, even with the Elevator's menu open beside it, cannot build it with the owners' materials. */
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void anotherTeamCannotBuildTheElevatorWithItsMaterials(GameTestHelper helper) {
         FakePlayer owner = builder(helper, GameTestIds.next());
         SpaceElevatorBlockEntity elevator = placed(helper, owner);

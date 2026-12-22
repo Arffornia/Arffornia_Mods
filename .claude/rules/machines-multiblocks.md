@@ -20,7 +20,12 @@ paths:
   or solid, with port counts per `PortKind` and optional `windows` (glass) inside a face, see `CuboidShape`; `arffornia:linked_units`, 2..n copies of a fixed unit
   whose trigger touches link blocks running level from the hub, see `LinkedUnitsShape`, used by the Alloy Furnace).
   Rule failures reach the player through `MultiblockShape.problem`; the hologram shows the smallest valid box and the
-  ports still needed, or what each linked unit lacks. `Formation.units` is stored on the master (`units()`), and
+  ports still needed, or what each linked unit lacks plus the units still needed for the minimum.
+  `MultiblockPlan` is the one plan of a structure, computed from `shape.missing()` around a lone trigger: a new shape
+  must give a plan that forms (`MultiblockPlanGameTests`) and implement `choice` and `sizes`. The hologram follows one
+  trigger at a time (`HologramTarget`), lowest layer first, while the player holds the Wrench or a block of the plan,
+  or for 30 s after a right-click, which also prints `Multiblocks.status`. The plan faces where its controller faces,
+  never the player; a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).
   Fluid ports (`fluid_input`, `fluid_output`) reach `MultiblockMachineBlockEntity.fluidView`. A master refuses a

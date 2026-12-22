@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -127,6 +128,9 @@ public record CuboidShape(List<Block> frame, List<Block> windows, Interior inter
         ports = Map.copyOf(ports);
         // The trigger must sit in a face away from its edges, which needs three blocks across that face.
         // Every Wrench use and hologram refresh walks the box, so it stays small.
+        if (frame.isEmpty()) {
+            throw new IllegalArgumentException("a box needs a frame block");
+        }
         if (min.width < 3 || min.height < 3 || min.depth < 2 || !min.fits(max) || !max.fits(new Size(MAX_SIDE, MAX_SIDE, MAX_SIDE))) {
             throw new IllegalArgumentException("sizes need 3 <= min width and height, 2 <= min depth, min <= max <= " + MAX_SIDE + "; got " + min + " to " + max);
         }
@@ -239,6 +243,11 @@ public record CuboidShape(List<Block> frame, List<Block> windows, Interior inter
                 missing.add(new BlockPlacement(pos.immutable(), Blocks.AIR.defaultBlockState()));
             }
         }
+        // Pipes and hoppers reach the sides first; a port under the floor is the last choice.
+        portSpots.sort(Comparator.comparingInt(index -> {
+            int y = missing.get(index).pos().getY();
+            return y == box.low().getY() ? 2 : y == box.high().getY() ? 1 : 0;
+        }));
         int spot = 0;
         for (PortKind kind : PortKind.values()) {
             int needed = ports.getOrDefault(kind, new Range(0, 0)).min - counts.getOrDefault(kind, 0);
@@ -248,6 +257,20 @@ public record CuboidShape(List<Block> frame, List<Block> windows, Interior inter
             }
         }
         return missing;
+    }
+
+    @Override
+    public PartChoice choice(BlockState expected, int aboveTrigger) {
+        if (expected.getBlock() instanceof PortBlock port) {
+            return PartChoice.port(Component.translatable("gui.arffornia.plan.port_in_face"), ports.getOrDefault(port.kind(), new Range(0, 0)));
+        }
+        return isFrame(expected) && !windows.isEmpty()
+                ? PartChoice.windows("gui.arffornia.plan.window_in_face", windows) : PartChoice.FIXED;
+    }
+
+    @Override
+    public Optional<Component> sizes() {
+        return min.equals(max) ? Optional.empty() : Optional.of(Component.translatable("gui.arffornia.plan.sizes.box", min.toString(), max.toString()));
     }
 
     private boolean isFrame(BlockState state) {

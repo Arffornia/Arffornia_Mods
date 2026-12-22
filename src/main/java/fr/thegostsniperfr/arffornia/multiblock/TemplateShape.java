@@ -6,6 +6,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,9 +69,18 @@ public final class TemplateShape implements MultiblockShape {
 
     @Override
     public List<BlockPlacement> missing(BlockGetter level, BlockPos trigger, Direction preferredFacing) {
+        return missing(level, trigger, preferredFacing, ORIENTATIONS);
+    }
+
+    /** Like {@link #missing}, for a template whose front must look to {@code facing} whatever stands around it. */
+    List<BlockPlacement> missingFacing(BlockGetter level, BlockPos trigger, Direction facing) {
+        return missing(level, trigger, facing, ORIENTATIONS.stream().filter(orientation -> orientation.facing() == facing).toList());
+    }
+
+    private List<BlockPlacement> missing(BlockGetter level, BlockPos trigger, Direction preferredFacing, List<Orientation> orientations) {
         Orientation best = null;
         int bestScore = -1;
-        for (Orientation orientation : ORIENTATIONS) {
+        for (Orientation orientation : orientations) {
             int score = countMatching(level, trigger, orientation, false) * 2 + (orientation.facing() == preferredFacing ? 1 : 0);
             if (score > bestScore) {
                 best = orientation;
@@ -86,6 +96,20 @@ public final class TemplateShape implements MultiblockShape {
             }
         }
         return missing;
+    }
+
+    @Override
+    public PartChoice choice(BlockState expected, int aboveTrigger) {
+        int y = triggerPos.getY() - minY + aboveTrigger;
+        List<PartChoice.Alternative> alternatives = new ArrayList<>();
+        for (Substitute substitute : substitutes) {
+            for (Block with : substitute.with()) {
+                if (substitute.accepts(expected.getBlock(), with, y)) {
+                    alternatives.add(new PartChoice.Alternative(with, substitute.max()));
+                }
+            }
+        }
+        return new PartChoice(List.copyOf(alternatives), List.of(), List.of());
     }
 
     /** How many positions hold their block or an accepted substitute; with {@code limited}, 0 when a substitute is over its limit. */

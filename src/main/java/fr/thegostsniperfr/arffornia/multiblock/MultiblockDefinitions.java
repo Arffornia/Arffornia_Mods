@@ -25,8 +25,17 @@ public final class MultiblockDefinitions {
         return Optional.ofNullable((level.isClientSide() ? client : server).get(trigger));
     }
 
+    static Collection<MultiblockDefinition> all(Level level) {
+        return level.isClientSide() ? client.values() : server.values();
+    }
+
     public static Collection<MultiblockDefinition> server() {
         return server.values();
+    }
+
+    /** The structures the connected server knows. */
+    public static Collection<MultiblockDefinition> client() {
+        return client.values();
     }
 
     static void setServer(List<MultiblockDefinition> definitions) {

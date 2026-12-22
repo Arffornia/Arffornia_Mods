@@ -1272,11 +1272,11 @@ public final class PlaythroughRun {
         }
         List<BlockPlacement> ghosts;
         try {
-            Method missing = MultiblockHologram.class.getDeclaredMethod("missing", ClientLevel.class, BlockPos.class, LocalPlayer.class);
+            Method missing = MultiblockHologram.class.getDeclaredMethod("missing", ClientLevel.class, BlockPos.class);
             missing.setAccessible(true);
             ghosts = hands.client(() -> {
                 try {
-                    return List.copyOf((List<BlockPlacement>) missing.invoke(null, Minecraft.getInstance().level, trigger, Minecraft.getInstance().player));
+                    return List.copyOf((List<BlockPlacement>) missing.invoke(null, Minecraft.getInstance().level, trigger));
                 } catch (ReflectiveOperationException e) {
                     throw new Hands.Blocked("harness: cannot read the ghosts: " + e);
                 }

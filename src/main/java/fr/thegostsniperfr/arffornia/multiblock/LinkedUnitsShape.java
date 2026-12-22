@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -150,6 +151,9 @@ public final class LinkedUnitsShape implements MultiblockShape {
         if (maxLinks < 1 || maxLinks > MAX_LINKS) {
             throw new IllegalArgumentException("max_links must be 1 to " + MAX_LINKS + ", got " + maxLinks);
         }
+        if (links.isEmpty()) {
+            throw new IllegalArgumentException("a structure of linked units needs a link block");
+        }
         this.unit = unit;
         this.unitTrigger = unitTrigger;
         this.links = List.copyOf(links);
@@ -229,25 +233,67 @@ public final class LinkedUnitsShape implements MultiblockShape {
         return new Evaluation(Optional.of(new Formation(trigger, network.facing(), false, List.copyOf(positions), found)), Optional.empty());
     }
 
+    @Override
+    public PartChoice choice(BlockState expected, int aboveTrigger) {
+        return unitShape.choice(expected, aboveTrigger);
+    }
+
+    @Override
+    public Optional<Component> sizes() {
+        return Optional.of(Component.translatable("gui.arffornia.plan.sizes.units", units.min(), units.max()));
+    }
+
     /**
-     * What each unit already touching the network still lacks, its front turned towards the link it touches; with no
-     * link at all, the first link block, between the hub and the player.
+     * What each unit already touching the network still lacks, its front turned towards the link it touches, then the
+     * units still needed to reach the minimum, each on a free side of the hub with its link.
      */
     @Override
     public List<BlockPlacement> missing(BlockGetter level, BlockPos trigger, Direction preferredFacing) {
         Network network = walk(level, trigger);
-        if (network.overflow() || network.sharedHub()) {
+        if (network.overflow() || network.sharedHub() || network.unitTriggers().size() > units.max()) {
             return List.of();
-        }
-        if (network.links().isEmpty()) {
-            BlockPos first = trigger.relative(preferredFacing.getAxis().isHorizontal() ? preferredFacing : Direction.NORTH);
-            return List.of(new BlockPlacement(first, links.getFirst().defaultBlockState()));
         }
         List<BlockPlacement> missing = new ArrayList<>();
         for (BlockPos unitTriggerPos : network.unitTriggers()) {
-            missing.addAll(unitShape.missing(level, unitTriggerPos, towardsNetwork(level, trigger, unitTriggerPos, network.links())));
+            missing.addAll(unitShape.missingFacing(level, unitTriggerPos, towardsNetwork(level, trigger, unitTriggerPos, network.links())));
         }
+        addNeededUnits(level, trigger, network, preferredFacing, missing);
         return missing;
+    }
+
+    private void addNeededUnits(BlockGetter level, BlockPos hub, Network network, Direction preferredFacing, List<BlockPlacement> missing) {
+        int needed = units.min() - network.unitTriggers().size();
+        if (needed <= 0) {
+            return;
+        }
+        Set<BlockPos> taken = new HashSet<>(network.links());
+        taken.add(hub);
+        missing.forEach(placement -> taken.add(placement.pos()));
+        network.unitTriggers().forEach(unitPos -> unitShape.match(level, unitPos).ifPresent(unit -> taken.addAll(unit.positions())));
+        Direction player = preferredFacing.getAxis().isHorizontal() ? preferredFacing : Direction.NORTH;
+        Direction first = network.links().isEmpty() ? player.getClockWise() : network.facing();
+        List<Direction> sides = new ArrayList<>(List.of(first, first.getOpposite(), first.getClockWise(), first.getCounterClockWise()));
+        sides.sort(Comparator.comparing(side -> !level.getBlockState(hub.relative(side, 2)).is(unitTrigger)));
+        for (Direction side : sides) {
+            BlockPos end = hub.relative(side);
+            while (network.links().contains(end)) {
+                end = end.relative(side);
+            }
+            if (needed == 0 || network.unitTriggers().contains(end)) {
+                continue;
+            }
+            List<BlockPlacement> unit = new ArrayList<>();
+            if (end.equals(hub.relative(side))) {
+                unit.add(new BlockPlacement(end, links.getFirst().defaultBlockState()));
+                end = end.relative(side);
+            }
+            unit.addAll(unitShape.missingFacing(level, end, side.getOpposite()));
+            if (unit.stream().noneMatch(placement -> taken.contains(placement.pos()))) {
+                unit.forEach(placement -> taken.add(placement.pos()));
+                missing.addAll(unit);
+                needed--;
+            }
+        }
     }
 
     private Direction towardsNetwork(BlockGetter level, BlockPos hub, BlockPos unitTriggerPos, Set<BlockPos> network) {
@@ -272,6 +318,38 @@ public final class LinkedUnitsShape implements MultiblockShape {
      * @param sharedHub    the links also reach another hub of the same kind
      */
     private record Network(Set<BlockPos> links, Set<BlockPos> unitTriggers, Direction facing, boolean overflow, boolean sharedHub) {
+    }
+
+    /**
+     * The hub the unit trigger at {@code unitTriggerPos} is linked to, or the one whose plan asks for a link between the
+     * two: a unit may be built before its link.
+     */
+    Optional<BlockPos> hubOf(BlockGetter level, BlockPos unitTriggerPos, Block hub) {
+        Set<BlockPos> seen = new HashSet<>(List.of(unitTriggerPos));
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>(List.of(unitTriggerPos));
+        int found = 0;
+        while (!queue.isEmpty()) {
+            BlockPos pos = queue.poll();
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos next = pos.relative(direction);
+                BlockState state = level.getBlockState(next);
+                if (state.is(hub)) {
+                    return Optional.of(next);
+                }
+                if (isLink(state) && seen.add(next) && ++found <= MAX_LINKS) {
+                    queue.add(next);
+                }
+            }
+        }
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos beyond = unitTriggerPos.relative(direction, 2);
+            BlockState state = level.getBlockState(beyond);
+            if (state.is(hub) && missing(level, beyond, Multiblocks.planFacing(state)).stream()
+                    .anyMatch(placement -> placement.pos().equals(unitTriggerPos.relative(direction)) && isLink(placement.state()))) {
+                return Optional.of(beyond);
+            }
+        }
+        return Optional.empty();
     }
 
     private Network walk(BlockGetter level, BlockPos hub) {

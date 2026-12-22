@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.multiblock;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.EnumMap;
@@ -9,7 +10,8 @@ import java.util.Map;
 
 /**
  * The shape of a block whose front carries a mechanism: a cube half a texel short on that side. With a full cube, the game
- * would light the straight faces of the mechanism from inside the next block and draw them black.
+ * would light the straight faces of the mechanism from inside the next block and draw them black. The block is a full cube
+ * for everything else: it carries torches and redstone on every side, conducts, and mobs walk around it.
  */
 public final class FrontShape {
     private static final double GAP = 0.5;
@@ -23,6 +25,10 @@ public final class FrontShape {
     }
 
     private FrontShape() {
+    }
+
+    public static BlockBehaviour.Properties solid(BlockBehaviour.Properties properties) {
+        return properties.noOcclusion().isRedstoneConductor((state, level, pos) -> true).isSuffocating((state, level, pos) -> true);
     }
 
     public static VoxelShape of(Direction front) {

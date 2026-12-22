@@ -20,6 +20,7 @@ import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankBlock;
 import fr.thegostsniperfr.arffornia.machine.tunnel.TunnelKilnBlock;
 import fr.thegostsniperfr.arffornia.machine.smelter.SmelterBlock;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
+import fr.thegostsniperfr.arffornia.multiblock.FrontShape;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlock;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.PortKind;
@@ -55,7 +56,7 @@ public class ModBlocks {
     public static final DeferredBlock<Block> MACHINE_CASING = registerBlock("machine_casing",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)));
     public static final DeferredBlock<ControllerBlock> SMELTER_CONTROLLER = registerBlock("smelter_controller",
-            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.5F, 6.0F).sound(SoundType.STONE).noOcclusion()));
+            () -> new ControllerBlock(FrontShape.solid(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.5F, 6.0F).sound(SoundType.STONE))));
     public static final DeferredBlock<PortBlock> ITEM_INPUT_PORT = registerBlock("item_input_port", () -> port(PortKind.ITEM_INPUT));
     public static final DeferredBlock<PortBlock> ITEM_OUTPUT_PORT = registerBlock("item_output_port", () -> port(PortKind.ITEM_OUTPUT));
     public static final DeferredBlock<PortBlock> ENERGY_INPUT_PORT = registerBlock("energy_input_port", () -> port(PortKind.ENERGY_INPUT));
@@ -129,17 +130,17 @@ public class ModBlocks {
      * position and burns vanilla furnace fuel while a craft runs.
      */
     public static final DeferredBlock<PortBlock> FIREBOX = registerBlock("firebox",
-            () -> new PortBlock(PortKind.FIREBOX, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(3.5F, 6.0F)
-                    .sound(SoundType.STONE).noOcclusion()));
+            () -> new PortBlock(PortKind.FIREBOX, FrontShape.solid(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(3.5F, 6.0F)
+                    .sound(SoundType.STONE))));
     /** Spec 028: the Assembler joins parts from up to four items and one fluid. */
     public static final DeferredBlock<ControllerBlock> ASSEMBLER_CONTROLLER = registerBlock("assembler_controller",
-            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL).noOcclusion()));
+            () -> new ControllerBlock(FrontShape.solid(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL))));
     public static final DeferredBlock<AssemblerBlock> ASSEMBLER = BLOCKS.register("assembler", () -> new AssemblerBlock());
     public static final DeferredBlock<LiquidBlock> WOOD_TAR = BLOCKS.register("wood_tar",
             () -> new LiquidBlock(ModFluids.WOOD_TAR.get(), BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).mapColor(MapColor.COLOR_BLACK)));
 
     private static PortBlock port(PortKind kind) {
-        return new PortBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL).noOcclusion());
+        return new PortBlock(kind, FrontShape.solid(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)));
     }
 
 

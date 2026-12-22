@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -148,5 +149,23 @@ public final class PortFrontGameTests {
 
     private static void assertFront(GameTestHelper helper, BlockState state, Direction expected) {
         helper.assertTrue(frontOf(state) == expected, "Expected front " + expected + ", got " + state);
+    }
+
+    /** Their shape is short in front for the light alone; a lever, a repeater or a villager still meets a full block. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void blocksWithAMechanismInFrontBehaveAsFullBlocks(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 2, 2);
+        for (Block block : List.of(ModBlocks.ITEM_INPUT_PORT.get(), ModBlocks.FIREBOX.get(), ModBlocks.SMELTER_CONTROLLER.get(),
+                ModBlocks.ASSEMBLER_CONTROLLER.get(), CreateTestSupport.kineticPort())) {
+            helper.setBlock(pos, block);
+            BlockState state = helper.getBlockState(pos);
+
+            for (Direction side : Direction.values()) {
+                helper.assertTrue(state.isFaceSturdy(helper.getLevel(), helper.absolutePos(pos), side), state + " should carry a torch on its " + side + " side");
+            }
+            helper.assertTrue(state.isRedstoneConductor(helper.getLevel(), helper.absolutePos(pos)), state + " should conduct redstone");
+            helper.assertFalse(state.isPathfindable(PathComputationType.LAND), state + " should not look like a way through");
+        }
+        helper.succeed();
     }
 }

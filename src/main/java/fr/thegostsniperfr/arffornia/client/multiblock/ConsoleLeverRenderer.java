@@ -46,13 +46,13 @@ final class ConsoleLeverRenderer {
     private ConsoleLeverRenderer() {
     }
 
-    static void render(SpaceElevatorBlockEntity elevator, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    static void render(SpaceElevatorBlockEntity elevator, PoseStack pose, MultiBufferSource buffers, int light) {
         if (elevator.getLevel() == null) {
             return;
         }
         // the model holds the lever at rest; a vanilla x rotation of -lean leans it towards the front (north)
         draw(pose, buffers.getBuffer(Sheets.solidBlockSheet()), elevator.facing(),
-                ConsoleLever.REST_DEGREES - elevator.leverLean(partialTick), light);
+                ConsoleLever.REST_DEGREES - elevator.leverLean(), light);
     }
 
     /** The lever at rest, for the kit's placement ghost, which has no block entity. */

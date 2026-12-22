@@ -115,8 +115,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     private double frozenTick = -1;
     /** The tick this Elevator was first drawn, or -1. Client only. */
     private double drawnSince = -1;
-    /** The render tick the last launch reached this client. Client only. */
-    private double leverThrownTick;
+    /** Client only. */
+    private final ConsoleLever lever = new ConsoleLever();
 
     public enum BuildStatus { BUILT, COMPLETE, NOT_SERVING, MISSING, BLOCKED, OCCUPIED }
 
@@ -316,7 +316,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (level != null) {
             lastLaunchGameTime = level.getGameTime();
             if (level.isClientSide()) {
-                leverThrownTick = RenderUtil.getCurrentTick();
+                lever.throwAt(RenderUtil.getCurrentTick());
                 triggerAnim(ANIMATIONS, "launch");
             }
         }
@@ -398,18 +398,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return lastLaunchGameTime;
     }
 
-    /**
-     * The console lever's lean ({@link ConsoleLever}) at {@code partialTick} past the current tick. A client times it on
-     * its render clock: its game time is rewound by the server's time packets when the server lags.
-     */
-    public float leverLean(float partialTick) {
-        if (level == null || lastLaunchGameTime == Long.MIN_VALUE) {
-            return ConsoleLever.REST_DEGREES;
-        }
-        if (level.isClientSide()) {
-            return ConsoleLever.lean(RenderUtil.getCurrentTick() - leverThrownTick);
-        }
-        return ConsoleLever.lean(level.getGameTime() - lastLaunchGameTime + partialTick);
+    /** The console lever's lean now, in degrees ({@link ConsoleLever}). Client only. */
+    public float leverLean() {
+        return lever.leanAt(RenderUtil.getCurrentTick());
     }
 
     /**

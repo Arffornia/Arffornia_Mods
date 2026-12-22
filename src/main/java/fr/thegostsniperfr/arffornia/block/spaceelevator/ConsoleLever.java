@@ -3,7 +3,7 @@ package fr.thegostsniperfr.arffornia.block.spaceelevator;
 /**
  * The console's launch lever. At rest it leans {@link #REST_DEGREES} towards the player; a launch throws it back
  * towards the tower, holds it there while the capsule leaves, then lets it fall back. Both moves ease in and out.
- * Pure timing: the server keeps only the launch tick, every client derives the pose from it.
+ * Client only, on the render clock: game time is rewound by the server's time packets when the server lags.
  */
 public final class ConsoleLever {
     /** Lean towards the console's front; positive leans towards the player. */
@@ -15,11 +15,19 @@ public final class ConsoleLever {
     public static final int RETURN_TICKS = 12;
     public static final int DURATION_TICKS = THROW_TICKS + HOLD_TICKS + RETURN_TICKS;
 
-    private ConsoleLever() {
+    /** NaN until a launch is seen, which {@link #lean} takes as at rest. */
+    private double thrownTick = Double.NaN;
+
+    public void throwAt(double renderTick) {
+        thrownTick = renderTick;
+    }
+
+    public float leanAt(double renderTick) {
+        return lean(renderTick - thrownTick);
     }
 
     /** The lean {@code ticks} after a launch (fractional for frames between ticks); at rest before and after it. */
-    public static float lean(double ticks) {
+    static float lean(double ticks) {
         if (!(ticks >= 0) || ticks >= DURATION_TICKS) {
             return REST_DEGREES;
         }

@@ -54,7 +54,7 @@ public class SpaceElevatorRenderer extends GeoBlockRenderer<SpaceElevatorBlockEn
     @Override
     public void render(SpaceElevatorBlockEntity elevator, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
                        int packedLight, int packedOverlay) {
-        ConsoleLeverRenderer.render(elevator, partialTick, poseStack, buffers, packedLight);
+        ConsoleLeverRenderer.render(elevator, poseStack, buffers, packedLight);
         if (elevator.builtPhase() < ElevatorPhases.FOUNDATION) {
             return;
         }

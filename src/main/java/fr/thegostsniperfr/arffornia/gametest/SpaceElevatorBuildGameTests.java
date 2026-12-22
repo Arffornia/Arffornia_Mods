@@ -7,7 +7,6 @@ import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
-import fr.thegostsniperfr.arffornia.block.spaceelevator.ConsoleLever;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
@@ -486,7 +485,7 @@ public final class SpaceElevatorBuildGameTests {
     }
 
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 200)
-    public static void aLaunchThrowsTheConsoleLeverThenLetsItFallBack(GameTestHelper helper) {
+    public static void onlyAnAcceptedLaunchIsSignalledToTheConsole(GameTestHelper helper) {
         int id = GameTestIds.next();
         String key = "gametest/elevator_lever_" + id;
         FakePlayer player = builder(helper, id);
@@ -500,16 +499,14 @@ public final class SpaceElevatorBuildGameTests {
         stock(elevator, ElevatorPhases.FOUNDATION);
         elevator.buildNextPhase(player);
 
+        helper.assertTrue(elevator.lastLaunchGameTime() == Long.MIN_VALUE, "a refused launch signals nothing");
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
-                    helper.assertTrue(elevator.leverLean(0) == ConsoleLever.REST_DEGREES, "a refused launch leaves the lever at rest");
                     MilestoneResult result = elevator.launch(player);
                     helper.assertTrue(result != null && result.isCompleted(), "the launch goes through, got " + result);
                 })
-                .thenExecuteAfter(ConsoleLever.THROW_TICKS + 1, () -> helper.assertTrue(
-                        elevator.leverLean(0) == ConsoleLever.LAUNCH_DEGREES, "the lever is thrown, lean " + elevator.leverLean(0)))
-                .thenExecuteAfter(ConsoleLever.DURATION_TICKS, () -> {
-                    helper.assertTrue(elevator.leverLean(0) == ConsoleLever.REST_DEGREES, "the lever is back at rest, lean " + elevator.leverLean(0));
+                .thenExecuteAfter(2, () -> {
+                    helper.assertTrue(elevator.lastLaunchGameTime() != Long.MIN_VALUE, "an accepted launch is signalled");
                     forget(helper, elevator);
                 })
                 .thenSucceed();

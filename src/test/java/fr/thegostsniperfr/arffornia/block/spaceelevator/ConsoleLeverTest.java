@@ -48,4 +48,28 @@ class ConsoleLeverTest {
     void comesBackToRestAfterTheCapsuleLeaves() {
         assertEquals(ConsoleLever.REST_DEGREES, ConsoleLever.lean(ConsoleLever.DURATION_TICKS));
     }
+
+    @Test
+    void staysAtRestUntilItIsThrown() {
+        assertEquals(ConsoleLever.REST_DEGREES, new ConsoleLever().leanAt(5000));
+    }
+
+    @Test
+    void swingsFromTheTickItIsThrown() {
+        ConsoleLever lever = new ConsoleLever();
+
+        lever.throwAt(5000);
+
+        assertEquals(ConsoleLever.LAUNCH_DEGREES, lever.leanAt(5000 + ConsoleLever.THROW_TICKS));
+    }
+
+    @Test
+    void swingsAgainAtTheNextLaunch() {
+        ConsoleLever lever = new ConsoleLever();
+        lever.throwAt(5000);
+
+        lever.throwAt(6000);
+
+        assertEquals(ConsoleLever.LAUNCH_DEGREES, lever.leanAt(6000 + ConsoleLever.THROW_TICKS));
+    }
 }

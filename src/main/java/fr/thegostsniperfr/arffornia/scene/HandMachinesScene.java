@@ -57,8 +57,8 @@ final class HandMachinesScene {
 
     private static List<Shot> machine(ServerLevel level, ServerPlayer player, BlockPos trigger, Block controller, PortBlock drive, String name) {
         Vec3 middle = Vec3.atCenterOf(trigger.north()).add(0, 0.4, 0);
-        Vec3 front = middle.add(-3.2, 2, 6);
-        Vec3 back = middle.add(-4, 2.4, -5.5);
+        Vec3 front = middle.add(2.6, 1.4, 3.4);
+        Vec3 back = middle.add(3, 1.6, -3.2);
         Predicate<MinecraftServer> always = server -> true;
         Predicate<MinecraftServer> working = server -> level.getBlockEntity(trigger) instanceof MultiblockMachineBlockEntity machine && machine.working();
         return List.of(

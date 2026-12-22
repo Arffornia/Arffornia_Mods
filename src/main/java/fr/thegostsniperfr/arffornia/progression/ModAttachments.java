@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.progression;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.shop.RewardClaims;
 import fr.thegostsniperfr.arffornia.shop.StashedLoot;
 import fr.thegostsniperfr.arffornia.stats.DailyPlaytime;
 import net.neoforged.bus.api.IEventBus;
@@ -45,6 +46,10 @@ public final class ModAttachments {
     /** Stage Crate keys received, as {@code StageKeyLedger} names them, saved in the same file as the keys. */
     public static final Supplier<AttachmentType<Set<String>>> STAGE_KEYS_RECEIVED = ATTACHMENT_TYPES.register("stage_keys_received",
             () -> AttachmentType.<Set<String>>builder(() -> Set.of()).serialize(Codec.STRING.listOf().xmap(Set::copyOf, List::copyOf)).copyOnDeath().build());
+
+    /** Website rewards being claimed, saved in the same file as the inventory they go to. */
+    public static final Supplier<AttachmentType<RewardClaims>> REWARD_CLAIMS = ATTACHMENT_TYPES.register("reward_claims",
+            () -> AttachmentType.builder(() -> RewardClaims.NONE).serialize(RewardClaims.CODEC).copyOnDeath().build());
 
     /** Spec 024: the player's unlocks, counters and toasted notices, a copy of the website record. */
     public static final Supplier<AttachmentType<fr.thegostsniperfr.arffornia.achievement.AchievementState>> ACHIEVEMENTS = ATTACHMENT_TYPES.register("achievements",

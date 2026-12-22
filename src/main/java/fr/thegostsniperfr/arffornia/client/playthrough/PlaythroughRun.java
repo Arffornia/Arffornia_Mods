@@ -807,6 +807,9 @@ public final class PlaythroughRun {
                         return String.format(Locale.ROOT, "target in view: highlight %.0f blocks away, %.0f degrees off the crosshair", to.length(), degrees);
                     }
                 }
+                if (TutorialTrail.lastDrawn() > 0 && TutorialTrail.pointerShown()) {
+                    return "nothing clear: the trail and the edge pointer show together";
+                }
                 int motes = TutorialTrail.lastVisible();
                 if (motes > 0) {
                     return "trail in view: " + motes + " motes toward " + Hands.fmt(TutorialTrail.target().getCenter());

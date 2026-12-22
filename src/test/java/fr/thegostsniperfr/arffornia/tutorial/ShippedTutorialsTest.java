@@ -94,9 +94,12 @@ class ShippedTutorialsTest {
     @ParameterizedTest
     @ValueSource(strings = {"en_us", "fr_fr"})
     void theFirstGoalHintSaysHowToMakeAnIronPlateWithoutThePress(String code) throws IOException {
-        String hint = lang(code).get("tutorial.arffornia.first_steps.deliver_goal.hint");
+        Map<String, String> lang = lang(code);
 
-        assertTrue(hint.contains("%item:immersiveengineering:hammer%"), hint);
+        for (String key : List.of("hint", "open")) {
+            String told = lang.get("tutorial.arffornia.first_steps.deliver_goal." + key);
+            assertTrue(told.contains("%item:immersiveengineering:hammer%"), told);
+        }
     }
 
     @Test

@@ -132,8 +132,7 @@ public final class TutorialTrail {
         }
         hidden = isHidden(player, target);
         boolean near = horizontal(player.position(), target) <= NEAR;
-        boolean inView = isOnScreen(player.getLookAngle(), target.getCenter().subtract(player.getEyePosition()));
-        wanted = hidden || !lookingAt(player, target) && !(near && inView);
+        wanted = hidden || !lookingAt(player, target) && !(near && partOnScreen(player, target));
         BlockPos feet = player.blockPosition();
         if (--repathIn <= 0 && (path.isEmpty() || !feet.equals(pathFrom))) {
             repathIn = REPATH_TICKS;
@@ -161,12 +160,24 @@ public final class TutorialTrail {
         return Math.sqrt(dx * dx + dz * dz);
     }
 
+    /** The centre and the eight corners of {@code box}, just inside it. */
+    private static List<Vec3> pointsOf(AABB box) {
+        AABB inside = box.deflate(0.05);
+        List<Vec3> points = new ArrayList<>(List.of(box.getCenter()));
+        for (int i = 0; i < 8; i++) {
+            points.add(new Vec3((i & 1) == 0 ? inside.minX : inside.maxX, (i & 2) == 0 ? inside.minY : inside.maxY,
+                    (i & 4) == 0 ? inside.minZ : inside.maxZ));
+        }
+        return points;
+    }
+
+    private static boolean partOnScreen(LocalPlayer player, AABB box) {
+        return pointsOf(box).stream().anyMatch(point -> isOnScreen(player.getLookAngle(), point.subtract(player.getEyePosition())));
+    }
+
     private static boolean isHidden(LocalPlayer player, AABB box) {
         Vec3 eye = player.getEyePosition();
-        AABB inside = box.deflate(0.05);
-        for (int i = 0; i <= 8; i++) {
-            Vec3 point = i == 8 ? box.getCenter() : new Vec3((i & 1) == 0 ? inside.minX : inside.maxX,
-                    (i & 2) == 0 ? inside.minY : inside.maxY, (i & 4) == 0 ? inside.minZ : inside.maxZ);
+        for (Vec3 point : pointsOf(box)) {
             var hit = player.level().clip(new ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
             if (hit.getType() == HitResult.Type.MISS || box.inflate(0.01).contains(hit.getLocation())) {
                 return false;
@@ -291,7 +302,8 @@ public final class TutorialTrail {
         Vec3 up = right.cross(look).normalize();
         double sx = to.dot(right);
         double sy = hidden && !ahead ? 0 : to.dot(up);
-        if (!ahead && Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
+        boolean aboveOrBelow = Math.abs(sy) > 0.7 * to.length();
+        if (!ahead && !aboveOrBelow && Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
             sx = Math.copySign(to.length(), sx == 0 ? 1 : sx);
         }
         double angle = Math.atan2(-sy * 0.5, sx);

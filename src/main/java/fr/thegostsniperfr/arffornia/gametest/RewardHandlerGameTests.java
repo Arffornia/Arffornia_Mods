@@ -406,8 +406,7 @@ public final class RewardHandlerGameTests {
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void rewardsAreNotClaimedInsideATutorialPlot(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        LootStash stash = LootStash.get(helper.getLevel().getServer());
-        stash.add(player.getUUID(), List.of(new ItemStack(Items.EMERALD, 3)), false);
+        LootStash.add(player, List.of(new ItemStack(Items.EMERALD, 3)));
         enterPlot(player);
         ScriptedClient client = new ScriptedClient();
         long id = GameTestIds.next();
@@ -420,7 +419,7 @@ public final class RewardHandlerGameTests {
             helper.assertTrue(client.claimKeys.isEmpty(), "the reward stays pending on the website");
             helper.assertTrue(player.getInventory().isEmpty(), "nothing goes to the inventory the plot throws away");
             leavePlot(player);
-            stash.deliver(player);
+            LootStash.deliver(player);
             helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 3, "the stash is kept for after the tutorial");
             helper.succeed();
         }));

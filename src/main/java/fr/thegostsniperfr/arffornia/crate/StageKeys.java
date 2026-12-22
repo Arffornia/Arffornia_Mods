@@ -26,6 +26,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * A team that completes a stage (the website opens the next one) earns one Stage Crate key per current member: its FTB
@@ -71,29 +72,43 @@ public final class StageKeys {
         }
     }
 
-    /** Hands over the keys that wait for this player. */
+    /** Hands over the keys that wait for this player; a dead player gets them when they respawn. */
     public static void deliver(ServerPlayer player) {
-        List<Integer> stages = StageKeyLedger.get(player.server).takePending(player.getUUID());
-        if (stages.isEmpty()) {
+        if (!player.isAlive()) {
             return;
         }
+        Set<String> received = player.getData(ModAttachments.STAGE_KEYS_RECEIVED);
+        List<StageKeyLedger.Owed> owed = StageKeyLedger.get(player.server).owed(player.getUUID(), received);
+        if (owed.isEmpty()) {
+            return;
+        }
+        player.setData(ModAttachments.STAGE_KEYS_RECEIVED,
+                Stream.concat(received.stream(), owed.stream().map(StageKeyLedger.Owed::id)).collect(Collectors.toUnmodifiableSet()));
+        List<Integer> stages = owed.stream().map(StageKeyLedger.Owed::stage).toList();
         List<ItemStack> keys = CrateKeyItem.stacks(CRATE, player, stages.size());
         for (int stage : stages) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.stage_key.granted", stage).withStyle(ChatFormatting.GREEN));
         }
         if (TutorialDimension.hasPlotInventory(player)) {
-            LootStash.get(player.server).add(player.getUUID(), keys, false);
+            LootStash.add(player, keys);
             player.sendSystemMessage(Component.translatable("chat.arffornia.stage_key.after_tutorial",
                     Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
             return;
         }
         List<ItemStack> leftovers = InventoryRoom.give(player.getInventory(), keys);
         if (!leftovers.isEmpty()) {
-            LootStash.get(player.server).add(player.getUUID(), leftovers, false);
+            LootStash.add(player, leftovers);
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.stashed", InventoryRoom.slotsFor(leftovers),
                     Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
         }
         Arffornia.LOGGER.info("Gave {} Stage Crate key(s) to {} for stage(s) {}", stages.size(), player.getName().getString(), stages);
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            deliver(player);
+        }
     }
 
     @SubscribeEvent

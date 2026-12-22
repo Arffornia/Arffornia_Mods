@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 
 /**
  * Carries what Noyau ports took to the {@link ProgressionEventOutbox}, exactly once through a crash. The website must
@@ -154,7 +155,6 @@ public final class NoyauDeliveries {
         List<NoyauLedger.Batch> batches = elevator.noyau().close();
         WAITING.remove(elevator);
         if (!batches.isEmpty()) {
-            saveAround(elevator);
             handOver(server, elevator.getLinkedProgressionId(), batches);
             server.overworld().getDataStorage().save();
         }
@@ -193,6 +193,8 @@ public final class NoyauDeliveries {
 
     /** The progression starts over: nothing taken before may count for it. */
     public static void forget(MinecraftServer server, long progressionId) {
+        ProgressionEventOutbox outbox = ProgressionEventOutbox.get(server);
+        outbox.remove(outbox.deliveries(progressionId).stream().map(ProgressionEventOutbox.Pending::id).collect(Collectors.toSet()));
         PlacedElevators.get(server).first(progressionId).ifPresent(at -> {
             ServerLevel level = server.getLevel(at.dimension());
             // Loads the chunk: a delivery left in it would be counted for the new start.

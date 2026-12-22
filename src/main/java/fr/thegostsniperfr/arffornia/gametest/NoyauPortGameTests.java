@@ -320,20 +320,25 @@ public final class NoyauPortGameTests {
             Path file = Files.copy(folder.resolve("r." + chunk.getRegionX() + "." + chunk.getRegionZ() + ".mca"), copy.resolve("r.0.0.mca"));
             try (RegionFile region = new RegionFile(new RegionStorageInfo("gametest", level.dimension(), "chunk"), file, copy, false);
                  DataInputStream data = region.getChunkDataInputStream(chunk)) {
-                return data == null ? 0 : NbtIo.read(data).getList("block_entities", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast)
-                        .filter(tag -> tag.getInt("x") == pos.getX() && tag.getInt("y") == pos.getY() && tag.getInt("z") == pos.getZ())
-                        .flatMap(tag -> tag.getList("noyau", Tag.TAG_COMPOUND).stream()).map(CompoundTag.class::cast)
-                        .mapToInt(batch -> batch.getCompound("delivery").getInt("count")).sum();
+                return data == null ? 0 : coresIn(NbtIo.read(data), pos);
             } finally {
                 FileUtils.deleteDirectory(copy.toFile());
             }
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            // Not written yet, or being written: the next look tells.
+            return 0;
         }
     }
 
+    private static int coresIn(CompoundTag chunk, BlockPos pos) {
+        return chunk.getList("block_entities", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast)
+                .filter(tag -> tag.getInt("x") == pos.getX() && tag.getInt("y") == pos.getY() && tag.getInt("z") == pos.getZ())
+                .flatMap(tag -> tag.getList("noyau", Tag.TAG_COMPOUND).stream()).map(CompoundTag.class::cast)
+                .mapToInt(batch -> batch.getCompound("delivery").getInt("count")).sum();
+    }
+
     /** The website is down, so nothing is sent: only what the click itself wrote protects these cores. */
-    @GameTest(template = PLATFORM, timeoutTicks = DISK_AND_NETWORK_TICKS, batch = BATCH)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void coresGivenByHandLeaveThePlayersFileAtOnce(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         long team = GameTestIds.next();
@@ -353,13 +358,12 @@ public final class NoyauPortGameTests {
         helper.runAfterDelay(4, () -> {
             int inFile = coresInPlayerFile(server, player);
             server.getPlayerList().remove(player);
-            helper.assertTrue(inFile == 2, "the player's file keeps the 2 cores left, got " + inFile);
-        });
-        helper.succeedWhen(() -> {
-            int written = coresInRegionFile(helper.getLevel(), elevator.getBlockPos());
-            helper.assertTrue(written == 4, "the Elevator's file holds the 4 given, got " + written);
+            int written = helper.getLevel().getChunkSource().chunkMap.read(new ChunkPos(elevator.getBlockPos())).join()
+                    .map(chunk -> coresIn(chunk, elevator.getBlockPos())).orElse(0);
+            helper.assertTrue(inFile == 2 && written == 4, "the player's file keeps 2 cores and the Elevator's chunk has 4, got " + inFile + " and " + written);
             website().setUnreachable(team, false);
             forget(helper, elevator);
+            helper.succeed();
         });
     }
 

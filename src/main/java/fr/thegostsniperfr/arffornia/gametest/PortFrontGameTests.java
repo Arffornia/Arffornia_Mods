@@ -120,6 +120,18 @@ public final class PortFrontGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void portPlacedInAWallFromAnAngleOpensOutOfTheWall(GameTestHelper helper) {
+        Block casing = ModBlocks.MACHINE_CASING.get();
+        helper.setBlock(new BlockPos(1, 3, 2), casing);
+        helper.setBlock(new BlockPos(3, 3, 2), casing);
+        helper.setBlock(new BlockPos(2, 4, 2), casing);
+
+        assertFront(helper, ModBlocks.ITEM_OUTPUT_PORT.get(), 60, 30, Direction.NORTH);
+        assertFront(helper, ModBlocks.ITEM_OUTPUT_PORT.get(), -60, 30, Direction.NORTH);
+        helper.succeed();
+    }
+
     private static void assertFront(GameTestHelper helper, Block block, float yaw, float pitch, Direction expected) {
         FakePlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
         BlockPos pos = helper.absolutePos(new BlockPos(2, 3, 2));

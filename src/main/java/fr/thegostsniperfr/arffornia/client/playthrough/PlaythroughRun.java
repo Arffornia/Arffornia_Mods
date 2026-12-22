@@ -1087,6 +1087,12 @@ public final class PlaythroughRun {
             throw new Hands.Blocked("the player should be told \"" + hint + "\"" + (at == null ? "" : " with only " + at + " outlined") + " (" + action + "), the game says \""
                     + hands.client(() -> TutorialClient.INSTANCE.hint().map(Component::getString).orElse("")) + "\" and outlines " + hands.client(PlaythroughRun::outlinedBlocks));
         }
+        if (hands.client(() -> Minecraft.getInstance().screen == null)) {
+            String where = whereToGo(hands);
+            if (where.startsWith("nothing")) {
+                throw new Hands.Blocked(where);
+            }
+        }
     }
 
     /** Every box the open screen outlines is on {@code what}, and there is one. */

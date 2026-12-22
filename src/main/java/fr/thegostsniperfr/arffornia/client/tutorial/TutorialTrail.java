@@ -30,7 +30,7 @@ import java.util.Set;
  * The guidance trail of a block highlight: glowing motes drifting along the walk from the player to the target, so a
  * player who cannot see the beam still knows which way to go. One target at a time, in the step's order: once the
  * player has been near a target, the trail moves on to the next. It fades out within {@link #NEAR} blocks of a
- * target in sight or while the player looks at it, and comes back when they turn away.
+ * target on the player's screen or while they look at it, and comes back when they turn away.
  */
 public final class TutorialTrail {
     static final double NEAR = 3.0;
@@ -131,7 +131,9 @@ public final class TutorialTrail {
             return;
         }
         hidden = isHidden(player, target);
-        wanted = hidden || horizontal(player.position(), target) > NEAR && !lookingAt(player, target);
+        boolean near = horizontal(player.position(), target) <= NEAR;
+        boolean inView = isOnScreen(player.getLookAngle(), target.getCenter().subtract(player.getEyePosition()));
+        wanted = hidden || !lookingAt(player, target) && !(near && inView);
         BlockPos feet = player.blockPosition();
         if (--repathIn <= 0 && (path.isEmpty() || !feet.equals(pathFrom))) {
             repathIn = REPATH_TICKS;

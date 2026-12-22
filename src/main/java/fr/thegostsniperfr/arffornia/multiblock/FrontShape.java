@@ -10,8 +10,9 @@ import java.util.Map;
 
 /**
  * The shape of a block whose front carries a mechanism: a cube half a texel short on that side. With a full cube, the game
- * would light the straight faces of the mechanism from inside the next block and draw them black. The block is a full cube
- * for everything else: it carries torches and redstone on every side, conducts, and mobs walk around it.
+ * would light the straight faces of the mechanism from inside the next block and draw them black. Light passes
+ * through, so the block must be asked to stay solid for the rest: it carries torches and redstone on every side, conducts,
+ * suffocates, and mobs walk around it. Only what vanilla reads from the collision shape differs, such as snow not settling.
  */
 public final class FrontShape {
     private static final double GAP = 0.5;
@@ -28,7 +29,8 @@ public final class FrontShape {
     }
 
     public static BlockBehaviour.Properties solid(BlockBehaviour.Properties properties) {
-        return properties.noOcclusion().isRedstoneConductor((state, level, pos) -> true).isSuffocating((state, level, pos) -> true);
+        return properties.noOcclusion().isRedstoneConductor((state, level, pos) -> true).isSuffocating((state, level, pos) -> true)
+                .isViewBlocking((state, level, pos) -> true);
     }
 
     public static VoxelShape of(Direction front) {

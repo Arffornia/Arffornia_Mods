@@ -164,6 +164,8 @@ public final class PortFrontGameTests {
                 helper.assertTrue(state.isFaceSturdy(helper.getLevel(), helper.absolutePos(pos), side), state + " should carry a torch on its " + side + " side");
             }
             helper.assertTrue(state.isRedstoneConductor(helper.getLevel(), helper.absolutePos(pos)), state + " should conduct redstone");
+            helper.assertTrue(state.isSuffocating(helper.getLevel(), helper.absolutePos(pos)) && state.isViewBlocking(helper.getLevel(), helper.absolutePos(pos)),
+                    state + " should not let a player see through it from inside");
             helper.assertFalse(state.isPathfindable(PathComputationType.LAND), state + " should not look like a way through");
         }
         helper.succeed();

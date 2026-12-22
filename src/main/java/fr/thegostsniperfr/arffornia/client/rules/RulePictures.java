@@ -15,11 +15,12 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 import java.util.Optional;
@@ -62,8 +63,8 @@ public final class RulePictures {
 
     private static void spaceElevator(Picture p) {
         float pulse = 0.5f + 0.5f * (float) Math.sin(p.time / 12f);
-        p.beam(0, -60, -14, 5, 0x0040E0D0, (int) (0x50 + 0x40 * pulse) << 24 | 0x40E0D0);
-        p.block(ModBlocks.SPACE_ELEVATOR.get().defaultBlockState(), 0, 2, 30);
+        p.beam(0, -60, -14, 5, 0x00FF8C2E, (int) (0x50 + 0x40 * pulse) << 24 | 0xFF8C2E);
+        p.block(ModBlocks.SPACE_ELEVATOR.get(), 0, 2, 30);
     }
 
     private static void goals(Picture p) {
@@ -81,7 +82,7 @@ public final class RulePictures {
         p.item(new ItemStack(Items.IRON_INGOT), -34 + 22 * t, -6 - 6 * t, 20);
         p.item(new ItemStack(Items.COPPER_INGOT), -40 + 22 * t, 12 - 6 * t, 20);
         p.arrow(-16, 2, 4, 2, 0xFFFF8C2E);
-        p.block(ModBlocks.SPACE_ELEVATOR.get().defaultBlockState(), 20, 2, 28);
+        p.block(ModBlocks.SPACE_ELEVATOR.get(), 20, 2, 28);
         p.check(4, -24);
     }
 
@@ -89,18 +90,18 @@ public final class RulePictures {
         p.band(-46, -22, 58, 9, 0.8f);
         p.item(new ItemStack(ModItems.SEED_CORE.get()), 30, 0, 22);
         p.plus(30, 14);
-        p.block(ModBlocks.SPACE_ELEVATOR.get().defaultBlockState(), -26, 14, 18);
-        p.block(Blocks.LIME_CONCRETE.defaultBlockState(), -6, 18, 11);
+        p.block(ModBlocks.SPACE_ELEVATOR.get(), -26, 14, 18);
+        p.block(Blocks.LIME_CONCRETE, -6, 18, 11);
     }
 
     private static void locked(Picture p) {
-        p.block(Blocks.CRAFTING_TABLE.defaultBlockState(), -16, 2, 30);
+        p.block(Blocks.CRAFTING_TABLE, -16, 2, 30);
         p.item(new ItemStack(ModItems.DRIVE_CORE.get()), 26, -6, 24);
         p.padlock(36, 6);
     }
 
     private static void teams(Picture p) {
-        p.block(ModBlocks.SPACE_ELEVATOR.get().defaultBlockState(), 0, -8, 20);
+        p.block(ModBlocks.SPACE_ELEVATOR.get(), 0, -8, 20);
         p.item(HEADS.get(0), -30, 10, 20);
         p.item(HEADS.get(1), 0, 15, 20);
         p.item(HEADS.get(2), 30, 10, 20);
@@ -145,17 +146,17 @@ public final class RulePictures {
             g.pose().popPose();
         }
 
-        /** A block drawn the way the inventory draws a block item: three-quarter view from above. */
-        void block(BlockState state, float x, float y, float size) {
+        /** A block's item model in a three-quarter view from above; the Space Elevator's block model leaves its lever to a renderer. */
+        void block(Block block, float x, float y, float size) {
             float s = size * scale;
             g.pose().pushPose();
             g.pose().translate(cx + x * scale, cy + y * scale, 150);
             g.pose().scale(s, -s, s);
             g.pose().mulPose(Axis.XP.rotationDegrees(30));
             g.pose().mulPose(Axis.YP.rotationDegrees(225));
-            g.pose().translate(-0.5F, -0.5F, -0.5F);
             Lighting.setupFor3DItems();
-            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, g.pose(), g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(block), ItemDisplayContext.NONE, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                    g.pose(), g.bufferSource(), null, 0);
             g.flush();
             Lighting.setupForFlatItems();
             g.pose().popPose();

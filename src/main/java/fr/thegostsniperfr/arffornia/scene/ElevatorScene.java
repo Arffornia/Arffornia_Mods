@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.scene;
 
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ConsoleLever;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
 /**
@@ -39,6 +41,8 @@ final class ElevatorScene {
     private static final int FPS_ROUNDS = 3;
     /** The four seconds of a field ring coming in. */
     private static final int STAGE_UP_FRAMES = 40;
+    /** The console lever's whole throw and return ({@link ConsoleLever#DURATION_TICKS}), and a little rest after it. */
+    private static final int LEVER_FRAMES = ConsoleLever.DURATION_TICKS / SceneBuilder.Shot.FRAME_TICKS + 6;
     private static final Vec3 PREVIEW_AIM = new Vec3(0, 27, ElevatorLayout.CENTRE_Z);
 
     private ElevatorScene() {
@@ -97,6 +101,17 @@ final class ElevatorScene {
         shots.add(new Shot("elevator_south", tower.add(0, 6, 60), tower, Optional.empty(), ready));
         shots.add(new Shot("elevator_west", tower.add(-60, 6, 0), tower, Optional.empty(), ready));
         shots.add(new Shot("elevator_bay", Vec3.atCenterOf(controller).add(-3, 2.5, -9), base.add(0, -2, -6), Optional.empty(), ready));
+        Vec3 console = Vec3.atCenterOf(controller).add(0, 0.1, 0);
+        shots.add(new Shot("elevator_console_left", console.add(-2.2, 1.5, -2.4), console, Optional.empty(), ready));
+        shots.add(new Shot("elevator_console_right", console.add(2.4, 1.3, -2.2), console, Optional.empty(), ready));
+        shots.add(new Shot("elevator_console_back", console.add(1.8, 1.4, 2.6), console, Optional.empty(), ready));
+        shots.add(new Shot("elevator_console_side", console.add(3, 0.8, 0), console, Optional.empty(), ready));
+        shots.add(new Shot("elevator_console_base", console.add(-2.5, 2.2, -6.5), console.add(0, 1.5, 4), Optional.empty(), ready));
+        // the kit item in hand and on the hotbar: its item model is the console with the lever at rest
+        shots.add(new Shot("elevator_console_item", console.add(-2.5, 1.6, -3), console, Optional.empty(), ready, server -> {
+            player.getInventory().selected = 0;
+            player.getInventory().setItem(0, new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
+        }, true));
         shots.add(new Shot("elevator_base_up", Vec3.atCenterOf(controller).add(-4, 1, -4), tower.add(0, 6, 0), Optional.empty(), ready));
         shots.add(new Shot("elevator_far_85", tower.add(-45, 10, -72), tower, Optional.empty(), ready));
         Vec3 eye = tower.add(-20, 0, -45);
@@ -110,6 +125,21 @@ final class ElevatorScene {
         shots.add(new Shot("elevator_stage_up", tower.add(-24, 4, -40), tower, Optional.empty(), ready,
                 server -> server.overworld().blockEvent(controller, ModBlocks.SPACE_ELEVATOR.get(), SpaceElevatorBlockEntity.STAGE_EVENT, 3),
                 false, STAGE_UP_FRAMES));
+        // the console lever thrown and let back. The launch fires when the shot is ready, just before its first frame:
+        // fired in the setup, it would be over by then (a shot waits for the chunks first).
+        AtomicBoolean leverThrown = new AtomicBoolean();
+        Predicate<MinecraftServer> throwWhenReady = server -> {
+            if (!ready.test(server)) {
+                return false;
+            }
+            if (!leverThrown.getAndSet(true)) {
+                server.overworld().blockEvent(controller, ModBlocks.SPACE_ELEVATOR.get(), SpaceElevatorBlockEntity.LAUNCH_EVENT, 0);
+            }
+            return true;
+        };
+        // an empty hand: the kit held by the item shot would draw its placement preview over the console
+        shots.add(new Shot("elevator_console_launch", console.add(2.1, 0.75, -1.1), console.add(0, 0.4, 0), Optional.empty(), throwWhenReady,
+                server -> player.getInventory().setItem(0, ItemStack.EMPTY), false, LEVER_FRAMES));
         return shots;
     }
 

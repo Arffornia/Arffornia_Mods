@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.block.entity;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.CapsuleIntake;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ConsoleLever;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorClearance;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
@@ -114,6 +115,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     private double frozenTick = -1;
     /** The tick this Elevator was first drawn, or -1. Client only. */
     private double drawnSince = -1;
+    /** Client only. */
+    private final ConsoleLever lever = new ConsoleLever();
 
     public enum BuildStatus { BUILT, COMPLETE, NOT_SERVING, MISSING, BLOCKED, OCCUPIED }
 
@@ -313,6 +316,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (level != null) {
             lastLaunchGameTime = level.getGameTime();
             if (level.isClientSide()) {
+                lever.throwAt(RenderUtil.getCurrentTick());
                 triggerAnim(ANIMATIONS, "launch");
             }
         }
@@ -392,6 +396,11 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     /** {@link Long#MIN_VALUE} until a delivery launched since this block entity loaded. */
     public long lastLaunchGameTime() {
         return lastLaunchGameTime;
+    }
+
+    /** The console lever's lean now, in degrees ({@link ConsoleLever}). Client only. */
+    public float leverLean() {
+        return lever.leanAt(RenderUtil.getCurrentTick());
     }
 
     /**

@@ -66,7 +66,7 @@ public final class MultiblockPlanGameTests {
 
     private static void assertStatus(GameTestHelper helper, Component status, String key, Object... counts) {
         TranslatableContents contents = (TranslatableContents) status.getContents();
-        List<Object> found = List.of(contents.getArgs()).subList(1, contents.getArgs().length);
+        List<Object> found = List.of(contents.getArgs());
         helper.assertTrue(contents.getKey().equals("chat.arffornia.multiblock." + key) && found.subList(0, counts.length).equals(List.of(counts)),
                 "Expected " + key + " " + List.of(counts) + ", got " + contents.getKey() + " " + found);
     }

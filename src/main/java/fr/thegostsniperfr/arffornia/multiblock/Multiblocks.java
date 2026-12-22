@@ -142,7 +142,7 @@ public final class Multiblocks {
         MultiblockShape shape = definition.shape();
         Component machine = definition.master().getName();
         if (shape.match(level, pos).isPresent()) {
-            return Component.translatable("chat.arffornia.multiblock.ready", machine, definition.trigger().getName()).withStyle(ChatFormatting.GREEN);
+            return Component.translatable("chat.arffornia.multiblock.ready", definition.trigger().getName()).withStyle(ChatFormatting.GREEN);
         }
         BuildProgress progress = progress(level, pos, definition);
         if (progress.isComplete()) {
@@ -150,10 +150,10 @@ public final class Multiblocks {
                     .copy().withStyle(ChatFormatting.YELLOW);
         }
         if (progress.buried() > 0) {
-            return Component.translatable("chat.arffornia.multiblock.status_buried", machine, progress.buried()).withStyle(ChatFormatting.YELLOW);
+            return Component.translatable("chat.arffornia.multiblock.status_buried", progress.buried()).withStyle(ChatFormatting.YELLOW);
         }
         return Component.translatable(progress.wrong().isEmpty() ? "chat.arffornia.multiblock.status" : "chat.arffornia.multiblock.status_wrong",
-                machine, progress.toPlace(), progress.wrong().size()).withStyle(ChatFormatting.YELLOW);
+                progress.toPlace(), progress.wrong().size()).withStyle(ChatFormatting.YELLOW);
     }
 
     private static BuildProgress progress(BlockGetter level, BlockPos pos, MultiblockDefinition definition) {

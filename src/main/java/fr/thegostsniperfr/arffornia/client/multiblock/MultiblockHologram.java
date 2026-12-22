@@ -223,10 +223,10 @@ public final class MultiblockHologram {
         LevelRenderer.renderLineBox(poseStack, buffers.getBuffer(RenderType.lines()), new AABB(controller.pos()).deflate(0.06), 1.0F, 1.0F, 1.0F, 1.0F);
         buffers.endBatch(RenderType.lines());
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable("gui.arffornia.plan.buried", blocks).withStyle(ChatFormatting.GOLD));
+        lines.add(Component.translatable("gui.arffornia.plan.buried").withStyle(ChatFormatting.GOLD));
         plan.blocks().stream().filter(block -> block.pos().equals(plan.trigger().below()))
                 .forEach(block -> lines.add(Component.translatable("gui.arffornia.plan.below", block.state().getBlock().getName())));
-        label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(controller.pos()).add(0, 0.7, 0), lines);
+        label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(controller.pos().below(blocks)), lines);
     }
 
     private static void ghosts(PoseStack poseStack, Minecraft minecraft, MultiBufferSource.BufferSource buffers, List<BlockPlacement> placements,

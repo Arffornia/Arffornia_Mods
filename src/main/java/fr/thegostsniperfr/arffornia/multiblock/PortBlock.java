@@ -20,9 +20,11 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * A block placed in a structure where items or energy go in or out. Inert until the structure is formed. Its front looks
@@ -93,7 +95,11 @@ public class PortBlock extends DirectionalBlock {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Player player = context.getPlayer();
         List<Direction> towardsPlayer = Arrays.stream(player == null ? context.getNearestLookingDirections() : Direction.orderedByNearest(player))
-                .map(Direction::getOpposite).toList();
+                .map(Direction::getOpposite).collect(Collectors.toList());
+        // A wall goes up layer by layer: the free top of a port is covered next, its side is not.
+        if (towardsPlayer.get(1).getAxis().isVertical()) {
+            Collections.swap(towardsPlayer, 1, 2);
+        }
         return defaultBlockState().setValue(FACING, towardsPlayer.stream().filter(side -> !isCovered(context, side)).findFirst().orElse(towardsPlayer.getFirst()));
     }
 

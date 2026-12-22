@@ -125,7 +125,6 @@ public final class PortFrontGameTests {
         Block casing = ModBlocks.MACHINE_CASING.get();
         helper.setBlock(new BlockPos(1, 3, 2), casing);
         helper.setBlock(new BlockPos(3, 3, 2), casing);
-        helper.setBlock(new BlockPos(2, 4, 2), casing);
 
         assertFront(helper, ModBlocks.ITEM_OUTPUT_PORT.get(), 60, 30, Direction.NORTH);
         assertFront(helper, ModBlocks.ITEM_OUTPUT_PORT.get(), -60, 30, Direction.NORTH);

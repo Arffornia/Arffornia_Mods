@@ -1,0 +1,14 @@
+{
+  "launch.capsule": {
+    "subtitle": "subtitles.arffornia.launch",
+    "sounds": [{ "name": "arffornia:launch/capsule", "stream": true }]
+  },
+  "launch.cable": {
+    "subtitle": "subtitles.arffornia.launch",
+    "sounds": [{ "name": "arffornia:launch/cable", "stream": true }]
+  },
+  "launch.streak": {
+    "subtitle": "subtitles.arffornia.launch",
+    "sounds": [{ "name": "arffornia:launch/streak", "stream": true }]
+  }
+}

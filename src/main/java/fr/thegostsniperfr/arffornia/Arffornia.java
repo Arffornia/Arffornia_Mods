@@ -49,6 +49,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.minecraft.commands.Commands;
 import fr.thegostsniperfr.arffornia.command.zone.ZoneCommand;
+import fr.thegostsniperfr.arffornia.launch.LaunchCommand;
 import fr.thegostsniperfr.arffornia.station.TetherCommand;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -145,6 +146,7 @@ public class Arffornia {
         // Zones and the account reset go through no HTTP client of their own, so they exist with the in-memory backend too
         // (the zone preview and the GameTests run on it).
         event.getDispatcher().register(Commands.literal("arffornia").then(ZoneCommand.register()).then(TetherCommand.register())
+                .then(LaunchCommand.register())
                 .then(AccountResetCommand.register()));
         if (this.rewardHandler != null) {
             ArfforniaCommand.register(event.getDispatcher(), this.rewardHandler);

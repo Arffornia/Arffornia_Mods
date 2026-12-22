@@ -188,6 +188,8 @@ neoForge {
             gameDirectory = project.file('run/scene')
             systemProperty 'arffornia.scene', providers.gradleProperty('scene').getOrElse('all')
             systemProperty 'arffornia.scene.out', providers.gradleProperty('sceneOut').getOrElse(project.file('build/scenes').absolutePath)
+            systemProperty 'arffornia.scene.launch', providers.gradleProperty('sceneLaunch').getOrElse('')
+            systemProperty 'arffornia.scene.timeoutMs', '1200000'
             systemProperty 'arffornia.backend', 'fake'
             programArgument('--username=SceneTest')
         }

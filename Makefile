@@ -212,7 +212,7 @@ capsule-preview:
 	done
 	ls -la $(CAPSULE_GIFS)
 
-## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|launch|all, SCENE_LAUNCH=<regex of launch shots>, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia
@@ -228,7 +228,7 @@ scene:
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(SCENE_DIR)/config/fml.toml
 	printf 'onboardAccessibility:false\nrenderDistance:$(SCENE_RENDER_DISTANCE)\nsimulationDistance:$(SCENE_RENDER_DISTANCE)\nmaxFps:260\nenableVsync:false\npauseOnLostFocus:false\ntutorialStep:none\nlang:$(SCENE_LANG)\n' > $(SCENE_DIR)/options.txt
 	cd tools/scene/recipe-pack && python3 -c "import sys,zipfile,pathlib; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(p) for p in sorted(pathlib.Path('.').rglob('*')) if p.is_file()]" $(CURDIR)/$(SCENE_DIR)/arffornia/recipe-pack.zip
-	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientScene -Pscene=$(SCENE) -PsceneOut=$(SCENE_OUT)
+	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientScene -Pscene=$(SCENE) -PsceneOut=$(SCENE_OUT) $(if $(SCENE_LAUNCH),'-PsceneLaunch=$(SCENE_LAUNCH)')
 	cat $(SCENE_OUT)/shots.txt
 
 TUT ?= new_player

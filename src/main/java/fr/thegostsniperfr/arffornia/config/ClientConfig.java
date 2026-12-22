@@ -11,6 +11,13 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue TARGET_HUD_OFFSET_Y;
     public static final ModConfigSpec.BooleanValue TUTORIAL_COMPACT;
 
+    public static final ModConfigSpec.EnumValue<LaunchShow> LAUNCH_SHOW;
+
+    /** What a player gets of the other teams' launches. */
+    public enum LaunchShow {
+        FULL, REDUCED, CARD, OFF
+    }
+
     public enum HudCorner {
         TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT
     }
@@ -35,6 +42,11 @@ public final class ClientConfig {
         TUTORIAL_COMPACT = builder
                 .comment("Tutorial tracker on one line (the tutorial hint key switches it in game).")
                 .define("tutorialCompact", false);
+        builder.pop();
+        builder.push("launches");
+        LAUNCH_SHOW = builder
+                .comment("Launches of the teams on the server: FULL in the sky, REDUCED with fewer effects, CARD for the message and sound only, OFF.")
+                .defineEnum("launchShow", LaunchShow.FULL);
         builder.pop();
         SPEC = builder.build();
     }

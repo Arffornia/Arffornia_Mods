@@ -7,7 +7,12 @@ import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.client.launch.LaunchCard;
+import fr.thegostsniperfr.arffornia.client.launch.SkyLaunches;
 import fr.thegostsniperfr.arffornia.client.multiblock.ElevatorPreview;
+import fr.thegostsniperfr.arffornia.network.ClientboundLiveLaunchPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundLiveLaunchPacket.Flight;
+import fr.thegostsniperfr.arffornia.scene.LaunchScene;
 import fr.thegostsniperfr.arffornia.client.multiblock.SpaceElevatorRenderer;
 import net.minecraft.core.BlockPos;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
@@ -22,6 +27,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -44,6 +50,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Dev screenshot harness ({@code make scene SCENE=<name>}), inert unless {@code -Darffornia.scene=<name>} is set (the
@@ -247,7 +254,7 @@ public final class SceneRun {
     private static void createWorld(Minecraft mc, String scene) {
         LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
                 new GameRules(), WorldDataConfiguration.DEFAULT);
-        boolean terrain = scene.startsWith(ZONE_PREFIX);
+        boolean terrain = scene.startsWith(ZONE_PREFIX) || scene.equals(LaunchScene.NAME);
         long seed = terrain ? Long.getLong("arffornia.scene.seed", ZONE_SEED) : 0L;
         mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, false, false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(terrain ? WorldPresets.NORMAL : WorldPresets.FLAT)
@@ -260,6 +267,7 @@ public final class SceneRun {
         ticks = 0;
         mc.options.hideGui = !shot.gui();
         mc.gui.getChat().clearMessages(false);
+        pinLaunch(shot);
         ElevatorPreview.pin(SceneBuilder.elevatorPreviewSite(shot).orElse(null), Direction.NORTH);
         server.execute(() -> {
             shot.setup().accept(server);
@@ -276,6 +284,19 @@ public final class SceneRun {
             });
         });
         aim(mc, shot);
+    }
+
+    private static void pinLaunch(Shot shot) {
+        SkyLaunches.unpin();
+        LaunchCard.hide();
+        LaunchScene.frame(shot).ifPresent(frame -> frame.look().ifPresent(look -> {
+            Flight flight = new Flight(Component.translatable("chat.arffornia.launch.team", "Les Boulons"), Component.translatable("chat.arffornia.launch.stage", 2),
+                    frame.elevator().isPresent() ? Optional.empty() : Optional.of(0), frame.elevator());
+            SkyLaunches.pin(look, flight, frame.seconds());
+            if (frame.card()) {
+                LaunchCard.showForTests(new ClientboundLiveLaunchPacket(look, List.of(flight), 0));
+            }
+        }));
     }
 
     /** Pins the client camera every tick, so nothing (mouse, interpolation) drifts it between frames. */

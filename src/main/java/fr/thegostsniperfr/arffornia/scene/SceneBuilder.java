@@ -101,7 +101,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "perf", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "perf", LaunchScene.NAME, "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -160,6 +160,9 @@ public final class SceneBuilder {
             PerfScenario.Layout layout = PerfScenario.build(server, level, player, origin,
                     Integer.getInteger("arffornia.perf.smelters", PerfScenario.DEFAULT_SMELTERS));
             shots.addAll(PerfScenario.views(layout, PerfScenario.mostlyWorking(layout)));
+        }
+        if (scene.equals(LaunchScene.NAME)) {
+            shots.addAll(LaunchScene.build(server, level, player));
         }
         if (scene.equals("tour")) {
             shots.addAll(tour(server, level, player, new BlockPos(origin.getX(), 120, origin.getZ())));

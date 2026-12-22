@@ -46,6 +46,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * Block model loader {@code arffornia:connected}: walls of the same block join into one surface, with real relief.
@@ -121,8 +122,8 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
     }
 
     private static BlockModel part(JsonElement json, JsonDeserializationContext context) {
-        if (!json.isJsonObject()) {
-            throw new JsonParseException("a part of a connected model must be a model object, got " + json);
+        if (!json.isJsonObject() || Stream.of("parent", "loader", "overrides").anyMatch(json.getAsJsonObject()::has)) {
+            throw new JsonParseException("a part of a connected model must be a model with only textures and elements, got " + json);
         }
         return context.deserialize(json, BlockModel.class);
     }

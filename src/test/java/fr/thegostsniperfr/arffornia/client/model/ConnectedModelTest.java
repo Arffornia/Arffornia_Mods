@@ -13,6 +13,7 @@ class ConnectedModelTest {
             "{}",
             "{'tiles': []}",
             "{'tiles': [[], [], [], [], []]}",
+            "{'tiles': [[{'parent': 'arffornia:block/machine_casing'}, {}, {}, {}], [], [], [], []]}",
             "{'tiles': [[null, null, null, null], [], [], [], []]}"})
     void malformedJsonIsRejectedWhenRead(String json) {
         assertThrows(JsonParseException.class, () -> ConnectedModel.read(JsonParser.parseString(json).getAsJsonObject(), null));

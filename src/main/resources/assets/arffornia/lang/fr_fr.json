@@ -932,7 +932,7 @@
   "jei.arffornia.structure.layer": "Curseur : couche %s sur %s",
   "jei.arffornia.structure.slider": "Glisse ou fais défiler pour voir les couches une par une",
   "jei.arffornia.structure.wrench": "Dernière étape : à utiliser sur le contrôleur pour former la machine",
-  "jei.arffornia.structure.last_step": "Pour finir, Clé à molette sur %s",
+  "jei.arffornia.structure.last_step": "Fin : Clé à molette sur %s",
   "jei.arffornia.structure.on_layer": "Couche %s : %s",
   "jei.arffornia.structure.guide": "Guide",
   "jei.arffornia.structure.guide.open": "Ouvre la page de cette machine dans le Guide d'Arffornia",

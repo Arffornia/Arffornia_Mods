@@ -8,7 +8,7 @@ navigation:
 
 # Tutoriels
 
-Les tutoriels t'apprennent ce qui n'existe que sur Arffornia : l'ascenseur spatial, les objectifs, les paliers, les
+Les tutoriels t'apprennent ce qui n'existe que sur Arffornia : l'ascenseur spatial, les objectifs, les étapes, les
 recettes bloquées et les équipes. Ils n'expliquent jamais les bases de Minecraft. Ton inventaire reste en sécurité
 dans chaque tutoriel.
 

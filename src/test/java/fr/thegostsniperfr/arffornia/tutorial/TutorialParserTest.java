@@ -54,6 +54,14 @@ class TutorialParserTest {
     }
 
     @Test
+    void aTeamBlockOtherThanTheSpaceElevatorIsRefused() {
+        String message = refusal(file -> TutorialFiles.step(file, 1).getAsJsonArray("on_enter").add(JsonParser.parseString(
+                "{\"type\": \"highlight\", \"target\": {\"team_block\": \"minecraft:chest\"}}")));
+
+        assertTrue(message.endsWith(".target.team_block: only arffornia:space_elevator is known per team"), message);
+    }
+
+    @Test
     void aTurnOnAHighlightThatIsNoBlockIsRefused() {
         String message = refusal(file -> TutorialFiles.step(file, 1).getAsJsonArray("on_enter").add(JsonParser.parseString(
                 "{\"type\": \"highlight\", \"target\": {\"widget\": \"launch\"}, \"when\": [{\"type\": \"in_team\"}]}")));

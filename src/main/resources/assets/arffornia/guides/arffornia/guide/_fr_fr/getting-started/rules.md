@@ -30,11 +30,11 @@ Un objectif demande des objets. Appuie sur la touche de progression (`G`) et **c
 
 Mets les objets dans ton ascenseur spatial et appuie sur **Lancer**. Livrer est le seul moyen de finir un objectif.
 
-## Paliers et module Noyau
+## Étapes et module Noyau
 
 <ItemImage id="minecraft:beacon" scale="2" />
 
-Les objectifs remplissent la barre de palier. À 80 %, construis le module Noyau pour ouvrir le palier suivant.
+Les objectifs remplissent la barre d'étape. À 80 %, construis le module Noyau pour ouvrir l'étape suivante.
 
 ## Recettes bloquées
 

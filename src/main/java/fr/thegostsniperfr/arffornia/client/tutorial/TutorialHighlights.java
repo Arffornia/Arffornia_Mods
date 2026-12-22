@@ -147,14 +147,14 @@ public final class TutorialHighlights {
             if (TutorialClient.INSTANCE.stepAgeMs() < NUDGE_AFTER_MS || now - lastNudgeAt < NUDGE_AFTER_MS) {
                 return;
             }
-            if (TutorialClient.INSTANCE.highlights().stream().noneMatch(h -> h.kind() == TutorialClient.Kind.BLOCK)) {
+            if (TutorialClient.INSTANCE.highlights().stream().noneMatch(h -> h.kind() == TutorialClient.Kind.BLOCK && h.trail())) {
                 return;
             }
             lastNudgeAt = now;
             nudgeTicks = NUDGE_TICKS;
         }
         nudgeTicks--;
-        AABB target = TutorialClient.INSTANCE.highlights().stream().filter(h -> h.kind() == TutorialClient.Kind.BLOCK)
+        AABB target = TutorialClient.INSTANCE.highlights().stream().filter(h -> h.kind() == TutorialClient.Kind.BLOCK && h.trail())
                 .map(TutorialClient.Highlight::box).findFirst().orElse(null);
         if (target == null) {
             nudgeTicks = 0;

@@ -45,6 +45,7 @@ paths:
   uploads the report, the last 20 screenshots, the game logs and any `hs_err` file.
   `expect_guide` proves what the player is told at that moment: `hint` (lang key), and optionally `at` (the block that
   alone is outlined), `outlines` (`widget:<id>` or `item:<id>` on the open screen) and `recipe` (the tracker shows one).
+  In the world it also fails when nothing on screen leads to the outlined block, except to a landmark without a trail.
   `wait_screen` with `recipe` wants the recipe beside that screen; `expect_no_screen` wants the world in view and
   `expect_toast` (`text`) a message on screen.
   `page_done` marks the tour's goal as done by the team. A `text` is a lang key, plain text or `{"en", "fr"}`;

@@ -127,8 +127,10 @@
       "budget_s": 40,
       "clues": ["Wrench", "Smelter Controller", "key:key.use"],
       "actions": [
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.form_smelter.hint", "at": "arffornia:smelter_controller"},
         {"do": "select", "item": "arffornia:wrench"},
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.form_smelter.hint", "at": "arffornia:smelter_controller"},
         {"do": "use", "target": "highlight:0"}
       ]
     },

@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RewardPlannerTest {
-    private static final Predicate<RewardEntry> ALL_DELIVERABLE = e -> true;
+    private static final Predicate<PendingReward> ALL_DELIVERABLE = r -> true;
 
     /** One slot per item entry, 36 slots in all. */
     private static final class CountingRoom implements RewardPlanner.Room {
@@ -68,7 +68,7 @@ class RewardPlannerTest {
         PendingReward unknownType = new PendingReward(1, "shop", List.of(new RewardEntry.Item("minecraft:diamond", 1), new RewardEntry.Unsupported("pet", "unknown type")));
         PendingReward unknownItem = new PendingReward(2, "shop", List.of(new RewardEntry.Item("othermod:gone", 1)));
         PendingReward empty = new PendingReward(3, "shop", List.of());
-        Predicate<RewardEntry> noOtherMod = e -> !(e instanceof RewardEntry.Item item && item.item().startsWith("othermod:"));
+        Predicate<PendingReward> noOtherMod = r -> r.contents().stream().noneMatch(e -> e instanceof RewardEntry.Item item && item.item().startsWith("othermod:"));
 
         RewardPlanner.Plan plan = RewardPlanner.plan(List.of(unknownType, unknownItem, empty), noOtherMod, new CountingRoom(36));
 

@@ -4,12 +4,20 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A reward waiting on the website for a player, with its parsed entries. {@code announce} marks a shop purchase to
- * tell the whole server about, and {@code label} is the item name by language code ("en", "fr").
+ * A reward waiting on the website for a player, with its parsed entries. {@code announce} marks a reward to
+ * tell the whole server about, and {@code label} is its name by language code ("en", "fr").
  */
 public record PendingReward(long id, String source, List<RewardEntry> contents, boolean announce, Map<String, String> label) {
+    private static final String SOURCE_PATH_LEVEL = "path_level";
+    private static final String SOURCE_TUTORIAL = "tutorial";
+
     public PendingReward(long id, String source, List<RewardEntry> contents) {
         this(id, source, contents, false, Map.of());
+    }
+
+    /** A kit of the player paths or of the tour, earned by playing rather than bought. */
+    public boolean isEarnedKit() {
+        return source.equals(SOURCE_PATH_LEVEL) || source.equals(SOURCE_TUTORIAL);
     }
 
     public boolean isFullySupported() {

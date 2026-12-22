@@ -88,6 +88,13 @@ class TutorialParserTest {
     }
 
     @Test
+    void refusesARewardOnlyTheWebsiteCanGive() {
+        String message = refusal(file -> file.add("rewards", JsonParser.parseString("[{\"type\": \"cosmetic\", \"key\": \"arffornia:title/tinkerer\"}]")));
+
+        assertEquals("rewards[0]: cosmetic: only the website gives it", message);
+    }
+
+    @Test
     void anInvalidRewardIsRefused() {
         String message = refusal(file -> file.add("rewards", JsonParser.parseString("[{\"type\": \"key\", \"crate\": \"arffornia:streak\", \"count\": 0}]")));
 

@@ -112,6 +112,9 @@ public final class TutorialParser {
             if (entry instanceof RewardEntry.Unsupported unsupported) {
                 throw new TutorialFormatException("rewards[" + i + "]: " + unsupported.type() + ": " + unsupported.reason());
             }
+            if (entry instanceof RewardEntry.AppliedByWebsite applied) {
+                throw new TutorialFormatException("rewards[" + i + "]: " + applied.type() + ": only the website gives it");
+            }
             rewards.add(entry);
         }
         return rewards;

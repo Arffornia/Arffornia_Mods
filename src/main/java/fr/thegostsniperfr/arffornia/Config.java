@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia;
 import fr.thegostsniperfr.arffornia.config.ApiConfig;
 import fr.thegostsniperfr.arffornia.config.MetricsConfig;
 import fr.thegostsniperfr.arffornia.config.TutorialConfig;
+import fr.thegostsniperfr.arffornia.config.LaunchConfig;
 import fr.thegostsniperfr.arffornia.config.StationConfig;
 import fr.thegostsniperfr.arffornia.shop.ShopConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -18,6 +19,7 @@ public class Config {
         MetricsConfig.register(BUILDER);
         TutorialConfig.register(BUILDER);
         StationConfig.register(BUILDER);
+        LaunchConfig.register(BUILDER);
     }
 
     static final ModConfigSpec SPEC = BUILDER.build();

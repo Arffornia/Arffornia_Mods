@@ -33,6 +33,12 @@ public final class PacketHandler {
         );
 
         registrar.playToClient(
+                ClientboundLiveLaunchPacket.TYPE,
+                ClientboundLiveLaunchPacket.STREAM_CODEC,
+                ClientboundLiveLaunchPacket::handle
+        );
+
+        registrar.playToClient(
                 ClientboundUpdateTargetNamePacket.TYPE,
                 ClientboundUpdateTargetNamePacket.STREAM_CODEC,
                 ClientboundUpdateTargetNamePacket::handle

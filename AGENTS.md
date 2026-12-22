@@ -22,6 +22,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 | `recipe/` | `arffornia:machine` recipe type, `staged/` milestone lock; `recipe/pack/` loads the website recipe datapack |
 | `tutorial/`, `client/tutorial/`, `trigger/` | Tutorials (spec 023), client UI, the shared `TriggerBus` |
 | `achievement/`, `client/achievement/` | Achievements (spec 024) |
+| `launch/`, `client/launch/` | Live launch (spec 033): a team's progress seen in the sky by everyone online |
 | `station/`, `zone/`, `scene/` | Station hub, code-built zones, dev scene screenshots |
 | `command/`, `shop/`, `compat/`, `client/jei/` | Commands, rewards (`RewardHandler`, `HttpRewardsClient`), FTB Teams/capabilities, JEI plugin |
 | `src/main/resources/`, `src/generated/resources/` | Hand-written and datagen (`make data`) assets and data |
@@ -78,6 +79,7 @@ Topic gotchas live in path-scoped rules, loaded when you touch matching files:
 | `.claude/rules/recipes-progression.md` | Recipe datapack, machine progression links, milestones, datagen recipes |
 | `.claude/rules/web-viewer-i18n.md` | WebGUI progression viewer, website text language, item icon export |
 | `.claude/rules/zones-station.md` | Dev scenes, code-built zones, station hub, living tether |
+| `.claude/rules/live-launch.md` | Live launch in the sky (spec 033): server rules, looks |
 | `.claude/rules/achievements.md` | Achievements (spec 024) |
 | `.claude/rules/tutorials.md` | Tutorial engine, plots, `/tutorial`, shipped tutorials, telemetry |
 | `.claude/rules/tutorial-client.md` | Tutorial client UI, playthrough runner |

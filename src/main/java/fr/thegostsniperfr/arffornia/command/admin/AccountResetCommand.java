@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackend.ResetScope;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.config.ServerSecretsConfig;
+import fr.thegostsniperfr.arffornia.launch.LaunchLedger;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
@@ -158,6 +159,8 @@ public final class AccountResetCommand {
         return ProgressionBackends.get().resetProgression(uuid, ResetScope.ALL).thenApplyAsync(websiteReset -> {
             if (!websiteReset) {
                 ProgressionEventOutbox.get(server).restore(pending);
+            } else {
+                LaunchLedger.get(server).forget(progressionId);
             }
             ServerPlayer online = server.getPlayerList().getPlayer(uuid);
             if (online != null) {

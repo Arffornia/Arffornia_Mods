@@ -38,4 +38,12 @@ public final class FTBTeamsParty {
         return FTBTeamsAPI.api().getManager().getTeamForPlayerID(player).filter(Team::isPartyTeam)
                 .map(team -> team.getName().getString());
     }
+
+    /** The party's own name, read even while its members are all offline. */
+    public static Optional<String> partyName(UUID partyId) {
+        if (!FTBTeamsAPI.api().isManagerLoaded()) {
+            return Optional.empty();
+        }
+        return FTBTeamsAPI.api().getManager().getTeamByID(partyId).filter(Team::isPartyTeam).map(team -> team.getName().getString());
+    }
 }

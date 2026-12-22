@@ -17,6 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import fr.thegostsniperfr.arffornia.crate.StageKeys;
+import fr.thegostsniperfr.arffornia.launch.LiveLaunches;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import java.util.HashSet;
 import java.util.Map;
@@ -198,6 +199,7 @@ public final class Progressions {
         Optional<ProgressionSnapshot> previous = store.find(snapshot.id());
         store.put(snapshot);
         StageKeys.rememberRoster(server, snapshot.id());
+        previous.ifPresent(before -> LiveLaunches.progressed(server, before, snapshot));
         boolean moreAvailable = previous.map(before -> mayHaveMoreAvailable(before, snapshot)).orElse(true);
         previous.filter(before -> before.isKeyedStateKnown() && snapshot.isKeyedStateKnown() && snapshot.openStage() > Math.max(1, before.openStage()))
                 .ifPresent(before -> {
@@ -222,7 +224,9 @@ public final class Progressions {
         int lastStage = ProgressionModels.current(server).milestones().values().stream().mapToInt(ProgressionModel.Rule::stage).max().orElse(Integer.MAX_VALUE);
         TriggerBus.fireForProgression(server, snapshot.id(), TriggerEvent.of("stage_opened",
                 Map.of("stage", snapshot.openStage(), "last", snapshot.openStage() >= lastStage)));
-        SpaceElevatorBlockEntity.stageOpened(server, snapshot.id(), snapshot.openStage());
+        if (!LiveLaunches.holdsStage(server, snapshot)) {
+            SpaceElevatorBlockEntity.stageOpened(server, snapshot.id(), snapshot.openStage());
+        }
     }
 
     /** A milestone done or a stage opened may make other milestones available (rule 3). */

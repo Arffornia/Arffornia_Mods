@@ -19,9 +19,11 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -173,9 +175,84 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         return switch (id) {
             case "launch" -> launchButton != null && launchButton.visible ? bounds(launchButton) : null;
             case "build" -> buildButton != null && buildButton.visible ? bounds(buildButton) : null;
-            case "build_tab" -> new int[] {leftPos + buildTabX, topPos + TAB_Y, buildTabW, ArfKit.TAB_H};
+            case "build_tab" -> tabBounds(buildTabX, buildTabW);
             default -> null;
         };
+    }
+
+    @Override
+    public Guidance tutorialGuidance(String id) {
+        return switch (id) {
+            case "launch" -> launchGuidance();
+            case "build" -> buildGuidance();
+            default -> Guidance.NONE;
+        };
+    }
+
+    private Guidance launchGuidance() {
+        ArfforniaApiDtos.MilestoneDetails goal = this.menu.details();
+        if (goal == null || this.launchPacketSent || !this.menu.blockEntity.deliveriesOpen()) {
+            return Guidance.NONE;
+        }
+        if (buildTab) {
+            return new Guidance(List.of(tabBounds(goalTabX, goalTabW)), Component.translatable("gui.arffornia.space_elevator.guide.goal_tab"));
+        }
+        if (canLaunch()) {
+            return new Guidance(List.of(bounds(launchButton)), Component.translatable("gui.arffornia.space_elevator.guide.launch"));
+        }
+        List<Need> needs = new ArrayList<>();
+        for (ArfforniaApiDtos.MilestoneRequirement requirement : goal.requirements()) {
+            needs.add(new Need(SpaceElevatorBlockEntity.requiredItem(requirement.itemId()), requirement.amount(),
+                    SpaceElevatorMenu.DETAILS_Y + needs.size() * 18));
+        }
+        return missingGuidance(needs, "gui.arffornia.space_elevator.guide.get_items");
+    }
+
+    private Guidance buildGuidance() {
+        int next = this.menu.blockEntity.phase() + 1;
+        if (next > ElevatorPhases.LAST) {
+            return Guidance.NONE;
+        }
+        if (!buildTab) {
+            return new Guidance(List.of(tabBounds(buildTabX, buildTabW)), Component.translatable("gui.arffornia.space_elevator.guide.build_tab"));
+        }
+        if (this.menu.blockEntity.stillNeeded().isEmpty()) {
+            return new Guidance(List.of(bounds(buildButton)), Component.translatable("gui.arffornia.space_elevator.guide.build"));
+        }
+        List<Need> needs = new ArrayList<>();
+        for (ElevatorPhases.Cost cost : ElevatorPhases.cost(next)) {
+            needs.add(new Need(cost.item(), cost.count(), BUILD_ROW_Y + needs.size() * BUILD_ROW_H));
+        }
+        return missingGuidance(needs, "gui.arffornia.space_elevator.guide.gather");
+    }
+
+    /** One line of what the shown tab asks for; {@code rowY} is where it is drawn. */
+    private record Need(@Nullable Item item, int count, int rowY) {
+    }
+
+    /** The player's own stacks still to put in; when they hold none, the lines that are short. */
+    private Guidance missingGuidance(List<Need> needs, String withoutItems) {
+        List<Need> missing = needs.stream().filter(need -> need.item() == null || this.menu.blockEntity.countItems(need.item()) < need.count()).toList();
+        List<int[]> stacks = new ArrayList<>();
+        for (Slot slot : this.menu.slots) {
+            if (slot.container instanceof Inventory && missing.stream().anyMatch(need -> need.item() != null && slot.getItem().is(need.item()))) {
+                stacks.add(new int[] {leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18});
+            }
+        }
+        if (!stacks.isEmpty()) {
+            return new Guidance(stacks, Component.translatable("gui.arffornia.space_elevator.guide.put_in"));
+        }
+        int x = SpaceElevatorMenu.SIDE_X + 7;
+        return new Guidance(missing.stream().map(need -> new int[] {leftPos + x, topPos + need.rowY() - 1, SpaceElevatorMenu.UNLOCKS_X - 7 - x, 18}).toList(),
+                Component.translatable(withoutItems));
+    }
+
+    private boolean canLaunch() {
+        return this.menu.blockEntity.deliveriesOpen() && !this.launchPacketSent && this.menu.blockEntity.areRequirementsMet(this.menu.details());
+    }
+
+    private int[] tabBounds(int x, int w) {
+        return new int[] {leftPos + x, topPos + TAB_Y, w, ArfKit.TAB_H};
     }
 
     private static int[] bounds(ArfButton button) {
@@ -192,8 +269,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         boolean open = this.menu.blockEntity.deliveriesOpen();
-        this.launchButton.active = open && !this.launchPacketSent
-                && this.menu.blockEntity.areRequirementsMet(this.menu.details());
+        this.launchButton.active = canLaunch();
         if (this.tooltipShowsClosed != !open) {
             this.tooltipShowsClosed = !open;
             this.launchButton.setTooltip(open ? null : Tooltip.create(Component.translatable("gui.arffornia.space_elevator.launch_closed",

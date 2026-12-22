@@ -99,6 +99,12 @@
         {
           "type": "hud",
           "icon": "minecraft:stone_bricks"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "widget": "build"
+          }
         }
       ],
       "complete_when": {
@@ -164,8 +170,17 @@
       ],
       "skip_if": [
         {
-          "type": "team_has",
-          "milestone": "tutorial/first_power"
+          "type": "any",
+          "conditions": [
+            {
+              "type": "team_has",
+              "milestone": "tutorial/first_power"
+            },
+            {
+              "type": "has_target",
+              "milestone": "tutorial/first_power"
+            }
+          ]
         }
       ]
     },
@@ -177,6 +192,12 @@
         {
           "type": "hud",
           "icon": "arffornia:space_elevator"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "widget": "launch"
+          }
         }
       ],
       "complete_when": {

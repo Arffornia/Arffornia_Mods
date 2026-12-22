@@ -125,6 +125,10 @@ public final class TutorialSession {
     /** The engine tick of the last plot rebuild, so a held button cannot paste the plot every few ticks. */
     long rebuiltAt = Long.MIN_VALUE / 2;
 
+    /** The block highlight the members see ({@link TutorialRoute}), or null for a step that points at no block. */
+    @Nullable
+    TutorialAction routeStop;
+
     /** A rebuilt plot starts again with nothing targeted or delivered. */
     void resetSandbox() {
         sandboxTarget = null;

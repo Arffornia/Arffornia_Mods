@@ -46,6 +46,33 @@ class TutorialParserTest {
     }
 
     @Test
+    void aHighlightTurnWithAnUnknownConditionIsRefused() {
+        String message = refusal(file -> TutorialFiles.step(file, 1).getAsJsonArray("on_enter").add(JsonParser.parseString(
+                "{\"type\": \"highlight\", \"target\": {\"block\": [1, 2, 3]}, \"when\": [{\"type\": \"moon_phase\"}]}")));
+
+        assertTrue(message.endsWith(".when[0]: unknown condition type 'moon_phase'"), message);
+    }
+
+    @Test
+    void aTurnOnAHighlightThatIsNoBlockIsRefused() {
+        String message = refusal(file -> TutorialFiles.step(file, 1).getAsJsonArray("on_enter").add(JsonParser.parseString(
+                "{\"type\": \"highlight\", \"target\": {\"widget\": \"launch\"}, \"when\": [{\"type\": \"in_team\"}]}")));
+
+        assertTrue(message.endsWith(": 'when' and 'text' are for a highlighted block or area"), message);
+    }
+
+    @Test
+    void aPlaceToPutABlockOutsideAPlotIsRefused() {
+        String message = refusal(file -> {
+            file.add("space", JsonParser.parseString("{\"type\": \"world\"}"));
+            TutorialFiles.step(file, 0).add("complete_when", JsonParser.parseString(
+                    "{\"trigger\": \"place_block\", \"block\": \"minecraft:stone\", \"pos\": [1, 2, 3]}"));
+        });
+
+        assertEquals("steps[0].complete_when.pos: only in a tutorial plot, with the 'block' to place there", message);
+    }
+
+    @Test
     void anUnknownConditionIsRefused() {
         String message = refusal(file -> file.add("requires", JsonParser.parseString("[{\"type\": \"moon_phase\"}]")));
 

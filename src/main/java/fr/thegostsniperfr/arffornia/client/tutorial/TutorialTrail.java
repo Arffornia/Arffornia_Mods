@@ -38,7 +38,8 @@ public final class TutorialTrail {
     private static final double SPEED = 2.6;
     private static final double MAX_LENGTH = 22;
     private static final double VIEW_DEGREES = 32;
-    private static final double POINTER_DEGREES = 38;
+    /** Up to this far off the crosshair a target counts as on screen: no edge pointer leads to it. */
+    public static final double POINTER_DEGREES = 38;
 
     private static List<TutorialClient.Highlight> seen = List.of();
     private static final Set<AABB> reached = new HashSet<>();

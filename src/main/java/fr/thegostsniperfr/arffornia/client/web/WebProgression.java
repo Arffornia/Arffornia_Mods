@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
+import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import land.webgui.browser.WebBrowser;
 import net.minecraft.client.Minecraft;
 import org.cef.browser.CefBrowser;
@@ -324,6 +325,7 @@ public final class WebProgression {
                 reply.addProperty("milestone", card != null && ServerPayloadChecks.isMilestoneKey(card) ? card : null);
                 callback.success(reply.toString());
             }
+            case "tour" -> callback.success(TourPage.answer(SyncedProgressionState.tour()).toString());
             default -> callback.failure(400, "unknown request");
         }
     }

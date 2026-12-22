@@ -11,12 +11,17 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Objects;
 
 /**
  * What a step points at (spec 023 Guide, viewer and HUD): blocks of the plot get an orange outline and a light beam,
@@ -74,24 +79,38 @@ public final class TutorialHighlights {
         float pulse = pulse();
         int colour = TutorialPaint.HOT & 0x00FFFFFF | (int) (160 + 95 * pulse) << 24;
         for (TutorialClient.Highlight highlight : TutorialClient.INSTANCE.highlights()) {
-            int[] rect = switch (highlight.kind()) {
-                case SLOT -> slot(screen, highlight.slot());
-                case WIDGET -> screen instanceof TutorialWidgetHost host ? host.tutorialWidget(highlight.widget()) : null;
-                case BLOCK -> null;
-            };
-            if (rect == null) {
-                continue;
+            for (int[] rect : boxes(screen, highlight)) {
+                int grow = (int) (1 + 2 * pulse);
+                outline(g, rect[0] - grow, rect[1] - grow, rect[2] + 2 * grow, rect[3] + 2 * grow, colour);
+                outline(g, rect[0] - grow - 1, rect[1] - grow - 1, rect[2] + 2 * grow + 2, rect[3] + 2 * grow + 2, colour & 0x60FFFFFF);
             }
-            int grow = (int) (1 + 2 * pulse);
-            outline(g, rect[0] - grow, rect[1] - grow, rect[2] + 2 * grow, rect[3] + 2 * grow, colour);
-            outline(g, rect[0] - grow - 1, rect[1] - grow - 1, rect[2] + 2 * grow + 2, rect[3] + 2 * grow + 2, colour & 0x60FFFFFF);
         }
+    }
+
+    private static List<int[]> boxes(Screen screen, TutorialClient.Highlight highlight) {
+        return switch (highlight.kind()) {
+            case SLOT -> {
+                int[] slot = slot(screen, highlight.slot());
+                yield slot == null ? List.of() : List.of(slot);
+            }
+            case WIDGET -> screen instanceof TutorialWidgetHost host ? host.tutorialGuidance(highlight.widget()).boxes() : List.of();
+            case BLOCK -> List.of();
+        };
+    }
+
+    /** What the open screen says to do about the widget the step names, or null. */
+    @Nullable
+    static Component screenHint(@Nullable Screen screen) {
+        if (!(screen instanceof TutorialWidgetHost host)) {
+            return null;
+        }
+        return TutorialClient.INSTANCE.highlights().stream().filter(highlight -> highlight.kind() == TutorialClient.Kind.WIDGET)
+                .map(highlight -> host.tutorialGuidance(highlight.widget()).hint()).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     static boolean hasScreenHighlight(Screen screen) {
         for (TutorialClient.Highlight highlight : TutorialClient.INSTANCE.highlights()) {
-            if (highlight.kind() == TutorialClient.Kind.SLOT && slot(screen, highlight.slot()) != null
-                    || highlight.kind() == TutorialClient.Kind.WIDGET && screen instanceof TutorialWidgetHost host && host.tutorialWidget(highlight.widget()) != null) {
+            if (!boxes(screen, highlight).isEmpty()) {
                 return true;
             }
         }

@@ -203,6 +203,12 @@ public final class TutorialParser {
         if (args.has("area")) {
             area(args.get("area"), path + ".area", space);
         }
+        if (args.has("pos")) {
+            if (!space.isInstanced() || !args.has("block")) {
+                throw new TutorialFormatException(path + ".pos: only in a tutorial plot, with the 'block' to place there");
+            }
+            position(args.get("pos"), path + ".pos");
+        }
         JsonArray conditions = json.has("conditions") ? conditions(json.get("conditions"), path + ".conditions") : new JsonArray();
         return new CompleteWhen(trigger, args, conditions);
     }
@@ -277,6 +283,13 @@ public final class TutorialParser {
             if ("highlight".equals(type) && args.getAsJsonObject("target").has("trail")
                     && !(args.getAsJsonObject("target").get("trail") instanceof JsonPrimitive trail && trail.isBoolean())) {
                 throw new TutorialFormatException(at + ".target.trail: expected true or false");
+            }
+            if ("highlight".equals(type) && (args.has("when") || args.has("text"))
+                    && !args.getAsJsonObject("target").has("block") && !args.getAsJsonObject("target").has("area")) {
+                throw new TutorialFormatException(at + ": 'when' and 'text' are for a highlighted block or area");
+            }
+            if (args.has("when")) {
+                conditions(args.get("when"), at + ".when");
             }
             actions.add(new TutorialAction(type, args));
         }

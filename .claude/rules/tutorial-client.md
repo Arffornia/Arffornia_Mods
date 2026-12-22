@@ -17,7 +17,7 @@ paths:
   needs and 3x3 grid, the chip until a tutorial starts or the player closes it, queue), `TipToast`, `TutorialMenuScreen`
   (Start: the welcome choices again, tutorials, rules, tips log, settings), `TutorialCardScreen`, `TutorialCamera` (`camera_path`; `camera_tour`: up to 8 captioned shots, 40 s in all, cut through
   black, the tour's preview, watched again from the menu in the plot with `replay`), `TutorialHighlights` (block outline and
-  beam, slot and `TutorialWidgetHost` widget outlines). Texts expand `%key:<mapping>%` and `%item:<id>%` (`KeyText`).
+  beam, slot and `TutorialWidgetHost` widget outlines). A `TutorialWidgetHost` answers `tutorialGuidance(id)`: the boxes to outline and the words to show now, the widget itself only while it answers a click (the Space Elevator outlines the missing items until Launch works). Texts expand `%key:<mapping>%` and `%item:<id>%` (`KeyText`).
   Join a friend (item 9): `tutorial/TutorialFriends` (team request, answer, one teleport) through
   `compat/ftbteams/FTBTeamsJoin` (FTB Teams' own invite and join; the friend's party or a new one), client `FriendScreen`.
   `power_on` and `scene` are drawn by whoever registers `TutorialClient.registerAction`. Keys default to Ctrl+U and

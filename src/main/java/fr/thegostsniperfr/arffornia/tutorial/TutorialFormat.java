@@ -37,7 +37,7 @@ public final class TutorialFormat {
     public static final Map<String, Trigger> TRIGGERS = Map.ofEntries(
             Map.entry("enter_area", new Trigger(Args.of(Set.of("area"), NONE), Source.TICK)),
             Map.entry("interact_block", new Trigger(Args.of(NONE, Set.of("block")), Source.EVENT)),
-            Map.entry("place_block", new Trigger(Args.of(NONE, Set.of("block")), Source.EVENT)),
+            Map.entry("place_block", new Trigger(Args.of(NONE, Set.of("block", "pos")), Source.EVENT)),
             Map.entry("break_block", new Trigger(Args.of(NONE, Set.of("block")), Source.EVENT)),
             Map.entry("item_obtained", new Trigger(Args.of(NONE, Set.of("item", "count")), Source.EVENT)),
             Map.entry("item_crafted", new Trigger(Args.of(NONE, Set.of("item", "count")), Source.EVENT)),
@@ -70,7 +70,7 @@ public final class TutorialFormat {
             Map.entry("title", new Action(Args.of(Set.of("text"), Set.of("subtitle")), false, false)),
             Map.entry("toast", new Action(Args.of(Set.of("text"), Set.of("icon")), true, false)),
             Map.entry("hud", new Action(Args.of(NONE, Set.of("icon", "text", "progress")), true, false)),
-            Map.entry("highlight", new Action(Args.of(Set.of("target"), NONE), true, false)),
+            Map.entry("highlight", new Action(Args.of(Set.of("target"), Set.of("when", "text")), true, false)),
             Map.entry("hologram", new Action(Args.of(Set.of("multiblock"), Set.of("pos")), true, false)),
             Map.entry("scene", new Action(Args.of(Set.of("id"), NONE), true, false)),
             Map.entry("camera_path", new Action(Args.of(Set.of("points"), Set.of("seconds", "look_at")), true, true)),
@@ -83,11 +83,8 @@ public final class TutorialFormat {
             Map.entry("particles", new Action(Args.of(Set.of("id"), Set.of("pos", "count")), false, false)),
             Map.entry("teleport", new Action(Args.of(Set.of("pos"), Set.of("yaw", "pitch")), false, true)));
 
-    /** Actions replayed when a paused instanced tutorial resumes in a fresh plot: those that build the factory's state. */
-    public static final Set<String> REPLAYED_ON_RESUME = Set.of("set_block", "power_on");
-
     /**
-     * Actions replayed for the steps before the one a rebuilt plot goes back to: the factory's state and what the
+     * Actions replayed for the steps before the one a resumed tutorial or a rebuilt plot starts at: the factory's state and what the
      * steps handed out, never what only tells the player something (messages, titles, sounds, the camera).
      */
     public static final Set<String> REPLAYED_ON_REBUILD = Set.of("set_block", "power_on", "give", "clear");

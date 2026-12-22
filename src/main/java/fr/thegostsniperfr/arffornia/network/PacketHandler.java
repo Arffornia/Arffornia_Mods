@@ -113,6 +113,7 @@ public final class PacketHandler {
         registrar.playToClient(ClientboundAchievementToastPacket.TYPE, ClientboundAchievementToastPacket.STREAM_CODEC, ClientboundAchievementToastPacket::handle);
         registrar.playToClient(ClientboundAchievementFireworkPacket.TYPE, ClientboundAchievementFireworkPacket.STREAM_CODEC, ClientboundAchievementFireworkPacket::handle);
         registrar.playToClient(ClientboundAchievementsScreenPacket.TYPE, ClientboundAchievementsScreenPacket.STREAM_CODEC, ClientboundAchievementsScreenPacket::handle);
+        registrar.playToClient(ClientboundTourGoalsPacket.TYPE, ClientboundTourGoalsPacket.STREAM_CODEC, ClientboundTourGoalsPacket::handle);
         registrar.playToClient(ClientboundTutorialStepPacket.TYPE, ClientboundTutorialStepPacket.STREAM_CODEC, ClientboundTutorialStepPacket::handle);
         registrar.playToClient(ClientboundTutorialActionPacket.TYPE, ClientboundTutorialActionPacket.STREAM_CODEC, ClientboundTutorialActionPacket::handle);
         registrar.playToClient(ClientboundTutorialCardPacket.TYPE, ClientboundTutorialCardPacket.STREAM_CODEC, ClientboundTutorialCardPacket::handle);

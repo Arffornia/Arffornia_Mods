@@ -22,7 +22,7 @@ import java.util.List;
 public final class ToastClearance {
     private static final int GAP = 2;
     /** The part of the window's height, from the top, where a toast beside the tracker leaves the crosshair free. */
-    private static final float CROSSHAIR_CLEAR = 0.45f;
+    private static final float CROSSHAIR_CLEAR = 0.3f;
 
     /** The toasts already placed in the frame being drawn, so two moved toasts never land on each other. */
     private static final List<Area> PLACED = new ArrayList<>();
@@ -89,7 +89,8 @@ public final class ToastClearance {
                 return held(g);
             }
             spot = beside;
-            dx = beside.x() - settledX;
+            // No slide: it would cross the tracker.
+            dx = beside.x() - corner.x();
         }
         for (Area other : PLACED) {
             if (other.overlaps(spot)) {

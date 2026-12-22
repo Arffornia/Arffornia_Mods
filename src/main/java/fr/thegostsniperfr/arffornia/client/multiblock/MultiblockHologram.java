@@ -64,6 +64,8 @@ public final class MultiblockHologram {
     private static final int REFRESH_TICKS = 10;
     private static final double NEAR = 8;
     private static final double LABEL_REACH = 6;
+    /** Where a label has its natural size. Nearer or farther it is scaled to look the same: a player clicks from three blocks. */
+    private static final double LABEL_DISTANCE = 5.5;
     private static final float TEXT_SCALE = 0.02F;
     private static final int TEXT_BACKGROUND = 0xB0101010;
     private static final int TEXT_COLOUR = 0xFFFFFFFF;
@@ -323,7 +325,8 @@ public final class MultiblockHologram {
         poseStack.pushPose();
         poseStack.translate(at.x, at.y, at.z);
         poseStack.mulPose(camera.rotation());
-        poseStack.scale(TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE);
+        float scale = (float) (TEXT_SCALE * at.distanceTo(camera.getPosition()) / LABEL_DISTANCE);
+        poseStack.scale(scale, -scale, scale);
         int y = -lines.size() * (font.lineHeight + 1);
         // The font draws a line's background after its letters, so the letters come again on top.
         for (int[] pass : new int[][]{{FAINT_TEXT, TEXT_BACKGROUND}, {TEXT_COLOUR, 0}}) {

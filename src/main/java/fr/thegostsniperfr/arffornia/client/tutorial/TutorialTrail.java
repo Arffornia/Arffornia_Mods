@@ -272,13 +272,13 @@ public final class TutorialTrail {
         }
         Vec3 look = player.getLookAngle();
         Vec3 to = way().subtract(player.getEyePosition());
-        if (hidden ? facing(look, to) : isOnScreen(look, to)) {
+        if (hidden ? facing(look, to) && lastVisible > 0 : isOnScreen(look, to)) {
             return;
         }
         Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(look).normalize();
         double sx = to.dot(right);
-        double sy = hidden ? 0 : to.dot(up);
+        double sy = hidden && !facing(look, to) ? 0 : to.dot(up);
         if (Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
             sx = Math.copySign(to.length(), sx == 0 ? 1 : sx);
         }

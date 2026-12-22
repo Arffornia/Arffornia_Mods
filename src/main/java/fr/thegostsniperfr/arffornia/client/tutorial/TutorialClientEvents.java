@@ -181,7 +181,7 @@ public final class TutorialClientEvents {
     public static void onScreenRender(ScreenEvent.Render.Post event) {
         Screen screen = event.getScreen();
         if (screen instanceof AbstractContainerScreen<?> container
-                && (TutorialHighlights.hasScreenHighlight(screen) || TutorialHud.showsRecipeIn(screen))) {
+                && (TutorialHighlights.hasScreenHighlight(screen) || TutorialHighlights.screenHint(screen) != null || TutorialHud.showsRecipeIn(screen))) {
             var g = event.getGuiGraphics();
             g.pose().pushPose();
             g.pose().translate(0, 0, 400);

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import fr.thegostsniperfr.arffornia.multiblock.LoadedBlocks;
 import net.minecraft.world.level.block.state.BlockState;
 import fr.thegostsniperfr.arffornia.multiblock.PlanGrid;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockShape;
@@ -167,7 +168,7 @@ public final class MultiblockPlanGameTests {
 
         MultiblockDefinition smelter = definition(helper, ModBlocks.SMELTER_CONTROLLER.get());
         BuildProgress progress = BuildProgress.of(helper.getLevel(), trigger, smelter.shape().missing(helper.getLevel(), trigger, Direction.NORTH),
-                MultiblockPlan.of(smelter).belowTrigger());
+                MultiblockPlan.of(smelter));
 
         helper.assertTrue(progress.buried() == 1 && progress.next().stream().allMatch(block -> block.pos().getY() == trigger.getY()),
                 "The bottom layer is in the floor, got buried " + progress.buried());
@@ -235,6 +236,67 @@ public final class MultiblockPlanGameTests {
 
         List<BlockPos> expected = List.of(crucible, crucible);
         helper.assertTrue(linked.equals(expected) && beforeTheChannels.equals(expected), "Got " + linked + " and " + beforeTheChannels);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void wrenchOnAKilnControllerNeverFormsTheFurnace(GameTestHelper helper) {
+        MultiblockPlan plan = build(helper, ModBlocks.ALLOY_CRUCIBLE.get());
+        BlockPos kiln = plan.blocks().stream().filter(block -> block.state().is(ModBlocks.SMELTER_CONTROLLER.get())).findFirst().orElseThrow().pos();
+        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "kiln_wrench"));
+
+        Multiblocks.Result result = Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(CONTROLLER.offset(kiln.subtract(plan.trigger()))), player).orElseThrow();
+
+        helper.assertTrue(result == Multiblocks.Result.INCOMPLETE, "Got " + result);
+        helper.assertBlockPresent(ModBlocks.ALLOY_CRUCIBLE.get(), CONTROLLER);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void kilnStartedInFrontOfTheCrucibleIsPartOfThePlan(GameTestHelper helper) {
+        BlockPos kiln = CONTROLLER.relative(Direction.NORTH, 2);
+        helper.setBlock(CONTROLLER, ModBlocks.ALLOY_CRUCIBLE.get());
+        helper.setBlock(kiln, ModBlocks.SMELTER_CONTROLLER.get());
+
+        List<BlockPlacement> missing = definition(helper, ModBlocks.ALLOY_CRUCIBLE.get()).shape()
+                .missing(helper.getLevel(), helper.absolutePos(CONTROLLER), Direction.NORTH);
+
+        long kilnsLeft = missing.stream().filter(placement -> placement.state().is(ModBlocks.SMELTER_CONTROLLER.get())).count();
+        BlockPos trigger = Multiblocks.planTrigger(helper.getLevel(), helper.absolutePos(kiln));
+        helper.assertTrue(kilnsLeft == 1 && trigger.equals(helper.absolutePos(CONTROLLER)), "Kilns left " + kilnsLeft + ", plan at " + trigger);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void controllerNearAFinishedFurnaceKeepsItsOwnPlan(GameTestHelper helper) {
+        build(helper, ModBlocks.ALLOY_CRUCIBLE.get());
+        BlockPos third = Direction.Plane.HORIZONTAL.stream().map(side -> CONTROLLER.relative(side, 2))
+                .filter(pos -> !helper.getBlockState(pos).is(ModBlocks.SMELTER_CONTROLLER.get())).findFirst().orElseThrow();
+        helper.setBlock(third, ModBlocks.SMELTER_CONTROLLER.get());
+
+        BlockPos trigger = Multiblocks.planTrigger(helper.getLevel(), helper.absolutePos(third));
+
+        helper.assertTrue(trigger.equals(helper.absolutePos(third)), "Got the plan at " + trigger);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void floorOfGlassIsAMistakeNotTheGround(GameTestHelper helper) {
+        MultiblockPlan plan = build(helper, ModBlocks.SETTLING_TANK_CONTROLLER.get());
+        plan.blocks().stream().filter(block -> block.pos().getY() == 0)
+                .forEach(block -> helper.setBlock(CONTROLLER.offset(block.pos().subtract(plan.trigger())), Blocks.GLASS));
+
+        assertStatus(helper, status(helper, CONTROLLER), "status_wrong", 0);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void readingAPlanLoadsNoChunk(GameTestHelper helper) {
+        BlockPos far = helper.absolutePos(CONTROLLER).offset(5000, 0, 5000);
+
+        boolean isAir = new LoadedBlocks(helper.getLevel()).getBlockState(far).isAir();
+
+        helper.assertTrue(isAir && !helper.getLevel().isLoaded(far), "The chunk at " + far + " was loaded");
         helper.succeed();
     }
 

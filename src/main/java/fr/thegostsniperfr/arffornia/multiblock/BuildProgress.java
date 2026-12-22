@@ -1,11 +1,14 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
+import net.minecraft.world.level.block.Block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.IntSummaryStatistics;
 import java.util.List;
+import java.util.Set;
 
 /**
  * What is left to do on an unformed structure, in building order.
@@ -18,8 +21,7 @@ import java.util.List;
 public record BuildProgress(List<BlockPlacement> next, List<BlockPlacement> later, List<BlockPlacement> wrong, int buried) {
     public static final BuildProgress COMPLETE = new BuildProgress(List.of(), List.of(), List.of(), 0);
 
-    /** @param plannedBelow how many blocks the whole structure has below its trigger */
-    public static BuildProgress of(BlockGetter level, BlockPos trigger, List<BlockPlacement> missing, int plannedBelow) {
+    public static BuildProgress of(BlockGetter level, BlockPos trigger, List<BlockPlacement> missing, MultiblockPlan plan) {
         List<BlockPlacement> toPlace = new ArrayList<>();
         List<BlockPlacement> wrong = new ArrayList<>();
         for (BlockPlacement placement : missing) {
@@ -27,11 +29,20 @@ public record BuildProgress(List<BlockPlacement> next, List<BlockPlacement> late
             (placement.state().isAir() || !found.canBeReplaced() ? wrong : toPlace).add(placement);
         }
         int lowest = toPlace.stream().mapToInt(placement -> placement.pos().getY()).min().orElse(0);
-        List<BlockPlacement> wrongBelow = wrong.stream().filter(placement -> placement.pos().getY() < trigger.getY()).toList();
-        int buried = wrongBelow.size() * 2 > plannedBelow
-                ? trigger.getY() - wrongBelow.stream().mapToInt(placement -> placement.pos().getY()).min().orElse(trigger.getY()) : 0;
         return new BuildProgress(toPlace.stream().filter(placement -> placement.pos().getY() == lowest).toList(),
-                toPlace.stream().filter(placement -> placement.pos().getY() > lowest).toList(), List.copyOf(wrong), buried);
+                toPlace.stream().filter(placement -> placement.pos().getY() > lowest).toList(), List.copyOf(wrong), buried(level, trigger, missing, wrong, plan));
+    }
+
+    /** Ground is told from a building mistake by its blocks: none of them belongs to the plan, and nothing is built there yet. */
+    private static int buried(BlockGetter level, BlockPos trigger, List<BlockPlacement> missing, List<BlockPlacement> wrong, MultiblockPlan plan) {
+        long missingBelow = missing.stream().filter(placement -> placement.pos().getY() < trigger.getY()).count();
+        if (missingBelow == 0 || missingBelow < plan.belowTrigger()) {
+            return 0;
+        }
+        Set<Block> planned = plan.accepted();
+        IntSummaryStatistics ground = wrong.stream().map(BlockPlacement::pos).filter(pos -> pos.getY() < trigger.getY())
+                .filter(pos -> !planned.contains(level.getBlockState(pos).getBlock())).mapToInt(BlockPos::getY).summaryStatistics();
+        return ground.getCount() * 2 > missingBelow ? ground.getMax() - ground.getMin() + 1 : 0;
     }
 
     public int toPlace() {

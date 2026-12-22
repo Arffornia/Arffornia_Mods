@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
+import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
@@ -43,6 +44,8 @@ import java.util.Optional;
  */
 @EventBusSubscriber(modid = Arffornia.MODID)
 public final class Multiblocks {
+    private static final long STATUS_COOLDOWN_MS = 250;
+
     public enum Result { FORMED, NO_PROGRESSION, NOT_SERVING, LOCKED, INCOMPLETE }
 
     private Multiblocks() {
@@ -61,9 +64,12 @@ public final class Multiblocks {
 
     /** Empty when the block at {@code pos} triggers no structure. */
     public static Optional<Result> tryForm(ServerLevel level, BlockPos pos, ServerPlayer player) {
-        BlockPos trigger = planTrigger(level, pos);
-        return MultiblockDefinitions.forTrigger(level, level.getBlockState(trigger).getBlock())
-                .map(definition -> tryForm(level, trigger, player, definition));
+        if (!planTrigger(level, pos).equals(pos)) {
+            explain(level, pos, player);
+            return Optional.of(Result.INCOMPLETE);
+        }
+        return MultiblockDefinitions.forTrigger(level, level.getBlockState(pos).getBlock())
+                .map(definition -> tryForm(level, pos, player, definition));
     }
 
     public static Result tryForm(ServerLevel level, BlockPos pos, ServerPlayer player, MultiblockDefinition definition) {
@@ -96,9 +102,12 @@ public final class Multiblocks {
 
     /** Tells the player what is left to build around the unformed controller at {@code pos}, or that the Wrench comes next. */
     public static void explain(ServerLevel level, BlockPos pos, ServerPlayer player) {
+        if (!ServerPayloadChecks.allowRequest(player, "multiblock_status", STATUS_COOLDOWN_MS)) {
+            return;
+        }
         BlockPos trigger = planTrigger(level, pos);
         MultiblockDefinitions.forTrigger(level, level.getBlockState(trigger).getBlock())
-                .ifPresent(definition -> player.sendSystemMessage(status(level, trigger, definition)));
+                .ifPresent(definition -> player.sendSystemMessage(status(new LoadedBlocks(level), trigger, definition)));
     }
 
     /**
@@ -106,13 +115,14 @@ public final class Multiblocks {
      * itself otherwise. A controller whose own structure is complete stays on its own.
      */
     public static BlockPos planTrigger(Level level, BlockPos pos) {
-        Block block = level.getBlockState(pos).getBlock();
+        BlockGetter loaded = new LoadedBlocks(level);
+        Block block = loaded.getBlockState(pos).getBlock();
         Optional<BlockPos> hub = MultiblockDefinitions.all(level).stream()
                 .filter(definition -> definition.shape() instanceof LinkedUnitsShape shape && shape.unitTrigger() == block)
-                .flatMap(definition -> ((LinkedUnitsShape) definition.shape()).hubOf(level, pos, definition.trigger()).stream())
+                .flatMap(definition -> ((LinkedUnitsShape) definition.shape()).hubOf(loaded, pos, definition.trigger()).stream())
                 .findFirst();
         boolean isComplete = hub.isPresent() && MultiblockDefinitions.forTrigger(level, block)
-                .flatMap(definition -> definition.shape().match(level, pos)).isPresent();
+                .flatMap(definition -> definition.shape().match(loaded, pos)).isPresent();
         return isComplete ? pos : hub.orElse(pos);
     }
 
@@ -128,7 +138,7 @@ public final class Multiblocks {
             return Component.translatable("chat.arffornia.multiblock.ready", machine).withStyle(ChatFormatting.GREEN);
         }
         BuildProgress progress = BuildProgress.of(level, pos, shape.missing(level, pos, planFacing(level.getBlockState(pos))),
-                MultiblockPlan.of(definition).belowTrigger());
+                MultiblockPlan.of(definition));
         if (progress.isComplete()) {
             return shape.problem(level, pos, machine).orElseGet(() -> Component.translatable("chat.arffornia.multiblock.incomplete", machine, 0))
                     .copy().withStyle(ChatFormatting.YELLOW);

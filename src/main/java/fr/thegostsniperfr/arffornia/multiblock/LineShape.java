@@ -87,6 +87,9 @@ public record LineShape(List<Block> casing, List<Block> windows, Block exit, Cub
         windows = List.copyOf(windows);
         entryPorts = Map.copyOf(entryPorts);
         exitPorts = Map.copyOf(exitPorts);
+        if (casing.isEmpty()) {
+            throw new IllegalArgumentException("a tunnel needs a casing block");
+        }
         if (segments.min() < 1 || segments.min() > segments.max() || segments.max() > MAX_SEGMENTS) {
             throw new IllegalArgumentException("segments need 1 <= min <= max <= " + MAX_SEGMENTS + "; got " + segments.min() + " to " + segments.max());
         }

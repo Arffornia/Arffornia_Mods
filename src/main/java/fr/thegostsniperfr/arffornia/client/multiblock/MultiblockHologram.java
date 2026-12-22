@@ -182,7 +182,7 @@ public final class MultiblockHologram {
             isReady = false;
             definition(level, trigger).ifPresent(definition -> {
                 cachedMissing = definition.shape().missing(level, trigger, Multiblocks.planFacing(level.getBlockState(trigger)));
-                cachedProgress = BuildProgress.of(level, trigger, cachedMissing, plan(definition).belowTrigger());
+                cachedProgress = BuildProgress.of(level, trigger, cachedMissing, plan(definition));
                 isReady = definition.shape().match(level, trigger).isPresent();
             });
         }

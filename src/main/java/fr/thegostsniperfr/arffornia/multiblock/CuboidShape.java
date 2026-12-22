@@ -128,6 +128,9 @@ public record CuboidShape(List<Block> frame, List<Block> windows, Interior inter
         ports = Map.copyOf(ports);
         // The trigger must sit in a face away from its edges, which needs three blocks across that face.
         // Every Wrench use and hologram refresh walks the box, so it stays small.
+        if (frame.isEmpty()) {
+            throw new IllegalArgumentException("a box needs a frame block");
+        }
         if (min.width < 3 || min.height < 3 || min.depth < 2 || !min.fits(max) || !max.fits(new Size(MAX_SIDE, MAX_SIDE, MAX_SIDE))) {
             throw new IllegalArgumentException("sizes need 3 <= min width and height, 2 <= min depth, min <= max <= " + MAX_SIDE + "; got " + min + " to " + max);
         }

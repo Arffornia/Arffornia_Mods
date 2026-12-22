@@ -25,7 +25,7 @@ paths:
   must give a plan that forms (`MultiblockPlanGameTests`) and implement `choice` and `sizes`. The hologram follows one
   trigger at a time (`HologramTarget`), lowest layer first, while the player holds the Wrench or a block of the plan,
   or for 30 s after a right-click, which also prints `Multiblocks.status`. The plan faces where its controller faces,
-  never the player; a kiln's controller stands for its crucible (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
+  never the player; a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).
   Fluid ports (`fluid_input`, `fluid_output`) reach `MultiblockMachineBlockEntity.fluidView`. A master refuses a

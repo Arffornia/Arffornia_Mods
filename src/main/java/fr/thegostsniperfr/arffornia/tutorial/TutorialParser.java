@@ -288,8 +288,13 @@ public final class TutorialParser {
                 throw new TutorialFormatException(at + ".target.trail: expected true or false");
             }
             if ("highlight".equals(type) && (args.has("when") || args.has("text"))
-                    && !args.getAsJsonObject("target").has("block") && !args.getAsJsonObject("target").has("area")) {
+                    && !args.getAsJsonObject("target").has("block") && !args.getAsJsonObject("target").has("area")
+                    && !args.getAsJsonObject("target").has(TutorialRoute.TEAM_BLOCK)) {
                 throw new TutorialFormatException(at + ": 'when' and 'text' are for a highlighted block or area");
+            }
+            if ("highlight".equals(type) && args.getAsJsonObject("target").has(TutorialRoute.TEAM_BLOCK)
+                    && !(args.getAsJsonObject("target").get(TutorialRoute.TEAM_BLOCK) instanceof JsonPrimitive block && Tutorials.SPACE_ELEVATOR.equals(block.getAsString()))) {
+                throw new TutorialFormatException(at + ".target.team_block: only " + Tutorials.SPACE_ELEVATOR + " is known per team");
             }
             if (args.has("when")) {
                 conditions(args.get("when"), at + ".when");

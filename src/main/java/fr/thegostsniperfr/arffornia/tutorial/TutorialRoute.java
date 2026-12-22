@@ -2,6 +2,8 @@ package fr.thegostsniperfr.arffornia.tutorial;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import fr.thegostsniperfr.arffornia.trigger.Conditions;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +18,8 @@ import java.util.Optional;
  */
 public final class TutorialRoute {
     static final String REPLACE = "replace";
+    /** A target in the real world: the Space Elevator of the member's team, wherever it stands. */
+    static final String TEAM_BLOCK = "team_block";
 
     private TutorialRoute() {
     }
@@ -25,7 +29,7 @@ public final class TutorialRoute {
             return false;
         }
         JsonObject target = action.args().getAsJsonObject("target");
-        return target.has("block") || target.has("area");
+        return target.has("block") || target.has("area") || target.has(TEAM_BLOCK);
     }
 
     /** The stop the party is at, among the current step's block highlights; empty for a step that names no block. */
@@ -43,27 +47,54 @@ public final class TutorialRoute {
 
     /** Shows the current stop to {@code players}, who have none on screen (a step start, a friend joining). */
     static void show(TutorialSession session, List<ServerPlayer> players, MinecraftServer server) {
+        players.forEach(player -> session.routeShown.remove(player.getUUID()));
         follow(session, server);
-        send(session, players);
     }
 
-    /** Moves every member's highlight when what the party holds changed the stop. */
+    /** Moves a member's highlight when the party's stop, or the block it stands for, is no longer the one shown. */
     static void follow(TutorialSession session, MinecraftServer server) {
-        TutorialAction stop = current(session, server).orElse(null);
-        if (stop != session.routeStop) {
-            session.routeStop = stop;
-            send(session, session.online(server));
-        }
-    }
-
-    private static void send(TutorialSession session, List<ServerPlayer> players) {
-        if (session.routeStop == null) {
+        Optional<TutorialAction> stop = current(session, server);
+        if (stop.isEmpty()) {
+            session.routeShown.clear();
             return;
         }
-        JsonObject args = session.routeStop.args().deepCopy();
+        for (ServerPlayer member : session.online(server)) {
+            JsonObject args = shownTo(member, stop.get());
+            if (!args.equals(session.routeShown.put(member.getUUID(), args))) {
+                TutorialAction shown = new TutorialAction("highlight", args);
+                Tutorials.hooks().forEach(hook -> hook.clientAction(member, session, shown));
+            }
+        }
+    }
+
+    private static JsonObject shownTo(ServerPlayer member, TutorialAction stop) {
+        JsonObject args = stop.args().deepCopy();
         args.remove("when");
         args.addProperty(REPLACE, true);
-        TutorialAction shown = new TutorialAction("highlight", args);
-        players.forEach(player -> Tutorials.hooks().forEach(hook -> hook.clientAction(player, session, shown)));
+        if (args.getAsJsonObject("target").has(TEAM_BLOCK)) {
+            JsonObject elevator = teamElevator(member);
+            args.add("target", elevator);
+            if (elevator.isEmpty()) {
+                args.remove("text");
+            }
+        }
+        return args;
+    }
+
+    /** The controller of the member's team, or an empty target while there is none in their dimension. */
+    private static JsonObject teamElevator(ServerPlayer member) {
+        JsonObject target = new JsonObject();
+        PlacedElevators.get(member.server).first(member.getData(ModAttachments.ACTIVE_PROGRESSION))
+                .filter(at -> at.dimension().equals(member.level().dimension()))
+                .ifPresent(at -> {
+                    JsonArray block = new JsonArray();
+                    block.add(at.pos().getX());
+                    block.add(at.pos().getY());
+                    block.add(at.pos().getZ());
+                    target.add("block", block);
+                    // A landmark: the step may send the player far away for materials, and nothing should pull them back.
+                    target.addProperty("trail", false);
+                });
+        return target;
     }
 }

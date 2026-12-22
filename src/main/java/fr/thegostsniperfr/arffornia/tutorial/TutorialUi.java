@@ -12,6 +12,7 @@ import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.tutorial.telemetry.TutorialTelemetry;
 import fr.thegostsniperfr.arffornia.util.ServerLang;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -149,7 +150,7 @@ public final class TutorialUi implements TutorialHooks {
     @Override
     public void clientAction(ServerPlayer player, @Nullable TutorialSession session, TutorialAction action) {
         send(player, new ClientboundTutorialActionPacket(action.type(), action.args().toString(),
-                Optional.ofNullable(session == null ? null : session.origin())));
+                Optional.ofNullable(session == null ? null : session.origin() != null ? session.origin() : BlockPos.ZERO)));
         float seconds = cinematicSeconds(action);
         if (seconds > 0) {
             hideBody(player, seconds + CINEMATIC_WARMUP_SECONDS);

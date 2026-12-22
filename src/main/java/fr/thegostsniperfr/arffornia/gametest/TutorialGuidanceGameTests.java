@@ -12,6 +12,7 @@ import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.network.ClientboundTourGoalsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.web.TargetMilestones;
@@ -23,6 +24,7 @@ import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -98,6 +100,14 @@ public final class TutorialGuidanceGameTests {
                     }
                 });
         return shown;
+    }
+
+    private static JsonObject lastHighlight(ServerPlayer player) {
+        return ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
+                .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
+                .filter(ClientboundTutorialActionPacket.class::isInstance).map(ClientboundTutorialActionPacket.class::cast)
+                .map(action -> JsonParser.parseString(action.args()).getAsJsonObject())
+                .filter(args -> args.has("target")).reduce((earlier, later) -> later).orElseThrow();
     }
 
     /** What the graph page is told of the tour, from the last packet the player's client got. */
@@ -453,5 +463,32 @@ public final class TutorialGuidanceGameTests {
         helper.assertTrue("deliver_goal".equals(session(player).step().id()), "straight to the delivery, got " + session(player).step().id());
         leaveServer(player);
         helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200, batch = "tutorial_guidance_elevator")
+    public static void firstStepsOutlinesTheTeamsElevatorAndFollowsItWhenItMoves(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        long team = player.getData(ModAttachments.ACTIVE_PROGRESSION);
+        PlacedElevators placed = PlacedElevators.get(player.server);
+        GlobalPos first = GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 3)));
+        GlobalPos second = GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(3, 1, 1)));
+        placed.add(team, first);
+
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+
+        helper.startSequence()
+                .thenExecute(() -> helper.assertTrue("build_foundation".equals(session(player).step().id()), "at " + session(player).step().id()))
+                .thenWaitUntil(() -> assertOutlined(helper, player, first.pos(), "the kit stands"))
+                .thenExecute(() -> {
+                    placed.remove(first);
+                    placed.add(team, second);
+                })
+                .thenWaitUntil(() -> assertOutlined(helper, player, second.pos(), "the kit was placed elsewhere"))
+                .thenExecute(() -> helper.assertTrue(lastHighlight(player).has("text"), "the outlined block comes with its text"))
+                .thenExecute(() -> placed.remove(second))
+                .thenWaitUntil(() -> helper.assertTrue(outlined(player).isEmpty(), "no Elevator, no outline, got " + outlined(player)))
+                .thenExecute(() -> helper.assertFalse(lastHighlight(player).has("text"), "no text may speak of an outlined block, got " + lastHighlight(player)))
+                .thenExecute(() -> leaveServer(player))
+                .thenSucceed();
     }
 }

@@ -29,8 +29,8 @@ import java.util.Set;
 /**
  * The guidance trail of a block highlight: glowing motes drifting along the walk from the player to the target, so a
  * player who cannot see the beam still knows which way to go. One target at a time, in the step's order: once the
- * player has been near a target, the trail moves on to the next. It fades out within {@link #NEAR} blocks of the
- * target or while the player looks at it, and comes back when they turn away.
+ * player has been near a target, the trail moves on to the next. It fades out within {@link #NEAR} blocks of a
+ * target on the player's screen or while they look at it, and comes back when they turn away.
  */
 public final class TutorialTrail {
     static final double NEAR = 3.0;
@@ -130,8 +130,8 @@ public final class TutorialTrail {
             wanted = false;
             return;
         }
-        hidden = isHidden(player, target);
-        wanted = horizontal(player.position(), target) > NEAR && (hidden || !lookingAt(player, target));
+        hidden = pointsInSight(player, target).isEmpty();
+        wanted = hidden || !lookingAt(player, target) && !closeInView(player, target);
         BlockPos feet = player.blockPosition();
         if (--repathIn <= 0 && (path.isEmpty() || !feet.equals(pathFrom))) {
             repathIn = REPATH_TICKS;
@@ -159,18 +159,30 @@ public final class TutorialTrail {
         return Math.sqrt(dx * dx + dz * dz);
     }
 
-    private static boolean isHidden(LocalPlayer player, AABB box) {
-        Vec3 eye = player.getEyePosition();
+    /** The centre and the eight corners of {@code box}, just inside it. */
+    private static List<Vec3> pointsOf(AABB box) {
         AABB inside = box.deflate(0.05);
-        for (int i = 0; i <= 8; i++) {
-            Vec3 point = i == 8 ? box.getCenter() : new Vec3((i & 1) == 0 ? inside.minX : inside.maxX,
-                    (i & 2) == 0 ? inside.minY : inside.maxY, (i & 4) == 0 ? inside.minZ : inside.maxZ);
-            var hit = player.level().clip(new ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
-            if (hit.getType() == HitResult.Type.MISS || box.inflate(0.01).contains(hit.getLocation())) {
-                return false;
-            }
+        List<Vec3> points = new ArrayList<>(List.of(box.getCenter()));
+        for (int i = 0; i < 8; i++) {
+            points.add(new Vec3((i & 1) == 0 ? inside.minX : inside.maxX, (i & 2) == 0 ? inside.minY : inside.maxY,
+                    (i & 4) == 0 ? inside.minZ : inside.maxZ));
         }
-        return true;
+        return points;
+    }
+
+    /** The points of {@code box} with nothing between them and the player's eyes, wherever they look. */
+    private static List<Vec3> pointsInSight(LocalPlayer player, AABB box) {
+        Vec3 eye = player.getEyePosition();
+        return pointsOf(box).stream().filter(point -> {
+            var hit = player.level().clip(new ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+            return hit.getType() == HitResult.Type.MISS || box.inflate(0.01).contains(hit.getLocation());
+        }).toList();
+    }
+
+    /** Whether a close target needs no guide: a part of it is on the player's screen, not behind a wall. */
+    public static boolean closeInView(LocalPlayer player, AABB box) {
+        return horizontal(player.position(), box) <= NEAR && pointsInSight(player, box).stream()
+                .anyMatch(point -> isOnScreen(player.getLookAngle(), point.subtract(player.getEyePosition())));
     }
 
     private static boolean lookingAt(LocalPlayer player, AABB box) {
@@ -192,7 +204,8 @@ public final class TutorialTrail {
         shown = Mth.clamp(shown + (wanted ? 1 : -1) * frame * 4f, 0, 1);
         lastDrawn = 0;
         lastVisible = 0;
-        if (shown <= 0 || path.size() < 2) {
+        // One guide at a time: lights beside an arrow that points elsewhere read as two different places.
+        if (shown <= 0 || path.size() < 2 || pointerNeeded(Minecraft.getInstance())) {
             return;
         }
         Vec3 camera = event.getCamera().getPosition();
@@ -244,6 +257,17 @@ public final class TutorialTrail {
         return depth > 0 && Math.abs(to.dot(right)) < halfWidth && Math.abs(to.dot(right.cross(look))) < halfHeight;
     }
 
+    /** Whether the way to go is out of view, so an arrow must say where to turn. */
+    private static boolean pointerNeeded(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        if (player == null || target == null || mc.options.hideGui) {
+            return false;
+        }
+        Vec3 look = player.getLookAngle();
+        Vec3 to = way().subtract(player.getEyePosition());
+        return !isOnScreen(look, to) || hidden && !facing(look, to);
+    }
+
     /** Whether the way starts straight ahead, where the trail alone leads the player. */
     private static boolean facing(Vec3 look, Vec3 to) {
         Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
@@ -267,19 +291,18 @@ public final class TutorialTrail {
     static void renderPointer(GuiGraphics g, Minecraft mc) {
         pointerShown = false;
         LocalPlayer player = mc.player;
-        if (shown <= 0 || target == null || player == null) {
+        if (shown <= 0 || !pointerNeeded(mc)) {
             return;
         }
         Vec3 look = player.getLookAngle();
         Vec3 to = way().subtract(player.getEyePosition());
-        if (hidden ? facing(look, to) && lastVisible > 0 : isOnScreen(look, to)) {
-            return;
-        }
+        boolean ahead = hidden && facing(look, to);
         Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(look).normalize();
         double sx = to.dot(right);
-        double sy = hidden && !facing(look, to) ? 0 : to.dot(up);
-        if (Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
+        double sy = hidden && !ahead ? 0 : to.dot(up);
+        boolean aboveOrBelow = Math.abs(to.y) > 0.7 * to.length();
+        if (!ahead && !aboveOrBelow && Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
             sx = Math.copySign(to.length(), sx == 0 ? 1 : sx);
         }
         double angle = Math.atan2(-sy * 0.5, sx);

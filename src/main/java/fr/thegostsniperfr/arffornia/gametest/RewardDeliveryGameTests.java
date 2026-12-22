@@ -197,4 +197,37 @@ public final class RewardDeliveryGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = "platform")
+    public static void stashedLootIsNotGivenToADeadPlayer(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        LootStash.add(player, List.of(new ItemStack(Items.DIAMOND, 5)));
+        player.setHealth(0);
+        LootStash.deliver(player);
+        ServerPlayer respawned = new FakePlayer(helper.getLevel(), player.getGameProfile());
+
+        respawned.restoreFrom(player, false);
+        LootStash.deliver(respawned);
+
+        helper.assertTrue(count(respawned, Items.DIAMOND) == 5, "5 diamonds after the respawn, got " + count(respawned, Items.DIAMOND));
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void stashedLootThatOnlyPartlyFitsKeepsTheRest(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        for (int slot = 1; slot < 36; slot++) {
+            player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+        }
+        LootStash.add(player, List.of(new ItemStack(Items.DIAMOND, 64), new ItemStack(Items.DIAMOND, 6)));
+
+        int missing = LootStash.deliver(player);
+        int first = count(player, Items.DIAMOND);
+        player.getInventory().setItem(1, ItemStack.EMPTY);
+        LootStash.deliver(player);
+
+        helper.assertTrue(missing == 1 && first == 64, "one stack given, one slot missing, got " + first + " and " + missing);
+        helper.assertTrue(count(player, Items.DIAMOND) == 70, "the rest once there is room, got " + count(player, Items.DIAMOND));
+        helper.succeed();
+    }
 }

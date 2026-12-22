@@ -62,13 +62,18 @@ public final class LootStash {
                 .flatMap(entry -> entry.stacks().stream()).map(ItemStack::copy).toList();
     }
 
+    /** False while their inventory is about to be thrown away: in a tutorial plot, or dead until they respawn. */
+    public static boolean keepsWhatTheyAreGiven(ServerPlayer player) {
+        return player.isAlive() && !TutorialDimension.hasPlotInventory(player);
+    }
+
     /**
-     * Gives the player's released stacks that fit; in a tutorial plot nothing is given, and it all stays.
+     * Gives the player's released stacks that fit; while they would not keep them nothing is given, and it all stays.
      *
      * @return the slots still missing for what stays, 0 when the stash is empty for them
      */
     public static int deliver(ServerPlayer player) {
-        if (TutorialDimension.hasPlotInventory(player)) {
+        if (!keepsWhatTheyAreGiven(player)) {
             return 0;
         }
         StashedLoot loot = of(player);

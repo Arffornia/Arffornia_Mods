@@ -24,7 +24,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
@@ -33,6 +36,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import fr.thegostsniperfr.arffornia.shop.LootStash;
+import fr.thegostsniperfr.arffornia.tutorial.SavedInventory;
 
 /** Stage Crate keys: one per current team member when the team completes a stage, offline members at login. */
 @GameTestHolder(Arffornia.MODID)
@@ -303,6 +308,63 @@ public final class StageKeyGameTests {
 
         List<Integer> owed = ledger.owed(player, Set.of()).stream().map(StageKeyLedger.Owed::stage).toList();
         helper.assertTrue(owed.equals(List.of(2, 3)), "stage 2 was pending and stage 3 is new, got " + owed);
+        helper.succeed();
+    }
+
+    private static ServerPlayer owedOneKey(GameTestHelper helper, String name) {
+        ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
+        StageKeyLedger.get(player.server).grant(GameTestIds.next(), 1, player.getUUID());
+        return player;
+    }
+
+    private static ServerPlayer respawn(GameTestHelper helper, ServerPlayer dead) {
+        ServerPlayer respawned = new FakePlayer(helper.getLevel(), dead.getGameProfile());
+        respawned.restoreFrom(dead, false);
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(respawned, false));
+        return respawned;
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aDeadPlayerGetsTheStageKeyWhenTheyRespawnAndNotAgainAfterAnotherDeath(GameTestHelper helper) {
+        ServerPlayer player = owedOneKey(helper, "stagedead");
+        player.setHealth(0);
+
+        StageKeys.deliver(player);
+        ServerPlayer respawned = respawn(helper, player);
+        int first = stageKeys(respawned);
+        ServerPlayer again = respawn(helper, respawned);
+
+        helper.assertTrue(first == 1, "one key at the respawn, got " + first);
+        helper.assertTrue(stageKeys(again) == 0, "the key lost in the second death is not given again, got " + stageKeys(again));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aStageKeyThatDoesNotFitWaits(GameTestHelper helper) {
+        ServerPlayer player = owedOneKey(helper, "stagefull");
+        for (int slot = 0; slot < 36; slot++) {
+            player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+        }
+
+        StageKeys.deliver(player);
+        player.getInventory().setItem(0, ItemStack.EMPTY);
+        LootStash.deliver(player);
+
+        helper.assertTrue(stageKeys(player) == 1, "one key once there is room, got " + stageKeys(player));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aStageKeyEarnedInATutorialPlotWaitsForTheRealInventory(GameTestHelper helper) {
+        ServerPlayer player = owedOneKey(helper, "stageplot");
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.of(SavedInventory.capture(player))));
+
+        StageKeys.deliver(player);
+        int inPlot = stageKeys(player);
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.empty()));
+        LootStash.deliver(player);
+
+        helper.assertTrue(inPlot == 0 && stageKeys(player) == 1, "none in the plot, one after it, got " + inPlot + " and " + stageKeys(player));
         helper.succeed();
     }
 }

@@ -232,4 +232,27 @@ public final class CrateGameTests {
             helper.succeed();
         });
     }
+
+    /** The key and the loot must be on the same side of a crash, also while the sequence still plays. */
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void aCrashDuringTheSequenceKeepsTheLootOfTheUsedKey(GameTestHelper helper) {
+        FakePlayer player = player(helper, "crashed");
+        CrateBlockEntity crate = crate(helper, STREAK);
+        giveKeys(player, STREAK, player.getUUID(), 1);
+        use(helper, player);
+
+        CompoundTag file = player.saveWithoutId(new CompoundTag());
+        FakePlayer during = new FakePlayer(helper.getLevel(), player.getGameProfile());
+        during.load(file);
+        CrateEvents.giveStashedLoot(during);
+
+        helper.assertTrue(crate.isOpening() && lootCount(during) == 0, "nothing is given before the reveal");
+        helper.runAfterDelay(CrateSequence.END + 5, () -> {
+            FakePlayer afterTheCrash = new FakePlayer(helper.getLevel(), player.getGameProfile());
+            afterTheCrash.load(file);
+            CrateEvents.giveStashedLoot(afterTheCrash);
+            helper.assertTrue(keys(afterTheCrash) == 0 && lootCount(afterTheCrash) > 0, "the key was used and its loot is in the same file");
+            helper.succeed();
+        });
+    }
 }

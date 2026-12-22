@@ -72,8 +72,11 @@ public final class StageKeys {
         }
     }
 
-    /** Hands over the keys that wait for this player. */
+    /** Hands over the keys that wait for this player; a dead player gets them when they respawn. */
     public static void deliver(ServerPlayer player) {
+        if (!player.isAlive()) {
+            return;
+        }
         Set<String> received = player.getData(ModAttachments.STAGE_KEYS_RECEIVED);
         List<StageKeyLedger.Owed> owed = StageKeyLedger.get(player.server).owed(player.getUUID(), received);
         if (owed.isEmpty()) {
@@ -99,6 +102,13 @@ public final class StageKeys {
                     Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
         }
         Arffornia.LOGGER.info("Gave {} Stage Crate key(s) to {} for stage(s) {}", stages.size(), player.getName().getString(), stages);
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            deliver(player);
+        }
     }
 
     @SubscribeEvent

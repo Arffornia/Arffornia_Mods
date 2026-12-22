@@ -390,6 +390,11 @@ public final class PlotAllocator implements TutorialSpaces {
             switch (plot.state) {
                 case PASTING, RESETTING -> paste(plot);
                 case READY -> {
+                    // They left the queue, or got another room, while this one was being pasted.
+                    if (plot.reservedFor != null && waiting(plot.reservedFor) == null) {
+                        plot.reservedFor = null;
+                        plot.offerUntil = -1;
+                    }
                     if (plot.offerUntil >= 0 && ticks > plot.offerUntil && plot.reservedFor != null) {
                         UUID late = plot.reservedFor;
                         Waiting waiting = waiting(late);

@@ -33,15 +33,20 @@ public record BuildProgress(List<BlockPlacement> next, List<BlockPlacement> late
                 toPlace.stream().filter(placement -> placement.pos().getY() > lowest).toList(), List.copyOf(wrong), buried(level, trigger, missing, wrong, plan));
     }
 
-    /** Ground is told from a building mistake by its blocks: none of them belongs to the plan, and nothing is built there yet. */
+    /**
+     * Ground is told from a building mistake by how little is built. Around a lone trigger every wrong block is ground;
+     * once a few blocks stand, a wrong block the plan uses elsewhere is taken for the player's.
+     */
     private static int buried(BlockGetter level, BlockPos trigger, List<BlockPlacement> missing, List<BlockPlacement> wrong, MultiblockPlan plan) {
         long missingBelow = missing.stream().filter(placement -> placement.pos().getY() < trigger.getY()).count();
-        if (missingBelow == 0 || missingBelow < plan.belowTrigger()) {
+        if (missingBelow == 0 || missingBelow < plan.belowTrigger() || missing.size() * 2 < plan.blocks().size()) {
             return 0;
         }
+        boolean isLone = missing.size() == plan.blocks().size() - 1;
         Set<Block> planned = plan.accepted();
-        IntSummaryStatistics ground = wrong.stream().map(BlockPlacement::pos).filter(pos -> pos.getY() < trigger.getY())
-                .filter(pos -> !planned.contains(level.getBlockState(pos).getBlock())).mapToInt(BlockPos::getY).summaryStatistics();
+        IntSummaryStatistics ground = wrong.stream().filter(placement -> !placement.state().isAir()).map(BlockPlacement::pos)
+                .filter(pos -> pos.getY() < trigger.getY())
+                .filter(pos -> isLone || !planned.contains(level.getBlockState(pos).getBlock())).mapToInt(BlockPos::getY).summaryStatistics();
         return ground.getCount() * 2 > missingBelow ? ground.getMax() - ground.getMin() + 1 : 0;
     }
 

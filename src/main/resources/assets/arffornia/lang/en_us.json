@@ -902,7 +902,7 @@
   "chat.arffornia.multiblock.status": "%s is not built yet. Blocks to place: %s. Its plan now shows around the controller, lowest layer first.",
   "chat.arffornia.multiblock.status_wrong": "%s is not built yet. Blocks to place: %s. Blocks to replace, outlined in red: %s. Its plan now shows around the controller, lowest layer first.",
   "chat.arffornia.multiblock.status_buried": "%s is not built yet. Its bottom layer is in the ground: place the controller higher (blocks: %s), or dig. Its plan now shows around the controller.",
-  "chat.arffornia.multiblock.ready": "%s: every block is in place. Use the Wrench on the controller to form it.",
+  "chat.arffornia.multiblock.ready": "%s: every block is in place. Use the Wrench on this block to form it: %s.",
   "tooltip.arffornia.wrench.form": "Use it on a finished machine's controller to form it",
   "tooltip.arffornia.controller.plan": "Press %s here to see the building plan",
   "tooltip.arffornia.controller.place": "Place it, then right-click it: the plan shows around it",

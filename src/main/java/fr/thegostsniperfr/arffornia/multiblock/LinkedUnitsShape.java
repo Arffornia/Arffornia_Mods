@@ -255,7 +255,7 @@ public final class LinkedUnitsShape implements MultiblockShape {
         }
         List<BlockPlacement> missing = new ArrayList<>();
         for (BlockPos unitTriggerPos : network.unitTriggers()) {
-            missing.addAll(unitShape.missing(level, unitTriggerPos, towardsNetwork(level, trigger, unitTriggerPos, network.links())));
+            missing.addAll(unitShape.missingFacing(level, unitTriggerPos, towardsNetwork(level, trigger, unitTriggerPos, network.links())));
         }
         addNeededUnits(level, trigger, network, preferredFacing, missing);
         return missing;
@@ -287,7 +287,7 @@ public final class LinkedUnitsShape implements MultiblockShape {
                 unit.add(new BlockPlacement(end, links.getFirst().defaultBlockState()));
                 end = end.relative(side);
             }
-            unit.addAll(unitShape.missing(level, end, side.getOpposite()));
+            unit.addAll(unitShape.missingFacing(level, end, side.getOpposite()));
             if (unit.stream().noneMatch(placement -> taken.contains(placement.pos()))) {
                 unit.forEach(placement -> taken.add(placement.pos()));
                 missing.addAll(unit);

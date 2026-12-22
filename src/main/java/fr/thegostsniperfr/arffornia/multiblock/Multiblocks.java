@@ -135,7 +135,7 @@ public final class Multiblocks {
         MultiblockShape shape = definition.shape();
         Component machine = definition.master().getName();
         if (shape.match(level, pos).isPresent()) {
-            return Component.translatable("chat.arffornia.multiblock.ready", machine).withStyle(ChatFormatting.GREEN);
+            return Component.translatable("chat.arffornia.multiblock.ready", machine, definition.trigger().getName()).withStyle(ChatFormatting.GREEN);
         }
         BuildProgress progress = BuildProgress.of(level, pos, shape.missing(level, pos, planFacing(level.getBlockState(pos))),
                 MultiblockPlan.of(definition));

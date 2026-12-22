@@ -267,6 +267,46 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
+    /** Asked on an empty grid, so the second kiln has the room a platform does not give. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void secondKilnBesideABuiltOneCompletesTheFurnace(GameTestHelper helper) {
+        MultiblockShape shape = definition(helper, ModBlocks.ALLOY_CRUCIBLE.get()).shape();
+        BlockPlacement crucible = new BlockPlacement(BlockPos.ZERO, ModBlocks.ALLOY_CRUCIBLE.get().defaultBlockState());
+        BlockState controller = ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState();
+        List<BlockPlacement> built = new ArrayList<>(List.of(crucible, new BlockPlacement(new BlockPos(0, 0, -2), controller)));
+        shape.missing(new PlanGrid(built), BlockPos.ZERO, Direction.NORTH).stream().filter(block -> block.pos().getZ() < 0 && Math.abs(block.pos().getX()) < 2)
+                .filter(block -> block.pos().getZ() < -1 || block.pos().getX() == 0).forEach(built::add);
+        built.add(new BlockPlacement(new BlockPos(2, 0, 0), controller));
+
+        List<BlockPlacement> missing = shape.missing(new PlanGrid(built), BlockPos.ZERO, Direction.NORTH);
+        built.addAll(missing);
+
+        long places = missing.stream().map(BlockPlacement::pos).distinct().count();
+        helper.assertTrue(places == missing.size() && shape.match(new PlanGrid(built), BlockPos.ZERO).isPresent(),
+                "The plan asks " + missing.size() + " blocks in " + places + " places and does not form");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void floorOfPlanBlocksUnderALoneControllerIsGround(GameTestHelper helper) {
+        BlockPos onTheFloor = CONTROLLER.below();
+        BlockPos.betweenClosed(onTheFloor.offset(-2, -1, -2), onTheFloor.offset(2, -1, 2)).forEach(pos -> helper.setBlock(pos, Blocks.BRICKS));
+        helper.setBlock(onTheFloor, ModBlocks.SMELTER_CONTROLLER.get());
+
+        assertStatus(helper, status(helper, onTheFloor), "status_buried", 1);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void dirtFloorUnderABuiltStructureIsAMistake(GameTestHelper helper) {
+        MultiblockPlan plan = build(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        plan.blocks().stream().filter(block -> block.pos().getY() == 0)
+                .forEach(block -> helper.setBlock(CONTROLLER.offset(block.pos().subtract(plan.trigger())), Blocks.DIRT));
+
+        assertStatus(helper, status(helper, CONTROLLER), "status_wrong", 0, 9);
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void controllerNearAFinishedFurnaceKeepsItsOwnPlan(GameTestHelper helper) {
         build(helper, ModBlocks.ALLOY_CRUCIBLE.get());

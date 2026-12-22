@@ -72,7 +72,11 @@ public final class TutorialRoute {
         args.remove("when");
         args.addProperty(REPLACE, true);
         if (args.getAsJsonObject("target").has(TEAM_BLOCK)) {
-            args.add("target", teamElevator(member));
+            JsonObject elevator = teamElevator(member);
+            args.add("target", elevator);
+            if (elevator.isEmpty()) {
+                args.remove("text");
+            }
         }
         return args;
     }

@@ -332,8 +332,8 @@ public final class TutorialHud {
     }
 
     private static final int NEED_ROW = 16;
-    /** A long item name shrinks to this size before it is cut. */
-    private static final float SMALLEST_NAME = 7;
+    /** The height a long item name's second line adds to its row. */
+    private static final int NAME_LINE = 10;
 
     private static final int GRID_CELL = 18;
     private static final int GRID_H = 3 * GRID_CELL + 4;
@@ -359,7 +359,7 @@ public final class TutorialHud {
 
     private static int trackerHeight(Content c) {
         return PAD + TILE + 3 + c.objective().size() * 12 + (c.hint().isEmpty() ? 0 : 3 + c.hint().size() * 11)
-                + (c.named().isEmpty() ? 0 : 2 + chipRows(c.named()) * NEED_ROW) + (c.needs().isEmpty() ? 0 : 2 + needRows(c.needs()) * NEED_ROW - 2)
+                + (c.named().isEmpty() ? 0 : 2 + chipsHeight(c.named())) + (c.needs().isEmpty() ? 0 : 2 + needRows(c.needs()) * NEED_ROW - 2)
                 + (c.grid().isEmpty() ? 0 : GRID_H) + 5 + keysHeight() + PAD;
     }
 
@@ -412,7 +412,7 @@ public final class TutorialHud {
         if (!named.isEmpty()) {
             ty += 2;
             chipRow(g, named, x + PAD, ty);
-            ty += chipRows(named) * NEED_ROW;
+            ty += chipsHeight(named);
         }
         if (!needs.isEmpty()) {
             ty += 2;
@@ -460,6 +460,15 @@ public final class TutorialHud {
         return rows;
     }
 
+    private static List<FormattedText> nameLines(ItemStack item) {
+        return ArfKit.wrap(item.getHoverName(), ArfKit.Font.LABEL, ArfKit.CAPTION, textW() - 18, 2);
+    }
+
+    /** A name over two lines is wider than the row, so it always has a row of its own. */
+    private static int chipsHeight(List<ItemStack> items) {
+        return chipRows(items) * NEED_ROW + items.stream().mapToInt(item -> (nameLines(item).size() - 1) * NAME_LINE).sum();
+    }
+
     private static void chipRow(GuiGraphics g, List<ItemStack> items, float x, float y) {
         float cx = x;
         float cy = y;
@@ -470,10 +479,9 @@ public final class TutorialHud {
                 cy += NEED_ROW;
             }
             TutorialPaint.item(g, item, cx + 8, cy + 8, 16);
-            float room = textW() - 18;
-            float size = Math.max(SMALLEST_NAME, Math.min(ArfKit.CAPTION, ArfKit.CAPTION * (room - 1) / ArfKit.width(item.getHoverName(), ArfKit.Font.LABEL, ArfKit.CAPTION)));
-            ArfKit.text(g, ArfKit.fit(item.getHoverName(), ArfKit.Font.LABEL, size, room), ArfKit.Font.LABEL,
-                    size, cx + 18, cy + 4, BrandPaint.ACCENT, TutorialPaint.Align.LEFT);
+            List<FormattedText> name = nameLines(item);
+            ArfKit.lines(g, name, ArfKit.CAPTION, NAME_LINE, cx + 18, cy + 4, BrandPaint.ACCENT);
+            cy += (name.size() - 1) * NAME_LINE;
             cx += w;
         }
     }

@@ -104,7 +104,8 @@
           "type": "highlight",
           "target": {
             "team_block": "arffornia:space_elevator"
-          }
+          },
+          "text": "tutorial.arffornia.first_steps.build_foundation.open"
         },
         {
           "type": "highlight",
@@ -203,7 +204,8 @@
           "type": "highlight",
           "target": {
             "team_block": "arffornia:space_elevator"
-          }
+          },
+          "text": "tutorial.arffornia.first_steps.deliver_goal.open"
         },
         {
           "type": "highlight",

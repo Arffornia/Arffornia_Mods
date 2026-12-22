@@ -67,7 +67,7 @@ import java.util.UUID;
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class SpaceElevatorBuildGameTests {
-    private static final String PLATFORM = "platform_elevator";
+    static final String PLATFORM = "platform_elevator";
     private static final long TUTORIAL_PLOT_PROGRESSION = -900_000L;
     /**
      * Its own batch: another class's Elevator placed in a neighbouring test can reach into this platform, and the kit
@@ -86,7 +86,7 @@ public final class SpaceElevatorBuildGameTests {
     }
 
     /** A player of team {@code team} north of the controller, looking south, the kit in hand. */
-    private static FakePlayer builder(GameTestHelper helper, long team) {
+    static FakePlayer builder(GameTestHelper helper, long team) {
         FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "builder" + team));
         Vec3 at = helper.absoluteVec(new Vec3(11.5, 2, 0.5));
         player.moveTo(at.x, at.y, at.z, 0, 30);
@@ -111,19 +111,19 @@ public final class SpaceElevatorBuildGameTests {
                 .map(Component::getString).orElse("no refusal");
     }
 
-    private static SpaceElevatorBlockEntity placed(GameTestHelper helper, FakePlayer player) {
+    static SpaceElevatorBlockEntity placed(GameTestHelper helper, FakePlayer player) {
         InteractionResult result = useKit(helper, player);
         helper.assertTrue(result.consumesAction(), "the kit should be placed, got " + result + ": " + refusal(helper, player));
         return (SpaceElevatorBlockEntity) helper.getBlockEntity(CONTROLLER);
     }
 
-    private static void stock(SpaceElevatorBlockEntity elevator, int phase) {
+    static void stock(SpaceElevatorBlockEntity elevator, int phase) {
         for (ElevatorPhases.Cost cost : ElevatorPhases.cost(phase)) {
             ItemHandlerHelper.insertItemStacked(elevator.itemHandler, new ItemStack(cost.item(), cost.count()), false);
         }
     }
 
-    private static BlockPos world(GameTestHelper helper, SpaceElevatorBlockEntity elevator, BlockPos local) {
+    static BlockPos world(GameTestHelper helper, SpaceElevatorBlockEntity elevator, BlockPos local) {
         return ElevatorLayout.toWorld(elevator.getBlockPos(), elevator.facing(), local);
     }
 
@@ -132,7 +132,7 @@ public final class SpaceElevatorBuildGameTests {
         return ElevatorLayout.cells(phase).stream().filter(cell -> cell.local().getY() == y).findFirst().orElseThrow();
     }
 
-    private static void forget(GameTestHelper helper, SpaceElevatorBlockEntity elevator) {
+    static void forget(GameTestHelper helper, SpaceElevatorBlockEntity elevator) {
         PlacedElevators.get(helper.getLevel().getServer()).remove(GlobalPos.of(helper.getLevel().dimension(), elevator.getBlockPos()));
     }
 
@@ -288,7 +288,7 @@ public final class SpaceElevatorBuildGameTests {
         helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.BUILT, "the launch ring rises");
         BlockPos rod = world(helper, elevator, new BlockPos(0, ElevatorLayout.HEIGHT - 1, ElevatorLayout.CENTRE_Z));
         helper.assertTrue(helper.getLevel().getBlockState(rod).equals(SpaceElevatorPartBlock.of(PartLook.ROD)), "the spire tops it, 55 high");
-        helper.assertTrue(elevator.phase() == ElevatorPhases.LAST && elevator.acceptsModules(), "finished: the Noyau port would open");
+        helper.assertTrue(elevator.phase() == ElevatorPhases.LAST && elevator.acceptsModules(), "finished: the Noyau port opens");
         helper.assertTrue(elevator.buildNextPhase(player) == SpaceElevatorBlockEntity.BuildStatus.COMPLETE, "nothing left to build");
         helper.assertTrue(PlacedElevators.get(helper.getLevel().getServer()).phaseOf(team) == ElevatorPhases.LAST, "the record follows");
         forget(helper, elevator);
@@ -349,13 +349,14 @@ public final class SpaceElevatorBuildGameTests {
         BlockPos noyau = world(helper, elevator, ElevatorLayout.NOYAU_PORT);
 
         IItemHandler port = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, capsule, Direction.EAST);
-        ItemStack left = port == null ? ItemStack.EMPTY : ItemHandlerHelper.insertItemStacked(port, new ItemStack(Items.IRON_INGOT, 3), false);
+        ItemStack left = port == null ? ItemStack.EMPTY : ItemHandlerHelper.insertItemStacked(port, new ItemStack(Items.COPPER_BLOCK, 3), false);
 
         helper.assertTrue(helper.getLevel().getBlockState(capsule).equals(SpaceElevatorPartBlock.of(PartLook.PORT)), "the capsule port stands");
         helper.assertTrue(capsule.getX() > elevator.getBlockPos().getX(), "on the east face, got " + capsule);
-        helper.assertTrue(port != null && left.isEmpty() && elevator.countItems(Items.IRON_INGOT) == 3, "the ingots reach the storage");
-        helper.assertTrue(helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, noyau, Direction.WEST) == null,
-                "the Noyau port takes nothing until the Noyau module exists");
+        helper.assertTrue(port != null && left.isEmpty() && elevator.countItems(Items.COPPER_BLOCK) == 3, "the blocks the tower needs reach the storage");
+        IItemHandler noyauPort = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, noyau, Direction.WEST);
+        helper.assertTrue(noyauPort != null && !noyauPort.insertItem(0, new ItemStack(Items.COPPER_BLOCK), false).isEmpty(),
+                "the Noyau port is a port of its own and takes nothing before the launch ring stands");
         forget(helper, elevator);
         helper.succeed();
     }

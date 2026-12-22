@@ -24,18 +24,21 @@ public record ProgressionModel(int version, String etag, Map<String, Rule> miles
     /**
      * @param title display name by language ({@code en}, {@code fr})
      * @param icon  item id shown for the milestone, empty when it has none
+     * @param deliver how many of each item id complete it
      */
-    public record Rule(int stage, List<String> requires, Map<String, String> title, String icon) {
+    public record Rule(int stage, List<String> requires, Map<String, String> title, String icon, Map<String, Integer> deliver) {
         static final Codec<Rule> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("stage").forGetter(Rule::stage),
                 Codec.STRING.listOf().fieldOf("requires").forGetter(Rule::requires),
                 Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("title", Map.of()).forGetter(Rule::title),
-                Codec.STRING.optionalFieldOf("icon", "").forGetter(Rule::icon)
+                Codec.STRING.optionalFieldOf("icon", "").forGetter(Rule::icon),
+                Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("deliver", Map.of()).forGetter(Rule::deliver)
         ).apply(instance, Rule::new));
 
         public Rule {
             requires = List.copyOf(requires);
             title = Map.copyOf(title);
+            deliver = Map.copyOf(deliver);
         }
     }
 
@@ -55,11 +58,19 @@ public record ProgressionModel(int version, String etag, Map<String, Rule> miles
             for (ArfforniaApiDtos.ModelMilestone milestone : document.milestones()) {
                 if (milestone.key() != null) {
                     rules.put(milestone.key(), new Rule(milestone.stage(), milestone.requires() == null ? List.of() : milestone.requires(),
-                            milestone.title() == null ? Map.of() : milestone.title(), iconOf(milestone)));
+                            milestone.title() == null ? Map.of() : milestone.title(), iconOf(milestone), deliveriesOf(milestone)));
                 }
             }
         }
         return new ProgressionModel(document.version(), etag == null ? "" : etag, rules);
+    }
+
+    private static Map<String, Integer> deliveriesOf(ArfforniaApiDtos.ModelMilestone milestone) {
+        Map<String, Integer> deliver = new HashMap<>();
+        if (milestone.validation() != null && milestone.validation().items() != null) {
+            milestone.validation().items().stream().filter(item -> item.item() != null).forEach(item -> deliver.merge(item.item(), item.count(), Integer::sum));
+        }
+        return deliver;
     }
 
     /** Same pick as the website's graph: the first unlocked item, else the first item to deliver. Tags have no icon. */

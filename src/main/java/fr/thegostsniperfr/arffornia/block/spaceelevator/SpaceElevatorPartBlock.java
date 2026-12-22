@@ -3,9 +3,11 @@ package fr.thegostsniperfr.arffornia.block.spaceelevator;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
+import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -52,6 +54,8 @@ import java.util.stream.Stream;
  */
 public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBlock {
 
+    /** Under the four ticks between two uses of a held right click. */
+    private static final long FEED_COOLDOWN_MS = 150;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final EnumProperty<PartLook> LOOK = EnumProperty.create("look", PartLook.class);
     private static final VoxelShape CONSOLE_SHAPE = Stream.of(
@@ -150,6 +154,14 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
         if (state.getValue(LOOK) == PartLook.CONSOLE) {
             BlockPos masterPos = pos.below();
             return level.getBlockState(masterPos).useItemOn(stack, level, player, hand, hit.withPosition(masterPos));
+        }
+        Optional<SpaceElevatorBlockEntity> elevator = state.getValue(LOOK) == PartLook.PORT ? controllerOf(level, pos) : Optional.empty();
+        if (elevator.isPresent() && pos.equals(elevator.get().noyauPort())) {
+            if (player instanceof ServerPlayer serverPlayer && MachineProgressions.checkUse(serverPlayer, elevator.get().getLinkedProgressionId())
+                    && ServerPayloadChecks.allowRequest(serverPlayer, "feed_noyau", FEED_COOLDOWN_MS)) {
+                elevator.get().noyauHandler().feed(serverPlayer, stack);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }

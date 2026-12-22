@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.screen;
 
+import fr.thegostsniperfr.arffornia.progression.StageModule;
+import fr.thegostsniperfr.arffornia.network.ServerboundDeliverModulePacket;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
@@ -24,12 +26,13 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
  * The Space Elevator: its storage on the left; on the right two tabs, the goal (the targeted milestone, what to
  * deliver with how much is inside, what it unlocks, Launch) and the build (the next phase, what it still needs, what
- * it opens, Build), then the player's inventory. Two kit panels sized to the 320x240 GUI canvas; the slots are where
+ * it opens, Build; once built, the Noyau module), then the player's inventory. Two kit panels sized to the 320x240 GUI canvas; the slots are where
  * {@link SpaceElevatorMenu} puts them. Without a target the goal tab proposes the milestones to target next. The build tab opens first while milestone deliveries are still closed.
  */
 public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMenu> implements TutorialWidgetHost {
@@ -46,8 +49,11 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     private static final int GRAPH_BUTTON_H = 16;
     private static final int BUILD_ROW_Y = 40;
     private static final int BUILD_ROW_H = 17;
+    private static final int MODULE_ROWS = 4;
     private ArfButton launchButton;
     private ArfButton buildButton;
+    private ArfButton deliverButton;
+    private int laidOutStage;
     private boolean launchPacketSent = false;
     private final List<NextGoalButton> nextGoals = new ArrayList<>();
     private ArfButton graphButton;
@@ -83,6 +89,11 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         this.buildButton = this.addRenderableWidget(new ArfButton(buttonX, this.topPos + BUTTON_Y, 72, ArfKit.BUTTON_H,
                 Component.translatable("gui.arffornia.space_elevator.build"), ArfKit.Variant.PRIMARY,
                 button -> PacketDistributor.sendToServer(new ServerboundBuildElevatorPacket(this.menu.blockEntity.getBlockPos()))));
+        this.deliverButton = this.addRenderableWidget(new ArfButton(buttonX, this.topPos + BUTTON_Y, 72, ArfKit.BUTTON_H,
+                Component.translatable("gui.arffornia.space_elevator.deliver"), ArfKit.Variant.PRIMARY,
+                button -> PacketDistributor.sendToServer(new ServerboundDeliverModulePacket(this.menu.blockEntity.getBlockPos()))));
+        this.deliverButton.setTooltip(Tooltip.create(Component.translatable("gui.arffornia.space_elevator.deliver_tooltip")));
+        this.laidOutStage = moduleStage();
         this.nextGoals.clear();
         int rowX = this.leftPos + SpaceElevatorMenu.SIDE_X + 8;
         for (ElevatorGoal.Next next : this.laidOut.next()) {
@@ -111,12 +122,25 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
 
     private Component buildTabLabel() {
         int phase = this.menu.blockEntity.phase();
+        if (this.menu.module() != null) {
+            return Component.translatable("gui.arffornia.space_elevator.tab.noyau");
+        }
         return phase >= ElevatorPhases.LAST
                 ? Component.translatable("gui.arffornia.space_elevator.tab.built")
                 : Component.translatable("gui.arffornia.space_elevator.tab.build", phase, ElevatorPhases.LAST);
     }
 
+    /** The stage whose module the build tab shows, or 0. */
+    private int moduleStage() {
+        return this.menu.module() == null ? 0 : this.menu.module().stage();
+    }
+
+    private boolean canDeliver() {
+        return this.menu.module() != null && !this.menu.module().isDelivered();
+    }
+
     private void syncTab() {
+        this.deliverButton.visible = buildTab && canDeliver();
         this.menu.showingGoal = !buildTab;
         this.launchButton.visible = !buildTab && this.menu.details() != null;
         boolean choosing = !buildTab && this.laidOut.kind() == ElevatorGoal.Kind.CHOOSE;
@@ -141,6 +165,8 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         if (!this.menu.goal().equals(this.laidOut)) {
             this.launchPacketSent = false;
             this.targetRefused = false;
+            rebuildWidgets();
+        } else if (moduleStage() != this.laidOutStage) {
             rebuildWidgets();
         }
     }
@@ -173,6 +199,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         return switch (id) {
             case "launch" -> launchButton != null && launchButton.visible ? bounds(launchButton) : null;
             case "build" -> buildButton != null && buildButton.visible ? bounds(buildButton) : null;
+            case "deliver" -> deliverButton != null && deliverButton.visible ? bounds(deliverButton) : null;
             case "build_tab" -> new int[] {leftPos + buildTabX, topPos + TAB_Y, buildTabW, ArfKit.TAB_H};
             default -> null;
         };
@@ -200,6 +227,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
                     ElevatorPhases.name(ElevatorPhases.DELIVERY_PHASE))));
         }
         this.buildButton.visible = buildTab && this.menu.blockEntity.phase() < ElevatorPhases.LAST;
+        this.deliverButton.visible = buildTab && canDeliver();
         this.buildButton.active = this.menu.blockEntity.stillNeeded().isEmpty();
         super.render(g, mouseX, mouseY, partialTick);
         if (buildTab) {
@@ -271,6 +299,10 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
 
     private void renderBuild(GuiGraphics g) {
         int x = SpaceElevatorMenu.SIDE_X + 8;
+        if (this.menu.module() != null) {
+            renderModule(g, x, this.menu.module());
+            return;
+        }
         int phase = this.menu.blockEntity.phase();
         if (phase >= ElevatorPhases.LAST) {
             ArfKit.text(g, ArfKit.fit(Component.translatable("gui.arffornia.space_elevator.complete"), ArfKit.Font.DISPLAY, ArfKit.TITLE, SIDE_W - 16),
@@ -298,17 +330,55 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         ArfKit.lines(g, opens, ArfKit.CAPTION, 11, column, LABEL_Y + 12, ArfTokens.TEXT);
     }
 
+    /** Parts still to deliver come first, so a module longer than the panel never hides what is missing. */
+    private static List<StageModule.Part> shownParts(StageModule module) {
+        return module.parts().stream().sorted(Comparator.comparing(part -> part.missing() == 0)).limit(MODULE_ROWS).toList();
+    }
+
+    private void renderModule(GuiGraphics g, int x, StageModule module) {
+        ArfKit.text(g, ArfKit.fit(Component.translatable("gui.arffornia.space_elevator.module", module.stage()), ArfKit.Font.DISPLAY, ArfKit.TITLE, SIDE_W - 16),
+                ArfKit.Font.DISPLAY, ArfKit.TITLE, x, NAME_Y, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+        List<StageModule.Part> parts = shownParts(module);
+        for (int i = 0; i < parts.size(); i++) {
+            Item item = SpaceElevatorBlockEntity.requiredItem(parts.get(i).item());
+            int y = BUILD_ROW_Y + i * BUILD_ROW_H;
+            g.renderItem(item == null ? ItemStack.EMPTY : new ItemStack(item), x, y);
+            renderProgress(g, parts.get(i).delivered(), parts.get(i).count(), x, y);
+        }
+        int column = SpaceElevatorMenu.UNLOCKS_X - 1;
+        ArfKit.label(g, Component.translatable("gui.arffornia.space_elevator.milestones"), column, LABEL_Y, 72);
+        ArfKit.text(g, Component.translatable("gui.arffornia.progress_count", Math.min(module.done(), module.milestonesNeeded()), module.milestonesNeeded()),
+                ArfKit.Font.LABEL, ArfKit.CAPTION, column, LABEL_Y + 11,
+                module.milestonesMissing() == 0 ? ArfTokens.SECOND_TEXT : ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+        ArfKit.progress(g, column, LABEL_Y + 23, 72, 4, module.milestonesNeeded() == 0 ? 1 : Math.min(1, module.done() / (float) module.milestonesNeeded()));
+        if (parts.size() == 1) {
+            // One item leaves room for words; with more, the tooltips tell.
+            Item item = SpaceElevatorBlockEntity.requiredItem(parts.getFirst().item());
+            if (item != null) {
+                ArfKit.text(g, ArfKit.fit(item.getDescription(), ArfKit.Font.BODY, ArfKit.CAPTION, 82), ArfKit.Font.BODY, ArfKit.CAPTION, x, BUILD_ROW_Y + BUILD_ROW_H + 2,
+                        ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+            }
+            if (canDeliver()) {
+                ArfKit.lines(g, ArfKit.wrap(Component.translatable("gui.arffornia.space_elevator.module_opens"), ArfKit.Font.BODY, ArfKit.CAPTION, 82, 3),
+                        ArfKit.CAPTION, 11, x, BUILD_ROW_Y + BUILD_ROW_H + 15, ArfTokens.SECOND_TEXT);
+            }
+        }
+        if (!canDeliver() && !module.parts().isEmpty()) {
+            String state = module.milestonesMissing() > 0 ? "gui.arffornia.space_elevator.module_done" : "gui.arffornia.space_elevator.module_complete";
+            ArfKit.lines(g, ArfKit.wrap(Component.translatable(state), ArfKit.Font.BODY, ArfKit.CAPTION, 72, 3),
+                    ArfKit.CAPTION, 11, column, LABEL_Y + 34, ArfTokens.TEXT);
+        }
+    }
+
     private void renderBuildTooltip(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         int phase = this.menu.blockEntity.phase();
-        if (phase >= ElevatorPhases.LAST) {
-            return;
-        }
+        List<Item> shown = this.menu.module() != null ? shownParts(this.menu.module()).stream().map(part -> SpaceElevatorBlockEntity.requiredItem(part.item())).toList()
+                : phase >= ElevatorPhases.LAST ? List.of() : ElevatorPhases.cost(phase + 1).stream().map(ElevatorPhases.Cost::item).toList();
         int left = SpaceElevatorMenu.SIDE_X + 8;
-        List<ElevatorPhases.Cost> costs = ElevatorPhases.cost(phase + 1);
-        for (int i = 0; i < costs.size(); i++) {
+        for (int i = 0; i < shown.size(); i++) {
             int top = BUILD_ROW_Y + i * BUILD_ROW_H;
-            if (x >= left && x < left + 16 && y >= top && y < top + 16) {
-                g.renderTooltip(this.font, new ItemStack(costs.get(i).item()), mouseX, mouseY);
+            if (shown.get(i) != null && x >= left && x < left + 16 && y >= top && y < top + 16) {
+                g.renderTooltip(this.font, new ItemStack(shown.get(i)), mouseX, mouseY);
             }
         }
     }

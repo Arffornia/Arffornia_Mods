@@ -77,15 +77,21 @@ public final class AccountResetGameTests {
     private record Played(ServerPlayer player, long progressionId, String milestoneKey) {
     }
 
-    private static Played played(GameTestHelper helper) {
+    static ServerPlayer joined(GameTestHelper helper, String name) {
         MinecraftServer server = helper.getLevel().getServer();
-        int id = GameTestIds.next();
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "reset" + id), false);
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         NetworkRegistry.configureMockConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        return player;
+    }
+
+    private static Played played(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        int id = GameTestIds.next();
+        ServerPlayer player = joined(helper, "reset" + id);
 
         String key = "gametest/reset_" + id;
         backend().linkPlayer(player.getUUID(), id).completeMilestone(id, id).completeMilestoneKey(id, key).setOpenStage(id, 2);

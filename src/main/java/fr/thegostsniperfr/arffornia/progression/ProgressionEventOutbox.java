@@ -25,17 +25,30 @@ import java.util.stream.Collectors;
 public final class ProgressionEventOutbox extends SavedData {
     private static final String NAME = Arffornia.MODID + "_progression_events";
 
-    public record Pending(long progressionId, String id, String milestoneKey, long occurredAt, Optional<String> actor) {
+    /** What a {@code module_delivered} event counts. */
+    public record Delivery(int stage, String item, int count) {
+        public static final Codec<Delivery> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("stage").forGetter(Delivery::stage),
+                Codec.STRING.fieldOf("item").forGetter(Delivery::item),
+                Codec.INT.fieldOf("count").forGetter(Delivery::count)
+        ).apply(instance, Delivery::new));
+    }
+
+    /** A completed milestone, or a delivery to the Noyau module, whose {@code milestoneKey} is then empty. */
+    public record Pending(long progressionId, String id, String milestoneKey, long occurredAt, Optional<String> actor, Optional<Delivery> delivery) {
         static final Codec<Pending> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.fieldOf("progression").forGetter(Pending::progressionId),
                 Codec.STRING.fieldOf("id").forGetter(Pending::id),
-                Codec.STRING.fieldOf("milestone").forGetter(Pending::milestoneKey),
+                Codec.STRING.optionalFieldOf("milestone", "").forGetter(Pending::milestoneKey),
                 Codec.LONG.fieldOf("occurred_at").forGetter(Pending::occurredAt),
-                Codec.STRING.optionalFieldOf("actor").forGetter(Pending::actor)
+                Codec.STRING.optionalFieldOf("actor").forGetter(Pending::actor),
+                Delivery.CODEC.optionalFieldOf("delivery").forGetter(Pending::delivery)
         ).apply(instance, Pending::new));
 
         ArfforniaApiDtos.ProgressionEvent toDto() {
-            return new ArfforniaApiDtos.ProgressionEvent(id, ArfforniaApiDtos.ProgressionEvent.MILESTONE_COMPLETED, milestoneKey, occurredAt, actor.orElse(null));
+            return delivery
+                    .map(d -> new ArfforniaApiDtos.ProgressionEvent(id, ArfforniaApiDtos.ProgressionEvent.MODULE_DELIVERED, null, d.stage(), d.item(), d.count(), occurredAt, actor.orElse(null)))
+                    .orElseGet(() -> new ArfforniaApiDtos.ProgressionEvent(id, ArfforniaApiDtos.ProgressionEvent.MILESTONE_COMPLETED, milestoneKey, null, null, null, occurredAt, actor.orElse(null)));
         }
     }
 
@@ -63,8 +76,21 @@ public final class ProgressionEventOutbox extends SavedData {
     }
 
     public void add(long progressionId, String eventId, String milestoneKey, long occurredAt, @Nullable String actor) {
-        pending.add(new Pending(progressionId, eventId, milestoneKey, occurredAt, Optional.ofNullable(actor)));
+        pending.add(new Pending(progressionId, eventId, milestoneKey, occurredAt, Optional.ofNullable(actor), Optional.empty()));
         setDirty();
+    }
+
+    /** Adds a module delivery; one that already waits is left as it is, since an Elevator hands its deliveries over again when it loads. */
+    public void addDelivery(long progressionId, String eventId, Delivery delivery, long occurredAt, Optional<String> actor) {
+        if (pending.stream().noneMatch(event -> event.id().equals(eventId))) {
+            pending.add(new Pending(progressionId, eventId, "", occurredAt, actor, Optional.of(delivery)));
+            setDirty();
+        }
+    }
+
+    /** Module deliveries of one progression the website has not counted yet. */
+    public List<Pending> deliveries(long progressionId) {
+        return pending.stream().filter(event -> event.progressionId() == progressionId && event.delivery().isPresent()).toList();
     }
 
     /** The oldest pending events of one progression, at most {@code limit}. */
@@ -78,7 +104,7 @@ public final class ProgressionEventOutbox extends SavedData {
 
     /** Milestones completed in game that the website does not know yet; they must survive a refresh of the state. */
     public Set<String> pendingKeys(long progressionId) {
-        return pending.stream().filter(event -> event.progressionId() == progressionId).map(Pending::milestoneKey)
+        return pending.stream().filter(event -> event.progressionId() == progressionId && event.delivery().isEmpty()).map(Pending::milestoneKey)
                 .collect(Collectors.toUnmodifiableSet());
     }
 

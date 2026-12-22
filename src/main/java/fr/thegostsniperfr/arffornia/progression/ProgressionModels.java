@@ -16,7 +16,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 public final class ProgressionModels extends SavedData {
     private static final String NAME = Arffornia.MODID + "_progression_model";
     /** Raised when the model keeps more of the website's document: a copy saved before is read again whole, not answered 304. */
-    private static final int FORMAT = 2;
+    private static final int FORMAT = 3;
     private static final long MIN_FETCH_INTERVAL_MS = 60_000;
 
     private static boolean fetching;

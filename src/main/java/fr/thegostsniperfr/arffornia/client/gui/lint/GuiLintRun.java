@@ -48,6 +48,7 @@ import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundCratePreviewPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPylonScreenPacket;
+import fr.thegostsniperfr.arffornia.progression.StageModule;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import io.netty.buffer.Unpooled;
@@ -108,7 +109,7 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "machine", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "machine", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
@@ -259,11 +260,12 @@ public final class GuiLintRun {
         LockedCraftPreview.showForTests(null);
         var inventory = mc.player.getInventory();
         switch (name) {
-            case "space_elevator", "space_elevator_build", "space_elevator_next", "space_elevator_tour", "space_elevator_step" -> {
+            case "space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step" -> {
                 boolean build = name.equals("space_elevator_build");
+                boolean noyau = name.equals("space_elevator_noyau");
                 BlockPos pos = base.offset(-2, 0, -6);
                 if (mc.level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
-                    elevator.assumeBuilt(build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
+                    elevator.assumeBuilt(noyau ? ElevatorPhases.LAST : build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
                     elevator.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 64));
                     elevator.itemHandler.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT, 20));
                     elevator.itemHandler.setStackInSlot(2, new ItemStack(Items.IRON_BLOCK, build ? 8 : 0));
@@ -275,10 +277,14 @@ public final class GuiLintRun {
                     case "space_elevator_tour" -> ElevatorGoal.tour();
                     default -> ElevatorGoal.target(demoMilestone());
                 });
-                SpaceElevatorScreen screen = new SpaceElevatorScreen(new SpaceElevatorMenu(1, inventory, buf), inventory,
+                SpaceElevatorMenu elevatorMenu = new SpaceElevatorMenu(1, inventory, buf);
+                if (noyau) {
+                    elevatorMenu.showModule(new StageModule(1, 4, 7, 0.6, List.of(new StageModule.Part("arffornia:seed_core", 32, 12))));
+                }
+                SpaceElevatorScreen screen = new SpaceElevatorScreen(elevatorMenu, inventory,
                         Component.translatable("block.arffornia.space_elevator"));
                 open(mc, screen);
-                screen.showBuildTab(build);
+                screen.showBuildTab(build || noyau);
                 if (name.equals("space_elevator_step")) {
                     TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
                     TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("highlight", "{\"target\":{\"widget\":\"launch\"}}", Optional.empty()));

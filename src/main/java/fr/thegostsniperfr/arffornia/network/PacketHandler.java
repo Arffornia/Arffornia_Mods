@@ -51,6 +51,12 @@ public final class PacketHandler {
         );
 
         registrar.playToClient(
+                ClientboundElevatorModulePacket.TYPE,
+                ClientboundElevatorModulePacket.STREAM_CODEC,
+                ClientboundElevatorModulePacket::handle
+        );
+
+        registrar.playToClient(
                 ClientboundMultiblocksPacket.TYPE,
                 ClientboundMultiblocksPacket.STREAM_CODEC,
                 ClientboundMultiblocksPacket::handle
@@ -102,6 +108,12 @@ public final class PacketHandler {
                 ServerboundBuildElevatorPacket.TYPE,
                 ServerboundBuildElevatorPacket.STREAM_CODEC,
                 ServerboundBuildElevatorPacket::handle
+        );
+
+        registrar.playToServer(
+                ServerboundDeliverModulePacket.TYPE,
+                ServerboundDeliverModulePacket.STREAM_CODEC,
+                ServerboundDeliverModulePacket::handle
         );
 
         registrar.playToServer(

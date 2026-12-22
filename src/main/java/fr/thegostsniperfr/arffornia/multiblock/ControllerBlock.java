@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
+import fr.thegostsniperfr.arffornia.item.ModItems;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,10 +40,11 @@ public class ControllerBlock extends HorizontalDirectionalBlock {
         builder.add(FACING);
     }
 
-    /** Says what is left to build. A held block is placed against the controller as usual. */
+    /** Says what is left to build. A held block is placed against the controller as usual, and an off-hand Wrench still forms. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.getMainHandItem().getItem() instanceof BlockItem || MultiblockDefinitions.forTrigger(level, this).isEmpty()) {
+        if (player.getMainHandItem().getItem() instanceof BlockItem || player.getOffhandItem().getItem() instanceof BlockItem
+                || player.getOffhandItem().is(ModItems.WRENCH.get()) || MultiblockDefinitions.forTrigger(level, this).isEmpty()) {
             return InteractionResult.PASS;
         }
         if (player instanceof ServerPlayer serverPlayer) {

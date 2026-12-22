@@ -104,11 +104,12 @@ public record LineShape(List<Block> casing, List<Block> windows, Block exit, Cub
 
     @Override
     public PartChoice choice(BlockState expected, int aboveTrigger) {
-        if (expected.getBlock() instanceof PortBlock) {
-            return PartChoice.movable(Component.translatable("gui.arffornia.plan.port_at_end"));
+        if (expected.getBlock() instanceof PortBlock port) {
+            CuboidShape.Range count = entryPorts.getOrDefault(port.kind(), exitPorts.getOrDefault(port.kind(), new CuboidShape.Range(0, 0)));
+            return PartChoice.port(Component.translatable("gui.arffornia.plan.port_at_end"), count);
         }
         return casing.contains(expected.getBlock()) && !windows.isEmpty()
-                ? PartChoice.movable(Component.translatable("gui.arffornia.plan.window_in_segment", windows.getFirst().getName())) : PartChoice.FIXED;
+                ? PartChoice.windows("gui.arffornia.plan.window_in_segment", windows) : PartChoice.FIXED;
     }
 
     @Override

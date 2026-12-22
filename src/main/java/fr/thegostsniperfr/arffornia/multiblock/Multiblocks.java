@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -60,8 +61,9 @@ public final class Multiblocks {
 
     /** Empty when the block at {@code pos} triggers no structure. */
     public static Optional<Result> tryForm(ServerLevel level, BlockPos pos, ServerPlayer player) {
-        return MultiblockDefinitions.forTrigger(level, level.getBlockState(pos).getBlock())
-                .map(definition -> tryForm(level, pos, player, definition));
+        BlockPos trigger = planTrigger(level, pos);
+        return MultiblockDefinitions.forTrigger(level, level.getBlockState(trigger).getBlock())
+                .map(definition -> tryForm(level, trigger, player, definition));
     }
 
     public static Result tryForm(ServerLevel level, BlockPos pos, ServerPlayer player, MultiblockDefinition definition) {
@@ -81,7 +83,7 @@ public final class Multiblocks {
         if (formation.isEmpty()) {
             Component problem = definition.shape().problem(level, pos, definition.master().getName()).orElseGet(() ->
                     Component.translatable("chat.arffornia.multiblock.incomplete", definition.master().getName(),
-                            definition.shape().missing(level, pos, player.getDirection().getOpposite()).size()));
+                            definition.shape().missing(level, pos, planFacing(level.getBlockState(pos))).size()));
             player.sendSystemMessage(problem.copy().withStyle(ChatFormatting.YELLOW));
             return Result.INCOMPLETE;
         }
@@ -94,17 +96,39 @@ public final class Multiblocks {
 
     /** Tells the player what is left to build around the unformed controller at {@code pos}, or that the Wrench comes next. */
     public static void explain(ServerLevel level, BlockPos pos, ServerPlayer player) {
-        MultiblockDefinitions.forTrigger(level, level.getBlockState(pos).getBlock())
-                .ifPresent(definition -> player.sendSystemMessage(status(level, pos, player.getDirection().getOpposite(), definition)));
+        BlockPos trigger = planTrigger(level, pos);
+        MultiblockDefinitions.forTrigger(level, level.getBlockState(trigger).getBlock())
+                .ifPresent(definition -> player.sendSystemMessage(status(level, trigger, definition)));
     }
 
-    public static Component status(BlockGetter level, BlockPos pos, Direction preferredFacing, MultiblockDefinition definition) {
+    /**
+     * The trigger whose plan the one at {@code pos} belongs to: the crucible for the controller of an Alloy Furnace kiln,
+     * itself otherwise. A controller whose own structure is complete stays on its own.
+     */
+    public static BlockPos planTrigger(Level level, BlockPos pos) {
+        Block block = level.getBlockState(pos).getBlock();
+        Optional<BlockPos> hub = MultiblockDefinitions.all(level).stream()
+                .filter(definition -> definition.shape() instanceof LinkedUnitsShape shape && shape.unitTrigger() == block)
+                .flatMap(definition -> ((LinkedUnitsShape) definition.shape()).hubOf(level, pos, definition.trigger()).stream())
+                .findFirst();
+        boolean isComplete = hub.isPresent() && MultiblockDefinitions.forTrigger(level, block)
+                .flatMap(definition -> definition.shape().match(level, pos)).isPresent();
+        return isComplete ? pos : hub.orElse(pos);
+    }
+
+    /** Where the front of a plan looks while nothing built decides it: a plan never turns with the player. */
+    public static Direction planFacing(BlockState trigger) {
+        return trigger.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(Direction.NORTH);
+    }
+
+    public static Component status(BlockGetter level, BlockPos pos, MultiblockDefinition definition) {
         MultiblockShape shape = definition.shape();
         Component machine = definition.master().getName();
         if (shape.match(level, pos).isPresent()) {
             return Component.translatable("chat.arffornia.multiblock.ready", machine).withStyle(ChatFormatting.GREEN);
         }
-        BuildProgress progress = BuildProgress.of(level, pos, shape.missing(level, pos, preferredFacing));
+        BuildProgress progress = BuildProgress.of(level, pos, shape.missing(level, pos, planFacing(level.getBlockState(pos))),
+                MultiblockPlan.of(definition).belowTrigger());
         if (progress.isComplete()) {
             return shape.problem(level, pos, machine).orElseGet(() -> Component.translatable("chat.arffornia.multiblock.incomplete", machine, 0))
                     .copy().withStyle(ChatFormatting.YELLOW);

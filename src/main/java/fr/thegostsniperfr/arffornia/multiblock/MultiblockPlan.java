@@ -35,6 +35,10 @@ public record MultiblockPlan(MultiblockDefinition definition, List<BlockPlacemen
         return definition.shape().match(new PlanGrid(blocks), trigger).isPresent();
     }
 
+    public int belowTrigger() {
+        return (int) blocks.stream().filter(block -> block.pos().getY() < trigger.getY()).count();
+    }
+
     public int height() {
         return span(Direction.Axis.Y);
     }
@@ -62,7 +66,11 @@ public record MultiblockPlan(MultiblockDefinition definition, List<BlockPlacemen
     /** Every block the plan uses or accepts instead. */
     public Set<Block> accepted() {
         Set<Block> accepted = new LinkedHashSet<>(counts().keySet());
-        blocks.forEach(block -> choice(block).alternatives().forEach(alternative -> accepted.add(alternative.block())));
+        for (BlockPlacement block : blocks) {
+            PartChoice choice = choice(block);
+            choice.alternatives().forEach(alternative -> accepted.add(alternative.block()));
+            accepted.addAll(choice.elsewhere());
+        }
         return accepted;
     }
 }

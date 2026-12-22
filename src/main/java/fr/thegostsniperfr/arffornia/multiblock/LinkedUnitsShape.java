@@ -314,6 +314,36 @@ public final class LinkedUnitsShape implements MultiblockShape {
     private record Network(Set<BlockPos> links, Set<BlockPos> unitTriggers, Direction facing, boolean overflow, boolean sharedHub) {
     }
 
+    /**
+     * The hub the unit trigger at {@code unitTriggerPos} is linked to. One free place right before the hub counts as a
+     * link: the plan puts one link there, and the unit may be built first.
+     */
+    Optional<BlockPos> hubOf(BlockGetter level, BlockPos unitTriggerPos, Block hub) {
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos beyond = unitTriggerPos.relative(direction, 2);
+            if (level.getBlockState(unitTriggerPos.relative(direction)).canBeReplaced() && level.getBlockState(beyond).is(hub)) {
+                return Optional.of(beyond);
+            }
+        }
+        Set<BlockPos> seen = new HashSet<>(List.of(unitTriggerPos));
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>(List.of(unitTriggerPos));
+        int found = 0;
+        while (!queue.isEmpty()) {
+            BlockPos pos = queue.poll();
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos next = pos.relative(direction);
+                BlockState state = level.getBlockState(next);
+                if (state.is(hub)) {
+                    return Optional.of(next);
+                }
+                if (isLink(state) && seen.add(next) && ++found <= maxLinks) {
+                    queue.add(next);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
     private Network walk(BlockGetter level, BlockPos hub) {
         Block hubBlock = level.getBlockState(hub).getBlock();
         Set<BlockPos> found = new LinkedHashSet<>();

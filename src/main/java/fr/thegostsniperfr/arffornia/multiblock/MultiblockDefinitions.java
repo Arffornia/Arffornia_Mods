@@ -25,6 +25,10 @@ public final class MultiblockDefinitions {
         return Optional.ofNullable((level.isClientSide() ? client : server).get(trigger));
     }
 
+    static Collection<MultiblockDefinition> all(Level level) {
+        return level.isClientSide() ? client.values() : server.values();
+    }
+
     public static Collection<MultiblockDefinition> server() {
         return server.values();
     }

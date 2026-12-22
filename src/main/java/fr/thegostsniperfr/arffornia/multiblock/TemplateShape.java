@@ -100,7 +100,7 @@ public final class TemplateShape implements MultiblockShape {
                 }
             }
         }
-        return new PartChoice(List.copyOf(alternatives), Optional.empty());
+        return new PartChoice(List.copyOf(alternatives), List.of(), List.of());
     }
 
     /** How many positions hold their block or an accepted substitute; with {@code limited}, 0 when a substitute is over its limit. */

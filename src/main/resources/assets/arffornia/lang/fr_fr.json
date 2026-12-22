@@ -909,6 +909,7 @@
   "gui.arffornia.plan.or": "ou : %s",
   "gui.arffornia.plan.or_max": "ou : %s (%s au plus)",
   "gui.arffornia.plan.port_in_face": "Déplaçable : n'importe où au milieu d'une face, pas sur une arête",
+  "gui.arffornia.plan.port_count": "Nombre : de %s à %s",
   "gui.arffornia.plan.window_in_face": "%s : possible aussi au milieu d'une face, pas sur une arête",
   "gui.arffornia.plan.port_at_end": "Déplaçable : n'importe où autour de cette extrémité",
   "gui.arffornia.plan.window_in_segment": "%s : possible aussi entre les deux extrémités",

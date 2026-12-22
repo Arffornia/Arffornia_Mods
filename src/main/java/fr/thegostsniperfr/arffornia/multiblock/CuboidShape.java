@@ -258,11 +258,11 @@ public record CuboidShape(List<Block> frame, List<Block> windows, Interior inter
 
     @Override
     public PartChoice choice(BlockState expected, int aboveTrigger) {
-        if (expected.getBlock() instanceof PortBlock) {
-            return PartChoice.movable(Component.translatable("gui.arffornia.plan.port_in_face"));
+        if (expected.getBlock() instanceof PortBlock port) {
+            return PartChoice.port(Component.translatable("gui.arffornia.plan.port_in_face"), ports.getOrDefault(port.kind(), new Range(0, 0)));
         }
         return isFrame(expected) && !windows.isEmpty()
-                ? PartChoice.movable(Component.translatable("gui.arffornia.plan.window_in_face", windows.getFirst().getName())) : PartChoice.FIXED;
+                ? PartChoice.windows("gui.arffornia.plan.window_in_face", windows) : PartChoice.FIXED;
     }
 
     @Override

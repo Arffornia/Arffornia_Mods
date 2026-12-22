@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.multiblock;
 
+import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.thegostsniperfr.arffornia.Arffornia;
@@ -71,13 +72,14 @@ public final class MultiblockHologram {
     @Nullable
     private static ClientLevel targetLevel;
     @Nullable
-    private static MultiblockDefinition plannedDefinition;
+    private static MultiblockPlan planned;
     private static Set<Block> plannedBlocks = Set.of();
 
     private static BlockPos cachedTrigger;
     private static long cachedAt = Long.MIN_VALUE;
     private static List<BlockPlacement> cachedMissing = List.of();
     private static BuildProgress cachedProgress = BuildProgress.COMPLETE;
+    private static boolean isReady;
     /** A trigger a tutorial step points at (spec 023 {@code hologram}): its ghosts show without the Wrench. */
     @Nullable
     private static BlockPos pinned;
@@ -104,7 +106,7 @@ public final class MultiblockHologram {
             TARGET.clear();
         }
         BlockPos looked = minecraft.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-                && definition(level, hit.getBlockPos()).isPresent() ? hit.getBlockPos() : null;
+                && definition(level, hit.getBlockPos()).isPresent() ? Multiblocks.planTrigger(level, hit.getBlockPos()) : null;
         TARGET.look(looked, level.getGameTime());
     }
 
@@ -112,7 +114,7 @@ public final class MultiblockHologram {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (event.getLevel() instanceof ClientLevel level && definition(level, event.getPos()).isPresent()
                 && !(event.getItemStack().getItem() instanceof BlockItem)) {
-            TARGET.click(event.getPos(), level.getGameTime());
+            TARGET.click(Multiblocks.planTrigger(level, event.getPos()), level.getGameTime());
         }
     }
 
@@ -127,7 +129,7 @@ public final class MultiblockHologram {
         if (player == null || level == null) {
             return;
         }
-        if (pinned != null && level.isLoaded(pinned) && !missing(level, pinned, player).isEmpty()) {
+        if (pinned != null && level.isLoaded(pinned) && !missing(level, pinned).isEmpty()) {
             render(event.getPoseStack(), event.getCamera(), minecraft, level, player, pinned);
             return;
         }
@@ -140,7 +142,7 @@ public final class MultiblockHologram {
             return;
         }
         boolean wanted = TARGET.clicked(level.getGameTime()) || isTool(player.getMainHandItem(), definition.get()) || isTool(player.getOffhandItem(), definition.get());
-        if (wanted && isNear(player, trigger, missing(level, trigger, player))) {
+        if (wanted && isNear(player, trigger, missing(level, trigger))) {
             render(event.getPoseStack(), event.getCamera(), minecraft, level, player, trigger);
         }
     }
@@ -153,11 +155,16 @@ public final class MultiblockHologram {
         if (stack.is(ModItems.WRENCH.get())) {
             return true;
         }
-        if (definition != plannedDefinition) {
-            plannedDefinition = definition;
-            plannedBlocks = MultiblockPlan.of(definition).accepted();
-        }
+        plan(definition);
         return stack.getItem() instanceof BlockItem item && plannedBlocks.contains(item.getBlock());
+    }
+
+    private static MultiblockPlan plan(MultiblockDefinition definition) {
+        if (planned == null || planned.definition() != definition) {
+            planned = MultiblockPlan.of(definition);
+            plannedBlocks = planned.accepted();
+        }
+        return planned;
     }
 
     private static boolean isNear(LocalPlayer player, BlockPos trigger, List<BlockPlacement> missing) {
@@ -165,15 +172,19 @@ public final class MultiblockHologram {
         return trigger.closerToCenterThan(eye, NEAR) || missing.stream().anyMatch(placement -> placement.pos().closerToCenterThan(eye, NEAR));
     }
 
-    private static List<BlockPlacement> missing(ClientLevel level, BlockPos trigger, LocalPlayer player) {
+    private static List<BlockPlacement> missing(ClientLevel level, BlockPos trigger) {
         long now = level.getGameTime();
         if (!trigger.equals(cachedTrigger) || now - cachedAt >= REFRESH_TICKS || now < cachedAt) {
             cachedTrigger = trigger;
             cachedAt = now;
-            cachedMissing = definition(level, trigger)
-                    .map(definition -> definition.shape().missing(level, trigger, player.getDirection().getOpposite()))
-                    .orElse(List.of());
-            cachedProgress = BuildProgress.of(level, trigger, cachedMissing);
+            cachedMissing = List.of();
+            cachedProgress = BuildProgress.COMPLETE;
+            isReady = false;
+            definition(level, trigger).ifPresent(definition -> {
+                cachedMissing = definition.shape().missing(level, trigger, Multiblocks.planFacing(level.getBlockState(trigger)));
+                cachedProgress = BuildProgress.of(level, trigger, cachedMissing, plan(definition).belowTrigger());
+                isReady = definition.shape().match(level, trigger).isPresent();
+            });
         }
         return cachedMissing;
     }
@@ -191,7 +202,7 @@ public final class MultiblockHologram {
         ghosts(poseStack, minecraft, buffers, progress.next(), NEXT_SCALE, NEXT_ALPHA);
         ghosts(poseStack, minecraft, buffers, progress.later(), LATER_SCALE, LATER_ALPHA);
         outlines(poseStack, buffers, progress, definition.get(), trigger, player);
-        labels(poseStack, camera, minecraft, buffers, progress, definition.get(), trigger, player, level);
+        labels(poseStack, camera, minecraft, buffers, progress, definition.get(), trigger, player);
         poseStack.popPose();
     }
 
@@ -224,12 +235,13 @@ public final class MultiblockHologram {
             LevelRenderer.renderLineBox(poseStack, lines, new AABB(placement.pos()).inflate(0.002), 1.0F, 0.2F, 0.2F, 1.0F);
         }
         Block held = player.getMainHandItem().getItem() instanceof BlockItem item ? item.getBlock() : Blocks.AIR;
+        Block filler = commonest(progress.next());
         for (BlockPlacement placement : progress.next()) {
             PartChoice choice = choice(definition, trigger, placement);
             AABB box = new AABB(placement.pos()).deflate(0.06);
             if (placement.state().is(held) || choice.accepts(held)) {
                 LevelRenderer.renderLineBox(poseStack, lines, box, 1.0F, 1.0F, 1.0F, 1.0F);
-            } else if (!choice.isFixed() && !placement.state().is(commonest(progress.next()))) {
+            } else if (!choice.isFixed() && !placement.state().is(filler)) {
                 LevelRenderer.renderLineBox(poseStack, lines, box, 0.35F, 0.65F, 1.0F, 1.0F);
             }
         }
@@ -255,9 +267,9 @@ public final class MultiblockHologram {
     }
 
     private static void labels(PoseStack poseStack, Camera camera, Minecraft minecraft, MultiBufferSource.BufferSource buffers, BuildProgress progress,
-                               MultiblockDefinition definition, BlockPos trigger, LocalPlayer player, ClientLevel level) {
+                               MultiblockDefinition definition, BlockPos trigger, LocalPlayer player) {
         List<Component> summary = new ArrayList<>();
-        if (definition.shape().match(level, trigger).isPresent()) {
+        if (isReady) {
             summary.add(Component.translatable("gui.arffornia.plan.ready").withStyle(ChatFormatting.GREEN));
         } else if (!progress.isComplete()) {
             if (progress.buried() > 0) {

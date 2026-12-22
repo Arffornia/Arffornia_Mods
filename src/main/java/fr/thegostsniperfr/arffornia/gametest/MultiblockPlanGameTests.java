@@ -1,5 +1,10 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import net.minecraft.world.level.block.state.BlockState;
+import fr.thegostsniperfr.arffornia.multiblock.PlanGrid;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockShape;
+import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
+import fr.thegostsniperfr.arffornia.item.ModItems;
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -32,6 +37,8 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.stream.Stream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,7 +58,7 @@ public final class MultiblockPlanGameTests {
     }
 
     private static Component status(GameTestHelper helper, BlockPos controller) {
-        return Multiblocks.status(helper.getLevel(), helper.absolutePos(controller), Direction.NORTH, definition(helper, helper.getBlockState(controller).getBlock()));
+        return Multiblocks.status(helper.getLevel(), helper.absolutePos(controller), definition(helper, helper.getBlockState(controller).getBlock()));
     }
 
     private static void assertStatus(GameTestHelper helper, Component status, String key, Object... counts) {
@@ -156,8 +163,9 @@ public final class MultiblockPlanGameTests {
         helper.setBlock(onTheFloor, ModBlocks.SMELTER_CONTROLLER.get());
         BlockPos trigger = helper.absolutePos(onTheFloor);
 
-        BuildProgress progress = BuildProgress.of(helper.getLevel(), trigger,
-                definition(helper, ModBlocks.SMELTER_CONTROLLER.get()).shape().missing(helper.getLevel(), trigger, Direction.NORTH));
+        MultiblockDefinition smelter = definition(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        BuildProgress progress = BuildProgress.of(helper.getLevel(), trigger, smelter.shape().missing(helper.getLevel(), trigger, Direction.NORTH),
+                MultiblockPlan.of(smelter).belowTrigger());
 
         helper.assertTrue(progress.buried() == 1 && progress.next().stream().allMatch(block -> block.pos().getY() == trigger.getY()),
                 "The bottom layer is in the floor, got buried " + progress.buried());
@@ -177,6 +185,77 @@ public final class MultiblockPlanGameTests {
         InteractionResult withCasing = helper.getBlockState(CONTROLLER).useWithoutItem(helper.getLevel(), player, hit);
 
         helper.assertTrue(emptyHand.consumesAction() && withCasing == InteractionResult.PASS, "Got " + emptyHand + " and " + withCasing);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void controllerLeavesTheClickToAnOffHandWrenchOrBlock(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "off_hand"));
+        BlockPos pos = helper.absolutePos(CONTROLLER);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
+
+        List<InteractionResult> results = Stream.of(ModItems.WRENCH.get(), ModBlocks.MACHINE_CASING.get()).map(held -> {
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(held));
+            return helper.getBlockState(CONTROLLER).useWithoutItem(helper.getLevel(), player, hit);
+        }).toList();
+
+        helper.assertTrue(results.stream().allMatch(result -> result == InteractionResult.PASS), "Got " + results);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void planFacesWhereItsControllerFaces(GameTestHelper helper) {
+        for (Direction front : Direction.Plane.HORIZONTAL) {
+            BlockState controller = ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, front);
+            MultiblockShape shape = definition(helper, controller.getBlock()).shape();
+            List<BlockPlacement> built = new ArrayList<>(shape.missing(new PlanGrid(List.of(new BlockPlacement(BlockPos.ZERO, controller))),
+                    BlockPos.ZERO, Multiblocks.planFacing(controller)));
+            built.add(new BlockPlacement(BlockPos.ZERO, controller));
+
+            Direction facing = shape.match(new PlanGrid(built), BlockPos.ZERO).orElseThrow().facing();
+            helper.assertTrue(facing == front, "A controller facing " + front + " plans a structure facing " + facing);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void kilnControllerShowsItsFurnacesPlan(GameTestHelper helper) {
+        MultiblockPlan plan = build(helper, ModBlocks.ALLOY_CRUCIBLE.get());
+        BlockPos crucible = helper.absolutePos(CONTROLLER);
+        List<BlockPos> kilns = plan.blocks().stream().filter(block -> block.state().is(ModBlocks.SMELTER_CONTROLLER.get()))
+                .map(block -> helper.absolutePos(CONTROLLER.offset(block.pos().subtract(plan.trigger())))).toList();
+
+        List<BlockPos> linked = kilns.stream().map(kiln -> Multiblocks.planTrigger(helper.getLevel(), kiln)).toList();
+        plan.blocks().stream().filter(block -> block.state().is(ModBlocks.MOLTEN_CHANNEL.get()))
+                .forEach(block -> helper.setBlock(CONTROLLER.offset(block.pos().subtract(plan.trigger())), Blocks.AIR));
+        List<BlockPos> beforeTheChannels = kilns.stream().map(kiln -> Multiblocks.planTrigger(helper.getLevel(), kiln)).toList();
+
+        List<BlockPos> expected = List.of(crucible, crucible);
+        helper.assertTrue(linked.equals(expected) && beforeTheChannels.equals(expected), "Got " + linked + " and " + beforeTheChannels);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void finishedSmelterBesideACrucibleKeepsItsOwnPlan(GameTestHelper helper) {
+        MultiblockPlan plan = build(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        BlockPos front = CONTROLLER.relative(definition(helper, ModBlocks.SMELTER_CONTROLLER.get()).shape()
+                .match(new PlanGrid(plan.blocks()), plan.trigger()).orElseThrow().facing(), 2);
+        helper.setBlock(front, ModBlocks.ALLOY_CRUCIBLE.get());
+
+        BlockPos trigger = Multiblocks.planTrigger(helper.getLevel(), helper.absolutePos(CONTROLLER));
+
+        helper.assertTrue(trigger.equals(helper.absolutePos(CONTROLLER)), "The finished Smelter follows the plan at " + trigger);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void windowsAreBlocksOfThePlan(GameTestHelper helper) {
+        List<Block> without = Stream.of(ModBlocks.SETTLING_TANK_CONTROLLER.get(), ModBlocks.TUNNEL_KILN_ENTRY.get())
+                .filter(trigger -> !MultiblockPlan.of(definition(helper, trigger)).accepted().containsAll(List.of(Blocks.GLASS, Blocks.TINTED_GLASS)))
+                .map(Block.class::cast).toList();
+
+        helper.assertTrue(without.isEmpty(), "Plans that do not list glass: " + without);
         helper.succeed();
     }
 

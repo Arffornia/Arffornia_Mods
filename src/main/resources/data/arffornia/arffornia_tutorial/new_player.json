@@ -209,7 +209,25 @@
               5,
               21
             ]
-          }
+          },
+          "text": "tutorial.arffornia.new_player.craft_elevator.take"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              14,
+              5,
+              21
+            ]
+          },
+          "when": [
+            {
+              "type": "has_ingredients",
+              "item": "arffornia:space_elevator"
+            }
+          ],
+          "text": "tutorial.arffornia.new_player.craft_elevator.craft"
         },
         {
           "type": "highlight",
@@ -219,7 +237,14 @@
               6,
               13
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "has_item",
+              "item": "arffornia:space_elevator"
+            }
+          ],
+          "text": "tutorial.arffornia.new_player.craft_elevator.place"
         },
         {
           "type": "hud",
@@ -229,7 +254,12 @@
       ],
       "complete_when": {
         "trigger": "place_block",
-        "block": "arffornia:space_elevator"
+        "block": "arffornia:space_elevator",
+        "pos": [
+          17,
+          6,
+          13
+        ]
       },
       "on_complete": [
         {
@@ -284,6 +314,12 @@
           "type": "target_milestone",
           "milestone": "tutorial/first_power"
         }
+      ],
+      "skip_if": [
+        {
+          "type": "has_target",
+          "milestone": "tutorial/first_power"
+        }
       ]
     },
     {
@@ -299,7 +335,25 @@
               5,
               21
             ]
-          }
+          },
+          "text": "tutorial.arffornia.new_player.deliver.take"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              17,
+              6,
+              13
+            ]
+          },
+          "when": [
+            {
+              "type": "has_delivery",
+              "milestone": "tutorial/first_power"
+            }
+          ],
+          "text": "tutorial.arffornia.new_player.deliver.open"
         },
         {
           "type": "highlight",
@@ -347,7 +401,8 @@
               5,
               9
             ]
-          }
+          },
+          "text": "tutorial.arffornia.new_player.use_unlock.take"
         },
         {
           "type": "highlight",
@@ -357,11 +412,19 @@
               5,
               7
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "has_ingredients",
+              "item": "create:hand_crank"
+            }
+          ],
+          "text": "tutorial.arffornia.new_player.use_unlock.craft"
         },
         {
           "type": "hud",
-          "icon": "create:hand_crank"
+          "icon": "create:hand_crank",
+          "progress": "recipe:create:hand_crank"
         }
       ],
       "complete_when": {
@@ -421,7 +484,12 @@
       ],
       "complete_when": {
         "trigger": "place_block",
-        "block": "arffornia:item_output_port"
+        "block": "arffornia:item_output_port",
+        "pos": [
+          28,
+          5,
+          7
+        ]
       },
       "on_complete": [
         {

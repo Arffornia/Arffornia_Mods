@@ -17,13 +17,19 @@
     "progression": 1,
     "page_state": true
   },
-  "start": {"escape": true, "after_escape": {
-    "tip": "/tutorial",
-    "tracker": "arffornia:first_steps",
-    "reopen": [{"do": "key", "key": "key.arffornia.tutorial_menu"}, {"do": "click_text", "text": "Show welcome again"}],
-    "choices": ["Show me around", "Just the rules", "Join a friend", "I'm here to build"],
-    "max_inputs": 3
-  }},
+  "start": {
+    "escape": true,
+    "after_escape": {
+      "tip": "/tutorial",
+      "tracker": "arffornia:first_steps",
+      "reopen": [
+        {"do": "key", "key": "key.arffornia.tutorial_menu"},
+        {"do": "click_text", "text": "gui.arffornia.tutorial.menu.welcome_again"}
+      ],
+      "choices": ["gui.arffornia.tutorial.welcome.tour", "gui.arffornia.tutorial.welcome.rules", "gui.arffornia.tutorial.welcome.friend", "gui.arffornia.tutorial.welcome.build"],
+      "max_inputs": 3
+    }
+  },
   "steps": [
     {
       "id": "craft_elevator",
@@ -38,10 +44,8 @@
         {"do": "escape"},
         {"do": "place", "item": "minecraft:crafting_table", "target": "ahead"},
         {"do": "use", "target": "block:minecraft:crafting_table"},
-        {"do": "wait_screen", "screen": "CraftingScreen"},
-        {"do": "craft", "pattern": ["ICI", "CHC", "ICI"],
-          "key": {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "H": "minecraft:chest"},
-          "result": "arffornia:space_elevator"},
+        {"do": "wait_screen", "screen": "CraftingScreen", "recipe": true},
+        {"do": "craft", "pattern": ["ICI", "CHC", "ICI"], "key": {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "H": "minecraft:chest"}, "result": "arffornia:space_elevator"},
         {"do": "escape"}
       ]
     },
@@ -59,11 +63,13 @@
       "id": "build_foundation",
       "target_s": 60,
       "budget_s": 120,
-      "clues": ["Build your Space Elevator's foundation", "Build 0/3", "Foundation 1/3"],
+      "clues": ["Build your Space Elevator's foundation", "Build 0/3", "Foundation 1/3", "Shift-click the outlined items", "Press Build"],
       "actions": [
         {"do": "use", "target": "block:arffornia:space_elevator"},
         {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
+        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.put_in"},
         {"do": "deposit", "items": ["minecraft:iron_block", "minecraft:stone_bricks"]},
+        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.build", "outlines": "widget:build"},
         {"do": "click_widget", "id": "build"}
       ]
     },
@@ -76,41 +82,38 @@
         {"do": "key", "key": "key.arffornia.open_graph"},
         {"do": "wait_screen", "screen": "WebProgressionScreen"},
         {"do": "page_ready", "timeout_s": 25},
-        {"do": "page_click", "text": "First power"},
-        {"do": "page_click", "text": "Target"},
+        {"do": "page_click", "text": {"en": "First power", "fr": "Première énergie"}},
+        {"do": "page_click", "text": {"en": "Target", "fr": "Cibler"}},
         {"do": "escape"}
       ]
     },
     {
       "id": "deliver_goal",
-      "about": "Restarts the tutorial first (pause menu, confirmed): the steps done in the world (crafted, placed and founded Elevator) pass by themselves, the goal is targeted again, then the delivery goes on. After it the Elevator proposes the next goal: the graph opens from there, and one click targets it, which brings the Launch button back.",
+      "about": "Restarts the tutorial first (pause menu, confirmed): the steps done in the world (crafted, placed and founded Elevator) pass by themselves, so does the goal, which is still the target, and the delivery goes on. After it the Elevator proposes the next goal: the graph opens from there, and one click targets it, which brings the Launch button back.",
       "target_s": 75,
       "budget_s": 180,
-      "clues": ["what your Space Elevator shows", "Restart tutorial"],
+      "clues": ["what your Space Elevator shows", "Restart tutorial", "Shift-click the outlined items", "Press Launch"],
       "actions": [
-        {"do": "pause_button", "text": "Restart tutorial", "confirm": "Restart", "expect_step": 4},
-        {"do": "key", "key": "key.arffornia.open_graph"},
-        {"do": "wait_screen", "screen": "WebProgressionScreen"},
-        {"do": "page_ready", "timeout_s": 25},
-        {"do": "page_click", "text": "First power"},
-        {"do": "page_click", "text": "Target"},
-        {"do": "escape"},
+        {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.restart", "confirm": "gui.arffornia.tutorial.restart.confirm", "expect_step": 5},
         {"do": "use", "target": "block:arffornia:space_elevator"},
         {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
+        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.put_in"},
         {"do": "deposit", "items": ["arffornia:drive_core", "arffornia:osmium_lattice", "create:andesite_alloy"]},
+        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.launch", "outlines": "widget:launch"},
         {"do": "click_widget", "id": "launch"},
         {"do": "wait", "s": 2}
       ],
       "after": [
-        {"do": "click_text", "text": "See all goals"},
+        {"do": "click_text", "text": "gui.arffornia.space_elevator.open_graph"},
         {"do": "wait_screen", "screen": "WebProgressionScreen"},
         {"do": "escape"},
         {"do": "expect_own_menu"},
         {"do": "use", "target": "block:arffornia:space_elevator"},
         {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
-        {"do": "click_text", "text": "First automation"},
+        {"do": "click_text", "text": {"en": "First automation", "fr": "Première automatisation"}},
         {"do": "expect_widget", "id": "launch"},
-        {"do": "escape"}
+        {"do": "escape"},
+        {"do": "expect_toast", "text": "tutorial.arffornia.first_steps.deliver_goal.done"}
       ]
     }
   ]

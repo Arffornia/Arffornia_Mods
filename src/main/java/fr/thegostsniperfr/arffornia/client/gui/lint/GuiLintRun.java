@@ -112,7 +112,7 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
@@ -264,15 +264,17 @@ public final class GuiLintRun {
         LockedCraftPreview.showForTests(null);
         var inventory = mc.player.getInventory();
         switch (name) {
-            case "space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step" -> {
+            case "space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step",
+                 "space_elevator_step_ready" -> {
                 boolean build = name.equals("space_elevator_build");
+                boolean ready = name.equals("space_elevator_step_ready");
                 boolean noyau = name.equals("space_elevator_noyau");
                 BlockPos pos = base.offset(-2, 0, -6);
                 if (mc.level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
                     elevator.assumeBuilt(noyau ? ElevatorPhases.LAST : build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
                     elevator.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 64));
-                    elevator.itemHandler.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT, 20));
-                    elevator.itemHandler.setStackInSlot(2, new ItemStack(Items.IRON_BLOCK, build ? 8 : 0));
+                    elevator.itemHandler.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT, ready ? 32 : 20));
+                    elevator.itemHandler.setStackInSlot(2, ready ? new ItemStack(Items.REDSTONE, 16) : new ItemStack(Items.IRON_BLOCK, build ? 8 : 0));
                     elevator.itemHandler.setStackInSlot(3, new ItemStack(Items.SMOOTH_STONE, build ? 40 : 0));
                 }
                 FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
@@ -289,7 +291,7 @@ public final class GuiLintRun {
                         Component.translatable("block.arffornia.space_elevator"));
                 open(mc, screen);
                 screen.showBuildTab(build || noyau);
-                if (name.equals("space_elevator_step")) {
+                if (name.startsWith("space_elevator_step")) {
                     TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
                     TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("highlight", "{\"target\":{\"widget\":\"launch\"}}", Optional.empty()));
                 }
@@ -521,7 +523,7 @@ public final class GuiLintRun {
             menuKey.addProperty("text", fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.MENU.getTranslatedKeyMessage().getString());
             menuKey.addProperty("why", "the tracker's menu key hint, the way back for a lost player (REC-01)");
             required.add(menuKey);
-        } else if (screen().equals("space_elevator_step")) {
+        } else if (screen().startsWith("space_elevator_step")) {
             JsonObject tracker = new JsonObject();
             tracker.addProperty("kind", "tracker");
             tracker.addProperty("text", "");

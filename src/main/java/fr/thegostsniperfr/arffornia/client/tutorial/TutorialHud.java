@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.Screen;
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.HudPlacement;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
@@ -58,6 +61,31 @@ public final class TutorialHud {
 
     private TutorialHud() {
     }
+
+    /** Where the tracker is, in GUI px, so nothing is drawn under or over it; null when it is not there. */
+    @Nullable
+    public static ToastClearance.Area trackerArea() {
+        return Util.getMillis() - areaAt < AREA_KEPT_MS ? area : null;
+    }
+
+    /** Whether the player needs the step's recipe in front of them to fill the open crafting grid. */
+    static boolean showsRecipeIn(Screen screen) {
+        TutorialClient client = TutorialClient.INSTANCE;
+        var player = Minecraft.getInstance().player;
+        return screen instanceof CraftingScreen && player != null && RecipeProgress.isRecipe(client.progress())
+                && !RecipeProgress.of(client.progress(), player).isEmpty();
+    }
+
+    /** Whether the recipe's grid is on screen, for the playthrough. */
+    public static boolean showsGrid() {
+        return Util.getMillis() - gridAt < AREA_KEPT_MS;
+    }
+
+    private static long gridAt = -250;
+    private static final long AREA_KEPT_MS = 250;
+    @Nullable
+    private static ToastClearance.Area area;
+    private static long areaAt = -AREA_KEPT_MS;
 
     private static boolean compact() {
         return ClientConfig.TUTORIAL_COMPACT.get();
@@ -198,6 +226,11 @@ public final class TutorialHud {
         };
         ArfKit.centredText(g, ArfKit.fit(goal.targetName(), ArfKit.Font.LABEL, BrandPaint.SIZE, WIDTH - 12 - leadW), ArfKit.Font.LABEL, BrandPaint.SIZE,
                 x + 6 + leadW, y, TARGET_H, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+    }
+
+    private static void tookPlace(int x, int y, int h) {
+        area = new ToastClearance.Area(x * scale, y * scale, WIDTH * scale, h * scale);
+        areaAt = Util.getMillis();
     }
 
     /** The HUD's panel: flat and see-through over the world, a plain edge (an orange one while it asks for attention). */
@@ -342,8 +375,8 @@ public final class TutorialHud {
         var pose = g.pose();
         pose.pushPose();
         pose.translate(Math.round((1 - enter) * 24), 0, 0);
+        tookPlace(x, y, h);
         hudPanel(g, x, y, WIDTH, h, TitlePainter.lerp(BrandPaint.EDGE, BrandPaint.ORANGE, pulse));
-
         int tileX = x + PAD;
         int tileY = y + PAD;
         BrandPaint.tile(g, tileX, tileY, TILE, true, client.icon());
@@ -383,6 +416,7 @@ public final class TutorialHud {
         if (!grid.isEmpty()) {
             ty += 4;
             recipeGrid(g, grid, x + PAD, (int) ty);
+            gridAt = Util.getMillis();
             ty += GRID_H - 4;
         }
         keysLine(g, x + PAD, y + h - PAD - keysHeight(), holdProgress);
@@ -527,6 +561,7 @@ public final class TutorialHud {
         int[] at = place(g, WIDTH, h);
         int x = at[0];
         int y = at[1];
+        tookPlace(x, y, h);
         hudPanel(g, x, y, WIDTH, h, BrandPaint.EDGE);
         BrandPaint.tile(g, x + 3, y + 3, TILE, true, client.icon());
         float lineW = WIDTH - 3 - TILE - 5 - counterW - 4 - PAD;

@@ -30,6 +30,7 @@ public final class TargetNameSync {
     public static void send(ServerPlayer player) {
         LANGUAGES.remember(player.getUUID(), player.clientInformation().language());
         PacketDistributor.sendToPlayer(player, goalOf(player));
+        PacketDistributor.sendToPlayer(player, TutorialSandbox.goalsOf(player));
     }
 
     /** What the HUD line says for {@code player}: their team's open target, else that a goal is to be chosen. */

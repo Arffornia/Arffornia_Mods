@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.gui;
 
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
+import fr.thegostsniperfr.arffornia.client.web.WebProgressionScreen;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -19,6 +21,8 @@ import java.util.List;
  */
 public final class ToastClearance {
     private static final int GAP = 2;
+    /** The part of the window's height, from the top, where a toast beside the tracker leaves the crosshair free. */
+    private static final float CROSSHAIR_CLEAR = 0.3f;
 
     /** The toasts already placed in the frame being drawn, so two moved toasts never land on each other. */
     private static final List<Area> PLACED = new ArrayList<>();
@@ -32,7 +36,7 @@ public final class ToastClearance {
 
     /** A box in GUI px. */
     public record Area(float x, float y, float w, float h) {
-        boolean overlaps(Area o) {
+        public boolean overlaps(Area o) {
             return o.x < x + w && o.x + o.w > x && o.y < y + h && o.y + o.h > y;
         }
     }
@@ -49,6 +53,10 @@ public final class ToastClearance {
             slidingThisFrame = false;
         }
         Minecraft mc = Minecraft.getInstance();
+        // The graph fills the window with a page whose controls are not widgets.
+        if (mc.screen instanceof WebProgressionScreen) {
+            return held(g);
+        }
         Area keepOut = mc.screen == null ? null : keepOut(mc.screen);
         Vector3f corner = g.pose().last().pose().transformPosition(new Vector3f());
         float settledX = g.guiWidth() - w;
@@ -73,6 +81,16 @@ public final class ToastClearance {
             } else {
                 return held(g);
             }
+        }
+        Area tracker = TutorialHud.trackerArea();
+        if (tracker != null && tracker.overlaps(spot)) {
+            Area beside = new Area(tracker.x() - GAP - w, y, w, h);
+            if (dx != 0 || dy != 0 || beside.x() < 0 || y + h > g.guiHeight() * CROSSHAIR_CLEAR || keepOut != null && keepOut.overlaps(beside)) {
+                return held(g);
+            }
+            spot = beside;
+            // No slide: it would cross the tracker.
+            dx = beside.x() - corner.x();
         }
         for (Area other : PLACED) {
             if (other.overlaps(spot)) {

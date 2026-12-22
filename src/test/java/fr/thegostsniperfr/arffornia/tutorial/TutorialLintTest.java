@@ -239,6 +239,53 @@ class TutorialLintTest {
         assertEquals(Set.of(), unmarked, "a step target with no block highlight and trail within " + NEAR_A_HIGHLIGHT + " blocks");
     }
 
+    /**
+     * The last block highlight of a step whose {@code when} holds is the one shown: the first needs none, so something
+     * always shows, and each later one needs one, or it would hide those before it from the start.
+     */
+    @Test
+    void everyStopOfAStepAfterTheFirstSaysWhenItsTurnComes() throws IOException {
+        Set<String> wrong = new TreeSet<>();
+
+        for (Path file : files(TUTORIALS)) {
+            for (JsonElement element : read(file).getAsJsonArray("steps")) {
+                JsonObject step = element.getAsJsonObject();
+                int stop = 0;
+                for (JsonElement action : step.has("on_enter") ? step.getAsJsonArray("on_enter") : new com.google.gson.JsonArray()) {
+                    JsonObject a = action.getAsJsonObject();
+                    if ("highlight".equals(a.get("type").getAsString()) && a.getAsJsonObject("target").has("block") && a.has("when") != (stop++ > 0)) {
+                        wrong.add(file.getFileName() + " " + step.get("id").getAsString() + " highlight " + (stop - 1));
+                    }
+                }
+            }
+        }
+
+        assertEquals(Set.of(), wrong, "the first stop has no 'when', every other has one");
+    }
+
+    /** A block put down elsewhere would complete the step while later ones point at the place it should be. */
+    @Test
+    void everyPlaceBlockStepOfAPlotNamesThePlaceItsSolutionUses() throws IOException {
+        Set<String> wrong = new TreeSet<>();
+
+        for (Path file : files(TUTORIALS)) {
+            JsonObject tutorial = read(file);
+            if (!"instanced".equals(tutorial.getAsJsonObject("space").get("type").getAsString())) {
+                continue;
+            }
+            for (JsonElement element : tutorial.getAsJsonArray("steps")) {
+                JsonObject step = element.getAsJsonObject();
+                JsonObject when = step.getAsJsonObject("complete_when");
+                if ("place_block".equals(when.get("trigger").getAsString())
+                        && step.getAsJsonArray("solution").asList().stream().noneMatch(a -> a.getAsJsonObject().get("pos").equals(when.get("pos")))) {
+                    wrong.add(file.getFileName() + " " + step.get("id").getAsString());
+                }
+            }
+        }
+
+        assertEquals(Set.of(), wrong, "a place_block step without the 'pos' of its solution");
+    }
+
     /** An item handed to the player is named with %item:<id>% in the step's objective or hint, so the tracker shows its icon. */
     @Test
     void everyItemAStepGivesIsNamedWithItsIcon() throws IOException {

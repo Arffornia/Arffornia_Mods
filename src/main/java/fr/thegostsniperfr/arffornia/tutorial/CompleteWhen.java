@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -17,7 +18,7 @@ import java.util.Set;
  * {@code #tag}, and {@code count} and {@code seconds} are lower bounds.
  */
 public record CompleteWhen(String trigger, JsonObject args, JsonArray conditions) {
-    private static final Set<String> RESERVED = Set.of("trigger", "conditions", "count", "seconds", "area");
+    private static final Set<String> RESERVED = Set.of("trigger", "conditions", "count", "seconds", "area", "pos");
     static final Set<String> TAGGABLE = Set.of("block", "item", "machine", "multiblock");
 
     /** Answers whether a registry id is in a tag; {@code kind} is {@code block} or {@code item}. */
@@ -52,6 +53,15 @@ public record CompleteWhen(String trigger, JsonObject args, JsonArray conditions
             return false;
         }
         return TriggerArgs.matches(plain, RESERVED, event.args());
+    }
+
+    /** Whether the event happened where {@code pos} asks, relative to the plot; true for a trigger that names no place. */
+    public boolean isAt(TriggerEvent event, @Nullable BlockPos origin) {
+        return requiredPos(origin).map(pos -> event.equals(event.at(pos))).orElse(true);
+    }
+
+    public Optional<BlockPos> requiredPos(@Nullable BlockPos origin) {
+        return origin == null || !args.has("pos") ? Optional.empty() : Optional.of(TutorialActions.at(origin, args.getAsJsonArray("pos")));
     }
 
     public boolean isWait() {

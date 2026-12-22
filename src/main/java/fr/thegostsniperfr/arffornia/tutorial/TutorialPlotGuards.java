@@ -4,6 +4,8 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.TutorialConfig;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -26,10 +28,12 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
+import java.util.List;
+
 /**
  * The rules of the tutorial dimension (spec 023 The tutorial space): only session members get in, nobody leaves but
  * through the engine, nothing leaves a plot (no drops, no ender chest, no teleport command), only editable blocks
- * change, no mobs, no damage but {@code /kill}. Operators in creative or spectator are let through, to author and debug plots.
+ * are placed, each where its step asks, no mobs, no damage but {@code /kill}. Operators in creative or spectator are let through, to author and debug plots.
  */
 @EventBusSubscriber(modid = Arffornia.MODID)
 public final class TutorialPlotGuards {
@@ -114,7 +118,8 @@ public final class TutorialPlotGuards {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (TutorialDimension.is(event.getPlayer().level()) && !isAuthor(event.getPlayer()) && !editable(event.getState())) {
+        if (TutorialDimension.is(event.getPlayer().level()) && !isAuthor(event.getPlayer())
+                && !(editable(event.getState()) && asksToBreak(event.getPlayer()))) {
             event.setCanceled(true);
         }
     }
@@ -125,6 +130,31 @@ public final class TutorialPlotGuards {
                 && !(event.getEntity() instanceof Player player && isAuthor(player)) && !editable(event.getPlacedBlock())) {
             event.setCanceled(true);
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onPlaceElsewhere(BlockEvent.EntityPlaceEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player) || !TutorialDimension.isIn(player) || isAuthor(player)) {
+            return;
+        }
+        List<BlockPos> asked = Tutorials.sessionOf(player.getUUID()).map(session -> piecePlaces(session, event.getPlacedBlock())).orElse(List.of());
+        if (!asked.isEmpty() && !asked.contains(event.getPos())) {
+            event.setCanceled(true);
+            player.displayClientMessage(Component.translatable("chat.arffornia.tutorial.place_where_it_glows").withStyle(ChatFormatting.YELLOW), true);
+        }
+    }
+
+    /** Where the tutorial's steps ask for this block; empty when they name no place for it. */
+    private static List<BlockPos> piecePlaces(TutorialSession session, BlockState placed) {
+        String block = BuiltInRegistries.BLOCK.getKey(placed.getBlock()).toString();
+        return session.def().steps().stream().map(TutorialStep::completeWhen).filter(when -> when.args().has("pos") && block.equals(when.args().get("block").getAsString()))
+                .flatMap(when -> when.requiredPos(session.origin()).stream()).toList();
+    }
+
+    /** Only a tutorial that teaches breaking lets a player break: elsewhere a later step needs every block standing. */
+    private static boolean asksToBreak(Player player) {
+        return Tutorials.sessionOf(player.getUUID()).map(session -> session.def().steps().stream()
+                .anyMatch(step -> "break_block".equals(step.completeWhen().trigger()))).orElse(false);
     }
 
     private static boolean editable(BlockState state) {

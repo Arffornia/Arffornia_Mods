@@ -51,6 +51,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
  * Spec 028: the Assembler. It forms with each of its three drives (firebox, FE port, Create kinetic port),
@@ -397,6 +399,31 @@ public final class AssemblerGameTests {
         insert(helper, at(INPUT_PORT), waxedWireInputs());
 
         succeedWhenMade(helper, machine, new ItemStack(ModItems.WAXED_WIRE.get(), 4));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void kineticPortWithItsBackToTheMotorMakesThePart(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, CreateTestSupport.kineticPort(Direction.NORTH));
+        motor(helper, at(MOTOR_BEHIND), Direction.NORTH, 64);
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        succeedWhenMade(helper, machine, new ItemStack(ModItems.WAXED_WIRE.get(), 4));
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void assemblerSavedBeforePortsHadAFrontGivesItsPortBackWhole(GameTestHelper helper) {
+        formed(helper, energyPort());
+        BlockEntity port = helper.getBlockEntity(at(INPUT_PORT));
+        CompoundTag saved = port.saveWithFullMetadata(helper.getLevel().registryAccess());
+        saved.getCompound("original").remove("Properties");
+
+        port.loadWithComponents(saved, helper.getLevel().registryAccess());
+        helper.assertTrue(capability(helper, Capabilities.ItemHandler.BLOCK, at(INPUT_PORT)) != null, "The port should still take items");
+        helper.destroyBlock(at(new BlockPos(0, 1, 0)));
+
+        helper.assertBlockPresent(ModBlocks.ITEM_INPUT_PORT.get(), at(INPUT_PORT));
+        helper.assertBlockPresent(ModBlocks.ASSEMBLER_CONTROLLER.get(), at(CONTROLLER));
+        helper.succeed();
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)

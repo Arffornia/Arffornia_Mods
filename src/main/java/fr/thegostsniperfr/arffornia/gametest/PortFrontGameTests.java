@@ -46,7 +46,7 @@ public final class PortFrontGameTests {
     private PortFrontGameTests() {
     }
 
-    /** Reads a block state the way a saved chunk does; fails on anything the game would log or replace. */
+    /** Reads a block state the way a saved chunk does: a property it does not name takes the block's default. */
     private static BlockState load(Block block, String... property) {
         CompoundTag saved = new CompoundTag();
         saved.putString("Name", BuiltInRegistries.BLOCK.getKey(block).toString());
@@ -63,7 +63,7 @@ public final class PortFrontGameTests {
         for (PortKind kind : PortKind.values()) {
             BlockState loaded = load(PortBlock.of(kind));
 
-            helper.assertTrue(loaded == PortBlock.of(kind).defaultBlockState(), kind + " loaded as " + loaded);
+            helper.assertTrue(loaded.is(PortBlock.of(kind)) && loaded.getValue(PortBlock.FACING) == Direction.NORTH, kind + " loaded as " + loaded);
         }
         helper.succeed();
     }

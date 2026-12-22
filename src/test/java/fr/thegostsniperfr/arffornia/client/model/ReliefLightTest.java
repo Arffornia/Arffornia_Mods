@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class ReliefLightTest {
@@ -29,14 +30,17 @@ class ReliefLightTest {
     }
 
     @Test
-    void aWallKeepsItsDarkerShadeInTheVertexColour() {
-        int[] vertices = ReliefLight.litAs(white(Direction.EAST), Direction.NORTH).getVertices();
+    void aWallCarriesItsOwnShadeInTheVertexColour() {
+        BakedQuad wall = ReliefLight.litAs(white(Direction.EAST), Direction.NORTH);
 
-        assertEquals(0xFFBFBFBF, vertices[27]);
+        assertFalse(wall.isShade());
+        assertEquals(0xFF999999, wall.getVertices()[27]);
     }
 
     @Test
-    void aWallNeverGetsBrighterThanItsTexture() {
-        assertEquals(-1, ReliefLight.litAs(white(Direction.UP), Direction.NORTH).getVertices()[3]);
+    void aWallAuthoredWithoutShadeStaysAtFullColour() {
+        BakedQuad unshaded = new BakedQuad(white(Direction.EAST).getVertices(), -1, Direction.EAST, null, false);
+
+        assertEquals(-1, ReliefLight.litAs(unshaded, Direction.NORTH).getVertices()[3]);
     }
 }

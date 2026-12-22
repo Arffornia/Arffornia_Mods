@@ -6,7 +6,8 @@ import net.minecraft.core.Direction;
 /**
  * The game lights a quad from the block its own direction points at. The inner walls of a relief point at the block
  * beside, so next to a solid neighbour they would turn black. They are lit as the face they belong to instead, and
- * their own directional shade goes into the vertex colour.
+ * their own directional shade goes into the vertex colour. That shade is the Overworld's: in the Nether, where the game
+ * shades the top and bottom alike, walls facing down stay darker than vanilla's.
  */
 final class ReliefLight {
     private static final int VERTEX_INTS = 8;
@@ -20,11 +21,11 @@ final class ReliefLight {
             return quad;
         }
         int[] vertices = quad.getVertices().clone();
-        float factor = Math.min(1, shade(quad.getDirection()) / shade(side));
+        float factor = quad.isShade() ? shade(quad.getDirection()) : 1;
         for (int i = COLOR; i < vertices.length; i += VERTEX_INTS) {
             vertices[i] = scale(vertices[i], factor);
         }
-        return new BakedQuad(vertices, quad.getTintIndex(), side, quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion());
+        return new BakedQuad(vertices, quad.getTintIndex(), side, quad.getSprite(), false, quad.hasAmbientOcclusion());
     }
 
     static int scale(int abgr, float factor) {

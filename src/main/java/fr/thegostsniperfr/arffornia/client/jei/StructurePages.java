@@ -43,10 +43,15 @@ public final class StructurePages {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onKeyPressed(ScreenEvent.KeyPressed.Pre event) {
-        if (ModList.get().isLoaded("jei") && event.getScreen() instanceof AbstractContainerScreen<?> screen && !(screen.getFocused() instanceof EditBox)
+        if (ModList.get().isLoaded("jei") && event.getScreen() instanceof AbstractContainerScreen<?> screen && !isTyping(screen)
                 && screen.getSlotUnderMouse() != null && Jei.openPlan(screen.getSlotUnderMouse().getItem(), event.getKeyCode(), event.getScanCode())) {
             event.setCanceled(true);
         }
+    }
+
+    /** The creative search box is focused without the screen knowing, so the boxes themselves are asked. */
+    private static boolean isTyping(AbstractContainerScreen<?> screen) {
+        return screen.children().stream().anyMatch(child -> child instanceof EditBox box && box.canConsumeInput());
     }
 
     /** Touches JEI's classes, so it loads only with JEI. */

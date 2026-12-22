@@ -69,6 +69,7 @@ jobs:
       fail-fast: false
       matrix:
         tutorial: [new_player, first_steps]
+        lang: [en_us, fr_fr]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -104,7 +105,7 @@ jobs:
         timeout-minutes: 20
         run: |
           ulimit -c 0
-          make playthrough TUT=${{ matrix.tutorial }} NO_SKIP=1
+          make playthrough TUT=${{ matrix.tutorial }} NO_SKIP=1 PLAYTHROUGH_LANG=${{ matrix.lang }}
 
       - name: Report
         if: always()
@@ -117,21 +118,21 @@ jobs:
           fi
 
       - name: Keep the report, the last screenshots and the logs
-        if: failure()
+        if: always()
         run: |
           out=build/playthrough-failure
           mkdir -p "$out/shots"
           src=build/playthrough/${{ matrix.tutorial }}
           cp "$src"/report.* "$out"/ 2>/dev/null || true
-          ls "$src"/*.png 2>/dev/null | sort | tail -n 20 | xargs -r cp -t "$out/shots"
+          ls "$src"/*.png 2>/dev/null | sort | cat | xargs -r cp -t "$out/shots"
           cp run/playthrough/logs/latest.log run/playthrough/logs/debug.log run/playthrough/hs_err_pid*.log "$out"/ 2>/dev/null || true
           cp -r run/playthrough/crash-reports "$out"/ 2>/dev/null || true
           cp run/playthrough/.wmc/cache/chrome_debug.log "$out"/ 2>/dev/null || true
 
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: always()
         with:
-          name: playthrough-${{ matrix.tutorial }}-failure-${{ github.run_attempt }}
+          name: playthrough-${{ matrix.tutorial }}-${{ matrix.lang }}-${{ github.run_attempt }}
           path: build/playthrough-failure
           if-no-files-found: warn
           retention-days: 14

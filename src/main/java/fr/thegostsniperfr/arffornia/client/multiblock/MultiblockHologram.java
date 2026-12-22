@@ -32,6 +32,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -53,7 +54,8 @@ import java.util.Set;
 /**
  * Draws the plan of one unformed structure in the world: the lowest unfinished layer as large ghosts, the layers above
  * as small faint ones, wrong blocks outlined in red. It shows while the player holds the Wrench or a block of the plan
- * near the last controller looked at, and for a while after a right-click on a controller.
+ * near the last controller looked at, and for a while after a right-click on a controller. A controller set too low shows
+ * only where it must go.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class MultiblockHologram {
@@ -204,11 +206,27 @@ public final class MultiblockHologram {
         Vec3 origin = camera.getPosition();
         poseStack.pushPose();
         poseStack.translate(-origin.x, -origin.y, -origin.z);
-        ghosts(poseStack, minecraft, buffers, progress.next(), NEXT_SCALE, NEXT_ALPHA);
-        ghosts(poseStack, minecraft, buffers, progress.later(), LATER_SCALE, LATER_ALPHA);
-        outlines(poseStack, buffers, progress, definition.get(), trigger, player);
-        labels(poseStack, camera, minecraft, buffers, progress, definition.get(), trigger, player);
+        if (progress.buried() > 0) {
+            raised(poseStack, camera, minecraft, buffers, progress.buried(), plan(definition.get()), new BlockPlacement(trigger.above(progress.buried()), level.getBlockState(trigger)));
+        } else {
+            ghosts(poseStack, minecraft, buffers, progress.next(), NEXT_SCALE, NEXT_ALPHA);
+            ghosts(poseStack, minecraft, buffers, progress.later(), LATER_SCALE, LATER_ALPHA);
+            boolean showsMovable = outlines(poseStack, buffers, progress, definition.get(), trigger, player);
+            labels(poseStack, camera, minecraft, buffers, progress, showsMovable, definition.get(), trigger, player);
+        }
         poseStack.popPose();
+    }
+
+    private static void raised(PoseStack poseStack, Camera camera, Minecraft minecraft, MultiBufferSource.BufferSource buffers, int blocks,
+                               MultiblockPlan plan, BlockPlacement controller) {
+        ghosts(poseStack, minecraft, buffers, List.of(controller), NEXT_SCALE, NEXT_ALPHA);
+        LevelRenderer.renderLineBox(poseStack, buffers.getBuffer(RenderType.lines()), new AABB(controller.pos()).deflate(0.06), 1.0F, 1.0F, 1.0F, 1.0F);
+        buffers.endBatch(RenderType.lines());
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("gui.arffornia.plan.buried", blocks).withStyle(ChatFormatting.GOLD));
+        plan.blocks().stream().filter(block -> block.pos().equals(plan.trigger().below()))
+                .forEach(block -> lines.add(Component.translatable("gui.arffornia.plan.below", block.state().getBlock().getName())));
+        label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(controller.pos()).add(0, 0.7, 0), lines);
     }
 
     private static void ghosts(PoseStack poseStack, Minecraft minecraft, MultiBufferSource.BufferSource buffers, List<BlockPlacement> placements,
@@ -232,8 +250,12 @@ public final class MultiblockHologram {
         buffers.endBatch(Sheets.translucentCullBlockSheet());
     }
 
-    /** Red: another block stands there. White: the block in hand goes there. Blue: a part that can move or be swapped. */
-    private static void outlines(PoseStack poseStack, MultiBufferSource.BufferSource buffers, BuildProgress progress,
+    /**
+     * Red: another block stands there. White: the block in hand goes there. Blue: a part that can move or be swapped.
+     *
+     * @return whether something is outlined in blue
+     */
+    private static boolean outlines(PoseStack poseStack, MultiBufferSource.BufferSource buffers, BuildProgress progress,
                                  MultiblockDefinition definition, BlockPos trigger, LocalPlayer player) {
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         for (BlockPlacement placement : progress.wrong()) {
@@ -241,6 +263,7 @@ public final class MultiblockHologram {
         }
         Block held = player.getMainHandItem().getItem() instanceof BlockItem item ? item.getBlock() : Blocks.AIR;
         Block filler = commonest(progress.next());
+        boolean showsMovable = false;
         for (BlockPlacement placement : progress.next()) {
             PartChoice choice = choice(definition, trigger, placement);
             AABB box = new AABB(placement.pos()).deflate(0.06);
@@ -248,9 +271,11 @@ public final class MultiblockHologram {
                 LevelRenderer.renderLineBox(poseStack, lines, box, 1.0F, 1.0F, 1.0F, 1.0F);
             } else if (!choice.isFixed() && !placement.state().is(filler)) {
                 LevelRenderer.renderLineBox(poseStack, lines, box, 0.35F, 0.65F, 1.0F, 1.0F);
+                showsMovable = true;
             }
         }
         buffers.endBatch(RenderType.lines());
+        return showsMovable;
     }
 
     /** The layer's filler (casing, bricks): outlining each of its blocks because glass also fits would hide the ports. */
@@ -272,17 +297,20 @@ public final class MultiblockHologram {
     }
 
     private static void labels(PoseStack poseStack, Camera camera, Minecraft minecraft, MultiBufferSource.BufferSource buffers, BuildProgress progress,
-                               MultiblockDefinition definition, BlockPos trigger, LocalPlayer player) {
+                               boolean showsMovable, MultiblockDefinition definition, BlockPos trigger, LocalPlayer player) {
         List<Component> summary = new ArrayList<>();
         if (isReady) {
-            summary.add(Component.translatable("gui.arffornia.plan.ready").withStyle(ChatFormatting.GREEN));
+            summary.add(Component.translatable("gui.arffornia.plan.ready", definition.trigger().getName()).withStyle(ChatFormatting.GREEN));
         } else if (!progress.isComplete()) {
-            if (progress.buried() > 0) {
-                summary.add(Component.translatable("gui.arffornia.plan.buried", progress.buried()).withStyle(ChatFormatting.GOLD));
-            }
             summary.add(Component.translatable("gui.arffornia.plan.left", progress.next().size(), progress.toPlace()));
             if (!progress.wrong().isEmpty()) {
-                summary.add(Component.translatable("gui.arffornia.plan.wrong", progress.wrong().size()).withStyle(ChatFormatting.RED));
+                BlockState wanted = progress.wrong().getFirst().state();
+                summary.add((progress.wrong().size() == 1 && !wanted.isAir()
+                        ? Component.translatable("gui.arffornia.plan.wrong_one", wanted.getBlock().getName())
+                        : Component.translatable("gui.arffornia.plan.wrong", progress.wrong().size())).withStyle(ChatFormatting.RED));
+            }
+            if (showsMovable) {
+                summary.add(Component.translatable("gui.arffornia.plan.movable").withStyle(ChatFormatting.AQUA));
             }
         }
         label(poseStack, camera, minecraft.font, buffers, Vec3.atCenterOf(trigger).add(0, 1.1, 0), summary);

@@ -100,14 +100,21 @@ public final class Multiblocks {
         return Result.FORMED;
     }
 
-    /** Tells the player what is left to build around the unformed controller at {@code pos}, or that the Wrench comes next. */
+    /**
+     * Tells the player what is left to build around the unformed controller at {@code pos}, or that the Wrench comes next.
+     * It goes above the hotbar: chat lines stay, cover the plan and go out of date. A broken rule takes a sentence, so chat.
+     */
     public static void explain(ServerLevel level, BlockPos pos, ServerPlayer player) {
         if (!ServerPayloadChecks.allowRequest(player, "multiblock_status", STATUS_COOLDOWN_MS)) {
             return;
         }
         BlockPos trigger = planTrigger(level, pos);
         MultiblockDefinitions.forTrigger(level, level.getBlockState(trigger).getBlock())
-                .ifPresent(definition -> player.sendSystemMessage(status(new LoadedBlocks(level), trigger, definition)));
+                .ifPresent(definition -> {
+                    BlockGetter loaded = new LoadedBlocks(level);
+                    boolean breaksRule = definition.shape().match(loaded, trigger).isEmpty() && progress(loaded, trigger, definition).isComplete();
+                    player.displayClientMessage(status(loaded, trigger, definition), !breaksRule);
+                });
     }
 
     /**
@@ -137,8 +144,7 @@ public final class Multiblocks {
         if (shape.match(level, pos).isPresent()) {
             return Component.translatable("chat.arffornia.multiblock.ready", machine, definition.trigger().getName()).withStyle(ChatFormatting.GREEN);
         }
-        BuildProgress progress = BuildProgress.of(level, pos, shape.missing(level, pos, planFacing(level.getBlockState(pos))),
-                MultiblockPlan.of(definition));
+        BuildProgress progress = progress(level, pos, definition);
         if (progress.isComplete()) {
             return shape.problem(level, pos, machine).orElseGet(() -> Component.translatable("chat.arffornia.multiblock.incomplete", machine, 0))
                     .copy().withStyle(ChatFormatting.YELLOW);
@@ -148,6 +154,10 @@ public final class Multiblocks {
         }
         return Component.translatable(progress.wrong().isEmpty() ? "chat.arffornia.multiblock.status" : "chat.arffornia.multiblock.status_wrong",
                 machine, progress.toPlace(), progress.wrong().size()).withStyle(ChatFormatting.YELLOW);
+    }
+
+    private static BuildProgress progress(BlockGetter level, BlockPos pos, MultiblockDefinition definition) {
+        return BuildProgress.of(level, pos, definition.shape().missing(level, pos, planFacing(level.getBlockState(pos))), MultiblockPlan.of(definition));
     }
 
     /** Only a player on the progression a structure belongs to may change its ports. */

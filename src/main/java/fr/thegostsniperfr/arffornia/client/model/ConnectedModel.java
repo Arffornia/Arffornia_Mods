@@ -51,7 +51,8 @@ import java.util.function.Function;
  * {@code tiles} holds the 5 tiles of {@link ConnectedFace} in order, each as 4 quarter models. A block that joins nothing
  * (a port, a controller) gives one {@code model} instead, for the same light on its relief. Every quad must carry a
  * {@code cullface}, so a covered side costs nothing. {@code particle} and {@code display} are read from the outer model;
- * its {@code transform}, {@code render_type}, {@code gui_light} and {@code ambientocclusion} are not supported.
+ * its {@code transform}, {@code render_type}, {@code gui_light} and {@code ambientocclusion} are not supported, nor is
+ * NeoForge's experimental light pipeline, which is off by default.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
@@ -68,7 +69,7 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
         event.register(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "connected"), (IGeometryLoader<ConnectedModel>) ConnectedModel::read);
     }
 
-    private static ConnectedModel read(JsonObject json, JsonDeserializationContext context) {
+    static ConnectedModel read(JsonObject json, JsonDeserializationContext context) {
         if (json.has("model") == json.has("tiles")) {
             throw new JsonParseException("a connected model needs either tiles or a model");
         }
@@ -130,7 +131,6 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
         private final TextureAtlasSprite particle;
         private final ItemOverrides overrides;
         private final AtomicReferenceArray<List<BakedQuad>> faces = new AtomicReferenceArray<>(FACES.length * ConnectedFace.KEYS);
-        private final AtomicReferenceArray<List<BakedQuad>> itemFaces = new AtomicReferenceArray<>(FACES.length);
 
         private Baked(BakedModel[] quarters, IGeometryBakingContext context, TextureAtlasSprite particle, ItemOverrides overrides) {
             super(quarters[0]);
@@ -171,23 +171,13 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
             if (side == null) {
                 return List.of();
             }
-            if (state == null) {
-                return cached(itemFaces, side.ordinal(), side, 0, random, false);
-            }
             short[] keys = data.get(KEYS);
             int key = keys == null ? 0 : keys[side.ordinal()];
-            return cached(faces, side.ordinal() * ConnectedFace.KEYS + key, side, key, random, true);
-        }
-
-        private List<BakedQuad> cached(AtomicReferenceArray<List<BakedQuad>> cache, int slot, Direction side, int key,
-                                       RandomSource random, boolean inWorld) {
-            List<BakedQuad> quads = cache.get(slot);
+            int slot = side.ordinal() * ConnectedFace.KEYS + key;
+            List<BakedQuad> quads = faces.get(slot);
             if (quads == null) {
                 quads = assemble(side, key, random);
-                if (inWorld) {
-                    quads = quads.stream().map(quad -> ReliefLight.litAs(quad, side)).toList();
-                }
-                cache.set(slot, quads);
+                faces.set(slot, quads);
             }
             return quads;
         }
@@ -204,7 +194,10 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
             return List.copyOf(quads);
         }
 
-        /** Smooth lighting reads the light inside the block itself for the walls of a relief, and turns them black. */
+        /**
+         * Smooth lighting reads the light inside the neighbour for the walls of a relief, and turns them black. Flat
+         * lighting takes it from the block in front of the side a quad is culled with.
+         */
         @Override
         public boolean useAmbientOcclusion() {
             return false;

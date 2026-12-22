@@ -8,21 +8,48 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.client.RenderTypeHelper;
+import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Draws a formed structure whose shape varies as the blocks it was built from, since no single model fits every size.
- * Molten channels are drawn full and glowing while the machine works. Each part's block is drawn every frame, which is
- * fine for test machines of a few dozen blocks; a showpiece gets a baked model instead (spec 022).
+ * Molten channels are drawn full and glowing while the machine works. Each part's block is drawn every frame without the
+ * sides its neighbours cover, joined like it was before the structure formed; a showpiece gets a baked model instead (spec 022).
  */
 public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> implements BlockEntityRenderer<T> {
+    private static final int REFRESH_TICKS = 20;
+
+    private record Piece(BlockPos pos, BlockState state, ModelData data, Set<Direction> covered) {
+    }
+
+    private record Built(long at, List<Piece> pieces) {
+    }
+
+    private final Map<T, Built> built = new WeakHashMap<>();
+
     @Override
     public void render(T machine, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
                        int packedLight, int packedOverlay) {
@@ -30,26 +57,64 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
         if (level == null || machine.parts().isEmpty()) {
             return;
         }
-        BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
-        BlockPos origin = machine.getBlockPos();
-        draw(dispatcher, poseStack, buffers, level, origin, origin, machine.original(), machine.working());
-        for (BlockPos pos : machine.parts()) {
-            if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && !part.original().isAir()) {
-                draw(dispatcher, poseStack, buffers, level, origin, pos, part.original(), machine.working());
-            }
+        for (Piece piece : pieces(machine, level)) {
+            draw(poseStack, buffers, level, machine.getBlockPos(), piece, machine.working());
         }
     }
 
-    private static void draw(BlockRenderDispatcher dispatcher, PoseStack poseStack, MultiBufferSource buffers, Level level,
-                             BlockPos origin, BlockPos pos, BlockState state, boolean working) {
+    private List<Piece> pieces(T machine, Level level) {
+        long now = level.getGameTime();
+        Built known = built.get(machine);
+        if (known == null || now - known.at() >= REFRESH_TICKS || now < known.at()) {
+            known = new Built(now, look(machine, level));
+            built.put(machine, known);
+        }
+        return known.pieces();
+    }
+
+    private static List<Piece> look(MultiblockMachineBlockEntity machine, Level level) {
+        Map<BlockPos, BlockState> originals = new HashMap<>();
+        originals.put(machine.getBlockPos(), machine.original());
+        for (BlockPos pos : machine.parts()) {
+            if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && !part.original().isAir()) {
+                originals.put(pos, part.original());
+            }
+        }
+        BuiltBlocksView view = new BuiltBlocksView(level, originals);
+        BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
+        return originals.entrySet().stream().map(entry -> {
+            BlockPos pos = entry.getKey();
+            BlockState state = entry.getValue();
+            Set<Direction> covered = EnumSet.noneOf(Direction.class);
+            for (Direction side : Direction.values()) {
+                if (!Block.shouldRenderFace(state, view, pos, side, pos.relative(side))) {
+                    covered.add(side);
+                }
+            }
+            return new Piece(pos, state, dispatcher.getBlockModel(state).getModelData(view, pos, state, ModelData.EMPTY), covered);
+        }).toList();
+    }
+
+    private static void draw(PoseStack poseStack, MultiBufferSource buffers, Level level, BlockPos origin, Piece piece, boolean working) {
+        BlockPos pos = piece.pos();
+        BlockState state = piece.state();
         int light = LevelRenderer.getLightColor(level, pos);
         if (state.getBlock() instanceof MoltenChannelBlock && working) {
             state = state.setValue(MoltenChannelBlock.MOLTEN, true);
             light = LightTexture.FULL_BRIGHT;
         }
+        BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         poseStack.pushPose();
         poseStack.translate(pos.getX() - origin.getX(), pos.getY() - origin.getY(), pos.getZ() - origin.getZ());
-        dispatcher.renderSingleBlock(state, poseStack, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+        if (state.getRenderShape() == RenderShape.MODEL) {
+            BakedModel model = new Uncovered(dispatcher.getBlockModel(state), piece.covered());
+            for (RenderType layer : model.getRenderTypes(state, RandomSource.create(state.getSeed(pos)), piece.data())) {
+                dispatcher.getModelRenderer().renderModel(poseStack.last(), buffers.getBuffer(RenderTypeHelper.getEntityRenderType(layer, false)),
+                        state, model, 1, 1, 1, light, OverlayTexture.NO_OVERLAY, piece.data(), layer);
+            }
+        } else {
+            dispatcher.renderSingleBlock(state, poseStack, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+        }
         poseStack.popPose();
     }
 
@@ -61,5 +126,20 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
     @Override
     public boolean shouldRenderOffScreen(T machine) {
         return true;
+    }
+
+    private static final class Uncovered extends BakedModelWrapper<BakedModel> {
+        private final Set<Direction> covered;
+
+        private Uncovered(BakedModel model, Set<Direction> covered) {
+            super(model);
+            this.covered = covered;
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random, ModelData data,
+                                        @Nullable RenderType layer) {
+            return side != null && covered.contains(side) ? List.of() : super.getQuads(state, side, random, data, layer);
+        }
     }
 }

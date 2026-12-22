@@ -11,6 +11,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class ConnectedFaceTest {
     private static int[] tiles(Direction face, Set<Vec3i> joined) {
@@ -50,6 +51,21 @@ class ConnectedFaceTest {
     void aMissingDiagonalKeepsAnInnerCorner() {
         assertArrayEquals(new int[]{ConnectedFace.VERTICAL, ConnectedFace.INNER, ConnectedFace.SINGLE, ConnectedFace.HORIZONTAL},
                 tiles(Direction.SOUTH, Set.of(new Vec3i(1, 0, 0), new Vec3i(0, 1, 0))));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Direction.class)
+    void aNeighbourCoveredInFrontDoesNotJoin(Direction face) {
+        Vec3i beside = ConnectedFace.right(face).getNormal();
+
+        assertEquals(0, ConnectedFace.key(face, beside::equals, beside::equals));
+        assertNotEquals(0, ConnectedFace.key(face, beside::equals, offset -> false));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Direction.class)
+    void aCoveredFaceKeepsTheFirstKey(Direction face) {
+        assertEquals(0, ConnectedFace.key(face, offset -> true, Vec3i.ZERO::equals));
     }
 
     @ParameterizedTest

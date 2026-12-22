@@ -27,6 +27,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -49,7 +50,8 @@ import java.util.function.Function;
 /**
  * Block model loader {@code arffornia:connected}: walls of the same block join into one surface, with real relief.
  * {@code tiles} holds the 5 tiles of {@link ConnectedFace} in order, each as 4 quarter models. Every quad must carry a
- * {@code cullface}, so a covered side costs nothing. {@code particle} and {@code display} are read from the outer model;
+ * {@code cullface}, so a covered side costs nothing. Drawn as a block without its neighbours' data, as the ghosts of a
+ * building plan are every frame, it is a plain cube of the {@code particle} texture. {@code particle} and {@code display} are read from the outer model;
  * its {@code transform}, {@code render_type}, {@code gui_light} and {@code ambientocclusion} are not supported, nor is
  * NeoForge's experimental light pipeline, which is off by default.
  */
@@ -58,9 +60,11 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
     private static final Direction[] FACES = Direction.values();
 
     private final BlockModel[] quarters;
+    private final BlockModel flat;
 
-    private ConnectedModel(BlockModel[] quarters) {
+    private ConnectedModel(BlockModel[] quarters, BlockModel flat) {
         this.quarters = quarters;
+        this.flat = flat;
     }
 
     @SubscribeEvent
@@ -83,7 +87,37 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
                 quarters[tile * ConnectedFace.QUARTERS + quarter] = part(models.get(quarter), context);
             }
         }
-        return new ConnectedModel(quarters);
+        return new ConnectedModel(quarters, part(flat(GsonHelper.getAsJsonObject(json, "textures").get("particle")), context));
+    }
+
+    private static JsonObject flat(JsonElement texture) {
+        JsonObject faces = new JsonObject();
+        for (Direction side : FACES) {
+            JsonObject face = new JsonObject();
+            face.addProperty("texture", "#particle");
+            face.addProperty("cullface", side.getSerializedName());
+            faces.add(side.getSerializedName(), face);
+        }
+        JsonObject cube = new JsonObject();
+        cube.add("from", corner(0));
+        cube.add("to", corner(16));
+        cube.add("faces", faces);
+        JsonArray elements = new JsonArray();
+        elements.add(cube);
+        JsonObject textures = new JsonObject();
+        textures.add("particle", texture);
+        JsonObject model = new JsonObject();
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
+    }
+
+    private static JsonArray corner(int at) {
+        JsonArray corner = new JsonArray();
+        for (int axis = 0; axis < 3; axis++) {
+            corner.add(at);
+        }
+        return corner;
     }
 
     private static BlockModel part(JsonElement json, JsonDeserializationContext context) {
@@ -98,6 +132,7 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
         for (BlockModel quarter : quarters) {
             quarter.resolveParents(modelGetter);
         }
+        flat.resolveParents(modelGetter);
     }
 
     @Override
@@ -113,21 +148,23 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
                 throw new IllegalArgumentException("a connected model has a face without a cullface: " + context.getModelName());
             }
         }
-        return new Baked(baked, context, spriteGetter.apply(context.getMaterial("particle")), overrides);
+        return new Baked(baked, flat.bake(baker, flat, spriteGetter, modelState, true), context, spriteGetter.apply(context.getMaterial("particle")), overrides);
     }
 
     private static final class Baked extends BakedModelWrapper<BakedModel> {
         private static final ModelProperty<short[]> KEYS = new ModelProperty<>();
 
         private final BakedModel[] quarters;
+        private final BakedModel flat;
         private final ItemTransforms transforms;
         private final TextureAtlasSprite particle;
         private final ItemOverrides overrides;
         private final AtomicReferenceArray<List<BakedQuad>> faces = new AtomicReferenceArray<>(FACES.length * ConnectedFace.KEYS);
 
-        private Baked(BakedModel[] quarters, IGeometryBakingContext context, TextureAtlasSprite particle, ItemOverrides overrides) {
+        private Baked(BakedModel[] quarters, BakedModel flat, IGeometryBakingContext context, TextureAtlasSprite particle, ItemOverrides overrides) {
             super(quarters[0]);
             this.quarters = quarters;
+            this.flat = flat;
             this.transforms = context.getTransforms();
             this.particle = particle;
             this.overrides = overrides;
@@ -137,17 +174,14 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
         public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
             short[] keys = new short[FACES.length];
             for (Direction face : FACES) {
-                BlockPos front = pos.relative(face);
-                if (level.getBlockState(front).isSolidRender(level, front)) {
-                    continue;
-                }
-                keys[face.ordinal()] = (short) ConnectedFace.key(face, offset -> {
-                    BlockPos beside = pos.offset(offset);
-                    BlockPos above = beside.relative(face);
-                    return level.getBlockState(beside).is(state.getBlock()) && !level.getBlockState(above).isSolidRender(level, above);
-                });
+                keys[face.ordinal()] = (short) ConnectedFace.key(face, offset -> level.getBlockState(pos.offset(offset)).is(state.getBlock()),
+                        offset -> isCovered(level, pos.offset(offset), face));
             }
             return modelData.derive().with(KEYS, keys).build();
+        }
+
+        private static boolean isCovered(BlockAndTintGetter level, BlockPos pos, Direction face) {
+            return !Block.shouldRenderFace(level.getBlockState(pos), level, pos, face, pos.relative(face));
         }
 
         @Override
@@ -162,6 +196,9 @@ public final class ConnectedModel implements IUnbakedGeometry<ConnectedModel> {
                 return List.of();
             }
             short[] keys = data.get(KEYS);
+            if (keys == null && state != null) {
+                return flat.getQuads(null, side, random, ModelData.EMPTY, null);
+            }
             int key = keys == null ? 0 : keys[side.ordinal()];
             int slot = side.ordinal() * ConnectedFace.KEYS + key;
             List<BakedQuad> quads = faces.get(slot);

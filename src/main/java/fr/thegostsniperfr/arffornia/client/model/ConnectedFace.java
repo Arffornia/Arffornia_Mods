@@ -13,17 +13,24 @@ final class ConnectedFace {
     static final int SINGLE = 0, VERTICAL = 1, HORIZONTAL = 2, INNER = 3, FULL = 4;
     static final int TILES = 5, QUARTERS = 4, KEYS = TILES * TILES * TILES * TILES;
 
-    /** True when the block at this offset, seen on this face, belongs to the same wall. */
     @FunctionalInterface
-    interface Joined {
+    interface At {
         boolean at(Vec3i offset);
     }
 
     private ConnectedFace() {
     }
 
+    /**
+     * The key of a face among its neighbours: a like block joins only while the same face of it is drawn, so a wall ends in
+     * a frame where another block covers it. A face that is itself covered keeps key 0.
+     */
+    static int key(Direction face, At like, At covered) {
+        return covered.at(Vec3i.ZERO) ? 0 : key(face, offset -> like.at(offset) && !covered.at(offset));
+    }
+
     /** One base-5 digit per quarter: top left, top right, bottom left, bottom right as seen from outside. */
-    static int key(Direction face, Joined joined) {
+    static int key(Direction face, At joined) {
         Direction right = right(face);
         Direction down = down(face);
         boolean r = joined.at(right.getNormal());

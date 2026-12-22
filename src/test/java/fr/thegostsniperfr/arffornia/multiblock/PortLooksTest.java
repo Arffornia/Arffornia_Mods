@@ -14,15 +14,27 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PortLooksTest {
     private static final Path BLOCKSTATES = Path.of("src/main/resources/assets/arffornia/blockstates");
 
     @ParameterizedTest
-    @ValueSource(strings = {"item_input_port", "item_output_port", "fluid_input_port", "fluid_output_port", "energy_input_port", "firebox"})
+    @ValueSource(strings = {"item_output_port", "fluid_input_port", "energy_input_port"})
     void theModelledFrontIsDrawnOnTheSideThePortFaces(String port) throws IOException {
         for (Direction front : Direction.values()) {
             assertEquals(front, drawnFront(port, "facing=" + front.getSerializedName()), port + " facing " + front);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"item_input_port", "fluid_output_port", "firebox"})
+    void aPortThatMovesKeepsItsFrontWhileTheMachineWorks(String port) throws IOException {
+        for (Direction front : Direction.values()) {
+            for (boolean working : new boolean[]{false, true}) {
+                assertEquals(front, drawnFront(port, "facing=" + front.getSerializedName() + ",working=" + working), port + " facing " + front);
+            }
         }
     }
 
@@ -32,6 +44,26 @@ class PortLooksTest {
         boolean reversed = front.getAxisDirection() == Direction.AxisDirection.NEGATIVE;
 
         assertEquals(front, drawnFront("kinetic_input_port", "axis=" + front.getAxis().getSerializedName() + ",reversed=" + reversed));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"item_input_port", "fluid_output_port", "firebox"})
+    void onlyTheWorkingLookIsAnimated(String port) throws IOException {
+        assertFalse(isAnimated(modelOf(port, false)), port + " should stand still");
+        assertTrue(isAnimated(modelOf(port, true)), port + " should move while the machine works");
+    }
+
+    private static String modelOf(String port, boolean working) throws IOException {
+        return JsonParser.parseString(Files.readString(BLOCKSTATES.resolve(port + ".json"))).getAsJsonObject().getAsJsonObject("variants")
+                .getAsJsonObject("facing=north,working=" + working).get("model").getAsString();
+    }
+
+    private static boolean isAnimated(String model) throws IOException {
+        Path assets = BLOCKSTATES.getParent();
+        JsonObject textures = JsonParser.parseString(Files.readString(assets.resolve("models/" + model.substring(model.indexOf(':') + 1) + ".json")))
+                .getAsJsonObject().getAsJsonObject("textures");
+        return textures.asMap().values().stream().map(texture -> texture.getAsString())
+                .anyMatch(texture -> Files.exists(assets.resolve("textures/" + texture.substring(texture.indexOf(':') + 1) + ".png.mcmeta")));
     }
 
     private static Direction drawnFront(String block, String variant) throws IOException {

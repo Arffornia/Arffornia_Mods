@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import fr.thegostsniperfr.arffornia.machine.alloy.MoltenChannelBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -36,7 +37,7 @@ import java.util.WeakHashMap;
 
 /**
  * Draws a formed structure whose shape varies as the blocks it was built from, since no single model fits every size.
- * Molten channels are drawn full and glowing while the machine works. Each part's block is drawn every frame without the
+ * While the machine works, molten channels are drawn full and glowing and the ports move. Each part's block is drawn every frame without the
  * sides its neighbours cover, joined like it was before the structure formed; a showpiece gets a baked model instead (spec 022).
  */
 public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> implements BlockEntityRenderer<T> {
@@ -110,6 +111,8 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
         if (state.getBlock() instanceof MoltenChannelBlock && working) {
             state = state.setValue(MoltenChannelBlock.MOLTEN, true);
             light = LightTexture.FULL_BRIGHT;
+        } else if (state.getBlock() instanceof PortBlock) {
+            state = state.setValue(PortBlock.WORKING, working);
         }
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         poseStack.pushPose();

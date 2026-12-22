@@ -110,7 +110,8 @@ paths:
   (+ `_glowmask`). They are exported by Arffornia_Assets `node tools/pix/geckolib.mjs <model> --name <id>` and copied in;
   never edit them by hand. The master plays `working` while its status is RUNNING (synced in the update tag) and `idle` otherwise.
   A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
-  it was built from (channels molten while working).
+  it was built from (channels molten while working, and
+  the ports with `PortBlock.WORKING`, a state only this renderer sets: a port placed in the world never moves).
 - Hand-placed blocks: walls of the same block join through the model loader `arffornia:connected` (`client/model/ConnectedModel`,
   5 tiles of 4 quarters). Models and textures are exported by Arffornia_Assets `node concepts/hand-blocks/v3/export.mjs` and copied
   in; never edit them by hand. Every face of a connected model needs a `cullface` (`ShippedConnectedModelsTest`). A block with a mechanism

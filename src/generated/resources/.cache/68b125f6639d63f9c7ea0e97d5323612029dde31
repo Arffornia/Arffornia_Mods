@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-22T20:29:50.186814538	Arffornia multiblocks
+// 1.21.1	2026-12-22T20:52:46.303054787	Arffornia multiblocks
 47eb310488f8cdcf362392264e605ee3b13af7b2 assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/alloy_furnace.md
 24d6b8e863852549ab995d4dc6c2e370bd7ad673 assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/assembler.md
 2041e09f00fb02495c34183e2fe45b00b7d11dd8 assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/calorimeter.md
@@ -29,10 +29,10 @@ e272bb168f738f4dbb0774b8f05930fdd8afd4b3 data/arffornia/multiblock/smelter.json
 2c7a18c0c5103ecb04605a596365eedef30564fe data/arffornia/multiblock/spectrometer.json
 80da3837fe32a264687558813501db9533c850f2 data/arffornia/multiblock/tunnel_kiln.json
 867d0156102a6fca8e81e03ff2a0bdd59c37fab8 data/arffornia/multiblock/void_analyser.json
-0d2c22e3ff4da8aac807fba94db272370f77ca98 data/arffornia/structure/multiblock/assembler.nbt
-ce8857587123d7691430f0e2fbdbf143c2938328 data/arffornia/structure/multiblock/calorimeter.nbt
-9e999a47ec4e6904694cc95e7f46aa363ec0f3d2 data/arffornia/structure/multiblock/particle_injector.nbt
-00480fab4c8a9b322845e2fa22f1dbab2a96f0c7 data/arffornia/structure/multiblock/quantum_trap.nbt
-90e4ca7c1172a72f0d45b556f9840ef5dd471fc9 data/arffornia/structure/multiblock/smelter.nbt
-6951a255bef89a78661c3305606856201070be3c data/arffornia/structure/multiblock/spectrometer.nbt
-3c1dce71f66bf75337a32dec8e26c777083fc85a data/arffornia/structure/multiblock/void_analyser.nbt
+b100fe9fc20a60d9a0e489a77088578db1ef4168 data/arffornia/structure/multiblock/assembler.nbt
+057dcd69ae0ca39172021eedd9804a43436d92d4 data/arffornia/structure/multiblock/calorimeter.nbt
+af71bc074f9361cae4d57f72abd897632067578c data/arffornia/structure/multiblock/particle_injector.nbt
+b0404695a63b39d4f403a1b8d5a1cb992c7666b5 data/arffornia/structure/multiblock/quantum_trap.nbt
+539496ab005b2748428a84d3c792c0957c362949 data/arffornia/structure/multiblock/smelter.nbt
+752f371e33546cc2e150a640f4b97b1c16972616 data/arffornia/structure/multiblock/spectrometer.nbt
+6062a6900dad12d18576b79212302788fa528d8d data/arffornia/structure/multiblock/void_analyser.nbt

@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -28,12 +29,15 @@ import java.util.Map;
 public class PortBlock extends DirectionalBlock {
     private static final List<Direction> FRONT_FIRST = List.of(Direction.NORTH, Direction.WEST, Direction.EAST, Direction.SOUTH, Direction.UP, Direction.DOWN);
 
+    /** Flames, rollers and drip move. Never set in the world: a placed port is still, and only the renderer of a formed machine asks for it. */
+    public static final BooleanProperty WORKING = BooleanProperty.create("working");
+
     private final PortKind kind;
 
     public PortBlock(PortKind kind, Properties properties) {
         super(properties);
         this.kind = kind;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WORKING, false));
     }
 
     private static volatile Map<PortKind, Block> byKind;
@@ -80,7 +84,7 @@ public class PortBlock extends DirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, WORKING);
     }
 
     @Override

@@ -53,9 +53,9 @@ public class ModBlocks {
     public static final DeferredBlock<MultiblockPartBlock> MULTIBLOCK_PART = BLOCKS.register("multiblock_part", () -> new MultiblockPartBlock());
 
     public static final DeferredBlock<Block> MACHINE_CASING = registerBlock("machine_casing",
-            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)));
     public static final DeferredBlock<ControllerBlock> SMELTER_CONTROLLER = registerBlock("smelter_controller",
-            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.5F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops()));
+            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.5F, 6.0F).sound(SoundType.STONE)));
     public static final DeferredBlock<PortBlock> ITEM_INPUT_PORT = registerBlock("item_input_port", () -> port(PortKind.ITEM_INPUT));
     public static final DeferredBlock<PortBlock> ITEM_OUTPUT_PORT = registerBlock("item_output_port", () -> port(PortKind.ITEM_OUTPUT));
     public static final DeferredBlock<PortBlock> ENERGY_INPUT_PORT = registerBlock("energy_input_port", () -> port(PortKind.ENERGY_INPUT));
@@ -65,10 +65,10 @@ public class ModBlocks {
 
     public static final DeferredBlock<ControllerBlock> ALLOY_CRUCIBLE = registerBlock("alloy_crucible",
             () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.STONE)
-                    .requiresCorrectToolForDrops().lightLevel(state -> 3)));
+                    .lightLevel(state -> 3)));
     public static final DeferredBlock<MoltenChannelBlock> MOLTEN_CHANNEL = registerBlock("molten_channel",
             () -> new MoltenChannelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_ORANGE).strength(2.0F, 6.0F).sound(SoundType.STONE)
-                    .requiresCorrectToolForDrops().noOcclusion()));
+                    .noOcclusion()));
     public static final DeferredBlock<TutorialGateBlock> TUTORIAL_GATE = registerBlock("tutorial_gate",
             () -> new TutorialGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1.0F, 3600000.0F).noCollission()
                     .noLootTable().lightLevel(state -> 10).sound(SoundType.AMETHYST)));
@@ -87,20 +87,18 @@ public class ModBlocks {
     public static final DeferredBlock<PortBlock> FLUID_INPUT_PORT = registerBlock("fluid_input_port", () -> port(PortKind.FLUID_INPUT));
     public static final DeferredBlock<PortBlock> FLUID_OUTPUT_PORT = registerBlock("fluid_output_port", () -> port(PortKind.FLUID_OUTPUT));
     public static final DeferredBlock<Block> SETTLING_TANK_CASING = registerBlock("settling_tank_casing",
-            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.COPPER).requiresCorrectToolForDrops()));
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.COPPER)));
     public static final DeferredBlock<ControllerBlock> SETTLING_TANK_CONTROLLER = registerBlock("settling_tank_controller",
-            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.COPPER).requiresCorrectToolForDrops()));
+            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.COPPER)));
     public static final DeferredBlock<SettlingTankBlock> SETTLING_TANK = BLOCKS.register("settling_tank", () -> new SettlingTankBlock());
     public static final DeferredBlock<ControllerBlock> INJECTOR_CONTROLLER = registerBlock("injector_controller",
-            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.METAL)
-                    .requiresCorrectToolForDrops()));
+            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.METAL)));
     public static final DeferredBlock<InjectorBlock> PARTICLE_INJECTOR = BLOCKS.register("particle_injector", () -> new InjectorBlock());
     public static final DeferredBlock<PylonBlock> PYLON_MK1 = registerBlock("accelerator_pylon_mk1", () -> pylon(45));
     public static final DeferredBlock<PylonBlock> PYLON_MK2 = registerBlock("accelerator_pylon_mk2", () -> pylon(60));
     public static final DeferredBlock<PylonBlock> PYLON_MK3 = registerBlock("accelerator_pylon_mk3", () -> pylon(90));
     public static final DeferredBlock<ControllerBlock> SPECTROMETER_CORE = registerBlock("spectrometer_core",
-            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.5F, 6.0F).sound(SoundType.METAL)
-                    .requiresCorrectToolForDrops()));
+            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.5F, 6.0F).sound(SoundType.METAL)));
     public static final DeferredBlock<DetectorBlock> SPECTROMETER = BLOCKS.register("spectrometer", () -> new DetectorBlock());
     public static final DeferredBlock<ControllerBlock> CALORIMETER_CORE = registerBlock("calorimeter_core", () -> detectorCore(MapColor.COLOR_RED));
     public static final DeferredBlock<DetectorBlock> CALORIMETER = BLOCKS.register("calorimeter", () -> new DetectorBlock());
@@ -110,7 +108,7 @@ public class ModBlocks {
     public static final DeferredBlock<DetectorBlock> VOID_ANALYSER = BLOCKS.register("void_analyser", () -> new DetectorBlock());
 
     private static ControllerBlock detectorCore(MapColor colour) {
-        return new ControllerBlock(BlockBehaviour.Properties.of().mapColor(colour).strength(3.5F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());
+        return new ControllerBlock(BlockBehaviour.Properties.of().mapColor(colour).strength(3.5F, 6.0F).sound(SoundType.METAL));
     }
 
     private static PylonBlock pylon(int maxBend) {
@@ -119,11 +117,11 @@ public class ModBlocks {
     }
 
     public static final DeferredBlock<ControllerBlock> TUNNEL_KILN_ENTRY = registerBlock("tunnel_kiln_entry",
-            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).sound(SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()));
+            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).sound(SoundType.DEEPSLATE_BRICKS)));
     public static final DeferredBlock<Block> TUNNEL_KILN_EXIT = registerBlock("tunnel_kiln_exit",
-            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).sound(SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()));
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).sound(SoundType.DEEPSLATE_BRICKS)));
     public static final DeferredBlock<Block> TUNNEL_KILN_CASING = registerBlock("tunnel_kiln_casing",
-            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).sound(SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()));
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).sound(SoundType.DEEPSLATE_BRICKS)));
     public static final DeferredBlock<TunnelKilnBlock> TUNNEL_KILN = BLOCKS.register("tunnel_kiln", () -> new TunnelKilnBlock());
 
     /**
@@ -132,16 +130,16 @@ public class ModBlocks {
      */
     public static final DeferredBlock<PortBlock> FIREBOX = registerBlock("firebox",
             () -> new PortBlock(PortKind.FIREBOX, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(3.5F, 6.0F)
-                    .sound(SoundType.STONE).requiresCorrectToolForDrops()));
+                    .sound(SoundType.STONE)));
     /** Spec 028: the Assembler joins parts from up to four items and one fluid. */
     public static final DeferredBlock<ControllerBlock> ASSEMBLER_CONTROLLER = registerBlock("assembler_controller",
-            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+            () -> new ControllerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)));
     public static final DeferredBlock<AssemblerBlock> ASSEMBLER = BLOCKS.register("assembler", () -> new AssemblerBlock());
     public static final DeferredBlock<LiquidBlock> WOOD_TAR = BLOCKS.register("wood_tar",
             () -> new LiquidBlock(ModFluids.WOOD_TAR.get(), BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).mapColor(MapColor.COLOR_BLACK)));
 
     private static PortBlock port(PortKind kind) {
-        return new PortBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());
+        return new PortBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL));
     }
 
 

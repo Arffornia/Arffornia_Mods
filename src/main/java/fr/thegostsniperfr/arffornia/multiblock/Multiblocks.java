@@ -103,6 +103,7 @@ public final class Multiblocks {
     /**
      * Tells the player what is left to build around the unformed controller at {@code pos}, or that the Wrench comes next.
      * It goes above the hotbar: chat lines stay, cover the plan and go out of date. A broken rule takes a sentence, so chat.
+     * On the clicked controller itself the hologram already says that it is too low or complete.
      */
     public static void explain(ServerLevel level, BlockPos pos, ServerPlayer player) {
         if (!ServerPayloadChecks.allowRequest(player, "multiblock_status", STATUS_COOLDOWN_MS)) {
@@ -112,7 +113,12 @@ public final class Multiblocks {
         MultiblockDefinitions.forTrigger(level, level.getBlockState(trigger).getBlock())
                 .ifPresent(definition -> {
                     BlockGetter loaded = new LoadedBlocks(level);
-                    boolean breaksRule = definition.shape().match(loaded, trigger).isEmpty() && progress(loaded, trigger, definition).isComplete();
+                    boolean isReady = definition.shape().match(loaded, trigger).isPresent();
+                    BuildProgress progress = progress(loaded, trigger, definition);
+                    if (trigger.equals(pos) && (isReady || progress.buried() > 0)) {
+                        return;
+                    }
+                    boolean breaksRule = !isReady && progress.isComplete();
                     player.displayClientMessage(status(loaded, trigger, definition), !breaksRule);
                 });
     }
@@ -209,7 +215,7 @@ public final class Multiblocks {
         return original.isAir() ? List.of() : original.getDrops(params);
     }
 
-    /** A formed block harvests like the block it replaced, so a pickaxe-only casing does not drop to a bare hand. */
+    /** A formed block harvests like the block it replaced, so one that needs a tool does not drop to a bare hand. */
     static boolean canHarvest(BlockState original, BlockGetter level, BlockPos pos, Player player) {
         return !original.isAir() && original.canHarvestBlock(level, pos, player);
     }

@@ -176,16 +176,56 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM, batch = BATCH)
-    public static void controllerAnswersAnEmptyHandAndLetsBlocksBePlaced(GameTestHelper helper) {
-        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
-        List<Component> answers = new ArrayList<>();
-        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "plan_reader")) {
+    /** A player who writes down every message; each one is new, since a player gets one answer per cooldown. */
+    private static FakePlayer reader(GameTestHelper helper, List<Component> answers) {
+        return new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "plan_reader")) {
             @Override
             public void displayClientMessage(Component message, boolean isAboveHotbar) {
                 answers.add(message);
             }
         };
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void tooLowAndCompleteAreLeftToTheHologram(GameTestHelper helper) {
+        List<Component> answers = new ArrayList<>();
+        BlockPos onTheFloor = CONTROLLER.below();
+        BlockPos.betweenClosed(onTheFloor.offset(-2, -1, -2), onTheFloor.offset(2, -1, 2)).forEach(pos -> helper.setBlock(pos, Blocks.DIRT));
+        helper.setBlock(onTheFloor, ModBlocks.SMELTER_CONTROLLER.get());
+        assertStatus(helper, status(helper, onTheFloor), "status_buried", 1);
+        Multiblocks.explain(helper.getLevel(), helper.absolutePos(onTheFloor), reader(helper, answers));
+
+        build(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        assertStatus(helper, status(helper, CONTROLLER), "ready");
+        Multiblocks.explain(helper.getLevel(), helper.absolutePos(CONTROLLER), reader(helper, answers));
+
+        helper.assertTrue(answers.isEmpty(), "Said twice: " + answers);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void multiblockPartsBrokenByHandDropThemselves(GameTestHelper helper) {
+        FakePlayer player = reader(helper, new ArrayList<>());
+        BlockPos pos = helper.absolutePos(CONTROLLER);
+        Stream<Block> parts = BuiltInRegistries.BLOCK.stream().flatMap(block -> MultiblockDefinitions.forTrigger(helper.getLevel(), block).stream())
+                .flatMap(definition -> MultiblockPlan.of(definition).accepted().stream())
+                .filter(block -> BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Arffornia.MODID));
+
+        List<Block> lost = Stream.concat(parts, Stream.of(ModBlocks.SPACE_ELEVATOR.get())).distinct().filter(block -> {
+            BlockState state = block.defaultBlockState();
+            return !player.hasCorrectToolForDrops(state, helper.getLevel(), pos)
+                    || Block.getDrops(state, helper.getLevel(), pos, null, player, ItemStack.EMPTY).stream().noneMatch(drop -> drop.is(block.asItem()));
+        }).toList();
+
+        helper.assertTrue(lost.isEmpty(), "Lost when broken by hand: " + lost);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void controllerAnswersAnEmptyHandAndLetsBlocksBePlaced(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        List<Component> answers = new ArrayList<>();
+        FakePlayer player = reader(helper, answers);
         BlockPos pos = helper.absolutePos(CONTROLLER);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
 
@@ -243,6 +283,19 @@ public final class MultiblockPlanGameTests {
 
         List<BlockPos> expected = List.of(crucible, crucible);
         helper.assertTrue(linked.equals(expected) && beforeTheChannels.equals(expected), "Got " + linked + " and " + beforeTheChannels);
+        helper.succeed();
+    }
+
+    /** The hologram's label is on the crucible, so the kiln's own click still needs words. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void kilnControllerOfACompleteFurnaceStillAnswers(GameTestHelper helper) {
+        MultiblockPlan plan = build(helper, ModBlocks.ALLOY_CRUCIBLE.get());
+        BlockPos kiln = plan.blocks().stream().filter(block -> block.state().is(ModBlocks.SMELTER_CONTROLLER.get())).findFirst().orElseThrow().pos();
+        List<Component> answers = new ArrayList<>();
+
+        Multiblocks.explain(helper.getLevel(), helper.absolutePos(CONTROLLER.offset(kiln.subtract(plan.trigger()))), reader(helper, answers));
+
+        helper.assertTrue(answers.size() == 1, "Got " + answers);
         helper.succeed();
     }
 

@@ -60,7 +60,6 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                 .mapColor(MapColor.METAL)
                 .strength(3.5F, 6.0F)
                 .sound(SoundType.METAL)
-                .requiresCorrectToolForDrops()
                 .noOcclusion()
         );
         this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH));

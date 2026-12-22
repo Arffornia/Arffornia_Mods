@@ -11,6 +11,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = Arffornia.MODID)
@@ -37,6 +38,11 @@ public final class CrateEvents {
     }
 
     @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        LootStash.onServerStopped();
+    }
+
+    @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             giveStashedLoot(player);
@@ -45,11 +51,10 @@ public final class CrateEvents {
 
     /** Gives what waits in the {@link LootStash} and says how much room the rest needs. */
     public static void giveStashedLoot(ServerPlayer player) {
-        LootStash stash = LootStash.get(player.server);
-        if (!stash.has(player.getUUID())) {
+        if (!LootStash.has(player)) {
             return;
         }
-        int missing = stash.deliver(player);
+        int missing = LootStash.deliver(player);
         if (missing > 0) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.free_slots", missing,
                     Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.RED));

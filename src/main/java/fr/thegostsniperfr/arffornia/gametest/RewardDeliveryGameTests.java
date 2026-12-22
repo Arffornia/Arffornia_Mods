@@ -5,18 +5,24 @@ import fr.thegostsniperfr.arffornia.crate.CrateKey;
 import fr.thegostsniperfr.arffornia.item.CrateKeyItem;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.shop.InventoryRoom;
+import fr.thegostsniperfr.arffornia.shop.LegacyLootStash;
 import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.shop.PendingReward;
 import fr.thegostsniperfr.arffornia.shop.RewardDelivery;
 import fr.thegostsniperfr.arffornia.shop.RewardEntry;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.EventHooks;
 import com.mojang.authlib.GameProfile;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -111,12 +117,84 @@ public final class RewardDeliveryGameTests {
         delivery.deliver(player, new PendingReward(4, "shop", List.of(new RewardEntry.Item("minecraft:diamond", 5))));
 
         helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0, "no room, nothing given");
-        helper.assertTrue(LootStash.get(helper.getLevel().getServer()).waiting(player.getUUID()).stream().mapToInt(ItemStack::getCount).sum() == 5,
+        helper.assertTrue(LootStash.waiting(player).stream().mapToInt(ItemStack::getCount).sum() == 5,
                 "5 diamonds stashed");
         helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(8)).isEmpty(), "nothing dropped");
         player.getInventory().setItem(0, ItemStack.EMPTY);
-        helper.assertTrue(LootStash.get(helper.getLevel().getServer()).deliver(player) == 0, "stash emptied once there is room");
+        helper.assertTrue(LootStash.deliver(player) == 0, "stash emptied once there is room");
         helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 5, "stashed diamonds given");
+        helper.succeed();
+    }
+
+    /** What the player file holds, loaded as after a crash. */
+    private static ServerPlayer restart(GameTestHelper helper, ServerPlayer player, CompoundTag file) {
+        ServerPlayer again = new FakePlayer(helper.getLevel(), player.getGameProfile());
+        again.load(file);
+        return again;
+    }
+
+    private static CompoundTag playerFile(ServerPlayer player) {
+        return player.saveWithoutId(new CompoundTag());
+    }
+
+    @GameTest(template = "platform")
+    public static void stashedLootIsGivenOnceWhicheverPlayerFileACrashLeaves(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        LootStash.add(player, List.of(new ItemStack(Items.DIAMOND, 5)));
+
+        CompoundTag before = playerFile(player);
+        LootStash.deliver(player);
+        CompoundTag after = playerFile(player);
+
+        for (CompoundTag file : List.of(before, after)) {
+            ServerPlayer again = restart(helper, player, file);
+            LootStash.deliver(again);
+            LootStash.deliver(again);
+            helper.assertTrue(count(again, Items.DIAMOND) == 5, "5 diamonds after a restart, got " + count(again, Items.DIAMOND));
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void stashedLootFollowsThePlayerThroughDeath(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        LootStash.add(player, List.of(new ItemStack(Items.DIAMOND, 5)));
+        ServerPlayer respawned = new FakePlayer(helper.getLevel(), player.getGameProfile());
+
+        respawned.restoreFrom(player, false);
+        EventHooks.onPlayerClone(respawned, player, true);
+        LootStash.deliver(respawned);
+
+        helper.assertTrue(count(respawned, Items.DIAMOND) == 5, "5 diamonds after a death, got " + count(respawned, Items.DIAMOND));
+        helper.succeed();
+    }
+
+    /** The world file of earlier versions is never rewritten, so it still lists the items after they were given. */
+    @GameTest(template = "platform")
+    public static void lootStashedByThePreviousVersionIsGivenOnce(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        MinecraftServer server = helper.getLevel().getServer();
+        ListTag stacks = new ListTag();
+        stacks.add(new ItemStack(Items.DIAMOND, 5).save(server.registryAccess()));
+        CompoundTag entry = new CompoundTag();
+        entry.putLong("id", 1);
+        entry.putUUID("player", player.getUUID());
+        entry.put("stacks", stacks);
+        ListTag entries = new ListTag();
+        entries.add(entry);
+        CompoundTag world = new CompoundTag();
+        world.put("entries", entries);
+        server.overworld().getDataStorage().set(LegacyLootStash.NAME, LegacyLootStash.load(world, server.registryAccess()));
+
+        CompoundTag before = playerFile(player);
+        LootStash.deliver(player);
+        CompoundTag after = playerFile(player);
+
+        for (CompoundTag file : List.of(before, after)) {
+            ServerPlayer again = restart(helper, player, file);
+            LootStash.deliver(again);
+            helper.assertTrue(count(again, Items.DIAMOND) == 5, "5 diamonds, got " + count(again, Items.DIAMOND));
+        }
         helper.succeed();
     }
 }

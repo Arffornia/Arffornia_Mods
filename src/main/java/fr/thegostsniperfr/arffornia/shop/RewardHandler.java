@@ -105,7 +105,7 @@ public class RewardHandler {
             return CompletableFuture.completedFuture(JoinOutcome.NOTHING);
         }
         Set<Long> open = RewardClaimLedger.get(server).openClaimsOf(uuid).stream().map(RewardClaimLedger.Entry::rewardId).collect(Collectors.toSet());
-        int stashMissing = LootStash.get(server).deliver(player);
+        int stashMissing = LootStash.deliver(player);
         boolean othersWaiting = stashMissing > 0 || found.rewards().stream().anyMatch(r -> !onlyKeys(r) && !open.contains(r.id()));
         boolean keysWaiting = found.rewards().stream().anyMatch(RewardHandler::onlyKeys);
         if (!keysWaiting && open.isEmpty() || !claimsInFlight.add(uuid)) {
@@ -193,7 +193,7 @@ public class RewardHandler {
             tellAfterTutorial(player);
             return CompletableFuture.completedFuture(null);
         }
-        int stashMissing = LootStash.get(server).deliver(player);
+        int stashMissing = LootStash.deliver(player);
 
         return client.fetchPending(uuid)
                 .thenComposeAsync(result -> claimAll(uuid, result, stashMissing), server)

@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.progression;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.shop.StashedLoot;
 import fr.thegostsniperfr.arffornia.stats.DailyPlaytime;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -10,6 +11,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 
 public final class ModAttachments {
@@ -34,6 +37,14 @@ public final class ModAttachments {
     /** Epoch millis up to which this session's playtime is counted; reset at each login, so the saved value is never read. */
     public static final Supplier<AttachmentType<Long>> PLAYTIME_COUNTED_UNTIL = ATTACHMENT_TYPES.register("playtime_counted_until",
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build());
+
+    /** Items won and not received yet, saved in the same file as the inventory they go to. */
+    public static final Supplier<AttachmentType<StashedLoot>> STASHED_LOOT = ATTACHMENT_TYPES.register("stashed_loot",
+            () -> AttachmentType.builder(() -> StashedLoot.NONE).serialize(StashedLoot.SERIALIZER).copyOnDeath().build());
+
+    /** Stage Crate keys received, as {@code StageKeyLedger} names them, saved in the same file as the keys. */
+    public static final Supplier<AttachmentType<Set<String>>> STAGE_KEYS_RECEIVED = ATTACHMENT_TYPES.register("stage_keys_received",
+            () -> AttachmentType.<Set<String>>builder(() -> Set.of()).serialize(Codec.STRING.listOf().xmap(Set::copyOf, List::copyOf)).copyOnDeath().build());
 
     /** Spec 024: the player's unlocks, counters and toasted notices, a copy of the website record. */
     public static final Supplier<AttachmentType<fr.thegostsniperfr.arffornia.achievement.AchievementState>> ACHIEVEMENTS = ATTACHMENT_TYPES.register("achievements",

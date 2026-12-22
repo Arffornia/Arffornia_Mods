@@ -17,6 +17,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -204,7 +205,7 @@ public final class CrateGameTests {
             helper.assertTrue(!crate.isOpening(), "the sequence ends when the opener leaves");
             helper.assertTrue(nothingDropped(helper), "nothing dropped");
             FakePlayer back = new FakePlayer(helper.getLevel(), player.getGameProfile());
-            back.getInventory().clearContent();
+            back.load(player.saveWithoutId(new CompoundTag()));
             CrateEvents.giveStashedLoot(back);
             helper.assertTrue(lootCount(back) > 0, "the loot is given on the next join");
             helper.succeed();

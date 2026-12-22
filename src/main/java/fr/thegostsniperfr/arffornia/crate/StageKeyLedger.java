@@ -9,7 +9,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -20,8 +20,8 @@ import java.util.UUID;
 
 /**
  * Stage crate keys, saved with the world. {@code granted} holds every (progression, stage, player) ever granted and is
- * never emptied, so a re-sync or a restart cannot give twice. {@code pending} holds the stage numbers whose key a
- * player has not received yet. {@code rosters} remembers who plays each progression (its FTB party, else its players),
+ * never emptied. What a player received is in their own file, with the keys, so a crash can neither lose a key nor give it
+ * twice. {@code rosters} remembers who plays each progression (its FTB party, else its players),
  * so a stage opened while nobody of the team is online still goes to the team as it is at that moment.
  * Server thread only.
  */
@@ -31,8 +31,16 @@ public final class StageKeyLedger extends SavedData {
     public record Roster(Optional<UUID> partyId, Set<UUID> players) {
     }
 
+    /** A granted key: {@code id} is "progression|stage". */
+    public record Owed(String id, int stage) {
+        private static Owed of(String entry) {
+            String id = entry.substring(0, entry.lastIndexOf('|'));
+            return new Owed(id, Integer.parseInt(id.substring(id.indexOf('|') + 1)));
+        }
+    }
+
     private final Set<String> granted = new HashSet<>();
-    private final Map<UUID, List<Integer>> pending = new HashMap<>();
+    private final Set<String> givenByEarlierVersions = new HashSet<>();
     private final Map<Long, Roster> rosters = new HashMap<>();
 
     public static StageKeyLedger get(MinecraftServer server) {
@@ -44,22 +52,14 @@ public final class StageKeyLedger extends SavedData {
         if (!granted.add(progressionId + "|" + stage + "|" + player)) {
             return false;
         }
-        pending.computeIfAbsent(player, ignored -> new ArrayList<>()).add(stage);
         setDirty();
         return true;
     }
 
-    public List<Integer> pending(UUID player) {
-        return List.copyOf(pending.getOrDefault(player, List.of()));
-    }
-
-    public List<Integer> takePending(UUID player) {
-        List<Integer> stages = pending.remove(player);
-        if (stages == null) {
-            return List.of();
-        }
-        setDirty();
-        return stages;
+    /** The keys granted to this player that are neither in {@code received}, from their file, nor given by an earlier version. */
+    public List<Owed> owed(UUID player, Set<String> received) {
+        return granted.stream().filter(entry -> entry.endsWith("|" + player) && !givenByEarlierVersions.contains(entry))
+                .map(Owed::of).filter(owed -> !received.contains(owed.id())).sorted(Comparator.comparingInt(Owed::stage)).toList();
     }
 
     public Optional<Roster> roster(long progressionId) {
@@ -77,9 +77,9 @@ public final class StageKeyLedger extends SavedData {
         ListTag grantedList = new ListTag();
         granted.stream().sorted().forEach(key -> grantedList.add(StringTag.valueOf(key)));
         tag.put("granted", grantedList);
-        CompoundTag pendingTag = new CompoundTag();
-        pending.forEach((player, stages) -> pendingTag.putIntArray(player.toString(), stages.stream().mapToInt(Integer::intValue).toArray()));
-        tag.put("pending", pendingTag);
+        ListTag givenList = new ListTag();
+        givenByEarlierVersions.stream().sorted().forEach(key -> givenList.add(StringTag.valueOf(key)));
+        tag.put("given_by_earlier_versions", givenList);
         CompoundTag rostersTag = new CompoundTag();
         rosters.forEach((id, roster) -> {
             CompoundTag entry = new CompoundTag();
@@ -96,14 +96,10 @@ public final class StageKeyLedger extends SavedData {
     public static StageKeyLedger load(CompoundTag tag, HolderLookup.Provider registries) {
         StageKeyLedger ledger = new StageKeyLedger();
         tag.getList("granted", Tag.TAG_STRING).forEach(entry -> ledger.granted.add(entry.getAsString()));
-        CompoundTag pendingTag = tag.getCompound("pending");
-        for (String player : pendingTag.getAllKeys()) {
-            List<Integer> stages = new ArrayList<>();
-            for (int stage : pendingTag.getIntArray(player)) {
-                stages.add(stage);
-            }
-            ledger.pending.put(UUID.fromString(player), stages);
+        if (tag.contains("pending")) {
+            ledger.importPending(tag.getCompound("pending"));
         }
+        tag.getList("given_by_earlier_versions", Tag.TAG_STRING).forEach(entry -> ledger.givenByEarlierVersions.add(entry.getAsString()));
         CompoundTag rostersTag = tag.getCompound("rosters");
         for (String id : rostersTag.getAllKeys()) {
             CompoundTag entry = rostersTag.getCompound(id);
@@ -113,5 +109,16 @@ public final class StageKeyLedger extends SavedData {
             ledger.rosters.put(Long.parseLong(id), new Roster(party, Set.copyOf(players)));
         }
         return ledger;
+    }
+
+    /** Earlier versions listed the stages still to give, without their progression: any grant of that stage will do. */
+    private void importPending(CompoundTag pending) {
+        givenByEarlierVersions.addAll(granted);
+        for (String player : pending.getAllKeys()) {
+            for (int stage : pending.getIntArray(player)) {
+                givenByEarlierVersions.stream().filter(entry -> entry.endsWith("|" + stage + "|" + player)).findFirst()
+                        .ifPresent(givenByEarlierVersions::remove);
+            }
+        }
     }
 }

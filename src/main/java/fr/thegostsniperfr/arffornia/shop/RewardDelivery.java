@@ -133,7 +133,7 @@ public final class RewardDelivery {
     public void deliver(ServerPlayer player, PendingReward reward, Prepared prepared) {
         List<ItemStack> leftovers = InventoryRoom.give(player.getInventory(), prepared.stacks());
         if (!leftovers.isEmpty()) {
-            LootStash.get(server).add(player.getUUID(), leftovers, false);
+            LootStash.add(player, leftovers);
             Arffornia.LOGGER.warn("Reward {} for {}: {} did not fit and wait in the stash", reward.id(), player.getName().getString(), leftovers);
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.stashed", InventoryRoom.slotsFor(leftovers),
                     Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));

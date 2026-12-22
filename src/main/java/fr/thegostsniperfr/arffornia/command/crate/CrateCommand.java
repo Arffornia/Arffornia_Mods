@@ -109,7 +109,7 @@ public final class CrateCommand {
             List<ItemStack> keys = CrateKeyItem.stacks(crate.id(), target, count);
             List<ItemStack> leftovers = TutorialDimension.hasPlotInventory(target) ? keys : InventoryRoom.give(target.getInventory(), keys);
             if (!leftovers.isEmpty()) {
-                LootStash.get(target.server).add(target.getUUID(), leftovers, false);
+                LootStash.add(target, leftovers);
             }
             context.getSource().sendSuccess(() -> Component.translatable("commands.arffornia.crate.keys_given", count, crate.name(), target.getDisplayName())
                     .withStyle(ChatFormatting.GREEN), true);

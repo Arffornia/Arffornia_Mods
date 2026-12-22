@@ -109,8 +109,12 @@ paths:
   (hoops and field rings swept through a turn) into `src/main/resources/arffornia/elevator/layout.txt`, the phase of a
   cell being the earliest of the bones in it (foundation: pads, legs, bay, deck to y 16; tower: mast, rails, hoops to
   51; crown: crown and spire to 54); re-run it when the model's shape changes. The capsule port (`CAPSULE_PORT`, local
-  (9, 0, 9), west when the front faces south) exposes the storage to hoppers and pipes; the Noyau port (`NOYAU_PORT`,
-  (-9, 0, 9)) is only a cell until the Noyau module exists. Placement is refused (`SpaceElevatorItem.refusal`,
+  (9, 0, 9), west when the front faces south) takes from hoppers and pipes only what the goal and the next phase still
+  miss (`CapsuleIntake`); the Noyau port (`NOYAU_PORT`, (-9, 0, 9), `NoyauPort`) takes the open stage's module items still
+  missing and holds nothing. Threshold and module come from the website's state (`StageModule`), never from constants.
+  What it took waits in the Elevator's NBT (`NoyauLedger`); `NoyauDeliveries` sends it through the progression outbox only
+  once the chunks around the port and the feeding player's file are on the disk, and under one event id until answered:
+  sending earlier would count items a crash gives back. Placement is refused (`SpaceElevatorItem.refusal`,
   red action bar) when the team already has one (`PlacedElevators`), a cell is not air or replaceable, or under 70 % of
   the base stands on sturdy ground (`ElevatorSite`); the client draws the whole tower as a green or red ghost while
   the kit is held (`client/multiblock/ElevatorPreview`). Three phases (`ElevatorPhases`: costs, `DELIVERY_PHASE`,

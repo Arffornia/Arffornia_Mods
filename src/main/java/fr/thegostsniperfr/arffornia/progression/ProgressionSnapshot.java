@@ -19,7 +19,8 @@ import java.util.Set;
  * target; the website keeps it after the milestone is done, so ask {@link #hasOpenTarget()} before showing it.
  */
 public record ProgressionSnapshot(long id, Set<Integer> completedMilestones, @Nullable Integer currentMilestoneId,
-                                  boolean retired, Set<String> completedKeys, int openStage, @Nullable String targetKey) {
+                                  boolean retired, Set<String> completedKeys, int openStage, @Nullable String targetKey,
+                                  @Nullable StageModule module) {
     public static final int UNKNOWN_STAGE = 0;
 
     public static final Codec<ProgressionSnapshot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -29,13 +30,21 @@ public record ProgressionSnapshot(long id, Set<Integer> completedMilestones, @Nu
             Codec.BOOL.fieldOf("retired").forGetter(ProgressionSnapshot::retired),
             Codec.STRING.listOf().optionalFieldOf("completed_keys", List.of()).forGetter(s -> List.copyOf(s.completedKeys())),
             Codec.INT.optionalFieldOf("open_stage", UNKNOWN_STAGE).forGetter(ProgressionSnapshot::openStage),
-            Codec.STRING.optionalFieldOf("target_key").forGetter(s -> Optional.ofNullable(s.targetKey()))
-    ).apply(instance, (id, completed, target, retired, keys, openStage, targetKey) ->
-            new ProgressionSnapshot(id, Set.copyOf(completed), target.orElse(null), retired, Set.copyOf(keys), openStage, targetKey.orElse(null))));
+            Codec.STRING.optionalFieldOf("target_key").forGetter(s -> Optional.ofNullable(s.targetKey())),
+            StageModule.CODEC.optionalFieldOf("module").forGetter(s -> Optional.ofNullable(s.module()))
+    ).apply(instance, (id, completed, target, retired, keys, openStage, targetKey, module) ->
+            new ProgressionSnapshot(id, Set.copyOf(completed), target.orElse(null), retired, Set.copyOf(keys), openStage, targetKey.orElse(null), module.orElse(null))));
 
     public ProgressionSnapshot {
         completedMilestones = Set.copyOf(completedMilestones);
         completedKeys = Set.copyOf(completedKeys);
+        module = module != null && module.stage() == openStage ? module : null;
+    }
+
+    /** A progression whose Noyau module is not known. */
+    public ProgressionSnapshot(long id, Set<Integer> completedMilestones, @Nullable Integer currentMilestoneId, boolean retired,
+                               Set<String> completedKeys, int openStage, @Nullable String targetKey) {
+        this(id, completedMilestones, currentMilestoneId, retired, completedKeys, openStage, targetKey, null);
     }
 
     /** A progression whose target key is not known. */
@@ -69,37 +78,42 @@ public record ProgressionSnapshot(long id, Set<Integer> completedMilestones, @Nu
     public ProgressionSnapshot withCompletedMilestone(int milestoneId) {
         Set<Integer> completed = new HashSet<>(completedMilestones);
         completed.add(milestoneId);
-        return new ProgressionSnapshot(id, completed, currentMilestoneId, retired, completedKeys, openStage, targetKey);
+        return new ProgressionSnapshot(id, completed, currentMilestoneId, retired, completedKeys, openStage, targetKey, module);
     }
 
     public ProgressionSnapshot withCompletedKey(String milestoneKey) {
         Set<String> keys = new HashSet<>(completedKeys);
         keys.add(milestoneKey);
-        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, keys, openStage, targetKey);
+        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, keys, openStage, targetKey, module);
     }
 
     public ProgressionSnapshot withoutCompletedKey(String milestoneKey) {
         Set<String> keys = new HashSet<>(completedKeys);
         keys.remove(milestoneKey);
-        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, keys, openStage, targetKey);
+        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, keys, openStage, targetKey, module);
     }
 
     public ProgressionSnapshot withKeyedState(Set<String> keys, int stage, boolean isRetired) {
-        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired || isRetired, keys, stage, targetKey);
+        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired || isRetired, keys, stage, targetKey, module);
     }
 
     public ProgressionSnapshot withOpenStage(int stage) {
-        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, completedKeys, stage, targetKey);
+        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, completedKeys, stage, targetKey, module);
+    }
+
+    /** Dropped when it is not the open stage's: only that module counts. */
+    public ProgressionSnapshot withModule(@Nullable StageModule stageModule) {
+        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, completedKeys, openStage, targetKey, stageModule);
     }
 
     /** The row id is dropped, as only the website can tell it: the next refresh reads it. */
     public ProgressionSnapshot withTarget(@Nullable String milestoneKey) {
-        return new ProgressionSnapshot(id, completedMilestones, null, retired, completedKeys, openStage, milestoneKey);
+        return new ProgressionSnapshot(id, completedMilestones, null, retired, completedKeys, openStage, milestoneKey, module);
     }
 
     /** The same progression, with the key of the target {@code currentMilestoneId} already names. */
     public ProgressionSnapshot withTargetKey(@Nullable String milestoneKey) {
-        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, completedKeys, openStage, milestoneKey);
+        return new ProgressionSnapshot(id, completedMilestones, currentMilestoneId, retired, completedKeys, openStage, milestoneKey, module);
     }
 
     /** True while the team has a target it has not delivered yet. */

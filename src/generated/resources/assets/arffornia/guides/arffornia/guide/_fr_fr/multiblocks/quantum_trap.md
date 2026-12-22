@@ -70,9 +70,9 @@ Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:quantum
   <Block id="arffornia:machine_casing" x="4" y="2" z="0" />
   <Block id="arffornia:machine_casing" x="0" y="2" z="1" />
   <Block id="arffornia:machine_casing" x="4" y="2" z="1" />
-  <Block id="arffornia:item_output_port" x="0" y="2" z="2" />
+  <Block id="arffornia:item_output_port" x="0" y="2" z="2" p:facing="west" />
   <Block id="arffornia:quantum_trap_core" x="2" y="2" z="2" />
-  <Block id="arffornia:energy_input_port" x="4" y="2" z="2" />
+  <Block id="arffornia:energy_input_port" x="4" y="2" z="2" p:facing="east" />
   <Block id="arffornia:machine_casing" x="0" y="2" z="3" />
   <Block id="arffornia:machine_casing" x="4" y="2" z="3" />
   <Block id="arffornia:machine_casing" x="0" y="2" z="4" />
@@ -184,9 +184,9 @@ Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:quantum
   <Block id="arffornia:machine_casing" x="4" y="0" z="0" />
   <Block id="arffornia:machine_casing" x="0" y="0" z="1" />
   <Block id="arffornia:machine_casing" x="4" y="0" z="1" />
-  <Block id="arffornia:item_output_port" x="0" y="0" z="2" />
+  <Block id="arffornia:item_output_port" x="0" y="0" z="2" p:facing="west" />
   <Block id="arffornia:quantum_trap_core" x="2" y="0" z="2" />
-  <Block id="arffornia:energy_input_port" x="4" y="0" z="2" />
+  <Block id="arffornia:energy_input_port" x="4" y="0" z="2" p:facing="east" />
   <Block id="arffornia:machine_casing" x="0" y="0" z="3" />
   <Block id="arffornia:machine_casing" x="4" y="0" z="3" />
   <Block id="arffornia:machine_casing" x="0" y="0" z="4" />

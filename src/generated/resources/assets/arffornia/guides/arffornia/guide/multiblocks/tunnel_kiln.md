@@ -54,7 +54,7 @@ Every item spends its recipe's time inside the tunnel. A segment holds one item 
   <Block id="minecraft:glass" x="2" y="1" z="2" />
   <Block id="arffornia:tunnel_kiln_casing" x="0" y="1" z="3" />
   <Block id="minecraft:glass" x="2" y="1" z="3" />
-  <Block id="arffornia:item_output_port" x="0" y="1" z="4" />
+  <Block id="arffornia:item_output_port" x="0" y="1" z="4" p:facing="west" />
   <Block id="arffornia:tunnel_kiln_exit" x="1" y="1" z="4" />
   <Block id="arffornia:tunnel_kiln_casing" x="2" y="1" z="4" />
   <Block id="arffornia:tunnel_kiln_casing" x="0" y="2" z="0" />
@@ -108,7 +108,7 @@ Every item spends its recipe's time inside the tunnel. A segment holds one item 
   <Block id="minecraft:glass" x="2" y="0" z="2" />
   <Block id="arffornia:tunnel_kiln_casing" x="0" y="0" z="3" />
   <Block id="minecraft:glass" x="2" y="0" z="3" />
-  <Block id="arffornia:item_output_port" x="0" y="0" z="4" />
+  <Block id="arffornia:item_output_port" x="0" y="0" z="4" p:facing="west" />
   <Block id="arffornia:tunnel_kiln_exit" x="1" y="0" z="4" />
   <Block id="arffornia:tunnel_kiln_casing" x="2" y="0" z="4" />
 </GameScene>

@@ -2,8 +2,7 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
-import fr.thegostsniperfr.arffornia.compat.create.CreateCompat;
-import fr.thegostsniperfr.arffornia.compat.create.KineticInputPortBlock;
+import fr.thegostsniperfr.arffornia.compat.create.CreateTestSupport;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
@@ -71,11 +70,11 @@ public final class PortFrontGameTests {
 
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void kineticPortSavedWithoutAFrontKeepsItsShaftAxis(GameTestHelper helper) {
-        KineticInputPortBlock port = CreateCompat.KINETIC_INPUT_PORT.get();
+        Block port = CreateTestSupport.kineticPort();
         for (Direction.Axis axis : Direction.Axis.values()) {
             BlockState loaded = load(port, "axis", axis.getSerializedName());
 
-            helper.assertTrue(loaded.is(port) && port.getRotationAxis(loaded) == axis, "axis " + axis + " loaded as " + loaded);
+            helper.assertTrue(loaded.is(port) && CreateTestSupport.shaftAxis(loaded) == axis, "axis " + axis + " loaded as " + loaded);
         }
         helper.succeed();
     }
@@ -114,9 +113,9 @@ public final class PortFrontGameTests {
         assertFront(helper, ModBlocks.ITEM_INPUT_PORT.get(), 0, 0, Direction.NORTH);
         assertFront(helper, ModBlocks.ITEM_INPUT_PORT.get(), 90, 0, Direction.EAST);
         assertFront(helper, ModBlocks.ITEM_INPUT_PORT.get(), 0, 80, Direction.UP);
-        assertFront(helper, CreateCompat.KINETIC_INPUT_PORT.get(), 0, 0, Direction.NORTH);
-        assertFront(helper, CreateCompat.KINETIC_INPUT_PORT.get(), 90, 0, Direction.EAST);
-        assertFront(helper, CreateCompat.KINETIC_INPUT_PORT.get(), 180, 0, Direction.SOUTH);
+        assertFront(helper, CreateTestSupport.kineticPort(), 0, 0, Direction.NORTH);
+        assertFront(helper, CreateTestSupport.kineticPort(), 90, 0, Direction.EAST);
+        assertFront(helper, CreateTestSupport.kineticPort(), 180, 0, Direction.SOUTH);
         helper.succeed();
     }
 
@@ -132,22 +131,21 @@ public final class PortFrontGameTests {
     }
 
     private static Direction frontOf(BlockState state) {
-        return state.getBlock() instanceof KineticInputPortBlock ? KineticInputPortBlock.front(state) : state.getValue(PortBlock.FACING);
+        return state.hasProperty(PortBlock.FACING) ? state.getValue(PortBlock.FACING) : CreateTestSupport.kineticFront(state);
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void kineticPortFrontFollowsRotationMirrorAndWrench(GameTestHelper helper) {
-        KineticInputPortBlock port = CreateCompat.KINETIC_INPUT_PORT.get();
-        BlockState north = KineticInputPortBlock.withFront(port.defaultBlockState(), Direction.NORTH);
+        BlockState north = CreateTestSupport.kineticPort(Direction.NORTH);
 
-        assertFront(helper, port.rotate(north, Rotation.CLOCKWISE_90), Direction.EAST);
-        assertFront(helper, port.mirror(north, Mirror.LEFT_RIGHT), Direction.SOUTH);
-        assertFront(helper, port.getRotatedBlockState(north, Direction.UP), Direction.EAST);
-        assertFront(helper, port.getRotatedBlockState(north, Direction.NORTH), Direction.SOUTH);
+        assertFront(helper, north.rotate(Rotation.CLOCKWISE_90), Direction.EAST);
+        assertFront(helper, north.mirror(Mirror.LEFT_RIGHT), Direction.SOUTH);
+        assertFront(helper, CreateTestSupport.wrenched(north, Direction.UP), Direction.EAST);
+        assertFront(helper, CreateTestSupport.wrenched(north, Direction.NORTH), Direction.SOUTH);
         helper.succeed();
     }
 
     private static void assertFront(GameTestHelper helper, BlockState state, Direction expected) {
-        helper.assertTrue(KineticInputPortBlock.front(state) == expected, "Expected front " + expected + ", got " + state);
+        helper.assertTrue(frontOf(state) == expected, "Expected front " + expected + ", got " + state);
     }
 }

@@ -123,6 +123,7 @@ public final class PortFrontGameTests {
         FakePlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
         BlockPos pos = helper.absolutePos(new BlockPos(2, 3, 2));
         player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, pitch);
+        player.setYHeadRot(yaw);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
 
         BlockState placed = block.getStateForPlacement(new BlockPlaceContext(player, InteractionHand.MAIN_HAND, new ItemStack(block), hit));

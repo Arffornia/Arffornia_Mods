@@ -803,7 +803,8 @@ public final class PlaythroughRun {
                 for (TutorialClient.Highlight h : blocks) {
                     Vec3 to = h.box().getCenter().subtract(player.getEyePosition());
                     double degrees = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, to.normalize().dot(player.getLookAngle())))));
-                    if (!TutorialTrail.targetHidden() && TutorialTrail.isOnScreen(player.getLookAngle(), to) && to.length() < 64) {
+                    if (TutorialTrail.closeInView(player, h.box())
+                            || !TutorialTrail.targetHidden() && TutorialTrail.isOnScreen(player.getLookAngle(), to) && to.length() < 64) {
                         return String.format(Locale.ROOT, "target in view: highlight %.0f blocks away, %.0f degrees off the crosshair", to.length(), degrees);
                     }
                 }

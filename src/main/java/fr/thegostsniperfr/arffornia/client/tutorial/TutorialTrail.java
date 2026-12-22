@@ -130,9 +130,8 @@ public final class TutorialTrail {
             wanted = false;
             return;
         }
-        hidden = isHidden(player, target);
-        boolean near = horizontal(player.position(), target) <= NEAR;
-        wanted = hidden || !lookingAt(player, target) && !(near && partOnScreen(player, target));
+        hidden = pointsInSight(player, target).isEmpty();
+        wanted = hidden || !lookingAt(player, target) && !closeInView(player, target);
         BlockPos feet = player.blockPosition();
         if (--repathIn <= 0 && (path.isEmpty() || !feet.equals(pathFrom))) {
             repathIn = REPATH_TICKS;
@@ -171,19 +170,19 @@ public final class TutorialTrail {
         return points;
     }
 
-    private static boolean partOnScreen(LocalPlayer player, AABB box) {
-        return pointsOf(box).stream().anyMatch(point -> isOnScreen(player.getLookAngle(), point.subtract(player.getEyePosition())));
+    /** The points of {@code box} with nothing between them and the player's eyes, wherever they look. */
+    private static List<Vec3> pointsInSight(LocalPlayer player, AABB box) {
+        Vec3 eye = player.getEyePosition();
+        return pointsOf(box).stream().filter(point -> {
+            var hit = player.level().clip(new ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+            return hit.getType() == HitResult.Type.MISS || box.inflate(0.01).contains(hit.getLocation());
+        }).toList();
     }
 
-    private static boolean isHidden(LocalPlayer player, AABB box) {
-        Vec3 eye = player.getEyePosition();
-        for (Vec3 point : pointsOf(box)) {
-            var hit = player.level().clip(new ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
-            if (hit.getType() == HitResult.Type.MISS || box.inflate(0.01).contains(hit.getLocation())) {
-                return false;
-            }
-        }
-        return true;
+    /** Whether a close target needs no guide: a part of it is on the player's screen, not behind a wall. */
+    public static boolean closeInView(LocalPlayer player, AABB box) {
+        return horizontal(player.position(), box) <= NEAR && pointsInSight(player, box).stream()
+                .anyMatch(point -> isOnScreen(player.getLookAngle(), point.subtract(player.getEyePosition())));
     }
 
     private static boolean lookingAt(LocalPlayer player, AABB box) {
@@ -302,7 +301,7 @@ public final class TutorialTrail {
         Vec3 up = right.cross(look).normalize();
         double sx = to.dot(right);
         double sy = hidden && !ahead ? 0 : to.dot(up);
-        boolean aboveOrBelow = Math.abs(sy) > 0.7 * to.length();
+        boolean aboveOrBelow = Math.abs(to.y) > 0.7 * to.length();
         if (!ahead && !aboveOrBelow && Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
             sx = Math.copySign(to.length(), sx == 0 ? 1 : sx);
         }

@@ -84,14 +84,6 @@ public final class TutorialGuidanceGameTests {
     }
 
     /** The blocks outlined on the player's client, from the packets it got: a step end clears them, a move replaces them. */
-    private static JsonObject lastHighlight(ServerPlayer player) {
-        return ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
-                .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
-                .filter(ClientboundTutorialActionPacket.class::isInstance).map(ClientboundTutorialActionPacket.class::cast)
-                .map(action -> JsonParser.parseString(action.args()).getAsJsonObject())
-                .filter(args -> args.has("target")).reduce((earlier, later) -> later).orElseThrow();
-    }
-
     private static List<BlockPos> outlined(ServerPlayer player) {
         List<BlockPos> shown = new ArrayList<>();
         ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
@@ -108,6 +100,14 @@ public final class TutorialGuidanceGameTests {
                     }
                 });
         return shown;
+    }
+
+    private static JsonObject lastHighlight(ServerPlayer player) {
+        return ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
+                .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
+                .filter(ClientboundTutorialActionPacket.class::isInstance).map(ClientboundTutorialActionPacket.class::cast)
+                .map(action -> JsonParser.parseString(action.args()).getAsJsonObject())
+                .filter(args -> args.has("target")).reduce((earlier, later) -> later).orElseThrow();
     }
 
     /** What the graph page is told of the tour, from the last packet the player's client got. */

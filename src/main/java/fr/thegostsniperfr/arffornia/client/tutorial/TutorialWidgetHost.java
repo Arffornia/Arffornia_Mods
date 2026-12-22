@@ -16,6 +16,9 @@ public interface TutorialWidgetHost {
     @Nullable
     int[] tutorialWidget(String id);
 
-    /** Outlines the widget only while it answers a click, and before that what has to be done first. */
-    Guidance tutorialGuidance(String id);
+    /**
+     * Outlines the widget only while it answers a click, and before that what has to be done first. {@code milestone}
+     * is the goal the step waits for, when it waits for one.
+     */
+    Guidance tutorialGuidance(String id, @Nullable String milestone);
 }

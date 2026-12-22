@@ -207,6 +207,9 @@ public final class TutorialParser {
             if (!space.isInstanced() || !args.has("block")) {
                 throw new TutorialFormatException(path + ".pos: only in a tutorial plot, with the 'block' to place there");
             }
+            if (args.get("block").getAsString().startsWith("#")) {
+                throw new TutorialFormatException(path + ".pos: needs one block, not a tag");
+            }
             position(args.get("pos"), path + ".pos");
         }
         JsonArray conditions = json.has("conditions") ? conditions(json.get("conditions"), path + ".conditions") : new JsonArray();

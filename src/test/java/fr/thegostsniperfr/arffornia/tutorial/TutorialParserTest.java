@@ -73,6 +73,24 @@ class TutorialParserTest {
     }
 
     @Test
+    void aPlaceForATagIsRefusedSinceOnlyOneBlockCanBeAskedForThere() {
+        String message = refusal(file -> {
+            file.add("space", JsonParser.parseString("{\"type\": \"instanced\", \"template\": \"arffornia:tutorial/new_player\"}"));
+            TutorialFiles.step(file, 0).add("complete_when", JsonParser.parseString(
+                    "{\"trigger\": \"place_block\", \"block\": \"#minecraft:planks\", \"pos\": [1, 2, 3]}"));
+        });
+
+        assertEquals("steps[0].complete_when.pos: needs one block, not a tag", message);
+    }
+
+    @Test
+    void ingredientsOfATagAreRefused() {
+        String message = refusal(file -> file.add("requires", JsonParser.parseString("[{\"type\": \"has_ingredients\", \"item\": \"#minecraft:planks\"}]")));
+
+        assertEquals("requires[0]: condition 'has_ingredients' needs one item id", message);
+    }
+
+    @Test
     void anUnknownConditionIsRefused() {
         String message = refusal(file -> file.add("requires", JsonParser.parseString("[{\"type\": \"moon_phase\"}]")));
 

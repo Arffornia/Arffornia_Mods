@@ -25,7 +25,7 @@
       "budget_s": 80,
       "clues": ["glowing barrel", "glowing crafting table", "glowing pad", "Space Elevator", "3x3 grid: Iron Ingot, Copper Ingot, Iron Ingot"],
       "actions": [
-        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.craft_elevator.take", "at": "minecraft:barrel"},
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.craft_elevator.take", "at": "minecraft:barrel", "recipe": true},
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
         {"do": "wait_screen", "screen": "ContainerScreen"},
@@ -34,10 +34,10 @@
         {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.craft_elevator.craft", "at": "minecraft:crafting_table"},
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
-        {"do": "wait_screen", "screen": "CraftingScreen"},
+        {"do": "wait_screen", "screen": "CraftingScreen", "recipe": true},
         {"do": "craft", "pattern": ["ICI", "CHC", "ICI"], "key": {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "H": "minecraft:chest"}, "result": "arffornia:space_elevator"},
         {"do": "escape"},
-        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.craft_elevator.place", "at": "minecraft:air"},
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.craft_elevator.place", "at": "minecraft:air", "recipe": false},
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "place", "item": "arffornia:space_elevator", "target": "highlight:0"}
       ]
@@ -80,9 +80,9 @@
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
         {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
-        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.put_in"},
+        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.put_in", "outlines": "item:create:andesite_alloy"},
         {"do": "deposit", "items": ["create:andesite_alloy"]},
-        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.launch"},
+        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.launch", "outlines": "widget:launch"},
         {"do": "click_widget", "id": "launch"},
         {"do": "wait", "s": 2},
         {"do": "escape"}
@@ -106,7 +106,7 @@
         {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.use_unlock.craft", "at": "minecraft:crafting_table"},
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
-        {"do": "wait_screen", "screen": "CraftingScreen"},
+        {"do": "wait_screen", "screen": "CraftingScreen", "recipe": true},
         {"do": "craft", "pattern": ["PPP", "  A"], "key": {"P": "minecraft:oak_planks", "A": "create:andesite_alloy"}, "result": "create:hand_crank"},
         {"do": "escape"}
       ]
@@ -141,7 +141,7 @@
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
         {"do": "wait", "s": 1},
-        {"do": "escape"}
+        {"do": "expect_no_screen"}
       ]
     },
     {

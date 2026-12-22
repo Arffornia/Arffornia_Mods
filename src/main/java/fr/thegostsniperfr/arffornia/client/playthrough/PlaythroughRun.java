@@ -7,6 +7,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHighlights;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
@@ -27,7 +29,9 @@ import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
@@ -61,9 +65,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -797,7 +802,7 @@ public final class PlaythroughRun {
                 for (TutorialClient.Highlight h : blocks) {
                     Vec3 to = h.box().getCenter().subtract(player.getEyePosition());
                     double degrees = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, to.normalize().dot(player.getLookAngle())))));
-                    if (degrees < TutorialTrail.POINTER_DEGREES && to.length() < 64) {
+                    if (TutorialTrail.isOnScreen(player.getLookAngle(), to) && to.length() < 64) {
                         return String.format(Locale.ROOT, "target in view: highlight %.0f blocks away, %.0f degrees off the crosshair", to.length(), degrees);
                     }
                 }
@@ -970,6 +975,9 @@ public final class PlaythroughRun {
                     throw new Hands.Blocked("screen " + screen + " did not open (screen: " + screenName() + ")");
                 }
                 hands.frames(10);
+                if (action.has("recipe") && !hands.client(() -> TutorialHud.showsRecipeIn(Minecraft.getInstance().screen))) {
+                    throw new Hands.Blocked("the recipe of the step is not beside " + screen);
+                }
             }
             case "click_text" -> hands.clickText(text(action.get("text")), 5000);
             case "expect_guide" -> expectGuide(hands, action);
@@ -978,6 +986,11 @@ public final class PlaythroughRun {
                 String id = action.get("id").getAsString();
                 if (!hands.waitFor(() -> Minecraft.getInstance().screen instanceof TutorialWidgetHost host && host.tutorialWidget(id) != null, 5000)) {
                     throw new Hands.Blocked("widget \"" + id + "\" did not appear on screen " + screenName());
+                }
+            }
+            case "expect_no_screen" -> {
+                if (!hands.client(() -> Minecraft.getInstance().screen == null)) {
+                    throw new Hands.Blocked("the world should be in view, but " + screenName() + " is open");
                 }
             }
             case "expect_own_menu" -> {
@@ -1049,20 +1062,41 @@ public final class PlaythroughRun {
     }
 
     /**
-     * What the player is told to do right now: the tracker's hint is that of the lang key {@code hint}, and
-     * {@code at}, when given, is the block that alone is outlined.
+     * What the player is told to do right now: the tracker's hint is that of the lang key {@code hint}. When given,
+     * {@code at} is the block that alone is outlined, {@code outlines} what the open screen outlines
+     * ({@code widget:<id>} or {@code item:<id>}) and {@code recipe} whether the tracker shows a recipe.
      */
     private void expectGuide(Hands hands, JsonObject action) {
         String hint = KeyText.expand(Component.translatable(action.get("hint").getAsString())).getString();
         String at = action.has("at") ? action.get("at").getAsString() : null;
         boolean told = hands.waitFor(() -> TutorialClient.INSTANCE.hint().map(Component::getString).filter(hint::equals).isPresent()
-                && (at == null || outlinedBlocks().equals(List.of(at))), 3000);
+                && (at == null || outlinedBlocks().equals(List.of(at))) && (!action.has("outlines") || screenOutlines(action.get("outlines").getAsString()))
+                && (!action.has("recipe") || action.get("recipe").getAsBoolean() == showsRecipe()), 3000);
         hands.frames(5);
         shot("guide");
         if (!told) {
-            throw new Hands.Blocked("the player should be told \"" + hint + "\"" + (at == null ? "" : " with only " + at + " outlined") + ", the game says \""
+            throw new Hands.Blocked("the player should be told \"" + hint + "\"" + (at == null ? "" : " with only " + at + " outlined") + " (" + action + "), the game says \""
                     + hands.client(() -> TutorialClient.INSTANCE.hint().map(Component::getString).orElse("")) + "\" and outlines " + hands.client(PlaythroughRun::outlinedBlocks));
         }
+    }
+
+    /** Every box the open screen outlines is on {@code what}, and there is one. */
+    private static boolean screenOutlines(String what) {
+        Screen screen = Minecraft.getInstance().screen;
+        List<int[]> boxes = screen == null ? List.of() : TutorialClient.INSTANCE.highlights().stream()
+                .flatMap(highlight -> TutorialHighlights.boxes(screen, highlight).stream()).toList();
+        String id = what.substring(what.indexOf(':') + 1);
+        if (what.startsWith("widget:")) {
+            return screen instanceof TutorialWidgetHost host && boxes.size() == 1 && Arrays.equals(boxes.getFirst(), host.tutorialWidget(id));
+        }
+        return screen instanceof AbstractContainerScreen<?> container && !boxes.isEmpty() && boxes.stream().allMatch(box -> container.getMenu().slots.stream()
+                .anyMatch(slot -> container.getGuiLeft() + slot.x - 1 == box[0] && container.getGuiTop() + slot.y - 1 == box[1]
+                        && BuiltInRegistries.ITEM.getKey(slot.getItem().getItem()).toString().equals(id)));
+    }
+
+    private static boolean showsRecipe() {
+        String progress = TutorialClient.INSTANCE.progress();
+        return RecipeProgress.isRecipe(progress) && !RecipeProgress.of(progress, Minecraft.getInstance().player).isEmpty();
     }
 
     private static List<String> outlinedBlocks() {

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -88,7 +89,8 @@ public final class KeyText {
     public static Component key(String mapping) {
         for (KeyMapping key : Minecraft.getInstance().options.keyMappings) {
             if (key.getName().equals(mapping)) {
-                return bracket(key.getTranslatedKeyMessage());
+                boolean rightClick = key.getKey().equals(InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_RIGHT));
+                return bracket(rightClick ? Component.translatable("gui.arffornia.tutorial.right_click") : key.getTranslatedKeyMessage());
             }
         }
         return bracket(Language.getInstance().has(mapping) ? Component.translatable(mapping) : Component.literal(humanize(mapping)));
@@ -117,7 +119,7 @@ public final class KeyText {
     private static Component item(String id) {
         ResourceLocation location = ResourceLocation.tryParse(id);
         if (location == null || !BuiltInRegistries.ITEM.containsKey(location)) {
-            return Component.translatable("gui.arffornia.tutorial.unknown_item", id);
+            return Component.translatable("gui.arffornia.tutorial.unknown_item", humanize(id.substring(Math.max(id.indexOf(':'), id.lastIndexOf('/')) + 1)));
         }
         return new ItemStack(BuiltInRegistries.ITEM.get(location)).getHoverName().copy().withStyle(ChatFormatting.WHITE);
     }

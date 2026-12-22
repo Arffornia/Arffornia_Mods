@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
@@ -38,8 +39,10 @@ public final class TutorialTrail {
     private static final double SPEED = 2.6;
     private static final double MAX_LENGTH = 22;
     private static final double VIEW_DEGREES = 32;
-    /** Up to this far off the crosshair a target counts as on screen: no edge pointer leads to it. */
-    public static final double POINTER_DEGREES = 38;
+    /** The part of the screen, from its centre, where a target counts as seen: no edge pointer leads to it. */
+    private static final double SEEN_PART = 0.85;
+    /** Half the side of the square the edge pointer needs, in GUI px. */
+    private static final int POINTER_ROOM = 18;
 
     private static List<TutorialClient.Highlight> seen = List.of();
     private static final Set<AABB> reached = new HashSet<>();
@@ -204,6 +207,16 @@ public final class TutorialTrail {
         return Math.toDegrees(Math.acos(Mth.clamp(to.normalize().dot(look), -1, 1)));
     }
 
+    /** Whether the player sees the point {@code to}, relative to their eyes, on their screen and away from its edges. */
+    public static boolean isOnScreen(Vec3 look, Vec3 to) {
+        Minecraft mc = Minecraft.getInstance();
+        double depth = to.dot(look);
+        Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
+        double halfHeight = SEEN_PART * depth * Math.tan(Math.toRadians(mc.options.fov().get() / 2.0));
+        double halfWidth = halfHeight * mc.getWindow().getWidth() / mc.getWindow().getHeight();
+        return depth > 0 && Math.abs(to.dot(right)) < halfWidth && Math.abs(to.dot(right.cross(look))) < halfHeight;
+    }
+
     /**
      * A chevron at the screen edge pointing toward the target while it is well out of view, since the trail starts at
      * the player's feet and runs behind them when they face away. It stays in the middle band of the screen, clear of
@@ -217,7 +230,7 @@ public final class TutorialTrail {
         }
         Vec3 look = player.getLookAngle();
         Vec3 to = target.getCenter().subtract(player.getEyePosition());
-        if (degreesOff(look, to) < POINTER_DEGREES) {
+        if (isOnScreen(look, to)) {
             return;
         }
         Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
@@ -232,6 +245,10 @@ public final class TutorialTrail {
         int h = g.guiHeight();
         float cx = (float) (w / 2.0 + Math.cos(angle) * w * 0.40);
         float cy = (float) (h * 0.40 + Math.sin(angle) * h * 0.04);
+        ToastClearance.Area tracker = TutorialHud.trackerArea();
+        if (tracker != null && tracker.overlaps(new ToastClearance.Area(cx - POINTER_ROOM, cy - POINTER_ROOM, 2 * POINTER_ROOM, 2 * POINTER_ROOM))) {
+            cx = tracker.x() > w / 2f ? tracker.x() - POINTER_ROOM : tracker.x() + tracker.w() + POINTER_ROOM;
+        }
         float pulse = 0.75f + 0.25f * (float) Math.sin(Util.getMillis() / 220.0);
         int alpha = (int) (255 * shown * pulse);
         g.pose().pushPose();

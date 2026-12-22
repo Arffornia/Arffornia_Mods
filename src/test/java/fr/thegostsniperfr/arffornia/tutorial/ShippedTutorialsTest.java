@@ -84,7 +84,7 @@ class ShippedTutorialsTest {
             if (text[0].equals("objective") && !key.endsWith(".text")) {
                 assertTrue(visibleLength(en.get(key), en) <= OBJECTIVE_EN, key + " is too long in English");
                 assertTrue(visibleLength(fr.get(key), fr) <= OBJECTIVE_FR, key + " is too long in French");
-            } else if (text[0].equals("hint") || key.endsWith(".text")) {
+            } else if (text[0].equals("hint") || text[0].equals("text") || key.endsWith(".text")) {
                 assertTrue(visibleLength(en.get(key), en) <= HINT && visibleLength(fr.get(key), fr) <= HINT, key + " is too long");
             }
         }

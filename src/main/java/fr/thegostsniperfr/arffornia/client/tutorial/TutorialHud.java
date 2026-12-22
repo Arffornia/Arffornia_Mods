@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.Screen;
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.HudPlacement;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
@@ -58,6 +61,25 @@ public final class TutorialHud {
 
     private TutorialHud() {
     }
+
+    /** Where the tracker is over the world, in GUI px, so nothing is drawn under or over it; null when it is not there. */
+    @Nullable
+    public static ToastClearance.Area trackerArea() {
+        return Util.getMillis() - areaAt < AREA_KEPT_MS ? area : null;
+    }
+
+    /** Whether the player needs the step's recipe in front of them to fill the open crafting grid. */
+    public static boolean showsRecipeIn(Screen screen) {
+        TutorialClient client = TutorialClient.INSTANCE;
+        var player = Minecraft.getInstance().player;
+        return screen instanceof CraftingScreen && player != null && RecipeProgress.isRecipe(client.progress())
+                && !RecipeProgress.of(client.progress(), player).isEmpty();
+    }
+
+    private static final long AREA_KEPT_MS = 250;
+    @Nullable
+    private static ToastClearance.Area area;
+    private static long areaAt = -AREA_KEPT_MS;
 
     private static boolean compact() {
         return ClientConfig.TUTORIAL_COMPACT.get();
@@ -343,6 +365,10 @@ public final class TutorialHud {
         pose.pushPose();
         pose.translate(Math.round((1 - enter) * 24), 0, 0);
         hudPanel(g, x, y, WIDTH, h, TitlePainter.lerp(BrandPaint.EDGE, BrandPaint.ORANGE, pulse));
+        if (pinned == null) {
+            area = new ToastClearance.Area(x * scale, y * scale, WIDTH * scale, h * scale);
+            areaAt = Util.getMillis();
+        }
 
         int tileX = x + PAD;
         int tileY = y + PAD;

@@ -181,21 +181,24 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     }
 
     @Override
-    public Guidance tutorialGuidance(String id) {
+    public Guidance tutorialGuidance(String id, @Nullable String milestone) {
         return switch (id) {
-            case "launch" -> launchGuidance();
+            case "launch" -> launchGuidance(milestone);
             case "build" -> buildGuidance();
             default -> Guidance.NONE;
         };
     }
 
-    private Guidance launchGuidance() {
+    private Guidance launchGuidance(@Nullable String milestone) {
         ArfforniaApiDtos.MilestoneDetails goal = this.menu.details();
         if (goal == null || this.launchPacketSent || !this.menu.blockEntity.deliveriesOpen()) {
             return Guidance.NONE;
         }
         if (buildTab) {
             return new Guidance(List.of(tabBounds(goalTabX, goalTabW)), Component.translatable("gui.arffornia.space_elevator.guide.goal_tab"));
+        }
+        if (milestone != null && goal.key() != null && !milestone.equals(goal.key())) {
+            return new Guidance(List.of(), Component.translatable("gui.arffornia.space_elevator.guide.other_goal"));
         }
         if (canLaunch()) {
             return new Guidance(List.of(bounds(launchButton)), Component.translatable("gui.arffornia.space_elevator.guide.launch"));

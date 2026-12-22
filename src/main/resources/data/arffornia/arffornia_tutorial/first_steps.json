@@ -196,7 +196,8 @@
         {
           "type": "highlight",
           "target": {
-            "widget": "launch"
+            "widget": "launch",
+            "milestone": "tutorial/first_power"
           }
         }
       ],

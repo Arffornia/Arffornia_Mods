@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.gui;
 
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,7 +33,7 @@ public final class ToastClearance {
 
     /** A box in GUI px. */
     public record Area(float x, float y, float w, float h) {
-        boolean overlaps(Area o) {
+        public boolean overlaps(Area o) {
             return o.x < x + w && o.x + o.w > x && o.y < y + h && o.y + o.h > y;
         }
     }
@@ -73,6 +74,10 @@ public final class ToastClearance {
             } else {
                 return held(g);
             }
+        }
+        Area tracker = mc.screen == null ? TutorialHud.trackerArea() : null;
+        if (tracker != null && tracker.overlaps(spot)) {
+            return held(g);
         }
         for (Area other : PLACED) {
             if (other.overlaps(spot)) {

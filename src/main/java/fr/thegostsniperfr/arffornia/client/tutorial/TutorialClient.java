@@ -48,7 +48,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     public enum Kind { BLOCK, SLOT, WIDGET }
 
     /** A highlight of the current step; {@code box} is in world coordinates; {@code trail} leads the player to a block. */
-    public record Highlight(Kind kind, @Nullable AABB box, int slot, String widget, boolean trail) {
+    public record Highlight(Kind kind, @Nullable AABB box, int slot, String widget, @Nullable String milestone, boolean trail) {
     }
 
     private static final Map<String, BiConsumer<JsonObject, Optional<BlockPos>>> EXTRA_ACTIONS = new HashMap<>();
@@ -287,16 +287,17 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
             viewerCard = target.get("viewer_card").getAsString();
             WebProgression.highlight(viewerCard);
         } else if (target.has("slot")) {
-            highlights.add(new Highlight(Kind.SLOT, null, target.get("slot").getAsInt(), "", false));
+            highlights.add(new Highlight(Kind.SLOT, null, target.get("slot").getAsInt(), "", null, false));
         } else if (target.has("widget")) {
-            highlights.add(new Highlight(Kind.WIDGET, null, -1, target.get("widget").getAsString(), false));
+            highlights.add(new Highlight(Kind.WIDGET, null, -1, target.get("widget").getAsString(),
+                    target.has("milestone") ? target.get("milestone").getAsString() : null, false));
         } else if (origin.isPresent() && target.has("block")) {
-            highlights.add(new Highlight(Kind.BLOCK, new AABB(at(target.getAsJsonArray("block"), origin)), -1, "", trail));
+            highlights.add(new Highlight(Kind.BLOCK, new AABB(at(target.getAsJsonArray("block"), origin)), -1, "", null, trail));
         } else if (origin.isPresent() && target.has("area")) {
             JsonArray area = target.getAsJsonArray("area");
             BlockPos from = at(area.get(0).getAsJsonArray(), origin);
             BlockPos to = at(area.get(1).getAsJsonArray(), origin);
-            highlights.add(new Highlight(Kind.BLOCK, AABB.encapsulatingFullBlocks(from, to), -1, "", trail));
+            highlights.add(new Highlight(Kind.BLOCK, AABB.encapsulatingFullBlocks(from, to), -1, "", null, trail));
         }
     }
 

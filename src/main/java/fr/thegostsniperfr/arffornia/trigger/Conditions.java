@@ -158,6 +158,9 @@ public final class Conditions {
         if ("team_has".equals(type) && condition.has("min_phase") && !condition.has("block")) {
             return Optional.of("condition 'team_has' takes 'min_phase' only with 'block'");
         }
+        if ("has_ingredients".equals(type) && !condition.get("item").getAsString().matches("([a-z0-9_.-]+:)?[a-z0-9_./-]+")) {
+            return Optional.of("condition 'has_ingredients' needs one item id");
+        }
         if ("tutorial_status".equals(type) && !STATUSES.contains(condition.get("status").getAsString())) {
             return Optional.of("condition 'tutorial_status' has an unknown status '" + condition.get("status").getAsString() + "'");
         }

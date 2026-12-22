@@ -89,8 +89,8 @@ for milestone in model["milestones"]:
         wanted.add(item["item"])
     for unlock in milestone.get("unlocks") or []:
         wanted.add(unlock["item"])
-# What the tour's own goals name (data/arffornia/arffornia_sandbox): the page shows them in a plot.
-for sandbox in glob.glob(os.path.join(os.path.dirname(snapshot_path), "../../../main/resources/data/*/arffornia_sandbox*/**/*.json"), recursive=True):
+# What the tour's own goals name (data/*/arffornia_tutorial_milestone): the page shows them in a plot.
+for sandbox in glob.glob(os.path.join(os.path.dirname(snapshot_path), "../../../main/resources/data/*/arffornia_tutorial_milestone/**/*.json"), recursive=True):
     wanted.update(re.findall(r'"([a-z0-9_.-]+:[a-z0-9_./-]+)"', open(sandbox, encoding="utf-8").read()))
 manifest = json.load(open(os.path.join(tmp, "icons/manifest.raw.json"), encoding="utf-8"))
 os.remove(os.path.join(tmp, "icons/manifest.raw.json"))

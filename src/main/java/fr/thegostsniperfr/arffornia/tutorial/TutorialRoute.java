@@ -43,7 +43,7 @@ public final class TutorialRoute {
 
     /** Shows the current stop to {@code players}, who have none on screen (a step start, a friend joining). */
     static void show(TutorialSession session, List<ServerPlayer> players, MinecraftServer server) {
-        session.routeStop = current(session, server).orElse(null);
+        follow(session, server);
         send(session, players);
     }
 

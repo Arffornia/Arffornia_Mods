@@ -44,7 +44,7 @@
         {"do": "escape"},
         {"do": "place", "item": "minecraft:crafting_table", "target": "ahead"},
         {"do": "use", "target": "block:minecraft:crafting_table"},
-        {"do": "wait_screen", "screen": "CraftingScreen"},
+        {"do": "wait_screen", "screen": "CraftingScreen", "recipe": true},
         {"do": "craft", "pattern": ["ICI", "CHC", "ICI"], "key": {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "H": "minecraft:chest"}, "result": "arffornia:space_elevator"},
         {"do": "escape"}
       ]
@@ -69,7 +69,7 @@
         {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
         {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.put_in"},
         {"do": "deposit", "items": ["minecraft:iron_block", "minecraft:stone_bricks"]},
-        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.build"},
+        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.build", "outlines": "widget:build"},
         {"do": "click_widget", "id": "build"}
       ]
     },
@@ -99,7 +99,7 @@
         {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
         {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.put_in"},
         {"do": "deposit", "items": ["arffornia:drive_core", "arffornia:osmium_lattice", "create:andesite_alloy"]},
-        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.launch"},
+        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.launch", "outlines": "widget:launch"},
         {"do": "click_widget", "id": "launch"},
         {"do": "wait", "s": 2}
       ],

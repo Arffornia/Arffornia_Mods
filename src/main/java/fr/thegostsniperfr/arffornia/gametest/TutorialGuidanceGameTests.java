@@ -6,6 +6,8 @@ import com.google.gson.JsonParser;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorGoals;
+import fr.thegostsniperfr.arffornia.network.ClientboundTourGoalsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
@@ -26,19 +28,26 @@ import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.leaveServer;
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.playerOn;
@@ -89,6 +98,14 @@ public final class TutorialGuidanceGameTests {
         return shown;
     }
 
+    /** What the graph page is told of the tour, from the last packet the player's client got. */
+    private static Optional<ClientboundTourGoalsPacket.Tour> tourOnThePage(ServerPlayer player) {
+        return ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
+                .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
+                .filter(ClientboundTourGoalsPacket.class::isInstance).map(ClientboundTourGoalsPacket.class::cast)
+                .reduce((earlier, later) -> later).flatMap(ClientboundTourGoalsPacket::tour);
+    }
+
     private static void assertOutlined(GameTestHelper helper, ServerPlayer player, BlockPos expected, String why) {
         helper.assertTrue(List.of(expected).equals(outlined(player)), why + ": expected only " + expected.toShortString() + ", got " + outlined(player));
     }
@@ -131,6 +148,12 @@ public final class TutorialGuidanceGameTests {
                     player.getInventory().add(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
                 })
                 .thenWaitUntil(() -> assertOutlined(helper, player, PAD, "the Space Elevator is crafted"))
+                .thenExecute(() -> {
+                    player.getInventory().clearContent();
+                    player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
+                })
+                .thenIdle(12)
+                .thenExecute(() -> assertOutlined(helper, player, PAD, "the Space Elevator is in the other hand"))
                 .thenExecute(() -> leaveServer(player))
                 .thenSucceed();
     }
@@ -166,6 +189,125 @@ public final class TutorialGuidanceGameTests {
                 .thenExecute(() -> {
                     assertOutlined(helper, player, PAD, "8 of 8 inside the Elevator");
                     leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_guidance_party")
+    public static void aPartyThatSharesTheDeliveryIsSentToTheElevator(GameTestHelper helper) {
+        ServerPlayer leader = playerOn(helper);
+        ServerPlayer friend = playerOn(helper);
+        Tutorials.begin(leader, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(leader), "in the plot"))
+                .thenExecute(() -> {
+                    helper.assertTrue(Tutorials.join(friend, session(leader)), "the friend joins");
+                    Tutorials.goTo(leader, "deliver");
+                    leader.getInventory().add(new ItemStack(item("create:andesite_alloy"), 4));
+                    friend.getInventory().add(new ItemStack(item("create:andesite_alloy"), 4));
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    assertOutlined(helper, leader, PAD, "4 and 4 of 8");
+                    leaveServer(friend);
+                    leaveServer(leader);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_guidance_party")
+    public static void aFriendJoiningDoesNotLeaveTheOthersOnAnOldOutline(GameTestHelper helper) {
+        ServerPlayer leader = playerOn(helper);
+        ServerPlayer friend = playerOn(helper);
+        Tutorials.begin(leader, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(leader), "in the plot"))
+                .thenExecute(() -> Tutorials.goTo(leader, "craft_elevator"))
+                .thenExecuteAfter(12, () -> {
+                    leader.getInventory().add(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
+                    Tutorials.join(friend, session(leader));
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    assertOutlined(helper, leader, PAD, "the leader's own outline");
+                    assertOutlined(helper, friend, PAD, "the friend's outline");
+                    leaveServer(friend);
+                    leaveServer(leader);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_guidance_goal")
+    public static void theGraphPageGetsThePlotsGoalAndForgetsItAfterTheTour(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> {
+                    TargetMilestones.request(player, FIRST_POWER);
+                    ClientboundTourGoalsPacket.Tour inside = tourOnThePage(player).orElseThrow();
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+
+                    helper.assertTrue(new ClientboundTourGoalsPacket.Tour(Optional.of(FIRST_POWER), List.of(), List.of(new ClientboundTourGoalsPacket.Goal(FIRST_POWER,
+                            List.of(new ClientboundTourGoalsPacket.Cost("create:andesite_alloy", 8)), List.of("create:hand_crank")))).equals(inside), "in the plot, got " + inside);
+                    helper.assertTrue(tourOnThePage(player).isEmpty(), "nothing of the tour once home");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    /** The room is kept a while for a player who lost their connection; its barrels are as they left them. */
+    @GameTest(template = "platform", timeoutTicks = 1200, batch = "tutorial_guidance_resume")
+    public static void aTourResumedInTheRoomKeptAfterADisconnectHasItsBarrelsFilledAgain(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> {
+                    Tutorials.goTo(player, "deliver");
+                    BlockPos origin = session(player).origin();
+                    ((Container) player.serverLevel().getBlockEntity(origin.offset(DELIVERY_BARREL))).clearContent();
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.DISCONNECT);
+
+                    Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+                    helper.assertTrue(origin.equals(session(player).origin()), "back in the same room");
+                    helper.assertTrue(!((Container) player.serverLevel().getBlockEntity(origin.offset(DELIVERY_BARREL))).isEmpty(), "the barrel holds the delivery");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 1200, batch = "tutorial_guidance_resume")
+    public static void aResumeThatCannotReachItsRoomLeavesTheTeamsGoalAlone(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        long id = player.getData(ModAttachments.ACTIVE_PROGRESSION);
+        Progressions.store(player.server, new ProgressionSnapshot(id, Set.of(), 1, false, Set.of(), 1, null));
+        Consumer<EntityTravelToDimensionEvent> refusal = event -> event.setCanceled(event.getEntity() == player);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> {
+                    Tutorials.goTo(player, "deliver");
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, EntityTravelToDimensionEvent.class, refusal);
+                    Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(Tutorials.sessionOf(player.getUUID()).map(s -> s.plot() != null).orElse(false), "a room was given"))
+                .thenExecute(() -> {
+                    NeoForge.EVENT_BUS.unregister(refusal);
+                    ProgressionSnapshot team = Progressions.find(player.server, id).orElseThrow();
+                    leaveServer(player);
+
+                    helper.assertTrue(team.targetKey() == null, "the team's goal, got " + team.targetKey());
                 })
                 .thenSucceed();
     }
@@ -252,6 +394,25 @@ public final class TutorialGuidanceGameTests {
 
                     helper.assertTrue(!cleared && !other && FIRST_POWER.equals(session(player).sandboxTarget()),
                             "the delivery step needs this goal, got " + session(player).sandboxTarget());
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_guidance_goal")
+    public static void theClickThatEndsTheTourOpensNoScreenOverItsEnding(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> {
+                    Tutorials.goTo(player, "craft_elevator");
+                    place(player, PAD, ModBlocks.SPACE_ELEVATOR.get());
+                    Tutorials.goTo(player, "liftoff");
+                    ElevatorGoals.open(player, (SpaceElevatorBlockEntity) player.serverLevel().getBlockEntity(session(player).origin().offset(PAD)));
+
+                    helper.assertTrue(player.containerMenu == player.inventoryMenu, "no screen, got " + player.containerMenu);
                     leaveServer(player);
                 })
                 .thenSucceed();

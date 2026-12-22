@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
+import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -7,16 +8,28 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /** What a player has at hand for a tutorial step: the inventory, the cursor and an open crafting grid. */
-final class HeldItems {
+@EventBusSubscriber(modid = Arffornia.MODID)
+public final class HeldItems {
+    /** A route asks several times a second, and a scan of the pack's recipes is long. */
+    private static final Map<ResourceLocation, Optional<RecipeHolder<CraftingRecipe>>> RECIPES = new HashMap<>();
+
     private HeldItems() {
     }
 
@@ -34,14 +47,33 @@ final class HeldItems {
         return held;
     }
 
+    static int count(ServerPlayer player, Predicate<ItemStack> wanted) {
+        return of(player).stream().filter(wanted).mapToInt(ItemStack::getCount).sum();
+    }
+
     static boolean coversRecipe(ServerPlayer player, ResourceLocation item) {
-        for (RecipeHolder<?> holder : player.serverLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
-            if (BuiltInRegistries.ITEM.getKey(holder.value().getResultItem(player.registryAccess()).getItem()).equals(item)) {
-                List<ItemStack> held = of(player);
-                return holder.value().getIngredients().stream().filter(ingredient -> !ingredient.isEmpty()).allMatch(ingredient -> takeOne(held, ingredient));
-            }
+        Optional<RecipeHolder<CraftingRecipe>> recipe = RECIPES.computeIfAbsent(item, wanted -> recipeOf(player, wanted));
+        List<ItemStack> held = of(player);
+        return recipe.isPresent() && recipe.get().value().getIngredients().stream().filter(ingredient -> !ingredient.isEmpty())
+                .allMatch(ingredient -> takeOne(held, ingredient));
+    }
+
+    private static Optional<RecipeHolder<CraftingRecipe>> recipeOf(ServerPlayer player, ResourceLocation item) {
+        return player.serverLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream()
+                .filter(holder -> BuiltInRegistries.ITEM.getKey(holder.value().getResultItem(player.registryAccess()).getItem()).equals(item)).findFirst();
+    }
+
+    /** A reload may have changed the recipes. */
+    @SubscribeEvent
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        if (event.getPlayer() == null) {
+            RECIPES.clear();
         }
-        return false;
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        RECIPES.clear();
     }
 
     private static boolean takeOne(List<ItemStack> held, Ingredient ingredient) {
@@ -54,14 +86,15 @@ final class HeldItems {
         return false;
     }
 
+    /** The whole party counts: each member can put their share in the Elevator. */
     static boolean coversDelivery(ServerPlayer player, String milestoneKey) {
         Optional<SandboxMilestones.Milestone> milestone = SandboxMilestones.get(milestoneKey);
         if (milestone.isEmpty()) {
             return false;
         }
-        List<ItemStack> held = of(player);
+        List<ServerPlayer> party = Tutorials.sessionOf(player.getUUID()).map(session -> session.online(player.server)).orElse(List.of(player));
         Optional<SpaceElevatorBlockEntity> elevator = plotElevator(player);
-        return milestone.get().deliver().stream().allMatch(need -> held.stream().filter(stack -> stack.is(need.getItem())).mapToInt(ItemStack::getCount).sum()
+        return milestone.get().deliver().stream().allMatch(need -> party.stream().mapToInt(member -> count(member, stack -> stack.is(need.getItem()))).sum()
                 + elevator.map(placed -> placed.countItems(need.getItem())).orElse(0) >= need.getCount());
     }
 

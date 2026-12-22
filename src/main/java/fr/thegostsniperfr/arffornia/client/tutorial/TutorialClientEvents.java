@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import net.neoforged.neoforge.client.event.ToastAddEvent;
+import net.minecraft.client.gui.components.toasts.RecipeToast;
+import net.minecraft.client.gui.components.toasts.AdvancementToast;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
@@ -162,10 +165,20 @@ public final class TutorialClientEvents {
         TutorialTrail.render(event);
     }
 
+    /** The game's own toasts are stacked over the tracker, and say nothing a step needs. */
+    @SubscribeEvent
+    public static void onToast(ToastAddEvent event) {
+        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+        if (step != null && step.visible() && (event.getToast() instanceof RecipeToast || event.getToast() instanceof AdvancementToast)) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onScreenRender(ScreenEvent.Render.Post event) {
         Screen screen = event.getScreen();
-        if (screen instanceof AbstractContainerScreen<?> container && TutorialHighlights.hasScreenHighlight(screen)) {
+        if (screen instanceof AbstractContainerScreen<?> container
+                && (TutorialHighlights.hasScreenHighlight(screen) || TutorialHud.showsRecipeIn(screen))) {
             var g = event.getGuiGraphics();
             g.pose().pushPose();
             g.pose().translate(0, 0, 400);

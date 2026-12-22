@@ -225,7 +225,8 @@ public final class Tutorials {
         SESSIONS.put(player.getUUID(), session);
         Progressions.sendCachedState(player);
         HOOKS.forEach(h -> h.started(session, player, resume));
-        if (resume && def.space().isInstanced()) {
+        // Outside a plot, a replayed step would act on the team's real progression.
+        if (resume && inPlot(session, player)) {
             replayTo(session, player, List.of(player), index);
         }
         enterStep(session, index, player.server);
@@ -733,15 +734,10 @@ public final class Tutorials {
 
             @Override
             public int itemCount(String item) {
-                int count = 0;
-                for (ItemStack stack : player.getInventory().items) {
-                    if (!stack.isEmpty() && (item.startsWith("#")
-                            ? TAGS.contains("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), item.substring(1))
-                            : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(item))) {
-                        count += stack.getCount();
-                    }
-                }
-                return count;
+                return HeldItems.count(player, stack -> {
+                    String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                    return item.startsWith("#") ? TAGS.contains("item", id, item.substring(1)) : id.equals(item);
+                });
             }
 
             @Override

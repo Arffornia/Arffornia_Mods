@@ -56,6 +56,11 @@ public final class TutorialSandbox {
         return Tutorials.sessionOf(player.getUUID()).filter(s -> s.plot() != null).map(TutorialSession::sandboxId);
     }
 
+    /** On its last step a tour plays its ending in the world, which a screen would hide. */
+    public static boolean isEnding(long sandboxId) {
+        return sessionOf(sandboxId).filter(session -> session.stepIndex() == session.def().steps().size() - 1).isPresent();
+    }
+
     public static Optional<TutorialSession> sessionOf(long sandboxId) {
         return Tutorials.sessions().stream().filter(s -> s.sandboxId() == sandboxId && !s.ended()).findFirst();
     }

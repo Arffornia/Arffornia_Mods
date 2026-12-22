@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.scene;
 
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.fluid.ModFluids;
+import fr.thegostsniperfr.arffornia.machine.SideMode;
 import fr.thegostsniperfr.arffornia.machine.assembler.AssemblerBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
@@ -25,6 +26,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -119,9 +121,12 @@ final class HandMachinesScene {
         }
         if (machine instanceof AssemblerBlockEntity assembler) {
             assembler.fluidInput().fill(new FluidStack(ModFluids.WOOD_TAR.get(), 4_000), IFluidHandler.FluidAction.EXECUTE);
-            SceneBuilder.feed(machine, new ItemStack(Items.OAK_PLANKS, 64));
-        } else {
-            SceneBuilder.feed(machine, new ItemStack(Items.RAW_IRON, 64));
+        }
+        ItemStack input = new ItemStack(machine instanceof AssemblerBlockEntity ? Items.OAK_PLANKS : Items.RAW_IRON, 64);
+        if (drive == ModBlocks.ENERGY_INPUT_PORT.get()) {
+            SceneBuilder.feed(machine, input);
+        } else if (!ItemHandlerHelper.insertItem(machine.itemView(SideMode.INPUT), input, false).isEmpty()) {
+            throw new IllegalStateException("The machine refused " + input);
         }
     }
 

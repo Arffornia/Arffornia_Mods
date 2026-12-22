@@ -56,8 +56,6 @@ final class HandBlocksScene {
         boolean withCreate = motorised(level, gear) && motorised(level, turning);
         if (withCreate) {
             shots.add(frames("hand_blocks_gear", Vec3.atCenterOf(turning), 40));
-            shots.add(row(level, origin.offset(-FIELD_APART, 0, 0), true, "hand_blocks_gears_turning"));
-            shots.add(row(level, origin.offset(-FIELD_APART, 0, FIELD_APART), false, "hand_blocks_gears_still"));
         }
         shots.add(shot("hand_blocks_set", benchCentre.add(-2, 2, -6), benchCentre));
         Vec3 middle = Vec3.atCenterOf(wall.offset(2, 1, 0));
@@ -66,6 +64,10 @@ final class HandBlocksScene {
         shots.add(shot("hand_blocks_top", middle.add(-3, 6, -4), middle));
         shots.add(field(level, origin.offset(0, 0, FIELD_APART), casing, port, "hand_blocks_casings"));
         shots.add(field(level, origin.offset(FIELD_APART, 0, FIELD_APART), Blocks.STONE, Blocks.STONE, "hand_blocks_stone"));
+        if (withCreate) {
+            shots.add(row(level, origin.offset(-FIELD_APART, 0, FIELD_APART), false, "hand_blocks_gears_still"));
+            shots.add(row(level, origin.offset(-FIELD_APART, 0, 0), true, "hand_blocks_gears_turning"));
+        }
         return shots;
     }
 

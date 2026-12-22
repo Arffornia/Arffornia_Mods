@@ -1,11 +1,16 @@
 package fr.thegostsniperfr.arffornia.scene;
 
+import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -38,6 +43,23 @@ final class HandBlocksScene {
         }
 
         List<Shot> shots = new ArrayList<>();
+        BlockPos bench = origin.offset(0, 0, -FIELD_APART);
+        List<Block> set = List.of(casing, port, ModBlocks.ITEM_OUTPUT_PORT.get(), ModBlocks.FLUID_INPUT_PORT.get(), ModBlocks.FLUID_OUTPUT_PORT.get(),
+                ModBlocks.ENERGY_INPUT_PORT.get(), ModBlocks.FIREBOX.get(), ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.ASSEMBLER_CONTROLLER.get());
+        for (int i = 0; i < set.size(); i++) {
+            set(level, bench.offset(2 * i, 1, 0), set.get(i));
+            set(level, bench.offset(2 * i, 0, 0), Blocks.SMOOTH_STONE);
+        }
+        BlockPos gear = bench.offset(2 * set.size(), 1, 0);
+        Vec3 row = Vec3.atCenterOf(bench.offset(set.size(), 1, 0));
+        shots.add(shot("hand_blocks_set", row.add(-3, 3, -10), row));
+        shots.add(frames("hand_blocks_firebox", Vec3.atCenterOf(bench.offset(12, 1, 0)), 40));
+        shots.add(frames("hand_blocks_rollers", Vec3.atCenterOf(bench.offset(2, 1, 0)), 48));
+        if (motorised(level, gear)) {
+            shots.add(frames("hand_blocks_gear", Vec3.atCenterOf(gear), 40));
+            shots.add(row(level, origin.offset(-FIELD_APART, 0, 0), true, "hand_blocks_gears_turning"));
+            shots.add(row(level, origin.offset(-FIELD_APART, 0, FIELD_APART), false, "hand_blocks_gears_still"));
+        }
         Vec3 middle = Vec3.atCenterOf(wall.offset(2, 1, 0));
         shots.add(shot("hand_blocks_front", middle.add(1, 1.2, -8), middle));
         shots.add(shot("hand_blocks_close", Vec3.atCenterOf(wall).add(-1.5, 2.2, -3.5), Vec3.atCenterOf(wall.offset(1, 1, 0))));
@@ -45,6 +67,43 @@ final class HandBlocksScene {
         shots.add(field(level, origin.offset(0, 0, FIELD_APART), casing, port, "hand_blocks_casings"));
         shots.add(field(level, origin.offset(FIELD_APART, 0, FIELD_APART), Blocks.STONE, Blocks.STONE, "hand_blocks_stone"));
         return shots;
+    }
+
+    private static Shot frames(String name, Vec3 block, int count) {
+        return new Shot(name, block.add(-1.1, 0.9, -2.1), block, Optional.empty(), server -> true, server -> {
+        }, false, count);
+    }
+
+    /** The rotation port with a Create motor behind it; false without Create. */
+    private static boolean motorised(ServerLevel level, BlockPos pos) {
+        Optional<Block> port = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "kinetic_input_port"));
+        Optional<Block> motor = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("create", "creative_motor"));
+        if (port.isEmpty() || motor.isEmpty()) {
+            return false;
+        }
+        face(level, pos, port.get());
+        face(level, pos.south(), motor.get());
+        return true;
+    }
+
+    /** As many rotation ports as the casing field has cubes, all turning or all without a motor. */
+    private static Shot row(ServerLevel level, BlockPos corner, boolean turning, String name) {
+        for (int x = 0; x < FIELD; x++) {
+            for (int z = 0; z < FIELD; z++) {
+                BlockPos pos = corner.offset(x * FIELD_STEP, 0, z * FIELD_STEP);
+                motorised(level, pos);
+                if (!turning) {
+                    set(level, pos.south(), Blocks.STONE);
+                }
+            }
+        }
+        double side = FIELD * FIELD_STEP;
+        Vec3 centre = Vec3.atCenterOf(corner).add(side / 2, 0, side / 2);
+        return shot(name + Shot.FPS_SUFFIX, centre.add(0, 16, -side * 0.75), centre);
+    }
+
+    private static void face(ServerLevel level, BlockPos pos, Block block) {
+        level.setBlock(pos, block.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.NORTH), Block.UPDATE_ALL);
     }
 
     private static Shot field(ServerLevel level, BlockPos corner, Block casing, Block port, String name) {

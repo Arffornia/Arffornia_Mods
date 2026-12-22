@@ -1,33 +1,42 @@
 package fr.thegostsniperfr.arffornia.compat.create;
 
-import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
+import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
+import fr.thegostsniperfr.arffornia.multiblock.FrontShape;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Spec 028 kinetic input port: a drive block for the Assembler, the Smelter and the Alloy Furnace kilns. A Create shaft
  * at either end of its axis powers the machine's crafts at {@link fr.thegostsniperfr.arffornia.machine.KineticDrive#MIN_RPM}
- * or more. It stays this block in the formed structure, so the shaft stays connected.
+ * or more. Its gear is on the front. It stays this block in the formed structure, so the shaft stays connected.
  */
-public class KineticInputPortBlock extends RotatedPillarKineticBlock implements IBE<KineticInputPortBlockEntity> {
+public class KineticInputPortBlock extends DirectionalKineticBlock implements IBE<KineticInputPortBlockEntity> {
     public KineticInputPortBlock(Properties properties) {
         super(properties);
     }
 
     @Override
     public Direction.Axis getRotationAxis(BlockState state) {
-        return state.getValue(AXIS);
+        return state.getValue(FACING).getAxis();
     }
 
     @Override
     public boolean hasShaftTowards(LevelReader level, BlockPos pos, BlockState state, Direction face) {
-        return face.getAxis() == state.getValue(AXIS);
+        return face.getAxis() == state.getValue(FACING).getAxis();
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return FrontShape.of(state.getValue(FACING));
     }
 
     @Override

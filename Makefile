@@ -163,7 +163,7 @@ SCENE_DIR = run/scene
 MEKANISM_JAR = $(SCENE_DIR)/mods/Mekanism-1.21.1-10.7.14.79.jar
 MEKANISM_URL = https://edge.forgecdn.net/files/6486/993/Mekanism-1.21.1-10.7.14.79.jar
 MEKANISM_SHA1 = dcde0b00a50cb9f9965f6f619700347f4c6a2321
-# Create gives the tour scene (SCENE=tour) its delivery items and the Water Wheel recipe; same file and sha1 as Provisioning's lock.
+# Create gives the tour scene its delivery items and the Water Wheel recipe, and turns the gear of the hand_blocks scene; same file and sha1 as Provisioning's lock.
 CREATE_JAR = $(SCENE_DIR)/mods/create-1.21.1-6.0.6.jar
 CREATE_URL = https://edge.forgecdn.net/files/6641/610/create-1.21.1-6.0.6.jar
 CREATE_SHA1 = 07453cffbd20bdc5acc8ea7afb472bf55538958b
@@ -221,7 +221,7 @@ scene:
 	$(call webgui-config,$(SCENE_DIR))
 	test -f $(MEKANISM_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(MEKANISM_JAR) $(MEKANISM_URL)
 	echo "$(MEKANISM_SHA1)  $(MEKANISM_JAR)" | sha1sum -c --quiet
-	if [ "$(SCENE)" = tour ]; then \
+	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ]; then \
 		test -f $(CREATE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(CREATE_JAR) $(CREATE_URL); \
 		echo "$(CREATE_SHA1)  $(CREATE_JAR)" | sha1sum -c --quiet; \
 	else rm -f $(CREATE_JAR); fi

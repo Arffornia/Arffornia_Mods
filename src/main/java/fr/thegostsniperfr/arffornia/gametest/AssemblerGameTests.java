@@ -129,7 +129,7 @@ public final class AssemblerGameTests {
     }
 
     private static BlockState kineticPort(Direction.Axis axis) {
-        return kineticPort().defaultBlockState().setValue(BlockStateProperties.AXIS, axis);
+        return kineticPort().defaultBlockState().setValue(BlockStateProperties.FACING, Direction.get(Direction.AxisDirection.POSITIVE, axis));
     }
 
     private static BlockState firebox() {

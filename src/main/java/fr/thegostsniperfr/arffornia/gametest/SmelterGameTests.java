@@ -722,7 +722,7 @@ public final class SmelterGameTests {
         Built built = build(helper, Rotation.NONE, Mirror.NONE);
         Block port = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("arffornia:kinetic_input_port"));
         helper.assertTrue(port != Blocks.AIR, "arffornia:kinetic_input_port should be registered with Create loaded");
-        helper.setBlock(built.at(FIREBOX), port.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+        helper.setBlock(built.at(FIREBOX), port.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.NORTH));
 
         Multiblocks.Result result = wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
 

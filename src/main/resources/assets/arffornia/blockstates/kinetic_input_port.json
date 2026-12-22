@@ -1,16 +1,27 @@
 {
   "variants": {
-    "axis=y": {
+    "facing=north": {
       "model": "arffornia:block/kinetic_input_port"
     },
-    "axis=z": {
+    "facing=east": {
+      "model": "arffornia:block/kinetic_input_port",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "arffornia:block/kinetic_input_port",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "arffornia:block/kinetic_input_port",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "arffornia:block/kinetic_input_port",
+      "x": 270
+    },
+    "facing=down": {
       "model": "arffornia:block/kinetic_input_port",
       "x": 90
-    },
-    "axis=x": {
-      "model": "arffornia:block/kinetic_input_port",
-      "x": 90,
-      "y": 90
     }
   }
 }

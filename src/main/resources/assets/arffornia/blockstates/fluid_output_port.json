@@ -1,7 +1,27 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "arffornia:block/fluid_output_port"
+    },
+    "facing=east": {
+      "model": "arffornia:block/fluid_output_port",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "arffornia:block/fluid_output_port",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "arffornia:block/fluid_output_port",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "arffornia:block/fluid_output_port",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "arffornia:block/fluid_output_port",
+      "x": 90
     }
   }
 }

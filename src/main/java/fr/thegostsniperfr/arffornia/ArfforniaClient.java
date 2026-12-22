@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia;
 
+import fr.thegostsniperfr.arffornia.client.create.KineticPortGear;
+import fr.thegostsniperfr.arffornia.compat.create.CreateCompat;
 import fr.thegostsniperfr.arffornia.client.particle.KilnSmokeParticle;
 import fr.thegostsniperfr.arffornia.particle.ModParticles;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
@@ -31,6 +33,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModLoadingContext;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -106,6 +109,9 @@ public class ArfforniaClient {
         event.registerBlockEntityRenderer(ModBlockEntities.TUNNEL_KILN_BE.get(), context -> new TunnelKilnRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.CRATE_BE.get(), CrateRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SPACE_ELEVATOR_BE.get(), context -> new SpaceElevatorRenderer());
+        if (ModList.get().isLoaded(CreateCompat.MOD_ID)) {
+            KineticPortGear.register(event);
+        }
     }
 
     @SubscribeEvent

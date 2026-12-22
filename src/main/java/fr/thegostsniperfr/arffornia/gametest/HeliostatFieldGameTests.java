@@ -211,6 +211,19 @@ public final class HeliostatFieldGameTests {
     }
 
     @GameTest(template = FIELD)
+    public static void mirrorBehindAMachinePortDoesNotCount(GameTestHelper helper) {
+        ReceiverBlockEntity receiver = receiver(helper);
+        for (int y = 1; y <= 6; y++) {
+            helper.setBlock(new BlockPos(15, y, 17), ModBlocks.ITEM_INPUT_PORT.get());
+        }
+
+        ReceiverBlockEntity.Link link = mirror(helper, receiver, 13, 17);
+
+        helper.assertTrue(link.check() == MirrorCheck.Result.BLOCKED, "A solid port should block the beam, got " + link);
+        helper.succeed();
+    }
+
+    @GameTest(template = FIELD)
     public static void glassBetweenMirrorAndReceiverLetsTheLightThrough(GameTestHelper helper) {
         ReceiverBlockEntity receiver = receiver(helper);
         for (int y = 1; y <= 6; y++) {

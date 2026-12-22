@@ -675,7 +675,7 @@
   "tutorial.arffornia.new_player.build_smelter.objective": "Pose le %item:arffornia:item_output_port% là où brille le fantôme",
   "tutorial.arffornia.new_player.build_smelter.hint": "La fonderie fond le minerai en lingots sur un feu de charbon. Il lui manque ce seul bloc.",
   "tutorial.arffornia.new_player.form_smelter.objective": "Fais %key:key.use% sur le %item:arffornia:smelter_controller% avec la %item:arffornia:wrench%",
-  "tutorial.arffornia.new_player.form_smelter.hint": "Passe le coin, jusqu'au bloc gris à grille encadré d'orange. Le bloc tout orange est déjà posé.",
+  "tutorial.arffornia.new_player.form_smelter.hint": "Passe le coin, jusqu'au panneau de laiton à levier rouge. Le port de sortie est déjà posé.",
   "tutorial.arffornia.new_player.launch.objective": "Fais %key:key.use% sur ton ascenseur spatial pour lancer la capsule",
   "tutorial.arffornia.new_player.launch.hint": "Ton usine est réveillée. Un dernier clic finit la visite.",
   "tutorial.arffornia.new_player.liftoff.objective": "Décollage !",

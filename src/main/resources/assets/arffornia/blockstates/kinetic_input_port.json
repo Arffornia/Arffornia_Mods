@@ -1,16 +1,27 @@
 {
   "variants": {
-    "axis=y": {
-      "model": "arffornia:block/kinetic_input_port"
+    "axis=x,reversed=false": {
+      "model": "arffornia:block/kinetic_input_port",
+      "y": 90
     },
-    "axis=z": {
+    "axis=x,reversed=true": {
+      "model": "arffornia:block/kinetic_input_port",
+      "y": 270
+    },
+    "axis=y,reversed=false": {
+      "model": "arffornia:block/kinetic_input_port",
+      "x": 270
+    },
+    "axis=y,reversed=true": {
       "model": "arffornia:block/kinetic_input_port",
       "x": 90
     },
-    "axis=x": {
+    "axis=z,reversed=false": {
       "model": "arffornia:block/kinetic_input_port",
-      "x": 90,
-      "y": 90
+      "y": 180
+    },
+    "axis=z,reversed=true": {
+      "model": "arffornia:block/kinetic_input_port"
     }
   }
 }

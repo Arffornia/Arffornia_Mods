@@ -63,6 +63,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -503,7 +504,9 @@ public final class PlaythroughRun {
             List<String> requires = new ArrayList<>();
             milestone.getAsJsonArray("requires").forEach(r -> requires.add(r.getAsString()));
             int stage = milestone.get("stage").getAsInt();
-            backend.putModelMilestone(wanted.getAsString(), milestone.getAsJsonObject("title").get("en").getAsString(), stage, requires.toArray(String[]::new));
+            Map<String, String> title = new HashMap<>();
+            milestone.getAsJsonObject("title").entrySet().forEach(name -> title.put(name.getKey(), name.getValue().getAsString()));
+            backend.putModelMilestone(wanted.getAsString(), title, stage, requires.toArray(String[]::new));
             List<ArfforniaApiDtos.MilestoneRequirement> needs = new ArrayList<>();
             for (JsonElement item : milestone.getAsJsonObject("validation").getAsJsonArray("items")) {
                 String itemId = item.getAsJsonObject().get("item").getAsString();
@@ -905,7 +908,7 @@ public final class PlaythroughRun {
                     throw new Hands.Blocked("the camera never started");
                 }
                 Hands.sleep((long) (action.has("after_s") ? action.get("after_s").getAsDouble() * 1000 : 1500));
-                boolean told = hands.client(() -> ScreenText.lastFrame().stream().anyMatch(d -> d.text().toLowerCase(Locale.ROOT).contains("skip")));
+                boolean told = hands.client(() -> ScreenText.lastFrame().stream().anyMatch(d -> d.text().contains(I18n.get("gui.arffornia.tutorial.camera.skip"))));
                 if (!told) {
                     throw new Hands.Blocked("the camera shows no Skip key");
                 }

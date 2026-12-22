@@ -1,8 +1,6 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
-import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
-import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,9 +65,10 @@ final class HeldItems {
                 + elevator.map(placed -> placed.countItems(need.getItem())).orElse(0) >= need.getCount());
     }
 
+    /** The Elevator a done step placed: those of a plot are not in {@code PlacedElevators}. */
     private static Optional<SpaceElevatorBlockEntity> plotElevator(ServerPlayer player) {
-        return TutorialSandbox.idOf(player).flatMap(id -> PlacedElevators.get(player.server).first(id))
-                .filter(at -> at.dimension().equals(player.level().dimension())).map(GlobalPos::pos)
-                .map(player.level()::getBlockEntity).filter(SpaceElevatorBlockEntity.class::isInstance).map(SpaceElevatorBlockEntity.class::cast);
+        return Tutorials.sessionOf(player.getUUID()).filter(session -> session.plot() != null).flatMap(session -> session.def().steps().stream()
+                .flatMap(step -> step.completeWhen().requiredPos(session.origin()).stream()).map(player.level()::getBlockEntity)
+                .filter(SpaceElevatorBlockEntity.class::isInstance).map(SpaceElevatorBlockEntity.class::cast).findFirst());
     }
 }

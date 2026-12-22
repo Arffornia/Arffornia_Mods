@@ -60,9 +60,12 @@ final class PageServer {
     private static void serve(Path root, HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
         Path file;
+        String query = exchange.getRequestURI().getQuery();
+        String locale = query != null && query.contains("locale=fr") ? "fr" : "en";
         if (path.equals(PAGE)) {
-            String query = exchange.getRequestURI().getQuery();
-            file = root.resolve("embed/progression." + (query != null && query.contains("locale=fr") ? "fr" : "en") + ".html");
+            file = root.resolve("embed/progression." + locale + ".html");
+        } else if (path.equals("/api/progression/item-names")) {
+            file = root.resolve("api/progression/item-names." + locale + ".json");
         } else if (path.equals("/api/progression/model")) {
             file = root.resolve("api/progression/model.json");
         } else {

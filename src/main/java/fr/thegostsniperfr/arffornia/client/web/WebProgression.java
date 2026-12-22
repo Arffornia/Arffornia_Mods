@@ -3,12 +3,14 @@ package fr.thegostsniperfr.arffornia.client.web;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import land.webgui.browser.WebBrowser;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.Item;
 import org.cef.browser.CefBrowser;
 import org.cef.browser.CefFrame;
 import org.cef.browser.CefMessageRouter;
@@ -325,8 +327,13 @@ public final class WebProgression {
                 reply.addProperty("milestone", card != null && ServerPayloadChecks.isMilestoneKey(card) ? card : null);
                 callback.success(reply.toString());
             }
-            case "tour" -> callback.success(TourPage.answer(SyncedProgressionState.tour()).toString());
+            case "tour" -> callback.success(TourPage.answer(SyncedProgressionState.tour(), WebProgression::itemName).toString());
             default -> callback.failure(400, "unknown request");
         }
+    }
+
+    private static String itemName(String itemId) {
+        Item item = SpaceElevatorBlockEntity.requiredItem(itemId);
+        return item == null ? itemId : item.getDescription().getString();
     }
 }

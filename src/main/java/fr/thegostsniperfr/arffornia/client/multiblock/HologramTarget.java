@@ -18,11 +18,14 @@ final class HologramTarget {
     private long candidateSince;
     private long clickedUntil = Long.MIN_VALUE;
 
-    /** @param controller the unformed controller under the crosshair, or null */
-    void look(@Nullable BlockPos controller, long now) {
+    /**
+     * @param controller   the unformed controller under the crosshair, or null
+     * @param isActiveNear whether the active structure is close enough to be the one the player builds
+     */
+    void look(@Nullable BlockPos controller, boolean isActiveNear, long now) {
         if (controller == null || controller.equals(active)) {
             candidate = null;
-        } else if (active == null) {
+        } else if (active == null || !isActiveNear) {
             activate(controller);
         } else if (!controller.equals(candidate)) {
             candidate = controller.immutable();

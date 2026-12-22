@@ -15,33 +15,41 @@ class HologramTargetTest {
 
     @Test
     void theFirstControllerLookedAtShowsAtOnce() {
-        target.look(FIRST, 0);
+        target.look(FIRST, true, 0);
 
         assertEquals(FIRST, target.active());
     }
 
     @Test
     void aGlanceAtANeighbourKeepsTheCurrentHologram() {
-        target.look(FIRST, 0);
-        target.look(NEIGHBOUR, 10);
-        target.look(null, 15);
-        target.look(NEIGHBOUR, 10 + HologramTarget.SWITCH_TICKS);
+        target.look(FIRST, true, 0);
+        target.look(NEIGHBOUR, true, 10);
+        target.look(null, true, 15);
+        target.look(NEIGHBOUR, true, 10 + HologramTarget.SWITCH_TICKS);
 
         assertEquals(FIRST, target.active());
     }
 
     @Test
     void lookingAtANeighbourForAWhileSwitchesToIt() {
-        target.look(FIRST, 0);
-        target.look(NEIGHBOUR, 10);
-        target.look(NEIGHBOUR, 10 + HologramTarget.SWITCH_TICKS);
+        target.look(FIRST, true, 0);
+        target.look(NEIGHBOUR, true, 10);
+        target.look(NEIGHBOUR, true, 10 + HologramTarget.SWITCH_TICKS);
+
+        assertEquals(NEIGHBOUR, target.active());
+    }
+
+    @Test
+    void walkingToAnotherControllerShowsItAtOnce() {
+        target.look(FIRST, true, 0);
+        target.look(NEIGHBOUR, false, 10);
 
         assertEquals(NEIGHBOUR, target.active());
     }
 
     @Test
     void aRightClickSwitchesAtOnce() {
-        target.look(FIRST, 0);
+        target.look(FIRST, true, 0);
         target.click(NEIGHBOUR, 10);
 
         assertEquals(NEIGHBOUR, target.active());

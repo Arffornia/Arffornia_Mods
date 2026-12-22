@@ -67,6 +67,7 @@ public final class MultiblockHologram {
     private static final float TEXT_SCALE = 0.02F;
     private static final int TEXT_BACKGROUND = 0xB0101010;
     private static final int TEXT_COLOUR = 0xFFFFFFFF;
+    private static final int FAINT_TEXT = 0x10FFFFFF;
 
     private static final HologramTarget TARGET = new HologramTarget();
     @Nullable
@@ -107,7 +108,9 @@ public final class MultiblockHologram {
         }
         BlockPos looked = minecraft.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
                 && definition(level, hit.getBlockPos()).isPresent() ? Multiblocks.planTrigger(level, hit.getBlockPos()) : null;
-        TARGET.look(looked, level.getGameTime());
+        boolean isActiveNear = minecraft.player != null && TARGET.active() != null && level.isLoaded(TARGET.active())
+                && isNear(minecraft.player, TARGET.active(), missing(level, TARGET.active()));
+        TARGET.look(looked, isActiveNear, level.getGameTime());
     }
 
     @SubscribeEvent
@@ -322,12 +325,16 @@ public final class MultiblockHologram {
         poseStack.mulPose(camera.rotation());
         poseStack.scale(TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE);
         int y = -lines.size() * (font.lineHeight + 1);
-        for (Component line : lines) {
-            font.drawInBatch(line, -font.width(line) / 2.0F, y, TEXT_COLOUR, false, poseStack.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH,
-                    TEXT_BACKGROUND, LightTexture.FULL_BRIGHT);
-            y += font.lineHeight + 1;
+        // The font draws a line's background after its letters, so the letters come again on top.
+        for (int[] pass : new int[][]{{FAINT_TEXT, TEXT_BACKGROUND}, {TEXT_COLOUR, 0}}) {
+            int lineY = y;
+            for (Component line : lines) {
+                font.drawInBatch(line, -font.width(line) / 2.0F, lineY, pass[0], false, poseStack.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH,
+                        pass[1], LightTexture.FULL_BRIGHT);
+                lineY += font.lineHeight + 1;
+            }
+            buffers.endBatch();
         }
-        buffers.endBatch();
         poseStack.popPose();
     }
 }

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.model;
 
+import net.minecraft.client.renderer.FaceInfo;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import org.junit.jupiter.api.Test;
@@ -53,9 +54,39 @@ class ConnectedFaceTest {
 
     @ParameterizedTest
     @EnumSource(Direction.class)
-    void faceAxesFollowTheBlockModelUvFrame(Direction face) {
-        Vec3i outward = ConnectedFace.down(face).getNormal().cross(ConnectedFace.right(face).getNormal());
+    void eachQuarterReadsOnlyItsOwnDiagonal(Direction face) {
+        Direction right = ConnectedFace.right(face);
+        Direction down = ConnectedFace.down(face);
+        for (int quarter = 0; quarter < ConnectedFace.QUARTERS; quarter++) {
+            Vec3i missing = (quarter % 2 == 1 ? right : right.getOpposite()).getNormal()
+                    .offset((quarter >= 2 ? down : down.getOpposite()).getNormal());
+            int[] expected = {ConnectedFace.FULL, ConnectedFace.FULL, ConnectedFace.FULL, ConnectedFace.FULL};
+            expected[quarter] = ConnectedFace.INNER;
 
-        assertEquals(face.getNormal(), outward);
+            int key = ConnectedFace.key(face, offset -> !offset.equals(missing));
+
+            for (int i = 0; i < expected.length; i++) {
+                assertEquals(expected[i], ConnectedFace.tileOf(key, i), "quarter " + i + " without diagonal " + quarter);
+            }
+        }
+    }
+
+    /** The texture frame of a block model face starts at vertex 0 of vanilla's FaceInfo, goes down to 1 and right to 3. */
+    @ParameterizedTest
+    @EnumSource(Direction.class)
+    void faceAxesFollowTheVanillaVertexOrder(Direction face) {
+        FaceInfo info = FaceInfo.fromFacing(face);
+
+        assertEquals(ConnectedFace.down(face), edge(info, 0, 1));
+        assertEquals(ConnectedFace.right(face), edge(info, 0, 3));
+    }
+
+    private static Direction edge(FaceInfo info, int from, int to) {
+        FaceInfo.VertexInfo a = info.getVertexInfo(from);
+        FaceInfo.VertexInfo b = info.getVertexInfo(to);
+        if (a.xFace != b.xFace) {
+            return Direction.from3DDataValue(b.xFace);
+        }
+        return Direction.from3DDataValue(a.yFace != b.yFace ? b.yFace : b.zFace);
     }
 }

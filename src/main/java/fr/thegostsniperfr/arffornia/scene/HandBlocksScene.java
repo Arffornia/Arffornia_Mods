@@ -27,7 +27,7 @@ final class HandBlocksScene {
     static List<Shot> build(ServerLevel level, BlockPos origin) {
         Block casing = ModBlocks.MACHINE_CASING.get();
         Block port = ModBlocks.ITEM_INPUT_PORT.get();
-        BlockPos wall = origin.above();
+        BlockPos wall = origin;
         cube(level, wall, casing, port);
         set(level, wall.offset(5, 0, 0), casing);
         for (BlockPos arm : List.of(new BlockPos(7, 0, 0), new BlockPos(8, 0, 0), new BlockPos(7, 1, 0))) {
@@ -50,7 +50,7 @@ final class HandBlocksScene {
     private static Shot field(ServerLevel level, BlockPos corner, Block casing, Block port, String name) {
         for (int x = 0; x < FIELD; x++) {
             for (int z = 0; z < FIELD; z++) {
-                cube(level, corner.offset(x * FIELD_STEP, 1, z * FIELD_STEP), casing, port);
+                cube(level, corner.offset(x * FIELD_STEP, 0, z * FIELD_STEP), casing, port);
             }
         }
         double side = FIELD * FIELD_STEP;

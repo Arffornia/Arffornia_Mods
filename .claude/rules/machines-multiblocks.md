@@ -24,7 +24,8 @@ paths:
   `MultiblockPlan` is the one plan of a structure, computed from `shape.missing()` around a lone trigger: a new shape
   must give a plan that forms (`MultiblockPlanGameTests`) and implement `choice` and `sizes`. The hologram follows one
   trigger at a time (`HologramTarget`), lowest layer first, while the player holds the Wrench or a block of the plan,
-  or for 30 s after a right-click, which also prints `Multiblocks.status`. The plan faces where its controller faces,
+  or for 30 s after a right-click, which also prints `Multiblocks.status` unless the hologram
+  already says it on that controller (too low, complete). Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
   never the player; a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).

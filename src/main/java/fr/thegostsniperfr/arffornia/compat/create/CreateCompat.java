@@ -28,7 +28,7 @@ public final class CreateCompat {
 
     public static final DeferredBlock<KineticInputPortBlock> KINETIC_INPUT_PORT = BLOCKS.register("kinetic_input_port",
             () -> new KineticInputPortBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F)
-                    .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion().pushReaction(PushReaction.BLOCK)));
+                    .sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> KINETIC_INPUT_PORT_ITEM = ITEMS.registerSimpleBlockItem(KINETIC_INPUT_PORT);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<KineticInputPortBlockEntity>> KINETIC_INPUT_PORT_BE =
             BLOCK_ENTITIES.register("kinetic_input_port", () -> BlockEntityType.Builder.of(KineticInputPortBlockEntity::new,

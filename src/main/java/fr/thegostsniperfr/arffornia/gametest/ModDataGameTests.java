@@ -37,7 +37,7 @@ public final class ModDataGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void machineBlocksNeedAnIronPickaxe(GameTestHelper helper) {
+    public static void machineBlocksCarryTheIronPickaxeTags(GameTestHelper helper) {
         helper.assertTrue(ModBlocks.SPACE_ELEVATOR.get().defaultBlockState().is(BlockTags.NEEDS_IRON_TOOL), "needs iron tool");
         helper.assertTrue(ModBlocks.MACHINE_CASING.get().defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE), "mineable with pickaxe");
         helper.assertFalse(Blocks.STONE.defaultBlockState().is(BlockTags.NEEDS_IRON_TOOL), "vanilla stone untouched");

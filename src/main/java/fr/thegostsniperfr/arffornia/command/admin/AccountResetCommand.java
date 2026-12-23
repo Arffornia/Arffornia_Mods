@@ -159,6 +159,7 @@ public final class AccountResetCommand {
         List<ProgressionEventOutbox.Pending> pending = ProgressionEventOutbox.get(server).takeProgression(progressionId);
         Arffornia.LOGGER.info("Account reset of {} ({}) to a first join, progression {}.", target.getGameProfile().getName(), uuid, progressionId);
         return ProgressionBackends.get().resetProgression(uuid, ResetScope.ALL).thenApplyAsync(websiteReset -> {
+            PathMeeting.forget(uuid);
             if (!websiteReset) {
                 ProgressionEventOutbox.get(server).restore(pending);
             } else {

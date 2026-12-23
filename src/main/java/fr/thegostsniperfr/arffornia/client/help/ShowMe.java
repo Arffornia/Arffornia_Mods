@@ -1,6 +1,8 @@
 package fr.thegostsniperfr.arffornia.client.help;
 
 import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
+import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
+import fr.thegostsniperfr.arffornia.client.tutorial.FriendScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialGuide;
 import fr.thegostsniperfr.arffornia.client.web.WebProgression;
@@ -26,7 +28,10 @@ final class ShowMe {
         switch (show) {
             case RECIPE -> recipe(arg);
             case GUIDE -> TutorialGuide.open(arg);
-            case GOALS -> WebProgression.open();
+            case GOALS -> {
+                WebProgression.open();
+                TutorialClient.INSTANCE.showGoal(arg);
+            }
             case TUTORIAL -> TutorialClient.request(Request.BEGIN, arg);
             case PATHS -> TutorialClient.request(Request.PATHS, "");
             case PLACE -> {
@@ -34,6 +39,11 @@ final class ShowMe {
                 TutorialClient.INSTANCE.leadTo(new BlockPos(Integer.parseInt(at[0]), Integer.parseInt(at[1]), Integer.parseInt(at[2])));
             }
             case WORLD -> {
+                if (HelpIndex.KEYS.equals(arg)) {
+                    mc.setScreen(new BeginnerKeysScreen());
+                } else if (HelpIndex.FRIEND.equals(arg)) {
+                    mc.setScreen(new FriendScreen());
+                }
             }
         }
     }

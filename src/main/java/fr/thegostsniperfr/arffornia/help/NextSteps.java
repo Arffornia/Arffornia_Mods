@@ -30,9 +30,11 @@ import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * "What now?": the three most useful things a player can do, from what they carry and what their team works on. The most
@@ -55,6 +57,13 @@ public final class NextSteps {
         path(player).ifPresent(steps::add);
         steps.addAll(lastResorts());
         return List.copyOf(steps.subList(0, SHOWN));
+    }
+
+    /** The title of every goal of the season, by key, in the player's language. */
+    public static Map<String, String> goalTitles(ServerPlayer player) {
+        ProgressionModel model = ProgressionModels.current(player.server);
+        String language = player.clientInformation().language();
+        return model.milestones().keySet().stream().sorted().collect(Collectors.toMap(key -> key, key -> model.titleOf(key, language), (a, b) -> a, LinkedHashMap::new));
     }
 
     private static Component text(String key, Object... args) {

@@ -16,7 +16,7 @@ They never teach Minecraft basics. Your inventory stays safe in every tutorial.
 <Row gap="8">
   <ItemImage id="arffornia:space_elevator" scale="2" />
   <Column>
-    About 4 minutes, in a private tour room. You craft a Space Elevator, pick a goal, deliver it, use what it
+    About 5 minutes, in a private tour room. You craft a Space Elevator, pick a goal, deliver it, use what it
     unlocks and launch your own capsule. You get the **Liftoff!** achievement and a daily crate key, once.
 
     <CommandLink command="/tutorial begin new_player">Start the tour</CommandLink>: `/tutorial begin new_player`

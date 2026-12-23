@@ -72,6 +72,8 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     private String hudProgress = "";
     private final List<Highlight> highlights = new ArrayList<>();
     @Nullable
+    private String askedGoal;
+    @Nullable
     private Highlight place;
     /** What to do at the highlighted block, in place of the step's hint; null when the highlight says nothing. */
     @Nullable
@@ -156,6 +158,11 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         return highlights.isEmpty() && place != null ? List.of(place) : highlights;
     }
 
+    /** Points at a goal the player asked for on the goals page they just opened; empty points at none. */
+    public void showGoal(String milestone) {
+        askedGoal = milestone.isEmpty() ? null : milestone;
+    }
+
     /** Leads the player to a block they asked for, until they are there; a step's own targets come first. */
     public void leadTo(BlockPos pos) {
         place = new Highlight(Kind.BLOCK, new AABB(pos), -1, "", null, true);
@@ -163,7 +170,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
 
     @Nullable
     public String viewerCard() {
-        return viewerCard;
+        return viewerCard != null ? viewerCard : askedGoal;
     }
 
     public boolean chipVisible() {
@@ -374,7 +381,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     @Override
     public void nextSteps(ClientboundNextStepsPacket packet) {
         if (Minecraft.getInstance().screen instanceof HelpScreen help) {
-            help.update(packet.steps());
+            help.update(packet.steps(), packet.goals());
         }
     }
 
@@ -390,6 +397,9 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
 
     /** Opens the welcome card once the world is drawn, then the cards that waited. */
     void tick(Minecraft mc) {
+        if (mc.screen == null) {
+            askedGoal = null;
+        }
         if (place != null && mc.player != null && place.box().getCenter().closerThan(mc.player.position(), PLACE_REACHED)) {
             place = null;
         }
@@ -419,6 +429,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     public void reset() {
         keysChecked = false;
         place = null;
+        askedGoal = null;
         step = null;
         stepClosed = false;
         TutorialTrail.reset();

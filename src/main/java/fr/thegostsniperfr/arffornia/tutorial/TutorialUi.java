@@ -441,12 +441,12 @@ public final class TutorialUi implements TutorialHooks {
     /** The path is read first when it is not known yet, so the answer never offers the four paths to who has one. */
     private static void nextSteps(ServerPlayer player) {
         if (PathMeeting.known(player).isPresent()) {
-            send(player, new ClientboundNextStepsPacket(NextSteps.of(player)));
+            send(player, new ClientboundNextStepsPacket(NextSteps.of(player), NextSteps.goalTitles(player)));
             return;
         }
         PathMeeting.refresh(player).thenRunAsync(() -> {
             if (!player.hasDisconnected()) {
-                send(player, new ClientboundNextStepsPacket(NextSteps.of(player)));
+                send(player, new ClientboundNextStepsPacket(NextSteps.of(player), NextSteps.goalTitles(player)));
             }
         }, player.server);
     }

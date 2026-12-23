@@ -40,7 +40,8 @@ public final class TutorialHighlights {
     }
 
     static void renderWorld(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || TutorialClient.INSTANCE.highlights().isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || TutorialClient.INSTANCE.highlights().isEmpty()
+                || TutorialCamera.active()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();

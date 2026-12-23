@@ -16,8 +16,9 @@ paths:
   (Esc shows a tip naming the menu key and `/tutorial`), `TutorialHud` (tracker next to the target line with a recipe's
   needs and 3x3 grid, the chip until a tutorial starts or the player closes it, queue), `TipToast`, `TutorialMenuScreen`
   (Start: the welcome choices again, tutorials, rules, tips log, settings), `TutorialCardScreen`, `TutorialCamera` (`camera_path`; `camera_tour`: up to 8 captioned shots, 40 s in all, cut through
-  black, the tour's preview, watched again from the menu in the plot with `replay`), `TutorialHighlights` (block outline and
-  beam, slot and `TutorialWidgetHost` widget outlines). A `TutorialWidgetHost` answers `tutorialGuidance(id)`: the boxes to outline and the words to show now, the widget itself only while it answers a click (the Space Elevator outlines the missing items until Launch works). Texts expand `%key:<mapping>%` and `%item:<id>%` (`KeyText`).
+  black, the tour's `preview`, a top-level key of its file that only the menu plays. No step moves the player's
+  camera or view (owner, 2026-12-23; `TourFilmTest`)), `TutorialHighlights` (block outline and
+  beam, slot and `TutorialWidgetHost` widget outlines). A `TutorialWidgetHost` answers `tutorialGuidance(id)`: the boxes to outline and the words to show now, the widget itself only while it answers a click (the Space Elevator outlines the missing items until Launch works). The widget `machine` outlines a machine's own slots in turn (`MachineGuide`: fuel, ingredients, result). Texts expand `%key:<mapping>%` and `%item:<id>%` (`KeyText`).
   Join a friend (item 9): `tutorial/TutorialFriends` (team request, answer, one teleport) through
   `compat/ftbteams/FTBTeamsJoin` (FTB Teams' own invite and join; the friend's party or a new one), client `FriendScreen`.
   `power_on` and `scene` are drawn by whoever registers `TutorialClient.registerAction`. Keys default to Ctrl+U and
@@ -51,3 +52,9 @@ paths:
   `page_done` marks the tour's goal as done by the team. A `text` is a lang key, plain text or `{"en", "fr"}`;
   `PLAYTHROUGH_LANG=fr_fr` plays in French, without the clue check (clues are in English). Actions for the rewind and
   the preview: `pause_button` and `menu_button` (`text`, optional `confirm`, `expect_step`), `skip_camera`.
+- Beginner help: `client/keys/BeginnerKeys` lists the keys a newcomer needs; `BeginnerKeysScreen` opens on join while one is
+  unset and gives the pack's setting back. `HelpScreen` (key `key.arffornia.help`, F8) answers "What now?" with three
+  `help/NextSteps` computed on the server, and plain questions with `client/help/HelpSearch` over `HelpIndex` (topics
+  `gui.arffornia.howto.<id>` with their `.words`, guide pages, goal titles, recipes), offline. A new topic is one line in
+  `HelpIndex.TOPICS`, its two texts and a line in `HelpSearchTest`. `paths/PathMeeting` shows the four paths after the
+  tour (`PathScreen`); the website keeps the choice and gives the kit as a pending reward (`PathsClient`).

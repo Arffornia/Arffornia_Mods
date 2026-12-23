@@ -21,7 +21,7 @@ paths:
   through `TutorialSpaces`. A world tutorial (`first_steps`) runs while its player waits in the plot queue, stays in
   progress while a plot runs and resumes when the player is home. Client reports (`screen_opened`, `cinematic_done`, `confirm`) only pace: they never complete
   a server-trigger step, and a file cannot end a rewarded tutorial or give items on one. `TutorialBot` plays a file by
-  its `solution` steps through the real game paths (GameTests, `/tutorial admin test`). Skipping a step applies its
+  its `solution` steps (`insert_item` takes `"slot": "fuel"`) through the real game paths (GameTests, `/tutorial admin test`). Skipping a step applies its
   effect (no dead end): `Tutorials.skipStep` first plays the step's solution (`TutorialBot.playForSkip`), every action
   in a plot (sandbox, inventory restored on exit), only `target_milestone` in the real world (a skip never gives items,
   places blocks or completes a real milestone), then ends the step if the solution did not.
@@ -62,7 +62,8 @@ paths:
   `make scene SCENE=tour SCENE_LANG=en_us|fr_fr` (adds Create to `run/scene/mods`). Its data structure blocks are
   replaced at paste by `PlotMarkers`: `spawn:<yaw>`, `power:<group>` (teal copper bulbs lit by `power_on`, server side in
   `TutorialWorldHooks`), `ingredients:<item>` (filled from the crafting recipes at paste time, D9),
-  `deliver:<milestone>`. Each session has a negative sandbox progression id (`TutorialSandbox`): inside a plot
+  `deliver:<milestone>`, `tower:<dx>,<dy>,<dz>` (`PlotLandmark`: a finished Space Elevator on its own islet outside the
+  plot, linked to no team; the action `launch_tower` plays its launch). Each session has a negative sandbox progression id (`TutorialSandbox`): inside a plot
   `Progressions.activeProgressionOf` returns it and `Progressions.find` builds its snapshot, so the Space
   Elevator (details from `data/<ns>/arffornia_tutorial_milestone/<key>.json`, `SandboxMilestones`, e.g.
   `tutorial/first_power.json`) and multiblocks gate on the sandbox through their usual paths; machines pasted with the

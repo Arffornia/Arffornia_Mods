@@ -128,8 +128,8 @@ public class AssemblerRenderer extends MultiblockMachineRenderer {
         ItemRenderer renderer = Minecraft.getInstance().getItemRenderer();
         boolean block = renderer.getModel(item.stack, level, null, 0).isGui3d();
         if (output) {
-            // the bone is on the tray the item stands on; a block shows at half its size
-            poseStack.translate(0, (block ? BLOCK_SCALE / 2 : ITEM_SCALE) / 2, 0);
+            // the bone is on the tray the item stands on; a block shows at half its size, and a flat item has an empty margin under it
+            poseStack.translate(0, block ? BLOCK_SCALE / 4 : ITEM_SCALE * 0.3, 0);
             poseStack.mulPose(Axis.XP.rotationDegrees(90));
         }
         // the bone is at the foot of the item: half its thickness up, in blocks

@@ -8,6 +8,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundTutorialCardPacket.Card;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
+import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.tutorial.telemetry.TutorialTelemetry;
 import fr.thegostsniperfr.arffornia.util.ServerLang;
@@ -135,7 +136,7 @@ public final class TutorialUi implements TutorialHooks {
         cinematicEnded(player);
         send(player, ClientboundTutorialStepPacket.HIDDEN);
         if (def.id().equals(NEW_PLAYER) && (reason == LeaveReason.LEAVE || reason == LeaveReason.SKIP_TUTORIAL)) {
-            later(player, () -> startFirstSteps(player, "tour"));
+            later(player, () -> afterTour(player));
         }
     }
 
@@ -143,7 +144,7 @@ public final class TutorialUi implements TutorialHooks {
     public void completed(TutorialSession session, ServerPlayer player, long millis) {
         send(player, ClientboundTutorialStepPacket.HIDDEN);
         if (session.def().id().equals(NEW_PLAYER)) {
-            later(player, () -> startFirstSteps(player, "tour"));
+            later(player, () -> afterTour(player));
         }
     }
 
@@ -361,6 +362,7 @@ public final class TutorialUi implements TutorialHooks {
 
     public static void onLogout(UUID player) {
         QUEUE_NOTICED.remove(player);
+        PathMeeting.forget(player);
     }
 
     // ------------------------------------------------------------------ requests
@@ -428,6 +430,8 @@ public final class TutorialUi implements TutorialHooks {
                 }
             }
             case PREVIEW -> replayPreview(player);
+            case PATHS -> PathMeeting.open(player);
+            case PATH_CHOICE -> PathMeeting.choose(player, arg);
         }
     }
 
@@ -484,6 +488,12 @@ public final class TutorialUi implements TutorialHooks {
                     .withCategory("builder", true).withCategory("factory", false));
             default -> startFirstSteps(player, "card");
         }
+    }
+
+    /** Home from the tour, played or left: the four paths for who has none, over the first steps in the world. */
+    private static void afterTour(ServerPlayer player) {
+        startFirstSteps(player, "tour");
+        PathMeeting.openIfNone(player);
     }
 
     /** {@code first_steps} starts once: after the tour, the rules, a closed card or while waiting for a room. */

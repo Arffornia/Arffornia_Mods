@@ -10,6 +10,8 @@ import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeys;
 import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
 import fr.thegostsniperfr.arffornia.client.web.WebProgression;
+import fr.thegostsniperfr.arffornia.client.help.PathScreen;
+import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialCardPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket;
@@ -348,6 +350,16 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         }
     }
 
+    @Override
+    public void paths(ClientboundPathsPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof PathScreen open) {
+            open.update(packet);
+        } else {
+            offer(new PathScreen(packet));
+        }
+    }
+
     /** A card opens now over the world or over another tutorial card; otherwise when the player closes their screen. */
     private void offer(Screen card) {
         Minecraft mc = Minecraft.getInstance();
@@ -415,7 +427,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         }
     }
 
-    static void request(ServerboundTutorialRequestPacket.Request request, String arg) {
+    public static void request(ServerboundTutorialRequestPacket.Request request, String arg) {
         send(new ServerboundTutorialRequestPacket(request, arg));
     }
 

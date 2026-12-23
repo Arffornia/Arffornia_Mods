@@ -75,24 +75,28 @@ final class StarScene {
                 shots.add(shot("base_day_60", baseEye, settled, at(60, DAY, 0), 1));
                 shots.add(shot("base_dusk_36", baseEye, settled, at(36, DUSK, 0), 1));
                 shots.add(shot("rain_night_60", baseEye, settled, at(60, NIGHT, 1), 1));
-                for (int round = 1; round <= 3; round++) {
-                    shots.add(shot("night_off" + round + Shot.FPS_SUFFIX, baseEye, settled, at(60, NIGHT, 0), 1));
-                    shots.add(shot("night_on" + round + Shot.FPS_SUFFIX, baseEye, settled, at(60, NIGHT, 0), 1));
-                }
+                timed(shots, baseEye, settled, 3);
             }
             case "motion" -> {
                 shots.add(shot("lift_25_lift", baseEye, settled, at(25, NIGHT, 0), 60));
                 shots.add(shot("turn_60", baseEye, settled, at(60, NIGHT, 0), 60));
             }
-            case "perf" -> {
-                for (int round = 1; round <= 4; round++) {
-                    shots.add(shot("night_off" + round + Shot.FPS_SUFFIX, baseEye, settled, at(60, NIGHT, 0), 1));
-                    shots.add(shot("night_on" + round + Shot.FPS_SUFFIX, baseEye, settled, at(60, NIGHT, 0), 1));
-                }
-            }
+            case "perf" -> timed(shots, baseEye, settled, 4);
             default -> throw new IllegalArgumentException("Unknown star set " + set);
         }
         return shots;
+    }
+
+    /** The same view without the star, with it, with its last picture kept, and with the pass timers; the order turns each round. */
+    private static void timed(List<Shot> shots, Vec3 eye, Predicate<MinecraftServer> ready, int rounds) {
+        shots.add(shot("paired" + Shot.FPS_SUFFIX, eye, ready, at(60, NIGHT, 0), 1));
+        List<String> variants = List.of("off", "on", "still", "timed");
+        for (int round = 0; round < rounds; round++) {
+            for (int i = 0; i < variants.size(); i++) {
+                String variant = variants.get((i + round) % variants.size());
+                shots.add(shot("night_" + variant + (round + 1) + Shot.FPS_SUFFIX, eye, ready, at(60, NIGHT, 0), 1));
+            }
+        }
     }
 
     private static Shot shot(String name, Vec3 eye, Predicate<MinecraftServer> ready, Consumer<MinecraftServer> setup, int frames) {

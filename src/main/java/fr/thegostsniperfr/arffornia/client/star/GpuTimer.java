@@ -8,7 +8,8 @@ import java.util.List;
 
 /** Spike: GPU and CPU time of one pass, by timestamp queries read back when ready, so timing never stalls the frame. */
 public final class GpuTimer {
-    private static final boolean ON = Boolean.getBoolean("arffornia.star.timing");
+    /** Reading a query back can stall the driver, so whole-frame times are only fair with this off. */
+    public static boolean on;
 
     private record Pending(int start, int end) {
     }
@@ -20,7 +21,7 @@ public final class GpuTimer {
     private long cpuStart;
 
     public void begin() {
-        if (ON) {
+        if (on) {
             start = GL33C.glGenQueries();
             GL33C.glQueryCounter(start, GL33C.GL_TIMESTAMP);
             cpuStart = System.nanoTime();
@@ -28,7 +29,7 @@ public final class GpuTimer {
     }
 
     public void end() {
-        if (!ON) {
+        if (!on) {
             return;
         }
         cpuNanos.add(System.nanoTime() - cpuStart);

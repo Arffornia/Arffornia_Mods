@@ -212,7 +212,6 @@ neoForge {
             systemProperty 'arffornia.scene', 'star:' + providers.gradleProperty('starSet').getOrElse('quick')
             systemProperty 'arffornia.scene.out', providers.gradleProperty('sceneOut').getOrElse(project.file('build/star').absolutePath)
             systemProperty 'arffornia.scene.timeoutMs', '1200000'
-            systemProperty 'arffornia.star.timing', 'true'
             systemProperty 'arffornia.star.redrawMs', providers.gradleProperty('starRedrawMs').getOrElse('66')
             systemProperty 'arffornia.star.size', providers.gradleProperty('starSize').getOrElse('256')
             systemProperty 'arffornia.backend', 'fake'

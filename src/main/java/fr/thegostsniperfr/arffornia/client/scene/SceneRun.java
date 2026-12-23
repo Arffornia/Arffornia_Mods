@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.jei.AcceleratorRecipeCategory;
 import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
+import fr.thegostsniperfr.arffornia.client.star.GpuTimer;
 import fr.thegostsniperfr.arffornia.client.star.StarRenderer;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -170,7 +171,7 @@ public final class SceneRun {
                 if (!ready) {
                     Arffornia.LOGGER.warn("Scene shot {}: condition never held, shooting anyway", shot.name());
                 }
-                if (shot.name().endsWith(Shot.FPS_SUFFIX) && frameNanos.size() < FPS_FRAMES) {
+                if (shot.name().endsWith(Shot.FPS_SUFFIX) && frameNanos.size() < framesToTime(shot)) {
                     timingFrames = true;
                     return;
                 }
@@ -182,8 +183,15 @@ public final class SceneRun {
     @SubscribeEvent
     public static void onFrame(RenderFrameEvent.Post event) {
         long now = System.nanoTime();
-        if (timingFrames && lastFrameNanos != 0 && frameNanos.size() < FPS_FRAMES) {
+        if (timingFrames && lastFrameNanos != 0 && frameNanos.size() < framesToTime(shots.get(next))) {
             frameNanos.add(now - lastFrameNanos);
+            if (shots.get(next).name().startsWith(PAIRED)) {
+                int variant = frameNanos.size() / PAIR_BLOCK % 3;
+                StarRenderer.enabled = variant != 0;
+                StarRenderer.still = variant == 2;
+                StarRenderer.fixedTime = -1;
+                GpuTimer.on = false;
+            }
         }
         lastFrameNanos = now;
         if (!captureArmed || System.getProperty(PROPERTY) == null) {
@@ -201,6 +209,9 @@ public final class SceneRun {
             written.add(file.getFileName().toString());
             Arffornia.LOGGER.info("Scene shot wrote {} ({} fps)", file, mc.getFps());
             if (timingFrames) {
+                if (shot.name().startsWith(PAIRED)) {
+                    frameTimes.add(pairedLine());
+                }
                 frameTimes.add(frameTimeLine(shot.name()) + " trace{" + StarRenderer.TRACE_TIMER.take() + "} quad{" + StarRenderer.QUAD_TIMER.take() + "}");
                 Arffornia.LOGGER.info("Scene frame times {}", frameTimes.getLast());
                 Files.writeString(dir.resolve("fps.txt"), String.join("\n", frameTimes) + "\n", StandardCharsets.UTF_8);
@@ -231,8 +242,39 @@ public final class SceneRun {
         }
     }
 
+    private static final String PAIRED = "paired";
+    private static final int PAIR_BLOCK = 40;
+    private static final int PAIR_SKIP = 6;
+
+    private static int framesToTime(Shot shot) {
+        return shot.name().startsWith(PAIRED) ? PAIR_BLOCK * 3 * 100 : FPS_FRAMES;
+    }
+
+    /** Star off, on and kept still by turns every few frames, so a busy machine weighs the same on all three. */
+    private static String pairedLine() {
+        StringBuilder line = new StringBuilder("paired");
+        for (int variant = 0; variant < 3; variant++) {
+            List<Long> kept = new ArrayList<>();
+            for (int i = 0; i < frameNanos.size(); i++) {
+                if (i / PAIR_BLOCK % 3 == variant && i % PAIR_BLOCK >= PAIR_SKIP) {
+                    kept.add(frameNanos.get(i));
+                }
+            }
+            kept.sort(null);
+            double mean = kept.stream().mapToLong(Long::longValue).average().orElse(0) / 1e6;
+            line.append(String.format(java.util.Locale.ROOT, " %s{n=%d mean=%.3f p10=%.3f p50=%.3f p90=%.3f}", List.of("off", "on", "still").get(variant),
+                    kept.size(), mean, kept.get(kept.size() / 10) / 1e6, kept.get(kept.size() / 2) / 1e6, kept.get(kept.size() * 9 / 10) / 1e6));
+        }
+        return line.toString();
+    }
+
     private static void star(Minecraft mc, Shot shot) {
+        if (shot.name().startsWith(PAIRED)) {
+            return;
+        }
         StarRenderer.enabled = !shot.name().contains("_off");
+        StarRenderer.still = shot.name().contains("_still");
+        GpuTimer.on = shot.name().contains("_timed");
         StarRenderer.fixedTime = shot.name().endsWith(Shot.FPS_SUFFIX) ? -1 : 40 + frame * 0.5F;
         StarRenderer.fixedFlash = shot.name().endsWith("_lift") ? Math.max(0, 1 - frame / 45F) : 0;
         boolean scope = shot.name().endsWith("_scope");

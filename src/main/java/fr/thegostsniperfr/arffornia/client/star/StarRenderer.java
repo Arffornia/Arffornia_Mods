@@ -41,6 +41,8 @@ import java.io.IOException;
  */
 public final class StarRenderer {
     public static boolean enabled = true;
+    /** Measuring only: keeps drawing the last picture without redrawing it. */
+    public static boolean still;
     private static final int SIZE = Integer.getInteger("arffornia.star.size", 256);
     private static final int SCOPED_SIZE = 640;
     private static final long REDRAW_MS = Long.getLong("arffornia.star.redrawMs", 66);
@@ -96,7 +98,7 @@ public final class StarRenderer {
         long now = Util.getMillis();
         boolean stale = dirty || target == null || target.width != size;
         if (strip == 0) {
-            if (!stale && now - drawnAt < REDRAW_MS) {
+            if (!stale && (still || now - drawnAt < REDRAW_MS)) {
                 return;
             }
             drawnAt = now;

@@ -8,6 +8,7 @@ import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
+import fr.thegostsniperfr.arffornia.gift.MilestoneGifts;
 import fr.thegostsniperfr.arffornia.metrics.ArfforniaMetrics;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -79,6 +80,8 @@ public final class ProgressionEventSender {
         }
         ProgressionEventOutbox.get(server).add(progressionId, UUID.randomUUID().toString().replace("-", ""), milestoneKey,
                 System.currentTimeMillis(), actor.toString().replace("-", ""));
+        // Before the completion is stored: storing it grants the gifts too, without knowing who completed the milestone.
+        MilestoneGifts.milestonesCompleted(server, progressionId, Set.of(milestoneKey), Optional.of(actor));
         Progressions.recordCompletedKey(server, progressionId, milestoneKey);
         ArfforniaMetrics.increment(ArfforniaMetrics.MILESTONES_COMPLETED);
         send(server, progressionId);

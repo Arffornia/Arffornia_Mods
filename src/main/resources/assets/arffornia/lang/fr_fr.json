@@ -565,7 +565,7 @@
   "gui.arffornia.paths.close": "Fermer",
   "gui.arffornia.paths.take_kit": "Prendre mon kit",
   "gui.arffornia.paths.workshop": "Atelier",
-  "gui.arffornia.paths.workshop.line": "Construis des machines qui travaillent pour toi.",
+  "gui.arffornia.paths.workshop.line": "Construis des machines qui font le travail.",
   "gui.arffornia.paths.workshop.goal": "Fabrique 16 roues dentées",
   "gui.arffornia.paths.arcane": "Arcanes",
   "gui.arffornia.paths.arcane.line": "Écris des sorts et récolte la magie.",

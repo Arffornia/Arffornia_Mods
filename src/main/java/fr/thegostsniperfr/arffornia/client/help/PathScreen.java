@@ -25,15 +25,15 @@ import java.util.List;
  * reads it, then confirms; nothing is chosen by a single click.
  */
 public final class PathScreen extends FitScreen {
-    private static final int CARD_W = 112;
-    private static final int GAP = 6;
-    private static final int PAD = 12;
+    private static final int CARD_W = 97;
+    private static final int GAP = 4;
+    private static final int PAD = 8;
     private static final int W = 4 * CARD_W + 3 * GAP + 2 * PAD;
-    private static final int H = 236;
-    private static final int CARDS_Y = 48;
+    private static final int H = 230;
+    private static final int CARDS_Y = 46;
     private static final int CARD_H = 146;
     private static final int BUTTON_H = 20;
-    private static final int INNER = 7;
+    private static final int INNER = 5;
 
     private ClientboundPathsPacket data;
     private String selected;
@@ -60,12 +60,12 @@ public final class PathScreen extends FitScreen {
 
     @Override
     protected int naturalWidth() {
-        return W + 16;
+        return W + 8;
     }
 
     @Override
     protected int naturalHeight() {
-        return H + 16;
+        return H + 8;
     }
 
     private int left() {
@@ -107,11 +107,11 @@ public final class PathScreen extends FitScreen {
 
     private int[] primaryBox() {
         int w = BrandPaint.buttonWidth(primary());
-        return new int[] {left() + W - PAD - w, top() + H - 10 - BUTTON_H, w, BUTTON_H};
+        return new int[] {left() + W - PAD - w, top() + H - 8 - BUTTON_H, w, BUTTON_H};
     }
 
     private int[] secondaryBox() {
-        return new int[] {left() + PAD, top() + H - 10 - BUTTON_H, BrandPaint.buttonWidth(secondary()), BUTTON_H};
+        return new int[] {left() + PAD, top() + H - 8 - BUTTON_H, BrandPaint.buttonWidth(secondary()), BUTTON_H};
     }
 
     private static boolean inside(double x, double y, int[] box) {
@@ -164,8 +164,8 @@ public final class PathScreen extends FitScreen {
         int x = box[0] + INNER;
         int inner = box[2] - 2 * INNER;
         int y = box[1] + 8;
-        BrandPaint.tile(g, x, y, 24, on, path.goalIcon());
-        ArfKit.centredText(g, ArfKit.fit(path.title(), ArfKit.Font.DISPLAY, 12, inner - 30), ArfKit.Font.DISPLAY, 12, x + 30, y, 24, BrandPaint.TEXT,
+        BrandPaint.tile(g, x, y + 2, 20, on, path.goalIcon());
+        ArfKit.centredText(g, ArfKit.fit(path.title(), ArfKit.Font.DISPLAY, 12, inner - 24), ArfKit.Font.DISPLAY, 12, x + 24, y, 24, BrandPaint.TEXT,
                 TutorialPaint.Align.LEFT);
         y += 31;
         List<FormattedText> line = ArfKit.wrap(path.line(), ArfKit.Font.BODY, BrandPaint.SIZE, inner, 3);

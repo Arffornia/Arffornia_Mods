@@ -21,10 +21,10 @@ import java.util.List;
  */
 public final class BeginnerKeysScreen extends FitScreen {
     private static final int W = 330;
-    private static final int ROW = 24;
+    private static final int ROW = 22;
     private static final int GAP = 3;
     private static final int PAD = 12;
-    private static final int HEAD = 46;
+    private static final int HEAD = 44;
     private static final int BUTTON_H = 20;
 
     private List<KeyMapping> keys = List.of();
@@ -48,7 +48,7 @@ public final class BeginnerKeysScreen extends FitScreen {
 
     @Override
     protected int naturalHeight() {
-        return panelH() + 16;
+        return panelH() + 8;
     }
 
     private int panelH() {

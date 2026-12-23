@@ -166,7 +166,7 @@ public final class HelpScreen extends FitScreen {
             BrandPaint.row(g, box[0], box[1], box[2], box[3], i == 0, inside(mouseX, mouseY, box));
             Component kind = Component.translatable("gui.arffornia.howto.kind." + answer.kind().name().toLowerCase(Locale.ROOT));
             float kindW = ArfKit.width(kind, ArfKit.Font.LABEL, BrandPaint.SIZE);
-            ArfKit.centredText(g, kind, ArfKit.Font.LABEL, BrandPaint.SIZE, box[0] + box[2] - 8, box[1], ANSWER, BrandPaint.DIM, TutorialPaint.Align.RIGHT);
+            ArfKit.centredText(g, kind, ArfKit.Font.LABEL, BrandPaint.SIZE, box[0] + box[2] - 8, box[1], ANSWER, BrandPaint.MUTED, TutorialPaint.Align.RIGHT);
             ArfKit.centredText(g, ArfKit.fit(Component.translatable("gui.arffornia.howto.as_typed", answer.title()), ArfKit.Font.STRONG, 10, box[2] - kindW - 28), ArfKit.Font.STRONG, 10, box[0] + 8,
                     box[1], ANSWER, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         }

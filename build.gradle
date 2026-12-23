@@ -214,10 +214,27 @@ neoForge {
             systemProperty 'arffornia.scene.timeoutMs', '1200000'
             systemProperty 'arffornia.star.timing', 'true'
             systemProperty 'arffornia.star.redrawMs', providers.gradleProperty('starRedrawMs').getOrElse('66')
-            systemProperty 'arffornia.star.size', providers.gradleProperty('starSize').getOrElse('224')
+            systemProperty 'arffornia.star.size', providers.gradleProperty('starSize').getOrElse('256')
             systemProperty 'arffornia.backend', 'fake'
             jvmArgument '-Xmx3G'
             programArguments.addAll '--username=SceneTest', '--width=1600', '--height=900'
+        }
+
+        // Spike: a real server and a client that joins it, to see the star's state travel.
+        starServer {
+            server()
+            gameDirectory = project.file('run/starserver')
+            systemProperty 'arffornia.backend', 'fake'
+            jvmArgument '-Xmx2G'
+            programArgument '--nogui'
+        }
+        clientStarRemote {
+            client()
+            gameDirectory = project.file('run/star')
+            systemProperty 'arffornia.star.remote', providers.gradleProperty('sceneOut').getOrElse(project.file('build/star').absolutePath)
+            systemProperty 'arffornia.backend', 'fake'
+            jvmArgument '-Xmx2G'
+            programArguments.addAll '--username=StarTest', '--width=1600', '--height=900', '--quickPlayMultiplayer', '127.0.0.1:25599'
         }
 
         // Spec 023 player-path playthrough (PlaythroughRun, make playthrough): plays a tutorial with key, mouse and

@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
@@ -33,9 +34,11 @@ final class StarScene {
     }
 
     static List<Shot> build(MinecraftServer server, ServerLevel level, ServerPlayer player, String set) {
-        Predicate<MinecraftServer> settled = ZoneScene.build(server, level, "arffornia:station").getFirst().ready();
+        int startedAt = server.getTickCount();
+        Predicate<MinecraftServer> placed = ZoneScene.build(server, level, "arffornia:station").getFirst().ready();
         BlockPos station = level.getSharedSpawnPos();
-        BlockPos base = base(level, player, ground(level, station.getX() + 62, station.getZ() + 112));
+        Predicate<MinecraftServer> settled = s -> placed.test(s) && s.getTickCount() - startedAt > 500;
+        BlockPos base = base(level, player, flattest(level, station));
         Vec3 baseEye = Vec3.atBottomCenterOf(base).add(0, 2.7, 0);
         Vec3 hillEye = hill(level, station, base);
         List<Shot> shots = new ArrayList<>();
@@ -67,6 +70,16 @@ final class StarScene {
                 shots.add(shot("evening_b_25", baseEye, settled, at(25, NIGHT, 0), 1));
                 shots.add(shot("scope_night_36_scope", baseEye, settled, at(36, NIGHT, 0), 1));
             }
+            case "compat" -> {
+                shots.add(shot("base_night_60", baseEye, settled, at(60, NIGHT, 0), 1));
+                shots.add(shot("base_day_60", baseEye, settled, at(60, DAY, 0), 1));
+                shots.add(shot("base_dusk_36", baseEye, settled, at(36, DUSK, 0), 1));
+                shots.add(shot("rain_night_60", baseEye, settled, at(60, NIGHT, 1), 1));
+                for (int round = 1; round <= 3; round++) {
+                    shots.add(shot("night_off" + round + Shot.FPS_SUFFIX, baseEye, settled, at(60, NIGHT, 0), 1));
+                    shots.add(shot("night_on" + round + Shot.FPS_SUFFIX, baseEye, settled, at(60, NIGHT, 0), 1));
+                }
+            }
             case "motion" -> {
                 shots.add(shot("lift_25_lift", baseEye, settled, at(25, NIGHT, 0), 60));
                 shots.add(shot("turn_60", baseEye, settled, at(60, NIGHT, 0), 60));
@@ -83,7 +96,7 @@ final class StarScene {
     }
 
     private static Shot shot(String name, Vec3 eye, Predicate<MinecraftServer> ready, Consumer<MinecraftServer> setup, int frames) {
-        return new Shot(name, eye, eye.add(1, 42, -100), Optional.empty(), ready, setup, false, frames);
+        return new Shot(name, eye, eye.add(name.startsWith("hill") ? -6 : 1, name.startsWith("hill") ? 34 : 46, -100), Optional.empty(), ready, setup, false, frames);
     }
 
     private static Consumer<MinecraftServer> at(int pieces, long time, int weather) {
@@ -97,6 +110,29 @@ final class StarScene {
         };
     }
 
+    /** The least hilly yard south-east of the station. */
+    private static BlockPos flattest(ServerLevel level, BlockPos station) {
+        BlockPos best = null;
+        int bestRelief = Integer.MAX_VALUE;
+        for (int dx = 50; dx <= 110; dx += 12) {
+            for (int dz = 95; dz <= 170; dz += 15) {
+                BlockPos spot = ground(level, station.getX() + dx, station.getZ() + dz);
+                int relief = 0;
+                for (int x = -30; x <= 30; x += 10) {
+                    for (int z = -70; z <= 0; z += 10) {
+                        BlockPos near = ground(level, spot.getX() + x, spot.getZ() + z);
+                        relief += Math.abs(near.getY() - spot.getY()) + (level.getFluidState(near.below()).isEmpty() ? 0 : 4);
+                    }
+                }
+                if (relief < bestRelief) {
+                    bestRelief = relief;
+                    best = spot;
+                }
+            }
+        }
+        return best;
+    }
+
     private static BlockPos ground(ServerLevel level, int x, int z) {
         level.getChunk(x >> 4, z >> 4);
         return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
@@ -105,8 +141,8 @@ final class StarScene {
     /** A levelled yard north of the camera: a lit cabin, a working Smelter and a finished Space Elevator. */
     private static BlockPos base(ServerLevel level, ServerPlayer player, BlockPos camera) {
         int y = camera.getY() - 1;
-        for (int x = -34; x <= 34; x++) {
-            for (int z = -52; z <= 6; z++) {
+        for (int x = -46; x <= 46; x++) {
+            for (int z = -64; z <= 8; z++) {
                 BlockPos column = new BlockPos(camera.getX() + x, y, camera.getZ() + z);
                 level.getChunk(column);
                 for (int up = 1; up < 40; up++) {
@@ -121,13 +157,13 @@ final class StarScene {
                 }
             }
         }
-        cabin(level, camera.offset(-15, 0, -18));
-        for (int z : new int[] {-4, -12, -20}) {
-            lamp(level, camera.offset(3, 0, z));
+        cabin(level, camera.offset(-19, 0, -24));
+        for (int z : new int[] {-9, -18, -27}) {
+            lamp(level, camera.offset(-3, 0, z));
         }
         SceneBuilder.registerSmelterRecipe(level.getServer());
-        SceneBuilder.smelter(level, player, camera.offset(8, -1, -14), "star_base", true);
-        ElevatorScene.place(level, player, camera.offset(21, 0, -40), ElevatorPhases.LAST);
+        SceneBuilder.smelter(level, player, camera.offset(8, 0, -14), "star_base", true);
+        ElevatorScene.place(level, player, camera.offset(27, 0, -42), ElevatorPhases.LAST);
         return camera;
     }
 
@@ -180,6 +216,11 @@ final class StarScene {
                 }
             }
         }
-        return Vec3.atBottomCenterOf(best).add(0, 7, 0);
+        for (BlockPos pos : BlockPos.betweenClosed(best.offset(-16, 0, -30), best.offset(16, 30, 10))) {
+            if (level.getBlockState(pos).is(BlockTags.LOGS) || level.getBlockState(pos).is(BlockTags.LEAVES)) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        return Vec3.atBottomCenterOf(best).add(0, 3, 0);
     }
 }

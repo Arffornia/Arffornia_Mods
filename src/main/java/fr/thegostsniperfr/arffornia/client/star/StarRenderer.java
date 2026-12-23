@@ -41,12 +41,12 @@ import java.io.IOException;
  */
 public final class StarRenderer {
     public static boolean enabled = true;
-    private static final int SIZE = Integer.getInteger("arffornia.star.size", 224);
+    private static final int SIZE = Integer.getInteger("arffornia.star.size", 256);
     private static final int SCOPED_SIZE = 640;
     private static final long REDRAW_MS = Long.getLong("arffornia.star.redrawMs", 66);
     private static final float DISTANCE = 100;
-    private static final float HALF_ANGLE = 23 * Mth.DEG_TO_RAD;
-    private static final Vector3f DIRECTION = new Vector3f(0.10F, 0.66F, -1).normalize();
+    private static final float HALF_ANGLE = 30 * Mth.DEG_TO_RAD;
+    private static final Vector3f DIRECTION = new Vector3f(0.10F, 0.72F, -1).normalize();
     private static final float ARRIVAL_SECONDS = 20;
 
     private static ShaderInstance shader;
@@ -76,6 +76,10 @@ public final class StarRenderer {
     /** 0 to 1: how much the star adds to the night's light. */
     public static float nightLight() {
         return enabled ? Mth.square(pieces / 60F) : 0;
+    }
+
+    static int pieces() {
+        return pieces;
     }
 
     private static boolean visible(Minecraft mc) {

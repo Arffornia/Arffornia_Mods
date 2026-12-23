@@ -14,7 +14,7 @@ import org.joml.Vector3f;
 /** Spike: a finished star warms the night: open ground gets a low amber light, through the game's own light map. */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class StarLight extends DimensionSpecialEffects.OverworldEffects {
-    private static final Vector3f AMBER = new Vector3f(0.30F, 0.165F, 0.075F);
+    private static final Vector3f AMBER = new Vector3f(0.46F, 0.25F, 0.11F);
 
     @SubscribeEvent
     public static void onEffects(RegisterDimensionSpecialEffectsEvent event) {

@@ -137,7 +137,9 @@ vec3 shadeRing(vec3 p, vec3 rd, int id) {
     float tone = .75 + .25 * hash(vec3(floor(unit * 4.0), floor((l.y / width * .5 + .5) * 3.0), float(id)));
     vec3 hull = mix(vec3(.10, .08, .13), vec3(.36, .31, .43), panel * tone);
     vec3 col = hull * (vec3(.24, .25, .36) + .34 * max(dot(n, normalize(vec3(-.5, .8, .6))), 0.0));
-    col += (hull * .7 + .3) * fire(.38 + .5 * built) * light * power * 2.1;
+    float heat = clamp(light * power * 1.25, 0.0, 1.0);
+    vec3 warm = fire(.16 + heat * (.40 + .22 * built)) * (.55 + .45 * panel * tone);
+    col = mix(col, warm, smoothstep(.02, .30, heat));
     col += fire(.55) * grazing * power * .35 * shadow;
 
     float outer = step(0.0, dot(n, normalize(p)) - .5);
@@ -227,6 +229,31 @@ vec4 trace(vec2 uv) {
     behind.rgb += coronaColor * corona * 1.05;
     behind.a = corona * .55;
 
+    // The finished star lights two jets along its axis, with knots running outward.
+    float ignition = smoothstep(.97, 1.0, built);
+    if (ignition > 0.0) {
+        vec2 axis = normalize(vec2(-.30, 1.0));
+        float along = abs(dot(uv, axis)), side = abs(dot(uv, vec2(axis.y, -axis.x)));
+        float s = sign(dot(uv, axis));
+        side += .035 * (noise(vec3(along * 3.0 - StarTime * .5, s, 0.0)) - .5) * along;
+        float halfWidth = .035 + .035 * along;
+        float knots = .55 + .45 * noise(vec3(along * 5.5 - StarTime * .8, s * 3.0, 1.0));
+        float fade = smoothstep(3.5, 1.3, along) * step(starRadius * .8, along);
+        float core = smoothstep(halfWidth * .55, 0.0, side) * fade;
+        float sheath = smoothstep(halfWidth * 2.6, 0.0, side) * fade * knots;
+        vec4 jet = vec4(vec3(.16, .80, .75) * sheath + vec3(.70, .30, .30) * core * knots, sheath * .55 + core * .4);
+        behind = jet * ignition + behind * (1.0 - jet.a * ignition);
+    }
+
+    // A thin cloud the star was drawn from, always there, so the first evening already has a place in the sky.
+    float cloudEdge = smoothstep(FIELD * .98, FIELD * .30, length(uv * vec2(.92, 1.25) + .25 * vec2(noise(vec3(uv, 2.0)) - .5)));
+    vec2 np = mat2(.93, .37, -.37, .93) * uv;
+    float veil = fbm(vec3(np * vec2(.75, 1.5) + 1.7 * vec2(fbm(vec3(np * .9, 3.0)), fbm(vec3(np * .9, 8.0))), 6.0 + StarTime * .004));
+    veil = smoothstep(.47, .80, veil) * cloudEdge;
+    vec3 veilColor = mix(vec3(.05, .24, .29), vec3(.32, .12, .24), smoothstep(-1.2, 1.4, np.x + 1.5 * (veil - .3)));
+    veilColor = mix(veilColor, vec3(.62, .25, .10), exp(-r * 1.1) * .8);
+    behind += vec4(veilColor, .30) * veil * .55 * (1.0 - behind.a);
+
     vec4 loops = vec4(0);
     for (int i = 0; i < 5; i++) {
         float fi = float(i);
@@ -288,5 +315,7 @@ void main() {
     vec4 col = sum * .25;
     float d = bayer(cell);
     col.a = clamp(floor(col.a * 12.0 + d * .9 + .5) / 12.0, 0.0, 1.0);
-    fragColor = vec4(clamp(floor(col.rgb * 18.0 + d * .9 + .5) / 18.0, 0.0, 1.0), col.a);
+    col.rgb = clamp(floor(col.rgb * 18.0 + d * .9 + .5) / 18.0, 0.0, 1.0);
+    // The sky quad's shader drops pixels of alpha 0, even lit ones.
+    fragColor = vec4(col.rgb, max(col.a, step(.01, max(col.r, max(col.g, col.b))) / 255.0));
 }

@@ -97,7 +97,7 @@ public final class AchievementToast implements Toast {
 
         ArfKit.text(graphics, header(), ArfKit.Font.LABEL, ArfKit.CAPTION, TEXT_X, 5,
                 packet.kind() == ClientboundAchievementToastPacket.Kind.SECRET ? ArfTokens.TIER_8 : ArfKit.GOLD, TutorialPaint.Align.LEFT);
-        ArfKit.lines(graphics, lines, ArfKit.BODY, 11, TEXT_X, 17, ArfTokens.TEXT);
+        ArfKit.lines(graphics, lines, ArfKit.BODY, 11, TEXT_X, 15, ArfTokens.TEXT);
         if (isProgress()) {
             ArfKit.text(graphics, packet.detail(), ArfKit.Font.BODY, ArfKit.CAPTION, w - 6, 5, ArfTokens.TEXT_MUTED, TutorialPaint.Align.RIGHT);
         }

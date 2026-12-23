@@ -89,6 +89,16 @@ class HelpSearchTest {
     }
 
     @Test
+    void aWordWrittenRightDoesNotFindItsLookalikes() {
+        List<Entry> entries = List.of(new Entry(Kind.TOPIC, "Make electricity", "power", "", Show.GUIDE, "right"),
+                new Entry(Kind.RECIPE, "Blaze Powder", "", "", Show.RECIPE, "powder"), new Entry(Kind.TOPIC, "Space Elevator", "tower", "", Show.GUIDE, "tower"));
+
+        List<Entry> found = HelpSearch.find("power", entries, 5);
+
+        assertEquals(List.of("right"), found.stream().map(Entry::arg).toList());
+    }
+
+    @Test
     void aQuestionAboutNothingWeKnowFindsNothing() throws IOException {
         assertEquals(List.of(), HelpSearch.find("xyzzy", shipped("en_us"), 5));
     }

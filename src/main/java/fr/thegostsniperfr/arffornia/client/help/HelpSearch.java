@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -48,23 +49,25 @@ public final class HelpSearch {
         if (wanted.isEmpty()) {
             return List.of();
         }
+        Set<String> mistyped = wanted.stream().filter(word -> entries.stream().noneMatch(entry -> best(word, words(entry.title()), false) > 0
+                || best(word, words(entry.words()), false) > 0)).collect(Collectors.toSet());
         record Scored(Entry entry, double score) {
         }
-        return entries.stream().map(entry -> new Scored(entry, score(wanted, entry))).filter(scored -> scored.score() > 0)
+        return entries.stream().map(entry -> new Scored(entry, score(wanted, mistyped, entry))).filter(scored -> scored.score() > 0)
                 .sorted(Comparator.comparingDouble(Scored::score).reversed().thenComparing(scored -> scored.entry().kind())
                         .thenComparing(scored -> scored.entry().title().length()).thenComparing(scored -> scored.entry().title()))
                 .limit(limit).map(Scored::entry).toList();
     }
 
-    private static double score(List<String> wanted, Entry entry) {
+    private static double score(List<String> wanted, Set<String> mistyped, Entry entry) {
         List<String> title = words(entry.title());
         List<String> also = words(entry.words());
         List<String> body = words(entry.body());
         int sum = 0;
         int matched = 0;
         for (String word : wanted) {
-            int inTitle = best(word, title);
-            int score = Math.max(inTitle, Math.max(best(word, also), body.contains(word) ? BODY : 0));
+            int inTitle = best(word, title, mistyped.contains(word));
+            int score = Math.max(inTitle, Math.max(best(word, also, mistyped.contains(word)), body.contains(word) ? BODY : 0));
             sum += score;
             matched += score > 0 ? 1 : 0;
         }
@@ -75,7 +78,8 @@ public final class HelpSearch {
         return matched == 0 ? 0 : sum / (double) wanted.size() * share + (sum > BODY * matched ? exactness + topic : 0);
     }
 
-    private static int best(String word, List<String> among) {
+    /** @param typos only for a word found nowhere as it is written, or "power" would also find powders and towers */
+    private static int best(String word, List<String> among, boolean typos) {
         int best = 0;
         for (String known : among) {
             if (known.equals(word)) {
@@ -83,7 +87,7 @@ public final class HelpSearch {
             }
             if (word.length() >= PREFIX_FROM && known.startsWith(word) || known.length() >= TYPO_FROM && word.startsWith(known)) {
                 best = Math.max(best, PREFIX);
-            } else if (word.length() >= TYPO_FROM && isOneTypoAway(word, known)) {
+            } else if (typos && word.length() >= TYPO_FROM && isOneTypoAway(word, known)) {
                 best = Math.max(best, TYPO);
             }
         }

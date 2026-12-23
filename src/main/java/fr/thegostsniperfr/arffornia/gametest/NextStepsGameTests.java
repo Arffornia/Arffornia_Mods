@@ -92,6 +92,19 @@ public final class NextStepsGameTests {
     }
 
     @GameTest(template = "platform", timeoutTicks = 100)
+    public static void firstStepsAndTheTeamGoalDoNotProposeTheSameElevatorTwice(GameTestHelper helper) {
+        ServerPlayer player = withoutTheTour(helper);
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+
+        List<NextStep> steps = NextSteps.of(player);
+
+        assertLeadsTo(helper, steps.getFirst(), Show.WORLD, "");
+        helper.assertTrue(steps.stream().noneMatch(step -> step.arg().equals("arffornia:space_elevator")), "the tutorial already asks for it");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
     public static void theAnswerFollowsTheTeamsDeliveryFromTheElevatorToTheLaunch(GameTestHelper helper) {
         ServerPlayer player = withoutTheTour(helper);
         long progressionId = Progressions.activeProgressionOf(player);

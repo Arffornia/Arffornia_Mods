@@ -206,11 +206,11 @@ public final class HelpScreen extends FitScreen {
         BrandPaint.tile(g, x + 8, y + (ROW - 24) / 2f, 24, i == 0, step.icon());
         int textX = x + 40;
         int textW = b[0] - 8 - textX;
-        List<FormattedText> why = ArfKit.wrap(step.why(), ArfKit.Font.BODY, BrandPaint.SIZE, textW, 2);
-        float textY = y + (ROW - 12 - why.size() * 10) / 2f;
-        ArfKit.text(g, ArfKit.fit(KeyText.expand(step.title()), ArfKit.Font.DISPLAY, 10, textW), ArfKit.Font.DISPLAY, 10, textX, textY, BrandPaint.TEXT,
-                TutorialPaint.Align.LEFT);
-        TutorialPaint.lines(g, why, BrandPaint.SIZE, 10, textX, textY + 12, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+        List<FormattedText> name = ArfKit.wrap(KeyText.expand(step.title()), ArfKit.Font.DISPLAY, 10, textW, 2);
+        List<FormattedText> why = ArfKit.wrap(step.why(), ArfKit.Font.BODY, BrandPaint.SIZE, textW, 3 - name.size());
+        float textY = y + (ROW - 2 - name.size() * 10 - why.size() * 10) / 2f;
+        TutorialPaint.lines(g, name, 10, 10, textX, textY, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        TutorialPaint.lines(g, why, BrandPaint.SIZE, 10, textX, textY + 2 + name.size() * 10, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
         BrandPaint.button(g, b[0], b[1], b[2], b[3], showMe(), i == 0, inside(mouseX, mouseY, b), true);
     }
 

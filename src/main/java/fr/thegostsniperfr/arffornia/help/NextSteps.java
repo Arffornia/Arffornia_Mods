@@ -55,7 +55,11 @@ public final class NextSteps {
         Optional<NextStep> tour = tour(player);
         boolean declinedTour = TutorialUi.declinedTour(player);
         tour.filter(step -> !declinedTour).ifPresent(steps::add);
-        steps.addAll(teamGoal(player));
+        List<NextStep> goal = teamGoal(player);
+        // First steps already has the player craft and place the Elevator: do not say it twice.
+        if (tutorialUnderWay(player).isEmpty() || goal.stream().noneMatch(step -> step.icon().is(ModBlocks.SPACE_ELEVATOR.get().asItem()))) {
+            steps.addAll(goal);
+        }
         path(player).ifPresent(steps::add);
         tour.filter(step -> declinedTour).ifPresent(steps::add);
         steps.addAll(lastResorts());

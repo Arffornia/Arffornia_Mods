@@ -171,7 +171,9 @@ public final class PathScreen extends FitScreen {
         List<FormattedText> line = ArfKit.wrap(path.line(), ArfKit.Font.BODY, BrandPaint.SIZE, inner, 3);
         TutorialPaint.lines(g, line, BrandPaint.SIZE, 11, x, y, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
         y += 3 * 11 + 5;
-        ArfKit.text(g, Component.translatable("gui.arffornia.paths.kit"), ArfKit.Font.LABEL, BrandPaint.SIZE, x, y, BrandPaint.DIM, TutorialPaint.Align.LEFT);
+        if (!offer.kit().isEmpty()) {
+            ArfKit.text(g, Component.translatable("gui.arffornia.paths.kit"), ArfKit.Font.LABEL, BrandPaint.SIZE, x, y, BrandPaint.DIM, TutorialPaint.Align.LEFT);
+        }
         y += 11;
         ItemStack over = ItemStack.EMPTY;
         int shown = Math.min(offer.kit().size(), inner / 18);

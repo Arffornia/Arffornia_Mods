@@ -52,8 +52,18 @@ public final class ElevatorGoals {
         });
     }
 
+    /** The launch post was pulled: hands the goal in without any screen, once its details are known. */
+    public static void launch(ServerPlayer player, SpaceElevatorBlockEntity elevator) {
+        load(player, elevator, goal -> {
+            if (!player.hasDisconnected() && !elevator.isRemoved()) {
+                elevator.launch(player);
+            }
+        });
+    }
+
     /** Sends the current goal to every player who has an Elevator of {@code progressionId} open. */
     public static void refreshOpen(MinecraftServer server, long progressionId) {
+        SpaceElevatorBlockEntity.loaded(server, progressionId).ifPresent(SpaceElevatorBlockEntity::refreshQuay);
         if (lacksTargetId(server, progressionId)) {
             return;
         }

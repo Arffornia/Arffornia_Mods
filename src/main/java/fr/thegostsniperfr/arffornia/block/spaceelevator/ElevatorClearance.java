@@ -14,6 +14,7 @@ import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BooleanOp;
@@ -52,11 +53,12 @@ public final class ElevatorClearance {
     private ElevatorClearance() {
     }
 
-    public static Plan plan(ServerLevel level, BlockPos controller, Direction facing, List<ElevatorLayout.Cell> cells) {
-        AABB footprint = AABB.of(ElevatorLayout.footprint(controller, facing));
+    public static Plan plan(ServerLevel level, BlockPos controller, Direction facing, int siteLevel, List<ElevatorLayout.Cell> cells) {
+        BoundingBox site = ElevatorLayout.footprint(controller, facing, siteLevel);
+        AABB footprint = AABB.of(site);
         List<Move> moves = new ArrayList<>();
         for (Entity entity : inTheWay(level, controller, facing, cells)) {
-            Vec3 spot = nearestSpot(level, controller, facing, footprint, entity);
+            Vec3 spot = nearestSpot(level, site, footprint, entity);
             if (spot == null && !(entity instanceof WaterAnimal fish && !kept(fish))) {
                 return new Plan(List.of(), entity);
             }
@@ -90,7 +92,10 @@ public final class ElevatorClearance {
         AABB around = null;
         for (ElevatorLayout.Cell cell : cells) {
             BlockPos pos = ElevatorLayout.toWorld(controller, facing, cell.local());
-            shapes.add(SpaceElevatorPartBlock.of(cell.look()).getCollisionShape(level, pos).move(pos.getX(), pos.getY(), pos.getZ()));
+            if (!cell.isPart()) {
+                continue;
+            }
+            shapes.add(SpaceElevatorPartBlock.of(cell, facing).getCollisionShape(level, pos).move(pos.getX(), pos.getY(), pos.getZ()));
             around = around == null ? new AABB(pos) : around.minmax(new AABB(pos));
         }
         Set<Entity> found = new LinkedHashSet<>();
@@ -104,16 +109,16 @@ public final class ElevatorClearance {
     }
 
     @Nullable
-    private static Vec3 nearestSpot(ServerLevel level, BlockPos controller, Direction facing, AABB footprint, Entity entity) {
+    private static Vec3 nearestSpot(ServerLevel level, BoundingBox site, AABB footprint, Entity entity) {
         boolean aquatic = entity instanceof WaterAnimal;
         List<BlockPos> spots = new ArrayList<>();
-        for (int x = -ElevatorLayout.HALF_WIDTH - REACH; x <= ElevatorLayout.HALF_WIDTH + REACH; x++) {
-            for (int z = -REACH; z < ElevatorLayout.DEPTH + REACH; z++) {
-                if (ElevatorLayout.inFootprint(new BlockPos(x, 0, z))) {
+        for (int x = site.minX() - REACH; x <= site.maxX() + REACH; x++) {
+            for (int z = site.minZ() - REACH; z <= site.maxZ() + REACH; z++) {
+                if (x >= site.minX() && x <= site.maxX() && z >= site.minZ() && z <= site.maxZ()) {
                     continue;
                 }
                 for (int y = -REACH; y <= REACH; y++) {
-                    spots.add(ElevatorLayout.toWorld(controller, facing, new BlockPos(x, y, z)));
+                    spots.add(new BlockPos(x, site.minY() + y, z));
                 }
             }
         }

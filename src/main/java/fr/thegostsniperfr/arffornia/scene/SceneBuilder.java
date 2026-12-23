@@ -170,16 +170,16 @@ public final class SceneBuilder {
             shots.addAll(HandMachinesScene.build(server, level, player, origin));
         }
         if (scene.equals("rocket")) {
-            shots.addAll(RocketScene.pictures(origin));
+            shots.addAll(RocketScene.pictures(level, player, origin));
         }
         if (scene.equals("rocket_live")) {
-            shots.addAll(RocketScene.live(origin));
+            shots.addAll(RocketScene.live(level, player, origin));
         }
         if (scene.startsWith("rocket_bench")) {
-            shots.addAll(RocketScene.bench(origin, scene.endsWith("quick")));
+            shots.addAll(RocketScene.bench(level, player, origin, scene.endsWith("quick")));
         }
         if (scene.equals("rocket_fps")) {
-            shots.addAll(RocketScene.timings(origin));
+            shots.addAll(RocketScene.timings(level, player, origin));
         }
         if (scene.equals("perf")) {
             PerfScenario.Layout layout = PerfScenario.build(server, level, player, origin,

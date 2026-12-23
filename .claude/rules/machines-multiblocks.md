@@ -117,42 +117,37 @@ paths:
   in; never edit them by hand. Every face of a connected model needs a `cullface` (`ShippedConnectedModelsTest`). A block with a mechanism
   in front has a shape half a texel short (`FrontShape`) so the game lights the mechanism from outside: build it with `FrontShape.solid` and
   override the support shape and pathfinding, or it stops carrying torches and redstone (`PortFrontGameTests`). Look at them with `make scene SCENE=hand_blocks`.
-- Space Elevator (spec 025, amendment 2026-12-08, `block/spaceelevator/`): the kit (`SpaceElevatorItem`, recipe chest +
-  4 iron + 4 copper ingots) places a controller facing the player plus the console above it; the tower stands behind
-  it, 19x19 by 55 (`ElevatorLayout`, local x -9..9, y 0..54, z 0..18). The cells are the Arffornia_Assets model's
-  collision: `python3 tools/elevator/layout.py <Assets>/concepts/pix/space_elevator/space_elevator.bbmodel` voxelises it
-  (hoops and field rings swept through a turn) into `src/main/resources/arffornia/elevator/layout.txt`, the phase of a
-  cell being the earliest of the bones in it (foundation: pads, legs, bay, deck to y 16; tower: mast, rails, hoops to
-  51; crown: crown and spire to 54); re-run it when the model's shape changes. The capsule port (`CAPSULE_PORT`, local
-  (9, 0, 9), west when the front faces south) takes from hoppers and pipes only what the goal and the next phase still
-  miss (`CapsuleIntake`); the Noyau port (`NOYAU_PORT`, (-9, 0, 9), `NoyauPort`) takes the open stage's module items still
-  missing and holds nothing. Threshold and module come from the website's state (`StageModule`), never from constants.
-  What it took waits in the Elevator's NBT (`NoyauLedger`); `NoyauDeliveries` sends it through the progression outbox only
-  once the chunks around the port and the feeding player's file are on the disk, and under one event id until answered:
-  sending earlier would count items a crash gives back. Placement is refused (`SpaceElevatorItem.refusal`,
-  red action bar) when the team already has one (`PlacedElevators`), a cell is not air or replaceable, or under 70 % of
-  the base stands on sturdy ground (`ElevatorSite`); the client draws the whole tower as a green or red ghost while
-  the kit is held (`client/multiblock/ElevatorPreview`). Three phases (`ElevatorPhases`: costs, `DELIVERY_PHASE`,
-  `MODULE_PHASE`) are paid from the Elevator's storage with the Build button (`ServerboundBuildElevatorPacket`,
-  `SpaceElevatorBlockEntity.buildNextPhase`) and raise `space_elevator_part_block` states (collision only: they draw
-  nothing, their `look` model only serves the placement ghost and break particles); parts cannot be mined while their controller stands: the part block's hardness is -1 (what Create drills and
-  other block breakers check), players mine the console and orphan parts at `MINING_HARDNESS` through
-  `getDestroyProgress`, and `ElevatorPartGuard` cancels the break event (creative players). Breaking the controller
-  removes the built phases and drops the kit plus every material paid. Machines break no state of the part block, the
-  console and orphan parts included. Before a phase rises, `ElevatorClearance` moves every living entity or vehicle in its
-  cells, with its riders, to the nearest safe standing spot up to 3 blocks outside the footprint (no liquid, fire,
-  magma, cactus, berry bush, wither rose or powder snow); a water animal (fish, squid, dolphin) goes to the nearest
-  water instead, and with none a wild one is removed while a named, bucketed or persistent one blocks the build. With no spot the build answers
-  `OCCUPIED` and consumes nothing. An entity in a hole under the foundation is not moved. G2: deliveries open at `ElevatorPhases.DELIVERY_PHASE` (FOUNDATION); set it to
-  `CROWN` to require the whole tower. Tutorial plots and sandbox progressions skip the site checks and count as fully
-  built. `elevator_built` (with `phase`) is published on the `TriggerBus`; `team_has` takes `min_phase`; the bot solution
-  is `build_elevator`. The controller draws the Arffornia_Assets model with GeckoLib
-  (`client/multiblock/SpaceElevatorRenderer`): `python3 tools/elevator/import_model.py <Assets checkout>` exports and
-  copies it (it re-sorts keyframes: GeckoLib plays them in file order), then re-run `layout.py` if the shape changed.
-  `ElevatorModelParts` maps each top-level bone to its phase like `layout.py` (field rings stand with the tower, as
-  their cells do). One controller plays `unpowered`,
-  or `idle` once the crown stands (`isPowered`, which also gates the glow layer), blending 10 ticks; `LAUNCH_EVENT` and
-  `STAGE_EVENT` (from `Progressions.stageOpened`) trigger `launch` and `stage_up_<n>`. `builtPhase()`, not `phase()`, decides what is drawn, so a
-  tutorial plot draws no tower. The render box is `ElevatorLayout.renderBox`, the view distance the chunk render
-  distance, and past 64 blocks the animation freezes (`freezeAnimation`). GameTests: `SpaceElevatorBuildGameTests`,
-  `SpaceElevatorSafetyGameTests` (23x57x23 `platform_elevator`, written by `tools/elevator/platform.py`); screenshots: `make scene SCENE=elevator`.
+- Space Elevator (`block/spaceelevator/`, `rocket/`, `client/rocket/`): a rocket on a quay. The kit (`SpaceElevatorItem`)
+  places a controller facing the player, the launch post; the quay is in front of it, the rocket and its tower behind.
+  Everything about the shape comes from one file, `src/main/resources/arffornia/rocket/site.txt` (`RocketSite`: levels,
+  stands, ports, collision by eighths of a block), and `assets/arffornia/rocket/level<n>.bin`, both baked from the
+  Arffornia_Assets model by `make rocket-model ASSETS=<checkout>` with the reference motion of `RocketMotionTest`. Never
+  edit them by hand; the same command swaps the model. `ElevatorLayout` turns them into cells by level and build phase.
+- Levels: a finished site (three phases of `ElevatorPhases`, paid from its storage) follows the team's stage
+  (`SpaceElevatorBlockEntity.grow`: stage 1 is level 0, stage 4 and later level 3), never under a flying rocket, and only when
+  every new cell is free; otherwise it stays as it is and tells the team what is in the way.
+- Quay: `Want.of` lists what the goal then the next build phase still ask, on the server. Every port of a stand takes any
+  of it, by pipe (`QuayIntake`, a plain item handler: hoppers, Create, AE2) or by hand (`QuayHand`), never more than asked,
+  and gives nothing back. The ports of the winch, fuel and power plants take nothing yet. The module goes in its own port
+  (`NOYAU_PORT`, `NoyauPort`) beside the post: threshold and module come from the website's state (`StageModule`), never from
+  constants. What it took waits in the Elevator's NBT (`NoyauLedger`); `NoyauDeliveries` sends it through the progression
+  outbox only once the chunks around the port and the feeding player's file are on the disk, and under one event id until
+  answered: sending earlier would count items a crash gives back.
+- Flight: `RocketPad` (saved, sent in the update tag) holds the level, the last `RocketShow` (size, level, lever tick), since
+  when the crane loads, and the flight that waits. It changes only on events; every pose is `RocketMotion.pose` of the world
+  clock, so late joiners and restarts need nothing. The goal counts when the post is used; lift-off waits for the crane, or for
+  the rocket to come back. The controller has no ticker: `scheduleTick` calls it back at the end of a flight.
+- The part blocks draw nothing (the rocket renderer draws the site, `QuayRenderer` the boards and the module port). They
+  cannot be mined while their controller stands: hardness -1 (what Create drills check), `MINING_HARDNESS` through
+  `getDestroyProgress` for the console and orphans, and `ElevatorPartGuard` cancels the break event (creative players).
+  Breaking the controller removes the site and drops the kit plus every material paid. Machines break no state of it.
+- Placement is refused (`SpaceElevatorItem.refusal`) when the team already has one (`PlacedElevators`), a cell is taken, or
+  under 70 % of the base stands on sturdy ground (`ElevatorSite`); `ElevatorPreview` draws the site as a green or red ghost.
+  Before cells rise, `ElevatorClearance` moves every living entity or vehicle in them to the nearest safe spot outside the
+  footprint, or answers `OCCUPIED` and consumes nothing. Deliveries open at `ElevatorPhases.DELIVERY_PHASE`.
+- Tutorial plots and sandbox progressions skip the site checks, count as fully built and show the post alone: `builtPhase()`,
+  not `phase()`, says what stands. A controller saved before the rocket (no `layout` in its NBT) takes its tower down on load
+  and drops the kit and materials.
+- GameTests: `RocketElevatorGameTests`, `SpaceElevatorBuildGameTests`, `SpaceElevatorSafetyGameTests` (templates written by
+  `tools/elevator/platform.py`, which reads `site.txt`). Pictures: `make scene SCENE=elevator|rocket|rocket_play|rocket_live`.
+  Operators: `/arffornia rocket launch|jump|hold|resume` acts on the nearest site.

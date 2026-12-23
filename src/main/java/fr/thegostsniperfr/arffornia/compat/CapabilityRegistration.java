@@ -26,20 +26,17 @@ public class CapabilityRegistration {
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
                 ModBlockEntities.SPACE_ELEVATOR_BE.get(),
-                (blockEntity, side) -> blockEntity.getAutomationItemHandler()
+                (blockEntity, side) -> blockEntity.intake()
         );
 
         event.registerBlock(
                 Capabilities.ItemHandler.BLOCK,
                 (level, pos, state, be, side) -> {
                     if (state.getValue(SpaceElevatorPartBlock.LOOK) == PartLook.PORT) {
-                        for (Direction facing : Direction.Plane.HORIZONTAL) {
-                            if (elevatorAt(level, pos, facing, ElevatorLayout.CAPSULE_PORT) instanceof SpaceElevatorBlockEntity elevator) {
-                                return elevator.getAutomationItemHandler();
-                            }
-                            if (elevatorAt(level, pos, facing, ElevatorLayout.NOYAU_PORT) instanceof SpaceElevatorBlockEntity elevator) {
-                                return elevator.noyauHandler();
-                            }
+                        SpaceElevatorBlockEntity elevator = SpaceElevatorPartBlock.controllerOf(level, pos).orElse(null);
+                        if (elevator != null) {
+                            BlockPos local = ElevatorLayout.toLocal(elevator.getBlockPos(), elevator.facing(), pos);
+                            return local.equals(ElevatorLayout.NOYAU_PORT) ? elevator.noyauHandler() : ElevatorLayout.isItemPort(elevator.level(), local) ? elevator.intake() : null;
                         }
                         return null;
                     }
@@ -49,7 +46,7 @@ public class CapabilityRegistration {
 
                     BlockPos mainBlockPos = pos.below();
                     if (level.getBlockEntity(mainBlockPos) instanceof SpaceElevatorBlockEntity mainBe) {
-                        return mainBe.getAutomationItemHandler();
+                        return mainBe.intake();
                     }
 
                     return null;
@@ -66,12 +63,5 @@ public class CapabilityRegistration {
         event.registerBlock(Capabilities.FluidHandler.BLOCK,
                 (level, pos, state, be, side) -> be instanceof MultiblockPartBlockEntity part ? part.fluids(side) : null,
                 ModBlocks.MULTIBLOCK_PART.get());
-    }
-
-    /** The Elevator facing {@code facing} whose {@code port} is at {@code pos}, or null. */
-    @Nullable
-    private static SpaceElevatorBlockEntity elevatorAt(Level level, BlockPos pos, Direction facing, BlockPos port) {
-        BlockPos controller = pos.subtract(ElevatorLayout.toWorld(BlockPos.ZERO, facing, port));
-        return level.isLoaded(controller) && level.getBlockEntity(controller) instanceof SpaceElevatorBlockEntity elevator && elevator.facing() == facing ? elevator : null;
     }
 }

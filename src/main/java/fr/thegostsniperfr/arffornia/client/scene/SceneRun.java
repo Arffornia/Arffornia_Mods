@@ -11,7 +11,7 @@ import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.multiblock.ElevatorPreview;
-import fr.thegostsniperfr.arffornia.client.multiblock.SpaceElevatorRenderer;
+import fr.thegostsniperfr.arffornia.client.rocket.QuayRenderer;
 import net.minecraft.core.BlockPos;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
@@ -253,10 +253,10 @@ public final class SceneRun {
     /** The scene would otherwise pass with no model drawn: the part blocks draw nothing by themselves. */
     private static void requireElevatorRenderer(Minecraft mc) {
         SpaceElevatorBlockEntity probe = new SpaceElevatorBlockEntity(BlockPos.ZERO, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
-        if (!(mc.getBlockEntityRenderDispatcher().getRenderer(probe) instanceof SpaceElevatorRenderer)) {
-            throw new IllegalStateException("the Space Elevator controller has no SpaceElevatorRenderer");
+        if (!(mc.getBlockEntityRenderDispatcher().getRenderer(probe) instanceof QuayRenderer)) {
+            throw new IllegalStateException("the Space Elevator controller has no QuayRenderer");
         }
-        Arffornia.LOGGER.info("Scene check: the Space Elevator controller is drawn by SpaceElevatorRenderer");
+        Arffornia.LOGGER.info("Scene check: the Space Elevator controller is drawn by QuayRenderer");
     }
 
     private static String frameTimeLine(String name) {

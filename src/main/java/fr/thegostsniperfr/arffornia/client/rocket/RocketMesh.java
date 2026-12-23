@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -27,12 +28,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 
 /**
- * The baked model (tools/rocket/export.py): one vertex buffer for what never moves, one for everything that does, both
+ * The baked model (tools/rocket/bake.py): one vertex buffer for what never moves, one for everything that does, both
  * uploaded once. The moving parts only get new matrices, so a frame costs two draws and about a hundred matrices.
  * Quads are sorted from the largest to the smallest, so drawing less detail is drawing a shorter prefix.
  */
 final class RocketMesh implements AutoCloseable {
-    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "rocket/middle.bin");
+    private static final int MAGIC = 0x41524653;
     private static final float RAD = (float) (Math.PI / 180);
 
     private record Quad(int bone, int lamp, float nx, float ny, float nz, float[] corners) {
@@ -100,6 +101,8 @@ final class RocketMesh implements AutoCloseable {
     final Part moving;
     private final int[] bone;
     private final int[] parent;
+    /** The build step that raises each part. */
+    private final int[] step;
     private final Matrix4f[] rest;
     private final float[] restTurn;
     private final Matrix4f[] world;
@@ -109,21 +112,25 @@ final class RocketMesh implements AutoCloseable {
     @Nullable
     private VertexBuffer byPart;
 
-    RocketMesh() throws IOException {
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(Minecraft.getInstance().getResourceManager().open(MODEL)))) {
-            if (in.readInt() != 0x41524652) {
-                throw new IOException(MODEL + " is not a baked rocket");
+    RocketMesh(int level) throws IOException {
+        ResourceLocation model = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "rocket/level" + level + ".bin");
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(Minecraft.getInstance().getResourceManager().open(model)))) {
+            if (in.readInt() != MAGIC) {
+                throw new IOException(model + " is not a baked rocket");
             }
             int count = in.readShort();
             bone = new int[count];
             parent = new int[count];
+            step = new int[count];
             rest = new Matrix4f[count];
             restTurn = new float[count * 3];
             world = new Matrix4f[count];
             for (int i = 0; i < count; i++) {
                 String name = in.readUTF();
-                bone[i] = i == 0 ? -1 : RocketBone.byName(name).ordinal() * RocketPose.STRIDE;
+                // The first parts are what stands still, one per build step.
+                bone[i] = i < ElevatorPhases.LAST ? -1 : RocketBone.byName(name).ordinal() * RocketPose.STRIDE;
                 parent[i] = in.readShort();
+                step[i] = in.readUnsignedByte();
                 float[] m = new float[12];
                 for (int k = 0; k < 12; k++) {
                     m[k] = in.readFloat();
@@ -185,17 +192,19 @@ final class RocketMesh implements AutoCloseable {
     }
 
     /** A hidden part gets a matrix of zeros: its faces have no size, so the card drops them. */
-    void pose(RocketPose pose) {
+    void pose(RocketPose pose, int phase) {
         float[] p = pose.bones;
         for (int i = 0; i < bone.length; i++) {
             Matrix4f m = world[i];
-            if (i == 0) {
+            if (step[i] > phase) {
+                m.zero();
+            } else if (bone[i] < 0) {
                 m.identity();
             } else if (p[bone[i] + RocketPose.SHOWN] == 0) {
                 m.zero();
             } else {
                 int b = bone[i];
-                m.set(world[parent[i]]).mul(rest[i])
+                (parent[i] < 0 ? m.identity() : m.set(world[parent[i]])).mul(rest[i])
                         .translate(p[b] / 16, p[b + 1] / 16, p[b + 2] / 16)
                         .rotateZYX((restTurn[i * 3 + 2] + p[b + RocketPose.TURN_Z]) * RAD, (restTurn[i * 3 + 1] + p[b + RocketPose.TURN_Y]) * RAD,
                                 (restTurn[i * 3] + p[b + RocketPose.TURN_X]) * RAD);

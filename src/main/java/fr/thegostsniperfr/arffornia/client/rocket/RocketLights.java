@@ -16,7 +16,7 @@ import java.util.Arrays;
 final class RocketLights {
     static final int HALOS = 24, FLAMES = 5;
     private static final int COUNTDOWN = 20, TOWER = 30;
-    /** Lamp classes of tools/rocket/export.py, from 1. */
+    /** Lamp classes of tools/rocket/bake.py, from 1. */
     private enum Lamp { NONE, RED, FL, ARM, CA, LEVER, HOUSE, DOCK, SIGN, GUIDE, STAND, YARD, PLOT, GAUGE, CAP, BAY, OTHER }
 
     /** Bells on the ship then the boosters, in model pixels at rest. */
@@ -36,7 +36,8 @@ final class RocketLights {
     private final double[] at = new double[3];
     private final double[] under = new double[3];
 
-    void update(RocketPose pose, RocketMotion.Grade grade, double t, float clock, float night, Vec3 eye, RocketQuality quality) {
+    void update(RocketPose pose, RocketMotion.Timing timing, double t, float clock, float night, Vec3 eye, RocketQuality quality) {
+        RocketMotion.Grade grade = timing.grade;
         Arrays.fill(lights, 0);
         Arrays.fill(flames, 0);
         Arrays.fill(halos, 0);
@@ -48,7 +49,7 @@ final class RocketLights {
         glow[2] = teal ? 0.64F : 0.31F;
         float flicker = (float) (0.92 + 0.08 * Math.sin(clock * 57) + 0.05 * Math.sin(clock * 31));
         burning = false;
-        boolean flight = t >= 0 && t < grade.end;
+        boolean flight = t >= 0 && t < timing.end;
         for (int i = 0; i < FLAMES; i++) {
             flame(pose, i, flicker);
         }
@@ -59,11 +60,11 @@ final class RocketLights {
             }
             RocketBone bone = bone(i);
             RocketSmoke.place(pose, bone, i == 0 ? 0 : i == 1 ? RocketMotion.BX : -RocketMotion.BX, RocketMotion.PAD - 40, 0, at);
-            light(i, at[0], Math.max(16, at[1] - 2), at[2], power * 3.3F * (grade.boosters ? 1 : 0.75F));
+            light(i, at[0], Math.max(16, at[1] - 2), at[2], power * 3.3F * (grade == RocketMotion.Grade.ORDINARY ? 0.75F : 1));
             double far = eye.distanceTo(new Vec3(at[0], at[1], at[2]));
             halo(at[0], at[1], at[2], (i == 0 ? 17 : 13) * (0.6 + pose.flames[i] * 0.5) + far * 0.035, 0.34F * power * (0.28F + night * 0.75F), glow[0], glow[1], glow[2]);
         }
-        float blast = flight ? (float) (RocketMotion.ramp(t, grade.ignition, grade.liftoff) * (1 - RocketMotion.ramp(t, grade.liftoff + 0.7, grade.liftoff + 2.4)))
+        float blast = flight ? (float) (RocketMotion.ramp(t, timing.ignition, timing.liftoff) * (1 - RocketMotion.ramp(t, timing.liftoff + 0.7, timing.liftoff + 2.4)))
                 * (grade == RocketMotion.Grade.ORDINARY ? 0.6F : teal ? 1.2F : 1) : 0;
         if (blast > 0.01F) {
             for (int s = -1; s <= 1; s += 2) {

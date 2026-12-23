@@ -1,10 +1,16 @@
 package fr.thegostsniperfr.arffornia.scene;
 
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.Direction;
+import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Timing;
+import fr.thegostsniperfr.arffornia.rocket.RocketPad;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Grade;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow.Size;
-import fr.thegostsniperfr.arffornia.rocket.RocketShows;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -25,11 +31,31 @@ public final class RocketScene {
     public static final String PREFIX = "rocket_";
     private static final int NOON = 5000, NIGHT = 17000;
 
+    /** The first site with boosters: every part of the show is in it. */
+    private static final int LEVEL = 2;
+    private static final int POST_AHEAD = 9;
+
     private RocketScene() {
     }
 
-    static List<Shot> pictures(BlockPos base) {
-        Grade g = Grade.GOAL;
+    /** A finished site whose rocket stands on {@code base}, facing south. */
+    private static void place(ServerLevel level, ServerPlayer player, BlockPos base) {
+        ElevatorScene.place(level, player, controller(base), Direction.SOUTH, ElevatorPhases.LAST);
+        ((SpaceElevatorBlockEntity) level.getBlockEntity(controller(base))).resize(LEVEL);
+    }
+
+    private static BlockPos controller(BlockPos base) {
+        return base.offset(0, 0, POST_AHEAD);
+    }
+
+    /** The rocket of the live scene, for the client's log line. */
+    public static Optional<RocketPad> live(ServerLevel level) {
+        return ElevatorSite.elevatorsNear(level, level.players().getFirst().blockPosition(), 200).stream().findFirst().map(SpaceElevatorBlockEntity::pad);
+    }
+
+    static List<Shot> pictures(ServerLevel level, ServerPlayer player, BlockPos base) {
+        place(level, player, base);
+        Timing g = Grade.GOAL.at(LEVEL);
         List<Shot> shots = new ArrayList<>();
         shots.add(shot(base, "rocket_01_idle_full", -0.001, NOON, 38, 9, 62, 0, 36, 0));
         shots.add(shot(base, "rocket_02_load_full", -25, NOON, 26, 14, 40, 0, 26, 4));
@@ -51,16 +77,17 @@ public final class RocketScene {
         return shots;
     }
 
-    static List<Shot> timings(BlockPos base) {
-        Grade g = Grade.GOAL;
+    static List<Shot> timings(ServerLevel level, ServerPlayer player, BlockPos base) {
+        place(level, player, base);
+        Timing g = Grade.GOAL.at(LEVEL);
         List<Shot> shots = new ArrayList<>();
         // Compiles the code and loads the terrain before anything is compared.
         shots.add(shot(base, "rocket_warm_full" + Shot.FPS_SUFFIX, g.liftoff + 1.2, NOON, 18, 3, 30, 0, 24, 0));
-        for (String level : List.of("off", "small", "medium", "full")) {
-            shots.add(shot(base, "rocket_idle_" + level + Shot.FPS_SUFFIX, -0.001, NOON, 30, 6, 40, 0, 34, 0));
-            if (!level.equals("off")) {
-                shots.add(shot(base, "rocket_launch_" + level + Shot.FPS_SUFFIX, g.liftoff + 1.2, NOON, 18, 3, 30, 0, 24, 0));
-                shots.add(shot(base, "rocket_catch_" + level + Shot.FPS_SUFFIX, g.boostersCaught - 3, NOON, 13, 54, 40, 0, 52, 0));
+        for (String quality : List.of("off", "small", "medium", "full")) {
+            shots.add(shot(base, "rocket_idle_" + quality + Shot.FPS_SUFFIX, -0.001, NOON, 30, 6, 40, 0, 34, 0));
+            if (!quality.equals("off")) {
+                shots.add(shot(base, "rocket_launch_" + quality + Shot.FPS_SUFFIX, g.liftoff + 1.2, NOON, 18, 3, 30, 0, 24, 0));
+                shots.add(shot(base, "rocket_catch_" + quality + Shot.FPS_SUFFIX, g.boostersCaught - 3, NOON, 13, 54, 40, 0, 52, 0));
             }
         }
         shots.add(shot(base, "rocket_idle_full_x4" + Shot.FPS_SUFFIX, -0.001, NOON, 30, 6, 40, 0, 34, 0));
@@ -71,7 +98,8 @@ public final class RocketScene {
     }
 
     /** The player's benchmark, whole or quick, then its result screen. */
-    static List<Shot> bench(BlockPos base, boolean quick) {
+    static List<Shot> bench(ServerLevel level, ServerPlayer player, BlockPos base, boolean quick) {
+        place(level, player, base);
         return List.of(shot(base, quick ? "rocket_bench_quick" : "rocket_bench", -0.001, NOON, 30, 6, 40, 0, 34, 0));
     }
 
@@ -79,11 +107,11 @@ public final class RocketScene {
      * A running flight started by the commands: the guided view joined, left and joined again with its key, then a
      * player who comes back from another dimension in the middle of it.
      */
-    static List<Shot> live(BlockPos base) {
+    static List<Shot> live(ServerLevel level, ServerPlayer player, BlockPos base) {
+        place(level, player, base);
         return List.of(
                 live(base, "1_invited", server -> {
                     server.overworld().setDayTime(NOON);
-                    RocketShows.set(server.overworld(), Optional.of(RocketShow.placed(base)));
                     command(server, "arffornia rocket launch goal");
                     command(server, "arffornia rocket jump liftoff");
                 }),
@@ -97,7 +125,7 @@ public final class RocketScene {
     }
 
     private static Shot live(BlockPos base, String name, Consumer<MinecraftServer> before) {
-        Vec3 foot = Vec3.atBottomCenterOf(base);
+        Vec3 foot = Vec3.atLowerCornerOf(base);
         return new Shot(PREFIX + "live_" + name, foot.add(-46, 6, 70), foot.add(0, 60, 0), Optional.empty(), server -> true, before, true);
     }
 
@@ -106,11 +134,13 @@ public final class RocketScene {
     }
 
     private static Shot shot(BlockPos base, String name, double seconds, int time, double x, double y, double z, double tx, double ty, double tz) {
-        Vec3 foot = Vec3.atBottomCenterOf(base);
+        Vec3 foot = Vec3.atLowerCornerOf(base);
         return new Shot(name, foot.add(x, y, z), foot.add(tx, ty, tz), Optional.empty(), server -> true, server -> {
             ServerLevel level = server.overworld();
             level.setDayTime(time);
-            RocketShows.set(level, Optional.of(new RocketShow(base, Size.GOAL, 0, seconds < 0 ? 0 : 0.4F, true, (float) seconds)));
+            SpaceElevatorBlockEntity elevator = (SpaceElevatorBlockEntity) level.getBlockEntity(controller(base));
+            elevator.pad().setShow(RocketShow.held(Size.GOAL, LEVEL, seconds));
+            elevator.flightChanged();
         }, false);
     }
 }

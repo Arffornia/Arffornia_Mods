@@ -1,5 +1,10 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
+import org.joml.Vector3f;
+import net.minecraft.util.Mth;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.rocket.RocketSite;
+import fr.thegostsniperfr.arffornia.rocket.RocketBone;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
@@ -32,12 +37,13 @@ import org.lwjgl.opengl.GL30;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.EnumMap;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
 
-/** Draws one moment of the show: at most five draw calls, whatever the moment. */
+/** Draws the sites around: at most five draw calls for each, whatever the moment. */
 final class RocketRenderer {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/rocket/middle.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/rocket/site.png");
     private static final int TUBE_SIDES = 12, TUBE_RINGS = 10;
     @Nullable
     private static ShaderInstance modelShader;
@@ -46,24 +52,21 @@ final class RocketRenderer {
     @Nullable
     private static ShaderInstance glowShader;
 
-    @Nullable
-    private static RocketMesh mesh;
+    /** One per level of site, read when the first site of that level is drawn. */
+    private static final RocketMesh[] meshes = new RocketMesh[RocketSite.LEVELS.size()];
     private static int texture;
     @Nullable
     private static VertexBuffer glowMesh;
-    private static final Map<RocketMotion.Grade, RocketSmokeBuffer> flights = new EnumMap<>(RocketMotion.Grade.class);
-    private static final Map<RocketMotion.Grade, RocketSmoke> packFlights = new EnumMap<>(RocketMotion.Grade.class);
-    @Nullable
-    private static RocketSmoke packResting;
-    @Nullable
-    private static RocketSmokeBuffer resting;
+    private static final Map<RocketMotion.Timing, RocketSmokeBuffer> flights = new HashMap<>();
+    private static final Map<RocketMotion.Timing, RocketSmoke> packFlights = new HashMap<>();
+    private static final Map<RocketSite.Level, RocketSmokeBuffer> resting = new HashMap<>();
+    private static final Map<RocketSite.Level, RocketSmoke> packResting = new HashMap<>();
     @Nullable
     private static RocketQuality smokeQuality;
-    private static final RocketPose pose = new RocketPose();
-    private static final RocketLights lights = new RocketLights();
-    private static final Matrix4f view = new Matrix4f();
+    private static final Vector3f[] SUNLIGHT = {new Vector3f(0.2F, 1, -0.7F).normalize(), new Vector3f(-0.2F, 1, 0.7F).normalize()};
+    /** Half the widest site, and its height. */
+    private static final double HALF = 44, HEIGHT = 92;
     private static float night;
-    private static double seconds;
 
     /** Draws the model this many times over, to measure what a heavier one would cost. */
     static int copies = 1;
@@ -89,9 +92,11 @@ final class RocketRenderer {
 
     static void close() {
         closeSmoke();
-        if (mesh != null) {
-            mesh.close();
-            mesh = null;
+        for (int i = 0; i < meshes.length; i++) {
+            if (meshes[i] != null) {
+                meshes[i].close();
+                meshes[i] = null;
+            }
         }
         if (glowMesh != null) {
             glowMesh.close();
@@ -106,15 +111,23 @@ final class RocketRenderer {
     private static void closeSmoke() {
         flights.values().forEach(RocketSmokeBuffer::close);
         flights.clear();
-        if (resting != null) {
-            resting.close();
-            resting = null;
+        resting.values().forEach(RocketSmokeBuffer::close);
+        resting.clear();
+    }
+
+    private static RocketMesh mesh(int level) {
+        if (meshes[level] == null) {
+            try {
+                meshes[level] = new RocketMesh(level);
+            } catch (IOException e) {
+                throw new IllegalStateException("The baked rocket is missing from the mod", e);
+            }
         }
+        return meshes[level];
     }
 
     private static void load() {
         try {
-            mesh = new RocketMesh();
             try (InputStream in = Minecraft.getInstance().getResourceManager().open(TEXTURE); NativeImage image = NativeImage.read(in)) {
                 texture = TextureUtil.generateTextureId();
                 int levels = 3;
@@ -169,81 +182,108 @@ final class RocketRenderer {
         b.addVertex(x, y, z).setColor(-1).setUv(0, 0).setUv1(index, type).setLight(0).setNormal(0, 1, 0);
     }
 
-    static RocketPose pose() {
-        return pose;
-    }
-
-    /** Works out the moment once per frame, before anything asks for it (camera, drawing). */
-    static void moment(RocketMotion.Grade grade, double t, double fill, double clock) {
-        seconds = t;
-        RocketMotion.pose(pose, grade, t, fill, clock);
-    }
-
-    /** The model and the smoke: opaque, so they go with the blocks and hide behind them. */
-    static void drawSolid(ClientLevel level, Vec3 base, Vec3 camera, Matrix4f modelView, Matrix4f projection, Frustum frustum, float partial, RocketMotion.Grade grade,
-                          double clock) {
+    /** The models and the smoke: opaque, so they go with the blocks and hide behind them. */
+    static void drawSolid(ClientLevel level, Collection<RocketView> sites, Vec3 camera, Matrix4f modelView, Matrix4f projection, Frustum frustum, float partial, double clock) {
         drawCalls = quads = puffsDrawn = 0;
         if (modelShader == null || smokeShader == null || glowShader == null) {
             return;
         }
-        if (mesh == null) {
+        if (texture == 0) {
             load();
         }
         RocketQuality quality = RocketQuality.current();
         night = 1 - Math.clamp((level.getSkyDarken(partial) - 0.2F) / 0.8F, 0, 1);
-        Vec3 eye = camera.subtract(base);
-        lights.update(pose, grade, seconds, (float) (clock % 1000), night, eye, quality);
-        view.set(modelView).translate((float) -eye.x, (float) -eye.y, (float) -eye.z);
-
+        for (RocketView site : sites) {
+            site.lights.update(site.pose, site.timing, site.seconds, (float) (clock % 1000), night, site.toModel(camera), quality);
+            place(site, camera, modelView);
+        }
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
         RocketTimers.begin(Mark.MODEL);
-        model(base, eye, projection, frustum, quality);
+        sites.forEach(site -> model(site, site.toModel(camera), projection, frustum, quality, 0));
         RocketTimers.end(Mark.MODEL);
         RocketTimers.begin(Mark.SMOKE);
-        smoke(level, base, projection, frustum, partial, grade, clock, quality);
+        for (RocketView site : sites) {
+            if (site.phase >= ElevatorPhases.LAST) {
+                smoke(level, site, projection, frustum, partial, clock, quality);
+            }
+        }
         RocketTimers.end(Mark.SMOKE);
         VertexBuffer.unbind();
     }
 
-    private static void model(Vec3 base, Vec3 eye, Matrix4f projection, Frustum frustum, RocketQuality quality) {
-        boolean site = frustum.isVisible(new AABB(base.x - 36, base.y, base.z - 24, base.x + 36, base.y + 92, base.z + 24));
+    /** A site that is not built yet, as a see-through screen of dots in {@code tint}'s colour. */
+    static void drawGhost(RocketView site, Vec3 camera, Matrix4f modelView, Matrix4f projection, Frustum frustum, Vector3f tint) {
+        if (modelShader == null || RocketShaderPacks.inUse()) {
+            return;
+        }
+        if (texture == 0) {
+            load();
+        }
+        place(site, camera, modelView);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+        modelShader.safeGetUniform("GhostTint").set(tint.x, tint.y, tint.z);
+        model(site, site.toModel(camera), projection, frustum, RocketQuality.current(), 1);
+        VertexBuffer.unbind();
+    }
+
+    private static void place(RocketView site, Vec3 camera, Matrix4f modelView) {
+        Vec3 from = site.centre.subtract(camera);
+        site.matrix.set(modelView).translate((float) from.x, (float) from.y, (float) from.z).rotateY(-site.yaw * Mth.DEG_TO_RAD);
+    }
+
+    private static AABB around(Vec3 centre, double side, double height) {
+        return new AABB(centre.x - side, centre.y - 2, centre.z - side, centre.x + side, centre.y + height, centre.z + side);
+    }
+
+    private static void model(RocketView site, Vec3 eye, Matrix4f projection, Frustum frustum, RocketQuality quality, float ghost) {
+        RocketPose pose = site.pose;
+        RocketLights lights = site.lights;
+        boolean isGroundSeen = frustum.isVisible(around(site.centre, HALF, HEIGHT));
         // The ship and the boosters fly far above the site; the rest of the moving parts stays with it.
         double top = 0;
-        for (var part : new fr.thegostsniperfr.arffornia.rocket.RocketBone[] {fr.thegostsniperfr.arffornia.rocket.RocketBone.SHIP,
-                fr.thegostsniperfr.arffornia.rocket.RocketBone.BOOSTER_L, fr.thegostsniperfr.arffornia.rocket.RocketBone.BOOSTER_R}) {
+        for (var part : new RocketBone[] {RocketBone.SHIP,
+                RocketBone.BOOSTER_L, RocketBone.BOOSTER_R}) {
             if (pose.get(part, RocketPose.SHOWN) > 0) {
                 top = Math.max(top, pose.get(part, RocketPose.Y) / 16);
             }
         }
-        boolean flying = top > 0 && frustum.isVisible(new AABB(base.x - 60, base.y, base.z - 60, base.x + 60, base.y + 92 + top, base.z + 200));
-        if (!site && !flying) {
+        boolean flying = top > 0 && frustum.isVisible(around(site.centre, 200, HEIGHT + top));
+        if (!isGroundSeen && !flying) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        double nearest = Math.max(4, Math.sqrt(square(Math.max(0, Math.abs(eye.x) - 30)) + square(Math.max(0, Math.abs(eye.z) - 20)) + square(Math.max(0, eye.y - 92))));
+        double nearest = Math.max(4, Math.sqrt(square(Math.max(0, Math.abs(eye.x) - HALF)) + square(Math.max(0, Math.abs(eye.z) - 20)) + square(Math.max(0, eye.y - HEIGHT))));
         // The size in blocks of one pixel at that distance: smaller faces would only shimmer.
         float smallest = (float) (nearest * 2 / projection.m11() / mc.getWindow().getHeight() * quality.pixels);
-        mesh.pose(pose);
+        RocketMesh mesh = mesh(site.level().index());
+        mesh.pose(pose, site.phase);
         if (RocketShaderPacks.inUse()) {
-            drawCalls += RocketPackRenderer.model(mesh, TEXTURE, view, projection);
+            drawCalls += RocketPackRenderer.model(mesh, TEXTURE, site.matrix, projection);
             return;
         }
         mc.gameRenderer.lightTexture().turnOnLightLayer();
         RenderSystem.setShaderTexture(0, texture);
         ShaderInstance shader = modelShader;
-        shader.setDefaultUniforms(VertexFormat.Mode.QUADS, view, projection, mc.getWindow());
+        shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, mc.getWindow());
         haze(shader);
         shader.safeGetUniform("GlowColor").set(lights.glow);
+        shader.safeGetUniform("Ghost").set(ghost);
+        for (int i = 0; i < SUNLIGHT.length; i++) {
+            shader.safeGetUniform("Light" + i + "_Direction").set(site.directionToModel(SUNLIGHT[i].x, SUNLIGHT[i].y, SUNLIGHT[i].z).toVector3f());
+        }
         shader.apply();
         mesh.uploadMatrices(GL20.glGetUniformLocation(shader.getId(), "Bones"));
         GL20.glUniform1fv(GL20.glGetUniformLocation(shader.getId(), "Lamps"), lights.lamps);
         GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Lights"), lights.lights);
         for (int i = 0; i < copies; i++) {
-            if (site) {
+            if (isGroundSeen) {
                 draw(mesh.fixed, mesh.fixed.atLeast(smallest));
             }
             draw(mesh.moving, mesh.moving.atLeast(smallest));
@@ -272,13 +312,16 @@ final class RocketRenderer {
         shader.safeGetUniform("HazeMost").set(thick ? 1 : 0.55F);
     }
 
-    private static void smoke(ClientLevel level, Vec3 base, Matrix4f projection, Frustum frustum, float partial, RocketMotion.Grade grade, double clock, RocketQuality quality) {
-        if (!frustum.isVisible(new AABB(base.x - 110, base.y - 2, base.z - 110, base.x + 110, base.y + 420, base.z + 200))) {
+    private static void smoke(ClientLevel level, RocketView site, Matrix4f projection, Frustum frustum, float partial, double clock, RocketQuality quality) {
+        boolean flight = site.flying();
+        if (!frustum.isVisible(flight ? around(site.centre, 200, 420) : around(site.centre, HALF, HEIGHT))) {
             return;
         }
-        boolean flight = seconds >= 0 && seconds < grade.end;
+        RocketMotion.Timing timing = site.timing;
+        RocketLights lights = site.lights;
+        double seconds = site.seconds;
         if (RocketShaderPacks.inUse()) {
-            packSmoke(flight, grade, clock);
+            packSmoke(site, clock);
             return;
         }
         if (smokeQuality != quality) {
@@ -286,41 +329,38 @@ final class RocketRenderer {
             smokeQuality = quality;
         }
         ShaderInstance shader = smokeShader;
-        shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view, projection, Minecraft.getInstance().getWindow());
+        shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, site.matrix, projection, Minecraft.getInstance().getWindow());
         haze(shader);
         float day = 1 - night;
         double sun = level.getSunAngle(partial);
         shader.safeGetUniform("GlowColor").set(lights.glow);
-        shader.safeGetUniform("Teal").set(grade == RocketMotion.Grade.STAGE ? 1F : 0F);
+        shader.safeGetUniform("Teal").set(timing.grade == RocketMotion.Grade.STAGE ? 1F : 0F);
         shader.safeGetUniform("Ambient").set(0.1F + 0.74F * day, 0.12F + 0.75F * day, 0.18F + 0.74F * day);
         shader.safeGetUniform("Sun").set(0.05F + 0.42F * day, 0.06F + 0.4F * day, 0.09F + 0.34F * day);
-        shader.safeGetUniform("SunDirection").set((float) -Math.sin(sun) * 0.8F, Math.max(0.35F, (float) Math.abs(Math.cos(sun))), 0.35F);
+        shader.safeGetUniform("SunDirection").set(site.directionToModel(-Math.sin(sun) * 0.8, Math.max(0.35, Math.abs(Math.cos(sun))), 0.35).toVector3f());
         if (flight) {
-            RocketSmokeBuffer smoke = flights.computeIfAbsent(grade, g -> new RocketSmokeBuffer(RocketSmoke.flight(g, quality.puffs), shader.getId()));
-            puffs(shader, smoke, (float) seconds, 0, 0, smoke.smoke.first(seconds), smoke.smoke.end(seconds));
+            RocketSmokeBuffer smoke = flights.computeIfAbsent(timing, g -> new RocketSmokeBuffer(RocketSmoke.flight(g, quality.puffs), shader.getId()));
+            puffs(shader, lights, smoke, (float) seconds, 0, 0, smoke.smoke.first(seconds), smoke.smoke.end(seconds));
         }
-        if (!flight || seconds < grade.ignition + 0.1) {
-            if (resting == null) {
-                resting = new RocketSmokeBuffer(RocketSmoke.resting(quality.puffs), shader.getId());
-            }
-            puffs(shader, resting, (float) (clock % 800), RocketSmoke.REST_LOOP, pose.vent * 0.95F + 0.02F, 0, resting.smoke.count);
+        if (!flight || seconds < timing.ignition + 0.1) {
+            RocketSmokeBuffer steam = resting.computeIfAbsent(site.level(), at -> new RocketSmokeBuffer(RocketSmoke.resting(at, quality.puffs), shader.getId()));
+            puffs(shader, lights, steam, (float) (clock % 800), RocketSmoke.REST_LOOP, site.pose.vent * 0.95F + 0.02F, 0, steam.smoke.count);
         }
     }
 
-    private static void packSmoke(boolean flight, RocketMotion.Grade grade, double clock) {
-        if (flight) {
-            RocketSmoke smoke = packFlights.computeIfAbsent(grade, g -> RocketSmoke.flight(g, RocketPackRenderer.PUFFS));
-            puffsDrawn += RocketPackRenderer.smoke(smoke, seconds, 0, 0, view, smoke.first(seconds), smoke.end(seconds), lights.lights, lights.glow);
+    private static void packSmoke(RocketView site, double clock) {
+        RocketLights lights = site.lights;
+        if (site.flying()) {
+            RocketSmoke smoke = packFlights.computeIfAbsent(site.timing, g -> RocketSmoke.flight(g, RocketPackRenderer.PUFFS));
+            puffsDrawn += RocketPackRenderer.smoke(smoke, site.seconds, 0, 0, site.matrix, smoke.first(site.seconds), smoke.end(site.seconds), lights.lights, lights.glow);
         } else {
-            if (packResting == null) {
-                packResting = RocketSmoke.resting(RocketPackRenderer.PUFFS);
-            }
-            puffsDrawn += RocketPackRenderer.smoke(packResting, clock % 800, RocketSmoke.REST_LOOP, pose.vent, view, 0, packResting.count, lights.lights, lights.glow);
+            RocketSmoke steam = packResting.computeIfAbsent(site.level(), at -> RocketSmoke.resting(at, RocketPackRenderer.PUFFS));
+            puffsDrawn += RocketPackRenderer.smoke(steam, clock % 800, RocketSmoke.REST_LOOP, site.pose.vent, site.matrix, 0, steam.count, lights.lights, lights.glow);
         }
         drawCalls++;
     }
 
-    private static void puffs(ShaderInstance shader, RocketSmokeBuffer smoke, float time, float loop, float vent, int first, int end) {
+    private static void puffs(ShaderInstance shader, RocketLights lights, RocketSmokeBuffer smoke, float time, float loop, float vent, int first, int end) {
         if (end <= first) {
             return;
         }
@@ -336,14 +376,15 @@ final class RocketRenderer {
     }
 
     /** Flames and halos, after everything opaque and translucent. */
-    static void drawGlow(Matrix4f projection, double clock, RocketMotion.Grade grade) {
+    static void drawGlow(RocketView site, Matrix4f projection, double clock) {
+        RocketLights lights = site.lights;
         if (glowMesh == null || glowShader == null || !lights.burning && !lights.shining) {
             return;
         }
         RocketTimers.begin(Mark.GLOW);
         if (RocketShaderPacks.inUse()) {
             if (lights.burning) {
-                RocketPackRenderer.flames(lights.flames, lights.glow, view);
+                RocketPackRenderer.flames(lights.flames, lights.glow, site.matrix);
                 drawCalls++;
             }
             RocketTimers.end(Mark.GLOW);
@@ -355,9 +396,9 @@ final class RocketRenderer {
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
         RenderSystem.disableCull();
         ShaderInstance shader = glowShader;
-        shader.setDefaultUniforms(VertexFormat.Mode.QUADS, view, projection, Minecraft.getInstance().getWindow());
+        shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, Minecraft.getInstance().getWindow());
         shader.safeGetUniform("Clock").set((float) (clock % 100));
-        shader.safeGetUniform("Teal").set(grade == RocketMotion.Grade.STAGE ? 1F : 0F);
+        shader.safeGetUniform("Teal").set(site.timing.grade == RocketMotion.Grade.STAGE ? 1F : 0F);
         shader.apply();
         GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Flames"), lights.flames);
         GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Halos"), lights.halos);

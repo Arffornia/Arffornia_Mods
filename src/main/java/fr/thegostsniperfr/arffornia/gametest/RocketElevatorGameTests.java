@@ -1,0 +1,398 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
+import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.rocket.RocketPad;
+import fr.thegostsniperfr.arffornia.rocket.RocketShow;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+
+/** The rocket site in play: what its quay takes and from whom, when the rocket leaves, and how the site grows. */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class RocketElevatorGameTests {
+    private static final String PLATFORM = SpaceElevatorBuildGameTests.PLATFORM, GROWN = "platform_elevator_grown";
+    private static final String BATCH = "elevator_rocket";
+    private static final BlockPos GROWN_CONTROLLER = new BlockPos(41, 2, 14);
+
+    private RocketElevatorGameTests() {
+    }
+
+    private static ArfforniaApiDtos.MilestoneRequirement asks(String item, int count) {
+        return new ArfforniaApiDtos.MilestoneRequirement("minecraft:" + item, item, count);
+    }
+
+    /** A finished site whose team targets a goal asking for {@code requirements}. */
+    private static SpaceElevatorBlockEntity withGoal(GameTestHelper helper, FakePlayer player, long team, ArfforniaApiDtos.MilestoneRequirement... requirements) {
+        SpaceElevatorBlockEntity elevator = SpaceElevatorBuildGameTests.placed(helper, player);
+        SpaceElevatorBuildGameTests.stock(elevator, ElevatorPhases.FOUNDATION);
+        elevator.buildNextPhase(player);
+        elevator.assumeBuilt(ElevatorPhases.LAST);
+        target(helper, elevator, team, requirements);
+        return elevator;
+    }
+
+    private static void target(GameTestHelper helper, SpaceElevatorBlockEntity elevator, long team, ArfforniaApiDtos.MilestoneRequirement... requirements) {
+        String key = "gametest/rocket_" + GameTestIds.next();
+        ProgressionBackends.fake().putModelMilestone(key, 1);
+        ProgressionModels.apply(helper.getLevel().getServer(), ProgressionModel.of(ProgressionBackends.fake().model(), "test-" + key));
+        Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(team, Set.of(), (int) team, false, Set.of(), 1, key));
+        elevator.setCachedMilestoneDetails(new ArfforniaApiDtos.MilestoneDetails((int) team, key, "Goal", "", 1, 1, 0, List.of(), Arrays.asList(requirements)));
+    }
+
+    private static BlockPos port(GameTestHelper helper, SpaceElevatorBlockEntity elevator, int index) {
+        return SpaceElevatorBuildGameTests.world(helper, elevator, ElevatorLayout.itemPorts(elevator.level()).get(index));
+    }
+
+    private static void useOn(GameTestHelper helper, FakePlayer player, BlockPos pos, ItemStack held) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        Vec3 beside = Vec3.atCenterOf(pos);
+        player.moveTo(beside.x, beside.y, beside.z);
+        BlockHitResult hit = new BlockHitResult(beside, Direction.UP, pos, false);
+        BlockState state = helper.getLevel().getBlockState(pos);
+        if (!state.useItemOn(held, helper.getLevel(), player, InteractionHand.MAIN_HAND, hit).consumesAction()) {
+            state.useWithoutItem(helper.getLevel(), player, hit);
+        }
+    }
+
+    private static int left(IItemHandler handler, Item item, int count) {
+        return ItemHandlerHelper.insertItemStacked(handler, new ItemStack(item, count), false).getCount();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aHandOnAPortDeliversOnlyWhatIsStillAsked(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = withGoal(helper, player, team, asks("iron_ingot", 10));
+        ItemStack iron = new ItemStack(Items.IRON_INGOT, 64);
+
+        useOn(helper, player, port(helper, elevator, 0), iron);
+
+        helper.assertTrue(iron.getCount() == 54, "10 of the 64 ingots are taken, left " + iron.getCount());
+        helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 10, "10 are on the quay, got " + elevator.countItems(Items.IRON_INGOT));
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aPlayerOfAnotherTeamCannotDeliverNorPullTheLever(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 10));
+        FakePlayer stranger = SpaceElevatorBuildGameTests.builder(helper, GameTestIds.next());
+        ItemStack iron = new ItemStack(Items.IRON_INGOT, 10);
+
+        useOn(helper, stranger, port(helper, elevator, 0), iron);
+        left(elevator.itemHandler, Items.IRON_INGOT, 10);
+        useOn(helper, stranger, elevator.getBlockPos(), ItemStack.EMPTY);
+
+        helper.assertTrue(iron.getCount() == 10, "nothing is taken from another team's player");
+        helper.assertTrue(elevator.pad().show() == null, "and that player cannot send the rocket up");
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void everyQuayPortTakesEveryWantedItemAndGivesNothingBack(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 70), asks("gold_ingot", 5));
+        for (int i = 0; i < ElevatorLayout.itemPorts(0).size(); i++) {
+            IItemHandler handler = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port(helper, elevator, i), Direction.NORTH);
+
+            helper.assertTrue(handler != null, "port " + i + " takes pipes");
+            helper.assertTrue(left(handler, Items.IRON_INGOT, 35) == 0, "port " + i + " takes its half of the iron");
+            helper.assertTrue(left(handler, Items.DIRT, 1) == 1, "port " + i + " refuses what is not asked");
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                helper.assertTrue(handler.extractItem(slot, 64, false).isEmpty(), "nothing comes back out of port " + i);
+            }
+            helper.assertTrue(left(handler, Items.GOLD_INGOT, 5) == (i == 0 ? 0 : 5), "the five gold ingots go in once, port " + i);
+        }
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    /** The first free side of a port, where a player can put a hopper or a funnel. */
+    private static Direction freeSide(GameTestHelper helper, BlockPos port) {
+        return Direction.Plane.HORIZONTAL.stream().filter(side -> helper.getLevel().getBlockState(port.relative(side)).isAir()).findFirst()
+                .orElseThrow(() -> new IllegalStateException("no free side at " + port));
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 200)
+    public static void aVanillaHopperFillsTheQuayAndTheLeverSendsTheRocketUp(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = withGoal(helper, player, team, asks("iron_ingot", 4));
+        BlockPos port = port(helper, elevator, 0);
+        Direction side = freeSide(helper, port);
+        BlockPos hopper = port.relative(side);
+        helper.getLevel().setBlockAndUpdate(hopper, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, side.getOpposite()));
+        ((HopperBlockEntity) helper.getLevel().getBlockEntity(hopper)).setItem(0, new ItemStack(Items.IRON_INGOT, 6));
+
+        helper.runAtTickTime(80, () -> {
+            helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 4, "the hopper brings the four asked, got " + elevator.countItems(Items.IRON_INGOT));
+            helper.assertTrue(((HopperBlockEntity) helper.getLevel().getBlockEntity(hopper)).countItem(Items.IRON_INGOT) == 2, "and keeps the rest");
+            helper.assertTrue(elevator.isReady() && elevator.pad().isLoading(), "the crane loads the finished goal by itself");
+            helper.assertTrue(elevator.pad().show() == null, "but nothing leaves without the lever");
+
+            useOn(helper, player, elevator.getBlockPos(), ItemStack.EMPTY);
+
+        });
+        helper.runAtTickTime(100, () -> {
+            helper.assertTrue(elevator.pad().show() != null && elevator.pad().show().size() == RocketShow.Size.ORDINARY, "an ordinary flight leaves, got " + elevator.pad().show());
+            helper.assertTrue(elevator.pad().moment(helper.getLevel().getGameTime()).seconds() < 0, "once the crane is done");
+            helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 0, "the goal's items are gone");
+            SpaceElevatorBuildGameTests.forget(helper, elevator);
+            helper.succeed();
+        });
+    }
+
+    /** A Create funnel put on a port takes the items dropped on it, as at the end of a player's line. */
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 200)
+    public static void aCreateFunnelFeedsAPort(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 4));
+        BlockPos port = port(helper, elevator, 0);
+        Direction side = freeSide(helper, port);
+        Block funnel = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:andesite_funnel"));
+        BlockState state = funnel.defaultBlockState();
+        for (var property : state.getProperties()) {
+            if (property.getName().equals("facing") && property instanceof DirectionProperty facing) {
+                state = state.setValue(facing, side);
+            }
+            if (property.getName().equals("extracting") && property instanceof BooleanProperty extracting) {
+                state = state.setValue(extracting, false);
+            }
+        }
+        BlockPos at = port.relative(side);
+        helper.getLevel().setBlockAndUpdate(at, state);
+        Vec3 drop = Vec3.atCenterOf(at);
+        ItemEntity item = new ItemEntity(helper.getLevel(), drop.x, drop.y - 0.3, drop.z, new ItemStack(Items.IRON_INGOT, 4), 0, 0, 0);
+        helper.getLevel().addFreshEntity(item);
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 4, "the funnel brings the ingots, got " + elevator.countItems(Items.IRON_INGOT));
+            SpaceElevatorBuildGameTests.forget(helper, elevator);
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 400)
+    public static void anAe2ExportBusStopsAtWhatIsAsked(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 4));
+        BlockPos port = port(helper, elevator, 0);
+        Direction side = freeSide(helper, port);
+
+        Ae2ExportLine.build(helper.getLevel(), port.relative(side), side.getOpposite(), Items.IRON_INGOT);
+
+        helper.runAtTickTime(300, () -> {
+            helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 4, "an endless store fills the four asked and no more, got " + elevator.countItems(Items.IRON_INGOT));
+            SpaceElevatorBuildGameTests.forget(helper, elevator);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aGoalOfThreeItemsFliesTheBiggerFlight(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = withGoal(helper, player, team, asks("iron_ingot", 1), asks("gold_ingot", 1), asks("copper_ingot", 1));
+        for (Item item : List.of(Items.IRON_INGOT, Items.GOLD_INGOT, Items.COPPER_INGOT)) {
+            left(elevator.itemHandler, item, 1);
+        }
+
+        elevator.launch(player);
+
+        helper.assertTrue(elevator.pad().show() != null && elevator.pad().show().size() == RocketShow.Size.GOAL, "got " + elevator.pad().show());
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aGoalFinishedDuringAFlightCountsNowAndFliesNext(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = withGoal(helper, player, team, asks("iron_ingot", 1));
+        left(elevator.itemHandler, Items.IRON_INGOT, 1);
+        elevator.pad().setShow(RocketShow.at(RocketShow.Size.ORDINARY, 0, helper.getLevel().getGameTime() - 200));
+
+        elevator.launch(player);
+
+        helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 0, "the goal is handed in at once");
+        helper.assertTrue(elevator.pad().waiting() == RocketShow.Size.ORDINARY, "its flight waits, got " + elevator.pad().waiting());
+        elevator.pad().setShow(RocketShow.at(RocketShow.Size.ORDINARY, 0, 0));
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    /** What a player who comes near in the middle of a flight receives. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aLateClientGetsTheFlightAndTheWantsButNotTheStorage(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 8));
+        left(elevator.intake(), Items.IRON_INGOT, 3);
+        long lever = helper.getLevel().getGameTime() - 600;
+        elevator.pad().setShow(RocketShow.at(RocketShow.Size.GOAL, 0, lever));
+
+        CompoundTag tag = elevator.getUpdateTag(helper.getLevel().registryAccess());
+        SpaceElevatorBlockEntity client = new SpaceElevatorBlockEntity(elevator.getBlockPos(), elevator.getBlockState());
+        client.loadWithComponents(tag, helper.getLevel().registryAccess());
+
+        helper.assertTrue(client.pad().moment(lever + 600).seconds() == 30, "the same moment of the flight, got " + client.pad().moment(lever + 600));
+        helper.assertTrue(client.wants().size() == 1 && client.wants().getFirst().given() == 3, "what the boards show, got " + client.wants());
+        helper.assertFalse(tag.contains("inventory") || tag.contains("noyau"), "the storage stays on the server");
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ levels
+
+    private static SpaceElevatorBlockEntity grownSite(GameTestHelper helper, FakePlayer player, long team, int stage) {
+        BlockPos at = helper.absolutePos(GROWN_CONTROLLER);
+        BlockState state = ModBlocks.SPACE_ELEVATOR.get().defaultBlockState().setValue(SpaceElevator.FACING, Direction.NORTH);
+        helper.getLevel().setBlockAndUpdate(at, state);
+        ModBlocks.SPACE_ELEVATOR.get().setPlacedBy(helper.getLevel(), at, state, player, new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
+        SpaceElevatorBlockEntity elevator = (SpaceElevatorBlockEntity) helper.getLevel().getBlockEntity(at);
+        elevator.assumeBuilt(ElevatorPhases.LAST);
+        Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(team, Set.of(), null, false, Set.of(), stage, null));
+        return elevator;
+    }
+
+    @GameTest(template = GROWN, batch = BATCH)
+    public static void theSiteGrowsToTheTeamsStageWithItsNewPorts(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 3);
+
+        elevator.grow(player);
+
+        helper.assertTrue(elevator.level() == 2, "stage 3 is level 2, got " + elevator.level());
+        for (int i = 0; i < 4; i++) {
+            BlockPos port = port(helper, elevator, i);
+            helper.assertTrue(helper.getLevel().getBlockState(port).getBlock() instanceof SpaceElevatorPartBlock
+                    && helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port, null) != null, "port " + i + " of four works");
+        }
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    @GameTest(template = GROWN, batch = BATCH)
+    public static void aSiteWithABlockInItsWayStaysAsItIsUntilItIsCleared(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 2);
+        BlockPos inTheWay = ElevatorLayout.upTo(1, ElevatorPhases.LAST).stream().filter(ElevatorLayout.Cell::isPart).map(ElevatorLayout.Cell::local)
+                .filter(local -> !ElevatorLayout.isCell(0, ElevatorPhases.LAST, local)).findFirst().orElseThrow();
+        BlockPos chest = SpaceElevatorBuildGameTests.world(helper, elevator, inTheWay);
+        helper.getLevel().setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+
+        elevator.grow(player);
+
+        helper.assertTrue(elevator.level() == 0, "it stays small, got " + elevator.level());
+        helper.assertTrue(helper.getLevel().getBlockState(chest).is(Blocks.CHEST), "the player's chest is not touched");
+        helper.getLevel().setBlockAndUpdate(chest, Blocks.AIR.defaultBlockState());
+        elevator.grow(player);
+        helper.assertTrue(elevator.level() == 1, "it grows once the way is clear, got " + elevator.level());
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    @GameTest(template = GROWN, batch = BATCH)
+    public static void theSiteDoesNotChangeUnderAFlyingRocket(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 2);
+        elevator.pad().launch(RocketShow.Size.STAGE, helper.getLevel().getGameTime());
+
+        elevator.grow(player);
+
+        helper.assertTrue(elevator.level() == 0, "it waits for the rocket, got " + elevator.level());
+        elevator.pad().setShow(null);
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ towers of before
+
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
+    public static void aTowerOfTheOldShapeIsTakenDownAndRefunded(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = SpaceElevatorBuildGameTests.placed(helper, player);
+        SpaceElevatorBuildGameTests.stock(elevator, ElevatorPhases.FOUNDATION);
+        elevator.buildNextPhase(player);
+        BlockPos at = elevator.getBlockPos();
+        BlockPos oldMast = SpaceElevatorBuildGameTests.world(helper, elevator, new BlockPos(9, 50, 9));
+        helper.getLevel().setBlockAndUpdate(oldMast, ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get().defaultBlockState());
+        CompoundTag saved = elevator.saveWithFullMetadata(helper.getLevel().registryAccess());
+        saved.remove("layout");
+        saved.remove("rocket");
+        elevator.loadWithComponents(saved, helper.getLevel().registryAccess());
+        elevator.onLoad();
+
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(helper.getLevel().getBlockState(at).isAir(), "the controller is gone");
+            helper.assertTrue(helper.getLevel().getBlockState(oldMast).isAir(), "and the old mast");
+            int bricks = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(5)).stream()
+                    .filter(entity -> entity.getItem().is(Items.STONE_BRICKS)).mapToInt(entity -> entity.getItem().getCount()).sum();
+            helper.assertTrue(bricks == 192, "the bricks come back, got " + bricks);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aFlightGoesOnAfterARestart(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 1));
+        long now = helper.getLevel().getGameTime();
+        elevator.pad().launch(RocketShow.Size.GOAL, now - 400);
+
+        CompoundTag saved = elevator.saveWithoutMetadata(helper.getLevel().registryAccess());
+        SpaceElevatorBlockEntity again = new SpaceElevatorBlockEntity(elevator.getBlockPos(), elevator.getBlockState());
+        again.loadWithComponents(saved, helper.getLevel().registryAccess());
+
+        RocketPad.Moment moment = again.pad().moment(now);
+        helper.assertTrue(moment.seconds() == 20 && moment.timing().grade == RocketShow.Size.GOAL.grade(), "20 seconds into the same flight, got " + moment);
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+}

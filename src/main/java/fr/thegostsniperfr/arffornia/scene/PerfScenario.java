@@ -1,7 +1,7 @@
 package fr.thegostsniperfr.arffornia.scene;
 
+import net.minecraft.core.Direction;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
-import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
@@ -136,11 +136,11 @@ public final class PerfScenario {
         AcceleratorFxScene.Ring ring = AcceleratorFxScene.runningRing(level, player, accelerator);
         record(level, masters, accelerator.above());
         BlockPos elevator = origin.offset(ELEVATOR);
-        ElevatorScene.place(level, player, elevator, ElevatorPhases.LAST);
+        ElevatorScene.place(level, player, elevator, Direction.NORTH, ElevatorPhases.LAST);
         record(level, masters, elevator);
 
         Vec3 centre = Vec3.atCenterOf(origin.offset((AREA_MIN.getX() + AREA_MAX.getX()) / 2, 4, (AREA_MIN.getZ() + AREA_MAX.getZ()) / 2));
-        Vec3 tower = Vec3.atCenterOf(elevator).add(0, 27, ElevatorLayout.CENTRE_Z);
+        Vec3 tower = Vec3.atCenterOf(elevator).add(0, 27, 9);
         Layout layout = new Layout(origin, masters, centre, tower);
         // LOWEST and registered after the benchmark's own LOWEST listener, so the upkeep runs after the tick is timed.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ServerTickEvent.Post.class, event -> {

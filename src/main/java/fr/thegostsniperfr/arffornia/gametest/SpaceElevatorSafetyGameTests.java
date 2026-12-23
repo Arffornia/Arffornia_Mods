@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
+import java.util.Comparator;
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
@@ -60,21 +62,25 @@ import java.util.UUID;
 
 /**
  * A standing Space Elevator keeps its tower parts against creative players and block breakers (#183), and raising a
- * phase never traps whoever stands in the footprint (#185). Same 23x57x23 platform as {@link SpaceElevatorBuildGameTests}:
- * the controller is at its north edge and the Elevator rises south of it.
+ * phase never traps whoever stands in the footprint (#185). Same platform as {@link SpaceElevatorBuildGameTests}:
+ * the quay is north of the controller and the rocket south of it.
  */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class SpaceElevatorSafetyGameTests {
     private static final String PLATFORM = "platform_elevator";
-    private static final BlockPos FLOOR = new BlockPos(11, 1, 2);
+    /** Its own batch: a site is wider than the platforms of other classes' Elevators, whose neighbours it would meet. */
+    private static final String BATCH = "elevator_safety";
+    private static final BlockPos FLOOR = new BlockPos(18, 1, 14);
     private static final BlockPos CONTROLLER = FLOOR.above();
-    /** The foot of the far east leg, a foundation part on the east edge: local (9, 1, 17). */
-    private static final BlockPos EAST_LEG = CONTROLLER.offset(ElevatorLayout.HALF_WIDTH, 1, ElevatorLayout.DEPTH - 2);
-    /** On the bay floor, in the middle of the foundation: local (0, 0, 6). */
-    private static final Vec3 ON_THE_BAY_FLOOR = new Vec3(11.5, 2, 8.5);
-    /** On the capsule port, the middle of the east edge: local (9, 0, 9). */
-    private static final Vec3 ON_THE_EAST_PORT = new Vec3(20.5, 2, 11.5);
+    /** The easternmost foundation part one block above the ground, with nothing east of it. */
+    private static final ElevatorLayout.Cell EAST = ElevatorLayout.cells(ElevatorPhases.FOUNDATION).stream().filter(cell -> cell.isPart() && cell.local().getY() == 1)
+            .max(Comparator.comparingInt(cell -> cell.local().getX())).orElseThrow();
+    private static final BlockPos EAST_LEG = CONTROLLER.offset(EAST.local());
+    /** Where the pad's foot rises, in the middle of the foundation: local (0, 0, 11). */
+    private static final Vec3 ON_THE_BAY_FLOOR = new Vec3(18.5, 2, 25.5);
+    /** On the kerb, the middle of the east edge: local (16, 0, 9). */
+    private static final Vec3 ON_THE_EAST_PORT = new Vec3(34.5, 2, 23.5);
 
     private SpaceElevatorSafetyGameTests() {
     }
@@ -96,14 +102,14 @@ public final class SpaceElevatorSafetyGameTests {
         BlockPos floor = helper.absolutePos(FLOOR);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false);
         helper.assertTrue(player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit)).consumesAction(),
-                "the kit should be placed");
+                "the kit should be placed: " + ElevatorSite.check(helper.getLevel(), floor.above(), Direction.NORTH).problem());
         return (SpaceElevatorBlockEntity) helper.getBlockEntity(CONTROLLER);
     }
 
     /** A player of {@code team} north of the controller, looking south. */
     private static FakePlayer builder(GameTestHelper helper, long team) {
         FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.nameUUIDFromBytes(("safety" + team).getBytes()), "safety" + team));
-        Vec3 at = helper.absoluteVec(new Vec3(11.5, 2, 0.5));
+        Vec3 at = helper.absoluteVec(new Vec3(18.5, 2, 11.5));
         player.moveTo(at.x, at.y, at.z, 0, 30);
         player.setData(ModAttachments.ACTIVE_PROGRESSION, team);
         return player;
@@ -138,7 +144,7 @@ public final class SpaceElevatorSafetyGameTests {
     }
 
     private static void assertClearOfTheTower(GameTestHelper helper, SpaceElevatorBlockEntity elevator, Entity entity, String who) {
-        BoundingBox footprint = ElevatorLayout.footprint(elevator.getBlockPos(), elevator.facing());
+        BoundingBox footprint = ElevatorLayout.footprint(elevator.getBlockPos(), elevator.facing(), elevator.level());
         helper.assertTrue(helper.getLevel().noCollision(entity, entity.getBoundingBox()), who + " is not inside a block, at " + entity.position());
         helper.assertFalse(footprint.isInside(entity.blockPosition()), who + " stands outside the footprint, at " + entity.blockPosition());
         helper.assertTrue(entity.isAlive(), who + " is alive");
@@ -146,11 +152,11 @@ public final class SpaceElevatorSafetyGameTests {
 
     // ------------------------------------------------------------------ #183: parts stay while the controller stands
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aCreativePlayerCannotBreakAPartOfAStandingElevator(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = elevatorWithFoundation(helper);
-        BlockPos wall = world(elevator, new BlockPos(ElevatorLayout.HALF_WIDTH, 1, 0));
-        ServerPlayer player = joined(helper, new Vec3(18.5, 2, 0.5));
+        BlockPos wall = world(elevator, EAST.local());
+        ServerPlayer player = joined(helper, Vec3.atBottomCenterOf(EAST_LEG.east(2).below()));
         BlockState after;
         try {
             player.setGameMode(GameType.CREATIVE);
@@ -163,15 +169,15 @@ public final class SpaceElevatorSafetyGameTests {
             helper.getLevel().getServer().getPlayerList().remove(player);
             forget(helper, elevator);
         }
-        helper.assertTrue(after.equals(SpaceElevatorPartBlock.of(PartLook.SMOOTH_STONE)), "the leg part stays, got " + after);
+        helper.assertTrue(after.equals(SpaceElevatorPartBlock.of(EAST, Direction.NORTH)), "the leg part stays, got " + after);
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aCreativePlayerStillTakesTheElevatorDownFromItsController(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = elevatorWithFoundation(helper);
-        BlockPos floor = world(elevator, new BlockPos(0, 0, ElevatorLayout.CENTRE_Z));
-        ServerPlayer player = joined(helper, new Vec3(11.5, 2, 0.5));
+        BlockPos floor = world(elevator, new BlockPos(0, 0, 11));
+        ServerPlayer player = joined(helper, new Vec3(18.5, 2, 11.5));
         boolean floorGone;
         try {
             player.setGameMode(GameType.CREATIVE);
@@ -188,10 +194,10 @@ public final class SpaceElevatorSafetyGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM)
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void aPartLeftWithoutAControllerCanStillBeMined(GameTestHelper helper) {
         BlockPos orphan = new BlockPos(1, 2, 7);
-        helper.setBlock(orphan, SpaceElevatorPartBlock.of(PartLook.STONE_BRICKS));
+        helper.setBlock(orphan, SpaceElevatorPartBlock.of(PartLook.IRON));
         FakePlayer player = builder(helper, GameTestIds.next());
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
         BlockPos pos = helper.absolutePos(orphan);
@@ -207,10 +213,10 @@ public final class SpaceElevatorSafetyGameTests {
      * control: the control proves the drills turn, the part must still stand well after a 3.5-hardness block would
      * have gone.
      */
-    @GameTest(template = PLATFORM, timeoutTicks = 400)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 400)
     public static void aCreateDrillCannotBreakAPartOfAStandingElevator(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = elevatorWithFoundation(helper);
-        BlockPos control = new BlockPos(12, 3, 21);
+        BlockPos control = new BlockPos(18, 3, 1);
         helper.setBlock(control, Blocks.COBBLESTONE);
         drillAgainst(helper, EAST_LEG);
         drillAgainst(helper, control);
@@ -220,7 +226,7 @@ public final class SpaceElevatorSafetyGameTests {
             boolean controlGone = helper.getBlockState(control).isAir();
             forget(helper, elevator);
             helper.assertTrue(controlGone, "the control drill breaks its cobblestone, so the drills turn");
-            helper.assertTrue(leg.equals(SpaceElevatorPartBlock.of(PartLook.SMOOTH_STONE)), "the leg part stays, got " + leg);
+            helper.assertTrue(leg.equals(SpaceElevatorPartBlock.of(EAST, Direction.NORTH)), "the leg part stays, got " + leg);
             helper.succeed();
         });
     }
@@ -242,7 +248,7 @@ public final class SpaceElevatorSafetyGameTests {
 
     // ------------------------------------------------------------------ #185: nobody is trapped by a rising phase
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aMobStandingWhereTheFoundationGoesIsMovedOut(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
         Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, ON_THE_BAY_FLOOR);
@@ -259,10 +265,10 @@ public final class SpaceElevatorSafetyGameTests {
         });
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aPlayerStandingWhereTheFoundationGoesIsMovedOut(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        ServerPlayer player = joined(helper, new Vec3(5.5, 2, 11.5));
+        ServerPlayer player = joined(helper, new Vec3(10.5, 2, 25.5));
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
@@ -288,13 +294,13 @@ public final class SpaceElevatorSafetyGameTests {
      * it must go one column further. The platform leaves 2 columns east of the footprint, then the GameTest barrier
      * wall, opened here at the golem's height so that column has room for it.
      */
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aWideMobAtTheEdgeIsMovedClearOfTheRisingWall(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
         List<BlockPos> barrier = new ArrayList<>();
-        for (int z = 0; z < 23; z++) {
+        for (int z = 0; z < 42; z++) {
             for (int y = 2; y <= 4; y++) {
-                barrier.add(helper.absolutePos(new BlockPos(23, y, z)));
+                barrier.add(helper.absolutePos(new BlockPos(38, y, z)));
             }
         }
         barrier.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
@@ -321,16 +327,17 @@ public final class SpaceElevatorSafetyGameTests {
      * Stone fills every spot the clearance may use, from the GameTest barrier ring inwards (the ground below is
      * stone), so the pig in the footprint has nowhere to go. Every block is put back afterwards.
      */
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aPhaseWaitsWhenSomeoneInTheWayHasNowhereToGo(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
         BlockPos controller = elevator.getBlockPos();
+        BoundingBox footprint = ElevatorLayout.footprint(controller, elevator.facing(), 0);
         Map<BlockPos, BlockState> walled = new HashMap<>();
-        for (int x = -1; x <= 23; x++) {
-            for (int z = -1; z <= 23; z++) {
+        for (int x = -1; x <= 38; x++) {
+            for (int z = -1; z <= 42; z++) {
                 for (int y = -1; y <= 5; y++) {
                     BlockPos pos = helper.absolutePos(new BlockPos(x, y, z));
-                    if (ElevatorLayout.inFootprint(ElevatorLayout.toLocal(controller, elevator.facing(), pos))
+                    if (footprint.isInside(pos)
                             || helper.getLevel().getBlockEntity(pos) != null) {
                         continue;
                     }
@@ -358,11 +365,11 @@ public final class SpaceElevatorSafetyGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aRiderIsMovedWithItsMountAndBothEndClear(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(7.5, 2, 11.5));
-        Mob rider = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(7.5, 3, 11.5));
+        Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(10.5, 2, 25.5));
+        Mob rider = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(10.5, 3, 25.5));
         rider.startRiding(pig, true);
         stock(elevator, ElevatorPhases.FOUNDATION);
 
@@ -378,10 +385,10 @@ public final class SpaceElevatorSafetyGameTests {
         });
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void anEmptyMinecartIsMovedOutOfTheFootprint(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        Entity cart = helper.spawn(EntityType.MINECART, new Vec3(14.5, 2, 11.5));
+        Entity cart = helper.spawn(EntityType.MINECART, new Vec3(22.5, 2, 25.5));
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
@@ -393,10 +400,10 @@ public final class SpaceElevatorSafetyGameTests {
     }
 
     /** The nearest spot east of the pig stands on magma: it must be passed over for a safe one. */
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aMobIsNotMovedOntoAHazard(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        BlockPos magma = new BlockPos(21, 1, 11);
+        BlockPos magma = new BlockPos(36, 1, 23);
         helper.setBlock(magma, Blocks.MAGMA_BLOCK);
         Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, ON_THE_EAST_PORT);
         stock(elevator, ElevatorPhases.FOUNDATION);
@@ -421,10 +428,10 @@ public final class SpaceElevatorSafetyGameTests {
         return squid;
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aSquidIsMovedIntoTheNearestWater(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        BlockPos pool = new BlockPos(21, 2, 11);
+        BlockPos pool = new BlockPos(36, 2, 23);
         helper.setBlock(pool, Blocks.WATER);
         Squid squid = wildSquid(helper, ON_THE_EAST_PORT);
         stock(elevator, ElevatorPhases.FOUNDATION);
@@ -439,7 +446,7 @@ public final class SpaceElevatorSafetyGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aWildSquidWithNoWaterNearIsRemovedRatherThanBlockingTheBuild(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
         Squid squid = wildSquid(helper, ON_THE_BAY_FLOOR);
@@ -454,7 +461,7 @@ public final class SpaceElevatorSafetyGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aNamedSquidWithNoWaterNearMakesTheBuildWait(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
         Squid squid = wildSquid(helper, ON_THE_BAY_FLOOR);
@@ -469,11 +476,11 @@ public final class SpaceElevatorSafetyGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aMobWhereTheMastRisesIsMovedOut(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = elevatorWithFoundation(helper);
-        BlockPos mastFoot = ElevatorLayout.cells(ElevatorPhases.TOWER).stream().map(ElevatorLayout.Cell::local)
-                .filter(local -> local.getY() == 16).findFirst().orElseThrow();
+        BlockPos mastFoot = ElevatorLayout.cells(ElevatorPhases.TOWER).stream().filter(ElevatorLayout.Cell::isPart).map(ElevatorLayout.Cell::local)
+                .filter(local -> local.getY() == 24).findFirst().orElseThrow();
         Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, Vec3.atBottomCenterOf(CONTROLLER.offset(mastFoot)));
         stock(elevator, ElevatorPhases.TOWER);
 

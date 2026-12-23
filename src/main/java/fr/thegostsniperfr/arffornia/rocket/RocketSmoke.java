@@ -2,10 +2,9 @@ package fr.thegostsniperfr.arffornia.rocket;
 
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.BX;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.GRIP;
-import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.LIFT;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.PAD;
 
-import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Grade;
+import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Timing;
 
 import java.util.Arrays;
 
@@ -167,10 +166,10 @@ public final class RocketSmoke {
         out[2] = (z2 + pose.get(bone, RocketPose.Z)) / 16;
     }
 
-    public static RocketSmoke flight(Grade g, int cap) {
-        Bank b = new Bank(11 + g.ordinal());
+    public static RocketSmoke flight(Timing g, int cap) {
+        Bank b = new Bank(11 + g.grade.ordinal());
         RocketPose pose = new RocketPose();
-        double f = g.liftoff, ig = g.ignition, power = new double[] {0.6, 1, 1.3}[g.ordinal()];
+        double f = g.liftoff, ig = g.ignition, power = new double[] {0.6, 1, 1.3}[g.grade.ordinal()] * g.level.power();
         // fire thrown out of both ends of the trench
         for (int i = 0; i < 520 * power; i++) {
             int s = i % 2 == 0 ? -1 : 1;
@@ -193,13 +192,13 @@ public final class RocketSmoke {
             b.add(b.in(-8, 8), 20.2, s * b.in(4.3, 5.4), b.in(ig, f + 1.4), b.in(-4, 4), b.in(0, 4), s * b.in(7, 19),
                     b.in(1.8, 3.6), b.in(0.3, 0.6), b.in(0.6, 1.5), 1.1, b.in(9, 17), STEAM, 0, b.in(0.4, 2));
         }
-        if (g.boosters) {
-            deluge(b, ig, f);
+        if (!g.quick()) {
+            deluge(b, g, ig, f);
         }
-        slabs(b, ig, 0, SHIP_RADIUS + 2, PAD + 56, 126, 112);
+        slabs(b, ig, 0, SHIP_RADIUS + 2, PAD + 56, 191 * g.level.ship(), 112);
         if (g.boosters) {
-            slabs(b, ig, BX, BOOSTER_RADIUS + 2, PAD + 42, 176, 66);
-            slabs(b, ig, -BX, BOOSTER_RADIUS + 2, PAD + 42, 176, 66);
+            slabs(b, ig, BX, BOOSTER_RADIUS + 2, PAD + 42, 241 * g.level.boost(), 66);
+            slabs(b, ig, -BX, BOOSTER_RADIUS + 2, PAD + 42, 241 * g.level.boost(), 66);
         }
         for (int i = 0; i < 150 * power; i++) {
             double a = b.in(0, 6.283);
@@ -209,7 +208,7 @@ public final class RocketSmoke {
         // hoses let go in a breath of cold gas
         for (int i = 0; i < 130; i++) {
             int s = i % 2 == 0 ? -1 : 1;
-            b.add(s * 1.31, HOSE_Y / 16, -2.9, ig - (g.boosters ? 2.6 : 1.2) + b.in(0, 0.8), s * b.in(1, 6), b.in(-3, 2), b.in(-4, 3),
+            b.add(s * 1.31, HOSE_Y / 16, -2.9, ig - (g.quick() ? 1.2 : 2.6) + b.in(0, 0.8), s * b.in(1, 6), b.in(-3, 2), b.in(-4, 3),
                     b.in(0.8, 1.8), 0.25, b.in(0.9, 1.9), 1.6, 2, STEAM, 0, 0);
         }
         trail(b, pose, g, power);
@@ -221,7 +220,7 @@ public final class RocketSmoke {
         shipReturn(b, pose, g);
         // the trench steams while it cools, a few embers rise
         for (int i = 0; i < 220 * Math.min(1, power); i++) {
-            double t = f + 2 + (g.boosters ? 7 : 4) * Math.pow(b.next(), 1.5);
+            double t = f + 2 + (g.quick() ? 4 : 7) * Math.pow(b.next(), 1.5);
             int s = b.next() < 0.5 ? 1 : -1;
             if (b.next() < 0.2) {
                 b.add(s * b.in(1, 8), 18.5, b.in(-3, 3), t, b.in(-1, 1), b.in(1.5, 4), b.in(-1, 1), b.in(1, 2.8), 0.12, 0.05, 0.4, -0.5, SPARK, 0, 0);
@@ -234,28 +233,30 @@ public final class RocketSmoke {
 
     /** Seconds the cold breath of the resting rocket takes to repeat. */
     public static final float REST_LOOP = 8;
+    private static final float[] NOTHING = new float[RocketSite.STANDS.size()];
 
     /** Cold vapour of the full tanks, looped; each puff shows once the vent is open further than its seed. */
-    public static RocketSmoke resting(int cap) {
+    public static RocketSmoke resting(RocketSite.Level level, int cap) {
         Bank b = new Bank(5);
+        double neck = (PAD + 194 + level.top()) / 16, shoulder = (PAD + 208 + Math.max(0, level.top())) / 16;
         double share = cap / 9000.0;
         for (int s = -1; s <= 1; s += 2) {
             for (int i = 0; i < 170 * share; i++) {
-                b.add(s * 2.09, 33.1, 1.98, b.in(0, 8), s * b.in(1.6, 4), b.in(-0.6, 0.6), b.in(1, 3), b.in(1.6, 3.2), 0.14, b.in(0.45, 1), 1.2, 2.2, STEAM, 0, 0.3);
+                b.add(s * 2.09, neck, 1.98, b.in(0, 8), s * b.in(1.6, 4), b.in(-0.6, 0.6), b.in(1, 3), b.in(1.6, 3.2), 0.14, b.in(0.45, 1), 1.2, 2.2, STEAM, 0, 0.3);
                 b.add(s * b.in(7.8, 8.8), 17.4, b.in(-3.4, 3.4), b.in(0, 8), s * b.in(0.8, 2.6), 0, b.in(-0.6, 0.6), b.in(3, 6), 0.25, b.in(0.55, 1.2), 0.7, 1.5, STEAM, b.in(0, 0.4), 0.3);
             }
-            for (int i = 0; i < 130 * share; i++) {
-                b.add(s * (BX + BOOSTER_RADIUS) / 16, 34, 0.2, b.in(0, 8), s * b.in(1.6, 3.8), b.in(-0.5, 0.5), b.in(-1, 1.6), b.in(1.4, 3), 0.12, b.in(0.4, 0.95), 1.2, 2.4, STEAM, 0, 0.3);
+            for (int i = 0; level.boosters() && i < 130 * share; i++) {
+                b.add(s * (BX + BOOSTER_RADIUS) / 16, shoulder, 0.2, b.in(0, 8), s * b.in(1.6, 3.8), b.in(-0.5, 0.5), b.in(-1, 1.6), b.in(1.4, 3), 0.12, b.in(0.4, 0.95), 1.2, 2.4, STEAM, 0, 0.3);
             }
             for (int i = 0; i < 55 * share; i++) {
-                b.add(s * 5.75, 11.2, -9.4, b.in(0, 8), b.in(-0.5, 0.5), b.in(1, 2.4), b.in(-0.5, 0.5), b.in(1.2, 2.4), 0.14, b.in(0.4, 0.8), 0.7, 0.01, STEAM, 0, 0.3);
+                b.add(s * 5.75, 11.2, -12.3, b.in(0, 8), b.in(-0.5, 0.5), b.in(1, 2.4), b.in(-0.5, 0.5), b.in(1.2, 2.4), 0.14, b.in(0.4, 0.8), 0.7, 0.01, STEAM, 0, 0.3);
                 b.add(s * 1.375, HOSE_Y / 16 - 0.25, -2.8, b.in(0, 8), s * b.in(0.2, 1), b.in(-1.4, -0.4), b.in(-0.8, 0.4), b.in(1, 2), 0.15, b.in(0.5, 0.9), 0.8, 1, STEAM, 0, 0.3);
             }
         }
         return b.build(Integer.MAX_VALUE);
     }
 
-    private static void deluge(Bank b, double ig, double f) {
+    private static void deluge(Bank b, Timing g, double ig, double f) {
         for (int i = 0; i < 3600; i++) {
             int s = b.next() < 0.5 ? 1 : -1;
             if (b.next() < 0.4) {
@@ -267,7 +268,7 @@ public final class RocketSmoke {
         for (int i = 0; i < 420; i++) {
             int s = b.next() < 0.5 ? 1 : -1;
             b.add(s * b.in(8, 13), 0.2, b.in(-5, 5), b.in(ig - 1.2, f + 1), s * b.in(1, 5), b.in(0.5, 3), b.in(-3, 3), b.in(0.8, 1.8), 0.3, b.in(0.8, 1.6), 1.5, 0.5, STEAM, 0, 0);
-            double x = (i % 3 == 0 ? 0 : i % 3 == 1 ? 5.5 : -5.5) + s * 2.2;
+            double x = (i % 3 == 0 || !g.boosters ? 0 : i % 3 == 1 ? 5.5 : -5.5) + s * 2.2;
             b.add(x, 20.3, b.in(-0.4, 0.4), b.in(ig - 1.2, ig + 0.25), -s * b.in(5, 13), b.in(-1, 3), b.in(-3, 3), b.in(0.25, 0.6), 0.13, 0.05, 0.5, 16, SPARK, 17.6, 0);
         }
     }
@@ -282,11 +283,11 @@ public final class RocketSmoke {
     }
 
     /** Equal steps of height, so the trail stays dense while the rocket speeds up. */
-    private static void trail(Bank b, RocketPose pose, Grade g, double power) {
+    private static void trail(Bank b, RocketPose pose, Timing g, double power) {
         double[] p = new double[3], last = null;
         double done = 0, step = 0.05 / Math.min(1.2, power + 0.2), f = g.liftoff;
         for (double t = f; t < f + 9; t += 0.01) {
-            RocketMotion.launch(pose, g, t, 0);
+            RocketMotion.launch(pose, g, t, NOTHING);
             double y = pose.get(RocketBone.SHIP, RocketPose.Y);
             place(pose, RocketBone.SHIP, 0, PAD - 70 - 105 * RocketMotion.linear(y, 500, 2000), 0, p);
             if (last != null) {
@@ -304,9 +305,9 @@ public final class RocketSmoke {
         }
     }
 
-    private static void separation(Bank b, RocketPose pose, Grade g, double power) {
+    private static void separation(Bank b, RocketPose pose, Timing g, double power) {
         double[] p = new double[3];
-        RocketMotion.launch(pose, g, g.separation, 0);
+        RocketMotion.launch(pose, g, g.separation, NOTHING);
         place(pose, RocketBone.SHIP, 0, PAD, 0, p);
         for (int i = 0; i < 420 * power; i++) {
             double a = b.in(0, 6.283), v = b.in(10, 40);
@@ -315,7 +316,7 @@ public final class RocketSmoke {
         }
     }
 
-    private static void boosterReturn(Bank b, RocketPose pose, Grade g, int side) {
+    private static void boosterReturn(Bank b, RocketPose pose, Timing g, int side) {
         double caught = g.boostersCaught + (side > 0 ? 0 : 0.45), burn = caught - RocketMotion.WARM, sep = g.separation;
         jet(b, pose, g, side, 150, sep + 2, sep + 4, PAD - 40, 26, 3.5, 1.1, 3.6, TRAIL, 0.8, 1.4);
         jet(b, pose, g, side, 80, sep + 0.4, sep + 1.6, PAD + 320, -10, 1, 0.4, 1.6, STEAM, 0.8, 1.4);
@@ -323,21 +324,21 @@ public final class RocketSmoke {
         jet(b, pose, g, side, 1000, burn, caught - 3, PAD - 130, 20, 1.5, 0.5, 1.9, TRAIL, 0.6, 0.3);
         jet(b, pose, g, side, 300, caught - 3, caught, PAD - 110, 24, 1.3, 0.45, 1.2, TRAIL, 0.6, 0.6);
         jet(b, pose, g, side, 220, burn, caught, PAD - 60, 30, 0.35, 0.9, 0.3, FIRE, 0.5, 0.3);
-        double[] home = RocketMotion.onArm(side, 1, LIFT);
-        sparks(b, 90, (side * BX + home[0]) / 16, (GRIP + LIFT) / 16 + 0.2, home[2] / 16, 1.9, caught - 0.04, 0.12);
+        double[] home = RocketMotion.onArm(side, 1, g.level.lift());
+        sparks(b, 90, (side * BX + home[0]) / 16, (GRIP + Math.max(0, g.level.top()) + g.level.lift()) / 16 + 0.2, home[2] / 16, 1.9, caught - 0.04, 0.12);
     }
 
     /** Each puff is born with the speed of the booster plus the push of its jet, so it never falls into its own smoke. */
-    private static void jet(Bank b, RocketPose pose, Grade g, int side, int n, double from, double to, double y, double speed, double life,
+    private static void jet(Bank b, RocketPose pose, Timing g, int side, int n, double from, double to, double y, double speed, double life,
                             double s0, double s1, int kind, double spread, double drag) {
         RocketBone bone = side > 0 ? RocketBone.BOOSTER_R : RocketBone.BOOSTER_L;
         double[] p = new double[3], under = new double[3], later = new double[3];
         for (int i = 0; i < n; i++) {
             double t = b.in(from, to);
-            RocketMotion.launch(pose, g, t, 0);
+            RocketMotion.launch(pose, g, t, NOTHING);
             place(pose, bone, side * BX, y, 0, p);
             place(pose, bone, side * BX, y - 16, 0, under);
-            RocketMotion.launch(pose, g, t + 0.05, 0);
+            RocketMotion.launch(pose, g, t + 0.05, NOTHING);
             place(pose, bone, side * BX, y, 0, later);
             double carried = drag < 1 ? 20 : 0;
             b.add(p[0] + b.in(-spread, spread), p[1], p[2] + b.in(-spread, spread), t,
@@ -356,19 +357,19 @@ public final class RocketSmoke {
         }
     }
 
-    private static void shipReturn(Bank b, RocketPose pose, Grade g) {
+    private static void shipReturn(Bank b, RocketPose pose, Timing g) {
         double[] p = new double[3], q = new double[3];
         double caught = g.shipCaught;
         for (int i = 0; i < 900; i++) {
             double t = caught - RocketMotion.SHIP_WARM + (RocketMotion.SHIP_WARM - 0.2) * b.next(), late = Math.max(0, t - caught + 3) / 3;
-            RocketMotion.launch(pose, g, t, 0);
+            RocketMotion.launch(pose, g, t, NOTHING);
             place(pose, RocketBone.SHIP, 0, PAD - 130, 0, p);
-            RocketMotion.launch(pose, g, Math.min(caught, t + 0.05), 0);
+            RocketMotion.launch(pose, g, Math.min(caught, t + 0.05), NOTHING);
             place(pose, RocketBone.SHIP, 0, PAD - 130, 0, q);
             b.add(p[0] + b.in(-1, 1), p[1], p[2] + b.in(-1, 1), t, (q[0] - p[0]) * 20 + b.in(-2, 2), (q[1] - p[1]) * 20 - b.in(15, 26), (q[2] - p[2]) * 20 + b.in(-2, 2),
                     b.in(1, 2.1) * (1 - 0.3 * late), 0.8, b.in(1.4, 2.6) * (1 - 0.4 * late), 0.35, 0.2, TRAIL, 21, 1.6);
         }
-        sparks(b, 110, 0, (PAD + 345 + LIFT) / 16, 0, 3.2, caught - 0.05, 0.15);
+        sparks(b, 110, 0, (PAD + 345 + g.level.top() + g.level.lift()) / 16, 0, 3.2, caught - 0.05, 0.15);
         for (int i = 0; i < 120; i++) {
             int s = i % 2 == 0 ? -1 : 1;
             b.add(s * b.in(1, 5), 21.2, b.in(-3, 3), g.seated() - 0.15 + b.in(0, 0.3), s * b.in(3, 9), b.in(0, 1.6), b.in(-5, 5),

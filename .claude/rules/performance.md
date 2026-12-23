@@ -35,6 +35,6 @@ paths:
   `BlockCapabilityCache`; recipe lookups cached; sync only state changes, never the parts list; no allocation per
   tick or per frame in renderers; render box cached and sized to the structure; `getViewDistance` sized to it;
   animation only near (spec 032 distance tiers).
-- Rocket (spike): the server stores only the lever's tick, clients compute the pose from the world clock. Two static
-  buffers, one matrix per moving bone, smoke as one instanced draw. Time it with `make scene-gpu SCENE=rocket_fps`
+- Rocket: the server stores only the lever's tick, clients compute the pose from the world clock. Two static buffers per
+  level of site, one matrix per moving bone, smoke as one instanced draw. Time it with `make scene-gpu SCENE=rocket_fps`
   (`SCENE_WIDTH`/`SCENE_HEIGHT` for other sizes); players run `/arffornia bench rocket`.

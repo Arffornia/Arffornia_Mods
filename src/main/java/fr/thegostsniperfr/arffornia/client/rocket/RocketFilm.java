@@ -1,7 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
+import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.GRIP;
-import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.LIFT;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.PAD;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.SHIP_WARM;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.WARM;
@@ -9,7 +9,7 @@ import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.mix;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.ramp;
 
 import fr.thegostsniperfr.arffornia.rocket.RocketBone;
-import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Grade;
+import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Timing;
 import fr.thegostsniperfr.arffornia.rocket.RocketPose;
 
 /**
@@ -17,8 +17,10 @@ import fr.thegostsniperfr.arffornia.rocket.RocketPose;
  * {@code c5_page/film.js}. Blocks from the foot of the tower.
  */
 final class RocketFilm {
-    private static final double FOOT = 21, NOSE = (PAD + 508) / 16, MID = (FOOT + NOSE) / 2, RING = (PAD + 345 + LIFT) / 16, GRIPPED = (GRIP + LIFT) / 16;
+    private static final double FOOT = 21;
 
+    /** Heights of the picked level: middle of the rocket, ring that catches the ship, jaws that catch the boosters. */
+    private double middle, ring, gripped;
     double x, y, z, lookX, lookY, lookZ, fov;
 
     private void set(double x, double y, double z, double lookX, double lookY, double lookZ, double fov) {
@@ -35,12 +37,16 @@ final class RocketFilm {
         set(Math.sin(angle) * radius, y, Math.cos(angle) * radius, 0, lookY, 0, fov);
     }
 
-    void at(Grade g, double t, RocketPose pose, double clock) {
+    void at(Timing g, double t, RocketPose pose, double clock) {
+        double top = g.level.top(), lift = g.level.lift();
+        middle = (FOOT + (PAD + 508 + top) / 16) / 2;
+        ring = (PAD + 345 + top + lift) / 16;
+        gripped = (GRIP + Math.max(0, top) + lift) / 16;
         double sx = pose.get(RocketBone.SHIP, RocketPose.X) / 16, sy = pose.get(RocketBone.SHIP, RocketPose.Y) / 16, sz = pose.get(RocketBone.SHIP, RocketPose.Z) / 16;
         double sway = Math.sin(clock * 0.35) * 0.6, ig = g.ignition, f = g.liftoff, ts = g.separation, c = g.boostersCaught, s = g.shipCaught;
-        if (t < ig - (g.boosters ? 2 : 0.9)) {
-            set(-30 + Math.max(t, 0) * 0.9, 9 + Math.max(t, 0) * 0.35, 54 - Math.max(t, 0) * 0.6, 0, MID - 4 + Math.max(t, 0) * 0.3, 0, 60);
-        } else if (t < ig + (g.boosters ? 0.35 : 0.2)) {
+        if (t < ig - (g.grade != RocketMotion.Grade.ORDINARY ? 2 : 0.9)) {
+            set(-30 + Math.max(t, 0) * 0.9, 9 + Math.max(t, 0) * 0.35, 54 - Math.max(t, 0) * 0.6, 0, middle - 4 + Math.max(t, 0) * 0.3, 0, 60);
+        } else if (t < ig + (g.grade != RocketMotion.Grade.ORDINARY ? 0.35 : 0.2)) {
             set(24, 23.5, 13 + sway, 0, 21.5, -1, 52);
         } else if (t < f + 1.7) {
             set(15 + sway, 1.62, 36 + (t - ig) * 0.8, 0, 23 + sy * 0.6, 0, 74);
@@ -68,19 +74,19 @@ final class RocketFilm {
             set(34, sy + 34, sz + 40, 0, sy + 35, sz, 60);
         } else if (t < s + 3) {
             double k = ramp(t, s - 4.5, s - 0.6);
-            set(mix(34, 25, k), mix(sy + 56, RING + 7, k), mix(46, 17, k) - Math.max(0, t - s) * 0.5, 0, mix(sy + 34, RING - 1, k), -2, mix(64, 58, k));
+            set(mix(34, 25, k), mix(sy + 56, ring + 7, k), mix(46, 17, k) - Math.max(0, t - s) * 0.5, 0, mix(sy + 34, ring - 1, k), -2, mix(64, 58, k));
         } else if (g.boosters && t < g.lowering() - 1) {
-            set(sway * 3, RING - 1, 47, 0, RING - 9, 0, 58);
+            set(sway * 3, ring - 1, 47, 0, ring - 9, 0, 58);
         } else if (t < g.seated() - 5) {
             double angle = -0.6 + (t - s) * 0.012;
             set(Math.sin(angle) * 62, 13, Math.cos(angle) * 62, 0, 38 + sy * 0.6, 0, 60);
         } else if (t < g.seated() + 2.5) {
             set(21, 25.5, 18 + sway, 2, 22 + sy * 0.7, 0, 54);
-        } else if (g.boosters && t < g.refuelSpan()[1]) {
-            double w = (t - g.refuelSpan()[0]) / (g.refuelSpan()[1] - g.refuelSpan()[0]);
-            orbit(mix(-0.75, 0.15, w), 62, 24, MID - 6, 54);
+        } else if (g.grade != RocketMotion.Grade.ORDINARY && t < g.refuelled()) {
+            double w = (t - g.refuel()) / (g.refuelled() - g.refuel());
+            orbit(mix(-0.75, 0.15, w), 62, 24, middle - 6, 54);
         } else {
-            orbit(0.45 + (t - g.end) * 0.02, 82, 30, MID - 2, 50);
+            orbit(0.45 + (t - g.end) * 0.02, 82, 30, middle - 2, 50);
         }
     }
 
@@ -92,10 +98,10 @@ final class RocketFilm {
             set(13, ry + 33, 48, 0, ry + 29, -4, 64);
         } else if (t < c + 4) {
             double k = ramp(t, c - 3.6, c);
-            set(mix(13, sway * 2, k), mix(ry + 33, GRIPPED + 2, k), mix(48, 46, k) - Math.max(0, t - c) * 0.5, 0, mix(ry + 29, GRIPPED - 5, k), -4, mix(64, 62, k));
+            set(mix(13, sway * 2, k), mix(ry + 33, gripped + 2, k), mix(48, 46, k) - Math.max(0, t - c) * 0.5, 0, mix(ry + 29, gripped - 5, k), -4, mix(64, 62, k));
         } else {
             double a = 0.62 - (t - c - 4) * 0.02;
-            set(Math.sin(a) * 34, GRIPPED + 4, Math.cos(a) * 34, 5, GRIPPED - 3, -3, 54);
+            set(Math.sin(a) * 34, gripped + 4, Math.cos(a) * 34, 5, gripped - 3, -3, 54);
         }
     }
 }

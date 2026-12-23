@@ -222,7 +222,7 @@ public final class Progressions {
         int lastStage = ProgressionModels.current(server).milestones().values().stream().mapToInt(ProgressionModel.Rule::stage).max().orElse(Integer.MAX_VALUE);
         TriggerBus.fireForProgression(server, snapshot.id(), TriggerEvent.of("stage_opened",
                 Map.of("stage", snapshot.openStage(), "last", snapshot.openStage() >= lastStage)));
-        SpaceElevatorBlockEntity.stageOpened(server, snapshot.id(), snapshot.openStage());
+        SpaceElevatorBlockEntity.stageOpened(server, snapshot.id());
     }
 
     /** A milestone done or a stage opened may make other milestones available (rule 3). */

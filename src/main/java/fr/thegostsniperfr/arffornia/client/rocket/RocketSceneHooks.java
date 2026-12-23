@@ -1,8 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
-import fr.thegostsniperfr.arffornia.rocket.RocketShow;
-import fr.thegostsniperfr.arffornia.rocket.RocketShows;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -49,11 +47,11 @@ public final class RocketSceneHooks {
             type("arffornia rocket hold");
         }
         if (ticks == 29) {
-            RocketShow known = RocketClient.current();
+            RocketView known = RocketClient.nearest(false);
             ServerLevel overworld = server.overworld();
-            double there = RocketShows.get(overworld).map(show -> show.seconds(overworld.getGameTime())).orElse(Double.NaN);
+            double there = RocketScene.live(overworld).map(pad -> pad.moment(overworld.getGameTime()).seconds()).orElse(Double.NaN);
             Arffornia.LOGGER.info(String.format(Locale.ROOT, "Rocket live %s: client %.2f s, server %.2f s, guided view %s, show known %s, dimension %s", shot,
-                    RocketClient.seconds(), there, RocketCamera.active(), known != null, mc.level.dimension().location()));
+                    known == null ? Double.NaN : known.seconds, there, RocketCamera.active(), known != null, mc.level.dimension().location()));
         }
     }
 

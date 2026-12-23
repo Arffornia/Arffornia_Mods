@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.block.spaceelevator;
 import com.mojang.serialization.MapCodec;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import net.minecraft.core.GlobalPos;
@@ -12,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,9 +46,13 @@ import java.util.stream.Stream;
 
 public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedBlock {
 
+    /** One pull at a time: the goal may first have to be read from the website. */
+    private static final long LEVER_COOLDOWN_MS = 1000;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final MapCodec<SpaceElevator> CODEC = simpleCodec(SpaceElevator::new);
+    /** The first build step stands: the site's model draws the launch post here. */
+    public static final BooleanProperty BUILT = BooleanProperty.create("built");
     private static final VoxelShape SHAPE = Stream.of(
             Block.box(0, 1, 0, 16, 16, 16),
             Block.box(0, 0, 0, 2, 1, 2),
@@ -62,12 +68,12 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                 .sound(SoundType.METAL)
                 .noOcclusion()
         );
-        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH).setValue(BUILT, false));
     }
 
     public SpaceElevator(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH).setValue(BUILT, false));
     }
 
     // --- Waterlogging ---
@@ -112,7 +118,14 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
 
     @Override
     public RenderShape getRenderShape(BlockState pState) {
-        return RenderShape.MODEL;
+        return pState.getValue(BUILT) ? RenderShape.INVISIBLE : RenderShape.MODEL;
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
+            elevator.tick();
+        }
     }
 
     @Nullable
@@ -131,7 +144,7 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(WATERLOGGED, FACING);
+        builder.add(WATERLOGGED, FACING, BUILT);
     }
 
     @Override
@@ -146,6 +159,13 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                     return MachineProgressions.REFUSED;
                 }
 
+                if (be.isReady() && !pPlayer.isShiftKeyDown() && !TutorialSandbox.isSandboxId(progressionId)) {
+                    if (ServerPayloadChecks.allowRequest(serverPlayer, "pull_lever", LEVER_COOLDOWN_MS)) {
+                        ElevatorGoals.launch(serverPlayer, be);
+                    }
+                    return InteractionResult.CONSUME;
+                }
+                be.grow(serverPlayer);
                 ElevatorGoals.open(serverPlayer, be);
             }
         }

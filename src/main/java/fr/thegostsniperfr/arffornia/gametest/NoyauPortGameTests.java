@@ -307,7 +307,7 @@ public final class NoyauPortGameTests {
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
-    public static void theCapsulePortTakesOnlyWhatTheGoalStillMisses(GameTestHelper helper) {
+    public static void aQuayPortTakesOnlyWhatTheGoalStillMisses(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
@@ -315,7 +315,7 @@ public final class NoyauPortGameTests {
         String goal = "gametest/capsule_" + team;
         elevator.setCachedMilestoneDetails(new ArfforniaApiDtos.MilestoneDetails((int) team, goal, "Goal", "", 1, 1, 0, List.of(),
                 List.of(new ArfforniaApiDtos.MilestoneRequirement("minecraft:gold_ingot", "Gold", 100))));
-        IItemHandler port = handler(helper, world(helper, elevator, ElevatorLayout.CAPSULE_PORT));
+        IItemHandler port = handler(helper, world(helper, elevator, ElevatorLayout.itemPorts(0).getFirst()));
 
         Progressions.store(server, new ProgressionSnapshot(team, Set.of(), null, false, Set.of(), 1));
         int withoutGoal = left(port, Items.GOLD_INGOT, 64);
@@ -432,7 +432,7 @@ public final class NoyauPortGameTests {
                 Map.of(goal, new ProgressionModel.Rule(1, List.of(), Map.of("en", "Goal"), "", Map.of("minecraft:gold_ingot", 10)))));
         Progressions.store(server, new ProgressionSnapshot(team, Set.of(), (int) team, false, Set.of(), 1, goal));
 
-        int left = left(handler(helper, world(helper, elevator, ElevatorLayout.CAPSULE_PORT)), Items.GOLD_INGOT, 64);
+        int left = left(handler(helper, world(helper, elevator, ElevatorLayout.itemPorts(0).getFirst())), Items.GOLD_INGOT, 64);
 
         ProgressionModels.apply(server, before);
         helper.assertTrue(left == 54, "10 are taken, left " + left);
@@ -447,7 +447,7 @@ public final class NoyauPortGameTests {
         FakePlayer player = builder(helper, team);
         SpaceElevatorBlockEntity elevator = placed(helper, player);
         BlockCapabilityCache<IItemHandler, Direction> pipe = BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK, helper.getLevel(),
-                world(helper, elevator, ElevatorLayout.CAPSULE_PORT), Direction.UP);
+                world(helper, elevator, ElevatorLayout.itemPorts(0).getFirst()), Direction.UP);
         boolean absentBefore = pipe.getCapability() == null;
         stock(elevator, ElevatorPhases.FOUNDATION);
         elevator.buildNextPhase(player);

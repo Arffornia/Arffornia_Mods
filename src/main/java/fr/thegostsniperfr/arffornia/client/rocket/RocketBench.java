@@ -1,10 +1,13 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
+import net.minecraft.core.Direction;
+import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import com.mojang.blaze3d.platform.GlUtil;
 import com.mojang.brigadier.context.CommandContext;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketTimers.Mark;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Grade;
+import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Timing;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -36,7 +39,7 @@ import java.util.Locale;
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class RocketBench {
-    private static final Grade FLIGHT = Grade.GOAL;
+    private static final Timing FLIGHT = Grade.GOAL.at(RocketSite.LAST_LEVEL);
     /** What a minute shows: from a second of the flight, for so many seconds. */
     private static final double[][] MOMENTS = {
             {-9, 8}, {FLIGHT.liftoff - 4.5, 15}, {FLIGHT.boostersCaught - 12, 15}, {FLIGHT.shipCaught - 11, 14}, {FLIGHT.seated() - 5, 8}};
@@ -82,7 +85,7 @@ public final class RocketBench {
     private static long lastImage;
     private static long[] images = new long[1 << 16];
     private static int count;
-    private static BlockPos base = BlockPos.ZERO;
+    private static RocketView site = new RocketView(BlockPos.ZERO, Direction.SOUTH);
     private static final List<Row> rows = new ArrayList<>();
     private static boolean vsync;
     private static int limit;
@@ -113,9 +116,13 @@ public final class RocketBench {
         if (running || mc.player == null) {
             return;
         }
-        RocketShow here = RocketClient.current();
-        Vec3 ahead = Vec3.directionFromRotation(0, mc.player.getYRot()).scale(45);
-        base = here != null ? here.base() : mc.player.blockPosition().offset((int) ahead.x, 0, (int) ahead.z);
+        RocketView here = RocketClient.nearest(false);
+        if (here != null) {
+            site = here;
+        } else {
+            Vec3 ahead = Vec3.directionFromRotation(0, mc.player.getYRot()).scale(45);
+            site = new RocketView(mc.player.blockPosition().offset((int) ahead.x, 0, (int) ahead.z), Direction.SOUTH);
+        }
         Options options = mc.options;
         vsync = options.enableVsync().get();
         limit = options.framerateLimit().get();
@@ -126,13 +133,15 @@ public final class RocketBench {
         rows.clear();
         length = MINUTE * share;
         running = true;
-        RocketClient.playLocally(at(MOMENTS[0][0]));
+        show(MOMENTS[0][0]);
         RocketCamera.join();
         enter(SETTLING);
     }
 
-    private static RocketShow at(double seconds) {
-        return new RocketShow(base, RocketShow.Size.GOAL, 0, 0.4F, true, (float) seconds);
+    /** The biggest site, so that the advice holds until the end of the game. */
+    private static void show(double seconds) {
+        site.moment(RocketShow.held(RocketShow.Size.GOAL, RocketSite.LAST_LEVEL, seconds), RocketClient.clock());
+        RocketClient.playLocally(site);
     }
 
     private static void enter(int next) {
@@ -180,7 +189,7 @@ public final class RocketBench {
             enter(stage + 1);
             into = 0;
         }
-        RocketClient.playLocally(at(moment(Math.max(0, into - WARM_UP) / lasts * MINUTE)));
+        show(moment(Math.max(0, into - WARM_UP) / lasts * MINUTE));
     }
 
     private static double moment(double second) {

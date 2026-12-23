@@ -1,17 +1,26 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import fr.thegostsniperfr.arffornia.Arffornia;
-import fr.thegostsniperfr.arffornia.network.ClientboundRocketShowPacket;
+import org.joml.Vector3f;
+import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
+import java.util.Set;
+import java.util.Map;
+import java.util.List;
+import java.util.IdentityHashMap;
+import java.util.Comparator;
+import java.util.Collection;
+import net.minecraft.client.player.LocalPlayer;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import com.mojang.blaze3d.systems.RenderSystem;
+import fr.thegostsniperfr.arffornia.Arffornia;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
@@ -22,16 +31,15 @@ import org.joml.Matrix4f;
 import java.io.IOException;
 
 /**
- * The show on the client: holds the server's record, turns the world clock into a moment once per frame, and draws it.
- * Nothing is simulated, so joining, reloading or lagging needs no special case.
+ * The rockets on the client: turns each known site's record and the world clock into a moment once per frame, and
+ * draws it. Nothing is simulated, so joining, reloading or lagging needs no special case.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class RocketClient {
+    private static final Map<SpaceElevatorBlockEntity, RocketView> sites = new IdentityHashMap<>();
+    /** A rocket only this client sees (the benchmark); it hides the others. */
     @Nullable
-    private static RocketShow show;
-    /** A show only this client sees (the benchmark); it hides the server's. */
-    @Nullable
-    private static RocketShow local;
+    private static RocketView local;
     private static double smoothTick;
     private static long lastFrame;
 
@@ -44,48 +52,51 @@ public final class RocketClient {
         }
 
         @SubscribeEvent
-        static void onSetup(FMLClientSetupEvent event) {
-            ClientboundRocketShowPacket.receiver = received -> show = received.orElse(null);
-        }
-
-        @SubscribeEvent
         static void onShaders(RegisterShadersEvent event) throws IOException {
             RocketRenderer.registerShaders(event);
         }
     }
 
+    static Collection<RocketView> sites() {
+        return local != null ? List.of(local) : sites.values();
+    }
+
+    /** The nearest rocket to the player, or the nearest one in flight. */
     @Nullable
-    static RocketShow current() {
-        return local != null ? local : show;
+    static RocketView nearest(boolean flyingOnly) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player == null ? null : sites().stream().filter(site -> site.phase >= ElevatorPhases.LAST && (!flyingOnly || site.flying()))
+                .min(Comparator.comparingDouble(site -> site.centre.distanceToSqr(player.position()))).orElse(null);
     }
 
-    static void playLocally(@Nullable RocketShow shown) {
+    static void playLocally(@Nullable RocketView shown) {
         local = shown;
-    }
-
-    static double seconds() {
-        RocketShow shown = current();
-        return shown == null ? 0 : shown.seconds(smoothTick);
     }
 
     static double clock() {
         return smoothTick / 20;
     }
 
-    static Vec3 base(RocketShow shown) {
-        return Vec3.atBottomCenterOf(shown.base());
-    }
-
-    static boolean flying() {
-        RocketShow shown = current();
-        return shown != null && seconds() >= 0 && seconds() < shown.size().grade().end;
-    }
-
     @SubscribeEvent
     static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
-        show = null;
+        sites.clear();
         local = null;
         smoothTick = 0;
+    }
+
+    private static void moments(double tick, float elapsed) {
+        Set<SpaceElevatorBlockEntity> known = SpaceElevatorBlockEntity.clientElevators();
+        sites.keySet().removeIf(elevator -> !known.contains(elevator));
+        for (SpaceElevatorBlockEntity elevator : known) {
+            if (elevator.builtPhase() > ElevatorPhases.KIT) {
+                RocketView site = sites.computeIfAbsent(elevator, at -> new RocketView(at.getBlockPos(), at.facing()));
+                double before = site.seconds;
+                site.moment(elevator, tick, clock(), elapsed);
+                RocketSounds.play(site, before);
+            } else {
+                sites.remove(elevator);
+            }
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -96,17 +107,18 @@ public final class RocketClient {
         lastFrame = now;
         RocketBench.frame();
         RocketTimers.beginFrame();
-        RocketShow shown = current();
-        if (mc.level == null || shown == null) {
+        if (mc.level == null) {
             return;
         }
         // The server corrects the world clock once a second; easing hides the small steps, a real jump is taken at once.
         double tick = mc.level.getGameTime() + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
         smoothTick += mc.isPaused() ? 0 : elapsed * 20;
         smoothTick = Math.abs(tick - smoothTick) > 10 ? tick : smoothTick + (tick - smoothTick) * Math.min(1, elapsed * 2);
-        RocketRenderer.moment(shown.size().grade(), seconds(), shown.fill(), clock());
-        RocketQuality.watch(elapsed, flying());
-        RocketCamera.frame(shown);
+        if (local == null) {
+            moments(smoothTick, elapsed);
+        }
+        RocketQuality.watch(elapsed, nearest(true) != null);
+        RocketCamera.frame();
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -117,19 +129,26 @@ public final class RocketClient {
     @SubscribeEvent
     static void onRenderLevel(RenderLevelStageEvent event) {
         boolean solid = event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES;
-        RocketShow shown = current();
         Minecraft mc = Minecraft.getInstance();
-        if (!solid && event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || shown == null || mc.level == null || hidden) {
+        if (!solid && event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null || hidden || sites().isEmpty()) {
             return;
         }
-        RocketMotion.Grade grade = shown.size().grade();
         Matrix4f projection = event.getProjectionMatrix();
         if (solid) {
-            RocketRenderer.drawSolid(mc.level, base(shown), event.getCamera().getPosition(), event.getModelViewMatrix(), projection, event.getFrustum(),
-                    event.getPartialTick().getGameTimeDeltaPartialTick(false), grade, clock());
+            RocketRenderer.drawSolid(mc.level, sites(), event.getCamera().getPosition(), event.getModelViewMatrix(), projection, event.getFrustum(),
+                    event.getPartialTick().getGameTimeDeltaPartialTick(false), clock());
         } else {
-            RocketRenderer.drawGlow(projection, clock(), grade);
+            sites().stream().filter(site -> site.phase >= ElevatorPhases.LAST).forEach(site -> RocketRenderer.drawGlow(site, projection, clock()));
         }
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    /** Where the kit in hand would put the first site: green when it fits, red when it does not. */
+    public static void ghost(RenderLevelStageEvent event, BlockPos controller, Direction facing, boolean fits) {
+        RocketView site = new RocketView(controller, facing);
+        site.moment(RocketShow.held(RocketShow.Size.ORDINARY, 0, -RocketMotion.LOADING - 1), 0);
+        RocketRenderer.drawGhost(site, event.getCamera().getPosition(), event.getModelViewMatrix(), event.getProjectionMatrix(), event.getFrustum(),
+                fits ? new Vector3f(0.4F, 1, 0.45F) : new Vector3f(1, 0.3F, 0.3F));
         RenderSystem.setShaderColor(1, 1, 1, 1);
     }
 

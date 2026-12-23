@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.multiblock;
 
+import fr.thegostsniperfr.arffornia.client.rocket.RocketClient;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.thegostsniperfr.arffornia.Arffornia;
@@ -7,26 +8,17 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorItem;
-import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
-import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -35,7 +27,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -45,7 +36,6 @@ import org.jetbrains.annotations.Nullable;
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class ElevatorPreview {
-    private static final float GHOST_ALPHA = 0.35F;
     private static final int REFRESH_TICKS = 10;
     private static final int MAX_OUTLINES = 256;
 
@@ -89,6 +79,7 @@ public final class ElevatorPreview {
             cachedAt = now;
             cachedCheck = ElevatorSite.check(level, site.controller(), site.facing());
         }
+        RocketClient.ghost(event, site.controller(), site.facing(), cachedCheck.fits());
         render(event.getPoseStack(), event.getCamera().getPosition(), minecraft, site, cachedCheck);
     }
 
@@ -110,30 +101,13 @@ public final class ElevatorPreview {
         float green = fits ? 1.0F : 0.3F;
         float blue = fits ? 0.45F : 0.3F;
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        BlockRenderDispatcher dispatcher = minecraft.getBlockRenderer();
-        VertexConsumer ghosts = new GhostVertexConsumer(buffers.getBuffer(Sheets.translucentCullBlockSheet()), GHOST_ALPHA, red, green, blue);
-        RandomSource random = RandomSource.create();
         poseStack.pushPose();
         poseStack.translate(-camera.x, -camera.y, -camera.z);
-        drawGhost(poseStack, dispatcher, ghosts, random, site.controller(),
-                ModBlocks.SPACE_ELEVATOR.get().defaultBlockState().setValue(SpaceElevator.FACING, site.facing()));
-        poseStack.pushPose();
-        poseStack.translate(site.controller().getX(), site.controller().getY(), site.controller().getZ());
-        ConsoleLeverRenderer.drawAtRest(poseStack, ghosts, site.facing(), LightTexture.FULL_BRIGHT);
-        poseStack.popPose();
-        for (ElevatorLayout.Cell cell : ElevatorLayout.all()) {
-            BlockPos pos = ElevatorLayout.toWorld(site.controller(), site.facing(), cell.local());
-            drawGhost(poseStack, dispatcher, ghosts, random, pos, SpaceElevatorPartBlock.of(cell.look()));
-        }
-        buffers.endBatch(Sheets.translucentCullBlockSheet());
-
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-        BlockPos corner = ElevatorLayout.toWorld(site.controller(), site.facing(), new BlockPos(-ElevatorLayout.HALF_WIDTH, 0, 0));
-        BlockPos opposite = ElevatorLayout.toWorld(site.controller(), site.facing(),
-                new BlockPos(ElevatorLayout.HALF_WIDTH, 0, ElevatorLayout.DEPTH - 1));
-        AABB footprint = AABB.encapsulatingFullBlocks(corner, opposite).inflate(0.01);
+        AABB whole = AABB.of(ElevatorLayout.footprint(site.controller(), site.facing(), 0));
+        AABB footprint = whole.setMaxY(whole.minY + 1).inflate(0.01);
         LevelRenderer.renderLineBox(poseStack, lines, footprint, red, green, blue, 1.0F);
-        LevelRenderer.renderLineBox(poseStack, lines, footprint.setMaxY(footprint.minY + ElevatorLayout.HEIGHT), red, green, blue, 0.35F);
+        LevelRenderer.renderLineBox(poseStack, lines, whole, red, green, blue, 0.35F);
         int outlines = 0;
         for (BlockPos pos : check.blocked()) {
             if (outlines++ >= MAX_OUTLINES) {
@@ -147,18 +121,6 @@ public final class ElevatorPreview {
             }
         }
         buffers.endBatch(RenderType.lines());
-        poseStack.popPose();
-    }
-
-    private static void drawGhost(PoseStack poseStack, BlockRenderDispatcher dispatcher, VertexConsumer ghosts, RandomSource random,
-                                  BlockPos pos, BlockState state) {
-        BakedModel model = dispatcher.getBlockModel(state);
-        poseStack.pushPose();
-        poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
-        for (RenderType renderType : model.getRenderTypes(state, random, ModelData.EMPTY)) {
-            dispatcher.getModelRenderer().renderModel(poseStack.last(), ghosts, state, model, 1.0F, 1.0F, 1.0F,
-                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, renderType);
-        }
         poseStack.popPose();
     }
 }

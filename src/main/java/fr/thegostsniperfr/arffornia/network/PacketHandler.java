@@ -138,6 +138,5 @@ public final class PacketHandler {
         registrar.playToClient(ClientboundPylonScreenPacket.TYPE, ClientboundPylonScreenPacket.STREAM_CODEC, ClientboundPylonScreenPacket::handle);
         registrar.playToServer(ServerboundConfigurePylonPacket.TYPE, ServerboundConfigurePylonPacket.STREAM_CODEC, ServerboundConfigurePylonPacket::handle);
         registrar.playToServer(ServerboundOpenAchievementsPacket.TYPE, ServerboundOpenAchievementsPacket.STREAM_CODEC, ServerboundOpenAchievementsPacket::handle);
-        registrar.playToClient(ClientboundRocketShowPacket.TYPE, ClientboundRocketShowPacket.STREAM_CODEC, ClientboundRocketShowPacket::handle);
     }
 }

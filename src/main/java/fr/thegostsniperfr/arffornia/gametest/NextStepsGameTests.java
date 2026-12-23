@@ -108,9 +108,10 @@ public final class NextStepsGameTests {
     public static void theAnswerFollowsTheTeamsDeliveryFromTheElevatorToTheLaunch(GameTestHelper helper) {
         ServerPlayer player = withoutTheTour(helper);
         long progressionId = Progressions.activeProgressionOf(player);
+        String goalKey = "gametest/next_steps_" + GameTestIds.next();
         ProgressionModel published = ProgressionModels.current(player.server);
         Map<String, ProgressionModel.Rule> withGoal = new HashMap<>(published.milestones());
-        withGoal.put("gametest/next_steps", new ProgressionModel.Rule(1, List.of(), Map.of("en", "Next steps"), "minecraft:iron_ingot", Map.of("minecraft:iron_ingot", 70)));
+        withGoal.put(goalKey, new ProgressionModel.Rule(1, List.of(), Map.of("en", "Next steps"), "minecraft:iron_ingot", Map.of("minecraft:iron_ingot", 70)));
         ProgressionModels.apply(player.server, new ProgressionModel(published.version(), "gametest-next-steps", withGoal));
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
 
@@ -121,7 +122,7 @@ public final class NextStepsGameTests {
         PlacedElevators.get(player.server).add(progressionId, GlobalPos.of(helper.getLevel().dimension(), pos));
         assertLeadsTo(helper, first(player), Show.GOALS, "");
 
-        Progressions.store(player.server, new ProgressionSnapshot(progressionId, Set.of(), null, false, Set.of(), 1, "gametest/next_steps"));
+        Progressions.store(player.server, new ProgressionSnapshot(progressionId, Set.of(), null, false, Set.of(), 1, goalKey));
         assertLeadsTo(helper, first(player), Show.RECIPE, "minecraft:iron_ingot");
 
         GlobalPos here = GlobalPos.of(helper.getLevel().dimension(), pos);

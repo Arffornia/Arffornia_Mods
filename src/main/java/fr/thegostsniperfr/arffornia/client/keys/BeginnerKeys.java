@@ -77,7 +77,13 @@ public final class BeginnerKeys {
     }
 
     private static boolean isTaken(KeyMapping mapping) {
-        return Arrays.stream(Minecraft.getInstance().options.keyMappings)
-                .anyMatch(other -> other != mapping && !other.isUnbound() && other.getKey().equals(mapping.getKey()) && other.same(mapping));
+        return Arrays.stream(Minecraft.getInstance().options.keyMappings).filter(other -> other != mapping && !other.isUnbound())
+                .anyMatch(other -> other.getKey().equals(mapping.getKey()) && clash(other, mapping));
+    }
+
+    /** {@link KeyMapping#same} alone also flags keys the pack shares on purpose, such as a menu's and the world's. */
+    private static boolean clash(KeyMapping a, KeyMapping b) {
+        boolean together = a.getKeyConflictContext().conflicts(b.getKeyConflictContext()) || b.getKeyConflictContext().conflicts(a.getKeyConflictContext());
+        return together && a.getKeyModifier() == b.getKeyModifier();
     }
 }

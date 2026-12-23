@@ -50,7 +50,7 @@ public final class HttpPathsClient implements PathsClient {
             return CompletableFuture.completedFuture(known.json());
         }
         return http.<JsonObject>getJsonAsService("/paths", JsonObject.class, "paths", null).thenApply(json -> {
-            if (json != null) {
+            if (json != null && json.has("paths")) {
                 catalogue = new Catalogue(json, System.nanoTime());
             }
             return json;

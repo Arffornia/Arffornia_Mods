@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfButton;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import land.webgui.browser.WebBrowser;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -236,7 +237,9 @@ public final class WebProgressionScreen extends Screen {
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
         WebBrowser browser = WebProgression.browser();
-        int held = PageKeys.modifiersAfterRelease(keyCode, modifiers);
+        long window = Minecraft.getInstance().getWindow().getWindow();
+        boolean controlKeyDown = InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL);
+        int held = PageKeys.modifiersAfterRelease(keyCode, modifiers, controlKeyDown);
         if (browser != null && !WebProgression.sendPrintableKey(browser, false, keyCode, scanCode, held)) {
             browser.sendKeyRelease(keyCode, scanCode, held);
         }

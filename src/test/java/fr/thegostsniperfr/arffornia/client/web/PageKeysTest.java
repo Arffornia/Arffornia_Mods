@@ -13,6 +13,7 @@ class PageKeysTest {
     private static final int GLFW_MOD_CONTROL = 0x2;
     private static final int GLFW_KEY_T = 84;
     private static final int GLFW_KEY_LEFT_CONTROL = 341;
+    private static final int GLFW_KEY_CAPS_LOCK = 280;
     private static final int GLFW_KEY_KP_7 = 327;
 
     @Test
@@ -43,16 +44,26 @@ class PageKeysTest {
 
     @Test
     void releasingControlLeavesNoControlForTheNextWheelTurn() {
-        assertEquals(0, PageKeys.modifiersAfterRelease(GLFW_KEY_LEFT_CONTROL, GLFW_MOD_CONTROL));
+        assertEquals(0, PageKeys.modifiersAfterRelease(GLFW_KEY_LEFT_CONTROL, GLFW_MOD_CONTROL, false));
     }
 
     @Test
     void releasingAnotherKeyKeepsTheControlStillHeld() {
-        assertEquals(GLFW_MOD_CONTROL, PageKeys.modifiersAfterRelease(GLFW_KEY_T, GLFW_MOD_CONTROL));
+        assertEquals(GLFW_MOD_CONTROL, PageKeys.modifiersAfterRelease(GLFW_KEY_T, GLFW_MOD_CONTROL, true));
     }
 
     @Test
     void releasingControlKeepsTheShiftStillHeld() {
-        assertEquals(GLFW_MOD_SHIFT, PageKeys.modifiersAfterRelease(GLFW_KEY_LEFT_CONTROL, GLFW_MOD_CONTROL | GLFW_MOD_SHIFT));
+        assertEquals(GLFW_MOD_SHIFT, PageKeys.modifiersAfterRelease(GLFW_KEY_LEFT_CONTROL, GLFW_MOD_CONTROL | GLFW_MOD_SHIFT, false));
+    }
+
+    @Test
+    void releasingCapsLockRemappedToControlLeavesNoControl() {
+        assertEquals(0, PageKeys.modifiersAfterRelease(GLFW_KEY_CAPS_LOCK, GLFW_MOD_CONTROL, false));
+    }
+
+    @Test
+    void releasingOneControlKeepsTheOtherStillHeld() {
+        assertEquals(GLFW_MOD_CONTROL, PageKeys.modifiersAfterRelease(GLFW_KEY_LEFT_CONTROL, GLFW_MOD_CONTROL, true));
     }
 }

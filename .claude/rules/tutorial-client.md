@@ -48,6 +48,7 @@ paths:
   In the world it also fails when nothing on screen leads to the outlined block, except to a landmark without a trail.
   `wait_screen` with `recipe` wants the recipe beside that screen; `expect_no_screen` wants the world in view and
   `expect_toast` (`text`) a message on screen.
+  `page_wheel_after_key` (`key`: X key name or code) fails when the page changes size on a wheel turn after that key.
   `page_done` marks the tour's goal as done by the team. A `text` is a lang key, plain text or `{"en", "fr"}`;
   `PLAYTHROUGH_LANG=fr_fr` plays in French, without the clue check (clues are in English). Actions for the rewind and
   the preview: `pause_button` and `menu_button` (`text`, optional `confirm`, `expect_step`), `skip_camera`.

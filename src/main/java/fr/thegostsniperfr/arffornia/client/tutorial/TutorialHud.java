@@ -258,10 +258,10 @@ public final class TutorialHud {
 
     /**
      * The tracker while a container screen is open, clear of its panel ({@code left}..{@code bottom}, GUI px): beside it
-     * on the HUD's side or else the other, at the largest whole scale of 2 or more that fits; else as a strip under or
-     * over it; else not at all, since the outlined control of the step is what matters there.
+     * on the HUD's side or else the other, at the largest whole scale of 2 or more that fits; else in the free
+     * {@code corner} the panel leaves; else as a strip under or over it; else not at all, since the outlined control of the step is what matters there.
      */
-    public static void renderBeside(GuiGraphics g, int left, int top, int right, int bottom) {
+    public static void renderBeside(GuiGraphics g, int left, int top, int right, int bottom, @Nullable Rect2i corner) {
         ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
         if (step == null || !step.visible()) {
             return;
@@ -269,9 +269,9 @@ public final class TutorialHud {
         // Not ToastClearance.keepOut: it counts the widgets other mods add in the corners, which would leave no room at a large scale.
         var window = Minecraft.getInstance().getWindow();
         int current = Math.max(1, (int) window.getGuiScale());
-        ClientConfig.HudCorner corner = ClientConfig.TARGET_HUD_CORNER.get();
-        boolean rightFirst = corner == ClientConfig.HudCorner.TOP_RIGHT || corner == ClientConfig.HudCorner.BOTTOM_RIGHT;
-        boolean atBottom = corner == ClientConfig.HudCorner.BOTTOM_LEFT || corner == ClientConfig.HudCorner.BOTTOM_RIGHT;
+        ClientConfig.HudCorner side = ClientConfig.TARGET_HUD_CORNER.get();
+        boolean rightFirst = side == ClientConfig.HudCorner.TOP_RIGHT || side == ClientConfig.HudCorner.BOTTOM_RIGHT;
+        boolean atBottom = side == ClientConfig.HudCorner.BOTTOM_LEFT || side == ClientConfig.HudCorner.BOTTOM_RIGHT;
         int smallest = Math.min(2, current);
         for (boolean l : new boolean[] {false, true}) {
             for (int s = current; s >= smallest; s--) {
@@ -289,6 +289,20 @@ public final class TutorialHud {
                         drawPinned(g, compact());
                         return;
                     }
+                }
+            }
+        }
+        for (boolean l : new boolean[] {false, true}) {
+            for (int s = current; corner != null && s >= smallest; s--) {
+                int w = columnWidth(corner.getWidth() * current, s);
+                if (w >= NARROW && (stackHeight(w, s, l, current) + 2 * SCREEN_EDGE) * s <= corner.getHeight() * current) {
+                    column = new Rect2i(right, 0, g.guiWidth() - right, g.guiHeight());
+                    columnAt = Util.getMillis();
+                    int h = stackHeight(w, s, l, current);
+                    enter(g, w, s, l, current);
+                    pinned = new int[] {vw - w - SCREEN_EDGE, vh - h - SCREEN_EDGE};
+                    drawPinned(g, compact());
+                    return;
                 }
             }
         }

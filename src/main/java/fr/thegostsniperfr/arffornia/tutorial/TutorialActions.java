@@ -27,9 +27,10 @@ import java.util.Set;
 
 /** Runs a step's actions: the server ones here, the client ones through {@link TutorialHooks#clientAction}. */
 final class TutorialActions {
-    /** Actions that change the plot itself: run once for the party, not once per member. */
     static final String TITLE_FONT = "display/o16";
     static final String SUBTITLE_FONT = "body/o8";
+
+    /** Actions that change the plot itself: run once for the party, not once per member. */
     private static final Set<String> ONCE = Set.of("set_block", "launch_tower");
 
     private TutorialActions() {

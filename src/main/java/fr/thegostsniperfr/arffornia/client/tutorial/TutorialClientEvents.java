@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
 import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
@@ -191,7 +192,7 @@ public final class TutorialClientEvents {
             g.pose().translate(0, 0, 400);
             TutorialHighlights.renderScreen(screen, g);
             TutorialHud.renderBeside(g, leftOf(container), container.getGuiTop(), container.getGuiLeft() + container.getXSize(),
-                    container.getGuiTop() + container.getYSize());
+                    container.getGuiTop() + container.getYSize(), container instanceof SmelterScreen smelter ? smelter.freeCorner() : null);
             g.pose().popPose();
         }
     }

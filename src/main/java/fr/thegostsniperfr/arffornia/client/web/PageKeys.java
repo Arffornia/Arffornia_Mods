@@ -41,6 +41,22 @@ final class PageKeys {
         };
     }
 
+    /**
+     * The modifiers left once a key is up. On X11, GLFW still reports a modifier in the event of its own release, and
+     * WebGUI keeps the modifiers of the last key event for the mouse: after one Ctrl press, every wheel turn would be
+     * a Ctrl+wheel, which Chromium takes as a page zoom. Ctrl goes by the physical keys: Caps Lock remapped to Ctrl
+     * reports the modifier in its own release, under its own key code.
+     */
+    static int modifiersAfterRelease(int glfwKey, int glfwMods, boolean controlKeyDown) {
+        int held = controlKeyDown ? glfwMods : glfwMods & ~GLFW.GLFW_MOD_CONTROL;
+        return held & ~switch (glfwKey) {
+            case GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT -> GLFW.GLFW_MOD_SHIFT;
+            case GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT -> GLFW.GLFW_MOD_ALT;
+            case GLFW.GLFW_KEY_LEFT_SUPER, GLFW.GLFW_KEY_RIGHT_SUPER -> GLFW.GLFW_MOD_SUPER;
+            default -> 0;
+        };
+    }
+
     static int awtModifiers(int glfwMods) {
         int awt = 0;
         if ((glfwMods & GLFW.GLFW_MOD_SHIFT) != 0) {

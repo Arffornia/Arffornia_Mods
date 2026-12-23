@@ -51,6 +51,7 @@
         {"do": "key", "key": "key.arffornia.open_graph"},
         {"do": "wait_screen", "screen": "WebProgressionScreen"},
         {"do": "page_ready", "timeout_s": 25},
+        {"do": "page_wheel_after_key", "key": "Control_L"},
         {"do": "page_click", "text": {"en": "First power", "fr": "Première énergie"}},
         {"do": "page_click", "text": {"en": "Target", "fr": "Cibler"}},
         {"do": "escape"}

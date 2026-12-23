@@ -1030,6 +1030,13 @@ public final class PlaythroughRun {
                     capturePage(hands, log);
                 }
             }
+            case "page_wheel_after_key" -> {
+                try {
+                    hands.webWheelAfterKey(action.get("key").getAsString());
+                } finally {
+                    shot("page-wheel-after-key");
+                }
+            }
             case "walk_to" -> hands.walkTo(Vec3.atCenterOf(target(hands, action.get("target").getAsString())),
                     action.has("within") ? action.get("within").getAsDouble() : 2.5);
             case "use" -> hands.use(target(hands, action.get("target").getAsString()));

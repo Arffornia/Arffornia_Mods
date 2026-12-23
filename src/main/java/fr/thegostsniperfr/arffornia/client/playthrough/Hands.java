@@ -51,6 +51,7 @@ final class Hands {
 
     private static final double WALK_SPEED = 4.317;
     private static final long HUMAN_PAUSE_MS = 250;
+    private static final String PAGE_SIZE = "innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio";
 
     private final PlaythroughRun run;
     private final Minecraft mc = Minecraft.getInstance();
@@ -421,6 +422,34 @@ final class Hands {
         double cssY = hit.get("y").getAsDouble() + hit.get("h").getAsDouble() / 2;
         int[] gui = client(() -> new int[] {mc.screen == null ? 0 : mc.screen.width, mc.screen == null ? 0 : mc.screen.height});
         clickGui(cssX / vw * gui[0], cssY / vh * gui[1], "page \"" + hit.get("text").getAsString() + "\" (" + hit.get("tag").getAsString() + ")");
+    }
+
+    /**
+     * Presses and releases {@code xKey} (an X key name or key code), then turns the wheel over the page's header: a Ctrl
+     * the page still believes held would zoom it.
+     */
+    void webWheelAfterKey(String xKey) {
+        String before = web(PAGE_SIZE, 5000);
+        int[] window = client(() -> new int[] {mc.getWindow().getWidth(), mc.getWindow().getHeight()});
+        JsonObject at = JsonParser.parseString(web("(() => { const r = document.querySelector('.arf-pg__top').getBoundingClientRect();"
+                + " return JSON.stringify({x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight}); })()", 5000)).getAsJsonObject();
+        run.action("press and release " + xKey + ", then wheel over the page's header");
+        xdo("mousemove", "--window", Long.toString(this.window), Long.toString(Math.round(at.get("x").getAsDouble() * window[0])),
+                Long.toString(Math.round(at.get("y").getAsDouble() * window[1])));
+        xdo("keydown", xKey);
+        sleep(HUMAN_PAUSE_MS);
+        xdo("keyup", xKey);
+        frames(3);
+        for (int i = 0; i < 3; i++) {
+            xdo("click", "4");
+            frames(3);
+        }
+        sleep(1000);
+        String after = web(PAGE_SIZE, 5000);
+        run.note("page size " + before + ", after " + xKey + " and the wheel " + after);
+        if (!after.equals(before)) {
+            throw new Blocked("the wheel zoomed the page after " + xKey + " was released: " + before + " became " + after);
+        }
     }
 
     // ------------------------------------------------------------------ looking and the world

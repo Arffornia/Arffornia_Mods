@@ -233,7 +233,7 @@ public final class TutorialCamera {
         TutorialPaint.text(g, label, "ui", 8, x, y, TutorialPaint.SOFT, TutorialPaint.Align.LEFT);
         TutorialPaint.keyCap(g, key, 7, x - 5, y + 0.5f, TutorialPaint.Align.RIGHT);
         if (TutorialClient.INSTANCE.step() != null) {
-            TutorialPaint.text(g, TutorialClient.INSTANCE.objective(), "display", 11, 14, bars / 2 - 5, TutorialPaint.INK, TutorialPaint.Align.LEFT);
+            TutorialPaint.text(g, TutorialClient.INSTANCE.step().title(), "display", 11, 14, bars / 2 - 5, TutorialPaint.INK, TutorialPaint.Align.LEFT);
         }
         Component caption = shots.isEmpty() || startedAt == 0 ? Component.empty() : shots.get(Math.min(shotIndex, shots.size() - 1)).caption();
         if (!caption.getString().isEmpty() && black < 0.6f) {

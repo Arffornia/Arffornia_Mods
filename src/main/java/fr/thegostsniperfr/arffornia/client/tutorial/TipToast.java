@@ -105,8 +105,8 @@ public final class TipToast implements Toast {
         int w = width();
         int h = height();
         long now = Util.getMillis();
-        // The menu fills the middle of the screen: the tip waits, its time stopped, until the menu closes.
-        boolean placed = Minecraft.getInstance().screen instanceof TutorialMenuScreen ? ToastClearance.held(g) : ToastClearance.place(g, w, h);
+        // Over the menu or the film the tip waits, its time stopped, until they close.
+        boolean placed = Minecraft.getInstance().screen instanceof TutorialMenuScreen || TutorialCamera.active() ? ToastClearance.held(g) : ToastClearance.place(g, w, h);
         if (placed && !expired && lastFrameMs >= 0) {
             shownMs += now - lastFrameMs;
         }

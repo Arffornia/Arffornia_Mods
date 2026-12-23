@@ -661,6 +661,12 @@
           "type": "launch_tower"
         },
         {
+          "type": "highlight",
+          "target": {
+            "block": [17, 24, -21]
+          }
+        },
+        {
           "type": "particles",
           "id": "minecraft:firework",
           "pos": [
@@ -698,12 +704,12 @@
       ],
       "complete_when": {
         "trigger": "wait",
-        "seconds": 5
+        "seconds": 8
       },
       "solution": [
         {
           "type": "wait",
-          "seconds": 5
+          "seconds": 8
         }
       ]
     }

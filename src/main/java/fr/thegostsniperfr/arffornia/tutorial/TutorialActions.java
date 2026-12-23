@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
+import net.minecraft.network.chat.Component;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import fr.thegostsniperfr.arffornia.Arffornia;
@@ -78,9 +79,9 @@ final class TutorialActions {
         switch (action.type()) {
             case "message" -> player.sendSystemMessage(text(action.args().get("text")).render(language));
             case "title" -> {
-                player.connection.send(new ClientboundSetTitleTextPacket(text(action.args().get("text")).render(language)));
+                player.connection.send(new ClientboundSetTitleTextPacket(inOurFont(text(action.args().get("text")).render(language), "display")));
                 if (action.args().has("subtitle")) {
-                    player.connection.send(new ClientboundSetSubtitleTextPacket(text(action.args().get("subtitle")).render(language)));
+                    player.connection.send(new ClientboundSetSubtitleTextPacket(inOurFont(text(action.args().get("subtitle")).render(language), "body")));
                 }
             }
             case "sound" -> {
@@ -144,5 +145,9 @@ final class TutorialActions {
         } catch (TutorialFormatException e) {
             throw new IllegalStateException("validated at load: " + e.getMessage(), e);
         }
+    }
+
+    private static Component inOurFont(Component text, String font) {
+        return Component.empty().withStyle(style -> style.withFont(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, font))).append(text);
     }
 }

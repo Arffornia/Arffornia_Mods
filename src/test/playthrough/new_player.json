@@ -157,9 +157,10 @@
     },
     {
       "id": "liftoff",
-      "target_s": 5,
-      "budget_s": 15,
+      "target_s": 8,
+      "budget_s": 20,
       "actions": [
+        {"do": "wait", "s": 3},
         {"do": "wait", "s": 6}
       ]
     }

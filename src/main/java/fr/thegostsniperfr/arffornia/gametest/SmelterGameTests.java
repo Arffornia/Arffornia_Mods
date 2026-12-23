@@ -679,9 +679,9 @@ public final class SmelterGameTests {
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void aSmelterTellsClientsItIsBlockedUntilItsOutputHasRoom(GameTestHelper helper) {
         int id = GameTestIds.next();
-        registerRecipe(helper, id, ironRecipe(id, Items.RAW_COPPER_BLOCK));
+        registerRecipe(helper, id, ironRecipe(id, Items.RAW_GOLD_BLOCK));
         MultiblockMachineBlockEntity machine = formed(helper, id, id);
-        machine.items().setStackInSlot(0, new ItemStack(Items.RAW_COPPER_BLOCK, 4));
+        machine.items().setStackInSlot(0, new ItemStack(Items.RAW_GOLD_BLOCK, 4));
         machine.energy().receiveEnergy(10_000, false);
         int output = MachineTypes.SMELTER.layout().outputSlot(0);
         machine.items().setStackInSlot(output, new ItemStack(Items.DIRT, 64));

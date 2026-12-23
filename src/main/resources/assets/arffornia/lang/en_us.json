@@ -1091,5 +1091,19 @@
   "jei.arffornia.structure.on_layer": "Layer %s: %s",
   "jei.arffornia.structure.guide": "Guide",
   "jei.arffornia.structure.guide.open": "Open this machine's page in the Arffornia Guide",
-  "jei.arffornia.structure.guide.item": "To carry the guide: craft a book with a copper ingot"
+  "jei.arffornia.structure.guide.item": "To carry the guide: craft a book with a copper ingot",
+  "key.arffornia.rocket_camera": "Rocket launch: follow or leave the camera",
+  "gui.arffornia.rocket.camera.join": "Press %s to follow the launch",
+  "gui.arffornia.rocket.camera.leave": "Press %s to leave the camera. The launch goes on.",
+  "command.arffornia.rocket.none": "No rocket here. Place one with /arffornia rocket place",
+  "command.arffornia.rocket.placed": "Rocket placed. Launch it with /arffornia rocket launch goal",
+  "command.arffornia.rocket.removed": "Rocket removed",
+  "command.arffornia.rocket.launched": "Launch started",
+  "command.arffornia.rocket.jumped": "Moment changed",
+  "command.arffornia.rocket.held": "Clock stopped",
+  "command.arffornia.rocket.resumed": "Clock running again",
+  "command.arffornia.rocket.filled": "Tank level changed",
+  "arffornia.configuration.rocket": "Rocket launches",
+  "arffornia.configuration.quality": "Smoke and detail",
+  "arffornia.configuration.quality.tooltip": "AUTO follows the video settings and steps down when a launch is slow. /arffornia bench rocket measures which level suits this computer."
 }

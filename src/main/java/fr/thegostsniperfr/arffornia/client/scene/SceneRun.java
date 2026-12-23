@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.jei.AcceleratorRecipeCategory;
 import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
+import fr.thegostsniperfr.arffornia.client.rocket.RocketSceneHooks;
 import fr.thegostsniperfr.arffornia.client.screen.smelter.MachineMotion;
 import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
@@ -172,6 +173,9 @@ public final class SceneRun {
                     Arffornia.LOGGER.warn("Scene shot {}: condition never held, shooting anyway", shot.name());
                 }
                 if (shot.name().endsWith(Shot.FPS_SUFFIX) && frameNanos.size() < FPS_FRAMES) {
+                    if (!timingFrames) {
+                        RocketSceneHooks.startTiming();
+                    }
                     timingFrames = true;
                     return;
                 }
@@ -211,7 +215,7 @@ public final class SceneRun {
             written.add(file.getFileName().toString());
             Arffornia.LOGGER.info("Scene shot wrote {} ({} fps)", file, mc.getFps());
             if (timingFrames) {
-                frameTimes.add(frameTimeLine(shot.name()));
+                frameTimes.add(frameTimeLine(shot.name()) + RocketSceneHooks.timings(shot.name()));
                 Arffornia.LOGGER.info("Scene frame times {}", frameTimes.getLast());
                 Files.writeString(dir.resolve("fps.txt"), String.join("\n", frameTimes) + "\n", StandardCharsets.UTF_8);
                 timingFrames = false;
@@ -275,6 +279,7 @@ public final class SceneRun {
         Shot shot = shots.get(next);
         ticks = 0;
         mc.options.hideGui = !shot.gui();
+        RocketSceneHooks.prepare(shot.name());
         if (shot.name().startsWith("smelter_screen_")) {
             Matcher scale = Pattern.compile("_gs(\\d)").matcher(shot.name());
             int guiScale = scale.find() ? Integer.parseInt(scale.group(1)) : 2;

@@ -1091,5 +1091,19 @@
   "jei.arffornia.structure.on_layer": "Couche %s : %s",
   "jei.arffornia.structure.guide": "Guide",
   "jei.arffornia.structure.guide.open": "Ouvre la page de cette machine dans le Guide d'Arffornia",
-  "jei.arffornia.structure.guide.item": "Pour l'avoir sur toi : fabrique-le avec un livre et un lingot de cuivre"
+  "jei.arffornia.structure.guide.item": "Pour l'avoir sur toi : fabrique-le avec un livre et un lingot de cuivre",
+  "key.arffornia.rocket_camera": "Lancement de fusée : suivre ou quitter la caméra",
+  "gui.arffornia.rocket.camera.join": "Appuie sur %s pour suivre le lancement",
+  "gui.arffornia.rocket.camera.leave": "Appuie sur %s pour quitter la caméra. Le lancement continue.",
+  "command.arffornia.rocket.none": "Pas de fusée ici. Pose-la avec /arffornia rocket place",
+  "command.arffornia.rocket.placed": "Fusée posée. Lance-la avec /arffornia rocket launch goal",
+  "command.arffornia.rocket.removed": "Fusée retirée",
+  "command.arffornia.rocket.launched": "Lancement démarré",
+  "command.arffornia.rocket.jumped": "Moment changé",
+  "command.arffornia.rocket.held": "Horloge arrêtée",
+  "command.arffornia.rocket.resumed": "Horloge relancée",
+  "command.arffornia.rocket.filled": "Niveau des réservoirs changé",
+  "arffornia.configuration.rocket": "Lancements de fusée",
+  "arffornia.configuration.quality": "Fumée et détails",
+  "arffornia.configuration.quality.tooltip": "AUTO suit les réglages vidéo et baisse d'un cran quand un lancement rame. /arffornia bench rocket mesure le niveau qui convient à cet ordinateur."
 }

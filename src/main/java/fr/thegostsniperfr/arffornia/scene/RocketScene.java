@@ -1,0 +1,76 @@
+package fr.thegostsniperfr.arffornia.scene;
+
+import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
+import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Grade;
+import fr.thegostsniperfr.arffornia.rocket.RocketShow;
+import fr.thegostsniperfr.arffornia.rocket.RocketShow.Size;
+import fr.thegostsniperfr.arffornia.rocket.RocketShows;
+import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The rocket show held at its main moments ({@code rocket}), and the same moments timed at each quality level
+ * ({@code rocket_fps}). The client reads the level, or {@code off}, from the shot's name.
+ */
+public final class RocketScene {
+    /** Shot names that start with this set the client's rocket quality. */
+    public static final String PREFIX = "rocket_";
+    private static final int NOON = 5000, NIGHT = 17000;
+
+    private RocketScene() {
+    }
+
+    static List<Shot> pictures(BlockPos base) {
+        Grade g = Grade.GOAL;
+        List<Shot> shots = new ArrayList<>();
+        shots.add(shot(base, "rocket_01_idle_full", -0.001, NOON, 38, 9, 62, 0, 36, 0));
+        shots.add(shot(base, "rocket_02_load_full", -25, NOON, 26, 14, 40, 0, 26, 4));
+        shots.add(shot(base, "rocket_03_ignition_full", g.liftoff - 0.3, NOON, 34, 4, 58, 0, 28, 0));
+        shots.add(shot(base, "rocket_04_liftoff_full", g.liftoff + 2.5, NOON, -46, 6, 70, 0, 42, 0));
+        shots.add(shot(base, "rocket_05_separation_full", g.separation + 1.8, NOON, -50, 40, 95, 0, 120, 0));
+        shots.add(shot(base, "rocket_06_booster_braking_full", g.boostersCaught - 3, NOON, 30, 30, 62, 0, 52, 0));
+        shots.add(shot(base, "rocket_07_booster_catch_full", g.boostersCaught + 1, NOON, 22, 54, 38, 0, 50, 0));
+        shots.add(shot(base, "rocket_08_ship_braking_full", g.shipCaught - 2.5, NOON, 26, 50, 52, 0, 70, 0));
+        shots.add(shot(base, "rocket_09_ship_catch_full", g.shipCaught + 1.5, NOON, 24, 66, 34, 0, 60, 0));
+        shots.add(shot(base, "rocket_10_lowering_full", (g.lowering() + g.seated()) / 2, NOON, -38, 10, 62, 0, 40, 0));
+        shots.add(shot(base, "rocket_11_refuel_full", RocketMotion.mix(g.refuel(), g.end, 0.5), NOON, 38, 9, 62, 0, 36, 0));
+        shots.add(shot(base, "rocket_12_night_idle_full", -0.001, NIGHT, 38, 9, 62, 0, 36, 0));
+        shots.add(shot(base, "rocket_13_night_liftoff_full", g.liftoff + 1.2, NIGHT, 34, 4, 62, 0, 32, 0));
+        shots.add(shot(base, "rocket_14_liftoff_small", g.liftoff + 2.5, NOON, -46, 6, 70, 0, 42, 0));
+        shots.add(shot(base, "rocket_15_liftoff_medium", g.liftoff + 2.5, NOON, -46, 6, 70, 0, 42, 0));
+        shots.add(shot(base, "rocket_16_quay_close_full", -25, NOON, 6, 3.6, 21, -6, 3, 8));
+        shots.add(shot(base, "rocket_17_far_full", g.liftoff + 5, NOON, 20, 12, 190, 0, 60, 0));
+        return shots;
+    }
+
+    static List<Shot> timings(BlockPos base) {
+        Grade g = Grade.GOAL;
+        List<Shot> shots = new ArrayList<>();
+        for (String level : List.of("off", "small", "medium", "full")) {
+            shots.add(shot(base, "rocket_idle_" + level + Shot.FPS_SUFFIX, -0.001, NOON, 30, 6, 40, 0, 34, 0));
+            if (!level.equals("off")) {
+                shots.add(shot(base, "rocket_launch_" + level + Shot.FPS_SUFFIX, g.liftoff + 1.2, NOON, 18, 3, 30, 0, 24, 0));
+                shots.add(shot(base, "rocket_catch_" + level + Shot.FPS_SUFFIX, g.boostersCaught - 3, NOON, 13, 54, 40, 0, 52, 0));
+            }
+        }
+        // Standing in the smoke, where every pixel is covered by cubes several times over.
+        shots.add(shot(base, "rocket_smoke_full" + Shot.FPS_SUFFIX, g.liftoff + 1.8, NOON, 28, 2, 3, 0, 14, 0));
+        shots.add(shot(base, "rocket_night_full" + Shot.FPS_SUFFIX, g.liftoff + 1.2, NIGHT, 18, 3, 30, 0, 24, 0));
+        return shots;
+    }
+
+    private static Shot shot(BlockPos base, String name, double seconds, int time, double x, double y, double z, double tx, double ty, double tz) {
+        Vec3 foot = Vec3.atBottomCenterOf(base);
+        return new Shot(name, foot.add(x, y, z), foot.add(tx, ty, tz), Optional.empty(), server -> true, server -> {
+            ServerLevel level = server.overworld();
+            level.setDayTime(time);
+            RocketShows.set(level, Optional.of(new RocketShow(base, Size.GOAL, 0, seconds < 0 ? 0 : 0.4F, true, (float) seconds)));
+        }, false);
+    }
+}

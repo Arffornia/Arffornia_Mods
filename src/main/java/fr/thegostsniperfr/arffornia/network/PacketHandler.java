@@ -19,7 +19,8 @@ public final class PacketHandler {
     // 1.9: accelerator pylon screen (spec 022).
     // 1.11: machine menu opens with a fuel slot and a tank (spec 028 Assembler); no new packet.
     // 1.12: tutorial menu and step name the member who leads the plot.
-    private static final String PROTOCOL_VERSION = "1.12";
+    // 1.13: rocket show (spike).
+    private static final String PROTOCOL_VERSION = "1.13";
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {
@@ -137,5 +138,6 @@ public final class PacketHandler {
         registrar.playToClient(ClientboundPylonScreenPacket.TYPE, ClientboundPylonScreenPacket.STREAM_CODEC, ClientboundPylonScreenPacket::handle);
         registrar.playToServer(ServerboundConfigurePylonPacket.TYPE, ServerboundConfigurePylonPacket.STREAM_CODEC, ServerboundConfigurePylonPacket::handle);
         registrar.playToServer(ServerboundOpenAchievementsPacket.TYPE, ServerboundOpenAchievementsPacket.STREAM_CODEC, ServerboundOpenAchievementsPacket::handle);
+        registrar.playToClient(ClientboundRocketShowPacket.TYPE, ClientboundRocketShowPacket.STREAM_CODEC, ClientboundRocketShowPacket::handle);
     }
 }

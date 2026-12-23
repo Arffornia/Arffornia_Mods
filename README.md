@@ -66,8 +66,8 @@ ships with empty secrets (`config/launcher/...`). Never commit real values.
 
 ## In-game commands
 `/arffornia progression ...` (admin: add/remove/list milestones, set requirements, move items) and
-`/arffornia shop claim_reward` (players). `/gm0` to `/gm3 [players]` are short forms of `/gamemode`, open to whoever may
-use it. Permissions are checked in `util/Permissions.java`.
+`/arffornia shop claim_reward` (players). Permissions are checked in `util/Permissions.java`.
+`/gm0` to `/gm3 [players]` are short forms of `/gamemode`, open to whoever may use it.
 
 ## Release process
 Bump `mod_version` in `gradle.properties`, merge to `main`, then push a tag `vX.Y.Z`. The `Build` workflow runs

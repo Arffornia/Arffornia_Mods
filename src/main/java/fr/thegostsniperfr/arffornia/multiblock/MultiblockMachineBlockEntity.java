@@ -51,7 +51,7 @@ import java.util.List;
  * <p>
  * Spec 028: a structure built with one or more fireboxes keeps a fuel slot, filled through any firebox, and burns
  * vanilla furnace fuel at the vanilla rate while a craft runs (one tick of burn time per craft tick and per craft of the
- * batch) whenever its FE buffer cannot pay. A machine that declares a {@link #fluidOutputCapacity()} and is built with a
+ * batch) whenever its FE buffer cannot pay. A lit fuel item burns down even when nothing is crafted, as in a furnace. A machine that declares a {@link #fluidOutputCapacity()} and is built with a
  * fluid output port gets a tank for recipe fluid results, drained through that port. A kinetic input port
  * ({@link KineticDrive}) stays a Create block in the formed structure and powers crafts for free while it turns fast enough.
  */
@@ -71,6 +71,8 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     private int burnLeft;
     /** Burn time of the fuel item last put on the fire, for the screen's flame. */
     private int burnTotal;
+    /** Whether the fire already paid for a craft this tick. */
+    private boolean firePaid;
     private final ItemStackHandler fuel = new ItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -225,6 +227,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
             burnTotal = burnLeft;
         }
         burnLeft = Math.max(0, burnLeft - batch);
+        firePaid = true;
         setChanged();
         return true;
     }
@@ -290,7 +293,12 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
 
     @Override
     public void serverTick(ServerLevel level) {
+        firePaid = false;
         super.serverTick(level);
+        if (burnLeft > 0 && !firePaid) {
+            burnLeft--;
+            setChanged();
+        }
         ticksSinceRunning = status() == MachineStatus.RUNNING ? 0 : Math.min(ticksSinceRunning + 1, IDLE_AFTER_TICKS);
         // An underpowered machine alternates RUNNING and NO_ENERGY every few ticks; it should look like it keeps working.
         boolean looksWorking = ticksSinceRunning < IDLE_AFTER_TICKS;

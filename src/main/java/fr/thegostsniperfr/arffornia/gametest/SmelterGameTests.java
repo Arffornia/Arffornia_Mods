@@ -838,6 +838,23 @@ public final class SmelterGameTests {
         });
     }
 
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void aLitCoalKeepsBurningWhileTheSmelterIsPausedAndNoOtherIsLit(GameTestHelper helper) {
+        MultiblockMachineBlockEntity machine = meltingCopper(helper, GameTestIds.next(), 20);
+
+        helper.runAfterDelay(40, () -> {
+            machine.setRedstone(RedstoneMode.ACTIVE_WITH_SIGNAL);
+            int left = machine.burnLeft();
+            int coal = machine.fuel().getStackInSlot(0).getCount();
+            helper.runAfterDelay(30, () -> {
+                int burnt = left - machine.burnLeft();
+                helper.assertTrue(left > 0 && Math.abs(burnt - 30) <= 1 && machine.fuel().getStackInSlot(0).getCount() == coal,
+                        "The lit coal should lose a tick per tick, burnt " + burnt + " of " + left + ", coal " + machine.fuel().getStackInSlot(0).getCount() + " of " + coal);
+                helper.succeed();
+            });
+        });
+    }
+
     private static void power(GameTestHelper helper, MultiblockMachineBlockEntity machine) {
         helper.getLevel().setBlockAndUpdate(machine.getBlockPos().north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
     }
@@ -850,8 +867,13 @@ public final class SmelterGameTests {
 
     /** A formed Smelter of progression {@code id} with one copper ore and coal: it melts the ore unless its redstone mode holds it. */
     private static MultiblockMachineBlockEntity meltingCopper(GameTestHelper helper, int id) {
+        return meltingCopper(helper, id, 0);
+    }
+
+    /** The same, with a recipe that needs {@code fePerTick}: the Smelter has no power, so a coal pays for it. */
+    private static MultiblockMachineBlockEntity meltingCopper(GameTestHelper helper, int id, int fePerTick) {
         registerRecipe(helper, id, new MachineRecipe(MachineTypes.SMELTER.id(), Optional.of(Stages.milestoneStage(id)),
-                List.of(SizedIngredient.of(Items.COPPER_ORE, 1)), List.of(new ItemStack(Items.COPPER_INGOT, 1)), 0, 100));
+                List.of(SizedIngredient.of(Items.COPPER_ORE, 1)), List.of(new ItemStack(Items.COPPER_INGOT, 1)), fePerTick, 100));
         MultiblockMachineBlockEntity machine = formed(helper, id, id);
         machine.items().setStackInSlot(0, new ItemStack(Items.COPPER_ORE, 1));
         machine.fuel().insertItem(0, new ItemStack(Items.COAL, 4), false);

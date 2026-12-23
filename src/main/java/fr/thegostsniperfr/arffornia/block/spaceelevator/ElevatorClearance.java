@@ -2,7 +2,6 @@ package fr.thegostsniperfr.arffornia.block.spaceelevator;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -67,7 +66,9 @@ public final class ElevatorClearance {
         return new Plan(moves, null);
     }
 
-    public static void apply(Plan plan) {
+    /** Moves them; returns the players among them, who are to be told. */
+    public static Set<ServerPlayer> apply(Plan plan) {
+        Set<ServerPlayer> players = new LinkedHashSet<>();
         for (Move move : plan.moves()) {
             Entity entity = move.entity();
             if (move.to() == null) {
@@ -78,10 +79,11 @@ public final class ElevatorClearance {
             for (Entity moved : entity.getSelfAndPassengers().toList()) {
                 moved.resetFallDistance();
                 if (moved instanceof ServerPlayer player) {
-                    player.displayClientMessage(Component.translatable("chat.arffornia.space_elevator.moved_aside"), true);
+                    players.add(player);
                 }
             }
         }
+        return players;
     }
 
     private static Set<Entity> inTheWay(ServerLevel level, BlockPos controller, Direction facing, List<ElevatorLayout.Cell> cells) {

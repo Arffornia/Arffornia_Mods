@@ -13,6 +13,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +37,7 @@ public record Want(Item item, int asked, int given, boolean isGoal) {
         return asked - given;
     }
 
-    static int missing(List<Want> wants, Item item) {
+    public static int missing(List<Want> wants, Item item) {
         return wants.stream().filter(want -> want.item() == item).mapToInt(Want::missing).sum();
     }
 
@@ -53,9 +55,14 @@ public record Want(Item item, int asked, int given, boolean isGoal) {
         if (server == null) {
             return List.of();
         }
+        return of(elevator, goal(elevator, server));
+    }
+
+    /** The same from a goal already known, as the open screen has it. */
+    public static List<Want> of(SpaceElevatorBlockEntity elevator, Map<String, Integer> goal) {
         List<Want> wants = new ArrayList<>();
         if (elevator.deliveriesOpen()) {
-            new TreeMap<>(goal(elevator, server)).forEach((id, asked) -> {
+            new TreeMap<>(goal).forEach((id, asked) -> {
                 Item item = SpaceElevatorBlockEntity.requiredItem(id);
                 if (item != null && asked > 0) {
                     wants.add(new Want(item, asked, Math.min(asked, elevator.countItems(item)), true));
@@ -90,7 +97,7 @@ public record Want(Item item, int asked, int given, boolean isGoal) {
         return rule == null ? Map.of() : rule.deliver();
     }
 
-    private static Map<String, Integer> asked(List<ArfforniaApiDtos.MilestoneRequirement> requirements) {
+    public static Map<String, Integer> asked(@Nullable List<ArfforniaApiDtos.MilestoneRequirement> requirements) {
         Map<String, Integer> asked = new TreeMap<>();
         if (requirements != null) {
             requirements.forEach(requirement -> asked.merge(requirement.itemId(), requirement.amount(), Integer::sum));

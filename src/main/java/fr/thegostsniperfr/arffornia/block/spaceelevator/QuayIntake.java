@@ -34,15 +34,16 @@ public record QuayIntake(SpaceElevatorBlockEntity elevator) implements IItemHand
         return taken;
     }
 
+    /** One slot that takes what is asked: a pipe that tries every slot of the storage would ask seventy times. */
     @Override
     public int getSlots() {
-        return elevator.itemHandler.getSlots();
+        return 1;
     }
 
     @NotNull
     @Override
     public ItemStack getStackInSlot(int slot) {
-        return elevator.itemHandler.getStackInSlot(slot);
+        return ItemStack.EMPTY;
     }
 
     @NotNull
@@ -52,7 +53,7 @@ public record QuayIntake(SpaceElevatorBlockEntity elevator) implements IItemHand
         if (offered == 0) {
             return stack;
         }
-        int taken = offered - elevator.itemHandler.insertItem(slot, stack.copyWithCount(offered), simulate).getCount();
+        int taken = offered - ItemHandlerHelper.insertItemStacked(elevator.itemHandler, stack.copyWithCount(offered), simulate).getCount();
         return taken == 0 ? stack : stack.copyWithCount(stack.getCount() - taken);
     }
 
@@ -64,7 +65,7 @@ public record QuayIntake(SpaceElevatorBlockEntity elevator) implements IItemHand
 
     @Override
     public int getSlotLimit(int slot) {
-        return elevator.itemHandler.getSlotLimit(slot);
+        return Item.ABSOLUTE_MAX_STACK_SIZE;
     }
 
     @Override

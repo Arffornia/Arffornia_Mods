@@ -37,6 +37,8 @@ final class RocketView {
     RocketMotion.Timing timing = RocketMotion.Grade.ORDINARY.at(0);
     double seconds;
     int phase;
+    /** The lever was pulled, even if the crane still works. */
+    private boolean isCommitted;
 
     RocketView(BlockPos controller, Direction facing) {
         yaw = facing.toYRot();
@@ -69,11 +71,17 @@ final class RocketView {
         return seconds >= 0 && seconds < timing.end;
     }
 
+    /** From the lever to the end of the flight, the wait for the crane included. */
+    boolean launching() {
+        return isCommitted || flying();
+    }
+
     /** Works out this frame's moment once, before anything asks for it. */
     void moment(SpaceElevatorBlockEntity elevator, double tick, double clock, float elapsed) {
         RocketPad.Moment now = elevator.pad().moment(tick);
         timing = now.timing();
         seconds = now.seconds();
+        isCommitted = elevator.pad().isBusy((long) tick);
         phase = elevator.builtPhase();
         fill(elevator.wants());
         for (int i = 0; i < shares.length; i++) {

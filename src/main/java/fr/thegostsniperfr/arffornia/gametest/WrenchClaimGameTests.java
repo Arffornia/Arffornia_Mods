@@ -11,6 +11,9 @@ import dev.ftb.mods.ftbteams.data.TeamManagerImpl;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import me.desht.pneumaticcraft.common.network.PacketModWrenchBlock;
 import mekanism.common.item.ItemConfigurator;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -95,12 +98,37 @@ public final class WrenchClaimGameTests {
         helper.succeed();
     }
 
+    /** Growing is placing blocks: another team's claim beside the site keeps it as it is, and the team hears why. */
+    @GameTest(template = "platform_elevator_grown", batch = "elevator_claim")
+    public static void aSiteDoesNotGrowIntoAnotherTeamsClaim(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = RocketElevatorGameTests.grownSite(helper, player, team, 2);
+        BlockPos added = ElevatorLayout.upTo(1, ElevatorPhases.LAST).stream().filter(cell -> cell.isPart() && !ElevatorLayout.isCell(0, ElevatorPhases.LAST, cell.local()))
+                .map(ElevatorLayout.Cell::local).findFirst().orElseThrow();
+        Claim claim = Claim.of(helper, "site_neighbour", SpaceElevatorBuildGameTests.world(helper, elevator, added));
+        try {
+            elevator.grow(player);
+            helper.assertTrue(elevator.level() == 0, "the site stays out of the claim, got level " + elevator.level());
+        } finally {
+            claim.release();
+        }
+        elevator.grow(player);
+        helper.assertTrue(elevator.level() == 1, "it grows once the claim is gone, got " + elevator.level());
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
     private record Claim(FakePlayer owner, Team team, ChunkTeamData data, ChunkDimPos chunk, CommandSourceStack source) {
         static Claim of(GameTestHelper helper, String ownerName) {
+            return of(helper, ownerName, helper.absolutePos(MACHINE));
+        }
+
+        static Claim of(GameTestHelper helper, String ownerName, BlockPos at) {
             FakePlayer owner = known(helper, ownerName);
             Team team = FTBTeamsAPI.api().getManager().getTeamForPlayerID(owner.getUUID()).orElseThrow();
             ChunkTeamData data = FTBChunksAPI.api().getManager().getOrCreateData(team);
-            ChunkDimPos chunk = new ChunkDimPos(helper.getLevel().dimension(), new ChunkPos(helper.absolutePos(MACHINE)));
+            ChunkDimPos chunk = new ChunkDimPos(helper.getLevel().dimension(), new ChunkPos(at));
             CommandSourceStack source = helper.getLevel().getServer().createCommandSourceStack();
             if (!data.claim(source, chunk, false).isSuccess()) {
                 helper.fail("could not claim " + chunk);

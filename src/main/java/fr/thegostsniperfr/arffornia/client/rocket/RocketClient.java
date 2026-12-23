@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.rocket;
 import org.joml.Vector3f;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
+import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import java.util.Set;
@@ -21,10 +22,12 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
@@ -57,6 +60,11 @@ public final class RocketClient {
         static void onShaders(RegisterShadersEvent event) throws IOException {
             RocketRenderer.registerShaders(event);
         }
+
+        @SubscribeEvent
+        static void onSetup(FMLClientSetupEvent event) {
+            ClientboundSiteNoticePacket.showWith(SiteToast::show);
+        }
     }
 
     static Collection<RocketView> sites() {
@@ -71,12 +79,34 @@ public final class RocketClient {
                 .min(Comparator.comparingDouble(site -> site.centre.distanceToSqr(player.position()))).orElse(null);
     }
 
+    /** The nearest rocket whose lever was pulled, in the air or not yet. */
+    @Nullable
+    static RocketView nearestLaunch() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player == null ? null : sites().stream().filter(site -> site.phase >= ElevatorPhases.LAST && site.launching())
+                .min(Comparator.comparingDouble(site -> site.centre.distanceToSqr(player.position()))).orElse(null);
+    }
+
+    /** The guided view is on: the tutorial card and the goal line step aside. */
+    public static boolean followsLaunch() {
+        return RocketCamera.active();
+    }
+
     static void playLocally(@Nullable RocketView shown) {
         local = shown;
     }
 
     static double clock() {
         return Double.isNaN(filmClock) ? smoothTick / 20 : filmClock;
+    }
+
+    /** A portal or a reconnection: the rockets of the world left behind stay there. */
+    @SubscribeEvent
+    static void onWorldLeft(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            SpaceElevatorBlockEntity.forgetClientElevators();
+            sites.clear();
+        }
     }
 
     @SubscribeEvent
@@ -90,7 +120,7 @@ public final class RocketClient {
         Set<SpaceElevatorBlockEntity> known = SpaceElevatorBlockEntity.clientElevators();
         sites.keySet().removeIf(elevator -> !known.contains(elevator));
         for (SpaceElevatorBlockEntity elevator : known) {
-            if (elevator.builtPhase() > ElevatorPhases.KIT) {
+            if (elevator.getLevel() == Minecraft.getInstance().level && elevator.builtPhase() > ElevatorPhases.KIT) {
                 RocketView site = sites.computeIfAbsent(elevator, at -> new RocketView(at.getBlockPos(), at.facing()));
                 double before = site.seconds;
                 site.moment(elevator, tick, clock(), elapsed);

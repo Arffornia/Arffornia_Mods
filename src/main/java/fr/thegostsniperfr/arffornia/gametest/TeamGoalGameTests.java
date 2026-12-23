@@ -27,6 +27,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -82,6 +84,11 @@ public final class TeamGoalGameTests {
 
     private static String shown(String name, int id) {
         return "MILESTONE:" + key(name, id);
+    }
+
+    /** A connected player of team {@code progressionId}; take them out of the player list when done. */
+    static ServerPlayer join(GameTestHelper helper, int progressionId) {
+        return member(helper, progressionId).player();
     }
 
     private static Member member(GameTestHelper helper, int progressionId) {
@@ -233,6 +240,46 @@ public final class TeamGoalGameTests {
                     courier.leave();
                 })
                 .thenSucceed();
+    }
+
+    private static boolean isToldGoalUnread(Member member) {
+        return ClientPackets.vanillaSentTo(member.player(), ClientboundSystemChatPacket.class)
+                .anyMatch(line -> line.content().getContents() instanceof TranslatableContents words && words.getKey().endsWith("goal_unread"));
+    }
+
+    /** Right after a restart the goal is known by its key only. Pulling the lever then did nothing, and said nothing. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theLaunchPostSaysSoWhenTheWebsiteDoesNotAnswer(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        team(helper, id);
+        Member courier = member(helper, id);
+        SpaceElevatorBlockEntity elevator = elevator(helper, id);
+        Progressions.recordTarget(helper.getLevel().getServer(), id, key("first", id));
+        backend().forgetProgression(id);
+
+        ElevatorGoals.launch(courier.player(), elevator);
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(isToldGoalUnread(courier), "The player hears that the goal could not be read");
+            courier.leave();
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theLaunchPostReadsAGoalKnownByItsKeyOnlyThenLaunches(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        team(helper, id);
+        Member courier = member(helper, id);
+        SpaceElevatorBlockEntity elevator = elevator(helper, id);
+        backend().setTargetMilestoneKey(courier.player().getUUID(), key("first", id));
+        Progressions.recordTarget(helper.getLevel().getServer(), id, key("first", id));
+
+        ElevatorGoals.launch(courier.player(), elevator);
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(backend().isCompleted(id, key("first", id)), "One pull is enough");
+            courier.leave();
+        });
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)

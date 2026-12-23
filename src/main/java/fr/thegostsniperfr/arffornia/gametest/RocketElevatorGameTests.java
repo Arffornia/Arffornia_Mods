@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
@@ -21,7 +22,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -47,6 +51,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** The rocket site in play: what its quay takes and from whom, when the rocket leaves, and how the site grows. */
 @GameTestHolder(Arffornia.MODID)
@@ -64,7 +70,7 @@ public final class RocketElevatorGameTests {
     }
 
     /** A finished site whose team targets a goal asking for {@code requirements}. */
-    private static SpaceElevatorBlockEntity withGoal(GameTestHelper helper, FakePlayer player, long team, ArfforniaApiDtos.MilestoneRequirement... requirements) {
+    static SpaceElevatorBlockEntity withGoal(GameTestHelper helper, FakePlayer player, long team, ArfforniaApiDtos.MilestoneRequirement... requirements) {
         SpaceElevatorBlockEntity elevator = SpaceElevatorBuildGameTests.placed(helper, player);
         SpaceElevatorBuildGameTests.stock(elevator, ElevatorPhases.FOUNDATION);
         elevator.buildNextPhase(player);
@@ -305,7 +311,7 @@ public final class RocketElevatorGameTests {
 
     // ------------------------------------------------------------------ levels
 
-    private static SpaceElevatorBlockEntity grownSite(GameTestHelper helper, FakePlayer player, long team, int stage) {
+    static SpaceElevatorBlockEntity grownSite(GameTestHelper helper, FakePlayer player, long team, int stage) {
         BlockPos at = helper.absolutePos(GROWN_CONTROLLER);
         BlockState state = ModBlocks.SPACE_ELEVATOR.get().defaultBlockState().setValue(SpaceElevator.FACING, Direction.NORTH);
         helper.getLevel().setBlockAndUpdate(at, state);
@@ -352,6 +358,96 @@ public final class RocketElevatorGameTests {
         elevator.grow(player);
         helper.assertTrue(elevator.level() == 1, "it grows once the way is clear, got " + elevator.level());
         SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    /** Ground paint of one level that the next level fills: the chest there is the player's, whatever the paint said. */
+    @GameTest(template = GROWN, batch = BATCH)
+    public static void aChestOnPaintThatTheNextLevelFillsStopsTheGrowth(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 3);
+        elevator.resize(1);
+        Set<BlockPos> next = parts(2);
+        BlockPos painted = ElevatorLayout.upTo(1, ElevatorPhases.LAST).stream().filter(cell -> !cell.isPart() && next.contains(cell.local()))
+                .map(ElevatorLayout.Cell::local).findFirst().orElseThrow();
+        BlockPos chest = SpaceElevatorBuildGameTests.world(helper, elevator, painted);
+        helper.getLevel().setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+
+        elevator.grow(player);
+
+        helper.assertTrue(helper.getLevel().getBlockState(chest).is(Blocks.CHEST), "the chest is still there");
+        helper.assertTrue(elevator.level() == 1, "and the site waits, got " + elevator.level());
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    private static Set<BlockPos> parts(int level) {
+        return ElevatorLayout.upTo(level, ElevatorPhases.LAST).stream().filter(ElevatorLayout.Cell::isPart).map(ElevatorLayout.Cell::local).collect(Collectors.toSet());
+    }
+
+    @GameTest(template = GROWN, batch = BATCH)
+    public static void aGrownSiteLeavesNoInvisibleBlockOfItsOldSize(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 3);
+        elevator.resize(0);
+
+        elevator.grow(player);
+
+        Set<BlockPos> standing = parts(2);
+        List<BlockPos> left = Stream.of(0, 1).flatMap(old -> parts(old).stream()).filter(local -> !standing.contains(local) && !local.equals(ElevatorLayout.consoleLocal()))
+                .filter(local -> helper.getLevel().getBlockState(SpaceElevatorBuildGameTests.world(helper, elevator, local)).getBlock() instanceof SpaceElevatorPartBlock).distinct().toList();
+        helper.assertTrue(elevator.level() == 2 && left.isEmpty(), left.size() + " old blocks still collide, the first at " + left.stream().findFirst());
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    @GameTest(template = GROWN, batch = BATCH, timeoutTicks = 60)
+    public static void aLoadedSitePutsBackABlockItLost(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 1);
+        elevator.resize(0);
+        BlockPos lost = SpaceElevatorBuildGameTests.world(helper, elevator, parts(0).stream().filter(local -> local.getY() > 6).findFirst().orElseThrow());
+        helper.getLevel().setBlock(lost, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+
+        elevator.onLoad();
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getLevel().getBlockState(lost).getBlock() instanceof SpaceElevatorPartBlock, "the missing block is back");
+            SpaceElevatorBuildGameTests.forget(helper, elevator);
+        });
+    }
+
+    /** A blocked site told its team at every load of its chunk, each time somebody walked by. */
+    @GameTest(template = GROWN, batch = BATCH, timeoutTicks = 60)
+    public static void aBlockedSiteSaysNothingWhenItsChunkLoads(GameTestHelper helper) {
+        int team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 2);
+        BlockPos added = parts(1).stream().filter(local -> !ElevatorLayout.isCell(0, ElevatorPhases.LAST, local)).findFirst().orElseThrow();
+        helper.getLevel().setBlockAndUpdate(SpaceElevatorBuildGameTests.world(helper, elevator, added), Blocks.CHEST.defaultBlockState());
+        ServerPlayer mate = TeamGoalGameTests.join(helper, team);
+
+        elevator.onLoad();
+
+        helper.runAfterDelay(10, () -> {
+            boolean isTold = ClientPackets.vanillaSentTo(mate, ClientboundSystemChatPacket.class)
+                    .anyMatch(line -> line.content().getContents() instanceof TranslatableContents words && words.getKey().endsWith("grow_blocked"));
+            mate.server.getPlayerList().remove(mate);
+            helper.assertTrue(elevator.level() == 0 && !isTold, "blocked, and silent about it: told " + isTold);
+            SpaceElevatorBuildGameTests.forget(helper, elevator);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void thereIsNoRoomAboveTheTopOfTheWorld(GameTestHelper helper) {
+        BlockPos above = helper.absolutePos(BlockPos.ZERO).atY(helper.getLevel().getMaxBuildHeight());
+
+        helper.assertFalse(ElevatorSite.isFree(helper.getLevel(), above), "a cell above the build limit can never be built");
+        helper.assertTrue(ElevatorSite.isFree(helper.getLevel(), above.below()), "the last one can");
         helper.succeed();
     }
 

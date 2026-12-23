@@ -2,6 +2,9 @@ package fr.thegostsniperfr.arffornia.client.gui.lint;
 
 import fr.thegostsniperfr.arffornia.client.Keybindings;
 import com.mojang.blaze3d.platform.InputConstants;
+import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
+import fr.thegostsniperfr.arffornia.client.rocket.SiteToast;
+import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
 import net.minecraft.core.Direction;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
@@ -106,8 +109,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The GUI lint run ({@code make gui-lint}), inert unless {@code -Darffornia.guiLint=<dir>} is set: in a flat world, opens
@@ -123,11 +128,13 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "assembler", "settling_tank", "pylon", "crate_preview",
+    /** {@code -PguiLintOnly=a,b} shoots only the screens whose name starts so. */
+    private static final List<String> ONLY = List.of(System.getProperty("arffornia.guiLintOnly", "").split(","));
+    private static final List<String> SCREENS = Stream.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "site_toast", "launch_strip", "launch_strip_followed", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
-            "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
+            "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong").filter(name -> ONLY.stream().anyMatch(name::startsWith)).toList();
     /**
      * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
      * off in these shots (toasts only draw while the GUI is shown, so the HUD layers are cancelled instead).
@@ -293,23 +300,24 @@ public final class GuiLintRun {
         mc.setScreen(null);
         Keybindings.OPEN_GRAPH_KEY.setToDefault();
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("goal_line") && !name.equals("toast") && !UNDER_TOASTS.contains(name);
+        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("site_toast") && !name.startsWith("launch_strip") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
+        LaunchStrip.showForTests(name.startsWith("launch_strip"), name.endsWith("_followed"));
         LockedCraftPreview.showForTests(null);
         if (!name.startsWith("hologram") && !mc.player.blockPosition().closerThan(base, 3)) {
             stand(mc, base, homeYaw, homePitch, ItemStack.EMPTY);
         }
         var inventory = mc.player.getInventory();
         switch (name) {
-            case "space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step",
+            case "space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step",
                  "space_elevator_step_ready" -> {
                 boolean build = name.equals("space_elevator_build");
                 boolean ready = name.equals("space_elevator_step_ready");
-                boolean noyau = name.equals("space_elevator_noyau");
+                boolean noyau = name.equals("space_elevator_noyau"), isLong = name.equals("space_elevator_long");
                 BlockPos pos = base.offset(-2, 0, -6);
                 if (mc.level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
-                    elevator.assumeBuilt(noyau ? ElevatorPhases.LAST : build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
+                    elevator.assumeBuilt(noyau || isLong ? ElevatorPhases.LAST : build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
                     elevator.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 64));
                     elevator.itemHandler.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT, ready ? 32 : 20));
                     elevator.itemHandler.setStackInSlot(2, ready ? new ItemStack(Items.REDSTONE, 16) : new ItemStack(Items.IRON_BLOCK, build ? 8 : 0));
@@ -319,6 +327,8 @@ public final class GuiLintRun {
                 SpaceElevatorMenu.writeOpenData(buf, pos, switch (name) {
                     case "space_elevator_next" -> ElevatorGoal.choose(demoNextGoals());
                     case "space_elevator_tour" -> ElevatorGoal.tour();
+                    case "space_elevator_change" -> ElevatorGoal.target(demoMilestone(), demoNextGoals());
+                    case "space_elevator_long" -> ElevatorGoal.target(longMilestone(), demoNextGoals());
                     default -> ElevatorGoal.target(demoMilestone());
                 });
                 SpaceElevatorMenu elevatorMenu = new SpaceElevatorMenu(1, inventory, buf);
@@ -329,10 +339,17 @@ public final class GuiLintRun {
                         Component.translatable("block.arffornia.space_elevator"));
                 open(mc, screen);
                 screen.showBuildTab(build || noyau);
+                if (name.equals("space_elevator_change")) {
+                    screen.showOtherGoals();
+                }
                 if (name.startsWith("space_elevator_step")) {
                     TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
                     TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("highlight", "{\"target\":{\"widget\":\"launch\"}}", Optional.empty()));
                 }
+            }
+            case "site_toast" -> SiteToast.show(new ClientboundSiteNoticePacket(ElevatorPhases.LAST, 2, true));
+            case "launch_strip" -> TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
+            case "launch_strip_followed" -> {
             }
             case "machine" -> {
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
@@ -501,9 +518,26 @@ public final class GuiLintRun {
     }
 
     private static List<ElevatorGoal.Next> demoNextGoals() {
-        return List.of(new ElevatorGoal.Next("tutorial/water_power", say("Water power", "La force de l'eau").getString(), "minecraft:water_bucket"),
-                new ElevatorGoal.Next("tutorial/first_electricity", say("First electricity", "Première électricité").getString(), "minecraft:redstone_lamp"),
-                new ElevatorGoal.Next("tutorial/ore_doubling", say("Ore doubling", "Doubler ses minerais").getString(), "minecraft:raw_iron"));
+        return List.of(new ElevatorGoal.Next("tutorial/water_power", say("Water power", "La force de l'eau").getString(), "minecraft:water_bucket",
+                        itemIds("copper", 24), Map.of("minecraft:iron_ingot", 190, "minecraft:copper_ingot", 47, "minecraft:redstone", 64)),
+                new ElevatorGoal.Next("tutorial/first_electricity", say("First electricity", "Première électricité").getString(), "minecraft:redstone_lamp",
+                        itemIds("lamp", 3), Map.of("minecraft:redstone", 64)),
+                new ElevatorGoal.Next("tutorial/ore_doubling", say("Ore doubling", "Doubler ses minerais").getString(), "minecraft:raw_iron", List.of(), Map.of()),
+                new ElevatorGoal.Next("tutorial/first_storage", say("First storage network", "Premier stockage en réseau").getString(), "minecraft:chest", List.of(), Map.of()));
+    }
+
+    /** Up to {@code count} vanilla items whose name holds {@code part}. */
+    private static List<String> itemIds(String part, int count) {
+        return BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals("minecraft") && id.getPath().contains(part)).limit(count)
+                .map(ResourceLocation::toString).toList();
+    }
+
+    /** A goal at the far end of what the website allows: many unlocks, more things to deliver than quays. */
+    private static ArfforniaApiDtos.MilestoneDetails longMilestone() {
+        return new ArfforniaApiDtos.MilestoneDetails(8, "long", say("Up on the Scaffold again", "Encore sur l'échafaudage").getString(), "", 2, 2, 40,
+                itemIds("stone", 70).stream().map(id -> new ArfforniaApiDtos.MilestoneUnlock(id, id, null)).toList(),
+                Stream.of("iron_ingot", "copper_ingot", "redstone", "gold_ingot", "quartz", "diamond")
+                        .map(id -> new ArfforniaApiDtos.MilestoneRequirement("minecraft:" + id, id, 190)).toList());
     }
 
     private static ArfforniaApiDtos.MilestoneDetails demoMilestone() {

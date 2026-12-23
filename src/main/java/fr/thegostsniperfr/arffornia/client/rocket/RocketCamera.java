@@ -1,13 +1,10 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
-import java.util.Locale;
-import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
@@ -66,7 +63,7 @@ final class RocketCamera {
 
         @SubscribeEvent
         static void onLayers(RegisterGuiLayersEvent event) {
-            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "rocket_camera"), (graphics, delta) -> hint(graphics));
+            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "rocket_camera"), (graphics, delta) -> strip(graphics));
         }
     }
 
@@ -84,7 +81,7 @@ final class RocketCamera {
         if (mc.level == null || mc.player == null || eye != null) {
             return;
         }
-        watched = RocketClient.nearest(true) != null ? RocketClient.nearest(true) : RocketClient.nearest(false);
+        watched = RocketClient.nearestLaunch() != null ? RocketClient.nearestLaunch() : RocketClient.nearest(false);
         if (watched == null) {
             return;
         }
@@ -145,7 +142,7 @@ final class RocketCamera {
         }
         if (pressed) {
             toggle();
-        } else if (eye != null && (!RocketClient.sites().contains(watched) || !scripted() && !watched.flying() || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0)) {
+        } else if (eye != null && (!RocketClient.sites().contains(watched) || !scripted() && !watched.launching() || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0)) {
             leave();
         }
     }
@@ -156,10 +153,15 @@ final class RocketCamera {
         } else if (offered(Minecraft.getInstance())) {
             join();
         }
+        LaunchStrip.call();
     }
 
     private static boolean offered(Minecraft mc) {
         return offer(mc) != null;
+    }
+
+    private static void strip(GuiGraphics graphics) {
+        LaunchStrip.render(graphics, scripted() ? null : eye != null ? watched : offer(Minecraft.getInstance()), eye != null);
     }
 
     @SubscribeEvent
@@ -178,34 +180,7 @@ final class RocketCamera {
 
     @Nullable
     private static RocketView offer(Minecraft mc) {
-        RocketView flight = RocketClient.nearest(true);
+        RocketView flight = RocketClient.nearestLaunch();
         return flight != null && mc.player != null && mc.player.position().distanceTo(flight.centre) < OFFER_WITHIN ? flight : null;
     }
-
-    /** One thin strip: what happens now, how long until the rocket is ready again, and the key of the camera. */
-    private static void hint(GuiGraphics graphics) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.screen != null || scripted()) {
-            return;
-        }
-        RocketView flight = eye != null ? watched : offer(mc);
-        if (flight == null) {
-            return;
-        }
-        int left = (int) Math.ceil(Math.max(0, flight.timing.end - flight.seconds));
-        Component line = Component.translatable("gui.arffornia.rocket.strip", Component.translatable("gui.arffornia.rocket.moment." + moment(flight)),
-                String.format(Locale.ROOT, "%d:%02d", left / 60, left % 60),
-                Component.translatable(eye != null ? "gui.arffornia.rocket.camera.leave" : "gui.arffornia.rocket.camera.join", KEY.getTranslatedKeyMessage()));
-        int width = mc.font.width(line), x = (graphics.guiWidth() - width) / 2, y = graphics.guiHeight() - 72;
-        graphics.fill(x - 5, y - 4, x + width + 5, y + 12, 0xB0101418);
-        graphics.drawString(mc.font, line, x, y, 0xFFE8EEF0, false);
-    }
-
-    private static String moment(RocketView flight) {
-        RocketMotion.Timing g = flight.timing;
-        double t = flight.seconds;
-        return t < g.liftoff ? "countdown" : t < g.liftoff + 17 ? "ascent" : g.boosters && t < g.boostersCaught + 4 ? "boosters"
-                : t < g.shipCaught ? "ship" : t < g.seated() ? "lowering" : "refuel";
-    }
-
 }

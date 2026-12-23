@@ -429,7 +429,7 @@ public final class NoyauPortGameTests {
         String goal = "gametest/model_goal_" + team;
         ProgressionModel before = ProgressionModels.current(server);
         ProgressionModels.apply(server, new ProgressionModel(before.version(), before.etag(),
-                Map.of(goal, new ProgressionModel.Rule(1, List.of(), Map.of("en", "Goal"), "", Map.of("minecraft:gold_ingot", 10)))));
+                Map.of(goal, new ProgressionModel.Rule(1, List.of(), Map.of("en", "Goal"), "", Map.of("minecraft:gold_ingot", 10), List.of()))));
         Progressions.store(server, new ProgressionSnapshot(team, Set.of(), (int) team, false, Set.of(), 1, goal));
 
         int left = left(handler(helper, world(helper, elevator, ElevatorLayout.itemPorts(0).getFirst())), Items.GOLD_INGOT, 64);

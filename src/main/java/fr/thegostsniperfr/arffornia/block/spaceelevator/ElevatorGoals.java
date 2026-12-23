@@ -11,6 +11,8 @@ import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -34,10 +36,15 @@ public final class ElevatorGoals {
         if (TutorialSandbox.isEnding(progressionId)) {
             return;
         }
+        withTargetId(server, progressionId, () -> openNow(player, elevator));
+    }
+
+    /** Runs {@code then} once the website was asked for the id of the team's goal, whatever it answered. */
+    private static void withTargetId(MinecraftServer server, long progressionId, Runnable then) {
         if (lacksTargetId(server, progressionId)) {
-            Progressions.refreshProgression(server, progressionId).whenCompleteAsync((ignored, error) -> openNow(player, elevator), server);
+            Progressions.refreshProgression(server, progressionId).whenCompleteAsync((ignored, error) -> then.run(), server);
         } else {
-            openNow(player, elevator);
+            then.run();
         }
     }
 
@@ -54,11 +61,19 @@ public final class ElevatorGoals {
 
     /** The launch post was pulled: hands the goal in without any screen, once its details are known. */
     public static void launch(ServerPlayer player, SpaceElevatorBlockEntity elevator) {
-        load(player, elevator, goal -> {
-            if (!player.hasDisconnected() && !elevator.isRemoved()) {
+        withTargetId(player.server, elevator.getLinkedProgressionId(), () -> load(player, elevator, goal -> {
+            if (player.hasDisconnected() || elevator.isRemoved()) {
+                return;
+            }
+            if (goal.kind() == ElevatorGoal.Kind.UNAVAILABLE) {
+                player.sendSystemMessage(Component.translatable("chat.arffornia.space_elevator.goal_unread").withStyle(ChatFormatting.YELLOW));
+            } else if (!elevator.areRequirementsMet(goal.details())) {
+                // The goal changed between the crane's last load and this pull: the screen shows what it asks for.
+                openNow(player, elevator);
+            } else {
                 elevator.launch(player);
             }
-        });
+        }));
     }
 
     /** Sends the current goal to every player who has an Elevator of {@code progressionId} open. */
@@ -111,30 +126,39 @@ public final class ElevatorGoals {
         }
         Optional<ProgressionSnapshot> progression = Progressions.find(server, progressionId);
         if (progression.isEmpty() || !progression.get().hasOpenTarget()) {
-            ProgressionModel model = ProgressionModels.current(server);
-            show(elevator, ElevatorGoal.choose(progression.map(known -> model.nextGoals(known, ElevatorGoal.MAX_NEXT)).orElseGet(List::of).stream()
-                    .map(key -> new ElevatorGoal.Next(key, model.titleOf(key, language), model.milestones().get(key).icon())).toList()), shown);
+            show(elevator, ElevatorGoal.choose(progression.map(known -> next(server, known, language)).orElseGet(List::of)), shown);
             return;
         }
         Integer targetId = progression.get().currentMilestoneId();
         if (targetId == null) {
-            show(elevator, ElevatorGoal.target(null), shown);
+            show(elevator, ElevatorGoal.target(null, next(server, progression.get(), language)), shown);
             return;
         }
         ProgressionBackends.get().fetchMilestoneDetails(targetId, language).exceptionally(error -> null).thenAcceptAsync(details -> {
             if (elevator.isRemoved()) {
                 return;
             }
-            boolean isCurrent = Progressions.find(server, progressionId)
-                    .filter(now -> now.hasOpenTarget() && targetId.equals(now.currentMilestoneId())).isPresent();
-            if (isCurrent) {
+            Optional<ProgressionSnapshot> current = Progressions.find(server, progressionId)
+                    .filter(now -> now.hasOpenTarget() && targetId.equals(now.currentMilestoneId()));
+            if (current.isPresent()) {
                 // A website that just went down must not take a goal the team can still deliver away.
                 MilestoneDetails known = elevator.getCachedMilestoneDetails();
-                show(elevator, ElevatorGoal.target(details == null && known != null && known.id() == targetId ? known : details), shown);
+                show(elevator, ElevatorGoal.target(details == null && known != null && known.id() == targetId ? known : details,
+                        next(server, current.get(), language)), shown);
             } else {
                 load(player, elevator, shown);
             }
         }, server);
+    }
+
+    /** What the team can target instead of its present goal, if it has one. */
+    private static List<ElevatorGoal.Next> next(MinecraftServer server, ProgressionSnapshot progression, String language) {
+        ProgressionModel model = ProgressionModels.current(server);
+        return model.nextGoals(progression, ElevatorGoal.MAX_NEXT + 1).stream().filter(key -> !progression.hasOpenTarget() || !key.equals(progression.targetKey()))
+                .limit(ElevatorGoal.MAX_NEXT).map(key -> {
+                    ProgressionModel.Rule rule = model.milestones().get(key);
+                    return new ElevatorGoal.Next(key, model.titleOf(key, language), rule.icon(), rule.unlocks(), rule.deliver());
+                }).toList();
     }
 
     private static void show(SpaceElevatorBlockEntity elevator, ElevatorGoal goal, Consumer<ElevatorGoal> shown) {

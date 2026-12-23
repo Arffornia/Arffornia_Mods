@@ -108,8 +108,11 @@ public final class ElevatorSite {
         return found;
     }
 
-    /** A block the Elevator may build over: air, plants, snow layers, fluids. */
+    /** A block the Elevator may build over: air, plants, snow layers, fluids; never beyond the world's height. */
     public static boolean isFree(BlockGetter level, BlockPos pos) {
+        if (level.isOutsideBuildHeight(pos)) {
+            return false;
+        }
         BlockState state = level.getBlockState(pos);
         return state.isAir() || state.canBeReplaced();
     }

@@ -35,7 +35,7 @@ public final class ElevatorLayout {
     }
 
     /** One size of site: its cells by build phase, its box, its ports. */
-    private record Plan(List<List<Cell>> phases, Map<BlockPos, Integer> phaseAt, Map<BlockPos, String> ports, BlockPos low, BlockPos high) {
+    private record Plan(List<List<Cell>> phases, Map<BlockPos, Integer> phaseAt, Map<BlockPos, Integer> partAt, Map<BlockPos, String> ports, BlockPos low, BlockPos high) {
     }
 
     private static final List<Plan> PLANS = RocketSite.LEVELS.stream().map(level -> plan(level.index())).toList();
@@ -63,17 +63,20 @@ public final class ElevatorLayout {
             phases.get(cell.step()).add(new Cell(new BlockPos(-cell.x(), cell.y(), POST_Z - cell.z()), cell.solid(),
                     cell.step() == ElevatorPhases.FOUNDATION ? PartLook.SMOOTH_STONE : PartLook.IRON));
         }
-        Map<BlockPos, Integer> phaseAt = new HashMap<>();
+        Map<BlockPos, Integer> phaseAt = new HashMap<>(), partAt = new HashMap<>();
         BlockPos.MutableBlockPos low = new BlockPos.MutableBlockPos(), high = new BlockPos.MutableBlockPos();
         for (int phase = ElevatorPhases.FOUNDATION; phase <= ElevatorPhases.LAST; phase++) {
             for (Cell cell : phases.get(phase)) {
                 BlockPos at = cell.local();
                 phaseAt.put(at, phase);
+                if (cell.isPart()) {
+                    partAt.put(at, phase);
+                }
                 low.set(Math.min(low.getX(), at.getX()), 0, Math.min(low.getZ(), at.getZ()));
                 high.set(Math.max(high.getX(), at.getX()), Math.max(high.getY(), at.getY()), Math.max(high.getZ(), at.getZ()));
             }
         }
-        return new Plan(phases.stream().map(List::copyOf).toList(), Map.copyOf(phaseAt), Map.copyOf(ports), low.immutable(), high.immutable());
+        return new Plan(phases.stream().map(List::copyOf).toList(), Map.copyOf(phaseAt), Map.copyOf(partAt), Map.copyOf(ports), low.immutable(), high.immutable());
     }
 
     /** The cells {@code phase} adds to a new site; empty for the kit. */
@@ -98,6 +101,12 @@ public final class ElevatorLayout {
     /** Whether the site of {@code level}, built up to {@code phase}, has a cell at {@code local}. */
     public static boolean isCell(int level, int phase, BlockPos local) {
         Integer raisedBy = PLANS.get(level).phaseAt().get(local);
+        return raisedBy != null && raisedBy <= phase;
+    }
+
+    /** The same for a cell that is a block, not only paint on the ground. */
+    public static boolean isPart(int level, int phase, BlockPos local) {
+        Integer raisedBy = PLANS.get(level).partAt().get(local);
         return raisedBy != null && raisedBy <= phase;
     }
 

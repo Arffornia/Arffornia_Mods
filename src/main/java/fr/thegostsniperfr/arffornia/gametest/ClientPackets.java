@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,9 +19,12 @@ final class ClientPackets {
      * sees the packets only when its player joined in that very tick.
      */
     static <T extends CustomPacketPayload> Stream<T> sentTo(ServerPlayer player, Class<T> type) {
+        return vanillaSentTo(player, ClientboundCustomPayloadPacket.class).map(ClientboundCustomPayloadPacket::payload).filter(type::isInstance).map(type::cast);
+    }
+
+    /** The same for packets of the game itself. */
+    static <T extends Packet<?>> Stream<T> vanillaSentTo(ServerPlayer player, Class<T> type) {
         player.connection.getConnection().flushChannel();
-        return ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
-                .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
-                .filter(type::isInstance).map(type::cast);
+        return ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream().filter(type::isInstance).map(type::cast);
     }
 }

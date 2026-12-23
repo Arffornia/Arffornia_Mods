@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.block.entity;
 
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import java.util.Set;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Collections;
 import fr.thegostsniperfr.arffornia.Arffornia;
@@ -20,6 +21,8 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
+import fr.thegostsniperfr.arffornia.compat.ftbchunks.SiteClaims;
+import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
 import fr.thegostsniperfr.arffornia.progression.NoyauDeliveries;
 import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
@@ -29,6 +32,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
@@ -75,6 +79,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 
@@ -85,13 +90,18 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvider {
+    /** Players this close to the site read its news on screen, not in the chat. */
+    private static final double WATCH_WITHIN = 160;
     /** Raised whenever the site's blocks change shape: an older one is taken down on load, see {@link #tick}. */
     private static final int LAYOUT = 2;
+    /** How long until a site looks again for room to grow where chunks were missing. */
+    private static final int GROUND_RETRY_TICKS = 200;
     /** Half the side and the height of the towers built before {@link #LAYOUT} 2. */
     private static final int OLD_HALF = 9, OLD_HEIGHT = 55;
     public final ItemStackHandler itemHandler = new ItemStackHandler(70) {
         @Override
         protected void onContentsChanged(int slot) {
+            wantsNow = null;
             refreshQuay();
         }
     };
@@ -103,6 +113,12 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     /** While a goal is handed in, so the crane does not see the hold emptied under it. */
     private boolean handingIn;
     private boolean outdated;
+    /** From loading to the first tick: a site that still has no room to grow does not tell its team again. */
+    private boolean justLoaded;
+    /** {@link Want#of} as it was at {@link #wantsAt}: a pipe asks many times a tick. */
+    @Nullable
+    private List<Want> wantsNow;
+    private long wantsAt;
     private final NoyauPort noyauPort = new NoyauPort(this);
     private final NoyauLedger noyau = new NoyauLedger();
     @Nullable
@@ -203,7 +219,50 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
     /** What the quay waits for: exact on the server, as last told on the client. */
     public List<Want> wants() {
-        return level != null && !level.isClientSide() ? Want.of(this) : shownWants;
+        if (level == null || level.isClientSide()) {
+            return shownWants;
+        }
+        if (wantsNow == null || wantsAt != level.getGameTime()) {
+            wantsNow = Want.of(this);
+            wantsAt = level.getGameTime();
+        }
+        return wantsNow;
+    }
+
+    /** How much of {@code item} lies here beyond what is asked, left by a goal the team dropped. */
+    private int surplus(List<Want> wants, Item item) {
+        return countItems(item) - wants.stream().filter(want -> want.item() == item).mapToInt(Want::given).sum();
+    }
+
+    public boolean hasSurplus(List<Want> wants) {
+        for (int slot = 0; slot < itemHandler.getSlots(); slot++) {
+            ItemStack stack = itemHandler.getStackInSlot(slot);
+            if (!stack.isEmpty() && surplus(wants, stack.getItem()) > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Gives {@code player} what nobody asks for, as far as their inventory has room; returns how many items. */
+    public int giveSurplusBack(Player player) {
+        List<Want> wants = wants();
+        int given = 0;
+        for (int slot = itemHandler.getSlots() - 1; slot >= 0; slot--) {
+            ItemStack stack = itemHandler.getStackInSlot(slot);
+            int extra = stack.isEmpty() ? 0 : Math.min(stack.getCount(), surplus(wants, stack.getItem()));
+            if (extra > 0) {
+                ItemStack out = itemHandler.extractItem(slot, extra, false);
+                int taken = out.getCount();
+                player.getInventory().add(out);
+                given += taken - out.getCount();
+                if (!out.isEmpty()) {
+                    itemHandler.insertItem(slot, out, false);
+                    break;
+                }
+            }
+        }
+        return given;
     }
 
     public RocketPad pad() {
@@ -228,11 +287,12 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
     /** Something the quay shows may have changed: a delivery, the goal, a build step, the end of a flight. */
     public void refreshQuay() {
+        wantsNow = null;
         if (!(level instanceof ServerLevel server) || handingIn || isRemoved()) {
             return;
         }
         setChanged();
-        List<Want> wants = Want.of(this);
+        List<Want> wants = wants();
         boolean isLoaded = pad.goal(phase >= ElevatorPhases.LAST && Want.isGoalComplete(wants), server.getGameTime());
         if (isLoaded || !wants.equals(shownWants)) {
             shownWants = wants;
@@ -259,8 +319,10 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         }
         long now = server.getGameTime();
         long wait = pad.launch(size, now);
-        tellTeam(Component.translatable(wait < 0 ? "chat.arffornia.rocket.queued" : wait > 0 ? "chat.arffornia.rocket.loading"
-                : "chat.arffornia.rocket.launch." + size.getSerializedName(), (wait + 19) / 20));
+        Component line = Component.translatable(wait < 0 ? "chat.arffornia.rocket.queued" : wait > 0 ? "chat.arffornia.rocket.loading"
+                : "chat.arffornia.rocket.launch." + size.getSerializedName(), (wait + 19) / 20);
+        // Whoever is there sees the crane, the countdown and the strip; only a flight that has to wait needs words.
+        team().stream().filter(mate -> wait < 0 || !isWatching(mate)).forEach(mate -> mate.sendSystemMessage(line));
         flightChanged();
     }
 
@@ -286,14 +348,19 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
             takeDownOld();
             return;
         }
+        if (justLoaded && phase >= ElevatorPhases.FOUNDATION && isGroundLoaded(server, pad.level())) {
+            raiseMissing();
+        }
         if (pad.settle(server.getGameTime())) {
-            tellTeam(Component.translatable("chat.arffornia.rocket.loading", RocketPad.LOADING_TICKS / 20));
+            Component line = Component.translatable("chat.arffornia.rocket.loading", RocketPad.LOADING_TICKS / 20);
+            team().stream().filter(mate -> !isWatching(mate)).forEach(mate -> mate.sendSystemMessage(line));
         }
         if (pad.isBusy(server.getGameTime())) {
             flightChanged();
         } else {
             grow(null);
         }
+        justLoaded = false;
         refreshQuay();
     }
 
@@ -302,21 +369,45 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
      * out. {@code asker} hears what is in the way, or the whole team when nobody asked.
      */
     public void grow(@Nullable ServerPlayer asker) {
+        Set<ServerPlayer> moved = new HashSet<>();
+        int before = pad.level();
+        growAsFarAsPossible(asker, moved);
+        if (pad.level() > before) {
+            announce(0, pad.level(), moved, null);
+        }
+    }
+
+    private void growAsFarAsPossible(@Nullable ServerPlayer asker, Set<ServerPlayer> moved) {
         if (!(level instanceof ServerLevel server) || phase < ElevatorPhases.LAST || pad.isBusy(server.getGameTime()) || TutorialSandbox.isSandboxId(linkedProgressionId)) {
             return;
         }
         int wanted = Progressions.find(server.getServer(), linkedProgressionId).map(progression -> Math.clamp(progression.openStage() - 1L, 0, RocketSite.LAST_LEVEL)).orElse(0);
         while (pad.level() < wanted) {
             int next = pad.level() + 1;
-            List<ElevatorLayout.Cell> cells = ElevatorLayout.upTo(next, ElevatorPhases.LAST);
-            List<ElevatorLayout.Cell> added = cells.stream().filter(cell -> !ElevatorLayout.isCell(pad.level(), ElevatorPhases.LAST, cell.local())).toList();
-            List<BlockPos> blocked = added.stream().map(this::worldOf).filter(pos -> !ElevatorSite.isFree(level, pos)).toList();
+            if (!isGroundLoaded(server, next)) {
+                server.scheduleTick(worldPosition, getBlockState().getBlock(), GROUND_RETRY_TICKS);
+                return;
+            }
+            // Compared with the world, not with the present level: what that one only painted, the next may fill.
+            List<ElevatorLayout.Cell> changed = ElevatorLayout.upTo(next, ElevatorPhases.LAST).stream()
+                    .filter(cell -> cell.isPart() && level.getBlockState(worldOf(cell)) != SpaceElevatorPartBlock.of(cell, facing())).toList();
+            List<BlockPos> places = changed.stream().map(this::worldOf).toList();
+            List<SpaceElevatorBlockEntity> others = otherElevatorsNear();
+            List<BlockPos> blocked = places.stream().filter(pos -> !mayRaise(others, pos)).toList();
+            Set<ServerPlayer> builders = new HashSet<>(team());
+            if (asker != null) {
+                builders.add(asker);
+            }
+            Optional<BlockPos> claimed = SiteClaims.foreign(server, worldPosition, builders, places);
             Component problem = null;
             if (!blocked.isEmpty()) {
                 BlockPos first = blocked.getFirst();
                 problem = Component.translatable("chat.arffornia.space_elevator.grow_blocked", blocked.size(), first.getX(), first.getY(), first.getZ());
+            } else if (claimed.isPresent()) {
+                BlockPos first = claimed.get();
+                problem = Component.translatable("chat.arffornia.space_elevator.grow_claimed", first.getX(), first.getY(), first.getZ());
             }
-            ElevatorClearance.Plan clearance = problem != null ? null : ElevatorClearance.plan(server, worldPosition, facing(), next, added);
+            ElevatorClearance.Plan clearance = problem != null ? null : ElevatorClearance.plan(server, worldPosition, facing(), next, changed);
             if (clearance != null && !clearance.possible()) {
                 BlockPos at = clearance.stuck().blockPosition();
                 problem = Component.translatable("chat.arffornia.space_elevator.grow_occupied", clearance.stuck().getDisplayName(), at.getX(), at.getY(), at.getZ());
@@ -325,21 +416,66 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
                 Component line = problem.copy().withStyle(ChatFormatting.YELLOW);
                 if (asker != null) {
                     asker.sendSystemMessage(line);
-                } else {
+                } else if (!justLoaded) {
                     tellTeam(line);
                 }
                 return;
             }
-            ElevatorClearance.apply(clearance);
+            moved.addAll(ElevatorClearance.apply(clearance));
             resize(next);
-            tellTeam(Component.translatable("chat.arffornia.space_elevator.grown." + next).withStyle(ChatFormatting.GREEN));
         }
+    }
+
+    /** Whether every chunk under the site of {@code siteLevel} is there, so that looking at it loads nothing. */
+    private boolean isGroundLoaded(ServerLevel server, int siteLevel) {
+        BoundingBox ground = ElevatorLayout.footprint(worldPosition, facing(), siteLevel);
+        return server.hasChunksAt(ground.minX(), ground.minZ(), ground.maxX(), ground.maxZ());
+    }
+
+    /** Free, or already a block of this site. */
+    private boolean mayRaise(List<SpaceElevatorBlockEntity> others, BlockPos pos) {
+        return ElevatorSite.isFree(level, pos) || level.getBlockState(pos).is(ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get()) && !coveredByAnother(others, pos);
+    }
+
+    /** Puts back what is missing from the site, wherever nothing else took its place. */
+    private void raiseMissing() {
+        for (ElevatorLayout.Cell cell : ElevatorLayout.upTo(pad.level(), phase)) {
+            if (cell.isPart() && ElevatorSite.isFree(level, worldOf(cell))) {
+                level.setBlock(worldOf(cell), SpaceElevatorPartBlock.of(cell, facing()), Block.UPDATE_ALL);
+            }
+        }
+    }
+
+    /**
+     * Tells of a build step or of a bigger site, once: a notification for {@code builder} and for the team around the
+     * site, a line of chat for the rest of the team, and a word to anybody else who was moved.
+     */
+    private void announce(int builtPhase, int grownTo, Set<ServerPlayer> moved, @Nullable ServerPlayer builder) {
+        Component line = builtPhase == 0 ? Component.translatable("chat.arffornia.space_elevator.grown." + grownTo)
+                : Component.translatable("chat.arffornia.space_elevator.built", builder == null ? getDisplayName() : builder.getDisplayName(),
+                ElevatorPhases.name(builtPhase), builtPhase, ElevatorPhases.LAST);
+        Set<ServerPlayer> told = new HashSet<>();
+        for (ServerPlayer mate : team()) {
+            told.add(mate);
+            if (mate == builder || isWatching(mate)) {
+                PacketDistributor.sendToPlayer(mate, new ClientboundSiteNoticePacket(builtPhase, grownTo, moved.contains(mate)));
+            } else {
+                mate.sendSystemMessage(line.copy().withStyle(ChatFormatting.GREEN));
+            }
+        }
+        moved.stream().filter(player -> !told.contains(player))
+                .forEach(player -> player.displayClientMessage(Component.translatable("chat.arffornia.space_elevator.moved_aside"), true));
+    }
+
+    /** Whether {@code player} sees the site for themselves. */
+    private boolean isWatching(ServerPlayer player) {
+        return player.level() == level && player.distanceToSqr(Vec3.atCenterOf(worldPosition)) < WATCH_WITHIN * WATCH_WITHIN;
     }
 
     /** Swaps the blocks of the present level for those of {@code next}, without asking whether there is room. */
     public void resize(int next) {
         for (ElevatorLayout.Cell cell : ElevatorLayout.upTo(pad.level(), ElevatorPhases.LAST)) {
-            if (!ElevatorLayout.isCell(next, ElevatorPhases.LAST, cell.local())) {
+            if (cell.isPart() && !ElevatorLayout.isPart(next, ElevatorPhases.LAST, cell.local())) {
                 clearPart(worldOf(cell));
             }
         }
@@ -370,10 +506,13 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     }
 
     private void tellTeam(Component line) {
-        if (level instanceof ServerLevel server && !TutorialSandbox.isSandboxId(linkedProgressionId)) {
-            server.getServer().getPlayerList().getPlayers().stream()
-                    .filter(player -> Progressions.activeProgressionOf(player) == linkedProgressionId).forEach(player -> player.sendSystemMessage(line));
-        }
+        team().forEach(mate -> mate.sendSystemMessage(line));
+    }
+
+    /** The team's players online; nobody in a tutorial plot. */
+    private List<ServerPlayer> team() {
+        return !(level instanceof ServerLevel server) || TutorialSandbox.isSandboxId(linkedProgressionId) ? List.of()
+                : server.getServer().getPlayerList().getPlayers().stream().filter(player -> Progressions.activeProgressionOf(player) == linkedProgressionId).toList();
     }
 
     public void consumeRequirements() {
@@ -570,8 +709,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         List<SpaceElevatorBlockEntity> others = otherElevatorsNear();
         for (ElevatorLayout.Cell cell : ElevatorLayout.cells(phase() + 1)) {
             BlockPos pos = ElevatorLayout.toWorld(worldPosition, facing(), cell.local());
-            boolean ownPart = level.getBlockState(pos).is(ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get()) && !coveredByAnother(others, pos);
-            if (!ElevatorSite.isFree(level, pos) && !ownPart) {
+            if (!mayRaise(others, pos)) {
                 blocked.add(pos);
             }
         }
@@ -631,22 +769,22 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         for (ElevatorPhases.Cost cost : ElevatorPhases.cost(next)) {
             consume(cost.item(), cost.count());
         }
-        ElevatorClearance.apply(clearance);
+        Set<ServerPlayer> moved = ElevatorClearance.apply(clearance);
         raise(next);
         phase = next;
         if (paidByPlayer) {
             paidPhases |= 1 << next;
         }
         showPost();
-        grow(player);
+        int before = pad.level();
+        growAsFarAsPossible(player, moved);
+        announce(next, pad.level() > before ? pad.level() : 0, moved, player);
         refreshQuay();
         show();
         if (level instanceof ServerLevel serverLevel) {
             PlacedElevators.get(serverLevel.getServer()).setPhase(GlobalPos.of(level.dimension(), worldPosition), next);
         }
         level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 0.8F + 0.1F * next);
-        player.sendSystemMessage(Component.translatable("chat.arffornia.space_elevator.built", ElevatorPhases.name(next), next, ElevatorPhases.LAST)
-                .withStyle(ChatFormatting.GREEN));
         TriggerBus.fire(player, TriggerEvent.of("elevator_built", Map.of("phase", next)).at(worldPosition));
         return BuildStatus.BUILT;
     }
@@ -846,6 +984,11 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return CLIENT_ELEVATORS;
     }
 
+    /** A client leaves a world without unloading its chunks: nothing else would take them off the list. */
+    public static void forgetClientElevators() {
+        CLIENT_ELEVATORS.clear();
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
@@ -858,7 +1001,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
                 NoyauDeliveries.waiting(this);
             }
             forgetPortLookups();
-            // Not now: neighbours of a loading chunk may not be there yet.
+            justLoaded = true;
+            // Not now: neighbours of a loading chunk may not be there yet. The saved end of a flight would swallow this tick.
+            serverLevel.getBlockTicks().clearArea(new BoundingBox(worldPosition));
             serverLevel.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
         }
     }

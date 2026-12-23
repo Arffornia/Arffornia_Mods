@@ -1094,7 +1094,7 @@
   "jei.arffornia.structure.guide.item": "To carry the guide: craft a book with a copper ingot",
   "key.arffornia.rocket_camera": "Rocket launch: follow or leave the camera",
   "gui.arffornia.rocket.camera.join": "Press %s to follow the launch",
-  "gui.arffornia.rocket.camera.leave": "Press %s to leave the camera. The launch goes on.",
+  "gui.arffornia.rocket.camera.leave": "%s: leave the camera",
   "command.arffornia.rocket.none": "No rocket here. Place one with /arffornia rocket place",
   "command.arffornia.rocket.placed": "Rocket placed. Launch it with /arffornia rocket launch goal",
   "command.arffornia.rocket.removed": "Rocket removed",

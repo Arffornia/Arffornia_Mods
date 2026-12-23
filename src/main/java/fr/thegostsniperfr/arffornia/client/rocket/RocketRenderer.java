@@ -52,6 +52,9 @@ final class RocketRenderer {
     @Nullable
     private static VertexBuffer glowMesh;
     private static final Map<RocketMotion.Grade, RocketSmokeBuffer> flights = new EnumMap<>(RocketMotion.Grade.class);
+    private static final Map<RocketMotion.Grade, RocketSmoke> packFlights = new EnumMap<>(RocketMotion.Grade.class);
+    @Nullable
+    private static RocketSmoke packResting;
     @Nullable
     private static RocketSmokeBuffer resting;
     @Nullable
@@ -62,6 +65,8 @@ final class RocketRenderer {
     private static float night;
     private static double seconds;
 
+    /** Draws the model this many times over, to measure what a heavier one would cost. */
+    static int copies = 1;
     /** What the last frame drew, for the measurements. */
     static int drawCalls;
     static int quads;
@@ -223,6 +228,10 @@ final class RocketRenderer {
         // The size in blocks of one pixel at that distance: smaller faces would only shimmer.
         float smallest = (float) (nearest * 2 / projection.m11() / mc.getWindow().getHeight() * quality.pixels);
         mesh.pose(pose);
+        if (RocketShaderPacks.inUse()) {
+            drawCalls += RocketPackRenderer.model(mesh, TEXTURE, view, projection);
+            return;
+        }
         mc.gameRenderer.lightTexture().turnOnLightLayer();
         RenderSystem.setShaderTexture(0, texture);
         ShaderInstance shader = modelShader;
@@ -233,10 +242,12 @@ final class RocketRenderer {
         mesh.uploadMatrices(GL20.glGetUniformLocation(shader.getId(), "Bones"));
         GL20.glUniform1fv(GL20.glGetUniformLocation(shader.getId(), "Lamps"), lights.lamps);
         GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Lights"), lights.lights);
-        if (site) {
-            draw(mesh.fixed, mesh.fixed.atLeast(smallest));
+        for (int i = 0; i < copies; i++) {
+            if (site) {
+                draw(mesh.fixed, mesh.fixed.atLeast(smallest));
+            }
+            draw(mesh.moving, mesh.moving.atLeast(smallest));
         }
-        draw(mesh.moving, mesh.moving.atLeast(smallest));
         shader.clear();
         mc.gameRenderer.lightTexture().turnOffLightLayer();
     }
@@ -265,6 +276,11 @@ final class RocketRenderer {
         if (!frustum.isVisible(new AABB(base.x - 110, base.y - 2, base.z - 110, base.x + 110, base.y + 420, base.z + 200))) {
             return;
         }
+        boolean flight = seconds >= 0 && seconds < grade.end;
+        if (RocketShaderPacks.inUse()) {
+            packSmoke(flight, grade, clock);
+            return;
+        }
         if (smokeQuality != quality) {
             closeSmoke();
             smokeQuality = quality;
@@ -276,10 +292,9 @@ final class RocketRenderer {
         double sun = level.getSunAngle(partial);
         shader.safeGetUniform("GlowColor").set(lights.glow);
         shader.safeGetUniform("Teal").set(grade == RocketMotion.Grade.STAGE ? 1F : 0F);
-        shader.safeGetUniform("Ambient").set(0.09F + 0.62F * day, 0.11F + 0.64F * day, 0.17F + 0.64F * day);
-        shader.safeGetUniform("Sun").set(0.05F + 0.6F * day, 0.06F + 0.57F * day, 0.09F + 0.47F * day);
+        shader.safeGetUniform("Ambient").set(0.1F + 0.74F * day, 0.12F + 0.75F * day, 0.18F + 0.74F * day);
+        shader.safeGetUniform("Sun").set(0.05F + 0.42F * day, 0.06F + 0.4F * day, 0.09F + 0.34F * day);
         shader.safeGetUniform("SunDirection").set((float) -Math.sin(sun) * 0.8F, Math.max(0.35F, (float) Math.abs(Math.cos(sun))), 0.35F);
-        boolean flight = seconds >= 0 && seconds < grade.end;
         if (flight) {
             RocketSmokeBuffer smoke = flights.computeIfAbsent(grade, g -> new RocketSmokeBuffer(RocketSmoke.flight(g, quality.puffs), shader.getId()));
             puffs(shader, smoke, (float) seconds, 0, 0, smoke.smoke.first(seconds), smoke.smoke.end(seconds));
@@ -290,6 +305,19 @@ final class RocketRenderer {
             }
             puffs(shader, resting, (float) (clock % 800), RocketSmoke.REST_LOOP, pose.vent * 0.95F + 0.02F, 0, resting.smoke.count);
         }
+    }
+
+    private static void packSmoke(boolean flight, RocketMotion.Grade grade, double clock) {
+        if (flight) {
+            RocketSmoke smoke = packFlights.computeIfAbsent(grade, g -> RocketSmoke.flight(g, RocketPackRenderer.PUFFS));
+            puffsDrawn += RocketPackRenderer.smoke(smoke, seconds, 0, 0, view, smoke.first(seconds), smoke.end(seconds), lights.lights, lights.glow);
+        } else {
+            if (packResting == null) {
+                packResting = RocketSmoke.resting(RocketPackRenderer.PUFFS);
+            }
+            puffsDrawn += RocketPackRenderer.smoke(packResting, clock % 800, RocketSmoke.REST_LOOP, pose.vent, view, 0, packResting.count, lights.lights, lights.glow);
+        }
+        drawCalls++;
     }
 
     private static void puffs(ShaderInstance shader, RocketSmokeBuffer smoke, float time, float loop, float vent, int first, int end) {
@@ -313,6 +341,14 @@ final class RocketRenderer {
             return;
         }
         RocketTimers.begin(Mark.GLOW);
+        if (RocketShaderPacks.inUse()) {
+            if (lights.burning) {
+                RocketPackRenderer.flames(lights.flames, lights.glow, view);
+                drawCalls++;
+            }
+            RocketTimers.end(Mark.GLOW);
+            return;
+        }
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();

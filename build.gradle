@@ -190,10 +190,10 @@ neoForge {
             systemProperty 'arffornia.scene.out', providers.gradleProperty('sceneOut').getOrElse(project.file('build/scenes').absolutePath)
             systemProperty 'arffornia.backend', 'fake'
             programArgument('--username=SceneTest')
-            // frame-time scenes (make scene-gpu) time a 1080p window
+            // frame-time scenes (make scene-gpu) time a 1080p window unless told otherwise
             if (providers.gradleProperty('sceneFpsFrames').present) {
                 systemProperty 'arffornia.scene.fpsFrames', providers.gradleProperty('sceneFpsFrames').get()
-                programArguments.addAll '--width=1920', '--height=1080'
+                programArguments.addAll "--width=${providers.gradleProperty('sceneWidth').getOrElse('1920')}", "--height=${providers.gradleProperty('sceneHeight').getOrElse('1080')}"
             }
         }
 

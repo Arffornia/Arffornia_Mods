@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 /** The answer of the benchmark: the level that suits this computer, the figures behind it, and a button to copy them. */
 final class RocketBenchScreen extends FitScreen {
     private static final int W = 372, PAD = 12, ROW = 20, HEAD = 58, TABLE = 14;
+    private static final float SMALL = 8;
     private static final int[] COLUMNS = {150, 220, 290};
 
     private final RocketBench.Result result;
@@ -74,6 +75,7 @@ final class RocketBenchScreen extends FitScreen {
 
     @Override
     protected void fitRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g, mouseX, mouseY, partialTick);
         int x = left(), y = top();
         ArfKit.panel(g, x, y, W, panelH());
         ArfKit.header(g, x + PAD, y + 10, W - 2 * PAD, title, null);
@@ -105,7 +107,7 @@ final class RocketBenchScreen extends FitScreen {
         if (result.file() != null) {
             small(g, Component.translatable("gui.arffornia.bench.file", "arffornia/" + result.file().getFileName()), x + PAD, at + 12);
         }
-        super.fitRender(g, mouseX, mouseY, partialTick);
+        renderables.forEach(widget -> widget.render(g, mouseX, mouseY, partialTick));
     }
 
     private static void column(GuiGraphics g, String key, int x, int y) {
@@ -117,7 +119,7 @@ final class RocketBenchScreen extends FitScreen {
     }
 
     private static void small(GuiGraphics g, Component text, int x, int y) {
-        ArfKit.text(g, ArfKit.fit(text, ArfKit.Font.BODY, ArfKit.CAPTION, W - 2 * PAD), ArfKit.Font.BODY, ArfKit.CAPTION, x, y, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+        ArfKit.text(g, ArfKit.fit(text, ArfKit.Font.BODY, SMALL, W - 2 * PAD), ArfKit.Font.BODY, SMALL, x, y, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
     }
 
     @Override

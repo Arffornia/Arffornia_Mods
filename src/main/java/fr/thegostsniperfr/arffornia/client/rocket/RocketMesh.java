@@ -12,6 +12,8 @@ import fr.thegostsniperfr.arffornia.rocket.RocketPose;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -21,6 +23,8 @@ import java.io.DataInputStream;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
+import java.util.Comparator;
 
 /**
  * The baked model (tools/rocket/export.py): one vertex buffer for what never moves, one for everything that does, both
@@ -31,12 +35,18 @@ final class RocketMesh implements AutoCloseable {
     private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "rocket/middle.bin");
     private static final float RAD = (float) (Math.PI / 180);
 
+    private record Quad(int bone, int lamp, float nx, float ny, float nz, float[] corners) {
+    }
+
+    private static final class Quads extends ArrayList<Quad> {
+    }
+
     /** A run of quads in one buffer. */
     static final class Part implements AutoCloseable {
         final VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
         final float[] sizes;
 
-        private Part(DataInputStream in) throws IOException {
+        private Part(DataInputStream in, Quads kept) throws IOException {
             sizes = new float[in.readInt()];
             try (ByteBufferBuilder memory = new ByteBufferBuilder(sizes.length * 4 * DefaultVertexFormat.NEW_ENTITY.getVertexSize())) {
                 BufferBuilder builder = new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
@@ -44,8 +54,13 @@ final class RocketMesh implements AutoCloseable {
                     sizes[q] = in.readFloat();
                     int bone = in.readUnsignedByte(), lamp = in.readUnsignedByte();
                     float nx = in.readFloat(), ny = in.readFloat(), nz = in.readFloat();
-                    for (int v = 0; v < 4; v++) {
-                        builder.addVertex(in.readFloat(), in.readFloat(), in.readFloat()).setColor(-1).setUv(in.readFloat(), in.readFloat())
+                    float[] corners = new float[20];
+                    for (int v = 0; v < 20; v++) {
+                        corners[v] = in.readFloat();
+                    }
+                    kept.add(new Quad(bone, lamp, nx, ny, nz, corners));
+                    for (int v = 0; v < 20; v += 5) {
+                        builder.addVertex(corners[v], corners[v + 1], corners[v + 2]).setColor(-1).setUv(corners[v + 3], corners[v + 4])
                                 .setUv1(bone, lamp).setLight(LightTexture.FULL_SKY).setNormal(nx, ny, nz);
                     }
                 }
@@ -89,6 +104,10 @@ final class RocketMesh implements AutoCloseable {
     private final float[] restTurn;
     private final Matrix4f[] world;
     private final FloatBuffer rows;
+    private final Quads quads = new Quads();
+    private final int[] first;
+    @Nullable
+    private VertexBuffer byPart;
 
     RocketMesh() throws IOException {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(Minecraft.getInstance().getResourceManager().open(MODEL)))) {
@@ -116,9 +135,49 @@ final class RocketMesh implements AutoCloseable {
                 world[i] = new Matrix4f();
             }
             rows = MemoryUtil.memAllocFloat(count * 12);
-            fixed = new Part(in);
-            moving = new Part(in);
+            fixed = new Part(in, quads);
+            moving = new Part(in, quads);
         }
+        first = new int[bone.length + 1];
+        quads.sort(Comparator.comparingInt(Quad::bone));
+        for (Quad quad : quads) {
+            first[quad.bone() + 1]++;
+        }
+        for (int i = 0; i < bone.length; i++) {
+            first[i + 1] += first[i];
+        }
+    }
+
+    /** The same quads part after part, as the game's own shaders want them; built only when a shader pack asks. */
+    VertexBuffer byPart() {
+        if (byPart == null) {
+            byPart = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            try (ByteBufferBuilder memory = new ByteBufferBuilder(quads.size() * 4 * DefaultVertexFormat.NEW_ENTITY.getVertexSize())) {
+                BufferBuilder builder = new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+                for (Quad q : quads) {
+                    for (int v = 0; v < 20; v += 5) {
+                        builder.addVertex(q.corners[v], q.corners[v + 1], q.corners[v + 2]).setColor(-1).setUv(q.corners[v + 3], q.corners[v + 4])
+                                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(q.lamp > 0 ? LightTexture.FULL_BRIGHT : LightTexture.FULL_SKY).setNormal(q.nx, q.ny, q.nz);
+                    }
+                }
+                byPart.bind();
+                byPart.upload(builder.buildOrThrow());
+                VertexBuffer.unbind();
+            }
+        }
+        return byPart;
+    }
+
+    int partFirst(int part) {
+        return first[part];
+    }
+
+    int partQuads(int part) {
+        return first[part + 1] - first[part];
+    }
+
+    Matrix4f world(int part) {
+        return world[part];
     }
 
     int matrices() {
@@ -160,6 +219,9 @@ final class RocketMesh implements AutoCloseable {
     public void close() {
         fixed.close();
         moving.close();
+        if (byPart != null) {
+            byPart.close();
+        }
         MemoryUtil.memFree(rows);
     }
 }

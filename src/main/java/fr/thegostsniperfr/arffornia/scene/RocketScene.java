@@ -7,12 +7,14 @@ import fr.thegostsniperfr.arffornia.rocket.RocketShow.Size;
 import fr.thegostsniperfr.arffornia.rocket.RocketShows;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * The rocket show held at its main moments ({@code rocket}), and the same moments timed at each quality level
@@ -52,6 +54,8 @@ public final class RocketScene {
     static List<Shot> timings(BlockPos base) {
         Grade g = Grade.GOAL;
         List<Shot> shots = new ArrayList<>();
+        // Compiles the code and loads the terrain before anything is compared.
+        shots.add(shot(base, "rocket_warm_full" + Shot.FPS_SUFFIX, g.liftoff + 1.2, NOON, 18, 3, 30, 0, 24, 0));
         for (String level : List.of("off", "small", "medium", "full")) {
             shots.add(shot(base, "rocket_idle_" + level + Shot.FPS_SUFFIX, -0.001, NOON, 30, 6, 40, 0, 34, 0));
             if (!level.equals("off")) {
@@ -59,6 +63,7 @@ public final class RocketScene {
                 shots.add(shot(base, "rocket_catch_" + level + Shot.FPS_SUFFIX, g.boostersCaught - 3, NOON, 13, 54, 40, 0, 52, 0));
             }
         }
+        shots.add(shot(base, "rocket_idle_full_x4" + Shot.FPS_SUFFIX, -0.001, NOON, 30, 6, 40, 0, 34, 0));
         // Standing in the smoke, where every pixel is covered by cubes several times over.
         shots.add(shot(base, "rocket_smoke_full" + Shot.FPS_SUFFIX, g.liftoff + 1.8, NOON, 28, 2, 3, 0, 14, 0));
         shots.add(shot(base, "rocket_night_full" + Shot.FPS_SUFFIX, g.liftoff + 1.2, NIGHT, 18, 3, 30, 0, 24, 0));
@@ -68,6 +73,35 @@ public final class RocketScene {
     /** The player's benchmark, whole or quick, then its result screen. */
     static List<Shot> bench(BlockPos base, boolean quick) {
         return List.of(shot(base, quick ? "rocket_bench_quick" : "rocket_bench", -0.001, NOON, 30, 6, 40, 0, 34, 0));
+    }
+
+    /**
+     * A running flight started by the commands: the guided view joined, left and joined again with its key, then a
+     * player who comes back from another dimension in the middle of it.
+     */
+    static List<Shot> live(BlockPos base) {
+        return List.of(
+                live(base, "1_invited", server -> {
+                    server.overworld().setDayTime(NOON);
+                    RocketShows.set(server.overworld(), Optional.of(RocketShow.placed(base)));
+                    command(server, "arffornia rocket launch goal");
+                    command(server, "arffornia rocket jump liftoff");
+                }),
+                live(base, "2_key_join", server -> { }),
+                live(base, "3_key_leave", server -> { }),
+                live(base, "4_key_rejoin", server -> { }),
+                live(base, "5_key_leave_again", server -> { }),
+                live(base, "6_elsewhere", server -> { }),
+                live(base, "7_back_late", server -> { }));
+    }
+
+    private static Shot live(BlockPos base, String name, Consumer<MinecraftServer> before) {
+        Vec3 foot = Vec3.atBottomCenterOf(base);
+        return new Shot(PREFIX + "live_" + name, foot.add(-46, 6, 70), foot.add(0, 60, 0), Optional.empty(), server -> true, before, true);
+    }
+
+    private static void command(MinecraftServer server, String line) {
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(server.overworld()), line);
     }
 
     private static Shot shot(BlockPos base, String name, double seconds, int time, double x, double y, double z, double tx, double ty, double tz) {

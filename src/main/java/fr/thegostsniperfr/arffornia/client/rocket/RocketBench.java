@@ -41,7 +41,8 @@ public final class RocketBench {
     private static final double[][] MOMENTS = {
             {-9, 8}, {FLIGHT.liftoff - 4.5, 15}, {FLIGHT.boostersCaught - 12, 15}, {FLIGHT.shipCaught - 11, 14}, {FLIGHT.seated() - 5, 8}};
     private static final double MINUTE = 60;
-    private static final int WITHOUT = -1;
+    /** Before the levels: the game settles (terrain, compiled code) with the show at full, uncounted, then the game alone. */
+    private static final int SETTLING = -2, WITHOUT = -1;
     /** The first images of a level load it on the card and are not counted. */
     private static final double WARM_UP = 1.5;
     private static final double SMOOTH_AVERAGE = 60, SMOOTH_LOW = 40;
@@ -127,7 +128,7 @@ public final class RocketBench {
         running = true;
         RocketClient.playLocally(at(MOMENTS[0][0]));
         RocketCamera.join();
-        enter(WITHOUT);
+        enter(SETTLING);
     }
 
     private static RocketShow at(double seconds) {
@@ -140,7 +141,7 @@ public final class RocketBench {
         lastImage = 0;
         count = 0;
         RocketClient.hidden = stage == WITHOUT;
-        RocketQuality.forced = stage == WITHOUT ? null : RocketQuality.values()[stage];
+        RocketQuality.forced = stage < 0 ? RocketQuality.FULL : RocketQuality.values()[stage];
         RocketTimers.start();
     }
 
@@ -158,7 +159,7 @@ public final class RocketBench {
             return;
         }
         long now = System.nanoTime();
-        double into = (now - stageBegan) / 1e9, lasts = stage == WITHOUT ? Math.min(10, length / 3) : length;
+        double into = (now - stageBegan) / 1e9, lasts = stage < 0 ? Math.min(15, length / 2) : length;
         if (into > WARM_UP) {
             if (lastImage != 0) {
                 if (count == images.length) {
@@ -169,7 +170,9 @@ public final class RocketBench {
             lastImage = now;
         }
         if (into >= lasts + WARM_UP) {
-            rows.add(row());
+            if (stage != SETTLING) {
+                rows.add(row());
+            }
             if (stage + 1 == RocketQuality.values().length) {
                 finish();
                 return;
@@ -267,7 +270,7 @@ public final class RocketBench {
 
     private static String machine() {
         Minecraft mc = Minecraft.getInstance();
-        return String.format(Locale.ROOT, "%s | %d x %d | %d chunks | %d mods | shaders %s | Arffornia %s", GlUtil.getRenderer(), mc.getWindow().getWidth(), mc.getWindow().getHeight(),
+        return String.format(Locale.ROOT, "%s | %d x %d | %d chunks | %d mods | shaders %s | Arffornia %s", GlUtil.getRenderer().replaceAll("/.*", ""), mc.getWindow().getWidth(), mc.getWindow().getHeight(),
                 mc.options.getEffectiveRenderDistance(), ModList.get().size(), RocketShaderPacks.inUse() ? "on" : "off",
                 ModList.get().getModContainerById(Arffornia.MODID).map(mod -> mod.getModInfo().getVersion().toString()).orElse("?"));
     }

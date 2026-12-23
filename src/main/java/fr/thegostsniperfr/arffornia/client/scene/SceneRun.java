@@ -155,6 +155,7 @@ public final class SceneRun {
                     }
                     return;
                 }
+                RocketSceneHooks.tick(mc, server, shot.name(), ticks);
                 if (RocketSceneHooks.busy()) {
                     ticks = 0;
                     return;

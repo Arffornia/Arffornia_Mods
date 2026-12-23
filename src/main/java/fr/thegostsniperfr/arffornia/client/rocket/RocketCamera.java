@@ -22,6 +22,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.client.settings.KeyModifier;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -31,7 +32,8 @@ import org.lwjgl.glfw.GLFW;
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 final class RocketCamera {
-    static final KeyMapping KEY = new KeyMapping("key.arffornia.rocket_camera", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
+    /** With Control, because every letter alone already does something in the pack; K alone is Iris's shader switch. */
+    static final KeyMapping KEY = new KeyMapping("key.arffornia.rocket_camera", KeyConflictContext.IN_GAME, KeyModifier.CONTROL, InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_K, "key.category.arffornia");
     private static final double OFFER_WITHIN = 200;
     private static final float JOIN_SECONDS = 1;
@@ -127,9 +129,17 @@ final class RocketCamera {
         while (KEY.consumeClick()) {
             pressed = true;
         }
-        if (eye != null && (pressed || RocketClient.current() == null || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0)) {
+        if (pressed) {
+            toggle();
+        } else if (eye != null && (RocketClient.current() == null || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0)) {
             leave();
-        } else if (pressed && offered(mc)) {
+        }
+    }
+
+    static void toggle() {
+        if (eye != null) {
+            leave();
+        } else if (offered(Minecraft.getInstance())) {
             join();
         }
     }

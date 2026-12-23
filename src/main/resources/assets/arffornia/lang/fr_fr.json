@@ -1094,7 +1094,7 @@
   "jei.arffornia.structure.guide.item": "Pour l'avoir sur toi : fabrique-le avec un livre et un lingot de cuivre",
   "key.arffornia.rocket_camera": "Lancement de fusée : suivre ou quitter la caméra",
   "gui.arffornia.rocket.camera.join": "Appuie sur %s pour suivre le lancement",
-  "gui.arffornia.rocket.camera.leave": "Appuie sur %s pour quitter la caméra. Le lancement continue.",
+  "gui.arffornia.rocket.camera.leave": "%s : quitter la caméra",
   "command.arffornia.rocket.none": "Pas de fusée ici. Pose-la avec /arffornia rocket place",
   "command.arffornia.rocket.placed": "Fusée posée. Lance-la avec /arffornia rocket launch goal",
   "command.arffornia.rocket.removed": "Fusée retirée",

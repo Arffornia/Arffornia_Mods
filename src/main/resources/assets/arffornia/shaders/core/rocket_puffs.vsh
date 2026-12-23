@@ -90,8 +90,8 @@ void main() {
     }
     vec4 view = ModelViewMat * vec4(p + q * size, 1.0);
     viewDistance = -view.z;
-    // A cube against the lens would fill the picture and cost the most of all.
-    if (viewDistance < size * 1.2 + 0.5) {
+    // A cube against the lens would fill the picture and cost the most of all. Judged from its middle, so that it goes whole.
+    if (-(ModelViewMat * vec4(p, 1.0)).z < size * 2.0 + 0.5) {
         return;
     }
     gl_Position = ProjMat * view;

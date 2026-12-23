@@ -1,5 +1,12 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.rocket.RocketShow;
+import fr.thegostsniperfr.arffornia.rocket.RocketShows;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import fr.thegostsniperfr.arffornia.scene.RocketScene;
 
 import java.util.Locale;
@@ -18,11 +25,32 @@ public final class RocketSceneHooks {
             RocketBench.start(shot.contains("quick") ? 0.25 : 1);
             return;
         }
+        RocketRenderer.copies = shot.contains("_x4") ? 4 : 1;
         RocketClient.hidden = shot.contains("_off");
         for (RocketQuality quality : RocketQuality.values()) {
             if (shot.contains("_" + quality.name().toLowerCase(Locale.ROOT))) {
                 RocketQuality.forced = quality;
             }
+        }
+    }
+
+    /** In the live scene: joins or leaves the camera, or changes dimension, early in a shot that says so, then logs both clocks. */
+    public static void tick(Minecraft mc, MinecraftServer server, String shot, int ticks) {
+        if (!shot.startsWith(RocketScene.PREFIX + "live")) {
+            return;
+        }
+        if (ticks == 6 && shot.contains("_key")) {
+            RocketCamera.toggle();
+        }
+        if (ticks == 6 && shot.contains("_elsewhere")) {
+            server.execute(() -> server.getPlayerList().getPlayers().getFirst().teleportTo(server.getLevel(Level.NETHER), 0, 100, 0, 0, 0));
+        }
+        if (ticks == 29) {
+            RocketShow known = RocketClient.current();
+            ServerLevel overworld = server.overworld();
+            double there = RocketShows.get(overworld).map(show -> show.seconds(overworld.getGameTime())).orElse(Double.NaN);
+            Arffornia.LOGGER.info(String.format(Locale.ROOT, "Rocket live %s: client %.2f s, server %.2f s, guided view %s, show known %s, dimension %s", shot,
+                    RocketClient.seconds(), there, RocketCamera.active(), known != null, mc.level.dimension().location()));
         }
     }
 

@@ -16,6 +16,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.Mth;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The HUD of spec 023: the tracker (title, {@code step / total}, objective with its icon, hint, keys), its compact
@@ -34,6 +36,8 @@ public final class TutorialHud {
     /** The stack's two widths: the wide one when it fits 30 % of the window at a scale of 2 or more, else the narrow one. */
     public static final int WIDE = 188;
     public static final int NARROW = 128;
+    /** Beside an open screen the tracker takes the column's width up to this one. */
+    static final int WIDEST = 236;
     /** The target line's height; the tracker, chip and queue stack on it with {@link #GAP}, same width and edges. */
     public static final int TARGET_H = 15;
     public static final int GAP = 3;
@@ -86,6 +90,8 @@ public final class TutorialHud {
     @Nullable
     private static ToastClearance.Area area;
     private static long areaAt = -AREA_KEPT_MS;
+    private static Rect2i column = new Rect2i(0, 0, 0, 0);
+    private static long columnAt = -AREA_KEPT_MS;
 
     private static boolean compact() {
         return ClientConfig.TUTORIAL_COMPACT.get();
@@ -157,7 +163,7 @@ public final class TutorialHud {
     private static void enter(GuiGraphics g, int w, int s, boolean l, int current) {
         lean = l;
         WIDTH = w;
-        PAD = WIDTH == WIDE ? 8 : 6;
+        PAD = WIDTH >= WIDE ? 8 : 6;
         scale = s / (float) current;
         vw = Math.round(g.guiWidth() / scale);
         vh = Math.round(g.guiHeight() / scale);
@@ -173,7 +179,7 @@ public final class TutorialHud {
     private static int stackHeight(int w, int s, boolean l, int current) {
         lean = l;
         WIDTH = w;
-        PAD = w == WIDE ? 8 : 6;
+        PAD = w >= WIDE ? 8 : 6;
         FitScale.enter(s / (float) current);
         try {
             return stackHeight();
@@ -269,19 +275,19 @@ public final class TutorialHud {
         int smallest = Math.min(2, current);
         for (boolean l : new boolean[] {false, true}) {
             for (int s = current; s >= smallest; s--) {
-                for (int w : new int[] {WIDE, NARROW}) {
-                    for (boolean onRight : new boolean[] {rightFirst, !rightFirst}) {
-                        int room = onRight ? window.getWidth() - right * current : left * current;
-                        if ((w + 2 * SCREEN_EDGE) * s > room) {
-                            continue;
-                        }
-                        int h = stackHeight(w, s, l, current);
-                        if ((h + 2 * SCREEN_EDGE) * s <= window.getHeight()) {
-                            enter(g, w, s, l, current);
-                            pinned = new int[] {onRight ? vw - w - SCREEN_EDGE : SCREEN_EDGE, atBottom ? vh - h - SCREEN_EDGE : SCREEN_EDGE};
-                            drawPinned(g, compact());
-                            return;
-                        }
+                for (boolean onRight : new boolean[] {rightFirst, !rightFirst}) {
+                    int w = columnWidth(onRight ? window.getWidth() - right * current : left * current, s);
+                    if (w < NARROW) {
+                        continue;
+                    }
+                    int h = stackHeight(w, s, l, current);
+                    if ((h + 2 * SCREEN_EDGE) * s <= window.getHeight()) {
+                        column = onRight ? new Rect2i(right, 0, g.guiWidth() - right, g.guiHeight()) : new Rect2i(0, 0, left, g.guiHeight());
+                        columnAt = Util.getMillis();
+                        enter(g, w, s, l, current);
+                        pinned = new int[] {onRight ? vw - w - SCREEN_EDGE : SCREEN_EDGE, atBottom ? vh - h - SCREEN_EDGE : SCREEN_EDGE};
+                        drawPinned(g, compact());
+                        return;
                     }
                 }
             }
@@ -297,6 +303,16 @@ public final class TutorialHud {
                 return;
             }
         }
+    }
+
+    /** The tracker's width in a column {@code room} window pixels wide: all of it, up to a comfortable line length. */
+    static int columnWidth(int room, int scale) {
+        return Math.min(WIDEST, room / scale - 2 * SCREEN_EDGE);
+    }
+
+    /** The whole side of the open screen the tracker took, in GUI px; JEI leaves it, so its item list never shows around the tracker. */
+    public static Optional<Rect2i> screenColumn() {
+        return Util.getMillis() - columnAt < AREA_KEPT_MS ? Optional.of(column) : Optional.empty();
     }
 
     private static void drawPinned(GuiGraphics g, boolean asStrip) {
@@ -348,7 +364,7 @@ public final class TutorialHud {
 
     private static Content content(TutorialClient client) {
         float textW = textW();
-        List<FormattedText> objectiveLines = ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, WIDTH == WIDE ? 11 : 10, textW, 4);
+        List<FormattedText> objectiveLines = ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, WIDTH >= WIDE ? 11 : 10, textW, 4);
         List<FormattedText> hintLines = lean ? List.<FormattedText>of() : client.hint().map(h -> ArfKit.wrap(h, ArfKit.Font.BODY, BrandPaint.SIZE, textW, 6)).orElse(List.of());
         var player = Minecraft.getInstance().player;
         List<RecipeProgress.Need> needs = RecipeProgress.isRecipe(client.progress()) && player != null
@@ -404,7 +420,7 @@ public final class TutorialHud {
         BrandPaint.segments(g, headX, tileY + 13, headW, step.step(), step.total());
 
         float ty = tileY + TILE + 3;
-        ty += ArfKit.lines(g, objectiveLines, WIDTH == WIDE ? 11 : 10, 12, x + PAD, ty, BrandPaint.TEXT);
+        ty += ArfKit.lines(g, objectiveLines, WIDTH >= WIDE ? 11 : 10, 12, x + PAD, ty, BrandPaint.TEXT);
         if (!hintLines.isEmpty()) {
             ty += 3;
             ty += ArfKit.lines(g, hintLines, BrandPaint.SIZE, 11, x + PAD, ty, BrandPaint.MUTED);

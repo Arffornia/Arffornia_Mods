@@ -1123,6 +1123,11 @@
   "gui.arffornia.bench.use": "Use %s",
   "gui.arffornia.bench.close": "Close",
   "gui.arffornia.bench.file": "Also saved in %s",
-  "gui.arffornia.bench.starts": "Rocket test: about 3 minutes, touch nothing. %s stops it.",
-  "gui.arffornia.bench.stopped": "Rocket test stopped."
+  "gui.arffornia.bench.starts": "Rocket test: about 4 minutes, touch nothing. %s stops it.",
+  "gui.arffornia.bench.stopped": "Rocket test stopped.",
+  "gui.arffornia.bench.value": "%s",
+  "gui.arffornia.bench.value_ms": "%s ms",
+  "gui.arffornia.bench.machine": "%s, %s x %s, view %s, %s mods, shaders %s, Arffornia %s",
+  "gui.arffornia.bench.shaders_on": "on",
+  "gui.arffornia.bench.shaders_off": "off"
 }

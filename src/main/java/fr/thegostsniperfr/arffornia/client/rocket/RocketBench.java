@@ -51,7 +51,7 @@ public final class RocketBench {
     record Row(@Nullable RocketQuality level, double average, double low, double cpu, double gpu, double wholeCpu, double wholeGpu) {
     }
 
-    record Result(List<Row> rows, RocketQuality advised, boolean smooth, boolean capped, String machine, @Nullable Path file) {
+    record Result(List<Row> rows, RocketQuality advised, boolean smooth, boolean capped, Component machine, @Nullable Path file) {
         List<Component> lines() {
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("gui.arffornia.bench.title"));
@@ -64,7 +64,7 @@ public final class RocketBench {
             if (capped) {
                 lines.add(Component.translatable("gui.arffornia.bench.capped"));
             }
-            lines.add(Component.literal(machine));
+            lines.add(machine);
             return lines;
         }
 
@@ -268,10 +268,10 @@ public final class RocketBench {
         Minecraft.getInstance().setScreen(new RocketBenchScreen(result));
     }
 
-    private static String machine() {
+    private static Component machine() {
         Minecraft mc = Minecraft.getInstance();
-        return String.format(Locale.ROOT, "%s | %d x %d | %d chunks | %d mods | shaders %s | Arffornia %s", GlUtil.getRenderer().replaceAll("/.*", ""), mc.getWindow().getWidth(), mc.getWindow().getHeight(),
-                mc.options.getEffectiveRenderDistance(), ModList.get().size(), RocketShaderPacks.inUse() ? "on" : "off",
+        return Component.translatable("gui.arffornia.bench.machine", GlUtil.getRenderer().replaceAll("/.*", ""), mc.getWindow().getWidth(), mc.getWindow().getHeight(),
+                mc.options.getEffectiveRenderDistance(), ModList.get().size(), Component.translatable(RocketShaderPacks.inUse() ? "gui.arffornia.bench.shaders_on" : "gui.arffornia.bench.shaders_off"),
                 ModList.get().getModContainerById(Arffornia.MODID).map(mod -> mod.getModInfo().getVersion().toString()).orElse("?"));
     }
 

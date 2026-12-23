@@ -93,9 +93,9 @@ final class RocketBenchScreen extends FitScreen {
             }
             Component name = row.level() == null ? Component.translatable("gui.arffornia.bench.without") : RocketBench.name(row.level());
             cell(g, name, x + PAD, at, advised);
-            cell(g, Component.literal(RocketBench.whole(row.average())), x + COLUMNS[0], at, advised);
-            cell(g, Component.literal(RocketBench.whole(row.low())), x + COLUMNS[1], at, advised);
-            cell(g, Component.literal(row.level() == null ? "" : RocketBench.millis(row.gpu()) + " ms"), x + COLUMNS[2], at, advised);
+            cell(g, Component.translatable("gui.arffornia.bench.value", RocketBench.whole(row.average())), x + COLUMNS[0], at, advised);
+            cell(g, Component.translatable("gui.arffornia.bench.value", RocketBench.whole(row.low())), x + COLUMNS[1], at, advised);
+            cell(g, row.level() == null ? Component.empty() : Component.translatable("gui.arffornia.bench.value_ms", RocketBench.millis(row.gpu())), x + COLUMNS[2], at, advised);
             at += ROW;
         }
         at += 6;
@@ -103,7 +103,7 @@ final class RocketBenchScreen extends FitScreen {
             small(g, Component.translatable(result.capped() ? "gui.arffornia.bench.capped" : "gui.arffornia.bench.not_smooth"), x + PAD, at);
             at += 16;
         }
-        small(g, Component.literal(result.machine()), x + PAD, at);
+        small(g, result.machine(), x + PAD, at);
         if (result.file() != null) {
             small(g, Component.translatable("gui.arffornia.bench.file", "arffornia/" + result.file().getFileName()), x + PAD, at + 12);
         }

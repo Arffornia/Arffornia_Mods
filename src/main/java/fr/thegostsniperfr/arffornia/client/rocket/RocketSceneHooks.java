@@ -22,7 +22,7 @@ public final class RocketSceneHooks {
         }
         if (shot.contains("bench")) {
             RocketQuality.forced = null;
-            RocketBench.start(shot.contains("quick") ? 0.25 : 1);
+            type(shot.contains("quick") ? "arffornia bench rocket quick" : "arffornia bench rocket");
             return;
         }
         RocketRenderer.copies = shot.contains("_x4") ? 4 : 1;
@@ -45,6 +45,9 @@ public final class RocketSceneHooks {
         if (ticks == 6 && shot.contains("_elsewhere")) {
             server.execute(() -> server.getPlayerList().getPlayers().getFirst().teleportTo(server.getLevel(Level.NETHER), 0, 100, 0, 0, 0));
         }
+        if (ticks == 6 && shot.contains("_typed_hold")) {
+            type("arffornia rocket hold");
+        }
         if (ticks == 29) {
             RocketShow known = RocketClient.current();
             ServerLevel overworld = server.overworld();
@@ -52,6 +55,10 @@ public final class RocketSceneHooks {
             Arffornia.LOGGER.info(String.format(Locale.ROOT, "Rocket live %s: client %.2f s, server %.2f s, guided view %s, show known %s, dimension %s", shot,
                     RocketClient.seconds(), there, RocketCamera.active(), known != null, mc.level.dimension().location()));
         }
+    }
+
+    private static void type(String command) {
+        Minecraft.getInstance().player.connection.sendCommand(command);
     }
 
     /** A benchmark is playing: the shot is its result screen. */

@@ -1123,6 +1123,11 @@
   "gui.arffornia.bench.use": "Utiliser %s",
   "gui.arffornia.bench.close": "Fermer",
   "gui.arffornia.bench.file": "Aussi enregistré dans %s",
-  "gui.arffornia.bench.starts": "Test de la fusée : environ 3 minutes, ne touche à rien. %s l'arrête.",
-  "gui.arffornia.bench.stopped": "Test de la fusée arrêté."
+  "gui.arffornia.bench.starts": "Test de la fusée : environ 4 minutes, ne touche à rien. %s l'arrête.",
+  "gui.arffornia.bench.stopped": "Test de la fusée arrêté.",
+  "gui.arffornia.bench.value": "%s",
+  "gui.arffornia.bench.value_ms": "%s ms",
+  "gui.arffornia.bench.machine": "%s, %s x %s, vue %s, %s mods, shaders %s, Arffornia %s",
+  "gui.arffornia.bench.shaders_on": "oui",
+  "gui.arffornia.bench.shaders_off": "non"
 }

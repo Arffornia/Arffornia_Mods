@@ -35,7 +35,7 @@ public final class RocketScene {
         shots.add(shot(base, "rocket_02_load_full", -25, NOON, 26, 14, 40, 0, 26, 4));
         shots.add(shot(base, "rocket_03_ignition_full", g.liftoff - 0.3, NOON, 34, 4, 58, 0, 28, 0));
         shots.add(shot(base, "rocket_04_liftoff_full", g.liftoff + 2.5, NOON, -46, 6, 70, 0, 42, 0));
-        shots.add(shot(base, "rocket_05_separation_full", g.separation + 1.8, NOON, -50, 40, 95, 0, 120, 0));
+        shots.add(shot(base, "rocket_05_separation_full", g.separation + 1.8, NOON, -70, 60, 130, 0, 185, 0));
         shots.add(shot(base, "rocket_06_booster_braking_full", g.boostersCaught - 3, NOON, 30, 30, 62, 0, 52, 0));
         shots.add(shot(base, "rocket_07_booster_catch_full", g.boostersCaught + 1, NOON, 22, 54, 38, 0, 50, 0));
         shots.add(shot(base, "rocket_08_ship_braking_full", g.shipCaught - 2.5, NOON, 26, 50, 52, 0, 70, 0));
@@ -92,7 +92,8 @@ public final class RocketScene {
                 live(base, "4_key_rejoin", server -> { }),
                 live(base, "5_key_leave_again", server -> { }),
                 live(base, "6_elsewhere", server -> { }),
-                live(base, "7_back_late", server -> { }));
+                live(base, "7_back_late", server -> { }),
+                live(base, "8_typed_hold", server -> { }));
     }
 
     private static Shot live(BlockPos base, String name, Consumer<MinecraftServer> before) {

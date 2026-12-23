@@ -10,6 +10,7 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.command.ArfforniaCommand;
 import fr.thegostsniperfr.arffornia.command.admin.AccountResetCommand;
+import fr.thegostsniperfr.arffornia.command.admin.GameModeShortcuts;
 import fr.thegostsniperfr.arffornia.compat.CatnipServicesInit;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.ClaimWatch;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.WrenchClaims;
@@ -146,6 +147,7 @@ public class Arffornia {
         // (the zone preview and the GameTests run on it).
         event.getDispatcher().register(Commands.literal("arffornia").then(ZoneCommand.register()).then(TetherCommand.register())
                 .then(AccountResetCommand.register()));
+        GameModeShortcuts.register(event.getDispatcher());
         if (this.rewardHandler != null) {
             ArfforniaCommand.register(event.getDispatcher(), this.rewardHandler);
         }

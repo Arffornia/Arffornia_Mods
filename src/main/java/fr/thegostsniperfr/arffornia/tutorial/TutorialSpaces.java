@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Where instanced tutorials run: the tutorial dimension and its plots. The engine asks; the implementation keeps the
@@ -18,6 +19,9 @@ public interface TutorialSpaces {
         BlockPos origin();
 
         ServerLevel level();
+
+        /** The controller of the finished Space Elevator that stands behind the plot, if its template has one. */
+        Optional<BlockPos> tower();
     }
 
     /** What happened to a player asking for a plot. */

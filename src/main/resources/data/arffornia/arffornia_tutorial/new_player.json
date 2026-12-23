@@ -256,6 +256,11 @@
         {
           "type": "sound",
           "id": "minecraft:block.note_block.chime"
+        },
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.new_player.craft_elevator.toast",
+          "icon": "arffornia:space_elevator"
         }
       ],
       "solution": [
@@ -357,6 +362,9 @@
         {
           "type": "power_on",
           "group": "workshop"
+        },
+        {
+          "type": "launch_tower"
         },
         {
           "type": "toast",
@@ -604,6 +612,9 @@
           "type": "title",
           "text": "tutorial.arffornia.new_player.liftoff.title",
           "subtitle": "tutorial.arffornia.new_player.liftoff.subtitle"
+        },
+        {
+          "type": "launch_tower"
         },
         {
           "type": "particles",

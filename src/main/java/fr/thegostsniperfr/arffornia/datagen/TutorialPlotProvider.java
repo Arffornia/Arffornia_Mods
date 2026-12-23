@@ -56,6 +56,9 @@ public final class TutorialPlotProvider implements DataProvider {
     public static final BlockPos SMELTER_CONTROLLER = new BlockPos(27, DECK + 2, 8);
     public static final BlockPos SMELTER_OUTPUT = new BlockPos(28, DECK + 1, 7);
 
+    /** The finished Space Elevator's controller, on its islet north of the deck: framed by the gantry from the arrival. */
+    public static final BlockPos TOWER = new BlockPos(17, 1, -12);
+
     private final PackOutput output;
     private final Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
     private final Map<BlockPos, String> markers = new LinkedHashMap<>();
@@ -92,6 +95,9 @@ public final class TutorialPlotProvider implements DataProvider {
         cargoYards();
         pathLanterns();
         markers.put(new BlockPos(17, DECK + 1, 27), "spawn:180");
+        BlockPos anchor = new BlockPos(17, DECK + 3, 27);
+        BlockPos toTower = TOWER.subtract(anchor);
+        markers.put(anchor, "tower:" + toTower.getX() + "," + toTower.getY() + "," + toTower.getZ());
     }
 
     /** Deck footprint: x 1..33, z 1..29 with the corners cut. */

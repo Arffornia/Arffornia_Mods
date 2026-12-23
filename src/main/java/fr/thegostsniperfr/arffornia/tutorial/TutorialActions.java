@@ -27,7 +27,7 @@ import java.util.Set;
 /** Runs a step's actions: the server ones here, the client ones through {@link TutorialHooks#clientAction}. */
 final class TutorialActions {
     /** Actions that change the plot itself: run once for the party, not once per member. */
-    private static final Set<String> ONCE = Set.of("set_block");
+    private static final Set<String> ONCE = Set.of("set_block", "launch_tower");
 
     private TutorialActions() {
     }
@@ -63,6 +63,10 @@ final class TutorialActions {
     }
 
     private static void runOnce(TutorialAction action, TutorialSpaces.Plot plot) {
+        if ("launch_tower".equals(action.type())) {
+            plot.tower().ifPresent(tower -> PlotLandmark.launch(plot.level(), tower));
+            return;
+        }
         if ("set_block".equals(action.type())) {
             Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(action.string("block")));
             plot.level().setBlockAndUpdate(at(plot.origin(), action.args().getAsJsonArray("pos")), block == null ? Blocks.AIR.defaultBlockState() : block.defaultBlockState());

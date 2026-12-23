@@ -654,6 +654,7 @@
   "tutorial.arffornia.new_player.preview.your_turn": "À toi de jouer !",
   "tutorial.arffornia.new_player.craft_elevator.objective": "Fabrique un ascenseur spatial et pose-le sur la plateforme",
   "tutorial.arffornia.new_player.craft_elevator.hint": "Ses objets sont dans le tonneau de gauche. Le suivi montre la recette 3x3, %key:key.jei.showRecipe% dans JEI aussi.",
+  "tutorial.arffornia.new_player.craft_elevator.toast": "Cette console commande la tour. Chez toi, la tienne deviendra aussi haute que celle du fond.",
   "tutorial.arffornia.new_player.pick_goal.objective": "Appuie sur %key:key.arffornia.open_graph% et cible l'objectif qui brille",
   "tutorial.arffornia.new_player.pick_goal.hint": "Un objectif (jalon), c'est ce que ton équipe vise. Le HUD montre ta cible.",
   "tutorial.arffornia.new_player.deliver.objective": "Livre ce que montre l'ascenseur spatial, puis lance",

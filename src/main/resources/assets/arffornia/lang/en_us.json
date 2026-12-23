@@ -654,6 +654,7 @@
   "tutorial.arffornia.new_player.preview.your_turn": "Your turn!",
   "tutorial.arffornia.new_player.craft_elevator.objective": "Craft a Space Elevator and place it on the pad",
   "tutorial.arffornia.new_player.craft_elevator.hint": "Its items are in the left barrel. The tracker shows the 3x3 recipe, %key:key.jei.showRecipe% in JEI too.",
+  "tutorial.arffornia.new_player.craft_elevator.toast": "This console runs the tower. At home, yours grows as tall as the one behind.",
   "tutorial.arffornia.new_player.pick_goal.objective": "Press %key:key.arffornia.open_graph% and target the glowing goal",
   "tutorial.arffornia.new_player.pick_goal.hint": "A goal (milestone) is what your team works for. The HUD shows your target.",
   "tutorial.arffornia.new_player.deliver.objective": "Deliver what the Space Elevator shows, then launch",

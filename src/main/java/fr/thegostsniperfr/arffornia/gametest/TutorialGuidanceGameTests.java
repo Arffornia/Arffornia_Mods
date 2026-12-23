@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorGoals;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.network.ClientboundTourGoalsPacket;
@@ -126,6 +127,27 @@ public final class TutorialGuidanceGameTests {
         }
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block));
         return true;
+    }
+
+    /** The plot has no room for the real structure, so a newcomer sees what their console becomes behind the factory. */
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_guidance")
+    public static void aFinishedSpaceElevatorStandsBehindTheTourAndServesNoGoal(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> {
+                    ServerLevel level = player.serverLevel();
+                    BlockPos tower = session(player).plot().tower().orElseThrow();
+                    level.getChunk(tower);
+
+                    helper.assertTrue(level.getBlockEntity(tower) instanceof SpaceElevatorBlockEntity built && built.isPowered()
+                            && built.builtPhase() == ElevatorPhases.LAST && built.getLinkedProgressionId() <= 0, "a whole tower linked to no team");
+                    helper.assertTrue(tower.getZ() < session(player).origin().getZ(), "it stands past the plot's edge, out of the player's way");
+                    leaveServer(player);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_guidance")

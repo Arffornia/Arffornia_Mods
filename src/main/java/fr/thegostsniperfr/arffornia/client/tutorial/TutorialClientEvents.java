@@ -69,7 +69,6 @@ public final class TutorialClientEvents {
             return;
         }
         TutorialClient.INSTANCE.tick(mc);
-        TutorialHighlights.tick(mc);
         TutorialTrail.tick(mc);
         if (TutorialCamera.active()) {
             while (mc.options.keyJump.consumeClick()) {

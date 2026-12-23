@@ -285,7 +285,7 @@ public final class TutorialUi implements TutorialHooks {
             rows.add(new ClientboundTutorialMenuPacket.Row(def.key(), def.title().render(language), tutorialIcon(def), (float) def.minutes(),
                     progress.status().getSerializedName(), Math.max(0, step), def.steps().size(),
                     progress.status() == TutorialStatus.COMPLETED && progress.version() < def.version(), !def.space().isInstanced(),
-                    preview(def).isPresent()));
+                    def.preview() != null));
         }
         rows.sort((a, b) -> Boolean.compare(a.world(), b.world()));
         List<ClientboundTutorialMenuPacket.Tip> tips = new ArrayList<>();
@@ -437,25 +437,13 @@ public final class TutorialUi implements TutorialHooks {
         return ServerLang.translatable("gui.arffornia.tutorial.notice.rewind_leader_only", leader);
     }
 
-    /** The tour's preview: its first {@code camera_tour}, the one a step plays on entry. */
-    static Optional<TutorialAction> preview(TutorialDef def) {
-        for (TutorialStep step : def.steps()) {
-            for (TutorialAction action : step.onEnter()) {
-                if ("camera_tour".equals(action.type())) {
-                    return Optional.of(action);
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
     /**
-     * Watch the preview again, from the menu: only inside the session's plot, whose blocks the shots look at. It is a
+     * Watch the preview, from the menu: only inside the session's plot, whose blocks the shots look at. It is a
      * replay, so it never reports {@code cinematic_done} and paces nothing.
      */
     static void replayPreview(ServerPlayer player) {
         Optional<TutorialSession> session = Tutorials.sessionOf(player.getUUID()).filter(s -> s.plot() != null && TutorialDimension.isIn(player));
-        Optional<TutorialAction> preview = session.flatMap(s -> preview(s.def()));
+        Optional<TutorialAction> preview = session.map(s -> s.def().preview());
         if (preview.isEmpty()) {
             return;
         }

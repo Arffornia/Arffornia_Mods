@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * the types of {@link TutorialFormat}. The first error is thrown with the path of the field.
  */
 public final class TutorialParser {
-    private static final Set<String> TOP = Set.of("$schema", "format", "id", "version", "title", "minutes", "space", "requires", "rewards", "steps");
+    private static final Set<String> TOP = Set.of("$schema", "format", "id", "version", "title", "minutes", "space", "requires", "rewards", "steps", "preview");
     private static final Set<String> STEP = Set.of("id", "objective", "hint", "checkpoint", "category", "priority", "on_enter", "complete_when",
             "on_complete", "solution", "skip_if");
     private static final Pattern STEP_ID = Pattern.compile("^[a-z0-9_]{1,48}$");
@@ -79,7 +79,21 @@ public final class TutorialParser {
                         + "cannot be completed by a client report");
             }
         }
-        return new TutorialDef(id, version, title, minutes, space, requires, List.copyOf(rewards), List.copyOf(steps));
+        return new TutorialDef(id, version, title, minutes, space, requires, List.copyOf(rewards), List.copyOf(steps), preview(json, space));
+    }
+
+    @Nullable
+    private static TutorialAction preview(JsonObject json, TutorialSpace space) throws TutorialFormatException {
+        if (!json.has("preview")) {
+            return null;
+        }
+        if (!space.isInstanced()) {
+            throw new TutorialFormatException("preview: only an instanced tutorial has a plot to film");
+        }
+        JsonObject args = object(json.get("preview"), "preview");
+        onlyKeys(args, Set.of("shots"), "preview");
+        cameraTour(required(args, "shots", "preview"), "preview.shots");
+        return new TutorialAction("camera_tour", args);
     }
 
     private static TutorialSpace space(JsonObject json) throws TutorialFormatException {

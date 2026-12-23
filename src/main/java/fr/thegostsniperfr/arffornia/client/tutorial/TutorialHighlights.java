@@ -6,7 +6,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -25,15 +24,11 @@ import java.util.Objects;
 
 /**
  * What a step points at (spec 023 Guide, viewer and HUD): blocks of the plot get an orange outline and a light beam,
- * inventory slots and screen widgets an outline. After 30 s without progress the outline pulses harder and the view
- * turns gently toward the block, once every 30 s; nothing is ever done for the player.
+ * inventory slots and screen widgets an outline. After 30 s without progress the outline pulses harder. The player's
+ * view is never turned for them (owner, 2026-12-23).
  */
 public final class TutorialHighlights {
     private static final long NUDGE_AFTER_MS = 30_000;
-    private static final int NUDGE_TICKS = 16;
-
-    private static long lastNudgeAt;
-    private static int nudgeTicks;
 
     private TutorialHighlights() {
     }
@@ -134,41 +129,5 @@ public final class TutorialHighlights {
         g.fill(x, y + h - 1, x + w, y + h, colour);
         g.fill(x, y + 1, x + 1, y + h - 1, colour);
         g.fill(x + w - 1, y + 1, x + w, y + h - 1, colour);
-    }
-
-    /** Turns the view toward the first highlighted block, a little each tick, once every 30 s without progress. */
-    static void tick(Minecraft mc) {
-        LocalPlayer player = mc.player;
-        if (player == null || mc.screen != null || TutorialCamera.active()) {
-            return;
-        }
-        long now = Util.getMillis();
-        if (nudgeTicks == 0) {
-            if (TutorialClient.INSTANCE.stepAgeMs() < NUDGE_AFTER_MS || now - lastNudgeAt < NUDGE_AFTER_MS) {
-                return;
-            }
-            if (TutorialClient.INSTANCE.highlights().stream().noneMatch(h -> h.kind() == TutorialClient.Kind.BLOCK && h.trail())) {
-                return;
-            }
-            lastNudgeAt = now;
-            nudgeTicks = NUDGE_TICKS;
-        }
-        nudgeTicks--;
-        AABB target = TutorialClient.INSTANCE.highlights().stream().filter(h -> h.kind() == TutorialClient.Kind.BLOCK && h.trail())
-                .map(TutorialClient.Highlight::box).findFirst().orElse(null);
-        if (target == null) {
-            nudgeTicks = 0;
-            return;
-        }
-        Vec3 d = target.getCenter().subtract(player.getEyePosition());
-        float yaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
-        float pitch = (float) (-Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
-        player.setYRot(player.getYRot() + Mth.wrapDegrees(yaw - player.getYRot()) * 0.12f);
-        player.setXRot(player.getXRot() + (pitch - player.getXRot()) * 0.12f);
-    }
-
-    static void reset() {
-        lastNudgeAt = Util.getMillis();
-        nudgeTicks = 0;
     }
 }

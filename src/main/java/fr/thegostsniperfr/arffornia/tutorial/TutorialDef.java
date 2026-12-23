@@ -3,12 +3,16 @@ package fr.thegostsniperfr.arffornia.tutorial;
 import com.google.gson.JsonArray;
 import fr.thegostsniperfr.arffornia.shop.RewardEntry;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** One tutorial file, {@code data/<namespace>/arffornia_tutorial/<id>.json}, after validation. */
+/**
+ * One tutorial file, {@code data/<namespace>/arffornia_tutorial/<id>.json}, after validation. {@code preview} is the film
+ * of its plot, a {@code camera_tour} the player starts from the menu; no step plays it.
+ */
 public record TutorialDef(ResourceLocation id, int version, TutorialText title, double minutes, TutorialSpace space, JsonArray requires,
-                          List<RewardEntry> rewards, List<TutorialStep> steps) {
+                          List<RewardEntry> rewards, List<TutorialStep> steps, @Nullable TutorialAction preview) {
     public static final String FORMAT = "arffornia.tutorial/1";
 
     public int indexOf(String stepId) {

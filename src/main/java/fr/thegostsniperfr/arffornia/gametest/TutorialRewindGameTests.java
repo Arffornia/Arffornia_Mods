@@ -107,7 +107,7 @@ public final class TutorialRewindGameTests {
                     Tutorials.Rewind again = Tutorials.previousStep(player);
 
                     helper.assertTrue(restart == Tutorials.Rewind.DONE, "restarted, got " + restart);
-                    helper.assertTrue("arrival".equals(stepOf(player)), "on the first step, got " + stepOf(player));
+                    helper.assertTrue("craft_elevator".equals(stepOf(player)), "on the first step, got " + stepOf(player));
                     helper.assertTrue(again == Tutorials.Rewind.NOTHING_BEFORE, "nothing before the first step, got " + again);
                     helper.assertTrue(status(player, TutorialUi.NEW_PLAYER) == TutorialStatus.IN_PROGRESS, "still running");
                     leaveServer(player);
@@ -279,7 +279,7 @@ public final class TutorialRewindGameTests {
                     Tutorials.Rewind restart = Tutorials.restart(friend);
 
                     helper.assertTrue(restart == Tutorials.Rewind.DONE, "the new leader restarts, got " + restart);
-                    helper.assertTrue("arrival".equals(stepOf(friend)), "on the first step, got " + stepOf(friend));
+                    helper.assertTrue("craft_elevator".equals(stepOf(friend)), "on the first step, got " + stepOf(friend));
                     leaveServer(friend);
                 })
                 .thenSucceed();

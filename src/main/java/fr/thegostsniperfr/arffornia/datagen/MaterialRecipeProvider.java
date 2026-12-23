@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.datagen;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import net.minecraft.data.CachedOutput;
@@ -9,6 +10,8 @@ import net.minecraft.data.PackOutput;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -55,6 +58,40 @@ public final class MaterialRecipeProvider implements DataProvider {
                 stack(own("gunmetal_ingot"), 8)), "c:ingots/tin", "c:ingots/zinc")));
         list.addAll(assemblerRecipes());
         return list;
+    }
+
+    /** The item a guide page shows for a tag; a tag missing here stops the datagen, so no recipe is left out unseen. */
+    private static final Map<String, String> TAG_EXAMPLES = Map.of("c:ingots/iron", "minecraft:iron_ingot", "c:ingots/copper", "minecraft:copper_ingot",
+            "minecraft:logs", "minecraft:oak_log", "minecraft:planks", "minecraft:oak_planks");
+
+    /** The recipes of {@code machine} that every world has, as a guide section; empty when it has none. */
+    static String guideTable(String machine, GuideMarkdown.Language language) {
+        List<String> rows = recipes().stream().map(Recipe::json)
+                .filter(json -> json.get("machine").getAsString().equals(own(machine)) && !json.has("neoforge:conditions"))
+                .map(MaterialRecipeProvider::guideRow).toList();
+        return rows.isEmpty() ? "" : GuideMarkdown.recipeTable(language, rows);
+    }
+
+    private static String guideRow(JsonObject recipe) {
+        List<String> inputs = new ArrayList<>();
+        for (JsonElement entry : recipe.getAsJsonArray("ingredients")) {
+            JsonObject ingredient = entry.getAsJsonObject().getAsJsonObject("ingredient");
+            String id = ingredient.has("item") ? ingredient.get("item").getAsString() : TAG_EXAMPLES.get(ingredient.get("tag").getAsString());
+            inputs.add(entry.getAsJsonObject().get("count").getAsInt() + " " + GuideMarkdown.itemLink(Objects.requireNonNull(id, "no example item for " + ingredient)));
+        }
+        if (recipe.has("fluid_ingredients")) {
+            recipe.getAsJsonArray("fluid_ingredients").forEach(fluid -> inputs.add(guideFluid(fluid.getAsJsonObject())));
+        }
+        JsonObject result = recipe.getAsJsonArray("results").get(0).getAsJsonObject();
+        String made = result.get("count").getAsInt() + " " + GuideMarkdown.itemLink(result.get("id").getAsString());
+        if (recipe.has("fluid_results")) {
+            made += ", " + guideFluid(recipe.getAsJsonArray("fluid_results").get(0).getAsJsonObject());
+        }
+        return "| " + String.join(", ", inputs) + " | " + made + " |\n";
+    }
+
+    private static String guideFluid(JsonObject fluid) {
+        return fluid.get("amount").getAsInt() + " mB " + GuideMarkdown.itemLink(fluid.get("fluid").getAsString() + "_bucket");
     }
 
     /** Spec 028: the seven parts and the two combos, made only by the Assembler. */

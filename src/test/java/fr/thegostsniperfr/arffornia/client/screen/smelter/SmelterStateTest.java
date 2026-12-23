@@ -1,8 +1,10 @@
 package fr.thegostsniperfr.arffornia.client.screen.smelter;
 
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
+import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterState.Charge;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
@@ -13,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SmelterStateTest {
     private static SmelterState coal(MachineStatus status, int progress, int burn) {
-        return new SmelterState(status, progress, burn, false, true, false);
+        return new SmelterState(status, progress, burn, Charge.COMPLETE, true, false, false);
     }
 
     @Test
@@ -31,16 +33,32 @@ class SmelterStateTest {
 
     @Test
     void aFullTarTankAddsDrainingToTheOutputAdvice() {
-        SmelterState state = new SmelterState(MachineStatus.OUTPUT_FULL, 1000, 600, false, true, true);
+        SmelterState state = new SmelterState(MachineStatus.OUTPUT_FULL, 1000, 600, Charge.COMPLETE, true, false, true);
 
         assertEquals("gui.arffornia.smelter.state.output_or_tank", state.sentenceKey());
     }
 
     @Test
-    void anIdleKilnWithAnEmptyChargeAsksForOreAndCoal() {
-        SmelterState state = new SmelterState(MachineStatus.IDLE, 0, 0, true, true, false);
+    void anEmptyColdKilnAsksForIngredientsAndFuel() {
+        SmelterState state = new SmelterState(MachineStatus.IDLE, 0, 0, Charge.EMPTY, true, false, false);
+
+        assertEquals("gui.arffornia.smelter.state.waiting_fuel", state.sentenceKey());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"400,false", "0,true"})
+    void anEmptyKilnThatBurnsOrHoldsFuelAsksForIngredientsOnly(int burn, boolean fuelLoaded) {
+        SmelterState state = new SmelterState(MachineStatus.IDLE, 0, burn, Charge.EMPTY, true, fuelLoaded, false);
 
         assertEquals("gui.arffornia.smelter.state.waiting", state.sentenceKey());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PARTIAL,partial", "REFUSED,refused", "COMPLETE,ready"})
+    void anIdleKilnSaysWhatTheRecipesThinkOfItsCharge(Charge charge, String sentence) {
+        SmelterState state = new SmelterState(MachineStatus.IDLE, 0, 0, charge, true, false, false);
+
+        assertEquals("gui.arffornia.smelter.state." + sentence, state.sentenceKey());
     }
 
     @Test
@@ -58,15 +76,15 @@ class SmelterStateTest {
 
     @Test
     void aKineticSmelterShowsNoFireNoCrustAndNoCoalAdvice() {
-        SmelterState running = new SmelterState(MachineStatus.RUNNING, 500, 0, false, false, false);
-        SmelterState stopped = new SmelterState(MachineStatus.NO_ENERGY, 500, 0, false, false, false);
+        SmelterState running = new SmelterState(MachineStatus.RUNNING, 500, 0, Charge.COMPLETE, false, false, false);
+        SmelterState stopped = new SmelterState(MachineStatus.NO_ENERGY, 500, 0, Charge.COMPLETE, false, false, false);
 
         assertFalse(running.burning());
         assertFalse(running.frozen());
         assertEquals("gui.arffornia.smelter.state.no_rotation", stopped.sentenceKey());
         assertEquals(SmelterState.Part.NONE, stopped.fault());
         assertEquals(SmelterState.Mood.BLOCKED, stopped.mood());
-        assertEquals("gui.arffornia.smelter.state.waiting_kinetic", new SmelterState(MachineStatus.IDLE, 0, 0, true, false, false).sentenceKey());
+        assertEquals("gui.arffornia.smelter.state.waiting", new SmelterState(MachineStatus.IDLE, 0, 0, Charge.EMPTY, false, false, false).sentenceKey());
     }
 
     @Test

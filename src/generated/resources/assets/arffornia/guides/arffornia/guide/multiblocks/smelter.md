@@ -11,9 +11,19 @@ item_ids:
 
 Build the structure, then use the Wrench on <ItemLink id="arffornia:smelter_controller" optional /> to form it.
 
-The Smelter burns coal or any furnace fuel: put it in the Firebox, the hatch under the fire window, by hand or with a hopper. Ore goes in through the Item Input Port in the middle of the top, under the crown's hopper: a hopper set on top feeds it. Ingots come out of the Item Output Port, low on the tap side. It takes no electricity. With Create, a Kinetic Input Port turned at 32 RPM or more may take the Firebox's place.
+The Smelter burns coal or any furnace fuel: put it in the Firebox, the hatch under the fire window, by hand or with a hopper. The ingredients go in through the Item Input Port in the middle of the top, under the crown's hopper: a hopper set on top feeds it. The result comes out of the Item Output Port, low on the tap side. It takes no electricity. With Create, a Kinetic Input Port turned at 32 RPM or more may take the Firebox's place.
 
 One brick of the middle layer may be a Fluid Output Port. The Smelter needs it to keep wood tar: empty it with a bucket or a pipe.
+
+## What it makes
+
+| Put in | Get |
+|---|---|
+| 4 <ItemLink id="minecraft:oak_log" optional /> | 1 <ItemLink id="minecraft:charcoal" optional />, 250 mB <ItemLink id="arffornia:wood_tar_bucket" optional /> |
+| 2 <ItemLink id="minecraft:iron_ingot" optional />, 1 <ItemLink id="minecraft:charcoal" optional /> | 2 <ItemLink id="arffornia:blister_steel_ingot" optional /> |
+| 2 <ItemLink id="arffornia:blister_steel_ingot" optional />, 1 <ItemLink id="minecraft:clay_ball" optional /> | 2 <ItemLink id="arffornia:crucible_steel_ingot" optional /> |
+
+JEI shows every recipe: press its uses key (U by default) on the controller.
 
 ## Blocks needed
 

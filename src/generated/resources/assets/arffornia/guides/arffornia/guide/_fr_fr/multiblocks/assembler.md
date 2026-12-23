@@ -15,6 +15,18 @@ L'Assembleuse réunit jusqu'à quatre objets et un fluide en une pièce, une pi�
 
 Le bloc moteur à l'arrière l'alimente. Choisis-en un : le Port d'entrée d'énergie (l'électricité de n'importe quel mod, 2 000 FE par pièce), un Foyer (du combustible de four, un charbon pour huit pièces) ou, avec Create, un Port d'entrée cinétique tourné par un axe à 32 tr/min ou plus. Les trois vont à la même vitesse. Sans combustible, énergie ni rotation, l'Assembleuse attend.
 
+## Ce qu'elle fabrique
+
+| Mets | Reçois |
+|---|---|
+| 4 <ItemLink id="minecraft:oak_planks" optional />, 100 mB <ItemLink id="arffornia:wood_tar_bucket" optional /> | 4 <ItemLink id="arffornia:tarred_plank" optional /> |
+| 1 <ItemLink id="minecraft:copper_ingot" optional />, 1 <ItemLink id="minecraft:string" optional />, 1 <ItemLink id="minecraft:honeycomb" optional /> | 4 <ItemLink id="arffornia:waxed_wire" optional /> |
+| 2 <ItemLink id="arffornia:waxed_wire" optional />, 1 <ItemLink id="minecraft:iron_ingot" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:thermopile" optional /> |
+| 2 <ItemLink id="arffornia:crucible_steel_ingot" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:crusher_jaw" optional /> |
+| 1 <ItemLink id="arffornia:galena_crystal" optional />, 1 <ItemLink id="arffornia:waxed_wire" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:crystal_detector" optional /> |
+
+JEI montre toutes les recettes : appuie sur sa touche des utilisations (U par défaut) sur le contrôleur.
+
 ## Blocs nécessaires
 
 | Bloc | Quantité |

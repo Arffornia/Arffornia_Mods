@@ -344,12 +344,12 @@ public final class GuiLintRun {
                 setData(menu, MachineData.CAPACITY_LOW, MachineData.low(40_000));
                 setData(menu, MachineData.CAPACITY_HIGH, MachineData.high(40_000));
                 setData(menu, MachineData.STATUS, MachineStatus.RUNNING.ordinal());
-                menu.getSlot(0).set(new ItemStack(Items.RAW_IRON, 12));
-                menu.getSlot(3).set(new ItemStack(Items.IRON_INGOT, 5));
+                menu.getSlot(0).set(new ItemStack(Items.COPPER_INGOT, 12));
+                menu.getSlot(3).set(new ItemStack(ModItems.GUNMETAL_INGOT.get(), 5));
                 open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.alloy_furnace")));
             }
             case "smelter", "smelter_no_fuel", "smelter_empty" -> {
-                // The open-machine Smelter: melting iron, stopped with half a bath setting for lack of coal, or new and empty.
+                // The open-machine Smelter: making blister steel, stopped with half a bath setting for lack of coal, or new and empty.
                 boolean running = name.equals("smelter");
                 boolean empty = name.equals("smelter_empty");
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
@@ -359,9 +359,9 @@ public final class GuiLintRun {
                 setData(menu, MachineData.STATUS, (running ? MachineStatus.RUNNING : empty ? MachineStatus.IDLE : MachineStatus.NO_ENERGY).ordinal());
                 setData(menu, MachineData.BURN, running ? 700 : 0);
                 if (!empty) {
-                    menu.getSlot(0).set(new ItemStack(Items.RAW_IRON, 12));
-                    menu.getSlot(1).set(new ItemStack(Items.RAW_COPPER, 6));
-                    menu.getSlot(3).set(new ItemStack(Items.IRON_INGOT, 5));
+                    menu.getSlot(0).set(new ItemStack(Items.IRON_INGOT, 12));
+                    menu.getSlot(1).set(new ItemStack(Items.CHARCOAL, 6));
+                    menu.getSlot(3).set(new ItemStack(ModItems.BLISTER_STEEL_INGOT.get(), 4));
                 }
                 if (running) {
                     menu.getSlot(5).set(new ItemStack(Items.COAL, 9));

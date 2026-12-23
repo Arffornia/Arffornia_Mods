@@ -5,9 +5,12 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineBlock;
+import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.PortKind;
+import fr.thegostsniperfr.arffornia.recipe.MachineNeeds;
+import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import net.createmod.catnip.gui.element.ScreenElement;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -20,11 +23,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.Optional;
 
 /**
  * The Arffornia Ponder storyboards. Ponder reads each text from {@code arffornia.ponder.<scene>.text_<n>} in the lang
@@ -193,8 +200,9 @@ final class ArfforniaScenes {
 
         Vec3 input = util.vector().topOf(inputPort);
         Vec3 output = util.vector().blockSurface(outputPort, Direction.WEST);
-        scene.overlay().showControls(input, Pointing.DOWN, 40).withItem(new ItemStack(Items.RAW_IRON, 16));
-        scene.overlay().showText(90).text("A hopper on the input port feeds it ore. It melts, and ingots come out of the output port.")
+        Optional<MachineNeeds> example = exampleOf(MachineTypes.SMELTER.id());
+        example.map(needs -> needs.shown(List.of()).getFirst()).ifPresent(first -> scene.overlay().showControls(input, Pointing.DOWN, 40).withItem(first));
+        scene.overlay().showText(90).text("A hopper on the input port feeds it the ingredients. They melt, and the result comes out of the output port.")
                 .pointAt(input).placeNearTarget().attachKeyFrame();
         scene.world().modifyBlockEntityNBT(util.select().position(controller), MultiblockMachineBlockEntity.class, tag -> tag.putBoolean("working", true));
         // The chimney mouth of the formed model, as in SmelterBlock.animateTick for a north-facing Smelter.
@@ -202,12 +210,20 @@ final class ArfforniaScenes {
                 scene.effects().simpleParticleEmitter(ModParticles.KILN_SMOKE.get(), new Vec3(0, 0.05, 0)), 1, 90);
         scene.idle(40);
         for (int i = 0; i < 3; i++) {
-            scene.world().createItemEntity(output.add(-0.2, 0, 0), new Vec3(-0.1, 0.18, 0), new ItemStack(Items.IRON_INGOT));
+            example.ifPresent(needs -> scene.world().createItemEntity(output.add(-0.2, 0, 0), new Vec3(-0.1, 0.18, 0),
+                    needs.recipe().value().mainResult().copyWithCount(1)));
             scene.idle(15);
         }
         scene.idle(40);
         scene.world().modifyEntities(ItemEntity.class, ItemEntity::discard);
         scene.markAsFinished();
+    }
+
+    /** A recipe of the machine to show at work, as the world has it now. */
+    private static Optional<MachineNeeds> exampleOf(ResourceLocation machine) {
+        var level = Minecraft.getInstance().level;
+        return level == null ? Optional.empty() : MachineNeeds.of(level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()), machine, false,
+                List.of(), List.of(), recipe -> true);
     }
 
     static void assembler(SceneBuilder scene, SceneBuildingUtil util) {

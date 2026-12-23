@@ -73,6 +73,18 @@ public final class GuideMarkdown {
         return page.toString();
     }
 
+    static String itemLink(String id) {
+        return "<ItemLink id=\"" + id + "\" optional />";
+    }
+
+    /** What a machine takes and makes, one row per recipe. */
+    static String recipeTable(Language language, List<String> rows) {
+        boolean english = language == Language.EN;
+        return "\n\n## " + (english ? "What it makes" : "Ce qu'elle fabrique") + "\n\n| " + (english ? "Put in | Get" : "Mets | Reçois") + " |\n|---|---|\n"
+                + String.join("", rows) + "\n" + (english ? "JEI shows every recipe: press its uses key (U by default) on the controller."
+                : "JEI montre toutes les recettes : appuie sur sa touche des utilisations (U par défaut) sur le contrôleur.");
+    }
+
     static Map<String, Integer> counts(List<String[]> layers, Map<Character, String> blockIds) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (String[] layer : layers) {

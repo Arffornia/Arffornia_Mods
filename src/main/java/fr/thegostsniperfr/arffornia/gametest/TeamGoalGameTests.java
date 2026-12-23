@@ -26,7 +26,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,13 +57,9 @@ public final class TeamGoalGameTests {
     }
 
     /** An online player and everything the server sent them. */
-    private record Member(ServerPlayer player, EmbeddedChannel channel) {
+    private record Member(ServerPlayer player) {
         <T extends CustomPacketPayload> Optional<T> last(Class<T> type) {
-            return channel.outboundMessages().stream()
-                    .filter(ClientboundCustomPayloadPacket.class::isInstance)
-                    .map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
-                    .filter(type::isInstance).map(type::cast)
-                    .reduce((before, after) -> after);
+            return ClientPackets.sentTo(player, type).reduce((before, after) -> after);
         }
 
         String hud() {
@@ -94,14 +89,14 @@ public final class TeamGoalGameTests {
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "goal" + GameTestIds.next()), false);
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        EmbeddedChannel channel = new EmbeddedChannel(connection);
+        new EmbeddedChannel(connection);
         NetworkRegistry.configureMockConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         Vec3 beside = helper.absoluteVec(new Vec3(0.5, 1, 0.5));
         player.teleportTo(helper.getLevel(), beside.x, beside.y, beside.z, 0, 0);
         backend().linkPlayer(player.getUUID(), progressionId);
         player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) progressionId);
-        return new Member(player, channel);
+        return new Member(player);
     }
 
     /** {@code first} opens {@code second}; both ask for one iron ingot. */

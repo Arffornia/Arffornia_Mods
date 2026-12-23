@@ -4,7 +4,7 @@ package fr.thegostsniperfr.arffornia.client.screen.smelter;
  * The arrival of an open-machine screen, as pure functions of the fraction {@code t} of it played. It starts on the
  * player's own view of the block (see {@link ArrivalCamera}); the camera turns and backs away to the screen's framing
  * while the kiln's front wall melts away and the kiln flares up: the light climbs from the world's to full, the fire
- * surges with sparks and a heat glow, and the bath fills to its level. The panel fades in around the model before it lands.
+ * surges with sparks and a heat glow. Every gauge shows its real value from the first frame. The panel fades in around the model before it lands.
  * The arrival flies a copy of the model: the machine stays drawn in the world behind it.
  * It ends on {@link #SETTLED}, the screen as it stays, so skipping it never leaves a half-drawn screen.
  */
@@ -22,17 +22,17 @@ public final class EntryTimeline {
      * the kiln's front wall, {@code worldLight} how much of the world's light is left (1 the block's own light, 0 full
      * light), {@code dim} the world's darkening, {@code chrome} the panel's opacity, {@code labels} and {@code leaders}
      * the opacity of the text and of the part lines. {@code warmth} turns the model to fire colour, {@code glow} is the
-     * heat bloom, {@code flame} the fire's height (1 its normal height), {@code bath} the share of the bath level shown,
+     * heat bloom, {@code flame} the fire's height (1 its normal height),
      * and {@code sparkAge} the seconds since the sparks flew (negative: none).
      */
     public record Frame(float travel, float shell, float worldLight, float dim, float chrome, float labels, float leaders,
-                        float warmth, float glow, float flame, float bath, float sparkAge) {
+                        float warmth, float glow, float flame, float sparkAge) {
         public boolean settled() {
             return this == SETTLED;
         }
     }
 
-    public static final Frame SETTLED = new Frame(1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, -1);
+    public static final Frame SETTLED = new Frame(1, 0, 0, 1, 1, 1, 1, 0, 0, 1, -1);
 
     private EntryTimeline() {
     }
@@ -55,10 +55,9 @@ public final class EntryTimeline {
         float glow = outCubic(seg(k, IGNITE_AT, 0.45F)) * (1 - inOutCubic(seg(k, 0.45F, 1)));
         // the fire surges past its height and settles back
         float flame = 1 + 0.7F * (float) Math.sin(Math.PI * seg(k, IGNITE_AT, 0.75F));
-        float bath = inOutCubic(seg(k, 0.4F, 0.9F));
         float sparkAge = k >= IGNITE_AT ? (k - IGNITE_AT) * SECONDS : -1;
         return new Frame(travel, shell, worldLight, dim, chrome, seg(k, 0.68F, 0.92F), seg(k, 0.75F, 0.98F), warmth, glow, flame,
-                bath, sparkAge);
+                sparkAge);
     }
 
     /**

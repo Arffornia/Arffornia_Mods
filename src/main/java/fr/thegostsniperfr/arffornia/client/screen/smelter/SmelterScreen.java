@@ -553,7 +553,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
 
     private void bathBar(GuiGraphics graphics, SmelterState state) {
         Rect bar = bathBarRect();
-        float level = state.bathLevel() * frame.bath();
+        float level = state.bathLevel();
         progressBar(graphics, bar, level, state.frozen() ? ArfTokens.TEXT_MUTED : ArfTokens.ACCENT, ArfKit.CONTROL_BORDER);
     }
 
@@ -685,7 +685,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         for (String bone : new String[]{"stream", "ingot_hot", "slag_drip"}) {
             geo.pose(bone).hidden = !state.running();
         }
-        float level = state.bathLevel() * frame.bath();
+        float level = state.bathLevel();
         CutawayModel.Pose bath = geo.pose("bath");
         bath.sx = bath.sz = 1;
         bath.sy = Math.max(0.12F, level);
@@ -1120,7 +1120,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     private Component bathValue(SmelterState state) {
-        float level = state.bathLevel() * frame.bath();
+        float level = state.bathLevel();
         if (level <= 0.02F) {
             // the charge is heating up: the bath fills once it starts to melt
             return Component.translatable(state.running() ? "gui.arffornia.smelter.bath.heating" : "gui.arffornia.smelter.bath.empty");

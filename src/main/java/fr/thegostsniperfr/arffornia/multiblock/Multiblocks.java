@@ -199,6 +199,8 @@ public final class Multiblocks {
             machine.formed(trigger, formation, progressionId);
             level.sendBlockUpdated(formation.trigger(), master, master, Block.UPDATE_CLIENTS);
         }
+        // What hung on a block the machine's model does not fill comes off: it would float.
+        formation.positions().forEach(pos -> level.getBlockState(pos).updateNeighbourShapes(level, pos, Block.UPDATE_ALL));
         // Neighbours may have cached "no capability" while the parts were being placed, before the master existed.
         formation.positions().forEach(level::invalidateCapabilities);
     }

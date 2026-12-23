@@ -31,6 +31,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoBlockEntity;
@@ -346,6 +348,11 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     /** How many units the structure links, such as the kilns of an Alloy Furnace; 1 for a single structure. */
     public int units() {
         return units;
+    }
+
+    VoxelShape supportShape(BlockPos pos) {
+        int floor = Math.min(worldPosition.getY(), parts.stream().mapToInt(BlockPos::getY).min().orElse(worldPosition.getY()));
+        return getBlockState().getBlock() instanceof MultiblockMasterBlock master && !parts.isEmpty() ? master.supportShape(pos.getY() - floor) : Shapes.block();
     }
 
     public AABB bounds() {

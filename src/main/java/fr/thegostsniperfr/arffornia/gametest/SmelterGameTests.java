@@ -51,6 +51,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
@@ -853,6 +854,40 @@ public final class SmelterGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /** The kiln is narrower than its three blocks above the hearth: a wall or a top there is thin air. */
+    @GameTest(template = PLATFORM)
+    public static void nothingCanHangOnAFormedSmelterWhereItsModelHasNoWall(GameTestHelper helper) {
+        MultiblockMachineBlockEntity machine = formed(helper, GameTestIds.next());
+        List<BlockPos> blocks = new ArrayList<>(machine.parts());
+        blocks.add(machine.getBlockPos());
+
+        List<String> holding = new ArrayList<>();
+        for (BlockPos pos : blocks) {
+            for (Direction side : Direction.values()) {
+                if (side != Direction.DOWN && helper.getLevel().getBlockState(pos).isFaceSturdy(helper.getLevel(), pos, side, SupportType.CENTER)) {
+                    holding.add(helper.relativePos(pos).toShortString() + " " + side);
+                }
+            }
+        }
+
+        helper.assertTrue(blocks.size() == 27 && holding.isEmpty(), blocks.size() + " blocks, faces that hold a lever: " + holding);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aLeverOnTheWallComesOffWhenTheSmelterForms(GameTestHelper helper) {
+        Built built = build(helper, Rotation.NONE, Mirror.NONE);
+        BlockPos lever = CENTRE.offset(2, 0, 0);
+        helper.setBlock(lever, Blocks.LEVER.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.WALL)
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        int id = GameTestIds.next();
+
+        Multiblocks.Result result = wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
+
+        helper.assertTrue(result == Multiblocks.Result.FORMED && helper.getBlockState(lever).isAir(), result + ", left there: " + helper.getBlockState(lever));
+        helper.succeed();
     }
 
     private static void power(GameTestHelper helper, MultiblockMachineBlockEntity machine) {

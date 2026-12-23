@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.block.entity;
 
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import java.util.Set;
 import java.util.IdentityHashMap;
 import java.util.Collections;
@@ -268,6 +269,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (level instanceof ServerLevel server) {
             RocketShow show = pad.show();
             if (show != null && !show.holding() && !show.isOver(server.getGameTime())) {
+                // A second tick for the same block is dropped while one is pending, and the end can move earlier.
+                server.getBlockTicks().clearArea(new BoundingBox(worldPosition));
                 server.scheduleTick(worldPosition, getBlockState().getBlock(), (int) Math.max(1, show.endTick() - server.getGameTime()));
             }
             show();

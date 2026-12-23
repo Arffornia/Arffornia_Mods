@@ -67,6 +67,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
                 case MachineData.FLUID_AMOUNT -> menuTank() != null ? menuTank().getFluidInTank(0).getAmount() : 0;
                 case MachineData.FLUID_CAPACITY -> menuTank() != null ? menuTank().getTankCapacity(0) : 0;
                 case MachineData.FLUID_ID -> menuTank() != null ? BuiltInRegistries.FLUID.getId(menuTank().getFluidInTank(0).getFluid()) : 0;
+                case MachineData.REDSTONE -> redstone.ordinal();
                 default -> 0;
             };
         }
@@ -91,6 +92,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
      */
     private boolean replayed;
     private boolean processing;
+    private RedstoneMode redstone = RedstoneMode.IGNORED;
 
     protected MachineBlockEntity(BlockEntityType<?> blockEntityType, MachineType type, BlockPos pos, BlockState state) {
         this(blockEntityType, type, pos, state, null);
@@ -121,7 +123,12 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         boolean changed;
         processing = true;
         try {
-            changed = canOperate() ? processor.tick(level, items, this::drawPower, fluidInput(), fluidOutput(), linkedProgressionId, !replayed) : processor.halt(MachineStatus.NOT_FORMED);
+            if (redstone != RedstoneMode.IGNORED && canOperate() && !redstone.allows(level.hasNeighborSignal(worldPosition))) {
+                processor.hold(MachineStatus.REDSTONE);
+                changed = false;
+            } else {
+                changed = canOperate() ? processor.tick(level, items, this::drawPower, fluidInput(), fluidOutput(), linkedProgressionId, !replayed) : processor.halt(MachineStatus.NOT_FORMED);
+            }
         } finally {
             processing = false;
         }
@@ -202,7 +209,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
 
     /** What the client menu needs to build itself; read back by the menu type's factory. */
     protected void writeMenuData(RegistryFriendlyByteBuf buf) {
-        MachineMenu.writeOpenData(buf, worldPosition, type.layout(), fuelSlot() != null, menuTank() != null);
+        MachineMenu.writeOpenData(buf, type.id(), worldPosition, type.layout(), fuelSlot() != null, menuTank() != null);
     }
 
     @Override
@@ -217,7 +224,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     }
 
     public boolean stillValid(Player player) {
-        return level != null && level.getBlockEntity(worldPosition) == this && canOperate()
+        return level != null && player.level() == level && level.getBlockEntity(worldPosition) == this && canOperate()
                 && player.distanceToSqr(worldPosition.getCenter()) <= MAX_MENU_DISTANCE_SQR
                 && (!(player instanceof ServerPlayer serverPlayer) || MachineProgressions.isOwner(serverPlayer, linkedProgressionId));
     }
@@ -302,6 +309,16 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         return processor.status();
     }
 
+    public RedstoneMode redstone() {
+        return redstone;
+    }
+
+    /** A redstone mode picked on the machine's screen. */
+    public void setRedstone(RedstoneMode mode) {
+        redstone = mode;
+        setChanged();
+    }
+
     public int progress() {
         return processor.progress();
     }
@@ -339,6 +356,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         tag.putInt("energy", energy.getEnergyStored());
         tag.put("processor", processor.save());
         tag.putLong("linkedProgressionId", linkedProgressionId);
+        tag.putInt("redstone", redstone.ordinal());
         if (sides != null) {
             tag.put("sides", sides.save());
         }
@@ -361,6 +379,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         energy.setEnergy(tag.getInt("energy"));
         processor.load(tag.getCompound("processor"));
         linkedProgressionId = tag.contains("linkedProgressionId") ? tag.getLong("linkedProgressionId") : ModAttachments.NO_PROGRESSION;
+        redstone = RedstoneMode.byOrdinal(tag.getInt("redstone"));
         if (sides != null) {
             sides.load(tag.getCompound("sides"));
         }

@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
+.PHONY: scene-gifs scene-gpu perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -212,7 +212,24 @@ capsule-preview:
 	done
 	ls -la $(CAPSULE_GIFS)
 
-## scene: dev screenshots of a built scene (SCENE=smelter|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|hand_blocks|hand_machines|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene-gpu: the scene on a headless weston with the real GPU (frame times worth comparing, 1080p window, SCENE_FPS_FRAMES frames per _fps shot); never on the desktop
+SCENE_FPS_FRAMES ?= 1500
+scene-gpu:
+	ARF_GPU_WIDTH=1920 ARF_GPU_HEIGHT=1080 $(MAKE) scene SCENE=$(SCENE) SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) XVFB_RUN=$(CURDIR)/tools/perf/gpu-run.sh GRADLE_ARGS="$(GRADLE_ARGS) -PsceneFpsFrames=$(SCENE_FPS_FRAMES)"
+
+## scene-gifs: one GIF per frame sequence (<name>_00.png, <name>_01.png...) of the last scene in SCENE_OUT, 33 ms a frame as shot, the first frame held 0.3 s and the last 1.2 s, GIF_WIDTH px wide, into SCENE_GIFS
+SCENE_GIFS ?= $(SCENE_OUT)/gifs
+GIF_WIDTH ?= 960
+scene-gifs:
+	mkdir -p $(SCENE_GIFS)
+	for seq in $$(sed -n 's/_00\.png$$//p' $(SCENE_OUT)/shots.txt); do \
+		frames=$$(ls $(SCENE_OUT)/$${seq}_*.png | sort -V); \
+		magick -loop 0 -delay 30 $$(echo "$$frames" | head -1) -delay 33x1000 $$(echo "$$frames" | sed '1d;$$d') -delay 120 $$(echo "$$frames" | tail -1) \
+			-resize $(GIF_WIDTH)x -fuzz 3% -layers Optimize $(SCENE_GIFS)/$$seq.gif || exit 1; \
+	done
+	ls -la $(SCENE_GIFS)
+
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|hand_blocks|hand_machines|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia

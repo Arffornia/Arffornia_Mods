@@ -1,0 +1,63 @@
+package fr.thegostsniperfr.arffornia.tutorial;
+
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * The finished Space Elevator on its own islet behind a tutorial plot. The plot has no room for the 19 x 19 x 55 tower,
+ * so the console the player places there stays alone: this is what theirs becomes at home. It stands outside the plot's
+ * box, out of reach and never cleared, and serves no progression.
+ */
+final class PlotLandmark {
+    private static final int ISLET_EDGE = 2;
+    private static final int ISLET_DEPTH = 3;
+
+    private PlotLandmark() {
+    }
+
+    static void build(ServerLevel level, BlockPos controller) {
+        if (level.getBlockEntity(controller) instanceof SpaceElevatorBlockEntity standing && standing.isPowered()) {
+            return;
+        }
+        islet(level, controller);
+        BlockState console = ModBlocks.SPACE_ELEVATOR.get().defaultBlockState().setValue(SpaceElevator.FACING, Direction.SOUTH);
+        level.setBlock(controller, console, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(controller.above(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        if (level.getBlockEntity(controller) instanceof SpaceElevatorBlockEntity elevator) {
+            elevator.assumeBuilt(ElevatorPhases.LAST);
+        }
+    }
+
+    /** Plays the tower's launch for the players around it. */
+    static void launch(ServerLevel level, BlockPos controller) {
+        BlockState state = level.getBlockState(controller);
+        if (state.is(ModBlocks.SPACE_ELEVATOR.get())) {
+            level.blockEvent(controller, state.getBlock(), SpaceElevatorBlockEntity.LAUNCH_EVENT, 0);
+        }
+    }
+
+    private static void islet(ServerLevel level, BlockPos controller) {
+        int half = ElevatorLayout.HALF_WIDTH + ISLET_EDGE;
+        BlockPos centre = ElevatorLayout.toWorld(controller, Direction.SOUTH, new BlockPos(0, 0, ElevatorLayout.CENTRE_Z));
+        for (int layer = 1; layer <= ISLET_DEPTH; layer++) {
+            int reach = half - 2 * (layer - 1);
+            Block block = layer == 1 ? Blocks.POLISHED_DEEPSLATE : Blocks.DEEPSLATE;
+            for (int x = -reach; x <= reach; x++) {
+                for (int z = -reach; z <= reach; z++) {
+                    if (Math.abs(x) + Math.abs(z) <= 2 * reach - 3) {
+                        level.setBlock(centre.offset(x, -layer, z), block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,109 @@
+package fr.thegostsniperfr.arffornia.client.help;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.help.HelpSearch.Entry;
+import fr.thegostsniperfr.arffornia.client.help.HelpSearch.Kind;
+import fr.thegostsniperfr.arffornia.help.NextStep.Show;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+/** What {@link HelpSearch} looks through on this client, in its language: topics, our guide, and every item with a recipe. */
+public final class HelpIndex {
+    private static final String GUIDE = "guides/arffornia/guide";
+
+    /** A question newcomers ask, {@code gui.arffornia.howto.<id>}, with the words it is asked in ({@code .words}). */
+    public record Topic(String id, Show show, String arg) {
+    }
+
+    /** The {@code arg} of a {@link Show#WORLD} topic that opens the keys to know. */
+    static final String KEYS = "keys";
+    /** The {@code arg} of a {@link Show#WORLD} topic that opens the players to team up with. */
+    static final String FRIEND = "friend";
+
+    public static final List<Topic> TOPICS = List.of(
+            new Topic("power", Show.GUIDE, "multiblocks/heliostat_field.md"),
+            new Topic("steel", Show.RECIPE, "arffornia:crucible_steel_ingot"),
+            new Topic("machine", Show.GUIDE, "multiblocks/index.md"),
+            new Topic("elevator", Show.RECIPE, "arffornia:space_elevator"),
+            new Topic("deliver", Show.GUIDE, "getting-started/rules.md"),
+            new Topic("goals", Show.GOALS, ""),
+            new Topic("recipe", Show.WORLD, KEYS),
+            new Topic("claim", Show.GUIDE, "getting-started/building.md"),
+            new Topic("team", Show.WORLD, FRIEND),
+            new Topic("tour", Show.TUTORIAL, "arffornia:new_player"),
+            new Topic("paths", Show.PATHS, ""),
+            new Topic("keys", Show.WORLD, KEYS),
+            new Topic("food", Show.RECIPE, "minecraft:bread"));
+
+    private HelpIndex() {
+    }
+
+    static List<Entry> topics() {
+        return TOPICS.stream().map(topic -> new Entry(Kind.TOPIC, I18n.get("gui.arffornia.howto." + topic.id()),
+                I18n.get("gui.arffornia.howto." + topic.id() + ".words"), "", topic.show(), topic.arg())).toList();
+    }
+
+    /** Everything but the goals, which the server names. */
+    static List<HelpSearch.Indexed> build() {
+        List<Entry> entries = new ArrayList<>(topics());
+        entries.addAll(pages(Minecraft.getInstance().options.languageCode));
+        entries.addAll(recipes());
+        return HelpSearch.index(entries);
+    }
+
+    static List<HelpSearch.Indexed> goals(Map<String, String> titles) {
+        return HelpSearch.index(titles.entrySet().stream().map(goal -> new Entry(Kind.GOAL, goal.getValue(), "", "", Show.GOALS, goal.getKey())).toList());
+    }
+
+    private static List<Entry> pages(String language) {
+        String translated = "_" + language + "/";
+        Map<String, String> pages = new TreeMap<>();
+        Minecraft.getInstance().getResourceManager().listResources(GUIDE, id -> id.getNamespace().equals(Arffornia.MODID) && id.getPath().endsWith(".md"))
+                .forEach((id, resource) -> {
+                    String path = id.getPath().substring(GUIDE.length() + 1);
+                    boolean isTranslated = path.startsWith(translated);
+                    if (!isTranslated && path.startsWith("_")) {
+                        return;
+                    }
+                    try (var in = resource.open()) {
+                        String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                        if (isTranslated) {
+                            pages.put(path.substring(translated.length()), text);
+                        } else {
+                            pages.putIfAbsent(path, text);
+                        }
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                });
+        return pages.entrySet().stream().map(page -> HelpSearch.page(page.getKey(), page.getValue())).toList();
+    }
+
+    private static List<Entry> recipes() {
+        var level = Minecraft.getInstance().level;
+        if (level == null) {
+            return List.of();
+        }
+        return level.getRecipeManager().getRecipes().stream().map(recipe -> recipe.value().getResultItem(level.registryAccess()))
+                .filter(result -> result != null && !result.isEmpty()).map(ItemStack::getItem).collect(Collectors.toSet()).stream()
+                .map(HelpIndex::recipe).toList();
+    }
+
+    private static Entry recipe(Item item) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+        return new Entry(Kind.RECIPE, new ItemStack(item).getHoverName().getString(), "", "", Show.RECIPE, id.toString());
+    }
+}

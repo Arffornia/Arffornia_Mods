@@ -68,6 +68,7 @@ public final class PlotAllocator implements TutorialSpaces {
         private BlockPos spawn;
         private float spawnYaw = Float.NaN;
         private Map<String, List<BlockPos>> groups = Map.of();
+        private Optional<BlockPos> tower = Optional.empty();
         @Nullable
         private TutorialSession session;
         /** The waiting player this plot is being prepared or offered for. */
@@ -98,6 +99,11 @@ public final class PlotAllocator implements TutorialSpaces {
         @Override
         public ServerLevel level() {
             return PlotAllocator.this.level();
+        }
+
+        @Override
+        public Optional<BlockPos> tower() {
+            return tower;
         }
 
         public State state() {
@@ -601,6 +607,7 @@ public final class PlotAllocator implements TutorialSpaces {
         plot.spawn = spawnOf(level, plot);
         plot.spawnYaw = Float.NaN;
         plot.groups = Map.of();
+        plot.tower = PlotMarkers.tower(template, plot.origin);
         PlotMarkers.apply(level, plot.origin, template, (spawnPos, yaw) -> {
             plot.spawn = spawnPos;
             plot.spawnYaw = yaw;

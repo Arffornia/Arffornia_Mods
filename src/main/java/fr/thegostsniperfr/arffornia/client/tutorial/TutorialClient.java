@@ -1,13 +1,22 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.config.ClientConfig;
+import net.minecraft.world.level.Level;
+import net.minecraft.resources.ResourceKey;
 import fr.thegostsniperfr.arffornia.client.scene.SceneRun;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeys;
+import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
 import fr.thegostsniperfr.arffornia.client.web.WebProgression;
+import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
+import fr.thegostsniperfr.arffornia.client.help.PathScreen;
+import fr.thegostsniperfr.arffornia.network.ClientboundNextStepsPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialCardPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket;
@@ -51,6 +60,8 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     public record Highlight(Kind kind, @Nullable AABB box, int slot, String widget, @Nullable String milestone, boolean trail) {
     }
 
+    private static final double PLACE_REACHED = 6;
+
     private static final Map<String, BiConsumer<JsonObject, Optional<BlockPos>>> EXTRA_ACTIONS = new HashMap<>();
 
     @Nullable
@@ -63,6 +74,12 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     private Component hudText;
     private String hudProgress = "";
     private final List<Highlight> highlights = new ArrayList<>();
+    @Nullable
+    private String askedGoal;
+    @Nullable
+    private Highlight place;
+    @Nullable
+    private ResourceKey<Level> placeIn;
     /** What to do at the highlighted block, in place of the step's hint; null when the highlight says nothing. */
     @Nullable
     private Component routeHint;
@@ -72,6 +89,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     private int queuePosition;
     private int queueMinutes;
     private boolean welcomePending;
+    private boolean keysChecked;
     private final Deque<Screen> pendingCards = new ArrayDeque<>();
 
     private TutorialClient() {
@@ -142,12 +160,23 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     }
 
     public List<Highlight> highlights() {
-        return highlights;
+        return highlights.isEmpty() && place != null ? List.of(place) : highlights;
+    }
+
+    /** Points at a goal the player asked for on the goals page they just opened; empty points at none. */
+    public void showGoal(String milestone) {
+        askedGoal = milestone.isEmpty() ? null : milestone;
+    }
+
+    /** Leads the player to a block they asked for, until they are there; a step's own targets come first. */
+    public void leadTo(BlockPos pos) {
+        place = new Highlight(Kind.BLOCK, new AABB(pos), -1, "", null, true);
+        placeIn = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.dimension();
     }
 
     @Nullable
     public String viewerCard() {
-        return viewerCard;
+        return viewerCard != null ? viewerCard : askedGoal;
     }
 
     public boolean chipVisible() {
@@ -224,7 +253,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
                     Arffornia.LOGGER.warn("Tutorial cinematic body notice with unreadable arguments");
                 }
             }
-            case "toast" -> Minecraft.getInstance().getToasts().addToast(new TipToast(item(args, "icon"), TutorialTexts.text(args.get("text")), false));
+            case "toast" -> Minecraft.getInstance().getToasts().addToast(new TipToast(item(args, "icon"), KeyText.expand(TutorialTexts.text(args.get("text"))), false));
             case "hud" -> {
                 if (args.has("icon")) {
                     hudIcon = item(args, "icon");
@@ -345,6 +374,23 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         }
     }
 
+    @Override
+    public void paths(ClientboundPathsPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof PathScreen open) {
+            open.update(packet);
+        } else {
+            offer(new PathScreen(packet));
+        }
+    }
+
+    @Override
+    public void nextSteps(ClientboundNextStepsPacket packet) {
+        if (Minecraft.getInstance().screen instanceof HelpScreen help) {
+            help.update(packet.steps(), packet.goals());
+        }
+    }
+
     /** A card opens now over the world or over another tutorial card; otherwise when the player closes their screen. */
     private void offer(Screen card) {
         Minecraft mc = Minecraft.getInstance();
@@ -357,8 +403,22 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
 
     /** Opens the welcome card once the world is drawn, then the cards that waited. */
     void tick(Minecraft mc) {
+        if (mc.screen == null) {
+            askedGoal = null;
+        }
+        if (place != null && mc.player != null
+                && (mc.player.level().dimension() != placeIn || place.box().getCenter().closerThan(mc.player.position(), PLACE_REACHED))) {
+            place = null;
+        }
         if (mc.player == null || mc.screen != null || mc.player.tickCount < 40 || TutorialCamera.active() || SceneRun.active()) {
             return;
+        }
+        if (!keysChecked) {
+            keysChecked = true;
+            if (ClientConfig.KEY_ALERT.get() && !BeginnerKeys.unset().isEmpty()) {
+                mc.setScreen(new BeginnerKeysScreen());
+                return;
+            }
         }
         if (welcomePending) {
             welcomePending = false;
@@ -374,6 +434,9 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     }
 
     public void reset() {
+        keysChecked = false;
+        place = null;
+        askedGoal = null;
         step = null;
         stepClosed = false;
         TutorialTrail.reset();
@@ -404,7 +467,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         }
     }
 
-    static void request(ServerboundTutorialRequestPacket.Request request, String arg) {
+    public static void request(ServerboundTutorialRequestPacket.Request request, String arg) {
         send(new ServerboundTutorialRequestPacket(request, arg));
     }
 

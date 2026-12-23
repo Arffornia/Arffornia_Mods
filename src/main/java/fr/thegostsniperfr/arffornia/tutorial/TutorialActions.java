@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
+import net.minecraft.network.chat.Component;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import fr.thegostsniperfr.arffornia.Arffornia;
@@ -26,8 +27,11 @@ import java.util.Set;
 
 /** Runs a step's actions: the server ones here, the client ones through {@link TutorialHooks#clientAction}. */
 final class TutorialActions {
+    static final String TITLE_FONT = "display/o16";
+    static final String SUBTITLE_FONT = "body/o8";
+
     /** Actions that change the plot itself: run once for the party, not once per member. */
-    private static final Set<String> ONCE = Set.of("set_block");
+    private static final Set<String> ONCE = Set.of("set_block", "launch_tower");
 
     private TutorialActions() {
     }
@@ -63,6 +67,10 @@ final class TutorialActions {
     }
 
     private static void runOnce(TutorialAction action, TutorialSpaces.Plot plot) {
+        if ("launch_tower".equals(action.type())) {
+            plot.tower().ifPresent(tower -> PlotLandmark.launch(plot.level(), tower));
+            return;
+        }
         if ("set_block".equals(action.type())) {
             Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(action.string("block")));
             plot.level().setBlockAndUpdate(at(plot.origin(), action.args().getAsJsonArray("pos")), block == null ? Blocks.AIR.defaultBlockState() : block.defaultBlockState());
@@ -74,9 +82,9 @@ final class TutorialActions {
         switch (action.type()) {
             case "message" -> player.sendSystemMessage(text(action.args().get("text")).render(language));
             case "title" -> {
-                player.connection.send(new ClientboundSetTitleTextPacket(text(action.args().get("text")).render(language)));
+                player.connection.send(new ClientboundSetTitleTextPacket(inOurFont(text(action.args().get("text")).render(language), TITLE_FONT)));
                 if (action.args().has("subtitle")) {
-                    player.connection.send(new ClientboundSetSubtitleTextPacket(text(action.args().get("subtitle")).render(language)));
+                    player.connection.send(new ClientboundSetSubtitleTextPacket(inOurFont(text(action.args().get("subtitle")).render(language), SUBTITLE_FONT)));
                 }
             }
             case "sound" -> {
@@ -140,5 +148,9 @@ final class TutorialActions {
         } catch (TutorialFormatException e) {
             throw new IllegalStateException("validated at load: " + e.getMessage(), e);
         }
+    }
+
+    private static Component inOurFont(Component text, String font) {
+        return Component.empty().withStyle(style -> style.withFont(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, font))).append(text);
     }
 }

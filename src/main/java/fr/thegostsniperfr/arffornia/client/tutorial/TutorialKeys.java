@@ -14,6 +14,9 @@ public final class TutorialKeys {
             InputConstants.Type.KEYSYM, TutorialKeyDefaults.MENU_KEY, CATEGORY);
     public static final KeyMapping HINT = new KeyMapping("key.arffornia.tutorial_hint", KeyConflictContext.IN_GAME, KeyModifier.CONTROL,
             InputConstants.Type.KEYSYM, TutorialKeyDefaults.HINT_KEY, CATEGORY);
+    /** "What now?", at any time; one key without a modifier, free in the pack. */
+    public static final KeyMapping HELP = new KeyMapping("key.arffornia.help", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
+            TutorialKeyDefaults.HELP_KEY, CATEGORY);
     /** Holding {@link #HINT} this long skips the step; a shorter press toggles the compact tracker. */
     public static final int HOLD_TO_SKIP_TICKS = 20;
 

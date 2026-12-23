@@ -11,15 +11,6 @@
   },
   "steps": [
     {
-      "id": "arrival",
-      "target_s": 40,
-      "budget_s": 60,
-      "clues": ["This pad waits for a Space Elevator", "Your turn!"],
-      "actions": [
-        {"do": "watch_camera", "timeout_s": 50}
-      ]
-    },
-    {
       "id": "craft_elevator",
       "target_s": 40,
       "budget_s": 80,
@@ -46,7 +37,7 @@
       "id": "pick_goal",
       "target_s": 30,
       "budget_s": 60,
-      "clues": ["key:key.arffornia.open_graph", "glowing goal"],
+      "clues": ["key:key.arffornia.open_graph", "First power"],
       "actions": [
         {"do": "key", "key": "key.arffornia.open_graph"},
         {"do": "wait_screen", "screen": "WebProgressionScreen"},
@@ -64,7 +55,7 @@
       "budget_s": 180,
       "clues": ["glowing barrel", "glowing Space Elevator", "Shift-click the outlined items", "Press Launch", "Previous step"],
       "actions": [
-        {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.previous_step", "expect_step": 3},
+        {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.previous_step", "expect_step": 2},
         {"do": "key", "key": "key.arffornia.open_graph"},
         {"do": "wait_screen", "screen": "WebProgressionScreen"},
         {"do": "page_ready", "timeout_s": 25},
@@ -91,13 +82,13 @@
     },
     {
       "id": "use_unlock",
-      "about": "Watches the preview again from the tutorial menu and skips it with the jump key first.",
-      "target_s": 50,
-      "budget_s": 110,
+      "about": "Watches the preview from the tutorial menu first: no step starts it.",
+      "target_s": 90,
+      "budget_s": 180,
       "clues": ["glowing barrel", "Hand Crank", "glowing crafting table", "Watch the preview"],
       "actions": [
         {"do": "menu_button", "text": "gui.arffornia.tutorial.menu.preview"},
-        {"do": "skip_camera", "start_s": 5, "after_s": 2},
+        {"do": "watch_camera", "timeout_s": 45},
         {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.use_unlock.take", "at": "minecraft:barrel"},
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
@@ -136,6 +127,24 @@
       ]
     },
     {
+      "id": "use_smelter",
+      "target_s": 40,
+      "budget_s": 80,
+      "clues": ["Open the Smelter", "This slot is the fire", "These slots take the ingredients"],
+      "actions": [
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "SmelterScreen"},
+        {"do": "expect_guide", "hint": "gui.arffornia.tutorial.machine.fuel"},
+        {"do": "deposit", "items": ["minecraft:coal"]},
+        {"do": "expect_guide", "hint": "gui.arffornia.tutorial.machine.input"},
+        {"do": "deposit", "items": ["arffornia:blister_steel_ingot", "minecraft:clay_ball"]},
+        {"do": "expect_guide", "hint": "gui.arffornia.tutorial.machine.working"},
+        {"do": "wait", "s": 13},
+        {"do": "escape"}
+      ]
+    },
+    {
       "id": "launch",
       "target_s": 20,
       "budget_s": 40,
@@ -149,9 +158,10 @@
     },
     {
       "id": "liftoff",
-      "target_s": 5,
-      "budget_s": 15,
+      "target_s": 8,
+      "budget_s": 20,
       "actions": [
+        {"do": "wait", "s": 3},
         {"do": "wait", "s": 6}
       ]
     }

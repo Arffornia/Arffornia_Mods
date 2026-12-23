@@ -10,6 +10,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue TARGET_HUD_OFFSET_X;
     public static final ModConfigSpec.IntValue TARGET_HUD_OFFSET_Y;
     public static final ModConfigSpec.BooleanValue TUTORIAL_COMPACT;
+    public static final ModConfigSpec.BooleanValue KEY_ALERT;
     public static final ModConfigSpec.EnumValue<MachineMotion> MACHINE_MOTION;
     public static final ModConfigSpec.BooleanValue MACHINE_AUTO_STATIC;
 
@@ -42,6 +43,9 @@ public final class ClientConfig {
         TUTORIAL_COMPACT = builder
                 .comment("Tutorial tracker on one line (the tutorial hint key switches it in game).")
                 .define("tutorialCompact", false);
+        KEY_ALERT = builder
+                .comment("Says on join which keys the tutorial needs are not set.")
+                .define("keyAlert", true);
         builder.pop();
         builder.push("machineScreen");
         MACHINE_MOTION = builder

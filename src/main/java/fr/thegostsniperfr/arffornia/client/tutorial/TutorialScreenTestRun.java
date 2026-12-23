@@ -3,7 +3,12 @@ package fr.thegostsniperfr.arffornia.client.tutorial;
 import com.mojang.blaze3d.platform.NativeImage;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.WebsiteText;
+import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.client.Keybindings;
+import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
+import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
+import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
@@ -52,7 +57,7 @@ public final class TutorialScreenTestRun {
     static final String PROPERTY = "arffornia.tutorial.screens";
     private static final List<String> SHOTS = List.of("welcome", "tracker", "tracker-compact", "tracker-recipe", "highlight", "trail", "trail-night", "chip", "queue", "tip",
             "notice", "menu-tutorials", "menu-playing", "menu-member", "restart-confirm", "menu-rules", "menu-tips", "menu-settings", "card-room", "card-resume", "card-confirm", "friend-list", "card-friend", "card-teleport", "camera",
-            "pause", "guide", "guide-tutorials", "guide-rules");
+            "pause", "help", "help-search", "help-nothing", "paths", "path-selected", "path-chosen", "keys", "keys-missing", "guide", "guide-tutorials", "guide-rules");
     private static final long SETTLE_MS = 1800;
     /** A 16-character name, the longest a player can have, for the greyed-out buttons' tooltip. */
     public static final String DEMO_LEADER = "Alexandrina_4242";
@@ -208,6 +213,12 @@ public final class TutorialScreenTestRun {
         return new ClientboundTutorialMenuPacket(rows, base.tips(), base.categories(), tour.id(), true, "tutorials", leader);
     }
 
+    private static void searched(Minecraft mc, String question) {
+        HelpScreen help = new HelpScreen();
+        mc.setScreen(help);
+        help.ask(question);
+    }
+
     private static void prepare(Minecraft mc, String name) {
         TutorialClient client = TutorialClient.INSTANCE;
         mc.getToasts().clear();
@@ -216,6 +227,16 @@ public final class TutorialScreenTestRun {
             mc.setScreen(null);
         }
         switch (name) {
+            case "help" -> mc.setScreen(new HelpScreen());
+            case "help-search" -> searched(mc, french() ? "avoir de l'electricité" : "how do I get power");
+            case "help-nothing" -> searched(mc, "xyzzy");
+            case "paths", "path-selected" -> TutorialClient.request(Request.PATHS, "");
+            case "path-chosen" -> TutorialClient.request(Request.PATH_CHOICE, "workshop");
+            case "keys" -> mc.setScreen(new BeginnerKeysScreen());
+            case "keys-missing" -> {
+                Keybindings.OPEN_GRAPH_KEY.setKey(InputConstants.UNKNOWN);
+                mc.setScreen(new BeginnerKeysScreen());
+            }
             case "tracker" -> client.showForTests(demoStep(), 0, 0, 0);
             case "tracker-compact" -> {
                 client.showForTests(demoStep(), 0, 0, 0);

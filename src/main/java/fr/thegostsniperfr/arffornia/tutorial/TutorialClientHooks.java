@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.tutorial;
 
+import fr.thegostsniperfr.arffornia.network.ClientboundNextStepsPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialCardPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket;
@@ -15,6 +17,10 @@ public final class TutorialClientHooks {
         void card(ClientboundTutorialCardPacket packet);
 
         void menu(ClientboundTutorialMenuPacket packet);
+
+        void paths(ClientboundPathsPacket packet);
+
+        void nextSteps(ClientboundNextStepsPacket packet);
     }
 
     private static final Sink NONE = new Sink() {
@@ -32,6 +38,14 @@ public final class TutorialClientHooks {
 
         @Override
         public void menu(ClientboundTutorialMenuPacket packet) {
+        }
+
+        @Override
+        public void paths(ClientboundPathsPacket packet) {
+        }
+
+        @Override
+        public void nextSteps(ClientboundNextStepsPacket packet) {
         }
     };
 

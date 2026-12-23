@@ -3,7 +3,7 @@
   "id": "arffornia:new_player",
   "version": 1,
   "title": "tutorial.arffornia.new_player.title",
-  "minutes": 4,
+  "minutes": 5,
   "space": {
     "type": "instanced",
     "template": "arffornia:tutorial/factory_v1",
@@ -22,180 +22,119 @@
       "count": 1
     }
   ],
-  "steps": [
-    {
-      "id": "arrival",
-      "objective": "tutorial.arffornia.new_player.arrival.objective",
-      "hint": "tutorial.arffornia.new_player.arrival.hint",
-      "on_enter": [
-        {
-          "type": "camera_tour",
-          "shots": [
-            {
-              "points": [
-                [
-                  33,
-                  16,
-                  26
-                ],
-                [
-                  27,
-                  12,
-                  33
-                ],
-                [
-                  22,
-                  10,
-                  30
-                ]
-              ],
-              "look_at": [
-                17,
-                6,
-                13
-              ],
-              "seconds": 6,
-              "caption": "tutorial.arffornia.new_player.preview.factory"
-            },
-            {
-              "points": [
-                [
-                  24,
-                  11,
-                  21
-                ],
-                [
-                  21,
-                  10,
-                  19
-                ]
-              ],
-              "look_at": [
-                17,
-                6,
-                13
-              ],
-              "seconds": 6,
-              "caption": "tutorial.arffornia.new_player.preview.pad"
-            },
-            {
-              "points": [
-                [
-                  18,
-                  8,
-                  26
-                ],
-                [
-                  16,
-                  7,
-                  25
-                ]
-              ],
-              "look_at": [
-                13,
-                5,
-                21
-              ],
-              "seconds": 5,
-              "caption": "tutorial.arffornia.new_player.preview.craft"
-            },
-            {
-              "points": [
-                [
-                  21,
-                  8,
-                  17
-                ],
-                [
-                  19,
-                  7,
-                  16
-                ]
-              ],
-              "look_at": [
-                17,
-                6,
-                13
-              ],
-              "seconds": 6,
-              "caption": "tutorial.arffornia.new_player.preview.screen"
-            },
-            {
-              "points": [
-                [
-                  12,
-                  8,
-                  13
-                ],
-                [
-                  11,
-                  7,
-                  11
-                ]
-              ],
-              "look_at": [
-                7,
-                5,
-                7
-              ],
-              "seconds": 5,
-              "caption": "tutorial.arffornia.new_player.preview.workshop"
-            },
-            {
-              "points": [
-                [
-                  23,
-                  8,
-                  14
-                ],
-                [
-                  25,
-                  7,
-                  12
-                ]
-              ],
-              "look_at": [
-                27,
-                6,
-                7
-              ],
-              "seconds": 5,
-              "caption": "tutorial.arffornia.new_player.preview.smelter"
-            },
-            {
-              "points": [
-                [
-                  17,
-                  9,
-                  33
-                ],
-                [
-                  17,
-                  6,
-                  27
-                ]
-              ],
-              "look_at": [
-                17,
-                6,
-                13
-              ],
-              "seconds": 4,
-              "caption": "tutorial.arffornia.new_player.preview.your_turn"
-            }
-          ]
-        }
-      ],
-      "complete_when": {
-        "trigger": "cinematic_done"
+  "preview": {
+    "shots": [
+      {
+        "points": [[17, 8, 29], [17, 9, 31], [17, 11, 34]],
+        "look_at": [
+          17,
+          24,
+          -21
+        ],
+        "seconds": 6,
+        "caption": "tutorial.arffornia.new_player.preview.reveal"
       },
-      "solution": [
-        {
-          "type": "client_report",
-          "trigger": "cinematic_done"
-        }
-      ]
-    },
+      {
+        "points": [
+          [
+            44,
+            30,
+            2
+          ],
+          [
+            36,
+            38,
+            10
+          ],
+          [
+            17,
+            42,
+            17
+          ]
+        ],
+        "look_at": [
+          17,
+          30,
+          -21
+        ],
+        "seconds": 6,
+        "caption": "tutorial.arffornia.new_player.preview.tower"
+      },
+      {
+        "points": [
+          [
+            11,
+            9,
+            19
+          ],
+          [
+            17,
+            9,
+            20
+          ],
+          [
+            23,
+            9,
+            18
+          ]
+        ],
+        "look_at": [
+          17,
+          7,
+          13
+        ],
+        "seconds": 5,
+        "caption": "tutorial.arffornia.new_player.preview.pad"
+      },
+      {
+        "points": [[11, 13, 16], [10, 10, 14], [9, 8, 12]],
+        "look_at": [
+          7,
+          5,
+          7
+        ],
+        "seconds": 5,
+        "caption": "tutorial.arffornia.new_player.preview.workshop"
+      },
+      {
+        "points": [[23, 9, 14], [27, 9, 15], [31, 9, 13]],
+        "look_at": [
+          27,
+          6,
+          7
+        ],
+        "seconds": 5,
+        "caption": "tutorial.arffornia.new_player.preview.smelter"
+      },
+      {
+        "points": [
+          [
+            17,
+            9,
+            22
+          ],
+          [
+            17,
+            15,
+            34
+          ],
+          [
+            17,
+            24,
+            46
+          ]
+        ],
+        "look_at": [
+          17,
+          12,
+          0
+        ],
+        "seconds": 4,
+        "caption": "tutorial.arffornia.new_player.preview.your_turn"
+      }
+    ]
+  },
+  "steps": [
     {
       "id": "craft_elevator",
       "objective": "tutorial.arffornia.new_player.craft_elevator.objective",
@@ -269,6 +208,11 @@
         {
           "type": "sound",
           "id": "minecraft:block.note_block.chime"
+        },
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.new_player.craft_elevator.toast",
+          "icon": "arffornia:space_elevator"
         }
       ],
       "solution": [
@@ -370,6 +314,9 @@
         {
           "type": "power_on",
           "group": "workshop"
+        },
+        {
+          "type": "launch_tower"
         },
         {
           "type": "toast",
@@ -569,6 +516,98 @@
       ]
     },
     {
+      "id": "use_smelter",
+      "objective": "tutorial.arffornia.new_player.use_smelter.objective",
+      "hint": "tutorial.arffornia.new_player.use_smelter.hint",
+      "on_enter": [
+        {
+          "type": "give",
+          "item": "arffornia:blister_steel_ingot",
+          "count": 2
+        },
+        {
+          "type": "give",
+          "item": "minecraft:clay_ball"
+        },
+        {
+          "type": "give",
+          "item": "minecraft:coal",
+          "count": 2
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              27,
+              6,
+              8
+            ]
+          }
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "widget": "machine"
+          }
+        },
+        {
+          "type": "hud",
+          "icon": "arffornia:crucible_steel_ingot"
+        }
+      ],
+      "complete_when": {
+        "trigger": "machine_output",
+        "machine": "arffornia:smelter"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.new_player.use_smelter.toast",
+          "icon": "arffornia:crucible_steel_ingot"
+        },
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "insert_item",
+          "pos": [
+            27,
+            6,
+            8
+          ],
+          "item": "minecraft:coal",
+          "count": 2,
+          "slot": "fuel"
+        },
+        {
+          "type": "insert_item",
+          "pos": [
+            27,
+            6,
+            8
+          ],
+          "item": "arffornia:blister_steel_ingot",
+          "count": 2
+        },
+        {
+          "type": "insert_item",
+          "pos": [
+            27,
+            6,
+            8
+          ],
+          "item": "minecraft:clay_ball"
+        },
+        {
+          "type": "wait",
+          "seconds": 12
+        }
+      ]
+    },
+    {
       "id": "launch",
       "objective": "tutorial.arffornia.new_player.launch.objective",
       "hint": "tutorial.arffornia.new_player.launch.hint",
@@ -619,6 +658,16 @@
           "subtitle": "tutorial.arffornia.new_player.liftoff.subtitle"
         },
         {
+          "type": "launch_tower"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [17, 24, -21],
+            "trail": false
+          }
+        },
+        {
           "type": "particles",
           "id": "minecraft:firework",
           "pos": [
@@ -647,14 +696,21 @@
           "id": "minecraft:ui.toast.challenge_complete"
         }
       ],
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.new_player.liftoff.toast",
+          "icon": "minecraft:compass"
+        }
+      ],
       "complete_when": {
         "trigger": "wait",
-        "seconds": 5
+        "seconds": 8
       },
       "solution": [
         {
           "type": "wait",
-          "seconds": 5
+          "seconds": 8
         }
       ]
     }

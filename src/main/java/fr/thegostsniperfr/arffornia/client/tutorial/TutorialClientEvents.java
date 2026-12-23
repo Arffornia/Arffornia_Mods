@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
 import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
@@ -7,6 +8,7 @@ import net.neoforged.neoforge.client.event.ToastAddEvent;
 import net.minecraft.client.gui.components.toasts.RecipeToast;
 import net.minecraft.client.gui.components.toasts.AdvancementToast;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket;
@@ -70,7 +72,6 @@ public final class TutorialClientEvents {
             return;
         }
         TutorialClient.INSTANCE.tick(mc);
-        TutorialHighlights.tick(mc);
         TutorialTrail.tick(mc);
         if (TutorialCamera.active()) {
             while (mc.options.keyJump.consumeClick()) {
@@ -80,6 +81,9 @@ public final class TutorialClientEvents {
         }
         while (TutorialKeys.MENU.consumeClick()) {
             TutorialMenuScreen.open("");
+        }
+        while (TutorialKeys.HELP.consumeClick()) {
+            mc.setScreen(new HelpScreen());
         }
         while (TutorialKeys.HINT.consumeClick()) {
             // The press is read from isDown below: a short press toggles, a long one skips.
@@ -188,7 +192,7 @@ public final class TutorialClientEvents {
             g.pose().translate(0, 0, 400);
             TutorialHighlights.renderScreen(screen, g);
             TutorialHud.renderBeside(g, leftOf(container), container.getGuiTop(), container.getGuiLeft() + container.getXSize(),
-                    container.getGuiTop() + container.getYSize());
+                    container.getGuiTop() + container.getYSize(), container instanceof SmelterScreen smelter ? smelter.freeCorner() : null);
             g.pose().popPose();
         }
     }

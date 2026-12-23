@@ -1,12 +1,12 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -25,15 +25,11 @@ import java.util.Objects;
 
 /**
  * What a step points at (spec 023 Guide, viewer and HUD): blocks of the plot get an orange outline and a light beam,
- * inventory slots and screen widgets an outline. After 30 s without progress the outline pulses harder and the view
- * turns gently toward the block, once every 30 s; nothing is ever done for the player.
+ * inventory slots and screen widgets an outline. After 30 s without progress the outline pulses harder. The player's
+ * view is never turned for them (owner, 2026-12-23).
  */
 public final class TutorialHighlights {
     private static final long NUDGE_AFTER_MS = 30_000;
-    private static final int NUDGE_TICKS = 16;
-
-    private static long lastNudgeAt;
-    private static int nudgeTicks;
 
     private TutorialHighlights() {
     }
@@ -44,7 +40,8 @@ public final class TutorialHighlights {
     }
 
     static void renderWorld(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || TutorialClient.INSTANCE.highlights().isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || TutorialClient.INSTANCE.highlights().isEmpty()
+                || TutorialCamera.active()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -93,19 +90,27 @@ public final class TutorialHighlights {
                 int[] slot = slot(screen, highlight.slot());
                 yield slot == null ? List.of() : List.of(slot);
             }
-            case WIDGET -> screen instanceof TutorialWidgetHost host ? host.tutorialGuidance(highlight.widget(), highlight.milestone()).boxes() : List.of();
+            case WIDGET -> guidance(screen, highlight).boxes();
             case BLOCK -> List.of();
         };
+    }
+
+    private static TutorialWidgetHost.Guidance guidance(Screen screen, TutorialClient.Highlight highlight) {
+        if (screen instanceof TutorialWidgetHost host) {
+            return host.tutorialGuidance(highlight.widget(), highlight.milestone());
+        }
+        return MachineGuide.WIDGET.equals(highlight.widget()) && screen instanceof AbstractContainerScreen<?> container
+                && container.getMenu() instanceof MachineMenu menu ? MachineGuide.guide(container, menu) : TutorialWidgetHost.Guidance.NONE;
     }
 
     /** What the open screen says to do about the widget the step names, or null. */
     @Nullable
     static Component screenHint(@Nullable Screen screen) {
-        if (!(screen instanceof TutorialWidgetHost host)) {
+        if (screen == null) {
             return null;
         }
         return TutorialClient.INSTANCE.highlights().stream().filter(highlight -> highlight.kind() == TutorialClient.Kind.WIDGET)
-                .map(highlight -> host.tutorialGuidance(highlight.widget(), highlight.milestone()).hint()).filter(Objects::nonNull).findFirst().orElse(null);
+                .map(highlight -> guidance(screen, highlight).hint()).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     static boolean hasScreenHighlight(Screen screen) {
@@ -134,41 +139,5 @@ public final class TutorialHighlights {
         g.fill(x, y + h - 1, x + w, y + h, colour);
         g.fill(x, y + 1, x + 1, y + h - 1, colour);
         g.fill(x + w - 1, y + 1, x + w, y + h - 1, colour);
-    }
-
-    /** Turns the view toward the first highlighted block, a little each tick, once every 30 s without progress. */
-    static void tick(Minecraft mc) {
-        LocalPlayer player = mc.player;
-        if (player == null || mc.screen != null || TutorialCamera.active()) {
-            return;
-        }
-        long now = Util.getMillis();
-        if (nudgeTicks == 0) {
-            if (TutorialClient.INSTANCE.stepAgeMs() < NUDGE_AFTER_MS || now - lastNudgeAt < NUDGE_AFTER_MS) {
-                return;
-            }
-            if (TutorialClient.INSTANCE.highlights().stream().noneMatch(h -> h.kind() == TutorialClient.Kind.BLOCK && h.trail())) {
-                return;
-            }
-            lastNudgeAt = now;
-            nudgeTicks = NUDGE_TICKS;
-        }
-        nudgeTicks--;
-        AABB target = TutorialClient.INSTANCE.highlights().stream().filter(h -> h.kind() == TutorialClient.Kind.BLOCK && h.trail())
-                .map(TutorialClient.Highlight::box).findFirst().orElse(null);
-        if (target == null) {
-            nudgeTicks = 0;
-            return;
-        }
-        Vec3 d = target.getCenter().subtract(player.getEyePosition());
-        float yaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
-        float pitch = (float) (-Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
-        player.setYRot(player.getYRot() + Mth.wrapDegrees(yaw - player.getYRot()) * 0.12f);
-        player.setXRot(player.getXRot() + (pitch - player.getXRot()) * 0.12f);
-    }
-
-    static void reset() {
-        lastNudgeAt = Util.getMillis();
-        nudgeTicks = 0;
     }
 }

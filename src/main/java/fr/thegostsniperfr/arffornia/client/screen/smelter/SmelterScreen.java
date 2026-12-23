@@ -1315,6 +1315,13 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     /** Where the recipe viewer shows the Smelter's recipes on a click: the "Recipes" button, else the bath strip; relative to the panel. */
+    /** The free corner under the body, right of the inventory drawer, in GUI px: on a small window the only room beside this screen. */
+    public Rect2i freeCorner() {
+        int x = leftPos + L.drawer().x() + L.drawer().w();
+        int y = topPos + L.bodyHeight();
+        return new Rect2i(x, y, width - x, height - y);
+    }
+
     public Rect2i recipeArea() {
         Rect area = recipesButton() != null ? recipesButton() : L.strip();
         return new Rect2i(area.x(), area.y(), area.w(), area.h());

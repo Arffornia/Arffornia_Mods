@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -40,6 +41,8 @@ import java.util.function.Consumer;
  *   <li>{@code ingredients:<item>}: a barrel holding the ingredients of the crafting-table recipe of that item, read
  *       from the recipes at paste time, so a new recipe needs no new template (spec 023 D9);</li>
  *   <li>{@code deliver:<milestone>}: a barrel holding what that sandbox milestone asks for;</li>
+ *   <li>{@code tower:<dx>,<dy>,<dz>}: a finished Space Elevator that far from the marker, outside the plot
+ *       ({@link PlotLandmark});</li>
  * </ul>
  */
 public final class PlotMarkers {
@@ -72,10 +75,23 @@ public final class PlotMarkers {
                     Arffornia.LOGGER.error("Plot marker {}: no sandbox milestone {}", pos, value);
                     return List.of();
                 }));
+                case "tower" -> PlotLandmark.build(level, pos.offset(offset(value)));
                 default -> Arffornia.LOGGER.warn("Plot marker {} has unknown metadata '{}'", pos, metadata);
             }
         }
         groups.accept(Map.copyOf(found));
+    }
+
+    static BlockPos offset(String value) {
+        String[] parts = value.split(",");
+        return new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+    }
+
+    /** Where the template's {@code tower} marker puts the finished Space Elevator, if it has one. */
+    static Optional<BlockPos> tower(StructureTemplate template, BlockPos origin) {
+        return template.filterBlocks(origin, new StructurePlaceSettings(), Blocks.STRUCTURE_BLOCK).stream()
+                .filter(info -> info.nbt() != null && info.nbt().getString("metadata").startsWith("tower:"))
+                .map(info -> info.pos().offset(offset(info.nbt().getString("metadata").substring("tower:".length())))).findFirst();
     }
 
     /** Lights a group of lamps; the state stays, since a copper bulb only changes on a redstone pulse. */

@@ -123,5 +123,6 @@ public class ArfforniaClient {
         event.register(Keybindings.OPEN_GRAPH_KEY);
         event.register(fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.MENU);
         event.register(fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.HINT);
+        event.register(fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.HELP);
     }
 }

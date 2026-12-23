@@ -31,6 +31,7 @@ key.ae2.wireless_pattern_encoding_terminal key.keyboard.unknown NONE UNIVERSAL k
 key.ae2.wireless_terminal key.keyboard.unknown NONE UNIVERSAL key.ae2.category
 key.alshanex_familiars.screen_key key.keyboard.h NONE IN_GAME key.alshanex_familiars.summoning_keys
 key.alshanex_familiars.summoning_key key.keyboard.x NONE IN_GAME key.alshanex_familiars.summoning_keys
+key.arffornia.help key.keyboard.f8 NONE IN_GAME key.category.arffornia
 key.arffornia.open_graph key.keyboard.g NONE IN_GAME key.category.arffornia
 key.arffornia.tutorial_hint key.keyboard.h CONTROL IN_GAME key.category.arffornia
 key.arffornia.tutorial_menu key.keyboard.u CONTROL IN_GAME key.category.arffornia

@@ -572,6 +572,7 @@ public class TutorialMenuScreen extends FitScreen {
         ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.settings.keys"), ArfKit.Font.UI, BrandPaint.SIZE, x, y, BrandPaint.ACCENT,
                 TutorialPaint.Align.LEFT);
         y += 14;
+        y = keyLine(g, x, y, TutorialKeys.HELP.getTranslatedKeyMessage(), Component.translatable("key.arffornia.help"));
         y = keyLine(g, x, y, TutorialKeys.MENU.getTranslatedKeyMessage(), Component.translatable("key.arffornia.tutorial_menu"));
         y = keyLine(g, x, y, TutorialKeys.HINT.getTranslatedKeyMessage(), Component.translatable("gui.arffornia.tutorial.settings.hint_key"));
         ArfKit.text(g, ArfKit.fit(Component.translatable("gui.arffornia.tutorial.settings.rebind"), ArfKit.Font.BODY, BrandPaint.SIZE, w), ArfKit.Font.BODY,

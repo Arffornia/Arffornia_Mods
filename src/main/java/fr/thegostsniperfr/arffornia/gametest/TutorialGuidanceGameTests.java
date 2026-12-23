@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorGoals;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.network.ClientboundTourGoalsPacket;
@@ -21,14 +22,12 @@ import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
-import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -86,9 +85,7 @@ public final class TutorialGuidanceGameTests {
     /** The blocks outlined on the player's client, from the packets it got: a step end clears them, a move replaces them. */
     private static List<BlockPos> outlined(ServerPlayer player) {
         List<BlockPos> shown = new ArrayList<>();
-        ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
-                .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
-                .filter(ClientboundTutorialActionPacket.class::isInstance).map(ClientboundTutorialActionPacket.class::cast)
+        ClientPackets.sentTo(player, ClientboundTutorialActionPacket.class)
                 .forEach(action -> {
                     JsonObject args = JsonParser.parseString(action.args()).getAsJsonObject();
                     if (ClientboundTutorialActionPacket.STEP_DONE.equals(action.action()) || args.has("replace")) {
@@ -103,18 +100,14 @@ public final class TutorialGuidanceGameTests {
     }
 
     private static JsonObject lastHighlight(ServerPlayer player) {
-        return ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
-                .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
-                .filter(ClientboundTutorialActionPacket.class::isInstance).map(ClientboundTutorialActionPacket.class::cast)
+        return ClientPackets.sentTo(player, ClientboundTutorialActionPacket.class)
                 .map(action -> JsonParser.parseString(action.args()).getAsJsonObject())
                 .filter(args -> args.has("target")).reduce((earlier, later) -> later).orElseThrow();
     }
 
     /** What the graph page is told of the tour, from the last packet the player's client got. */
     private static Optional<ClientboundTourGoalsPacket.Tour> tourOnThePage(ServerPlayer player) {
-        return ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
-                .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
-                .filter(ClientboundTourGoalsPacket.class::isInstance).map(ClientboundTourGoalsPacket.class::cast)
+        return ClientPackets.sentTo(player, ClientboundTourGoalsPacket.class)
                 .reduce((earlier, later) -> later).flatMap(ClientboundTourGoalsPacket::tour);
     }
 
@@ -134,6 +127,27 @@ public final class TutorialGuidanceGameTests {
         }
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block));
         return true;
+    }
+
+    /** The plot has no room for the real structure, so a newcomer sees what their console becomes behind the factory. */
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_guidance")
+    public static void aFinishedSpaceElevatorStandsBehindTheTourAndServesNoGoal(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> {
+                    ServerLevel level = player.serverLevel();
+                    BlockPos tower = session(player).plot().tower().orElseThrow();
+                    level.getChunk(tower);
+
+                    helper.assertTrue(level.getBlockEntity(tower) instanceof SpaceElevatorBlockEntity built && built.isPowered()
+                            && built.builtPhase() == ElevatorPhases.LAST && built.getLinkedProgressionId() <= 0, "a whole tower linked to no team");
+                    helper.assertTrue(tower.getZ() < session(player).origin().getZ(), "it stands past the plot's edge, out of the player's way");
+                    leaveServer(player);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_guidance")
@@ -258,6 +272,7 @@ public final class TutorialGuidanceGameTests {
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenIdle(2)
                 .thenExecute(() -> {
                     TargetMilestones.request(player, FIRST_POWER);
                     ClientboundTourGoalsPacket.Tour inside = tourOnThePage(player).orElseThrow();

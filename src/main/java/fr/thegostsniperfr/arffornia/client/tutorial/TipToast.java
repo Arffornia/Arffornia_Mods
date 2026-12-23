@@ -19,15 +19,17 @@ import java.util.List;
 
 /**
  * A field guide tip (spec 023): an icon and one or two lines, shown at least 8 s and kept in the tips log. While a
- * screen frees the mouse, a click on it closes it. A notice uses the same card without the "Tip" header.
+ * screen frees the mouse, a click on it closes it. A notice uses the same card with a quieter edge.
  */
 public final class TipToast implements Toast {
     public static final long DISPLAY_MS = 8000;
-    private static final int TEXT_X = 29;
-    private static final int LINE = 11;
-    /** A tip's text runs under its header, the toast's full width, so a long French tip stays short of the crosshair. */
-    private static final int BODY_X = 6;
-    private static final int BODY_TOP = 27;
+    /** A tip is an aside: small enough to read around (owner, 2026-12-23). */
+    static final int MAX_WIDTH = 172;
+    private static final float SIZE = BrandPaint.SIZE;
+    private static final int TILE = 14;
+    private static final int PAD = 5;
+    private static final int TEXT_X = PAD + TILE + 5;
+    private static final int LINE = 10;
     private static final int TIP_EDGE = 0xFF2E6D6A;
 
     /** Tips on screen or waiting, for clicks. */
@@ -71,24 +73,27 @@ public final class TipToast implements Toast {
         return false;
     }
 
-    /** The HUD stack's width: the tracker's, so the tip lines up with it. */
     @Override
     public int width() {
-        return TutorialHud.stackWidth(net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledWidth());
+        return Math.min(MAX_WIDTH, TutorialHud.stackWidth(Minecraft.getInstance().getWindow().getGuiScaledWidth()));
     }
 
     private List<FormattedText> lines() {
         int w = width();
         if (w != linesWidth) {
             linesWidth = w;
-            lines = ArfKit.wrap(text, ArfKit.Font.BODY, BrandPaint.SIZE, w - (notice ? TEXT_X : BODY_X) - 6, 8);
+            lines = ArfKit.wrap(text, ArfKit.Font.BODY, SIZE, w - TEXT_X - PAD, 8);
         }
         return lines;
     }
 
     @Override
     public int height() {
-        return notice ? Math.max(28, 5 + lines().size() * LINE + 7) : BODY_TOP + lines().size() * LINE + 6;
+        return height(lines().size());
+    }
+
+    static int height(int lines) {
+        return Math.max(TILE, lines * LINE) + 2 * PAD + 1;
     }
 
     boolean contains(double mouseX, double mouseY) {
@@ -100,8 +105,8 @@ public final class TipToast implements Toast {
         int w = width();
         int h = height();
         long now = Util.getMillis();
-        // The menu fills the middle of the screen: the tip waits, its time stopped, until the menu closes.
-        boolean placed = Minecraft.getInstance().screen instanceof TutorialMenuScreen ? ToastClearance.held(g) : ToastClearance.place(g, w, h);
+        // Over the menu or the film the tip waits, its time stopped, until they close.
+        boolean placed = Minecraft.getInstance().screen instanceof TutorialMenuScreen || TutorialCamera.active() ? ToastClearance.held(g) : ToastClearance.place(g, w, h);
         if (placed && !expired && lastFrameMs >= 0) {
             shownMs += now - lastFrameMs;
         }
@@ -119,18 +124,12 @@ public final class TipToast implements Toast {
         BrandPaint.cutBox(g, 0, 0, w, h, 5, 0xE0291F2D);
         BrandPaint.cutEdge(g, 0, 0, w, h, 5, notice ? BrandPaint.EDGE : TIP_EDGE);
         GuiLint.box(g, "panel", 0, 0, w, h, BrandPaint.EDGE, 0, "", false);
-        BrandPaint.tile(g, 6, 5, 18, false, icon);
+        BrandPaint.tile(g, PAD, PAD, TILE, false, icon);
         if (icon.isEmpty()) {
-            ArfKit.centredText(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, BrandPaint.SIZE, 15, 5, 18, BrandPaint.TEXT,
+            ArfKit.centredText(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, SIZE, PAD + TILE / 2f, PAD, TILE, BrandPaint.TEXT,
                     TutorialPaint.Align.CENTER);
         }
-        if (!notice) {
-            ArfKit.centredText(g, Component.translatable("gui.arffornia.tutorial.tip"), ArfKit.Font.UI, BrandPaint.SIZE, TEXT_X, 5, 18, BrandPaint.TEAL,
-                    TutorialPaint.Align.LEFT);
-            TutorialPaint.lines(g, lines, BrandPaint.SIZE, LINE, BODY_X, BODY_TOP, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
-        } else {
-            TutorialPaint.lines(g, lines, BrandPaint.SIZE, LINE, TEXT_X, (h - lines.size() * LINE) / 2f, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
-        }
+        TutorialPaint.lines(g, lines, SIZE, LINE, TEXT_X, (h - 1 - lines.size() * LINE) / 2f, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         long shown = (long) (DISPLAY_MS * toasts.getNotificationDisplayTimeMultiplier());
         float left = Math.clamp(1 - shownMs / (float) shown, 0, 1);
         g.fill(0, h - 2, (int) ((w - 5) * left), h, notice ? BrandPaint.MUTED : BrandPaint.TEAL);

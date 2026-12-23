@@ -33,7 +33,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -494,11 +493,9 @@ public final class TutorialPlotGameTests {
                 .thenSucceed();
     }
 
-    /** The last goal line the server sent this player; packets leave at the end of the tick. */
+    /** The last goal line the server sent this player. */
     private static void assertHudGoal(GameTestHelper helper, ServerPlayer player, ClientboundUpdateTargetNamePacket.Kind expected) {
-        var shown = ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
-                .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
-                .filter(ClientboundUpdateTargetNamePacket.class::isInstance).map(ClientboundUpdateTargetNamePacket.class::cast)
+        var shown = ClientPackets.sentTo(player, ClientboundUpdateTargetNamePacket.class)
                 .reduce((before, after) -> after).map(ClientboundUpdateTargetNamePacket::kind).orElse(null);
         helper.assertValueEqual(shown, expected, "HUD goal in the tour");
     }

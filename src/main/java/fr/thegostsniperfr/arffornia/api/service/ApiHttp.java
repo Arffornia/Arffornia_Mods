@@ -15,6 +15,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -27,6 +28,7 @@ import java.util.function.Supplier;
  * This class has no Minecraft dependency so it can be unit tested against a stub server.
  */
 public final class ApiHttp {
+    private static final int ANSWER_SECONDS = 20;
     public static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     public static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
 
@@ -77,7 +79,8 @@ public final class ApiHttp {
     }
 
     public CompletableFuture<HttpResponse<String>> send(HttpRequest request) {
-        return client.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        // The request's own timeout ends with the headers: a body that stalls needs this one.
+        return client.sendAsync(request, HttpResponse.BodyHandlers.ofString()).orTimeout(ANSWER_SECONDS, TimeUnit.SECONDS)
                 .whenComplete((response, error) -> countError(response, error));
     }
 

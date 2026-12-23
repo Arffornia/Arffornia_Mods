@@ -231,7 +231,7 @@ public final class TutorialBot {
                 if (!(level.getBlockEntity(pos) instanceof MachineBlockEntity machine)) {
                     throw new IllegalStateException("no machine at " + pos.toShortString());
                 }
-                ItemStack rest = ItemHandlerHelper.insertItem(machine.items(), stack(action), false);
+                ItemStack rest = ItemHandlerHelper.insertItem(action.args().has("slot") ? machine.fuelSlot() : machine.items(), stack(action), false);
                 if (!rest.isEmpty()) {
                     throw new IllegalStateException("the machine at " + pos.toShortString() + " has no room for " + rest);
                 }

@@ -8,6 +8,9 @@ import fr.thegostsniperfr.arffornia.network.ClientboundTutorialCardPacket.Card;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
+import fr.thegostsniperfr.arffornia.help.NextSteps;
+import fr.thegostsniperfr.arffornia.network.ClientboundNextStepsPacket;
+import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.tutorial.telemetry.TutorialTelemetry;
 import fr.thegostsniperfr.arffornia.util.ServerLang;
@@ -135,7 +138,7 @@ public final class TutorialUi implements TutorialHooks {
         cinematicEnded(player);
         send(player, ClientboundTutorialStepPacket.HIDDEN);
         if (def.id().equals(NEW_PLAYER) && (reason == LeaveReason.LEAVE || reason == LeaveReason.SKIP_TUTORIAL)) {
-            later(player, () -> startFirstSteps(player, "tour"));
+            later(player, () -> afterTour(player));
         }
     }
 
@@ -143,7 +146,7 @@ public final class TutorialUi implements TutorialHooks {
     public void completed(TutorialSession session, ServerPlayer player, long millis) {
         send(player, ClientboundTutorialStepPacket.HIDDEN);
         if (session.def().id().equals(NEW_PLAYER)) {
-            later(player, () -> startFirstSteps(player, "tour"));
+            later(player, () -> afterTour(player));
         }
     }
 
@@ -285,7 +288,7 @@ public final class TutorialUi implements TutorialHooks {
             rows.add(new ClientboundTutorialMenuPacket.Row(def.key(), def.title().render(language), tutorialIcon(def), (float) def.minutes(),
                     progress.status().getSerializedName(), Math.max(0, step), def.steps().size(),
                     progress.status() == TutorialStatus.COMPLETED && progress.version() < def.version(), !def.space().isInstanced(),
-                    preview(def).isPresent()));
+                    def.preview() != null));
         }
         rows.sort((a, b) -> Boolean.compare(a.world(), b.world()));
         List<ClientboundTutorialMenuPacket.Tip> tips = new ArrayList<>();
@@ -338,6 +341,11 @@ public final class TutorialUi implements TutorialHooks {
         return player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
     }
 
+    /** Whether the player answered the welcome card with something else than the tour. */
+    public static boolean declinedTour(ServerPlayer player) {
+        return Set.of("rules", "friend", "build").contains(player.getData(ModAttachments.TUTORIALS).welcomeChoice());
+    }
+
     /** The welcome card on first join, the chip until a tutorial starts or the player closes it, the resume offer after a crash. */
     public static void onLogin(ServerPlayer player, Optional<Interrupted> interrupted) {
         TutorialState state = player.getData(ModAttachments.TUTORIALS);
@@ -361,6 +369,7 @@ public final class TutorialUi implements TutorialHooks {
 
     public static void onLogout(UUID player) {
         QUEUE_NOTICED.remove(player);
+        PathMeeting.forget(player);
     }
 
     // ------------------------------------------------------------------ requests
@@ -428,6 +437,17 @@ public final class TutorialUi implements TutorialHooks {
                 }
             }
             case PREVIEW -> replayPreview(player);
+            case NEXT_STEPS -> nextSteps(player);
+            case PATHS -> PathMeeting.open(player);
+            case PATH_CHOICE -> PathMeeting.choose(player, arg);
+        }
+    }
+
+    /** Answered at once, and again when the website then says the player already has a path: a slow website never delays help. */
+    private static void nextSteps(ServerPlayer player) {
+        send(player, new ClientboundNextStepsPacket(NextSteps.of(player), NextSteps.goalTitles(player)));
+        if (PathMeeting.known(player).isEmpty()) {
+            PathMeeting.refresh(player, () -> send(player, new ClientboundNextStepsPacket(NextSteps.of(player), NextSteps.goalTitles(player))));
         }
     }
 
@@ -437,25 +457,13 @@ public final class TutorialUi implements TutorialHooks {
         return ServerLang.translatable("gui.arffornia.tutorial.notice.rewind_leader_only", leader);
     }
 
-    /** The tour's preview: its first {@code camera_tour}, the one a step plays on entry. */
-    static Optional<TutorialAction> preview(TutorialDef def) {
-        for (TutorialStep step : def.steps()) {
-            for (TutorialAction action : step.onEnter()) {
-                if ("camera_tour".equals(action.type())) {
-                    return Optional.of(action);
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
     /**
-     * Watch the preview again, from the menu: only inside the session's plot, whose blocks the shots look at. It is a
+     * Watch the preview, from the menu: only inside the session's plot, whose blocks the shots look at. It is a
      * replay, so it never reports {@code cinematic_done} and paces nothing.
      */
     static void replayPreview(ServerPlayer player) {
         Optional<TutorialSession> session = Tutorials.sessionOf(player.getUUID()).filter(s -> s.plot() != null && TutorialDimension.isIn(player));
-        Optional<TutorialAction> preview = session.flatMap(s -> preview(s.def()));
+        Optional<TutorialAction> preview = session.map(s -> s.def().preview());
         if (preview.isEmpty()) {
             return;
         }
@@ -496,6 +504,12 @@ public final class TutorialUi implements TutorialHooks {
                     .withCategory("builder", true).withCategory("factory", false));
             default -> startFirstSteps(player, "card");
         }
+    }
+
+    /** Home from the tour, played or left: the four paths for who has none, over the first steps in the world. */
+    private static void afterTour(ServerPlayer player) {
+        startFirstSteps(player, "tour");
+        PathMeeting.openIfNone(player);
     }
 
     /** {@code first_steps} starts once: after the tour, the rules, a closed card or while waiting for a room. */

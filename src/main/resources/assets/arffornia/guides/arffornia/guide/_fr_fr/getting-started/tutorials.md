@@ -17,7 +17,7 @@ dans chaque tutoriel.
 <Row gap="8">
   <ItemImage id="arffornia:space_elevator" scale="2" />
   <Column>
-    Environ 4 minutes, dans une salle de visite privée. Tu fabriques un ascenseur spatial, tu choisis un objectif,
+    Environ 5 minutes, dans une salle de visite privée. Tu fabriques un ascenseur spatial, tu choisis un objectif,
     tu le livres, tu utilises ce qu'il débloque et tu lances ta propre capsule. Tu reçois le succès **Décollage !**
     et une clé de coffre quotidien, une seule fois.
 

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.command.admin;
 
+import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -133,6 +134,7 @@ public final class AccountResetCommand {
         UUID uuid = target.getUUID();
         Arffornia.LOGGER.info("Paths reset of {} ({}) to a first join.", target.getGameProfile().getName(), uuid);
         return ProgressionBackends.get().resetProgression(uuid, ResetScope.PATHS).thenApplyAsync(websiteReset -> {
+            PathMeeting.forget(uuid);
             ServerPlayer online = server.getPlayerList().getPlayer(uuid);
             if (websiteReset && online != null) {
                 online.sendSystemMessage(ServerLang.translatable("chat.arffornia.admin.reset.notice_paths").withStyle(ChatFormatting.GOLD));
@@ -157,6 +159,7 @@ public final class AccountResetCommand {
         List<ProgressionEventOutbox.Pending> pending = ProgressionEventOutbox.get(server).takeProgression(progressionId);
         Arffornia.LOGGER.info("Account reset of {} ({}) to a first join, progression {}.", target.getGameProfile().getName(), uuid, progressionId);
         return ProgressionBackends.get().resetProgression(uuid, ResetScope.ALL).thenApplyAsync(websiteReset -> {
+            PathMeeting.forget(uuid);
             if (!websiteReset) {
                 ProgressionEventOutbox.get(server).restore(pending);
             } else {

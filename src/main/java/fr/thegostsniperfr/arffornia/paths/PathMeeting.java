@@ -1,0 +1,155 @@
+package fr.thegostsniperfr.arffornia.paths;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
+import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket.Status;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
+import net.minecraft.Util;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+
+/**
+ * The meeting: four ways to play, shown to a player who has none, who leaves it with a path, its kit and a first goal.
+ * The website keeps the choice and gives the kit as a pending reward. Call on the server thread.
+ */
+public final class PathMeeting {
+    private static final Map<UUID, String> KNOWN = new ConcurrentHashMap<>();
+    private static final Map<UUID, CompletableFuture<PathsClient.Meeting>> ASKING = new ConcurrentHashMap<>();
+    private static final Set<UUID> CHOOSING = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, Answer> LAST = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> CHOSE_AT = new ConcurrentHashMap<>();
+    /** How long an answer serves again, and how long a player waits between two choices. */
+    private static final long REST_MS = 5000;
+    private static volatile PathsClient client;
+
+    private record Answer(PathsClient.Meeting meeting, long at) {
+    }
+
+    private PathMeeting() {
+    }
+
+    public static synchronized PathsClient client() {
+        if (client == null) {
+            client = ProgressionBackends.isFake() ? new InMemoryPathsClient()
+                    : new HttpPathsClient(ArfforniaApiService.getInstance().http(), Arffornia.LOGGER);
+        }
+        return client;
+    }
+
+    /** The path the player is on; empty before the first pick, or before the website said it. */
+    public static Optional<PlayerPath> known(ServerPlayer player) {
+        return Optional.ofNullable(KNOWN.get(player.getUUID())).flatMap(PlayerPath::of);
+    }
+
+    /** Reads the player's path without showing anything; {@code found} runs when the website knows one. */
+    public static void refresh(ServerPlayer player, Runnable found) {
+        meet(player, meeting -> known(player).ifPresent(path -> found.run()));
+    }
+
+    /** One question to the website at a time per player, whose answer serves every request made meanwhile. */
+    private static void meet(ServerPlayer player, Consumer<PathsClient.Meeting> then) {
+        UUID id = player.getUUID();
+        Answer last = LAST.get(id);
+        if (last != null && Util.getMillis() - last.at() < REST_MS) {
+            then.accept(last.meeting());
+            return;
+        }
+        CompletableFuture<PathsClient.Meeting> asked = ASKING.computeIfAbsent(id, client()::meet);
+        asked.whenComplete((meeting, error) -> ASKING.remove(id, asked));
+        asked.whenCompleteAsync((meeting, error) -> {
+            if (!player.hasDisconnected()) {
+                LAST.put(id, new Answer(meeting, Util.getMillis()));
+                remember(player, meeting);
+                then.accept(meeting);
+            }
+        }, player.server);
+    }
+
+    private static void remember(ServerPlayer player, PathsClient.Meeting meeting) {
+        if (meeting == null) {
+            return;
+        }
+        if (meeting.active() == null) {
+            KNOWN.remove(player.getUUID());
+        } else {
+            KNOWN.put(player.getUUID(), meeting.active());
+        }
+    }
+
+    public static void forget(UUID player) {
+        KNOWN.remove(player);
+        LAST.remove(player);
+        CHOSE_AT.remove(player);
+    }
+
+    /** Opens the four paths; a website that does not answer is said on the same screen. */
+    public static void open(ServerPlayer player) {
+        meet(player, meeting -> show(player, meeting, meeting == null ? Status.UNAVAILABLE : Status.OPEN));
+    }
+
+    /** After the tour: only a player without a path meets them, and a silent website never interrupts anyone. */
+    public static void openIfNone(ServerPlayer player) {
+        meet(player, meeting -> {
+            if (meeting != null && meeting.active() == null) {
+                show(player, meeting, Status.OPEN);
+            }
+        });
+    }
+
+    public static void choose(ServerPlayer player, String key) {
+        if (PlayerPath.of(key).isEmpty()) {
+            return;
+        }
+        Long before = CHOSE_AT.get(player.getUUID());
+        if (before != null && Util.getMillis() - before < REST_MS) {
+            meet(player, meeting -> show(player, meeting, Status.UNAVAILABLE));
+            return;
+        }
+        if (!CHOOSING.add(player.getUUID())) {
+            return;
+        }
+        CHOSE_AT.put(player.getUUID(), Util.getMillis());
+        client().choose(player.getUUID(), key).whenCompleteAsync((choice, error) -> {
+            CHOOSING.remove(player.getUUID());
+            ASKING.remove(player.getUUID());
+            LAST.remove(player.getUUID());
+            if (player.hasDisconnected()) {
+                return;
+            }
+            if (choice == PathsClient.Choice.CHOSEN) {
+                KNOWN.put(player.getUUID(), key);
+            }
+            Status answer = choice == PathsClient.Choice.CHOSEN ? Status.CHOSEN : choice == PathsClient.Choice.TOO_SOON ? Status.TOO_SOON : Status.UNAVAILABLE;
+            meet(player, meeting -> show(player, meeting, answer));
+        }, player.server);
+    }
+
+    private static void show(ServerPlayer player, PathsClient.Meeting meeting, Status status) {
+        Map<String, List<PathsClient.KitItem>> kits = meeting == null ? Map.of() : meeting.firstKits();
+        List<ClientboundPathsPacket.Offer> offers = Arrays.stream(PlayerPath.values())
+                .map(path -> new ClientboundPathsPacket.Offer(path.key(), stacks(kits.getOrDefault(path.key(), List.of())))).toList();
+        TutorialUi.sendTo(player, new ClientboundPathsPacket(status, known(player).map(PlayerPath::key).orElse(""), offers));
+    }
+
+    private static List<ItemStack> stacks(List<PathsClient.KitItem> kit) {
+        return kit.stream().map(entry -> {
+            ResourceLocation id = ResourceLocation.tryParse(entry.item());
+            return id == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(id)
+                    .map(item -> new ItemStack(item, Math.clamp(entry.count(), 1, item.getDefaultMaxStackSize()))).orElse(ItemStack.EMPTY);
+        }).filter(stack -> !stack.isEmpty()).toList();
+    }
+}

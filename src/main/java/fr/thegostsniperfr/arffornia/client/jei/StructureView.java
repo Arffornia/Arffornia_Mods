@@ -32,7 +32,6 @@ import java.util.Optional;
 
 /** The structure in 3D, drawn by GuideME's scene renderer: drag to turn, scroll for the layers. Loaded only with GuideME. */
 final class StructureView implements IRecipeWidget, IJeiGuiEventListener {
-    private static final int BACKGROUND = 0xFF2B2B2B;
     private static final float PIXELS_PER_BLOCK_AT_ZOOM_1 = 10;
     private static final float DEGREES_PER_PIXEL = 1.5F;
     private static final float MAX_PITCH = 89;
@@ -89,12 +88,12 @@ final class StructureView implements IRecipeWidget, IJeiGuiEventListener {
         if (built != layers.shown) {
             rebuild();
         }
-        graphics.fill(0, 0, area.width(), area.height(), BACKGROUND);
+        ArfKit.well(graphics, 0, 0, area.width(), area.height());
         graphics.flush();
         Window window = Minecraft.getInstance().getWindow();
         double scale = window.getGuiScale();
         LytRect onScreen = bounds().transform(graphics.pose().last().pose());
-        ArfKit.scissor(graphics, 0, 0, area.width(), area.height());
+        ArfKit.scissor(graphics, 1, 1, area.width() - 1, area.height() - 1);
         RenderSystem.viewport((int) (onScreen.x() * scale), (int) (window.getHeight() - onScreen.bottom() * scale),
                 (int) (onScreen.width() * scale), (int) (onScreen.height() * scale));
         GuidebookLevelRenderer.getInstance().render(scene.getLevel(), camera, List.of(), LightDarkMode.LIGHT_MODE);

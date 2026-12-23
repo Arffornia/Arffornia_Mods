@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import fr.thegostsniperfr.arffornia.client.web.ProgressionWebSession;
 import fr.thegostsniperfr.arffornia.client.web.WebProgression;
 import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
@@ -26,6 +27,7 @@ public class ClientEvents {
         if (WebProgression.usable()) {
             WebProgression.prewarm();
         }
+        SmelterScreen.warmUp();
     }
 
     @SubscribeEvent

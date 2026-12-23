@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.screen.smelter;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -67,6 +68,10 @@ final class CutawayModel {
         this.animations = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "animations/gui/" + name + ".animation.json");
         this.texture = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/cutaway/" + name + ".png");
         this.renderer = new Renderer(new Model());
+    }
+
+    void loadTexture() {
+        Minecraft.getInstance().getTextureManager().getTexture(texture);
     }
 
     Pose pose(String bone) {

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
@@ -34,6 +35,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -143,6 +146,16 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             model = new CutawayModel(MODEL);
         }
         return model;
+    }
+
+    /** Loads the kiln, its texture and the light ahead of the first open, which would otherwise stall while they load. */
+    public static void warmUp() {
+        ensureGlow();
+        CutawayModel kiln = model();
+        kiln.loadTexture();
+        try (ByteBufferBuilder discarded = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE)) {
+            kiln.render(new PoseStack(), MultiBufferSource.immediate(discarded), LightTexture.FULL_BRIGHT, 0);
+        }
     }
 
     @Override

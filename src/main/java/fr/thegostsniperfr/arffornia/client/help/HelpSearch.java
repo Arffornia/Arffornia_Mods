@@ -25,12 +25,12 @@ public final class HelpSearch {
     }
 
     /** Words of a question that say nothing about its subject, in French and English, without accents. */
-    private static final Set<String> EMPTY_WORDS = Set.of(
+    private static final Set<String> EMPTY_WORDS = Stream.of(
             "a", "ai", "au", "aux", "avec", "avoir", "c", "ce", "cest", "comment", "dans", "de", "des", "du", "d", "en", "est", "et", "faire", "fais", "fait",
             "faut", "il", "j", "je", "l", "la", "le", "les", "ma", "mes", "mon", "ne", "on", "ou", "par", "pas", "peut", "peux", "pour", "qu", "que", "quel", "quelle",
             "quoi", "s", "sa", "se", "son", "sur", "t", "ta", "tes", "ton", "tu", "un", "une", "y",
             "an", "and", "are", "can", "do", "does", "for", "get", "have", "how", "i", "in", "is", "it", "make", "me", "my", "of", "or", "the", "to", "what",
-            "where", "with", "you", "your");
+            "where", "with", "you", "your").map(HelpSearch::singular).collect(Collectors.toSet());
 
     private static final int EXACT = 10;
     private static final int PREFIX = 7;
@@ -42,39 +42,45 @@ public final class HelpSearch {
     private HelpSearch() {
     }
 
-    public static List<Entry> find(String question, List<Entry> entries, int limit) {
+    /** An entry with its words already cut, so that typing a letter does not read the whole guide again. */
+    public record Indexed(Entry entry, List<String> title, List<String> also, Set<String> body) {
+    }
+
+    public static List<Indexed> index(List<Entry> entries) {
+        return entries.stream().map(entry -> new Indexed(entry, words(entry.title()), words(entry.words()), Set.copyOf(words(entry.body())))).toList();
+    }
+
+    public static List<Entry> find(String question, List<Indexed> entries, int limit) {
         List<String> asked = words(question);
         List<String> useful = asked.stream().filter(word -> !EMPTY_WORDS.contains(word)).toList();
         List<String> wanted = useful.isEmpty() ? asked : useful;
         if (wanted.isEmpty()) {
             return List.of();
         }
-        Set<String> mistyped = wanted.stream().filter(word -> entries.stream().noneMatch(entry -> best(word, words(entry.title()), false) > 0
-                || best(word, words(entry.words()), false) > 0)).collect(Collectors.toSet());
+        Set<String> mistyped = wanted.stream().filter(word -> entries.stream().noneMatch(entry -> best(word, entry.title(), false) > 0
+                || best(word, entry.also(), false) > 0)).collect(Collectors.toSet());
         record Scored(Entry entry, double score) {
         }
-        return entries.stream().map(entry -> new Scored(entry, score(wanted, mistyped, entry))).filter(scored -> scored.score() > 0)
+        return entries.stream().map(entry -> new Scored(entry.entry(), score(wanted, mistyped, entry))).filter(scored -> scored.score() > 0)
                 .sorted(Comparator.comparingDouble(Scored::score).reversed().thenComparing(scored -> scored.entry().kind())
                         .thenComparing(scored -> scored.entry().title().length()).thenComparing(scored -> scored.entry().title()))
                 .limit(limit).map(Scored::entry).toList();
     }
 
-    private static double score(List<String> wanted, Set<String> mistyped, Entry entry) {
-        List<String> title = words(entry.title());
-        List<String> also = words(entry.words());
-        List<String> body = words(entry.body());
+    private static double score(List<String> wanted, Set<String> mistyped, Indexed entry) {
+        List<String> title = entry.title();
         int sum = 0;
         int matched = 0;
         for (String word : wanted) {
             int inTitle = best(word, title, mistyped.contains(word));
-            int score = Math.max(inTitle, Math.max(best(word, also, mistyped.contains(word)), body.contains(word) ? BODY : 0));
+            int score = Math.max(inTitle, Math.max(best(word, entry.also(), mistyped.contains(word)), entry.body().contains(word) ? BODY : 0));
             sum += score;
             matched += score > 0 ? 1 : 0;
         }
         // A title with nothing else in it answers better than one that only contains the word.
         double share = matched / (double) wanted.size();
         double exactness = title.isEmpty() ? 0 : 2.0 * matched / Math.max(title.size(), matched);
-        double topic = matched > 0 && entry.kind() == Kind.TOPIC ? 4 : 0;
+        double topic = matched > 0 && entry.entry().kind() == Kind.TOPIC ? 4 : 0;
         return matched == 0 ? 0 : sum / (double) wanted.size() * share + (sum > BODY * matched ? exactness + topic : 0);
     }
 
@@ -116,7 +122,11 @@ public final class HelpSearch {
     static List<String> words(String text) {
         String plain = Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace("\u0153", "oe"), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         return Stream.of(plain.split("[^a-z0-9]+")).filter(word -> !word.isEmpty())
-                .map(word -> word.length() > 3 && (word.endsWith("s") || word.endsWith("x")) ? word.substring(0, word.length() - 1) : word).distinct().toList();
+                .map(HelpSearch::singular).distinct().toList();
+    }
+
+    private static String singular(String word) {
+        return word.length() > 3 && (word.endsWith("s") || word.endsWith("x")) ? word.substring(0, word.length() - 1) : word;
     }
 
     /** What a guide page is about: its title, its headings as words, its text without markup. */

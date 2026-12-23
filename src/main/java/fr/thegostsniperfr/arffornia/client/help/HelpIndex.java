@@ -56,12 +56,16 @@ public final class HelpIndex {
                 I18n.get("gui.arffornia.howto." + topic.id() + ".words"), "", topic.show(), topic.arg())).toList();
     }
 
-    static List<Entry> build(Map<String, String> goals) {
+    /** Everything but the goals, which the server names. */
+    static List<HelpSearch.Indexed> build() {
         List<Entry> entries = new ArrayList<>(topics());
         entries.addAll(pages(Minecraft.getInstance().options.languageCode));
-        goals.forEach((key, title) -> entries.add(new Entry(Kind.GOAL, title, "", "", Show.GOALS, key)));
         entries.addAll(recipes());
-        return List.copyOf(entries);
+        return HelpSearch.index(entries);
+    }
+
+    static List<HelpSearch.Indexed> goals(Map<String, String> titles) {
+        return HelpSearch.index(titles.entrySet().stream().map(goal -> new Entry(Kind.GOAL, goal.getValue(), "", "", Show.GOALS, goal.getKey())).toList());
     }
 
     private static List<Entry> pages(String language) {

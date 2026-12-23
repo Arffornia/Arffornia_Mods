@@ -28,7 +28,7 @@ class HelpSearchTest {
         return JsonParser.parseString(Files.readString(ASSETS.resolve("lang/" + code + ".json"))).getAsJsonObject();
     }
 
-    private static List<Entry> shipped(String code) throws IOException {
+    private static List<HelpSearch.Indexed> shipped(String code) throws IOException {
         JsonObject lang = lang(code);
         List<Entry> entries = new ArrayList<>();
         for (HelpIndex.Topic topic : HelpIndex.TOPICS) {
@@ -43,7 +43,7 @@ class HelpSearchTest {
         }
         lang.entrySet().stream().filter(text -> text.getKey().matches("(item|block)\\.arffornia\\.[a-z0-9_]+"))
                 .forEach(text -> entries.add(new Entry(Kind.RECIPE, text.getValue().getAsString(), "", "", Show.RECIPE, text.getKey())));
-        return entries;
+        return HelpSearch.index(entries);
     }
 
     @ParameterizedTest
@@ -93,9 +93,16 @@ class HelpSearchTest {
         List<Entry> entries = List.of(new Entry(Kind.TOPIC, "Make electricity", "power", "", Show.GUIDE, "right"),
                 new Entry(Kind.RECIPE, "Blaze Powder", "", "", Show.RECIPE, "powder"), new Entry(Kind.TOPIC, "Space Elevator", "tower", "", Show.GUIDE, "tower"));
 
-        List<Entry> found = HelpSearch.find("power", entries, 5);
+        List<Entry> found = HelpSearch.find("power", HelpSearch.index(entries), 5);
 
         assertEquals(List.of("right"), found.stream().map(Entry::arg).toList());
+    }
+
+    @Test
+    void theSmallWordsOfAQuestionFindNothingByThemselves() throws IOException {
+        List<Entry> found = HelpSearch.find("comment tu fais de l'acier", shipped("fr_fr"), 5);
+
+        assertEquals(List.of(), found.stream().map(Entry::title).filter(title -> title.equals("Faire la visite") || title.equals("Trouver à manger")).toList());
     }
 
     @Test

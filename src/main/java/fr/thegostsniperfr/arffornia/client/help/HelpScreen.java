@@ -22,6 +22,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * "What now?" and "How do I...?" on one key: three things to do now, and under a question typed above them, its answers.
@@ -41,8 +42,8 @@ public final class HelpScreen extends FitScreen {
     private static final int BUTTON_H = 20;
 
     private List<NextStep> steps = List.of();
-    private Map<String, String> goals = Map.of();
-    private List<HelpSearch.Entry> index = List.of();
+    private List<HelpSearch.Indexed> offline = List.of();
+    private List<HelpSearch.Indexed> index = List.of();
     private List<HelpSearch.Entry> answers = List.of();
     private String question = "";
     private final long openedAt = Util.getMillis();
@@ -53,8 +54,7 @@ public final class HelpScreen extends FitScreen {
 
     public void update(List<NextStep> answer, Map<String, String> goalTitles) {
         steps = answer;
-        goals = goalTitles;
-        index = HelpIndex.build(goals);
+        index = Stream.concat(offline.stream(), HelpIndex.goals(goalTitles).stream()).toList();
         ask(question);
     }
 
@@ -67,8 +67,9 @@ public final class HelpScreen extends FitScreen {
     @Override
     protected void init() {
         fitInit();
-        if (index.isEmpty()) {
-            index = HelpIndex.build(goals);
+        if (offline.isEmpty()) {
+            offline = HelpIndex.build();
+            index = offline;
         }
         if (steps.isEmpty()) {
             TutorialClient.request(Request.NEXT_STEPS, "");

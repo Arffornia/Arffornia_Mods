@@ -128,6 +128,9 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     private ItemStack casting = ItemStack.EMPTY;
     private final MachineHints hints;
     private long lastFrameNanos;
+    private float pitch = PITCH;
+    private float yaw = YAW;
+    private boolean turning;
     private float workClock = 1;
 
     public SmelterScreen(MachineMenu menu, Inventory inventory, Component title) {
@@ -310,7 +313,31 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
                 return true;
             }
         }
+        if (button == 0 && over(L.view(), mouseX, mouseY) && menu.getCarried().isEmpty()) {
+            turning = true;
+            return true;
+        }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /** Dragging in the view turns the kiln, from level with it to well above. */
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (!turning) {
+            return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        }
+        yaw += (float) dragX;
+        pitch = Math.clamp(pitch + (float) dragY, 0, 70);
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (turning && button == 0) {
+            turning = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     private void click() {
@@ -679,8 +706,8 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         float scale = kilnScale();
         pose.translate(vx + L.view().w() / 2F, vy + L.view().h() * 0.5F, ArrivalCamera.DEPTH);
         pose.scale(scale, -scale, scale);
-        pose.mulPose(Axis.XP.rotationDegrees(PITCH));
-        pose.mulPose(Axis.YP.rotationDegrees(YAW));
+        pose.mulPose(Axis.XP.rotationDegrees(pitch));
+        pose.mulPose(Axis.YP.rotationDegrees(yaw));
         pose.translate(-0.5F, -0.51F - PIVOT.y, -0.5F);
         Lighting.setupForEntityInInventory();
         geo.render(pose, graphics.bufferSource(), LightTexture.FULL_BRIGHT, partialTick);

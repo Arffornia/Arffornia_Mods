@@ -58,7 +58,7 @@ import java.util.stream.Stream;
 /**
  * Draws the plan of one unformed structure in the world: the lowest unfinished layer as large ghosts, the layers above
  * as small faint ones, wrong blocks outlined in red. It shows while the player holds the Wrench or a block of the plan
- * near the last controller looked at, and for a while after a right-click on a controller. A controller set too low shows
+ * near the last controller looked at, for a few seconds after, and for a while after a right-click on a controller. A controller set too low shows
  * only where it must go.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
@@ -154,8 +154,10 @@ public final class MultiblockHologram {
         if (definition.isEmpty()) {
             return;
         }
-        boolean wanted = TARGET.clicked(level.getGameTime()) || isTool(player.getMainHandItem(), definition.get()) || isTool(player.getOffhandItem(), definition.get());
-        if (wanted && isNear(player, trigger, missing(level, trigger))) {
+        if (isTool(player.getMainHandItem(), definition.get()) || isTool(player.getOffhandItem(), definition.get())) {
+            TARGET.hold(level.getGameTime());
+        }
+        if (TARGET.isShown(level.getGameTime()) && isNear(player, trigger, missing(level, trigger))) {
             render(event.getPoseStack(), event.getCamera(), minecraft, level, player, trigger);
         }
     }

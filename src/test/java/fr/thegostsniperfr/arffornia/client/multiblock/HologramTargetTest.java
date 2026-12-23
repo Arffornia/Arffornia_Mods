@@ -61,14 +61,31 @@ class HologramTargetTest {
         target.look(NEIGHBOUR, true, 10);
         target.look(NEIGHBOUR, true, 10 + HologramTarget.SWITCH_TICKS);
 
-        assertTrue(NEIGHBOUR.equals(target.active()) && target.clicked(HologramTarget.CLICK_TICKS - 1));
+        assertTrue(NEIGHBOUR.equals(target.active()) && target.isShown(HologramTarget.CLICK_TICKS - 1));
     }
 
     @Test
     void aRightClickShowsTheHologramForAWhile() {
         target.click(FIRST, 0);
 
-        assertTrue(target.clicked(HologramTarget.CLICK_TICKS - 1));
-        assertFalse(target.clicked(HologramTarget.CLICK_TICKS));
+        assertTrue(target.isShown(HologramTarget.CLICK_TICKS - 1));
+        assertFalse(target.isShown(HologramTarget.CLICK_TICKS));
+    }
+
+    @Test
+    void puttingTheToolAwayKeepsTheHologramForAFewSeconds() {
+        target.look(FIRST, true, 0);
+        target.hold(100);
+
+        assertTrue(target.isShown(100 + HologramTarget.LINGER_TICKS - 1));
+        assertFalse(target.isShown(100 + HologramTarget.LINGER_TICKS));
+    }
+
+    @Test
+    void holdingTheToolNeverShortensARightClick() {
+        target.click(FIRST, 0);
+        target.hold(1);
+
+        assertTrue(target.isShown(HologramTarget.CLICK_TICKS - 1));
     }
 }

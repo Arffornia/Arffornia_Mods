@@ -10,13 +10,14 @@ import org.jetbrains.annotations.Nullable;
 final class HologramTarget {
     static final int SWITCH_TICKS = 20;
     static final int CLICK_TICKS = 600;
+    static final int LINGER_TICKS = 240;
 
     @Nullable
     private BlockPos active;
     @Nullable
     private BlockPos candidate;
     private long candidateSince;
-    private long clickedUntil = Long.MIN_VALUE;
+    private long shownUntil = Long.MIN_VALUE;
 
     /**
      * @param controller   the unformed controller under the crosshair, or null
@@ -38,7 +39,12 @@ final class HologramTarget {
     /** A right-click shows the hologram at once, and for a while without any tool in hand. */
     void click(BlockPos controller, long now) {
         activate(controller);
-        clickedUntil = now + CLICK_TICKS;
+        shownUntil = now + CLICK_TICKS;
+    }
+
+    /** The Wrench or a block of the plan is in hand; the hologram outlasts it, the time to fetch another block. */
+    void hold(long now) {
+        shownUntil = Math.max(shownUntil, now + LINGER_TICKS);
     }
 
     private void activate(BlockPos controller) {
@@ -49,7 +55,7 @@ final class HologramTarget {
     void clear() {
         active = null;
         candidate = null;
-        clickedUntil = Long.MIN_VALUE;
+        shownUntil = Long.MIN_VALUE;
     }
 
     @Nullable
@@ -57,7 +63,7 @@ final class HologramTarget {
         return active;
     }
 
-    boolean clicked(long now) {
-        return now < clickedUntil;
+    boolean isShown(long now) {
+        return now < shownUntil;
     }
 }

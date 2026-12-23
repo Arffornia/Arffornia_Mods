@@ -231,13 +231,19 @@ scene-gifs:
 	done
 	ls -la $(SCENE_GIFS)
 
-## rocket-model: bakes the rocket site (meshes, ports, collision, reference motion) from a checkout of Arffornia_Assets
+## rocket-model: bakes the rocket site (meshes, texture, ports, collision, reference motion) from commit ROCKET_REF of the checkout ASSETS
+ROCKET_REF ?= HEAD
+rocket-model: ROCKET_SRC := $(CURDIR)/build/rocket-model
 rocket-model:
-	python3 tools/rocket/bake.py $(ASSETS)/concepts/space-elevator-2/models/c6_rocket.bbmodel $(ASSETS)/concepts/space-elevator-2
-	node tools/rocket/golden.mjs $(ASSETS)/concepts/space-elevator-2 > src/test/resources/rocket/motion.txt
+	rm -rf $(ROCKET_SRC) && mkdir -p $(ROCKET_SRC)
+	git -C $(ASSETS) archive --output=$(ROCKET_SRC)/assets.tar $(ROCKET_REF) concepts/space-elevator-2
+	tar xf $(ROCKET_SRC)/assets.tar -C $(ROCKET_SRC) --strip-components=2
+	python3 tools/rocket/bake.py $(ROCKET_SRC)/models/c6_rocket.bbmodel $(ROCKET_SRC)
+	node tools/rocket/golden.mjs $(ROCKET_SRC) > src/test/resources/rocket/motion.txt
 	python3 tools/elevator/platform.py
+	git -C $(ASSETS) rev-parse $(ROCKET_REF) > tools/rocket/model-commit.txt
 
-## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|rocket|rocket_fps|rocket_live|rocket_play|rocket_bench|hand_blocks|hand_machines|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|rocket|rocket_fps|rocket_live|rocket_play|rocket_film|rocket_bench|hand_blocks|hand_machines|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia

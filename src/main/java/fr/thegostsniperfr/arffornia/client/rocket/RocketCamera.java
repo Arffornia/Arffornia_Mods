@@ -70,6 +70,11 @@ final class RocketCamera {
         }
     }
 
+    /** The benchmark or a film holds the view: no glide, and no leaving between flights. */
+    private static boolean scripted() {
+        return RocketBench.running() || RocketFilmRun.running();
+    }
+
     static boolean active() {
         return eye != null;
     }
@@ -117,7 +122,7 @@ final class RocketCamera {
         Vec3 to = watched.toWorld(film.x, film.y, film.z);
         double dx = film.lookX - film.x, dy = film.lookY - film.y, dz = film.lookZ - film.z;
         float yaw = (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG) + watched.yaw, pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
-        float u = RocketBench.running() ? 1 : Math.min(1, (System.nanoTime() - joinedAt) / 1e9F / JOIN_SECONDS);
+        float u = scripted() ? 1 : Math.min(1, (System.nanoTime() - joinedAt) / 1e9F / JOIN_SECONDS);
         u = u * u * (3 - 2 * u);
         place(new Vec3(Mth.lerp(u, joinedFrom.x, to.x), Mth.lerp(u, joinedFrom.y, to.y), Mth.lerp(u, joinedFrom.z, to.z)),
                 Mth.rotLerp(u, joinedYaw, yaw), Mth.lerp(u, joinedPitch, pitch));
@@ -140,7 +145,7 @@ final class RocketCamera {
         }
         if (pressed) {
             toggle();
-        } else if (eye != null && (!RocketClient.sites().contains(watched) || !RocketBench.running() && !watched.flying() || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0)) {
+        } else if (eye != null && (!RocketClient.sites().contains(watched) || !scripted() && !watched.flying() || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0)) {
             leave();
         }
     }
@@ -180,7 +185,7 @@ final class RocketCamera {
     /** One thin strip: what happens now, how long until the rocket is ready again, and the key of the camera. */
     private static void hint(GuiGraphics graphics) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.screen != null || RocketBench.running()) {
+        if (mc.options.hideGui || mc.screen != null || scripted()) {
             return;
         }
         RocketView flight = eye != null ? watched : offer(mc);

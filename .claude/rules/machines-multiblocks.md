@@ -122,7 +122,8 @@ paths:
   Everything about the shape comes from one file, `src/main/resources/arffornia/rocket/site.txt` (`RocketSite`: levels,
   stands, ports, collision by eighths of a block), and `assets/arffornia/rocket/level<n>.bin`, both baked from the
   Arffornia_Assets model by `make rocket-model ASSETS=<checkout>` with the reference motion of `RocketMotionTest`. Never
-  edit them by hand; the same command swaps the model. `ElevatorLayout` turns them into cells by level and build phase.
+  edit them by hand; the same command swaps the model (`ROCKET_REF=<commit>` pins it, `tools/rocket/model-commit.txt` says
+  which one is in). A new lamp class or a lost moving bone stops the export. A film: `make scene-gpu SCENE=rocket_film`. `ElevatorLayout` turns them into cells by level and build phase.
 - Levels: a finished site (three phases of `ElevatorPhases`, paid from its storage) follows the team's stage
   (`SpaceElevatorBlockEntity.grow`: stage 1 is level 0, stage 4 and later level 3), never under a flying rocket, and only when
   every new cell is free; otherwise it stays as it is and tells the team what is in the way.

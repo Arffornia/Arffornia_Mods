@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bake the rocket .bbmodel into what the mod reads: `make rocket-model ASSETS=<Arffornia_Assets checkout>`.
 
-python3 tools/rocket/bake.py <model.bbmodel> <dir of c5_spec.mjs>   (needs node and numpy)
+python3 tools/rocket/bake.py <model.bbmodel, beside its c6_groups.json> <dir of c5_spec.mjs>   (needs node and numpy)
   assets/arffornia/rocket/level<n>.bin, textures/rocket/site.png   the meshes and their texture
   arffornia/rocket/site.txt                                        stands, ports, levels and collision cells, for the server too
 
@@ -35,7 +35,7 @@ PAD_TOP = 23 * 16
 # The module's port is ours, not the model's: a block beside the launch post, on the bare quay.
 MODULE = (3, 0, 11)
 # Lamp classes, in the order of RocketLights.Lamp; the longest match wins.
-LAMPS = ["red", "fl", "arm", "ca", "lever", "house", "dock", "sign", "guide", "stand", "yard", "plot", "gauge", "cap", "bay", "other"]
+LAMPS = ["red", "fl", "arm", "ca", "lever", "house", "dock", "sign", "guide", "stand", "yard", "plot", "gauge", "cap", "bay", "go", "warn", "other"]
 COUNTDOWN, TOWER = 20, 30
 FACES = {
     "south": lambda a, b: [(a[0], b[1], b[2]), (b[0], b[1], b[2]), (a[0], a[1], b[2]), (b[0], a[1], b[2])],
@@ -85,6 +85,14 @@ def lamp(name):
             return first + int(key[-1])
     match = max((k for k in LAMPS if key.startswith(k)), key=len, default="other")
     return LAMPS.index(match) + 1
+
+
+def check_groups(groups):
+    """The model's own list of parts and lamps: a lamp class the game has no brightness for stops the export."""
+    unknown = set(groups["lampClasses"]) - set(LAMPS)
+    missing = MOVING - {bone["name"] for bone in groups["core"] + groups["ground"]}
+    if unknown or missing:
+        sys.exit(f"lamp classes without a brightness in RocketLights: {sorted(unknown)}; bones the game moves and the model lost: {sorted(missing)}")
 
 
 def step_of(name, inherited):
@@ -197,6 +205,7 @@ def octants(points):
 
 def main():
     model = json.loads(Path(sys.argv[1]).read_text())
+    check_groups(json.loads(Path(sys.argv[1]).with_name("c6_groups.json").read_text()))
     spec = json.loads(subprocess.run(["node", Path(__file__).with_name("spec.mjs"), sys.argv[2]], check=True, capture_output=True, text=True).stdout)
     (ASSETS / "rocket").mkdir(exist_ok=True)
     (ASSETS / "textures/rocket").mkdir(exist_ok=True)

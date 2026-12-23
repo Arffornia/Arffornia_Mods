@@ -42,6 +42,7 @@ import java.util.function.Consumer;
 public final class RocketScene {
     /** Shot names that start with this set the client's rocket quality. */
     public static final String PREFIX = "rocket_";
+    public static final String FILM = PREFIX + "film_full";
     private static final int NOON = 5000, NIGHT = 17000;
 
     /** The first site with boosters: every part of the show is in it. */
@@ -108,6 +109,12 @@ public final class RocketScene {
         shots.add(shot(base, "rocket_smoke_full" + Shot.FPS_SUFFIX, g.liftoff + 1.8, NOON, 28, 2, 3, 0, 14, 0));
         shots.add(shot(base, "rocket_night_full" + Shot.FPS_SUFFIX, g.liftoff + 1.2, NIGHT, 18, 3, 30, 0, 24, 0));
         return shots;
+    }
+
+    /** The guided view of a whole flight, filmed by {@code RocketFilmRun}; the shot itself is the site after it. */
+    static List<Shot> film(ServerLevel level, ServerPlayer player, BlockPos base) {
+        place(level, player, base);
+        return List.of(shot(base, FILM, -0.001, NOON, 38, 9, 62, 0, 36, 0));
     }
 
     /** The player's benchmark, whole or quick, then its result screen. */

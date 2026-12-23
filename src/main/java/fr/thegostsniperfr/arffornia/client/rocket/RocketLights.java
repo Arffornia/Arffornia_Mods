@@ -17,7 +17,7 @@ final class RocketLights {
     static final int HALOS = 24, FLAMES = 5;
     private static final int COUNTDOWN = 20, TOWER = 30;
     /** Lamp classes of tools/rocket/bake.py, from 1. */
-    private enum Lamp { NONE, RED, FL, ARM, CA, LEVER, HOUSE, DOCK, SIGN, GUIDE, STAND, YARD, PLOT, GAUGE, CAP, BAY, OTHER }
+    private enum Lamp { NONE, RED, FL, ARM, CA, LEVER, HOUSE, DOCK, SIGN, GUIDE, STAND, YARD, PLOT, GAUGE, CAP, BAY, GO, WARN, OTHER }
 
     /** Bells on the ship then the boosters, in model pixels at rest. */
     private static final double[][] BELLS = {{0, 24}, {-21, -12}, {21, -12}, {RocketMotion.BX, 0}, {-RocketMotion.BX, 0}};
@@ -74,7 +74,7 @@ final class RocketLights {
         } else if (pose.heat > 0.01F) {
             light(5, 0, 17, 0, pose.heat * 0.9F);
         }
-        lamps(pose, clock, night);
+        lamps(pose, clock, night, flight && t < timing.liftoff + 12);
         float flood = Math.max(pose.flood * 0.9F, night > 0.45F ? 1 : 0) * (0.25F + 0.75F * night);
         if (night > 0.05F) {
             for (double[] f : FLOODS) {
@@ -141,9 +141,10 @@ final class RocketLights {
         lamps[lamp.ordinal()] = (float) Math.min(1.1, brightness);
     }
 
-    private void lamps(RocketPose pose, float clock, float night) {
+    private void lamps(RocketPose pose, float clock, float night, boolean leaving) {
         double pulse = Math.sin(clock * 5);
-        lamp(Lamp.RED, clock * 0.8 % 1 < 0.42 ? 1 : 0.06);
+        double blink = clock * 0.8 % 1 < 0.42 ? 1 : 0.06;
+        lamp(Lamp.RED, blink);
         lamp(Lamp.FL, 0.45 + 0.75 * pose.flood);
         lamp(Lamp.ARM, 0.25 + pose.armLight * 0.9);
         lamp(Lamp.CA, 0.25 + pose.armLight * 0.9);
@@ -155,9 +156,11 @@ final class RocketLights {
         lamp(Lamp.STAND, 0.6 + 0.5 * night);
         lamp(Lamp.YARD, 0.55 + 0.55 * night);
         lamp(Lamp.PLOT, 0.3);
-        lamp(Lamp.GAUGE, 0.45 + 0.5 * pose.work);
+        lamp(Lamp.GAUGE, 0.7 + 0.35 * night);
         lamp(Lamp.CAP, 0.5 + 0.6 * pose.work * (0.8 + 0.2 * Math.sin(clock * 9)));
         lamp(Lamp.BAY, 0.35 + 0.5 * night + pose.heat);
+        lamp(Lamp.GO, pose.ready ? 0.7 + 0.5 * pulse : 0.35 + 0.35 * night);
+        lamp(Lamp.WARN, leaving ? blink * 1.2 : 0.2);
         lamp(Lamp.OTHER, 0.95);
         for (int i = 0; i < 10; i++) {
             lamps[COUNTDOWN + i] = i < pose.countdown ? 1.1F : 0;

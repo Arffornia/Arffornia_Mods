@@ -40,6 +40,8 @@ public final class RocketClient {
     /** A rocket only this client sees (the benchmark); it hides the others. */
     @Nullable
     private static RocketView local;
+    /** The clock of a film being made, or not a number. */
+    static double filmClock = Double.NaN;
     private static double smoothTick;
     private static long lastFrame;
 
@@ -74,7 +76,7 @@ public final class RocketClient {
     }
 
     static double clock() {
-        return smoothTick / 20;
+        return Double.isNaN(filmClock) ? smoothTick / 20 : filmClock;
     }
 
     @SubscribeEvent
@@ -106,6 +108,7 @@ public final class RocketClient {
         float elapsed = Math.min(1, (now - lastFrame) / 1e9F);
         lastFrame = now;
         RocketBench.frame();
+        RocketFilmRun.frame();
         RocketTimers.beginFrame();
         if (mc.level == null) {
             return;

@@ -1,5 +1,9 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
+import java.io.IOException;
+import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
+import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.InteractionHand;
 import fr.thegostsniperfr.arffornia.Arffornia;
@@ -35,11 +39,15 @@ public final class RocketSceneHooks {
     }
 
     /** In the live scene: joins or leaves the camera, or changes dimension, early in a shot that says so, then logs both clocks. */
-    public static void tick(Minecraft mc, MinecraftServer server, String shot, int ticks) {
+    public static void tick(Minecraft mc, MinecraftServer server, String shot, int ticks) throws IOException {
         if (ticks == 20 && shot.startsWith(RocketScene.PREFIX + "play") && (shot.endsWith("_hand") || shot.contains("_lever"))) {
             BlockHitResult aimed = (BlockHitResult) mc.player.pick(4.5, 1, false);
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, aimed);
             Arffornia.LOGGER.info("Rocket play {}: used {} at {}", shot, mc.level.getBlockState(aimed.getBlockPos()), aimed.getBlockPos());
+        }
+        if (ticks == 20 && shot.equals(RocketScene.FILM) && !RocketFilmRun.done()) {
+            RocketView site = RocketClient.nearest(false);
+            RocketFilmRun.start(BlockPos.containing(site.toWorld(0.5, 0.5, 9.5)), Direction.fromYRot(site.yaw), RocketShow.Size.GOAL, site.level().index());
         }
         if (!shot.startsWith(RocketScene.PREFIX + "live")) {
             return;
@@ -68,7 +76,7 @@ public final class RocketSceneHooks {
 
     /** A benchmark is playing: the shot is its result screen. */
     public static boolean busy() {
-        return RocketBench.running();
+        return RocketBench.running() || RocketFilmRun.running();
     }
 
     public static void startTiming() {

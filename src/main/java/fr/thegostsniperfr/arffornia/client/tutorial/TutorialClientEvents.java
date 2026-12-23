@@ -48,6 +48,7 @@ public final class TutorialClientEvents {
             "WebProgressionScreen", "viewer",
             "SpaceElevatorScreen", "space_elevator",
             "MachineScreen", "machine",
+            "SmelterScreen", "machine",
             "AchievementsScreen", "achievements",
             "InventoryScreen", "inventory",
             "CraftingScreen", "crafting_table");

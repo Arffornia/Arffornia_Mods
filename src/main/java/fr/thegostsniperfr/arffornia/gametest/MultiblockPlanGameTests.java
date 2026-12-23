@@ -273,6 +273,48 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
+    /** Whatever stands beside the controller, even a port where a turned or mirrored Smelter would have it. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aBlockPlacedBesideThePlanNeverTurnsIt(GameTestHelper helper) {
+        BlockState controller = ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState();
+        MultiblockShape shape = definition(helper, controller.getBlock()).shape();
+        BlockPlacement trigger = new BlockPlacement(BlockPos.ZERO, controller);
+        List<BlockPlacement> plan = shape.missing(new PlanGrid(List.of(trigger)), BlockPos.ZERO, Direction.NORTH);
+
+        List<String> turned = new ArrayList<>();
+        for (BlockPos stray : BlockPos.betweenClosed(-3, -1, -3, 3, 1, 3)) {
+            for (BlockPlacement part : plan) {
+                if (stray.equals(BlockPos.ZERO) || plan.stream().anyMatch(block -> block.pos().equals(stray) && block.state().is(part.state().getBlock()))) {
+                    continue;
+                }
+                List<BlockPlacement> after = shape.missing(new PlanGrid(List.of(trigger, new BlockPlacement(stray.immutable(), part.state()))), BlockPos.ZERO, Direction.NORTH);
+                if (!plan.containsAll(after)) {
+                    turned.add(part.state().getBlock() + " at " + stray.toShortString());
+                }
+            }
+        }
+
+        helper.assertTrue(turned.isEmpty(), "The plan turned for " + turned.size() + " blocks, such as " + turned.stream().limit(3).toList());
+        helper.succeed();
+    }
+
+    /** Taking one block off a Smelter built mirrored must not ask to rebuild it the other way. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aMirroredSmelterMissingOneBlockAsksForThatBlockOnly(GameTestHelper helper) {
+        BlockState controller = ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState();
+        MultiblockShape shape = definition(helper, controller.getBlock()).shape();
+        List<BlockPlacement> mirrored = new ArrayList<>(shape.missing(new PlanGrid(List.of(new BlockPlacement(BlockPos.ZERO, controller))), BlockPos.ZERO, Direction.NORTH)
+                .stream().map(block -> new BlockPlacement(new BlockPos(-block.pos().getX(), block.pos().getY(), block.pos().getZ()), block.state())).toList());
+        BlockPlacement removed = mirrored.stream().filter(block -> block.state().is(Blocks.BRICKS)).findFirst().orElseThrow();
+        mirrored.remove(removed);
+        mirrored.add(new BlockPlacement(BlockPos.ZERO, controller));
+
+        List<BlockPos> missing = shape.missing(new PlanGrid(mirrored), BlockPos.ZERO, Direction.NORTH).stream().map(BlockPlacement::pos).toList();
+
+        helper.assertTrue(missing.equals(List.of(removed.pos())), "Got " + missing);
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void kilnControllerShowsItsFurnacesPlan(GameTestHelper helper) {
         MultiblockPlan plan = build(helper, ModBlocks.ALLOY_CRUCIBLE.get());

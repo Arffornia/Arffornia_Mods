@@ -663,9 +663,9 @@
         {
           "type": "highlight",
           "target": {
-            "block": [17, 24, -21]
-          },
-          "trail": false
+            "block": [17, 24, -21],
+            "trail": false
+          }
         },
         {
           "type": "particles",

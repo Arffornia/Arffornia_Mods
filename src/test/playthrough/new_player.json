@@ -133,7 +133,7 @@
       "actions": [
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
-        {"do": "wait_screen", "screen": "MachineScreen"},
+        {"do": "wait_screen", "screen": "SmelterScreen"},
         {"do": "expect_guide", "hint": "gui.arffornia.tutorial.machine.fuel"},
         {"do": "deposit", "items": ["minecraft:coal"]},
         {"do": "expect_guide", "hint": "gui.arffornia.tutorial.machine.input"},

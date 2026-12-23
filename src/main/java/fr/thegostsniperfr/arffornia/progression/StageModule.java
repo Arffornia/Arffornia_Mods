@@ -70,7 +70,7 @@ public record StageModule(int stage, int done, int total, double threshold, List
         return parts.stream().filter(part -> part.item().equals(item)).findFirst();
     }
 
-    /** The same module with what the website has not counted yet added to what it has. */
+    /** The same module with items the website has not counted added to what it has. */
     public StageModule plus(ToIntFunction<String> uncounted) {
         return new StageModule(stage, done, total, threshold, parts.stream()
                 .map(part -> new Part(part.item(), part.count(), Math.min(part.count(), part.delivered() + uncounted.applyAsInt(part.item())))).toList());

@@ -21,12 +21,17 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.CommonHooks;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Forms a structure when used on its trigger block, links a heliostat mirror to a receiver (mirror first), links the
  * nodes of a Particle Accelerator ring (sneaking: opens a pylon's screen, or checks the Injector's ring), and switches
- * a formed port's or a single-block machine's face. Runs before the block's own interaction, so wrenching a formed part
+ * a formed port's or a single-block machine's face. Sneaking with it picks an unformed multiblock block back up. Runs before the block's own interaction, so wrenching a formed part
  * does not open the machine.
  */
 public class WrenchItem extends Item {
@@ -72,6 +77,12 @@ public class WrenchItem extends Item {
             }
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
+        if (context.isSecondaryUseActive() && Multiblocks.isLoosePart(level, pos)) {
+            if (context.getPlayer() instanceof ServerPlayer player && level instanceof ServerLevel serverLevel) {
+                pickUp(serverLevel, pos, player);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
         if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.port().isPresent()) {
             if (context.getPlayer() instanceof ServerPlayer player && Multiblocks.mayConfigure(player, part)) {
                 part.cycleSide(context.getClickedFace()).ifPresent(mode -> player.displayClientMessage(Component.translatable(
@@ -97,6 +108,18 @@ public class WrenchItem extends Item {
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
         return InteractionResult.PASS;
+    }
+
+    /** Breaks the block like a player would, so protections have their say, and hands it over. */
+    private static void pickUp(ServerLevel level, BlockPos pos, ServerPlayer player) {
+        BlockState state = level.getBlockState(pos);
+        if (!level.mayInteract(player, pos) || CommonHooks.fireBlockBreak(level, player.gameMode.getGameModeForPlayer(), player, pos, state).isCanceled()) {
+            return;
+        }
+        List<ItemStack> drops = player.isCreative() ? List.of() : Block.getDrops(state, level, pos, level.getBlockEntity(pos), player, player.getMainHandItem());
+        if (level.destroyBlock(pos, false, player)) {
+            drops.forEach(player.getInventory()::placeItemBackInInventory);
+        }
     }
 
     /** The formed Injector at {@code pos}, or whose casing is at {@code pos}; its ports keep their own Wrench use. */

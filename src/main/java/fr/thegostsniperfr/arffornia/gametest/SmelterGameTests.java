@@ -2,9 +2,12 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.machine.RedstoneMode;
+import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import io.netty.channel.embedded.EmbeddedChannel;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.compat.create.CreateTestSupport;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineBlock;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
@@ -49,8 +52,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -772,6 +777,268 @@ public final class SmelterGameTests {
                     + ", inputs " + machine.items().getStackInSlot(0) + ", fuel " + machine.fuel().getStackInSlot(0));
             helper.assertTrue(machine.energy().getEnergyStored() == 0, "No FE may be involved");
         });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 300)
+    public static void redstoneModeHoldsTheBatchWhereItIsUntilTheSignalAllowsIt(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = meltingCopper(helper, id);
+
+        helper.runAfterDelay(30, () -> {
+            int reached = machine.progress();
+            helper.assertTrue(reached > 0, "The Smelter should be melting before the switch, status " + machine.status());
+            machine.setRedstone(RedstoneMode.ACTIVE_WITH_SIGNAL);
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(machine.status() == MachineStatus.REDSTONE, "No signal: paused, got " + machine.status());
+                helper.assertTrue(machine.progress() == reached, "The pause keeps the batch where it was: " + reached + " -> " + machine.progress());
+                machine.setRedstone(RedstoneMode.ACTIVE_WITHOUT_SIGNAL);
+                helper.succeedWhen(() -> helper.assertTrue(machine.items().getStackInSlot(MachineTypes.SMELTER.layout().outputSlot(0)).is(Items.COPPER_INGOT),
+                        "Without a signal 'stops on a signal' lets it finish, status " + machine.status()));
+            });
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 300)
+    public static void aSignalAtTheControllerRunsASmelterThatNeedsOne(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = meltingCopper(helper, id);
+        machine.setRedstone(RedstoneMode.ACTIVE_WITH_SIGNAL);
+
+        power(helper, machine);
+
+        helper.succeedWhen(() -> helper.assertTrue(machine.items().getStackInSlot(MachineTypes.SMELTER.layout().outputSlot(0)).is(Items.COPPER_INGOT),
+                "A powered controller should let it melt, status " + machine.status() + ", " + signal(helper, machine)));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aSignalAtTheControllerPausesASmelterThatStopsOnOne(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = meltingCopper(helper, id);
+        machine.setRedstone(RedstoneMode.ACTIVE_WITHOUT_SIGNAL);
+
+        power(helper, machine);
+
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(machine.status() == MachineStatus.REDSTONE && machine.progress() == 0, "A powered controller should hold it, status "
+                    + machine.status() + ", progress " + machine.progress() + ", " + signal(helper, machine));
+            helper.succeed();
+        });
+    }
+
+    /** The controller sits in the middle layer: nothing a player puts on the ground beside the Smelter touches it. */
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aLeverOnTheGroundAtTheBackCornerPausesASmelterThatStopsOnASignal(GameTestHelper helper) {
+        MultiblockMachineBlockEntity machine = meltingCopper(helper, GameTestIds.next());
+        machine.setRedstone(RedstoneMode.ACTIVE_WITHOUT_SIGNAL);
+
+        helper.setBlock(CENTRE.offset(2, -1, 1), Blocks.LEVER.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR)
+                .setValue(BlockStateProperties.POWERED, true));
+
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(machine.status() == MachineStatus.REDSTONE, "A lever beside any outer block should pause it, status " + machine.status());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void aLitCoalKeepsBurningWhileTheSmelterIsPausedAndNoOtherIsLit(GameTestHelper helper) {
+        MultiblockMachineBlockEntity machine = meltingCopper(helper, GameTestIds.next(), 20);
+
+        helper.runAfterDelay(40, () -> {
+            machine.setRedstone(RedstoneMode.ACTIVE_WITH_SIGNAL);
+            int left = machine.burnLeft();
+            int coal = machine.fuel().getStackInSlot(0).getCount();
+            helper.runAfterDelay(30, () -> {
+                int burnt = left - machine.burnLeft();
+                helper.assertTrue(left > 0 && Math.abs(burnt - 30) <= 1 && machine.fuel().getStackInSlot(0).getCount() == coal,
+                        "The lit coal should lose a tick per tick, burnt " + burnt + " of " + left + ", coal " + machine.fuel().getStackInSlot(0).getCount() + " of " + coal);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** The kiln is narrower than its three blocks above the hearth: a wall or a top there is thin air. */
+    @GameTest(template = PLATFORM)
+    public static void nothingCanHangOnAFormedSmelterWhereItsModelHasNoWall(GameTestHelper helper) {
+        MultiblockMachineBlockEntity machine = formed(helper, GameTestIds.next());
+        List<BlockPos> blocks = new ArrayList<>(machine.parts());
+        blocks.add(machine.getBlockPos());
+
+        List<String> holding = new ArrayList<>();
+        for (BlockPos pos : blocks) {
+            for (Direction side : Direction.values()) {
+                if (side != Direction.DOWN && helper.getLevel().getBlockState(pos).isFaceSturdy(helper.getLevel(), pos, side, SupportType.CENTER)) {
+                    holding.add(helper.relativePos(pos).toShortString() + " " + side);
+                }
+            }
+        }
+
+        helper.assertTrue(blocks.size() == 27 && holding.isEmpty(), blocks.size() + " blocks, faces that hold a lever: " + holding);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aLeverOnTheWallComesOffWhenTheSmelterForms(GameTestHelper helper) {
+        Built built = build(helper, Rotation.NONE, Mirror.NONE);
+        BlockPos lever = CENTRE.offset(2, 0, 0);
+        helper.setBlock(lever, Blocks.LEVER.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.WALL)
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        int id = GameTestIds.next();
+
+        Multiblocks.Result result = wrench(helper, playerOnProgression(helper, id), built.at(CONTROLLER));
+
+        helper.assertTrue(result == Multiblocks.Result.FORMED && helper.getBlockState(lever).isAir(), result + ", left there: " + helper.getBlockState(lever));
+        helper.succeed();
+    }
+
+    private static InteractionResult sneakWithWrench(GameTestHelper helper, FakePlayer player, BlockPos relative) {
+        BlockPos pos = helper.absolutePos(relative);
+        ItemStack wrench = new ItemStack(ModItems.WRENCH.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        player.setShiftKeyDown(true);
+        return wrench.onItemUseFirst(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, wrench,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false)));
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void sneakingWithTheWrenchPicksUpUnformedMachineBlocks(GameTestHelper helper) {
+        FakePlayer player = player(helper, GameTestIds.next());
+        List<Block> blocks = List.of(ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.FIREBOX.get(), ModBlocks.MACHINE_CASING.get(), ModBlocks.ITEM_OUTPUT_PORT.get());
+
+        List<String> wrong = new ArrayList<>();
+        for (Block block : blocks) {
+            helper.setBlock(CENTRE, block);
+            sneakWithWrench(helper, player, CENTRE);
+            if (!helper.getBlockState(CENTRE).isAir() || player.getInventory().countItem(block.asItem()) != 1) {
+                wrong.add(block + ": left " + helper.getBlockState(CENTRE) + ", held " + player.getInventory().countItem(block.asItem()));
+            }
+        }
+
+        helper.assertTrue(wrong.isEmpty(), "Each block should go to the inventory: " + wrong);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void sneakingWithTheWrenchLeavesVanillaBlocksAndAFormedSmelterStanding(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        FakePlayer owner = memberOf(helper, id);
+        BlockPos stone = new BlockPos(0, 1, 0);
+        helper.setBlock(stone, Blocks.BRICKS);
+
+        sneakWithWrench(helper, owner, stone);
+        sneakWithWrench(helper, owner, CENTRE.offset(FIREBOX));
+        sneakWithWrench(helper, owner, CENTRE.offset(CONTROLLER));
+
+        helper.assertTrue(!machine.isRemoved() && machine.parts().size() == 26 && helper.getBlockState(stone).is(Blocks.BRICKS), "Nothing should come off");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void sneakingWithTheWrenchOnTheKineticPortOfAFormedSmelterLeavesItStanding(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        FakePlayer owner = playerOnProgression(helper, id);
+        Built built = build(helper, Rotation.NONE, Mirror.NONE);
+        BlockState port = CreateTestSupport.kineticPort(Direction.NORTH);
+        helper.setBlock(built.at(FIREBOX), port);
+        Multiblocks.Result result = wrench(helper, owner, built.at(CONTROLLER));
+        helper.assertTrue(result == Multiblocks.Result.FORMED, "Smelter should form, got " + result);
+        MultiblockMachineBlockEntity machine = (MultiblockMachineBlockEntity) helper.getBlockEntity(built.at(CONTROLLER));
+
+        sneakWithWrench(helper, owner, built.at(FIREBOX));
+
+        helper.assertTrue(!machine.isRemoved() && helper.getBlockState(built.at(FIREBOX)).equals(port), "The Smelter should stay formed with its port");
+        helper.succeed();
+    }
+
+    private static void power(GameTestHelper helper, MultiblockMachineBlockEntity machine) {
+        helper.getLevel().setBlockAndUpdate(machine.getBlockPos().north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+    }
+
+    private static String signal(GameTestHelper helper, MultiblockMachineBlockEntity machine) {
+        BlockPos at = machine.getBlockPos();
+        return "north " + helper.getLevel().getBlockState(at.north()) + ", signal " + helper.getLevel().hasNeighborSignal(at) + ", controller "
+                + helper.getLevel().getBlockState(at) + ", redstone " + machine.redstone();
+    }
+
+    /** A formed Smelter of progression {@code id} with one copper ore and coal: it melts the ore unless its redstone mode holds it. */
+    private static MultiblockMachineBlockEntity meltingCopper(GameTestHelper helper, int id) {
+        return meltingCopper(helper, id, 0);
+    }
+
+    /** The same, with a recipe that needs {@code fePerTick}: the Smelter has no power, so a coal pays for it. */
+    private static MultiblockMachineBlockEntity meltingCopper(GameTestHelper helper, int id, int fePerTick) {
+        registerRecipe(helper, id, new MachineRecipe(MachineTypes.SMELTER.id(), Optional.of(Stages.milestoneStage(id)),
+                List.of(SizedIngredient.of(Items.COPPER_ORE, 1)), List.of(new ItemStack(Items.COPPER_INGOT, 1)), fePerTick, 100));
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        machine.items().setStackInSlot(0, new ItemStack(Items.COPPER_ORE, 1));
+        machine.fuel().insertItem(0, new ItemStack(Items.COAL, 4), false);
+        return machine;
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void theScreensModeButtonsPickARedstoneModeAndIgnoreUnknownIds(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        FakePlayer owner = memberOf(helper, id);
+        MachineMenu menu = openFor(owner, machine);
+
+        boolean picked = menu.clickMenuButton(owner, MachineMenu.SET_REDSTONE + RedstoneMode.ACTIVE_WITHOUT_SIGNAL.ordinal());
+        boolean unknown = menu.clickMenuButton(owner, MachineMenu.SET_REDSTONE + RedstoneMode.values().length);
+
+        helper.assertTrue(picked && machine.redstone() == RedstoneMode.ACTIVE_WITHOUT_SIGNAL, "The third button picks 'without signal', got " + machine.redstone());
+        helper.assertTrue(!unknown && machine.redstone() == RedstoneMode.ACTIVE_WITHOUT_SIGNAL, "An unknown id changes nothing");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void theRedstoneModeSurvivesSavingAndLoading(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        machine.setRedstone(RedstoneMode.ACTIVE_WITHOUT_SIGNAL);
+        CompoundTag saved = machine.saveWithoutMetadata(helper.getLevel().registryAccess());
+
+        machine.setRedstone(RedstoneMode.IGNORED);
+        machine.loadWithComponents(saved, helper.getLevel().registryAccess());
+
+        helper.assertTrue(machine.redstone() == RedstoneMode.ACTIVE_WITHOUT_SIGNAL, "The saved mode should come back, got " + machine.redstone());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void theModeButtonsRefuseAStrangerAFarOwnerAndAClosedMenu(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        int otherTeam = GameTestIds.next();
+        ProgressionBackends.fake().createProgression(otherTeam);
+        int button = MachineMenu.SET_REDSTONE + RedstoneMode.ACTIVE_WITH_SIGNAL.ordinal();
+        FakePlayer stranger = memberOf(helper, otherTeam);
+        FakePlayer farOwner = memberOf(helper, id);
+        FakePlayer closedOwner = memberOf(helper, id);
+        MachineMenu strangerMenu = openFor(stranger, machine);
+        MachineMenu farMenu = openFor(farOwner, machine);
+        MachineMenu closedMenu = new MachineMenu(1, closedOwner.getInventory(), machine);
+        BlockPos at = machine.getBlockPos();
+        farOwner.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 12.5, 0, 0);
+
+        boolean anyTaken = strangerMenu.clickMenuButton(stranger, button) | farMenu.clickMenuButton(farOwner, button)
+                | closedMenu.clickMenuButton(closedOwner, button);
+
+        helper.assertTrue(!anyTaken && machine.redstone() == RedstoneMode.IGNORED, "Every click should be refused, mode " + machine.redstone());
+        helper.succeed();
+    }
+
+    /** A player near the Smelter whose active progression is {@code id}. */
+    private static FakePlayer memberOf(GameTestHelper helper, int id) {
+        FakePlayer player = player(helper, GameTestIds.next());
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) id);
+        return player;
+    }
+
+    private static MachineMenu openFor(FakePlayer player, MultiblockMachineBlockEntity machine) {
+        MachineMenu menu = new MachineMenu(1, player.getInventory(), machine);
+        player.containerMenu = menu;
+        return menu;
     }
 
     /** Own batch: a player from another test standing near would take it apart early. */

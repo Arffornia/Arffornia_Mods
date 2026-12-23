@@ -25,18 +25,24 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -72,7 +78,7 @@ public final class MilestoneGiftGameTests {
     private static ServerPlayer member(GameTestHelper helper, long team) {
         ServerPlayer player = AccountResetGameTests.joined(helper, "gift" + GameTestIds.next());
         backend().linkPlayer(player.getUUID(), team);
-        player.setData(ModAttachments.ACTIVE_PROGRESSION, team);
+        Progressions.refreshPlayer(player);
         return player;
     }
 
@@ -96,6 +102,20 @@ public final class MilestoneGiftGameTests {
                 .mapToInt(ItemStack::getCount).sum();
     }
 
+    private static String contentOf(String shippedGift) {
+        return MilestoneGifts.gifts().stream().filter(gift -> gift.id().equals(COMPASS_GIFT.withPath(shippedGift))).findFirst()
+                .map(gift -> gift.milestone() + ": " + gift.items().stream()
+                        .map(stack -> stack.getCount() + " " + BuiltInRegistries.ITEM.getKey(stack.getItem())).collect(Collectors.joining(", "))).orElse("not loaded");
+    }
+
+    /** What a crash between the ledger and the player file leaves: the gift is this player's, and they do not have it. */
+    private static void owe(MinecraftServer server, UUID player) {
+        MilestoneGiftLedger ledger = MilestoneGiftLedger.get(server);
+        long team = GameTestIds.next();
+        ledger.grant(team, COMPASS_GIFT, Optional.empty());
+        ledger.assign(ledger.waiting().stream().filter(grant -> grant.progressionId() == team).findFirst().orElseThrow(), player);
+    }
+
     private static void fillInventory(ServerPlayer player) {
         for (int slot = 0; slot < 36; slot++) {
             player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
@@ -104,11 +124,8 @@ public final class MilestoneGiftGameTests {
 
     @GameTest(template = PLATFORM)
     public static void theShippedGiftsAreACompassAfterFirstAutomationAndALitBurnerAfterCopperVeins(GameTestHelper helper) {
-        Map<String, String> shipped = MilestoneGifts.gifts().stream().filter(gift -> gift.id().getNamespace().equals(Arffornia.MODID))
-                .collect(Collectors.toMap(MilestoneGift::milestone, gift -> gift.items().stream()
-                        .map(stack -> stack.getCount() + " " + BuiltInRegistries.ITEM.getKey(stack.getItem())).collect(Collectors.joining(", "))));
-
-        helper.assertTrue(shipped.equals(Map.of(COMPASS_MILESTONE, "1 " + COMPASS, BURNER_MILESTONE, "1 " + BURNER)), "shipped gifts: " + shipped);
+        helper.assertTrue(contentOf("meteorite_compass").equals(COMPASS_MILESTONE + ": 1 " + COMPASS), "compass gift: " + contentOf("meteorite_compass"));
+        helper.assertTrue(contentOf("blaze_burner").equals(BURNER_MILESTONE + ": 1 " + BURNER), "burner gift: " + contentOf("blaze_burner"));
         helper.succeed();
     }
 
@@ -263,6 +280,79 @@ public final class MilestoneGiftGameTests {
             MilestoneGifts.deliverOwed(again);
             helper.assertTrue(count(again, COMPASS) == 1, "one compass after a restart, got " + count(again, COMPASS));
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aGiftLostInACrashComesBackAtTheNextLogin(GameTestHelper helper) {
+        GameProfile profile = new GameProfile(UUID.randomUUID(), "gift" + GameTestIds.next());
+        owe(helper.getLevel().getServer(), profile.getId());
+
+        ServerPlayer player = AccountResetGameTests.joined(helper, profile);
+
+        int compasses = count(player, COMPASS);
+        leave(player);
+        helper.assertTrue(compasses == 1, "compasses at login: " + compasses);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aGiftOwedToADeadPlayerComesAtTheRespawnAndNotAtTheNextOne(GameTestHelper helper) {
+        ServerPlayer dead = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "giftdead"));
+        owe(dead.server, dead.getUUID());
+        dead.setHealth(0);
+        MilestoneGifts.deliverOwed(dead);
+
+        ServerPlayer first = respawn(helper, dead);
+        ServerPlayer second = respawn(helper, first);
+
+        List<Integer> compasses = List.of(count(dead, COMPASS), count(first, COMPASS), count(second, COMPASS));
+        helper.assertTrue(compasses.equals(List.of(0, 1, 0)), "compasses while dead, at the respawn and at the next: " + compasses);
+        helper.succeed();
+    }
+
+    private static ServerPlayer respawn(GameTestHelper helper, ServerPlayer dead) {
+        ServerPlayer respawned = new FakePlayer(helper.getLevel(), dead.getGameProfile());
+        respawned.restoreFrom(dead, false);
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(respawned, false));
+        return respawned;
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void theRecipientIsOnDiskOnceTheItemsAreGiven(GameTestHelper helper) throws IOException {
+        MinecraftServer server = helper.getLevel().getServer();
+        long team = newTeam(server);
+        ServerPlayer player = member(helper, team);
+        completedOnTheWebsite(server, team, COMPASS_MILESTONE);
+
+        MilestoneGifts.deliverWaiting(server);
+        CompoundTag file = NbtIo.readCompressed(server.getWorldPath(LevelResource.ROOT).resolve("data/arffornia_milestone_gifts.dat"), NbtAccounter.unlimitedHeap());
+
+        leave(player);
+        List<Long> onDisk = MilestoneGiftLedger.load(file.getCompound("data"), server.registryAccess()).owed(player.getUUID(), Set.of()).stream()
+                .map(MilestoneGiftLedger.Grant::progressionId).toList();
+        helper.assertTrue(onDisk.equals(List.of(team)), "progressions whose gift the file gives to the player: " + onDisk + ", expected " + team);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aPlayerRemovedFromTheTeamWhileAwayDoesNotTakeItsGift(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        long team = newTeam(server);
+        completedOnTheWebsite(server, team, COMPASS_MILESTONE);
+        ServerPlayer removed = AccountResetGameTests.joined(helper, "gift" + GameTestIds.next());
+        backend().linkPlayer(removed.getUUID(), newTeam(server));
+        removed.setData(ModAttachments.ACTIVE_PROGRESSION, team);
+
+        MilestoneGifts.deliverWaiting(server);
+        ServerPlayer mate = member(helper, team);
+        Progressions.refreshPlayer(removed);
+        MilestoneGifts.deliverWaiting(server);
+
+        List<Integer> compasses = List.of(count(removed, COMPASS), count(mate, COMPASS));
+        leave(removed);
+        leave(mate);
+        helper.assertTrue(compasses.equals(List.of(0, 1)), "compasses of the removed player and of the mate: " + compasses);
         helper.succeed();
     }
 

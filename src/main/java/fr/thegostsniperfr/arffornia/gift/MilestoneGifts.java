@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.achievement.AchievementDef;
 import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.PlayerRefreshRetries;
 import fr.thegostsniperfr.arffornia.shop.InventoryRoom;
 import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
@@ -17,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.IOUtilities;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -31,8 +33,8 @@ import java.util.UUID;
 
 /**
  * Gives each {@link MilestoneGift} once per progression, to one player: the one who completed the milestone, else any
- * online member, else the first member to come back. A dead player or one in a tutorial plot is passed over; what does
- * not fit in the inventory waits in the {@link LootStash}. Server thread only.
+ * online member, else the first member to come back. A dead player, one in a tutorial plot or one whose team the website
+ * has not confirmed yet is passed over; what does not fit in the inventory waits in the {@link LootStash}. Server thread only.
  */
 @EventBusSubscriber(modid = Arffornia.MODID)
 public final class MilestoneGifts {
@@ -97,6 +99,7 @@ public final class MilestoneGifts {
                 ledger.assign(grant, recipient.getUUID());
                 // On disk before the items exist: after a crash the gift is still this player's, never a teammate's too.
                 server.overworld().getDataStorage().save();
+                IOUtilities.waitUntilIOWorkerComplete();
                 give(recipient, grant, gift);
             });
         }
@@ -116,7 +119,8 @@ public final class MilestoneGifts {
     }
 
     private static Optional<ServerPlayer> recipientOf(MinecraftServer server, MilestoneGiftLedger.Grant grant) {
-        List<ServerPlayer> members = onlineMembers(server, grant.progressionId()).stream().filter(LootStash::keepsWhatTheyAreGiven).toList();
+        List<ServerPlayer> members = onlineMembers(server, grant.progressionId()).stream()
+                .filter(member -> PlayerRefreshRetries.isConfirmed(member) && LootStash.keepsWhatTheyAreGiven(member)).toList();
         return members.stream().filter(member -> grant.completedBy().filter(member.getUUID()::equals).isPresent()).findFirst()
                 .or(() -> members.stream().findFirst());
     }

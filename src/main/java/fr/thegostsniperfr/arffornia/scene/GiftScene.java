@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.scene;
 
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.gift.MilestoneGift;
 import fr.thegostsniperfr.arffornia.gift.MilestoneGifts;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -25,6 +26,9 @@ final class GiftScene {
     }
 
     static List<Shot> build(ServerPlayer player, BlockPos origin) {
+        // The fake backend has no join sync, and only a player whose team is confirmed gets a gift.
+        ProgressionBackends.fake().linkPlayer(player.getUUID(), Progressions.activeProgressionOf(player));
+        Progressions.refreshPlayer(player);
         Vec3 eye = Vec3.atCenterOf(origin.above(3));
         List<MilestoneGift> gifts = MilestoneGifts.gifts().stream().sorted(Comparator.comparing(MilestoneGift::id)).toList();
         List<Shot> shots = new ArrayList<>();

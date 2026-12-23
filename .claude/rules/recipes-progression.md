@@ -90,8 +90,8 @@ paths:
   offers `ProgressionModel.nextGoals` (at most 3) and never picks one itself; a click is only a request, checked like the graph's.
 - Milestone gifts (`gift/`, #272): `data/<ns>/arffornia/milestone_gift/<path>.json` holds `milestone` (key), `items` (item stacks) and `text` (`en` and `fr`, both required: what the items are for); an item of another mod needs a
   `neoforge:mod_loaded` condition, and without its mod the gift is off while the milestone still completes. Each gift is given once per progression, to one player:
-  who completed the milestone, else any online member, else the first one back; a dead player or one in a tutorial plot
-  is passed over, what does not fit waits in `LootStash`. `MilestoneGiftLedger` (SavedData) says who has it and is
+  who completed the milestone, else any online member, else the first one back; a dead player, one in a tutorial plot
+  or one whose team the website has not confirmed since login or a team change (`PlayerRefreshRetries.isConfirmed`) is passed over, what does not fit waits in `LootStash`. `MilestoneGiftLedger` (SavedData) says who has it and is
   written to disk before the items are given; the player file holds the received grant ids next to the items. A milestone dropped and
   completed again gives nothing more, only `/arffornia admin reset` (all) lets a team earn its gifts again. A gift
   added later is not given to teams that already passed its milestone. Look at the messages with

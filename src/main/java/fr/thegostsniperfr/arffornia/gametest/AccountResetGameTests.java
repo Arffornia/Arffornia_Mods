@@ -78,8 +78,12 @@ public final class AccountResetGameTests {
     }
 
     static ServerPlayer joined(GameTestHelper helper, String name) {
+        return joined(helper, new GameProfile(UUID.randomUUID(), name));
+    }
+
+    static ServerPlayer joined(GameTestHelper helper, GameProfile profile) {
         MinecraftServer server = helper.getLevel().getServer();
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);

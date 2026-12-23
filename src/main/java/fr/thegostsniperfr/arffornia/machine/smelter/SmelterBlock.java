@@ -3,7 +3,6 @@ package fr.thegostsniperfr.arffornia.machine.smelter;
 import com.mojang.serialization.MapCodec;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMasterBlock;
-import fr.thegostsniperfr.arffornia.particle.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -61,13 +60,7 @@ public class SmelterBlock extends MultiblockMasterBlock {
         if (!(level.getBlockEntity(pos) instanceof MultiblockMachineBlockEntity machine) || !machine.burning()) {
             return;
         }
-        Vec3 chimney = machine.modelPoint(17, 48.5, -17);
-        // animateTick reaches one block only a few times a second, and rarely at 16 blocks: each call sends up three
-        // long-lived puffs, so the column stays readable at range
-        for (int puff = 0; puff < 3; puff++) {
-            level.addAlwaysVisibleParticle(ModParticles.KILN_SMOKE.get(), true, chimney.x + random.nextGaussian() * 0.04,
-                    chimney.y + puff * 0.15, chimney.z + random.nextGaussian() * 0.04, 0.0, 0.03 + random.nextDouble() * 0.015, 0.0);
-        }
+        smoke(level, random, machine.modelPoint(17, 48.5, -17));
         if (random.nextInt(4) == 0) {
             Vec3 mouth = machine.modelPoint((random.nextDouble() - 0.5) * 8, 8, 21);
             level.addParticle(ParticleTypes.SMALL_FLAME, mouth.x, mouth.y, mouth.z, 0.0, 0.01, 0.0);

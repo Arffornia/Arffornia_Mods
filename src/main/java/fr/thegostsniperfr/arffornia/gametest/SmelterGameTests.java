@@ -664,7 +664,7 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void aSmelterGivesLightOnlyOnceItsCoalBurns(GameTestHelper helper) {
-        MultiblockMachineBlockEntity machine = meltingCopper(helper, GameTestIds.next());
+        MultiblockMachineBlockEntity machine = meltingCopper(helper, GameTestIds.next(), 10);
         boolean litBefore = helper.getBlockState(CENTRE.offset(CONTROLLER)).getValue(BlockStateProperties.LIT);
 
         helper.succeedWhen(() -> {
@@ -678,7 +678,11 @@ public final class SmelterGameTests {
 
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void aSmelterTellsClientsItIsBlockedUntilItsOutputHasRoom(GameTestHelper helper) {
-        MultiblockMachineBlockEntity machine = meltingCopper(helper, GameTestIds.next());
+        int id = GameTestIds.next();
+        registerRecipe(helper, id, ironRecipe(id, Items.RAW_COPPER_BLOCK));
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        machine.items().setStackInSlot(0, new ItemStack(Items.RAW_COPPER_BLOCK, 4));
+        machine.energy().receiveEnergy(10_000, false);
         int output = MachineTypes.SMELTER.layout().outputSlot(0);
         machine.items().setStackInSlot(output, new ItemStack(Items.DIRT, 64));
         var registries = helper.getLevel().registryAccess();

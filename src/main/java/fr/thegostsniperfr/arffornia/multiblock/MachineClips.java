@@ -24,10 +24,13 @@ final class MachineClips {
     private static final int STEAM_PUFFS = 6;
 
     private final String prefix;
+    private final String start;
+    private final String working;
     private final String stop;
     private final String idle;
     private final RawAnimation run;
     private final RawAnimation resumed;
+    private final RawAnimation wind;
     private final RawAnimation rest;
     private final RawAnimation jam;
     private final RawAnimation stuck;
@@ -36,12 +39,20 @@ final class MachineClips {
     private final RawAnimation goOut;
     private final RawAnimation cold;
 
-    private MachineClips(String model) {
+    private final boolean jams;
+    @Nullable
+    private String lastClip;
+
+    private MachineClips(String model, boolean jams) {
+        this.jams = jams;
         prefix = "animation." + model + ".";
+        start = prefix + "start";
+        working = prefix + "working";
         stop = prefix + "stop";
         idle = prefix + "idle";
-        run = then(RawAnimation.begin().thenPlay(prefix + "start"));
+        run = then(RawAnimation.begin().thenPlay(start));
         resumed = then(RawAnimation.begin());
+        wind = RawAnimation.begin().thenPlay(stop).thenLoop(idle);
         rest = RawAnimation.begin().thenLoop(idle);
         jam = RawAnimation.begin().thenPlay(prefix + "jam").thenLoop(prefix + "blocked");
         stuck = RawAnimation.begin().thenLoop(prefix + "blocked");
@@ -52,12 +63,12 @@ final class MachineClips {
     }
 
     private RawAnimation then(RawAnimation before) {
-        return before.then(prefix + "working", WHILE_WORKING).thenPlay(stop).thenLoop(idle);
+        return before.then(working, WHILE_WORKING).thenPlay(stop).thenLoop(idle);
     }
 
     /** The mechanism's controller, then the fire's: the last one wins on the bones both move. */
     static AnimationController<?>[] controllers(MultiblockMachineBlockEntity machine, String model) {
-        MachineClips clips = new MachineClips(model);
+        MachineClips clips = new MachineClips(model, machine.hasBlockedClips());
         return new AnimationController<?>[]{
                 new AnimationController<>(machine, "work", 0, clips::work).setParticleKeyframeHandler(MachineClips::steam),
                 new AnimationController<>(machine, "fire", 0, clips::fire)};
@@ -66,17 +77,23 @@ final class MachineClips {
     private PlayState work(AnimationState<MultiblockMachineBlockEntity> state) {
         MultiblockMachineBlockEntity machine = state.getAnimatable();
         String clip = state.getController().getCurrentAnimation() == null ? null : state.getController().getCurrentAnimation().animation().name();
-        return state.setAndContinue(work(state.getController().getCurrentRawAnimation(), clip, machine.working(), machine.blocked()));
+        RawAnimation next = work(state.getController().getCurrentRawAnimation(), clip, machine.working(), jams && machine.blocked());
+        lastClip = clip;
+        return state.setAndContinue(next);
     }
 
-    private RawAnimation work(@Nullable RawAnimation now, @Nullable String clip, boolean working, boolean blocked) {
+    private RawAnimation work(@Nullable RawAnimation now, @Nullable String clip, boolean isWorking, boolean blocked) {
         // a machine first seen at work, as when its chunk loads, does not start again
         if (now == null || clip == null) {
-            return now != null ? now : working ? resumed : blocked ? stuck : rest;
+            return now != null ? now : isWorking ? resumed : blocked ? stuck : rest;
         }
-        boolean running = now.equals(run) || now.equals(resumed);
-        if (working) {
+        boolean running = now.equals(run) || now.equals(resumed) || now.equals(wind);
+        if (isWorking) {
             return running && !clip.equals(idle) ? now : run;
+        }
+        // the craft ended with the start: the loop has only just begun, on the pose `stop` begins with too
+        if (running && clip.equals(working) && start.equals(lastClip)) {
+            return wind;
         }
         if (running && !clip.equals(idle)) {
             return blocked && clip.equals(stop) ? jam : now;

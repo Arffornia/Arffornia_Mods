@@ -15,6 +15,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -24,6 +25,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -61,6 +63,8 @@ import java.util.List;
  */
 public class MultiblockMachineBlockEntity extends MachineBlockEntity implements GeoBlockEntity {
     private static final int IDLE_AFTER_TICKS = 20;
+    private static final String LAYOUT_TAG = "layout";
+    private static final int NOTICE_RANGE = 32;
 
     private BlockState original = Blocks.AIR.defaultBlockState();
     private List<BlockPos> parts = List.of();
@@ -72,6 +76,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     private boolean burning;
     private int ticksSinceBurning = IDLE_AFTER_TICKS;
     private boolean blocked;
+    private boolean legacyLayout;
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private int fireboxes;
     private List<BlockPos> kineticDrives = List.of();
@@ -303,6 +308,10 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
 
     @Override
     public void serverTick(ServerLevel level) {
+        if (legacyLayout) {
+            waitToComeApart(level);
+            return;
+        }
         firePaid = false;
         super.serverTick(level);
         if (burnLeft > 0 && !firePaid) {
@@ -351,6 +360,42 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     /** Whether a full output stops the machine; on the client, as last sent by the server. */
     public boolean blocked() {
         return blocked;
+    }
+
+    /** Whether the model has the clips of a machine its full output stops ({@link MachineClips}). */
+    protected boolean hasBlockedClips() {
+        return true;
+    }
+
+    /** The version of the structure's shape, raised when its blocks move; 1 is what a save without one was formed with. */
+    protected int layoutVersion() {
+        return 1;
+    }
+
+    /** Whether this machine was formed with an earlier shape and will come apart once a player is near. */
+    public boolean legacyLayout() {
+        return legacyLayout;
+    }
+
+    /**
+     * A machine of an earlier shape has its ports where the model no longer shows them. Its blocks cannot be rearranged
+     * without making or destroying some, so it stands idle until a player comes within {@value #NOTICE_RANGE} blocks, then
+     * comes apart as if its controller were broken: every block goes back, its items and fuel drop at the controller in
+     * front of that player, who is told to rebuild it. Waiting for a player keeps the drops from despawning in a chunk
+     * that ticks with nobody around.
+     */
+    private void waitToComeApart(ServerLevel level) {
+        BlockPos pos = worldPosition;
+        if (level.getGameTime() % 20 != 0 || !level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, NOTICE_RANGE)) {
+            return;
+        }
+        legacyLayout = false;
+        // replacing the master runs the same path as breaking it: parts restored, contents dropped
+        level.setBlock(pos, original, Block.UPDATE_ALL);
+        Component notice = Component.translatable("chat.arffornia." + type().id().getPath() + ".rebuild").withStyle(ChatFormatting.GOLD);
+        level.players().stream()
+                .filter(player -> player.distanceToSqr(pos.getCenter()) <= (double) NOTICE_RANGE * NOTICE_RANGE)
+                .forEach(player -> player.sendSystemMessage(notice));
     }
 
     @Override
@@ -426,6 +471,9 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         tag.put("fuel", fuel.serializeNBT(registries));
         tag.putBoolean("hasFluidOutput", hasFluidOutput);
         tag.put("fluidTank", fluidTank.writeToNBT(registries, new CompoundTag()));
+        if (!legacyLayout && layoutVersion() > 1) {
+            tag.putInt(LAYOUT_TAG, layoutVersion());
+        }
     }
 
     @Override
@@ -456,6 +504,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         hasFluidOutput = tag.getBoolean("hasFluidOutput") && fluidOutputCapacity() > 0;
         fluidTank.setCapacity(hasFluidOutput ? fluidOutputCapacity() : 0);
         fluidTank.readFromNBT(registries, tag.getCompound("fluidTank"));
+        legacyLayout = layoutVersion() > 1 && tag.getInt(LAYOUT_TAG) < layoutVersion() && !parts.isEmpty();
     }
 
     private static CompoundTag wrap(Tag entry) {

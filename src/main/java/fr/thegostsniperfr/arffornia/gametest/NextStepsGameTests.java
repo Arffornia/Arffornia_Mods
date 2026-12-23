@@ -1,0 +1,138 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.help.NextStep;
+import fr.thegostsniperfr.arffornia.help.NextStep.Show;
+import fr.thegostsniperfr.arffornia.help.NextSteps;
+import fr.thegostsniperfr.arffornia.network.ClientboundNextStepsPacket;
+import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
+import fr.thegostsniperfr.arffornia.paths.PathMeeting;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
+import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
+import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.leaveServer;
+import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.playerOn;
+
+/** "What now?" answers from what the player carries and what their team works on. */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class NextStepsGameTests {
+    private NextStepsGameTests() {
+    }
+
+    /** A player of a team of their own who is past the tour. */
+    private static ServerPlayer pastTheTour(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        player.getInventory().clearContent();
+        player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) GameTestIds.next());
+        Tutorials.skipTutorial(player, TutorialUi.NEW_PLAYER);
+        Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+        return player;
+    }
+
+    private static NextStep first(ServerPlayer player) {
+        return NextSteps.of(player).getFirst();
+    }
+
+    private static void assertLeadsTo(GameTestHelper helper, NextStep step, Show show, String arg) {
+        helper.assertTrue(step.show() == show && step.arg().equals(arg), "expected " + show + " " + arg + ", got " + step.show() + " " + step.arg());
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aNewcomerIsAnsweredThreeThingsTheTourFirst(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        TutorialUi.request(player, Request.NEXT_STEPS, "");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ClientPackets.sentTo(player, ClientboundNextStepsPacket.class).findAny().isPresent(), "answered"))
+                .thenExecute(() -> {
+                    List<NextStep> steps = ClientPackets.sentTo(player, ClientboundNextStepsPacket.class).findFirst().orElseThrow().steps();
+                    helper.assertTrue(steps.size() == 3, "three things, got " + steps.size());
+                    assertLeadsTo(helper, steps.getFirst(), Show.TUTORIAL, "arffornia:new_player");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aHungryPlayerWithoutFoodIsSentToFoodFirst(GameTestHelper helper) {
+        ServerPlayer player = pastTheTour(helper);
+        player.getFoodData().setFoodLevel(4);
+
+        NextStep hungry = first(player);
+        player.getInventory().add(new ItemStack(Items.APPLE));
+        NextStep fed = first(player);
+
+        assertLeadsTo(helper, hungry, Show.RECIPE, "minecraft:bread");
+        assertLeadsTo(helper, fed, Show.RECIPE, "arffornia:space_elevator");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void theAnswerFollowsTheTeamsDeliveryFromTheElevatorToTheLaunch(GameTestHelper helper) {
+        ServerPlayer player = pastTheTour(helper);
+        long progressionId = Progressions.activeProgressionOf(player);
+        ProgressionModel published = ProgressionModels.current(player.server);
+        Map<String, ProgressionModel.Rule> withGoal = new HashMap<>(published.milestones());
+        withGoal.put("gametest/next_steps", new ProgressionModel.Rule(1, List.of(), Map.of("en", "Next steps"), "minecraft:iron_ingot", Map.of("minecraft:iron_ingot", 70)));
+        ProgressionModels.apply(player.server, new ProgressionModel(published.version(), "gametest-next-steps", withGoal));
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+
+        assertLeadsTo(helper, first(player), Show.RECIPE, "arffornia:space_elevator");
+        player.getInventory().add(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
+        assertLeadsTo(helper, first(player), Show.GUIDE, "getting-started/rules.md");
+
+        PlacedElevators.get(player.server).add(progressionId, GlobalPos.of(helper.getLevel().dimension(), pos));
+        assertLeadsTo(helper, first(player), Show.GOALS, "");
+
+        Progressions.store(player.server, new ProgressionSnapshot(progressionId, Set.of(), null, false, Set.of(), 1, "gametest/next_steps"));
+        assertLeadsTo(helper, first(player), Show.RECIPE, "minecraft:iron_ingot");
+
+        player.getInventory().add(new ItemStack(Items.IRON_INGOT, 64));
+        player.getInventory().add(new ItemStack(Items.IRON_INGOT, 6));
+        assertLeadsTo(helper, first(player), Show.PLACE, pos.getX() + "," + pos.getY() + "," + pos.getZ());
+        ProgressionModels.apply(player.server, published);
+        PlacedElevators.get(player.server).remove(GlobalPos.of(helper.getLevel().dimension(), pos));
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aPlayerOnAPathIsRemindedOfItsFirstGoalInsteadOfThePaths(GameTestHelper helper) {
+        ServerPlayer player = pastTheTour(helper);
+        helper.assertTrue(NextSteps.of(player).stream().anyMatch(step -> step.show() == Show.PATHS), "the paths are offered to who has none");
+        TutorialUi.request(player, Request.PATH_CHOICE, "frontier");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(PathMeeting.known(player).isPresent(), "on a path"))
+                .thenExecute(() -> {
+                    helper.assertTrue(NextSteps.of(player).stream().noneMatch(step -> step.show() == Show.PATHS), "not offered again");
+                    helper.assertTrue(NextSteps.of(player).stream().anyMatch(step -> step.arg().equals("minecraft:red_bed")), "its first goal is proposed");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+}

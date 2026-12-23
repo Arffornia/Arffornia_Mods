@@ -15,7 +15,7 @@ Six rules that no other modpack has. Read them in one minute.
 <ItemImage id="arffornia:space_elevator" scale="2" />
 
 Every team needs one, and only one. Craft the kit at a crafting table, place it where its green preview fits
-(11 by 11 blocks, 32 high), then build it in three phases from stone and metal. Deliveries open with the
+(19 by 19 blocks, 55 high), then build it in three phases from stone and metal. Deliveries open with the
 foundation.
 
 ## Goals (milestones)

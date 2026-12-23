@@ -11,6 +11,8 @@ public final class TutorialKeyDefaults {
     public static final String MENU = "key.keyboard.u";
     public static final int HINT_KEY = GLFW.GLFW_KEY_H;
     public static final String HINT = "key.keyboard.h";
+    public static final int HELP_KEY = GLFW.GLFW_KEY_F8;
+    public static final String HELP = "key.keyboard.f8";
     /** Both use Ctrl: {@code U} and {@code H} alone are taken by JEI, PneumaticCraft, Mekanism, Building Gadgets and others. */
     public static final String MODIFIER = "CONTROL";
 

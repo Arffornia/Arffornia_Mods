@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.client.keys.PackKeys;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -21,6 +22,17 @@ class TutorialKeyDefaultsTest {
         List<String> clashes = PackKeys.parseSnapshot(Files.readAllLines(SNAPSHOT)).stream()
                 .filter(binding -> !binding.name().startsWith("key.arffornia."))
                 .filter(binding -> binding.key().equals(key) && binding.modifier().equals(TutorialKeyDefaults.MODIFIER))
+                .map(PackKeys.Binding::name)
+                .toList();
+
+        assertEquals(List.of(), clashes);
+    }
+
+    /** "What now?" takes one key: a newcomer should not need two hands to ask for help. */
+    @Test
+    void helpKeyDefault_isAloneOnItsKeyInThePack() throws IOException {
+        List<String> clashes = PackKeys.parseSnapshot(Files.readAllLines(SNAPSHOT)).stream()
+                .filter(binding -> binding.key().equals(TutorialKeyDefaults.HELP) && !binding.name().equals("key.arffornia.help"))
                 .map(PackKeys.Binding::name)
                 .toList();
 

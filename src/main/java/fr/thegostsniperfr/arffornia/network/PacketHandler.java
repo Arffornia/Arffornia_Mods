@@ -130,6 +130,7 @@ public final class PacketHandler {
         registrar.playToClient(ClientboundTutorialActionPacket.TYPE, ClientboundTutorialActionPacket.STREAM_CODEC, ClientboundTutorialActionPacket::handle);
         registrar.playToClient(ClientboundTutorialCardPacket.TYPE, ClientboundTutorialCardPacket.STREAM_CODEC, ClientboundTutorialCardPacket::handle);
         registrar.playToClient(ClientboundTutorialMenuPacket.TYPE, ClientboundTutorialMenuPacket.STREAM_CODEC, ClientboundTutorialMenuPacket::handle);
+        registrar.playToClient(ClientboundNextStepsPacket.TYPE, ClientboundNextStepsPacket.STREAM_CODEC, ClientboundNextStepsPacket::handle);
         registrar.playToClient(ClientboundPathsPacket.TYPE, ClientboundPathsPacket.STREAM_CODEC, ClientboundPathsPacket::handle);
         registrar.playToServer(ServerboundTutorialRequestPacket.TYPE, ServerboundTutorialRequestPacket.STREAM_CODEC, ServerboundTutorialRequestPacket::handle);
         registrar.playToServer(ServerboundTutorialReportPacket.TYPE, ServerboundTutorialReportPacket.STREAM_CODEC, ServerboundTutorialReportPacket::handle);

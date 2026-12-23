@@ -8,6 +8,8 @@ import fr.thegostsniperfr.arffornia.network.ClientboundTutorialCardPacket.Card;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
+import fr.thegostsniperfr.arffornia.help.NextSteps;
+import fr.thegostsniperfr.arffornia.network.ClientboundNextStepsPacket;
 import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.tutorial.telemetry.TutorialTelemetry;
@@ -430,9 +432,23 @@ public final class TutorialUi implements TutorialHooks {
                 }
             }
             case PREVIEW -> replayPreview(player);
+            case NEXT_STEPS -> nextSteps(player);
             case PATHS -> PathMeeting.open(player);
             case PATH_CHOICE -> PathMeeting.choose(player, arg);
         }
+    }
+
+    /** The path is read first when it is not known yet, so the answer never offers the four paths to who has one. */
+    private static void nextSteps(ServerPlayer player) {
+        if (PathMeeting.known(player).isPresent()) {
+            send(player, new ClientboundNextStepsPacket(NextSteps.of(player)));
+            return;
+        }
+        PathMeeting.refresh(player).thenRunAsync(() -> {
+            if (!player.hasDisconnected()) {
+                send(player, new ClientboundNextStepsPacket(NextSteps.of(player)));
+            }
+        }, player.server);
     }
 
     static Component leaderOnly(ServerPlayer player) {

@@ -18,6 +18,7 @@ import java.util.Map;
 public final class BeginnerKeys {
     /** In the order a newcomer needs them; each has a line {@code gui.arffornia.keys.<name>.use} saying what it is for. */
     public static final List<String> NAMES = List.of(
+            "key.arffornia.help",
             "key.arffornia.open_graph",
             "key.arffornia.tutorial_menu",
             "key.inventory",

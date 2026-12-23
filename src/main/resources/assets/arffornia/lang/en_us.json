@@ -109,7 +109,7 @@
   "chat.arffornia.noyau.enough": "The Noyau module has all the %s it needs.",
   "chat.arffornia.noyau.needs": "Stage %1$s module still needs: %2$s",
   "chat.arffornia.noyau.part": "%3$s %1$s/%2$s",
-  "tutorial.arffornia.first_steps.build_foundation.objective": "Build your Space Elevator's foundation",
+  "tutorial.arffornia.first_steps.build_foundation.objective": "Build your Space Elevator's quay and launch pad",
   "tutorial.arffornia.first_steps.build_foundation.hint": "Open it: the Build tab lists what it needs. Put that in, then press Build.",
   "tutorial.arffornia.first_steps.build_foundation.open": "Right-click the outlined block: its Build tab lists what to put in. Then press Build.",
 

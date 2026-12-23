@@ -63,11 +63,14 @@ import java.util.List;
  */
 public class MultiblockMachineBlockEntity extends MachineBlockEntity implements GeoBlockEntity {
     private static final int IDLE_AFTER_TICKS = 20;
+    private static final int CRAFT_OVER_AFTER_TICKS = 3;
     private static final String LAYOUT_TAG = "layout";
     private static final int NOTICE_RANGE = 32;
 
     private BlockState original = Blocks.AIR.defaultBlockState();
     private List<BlockPos> parts = List.of();
+    @Nullable
+    private AABB bounds;
     private boolean mirrored;
     private int units = 1;
     private boolean disassembling;
@@ -143,6 +146,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     void formed(BlockState trigger, Formation formation, long progressionId) {
         this.original = trigger;
         this.parts = formation.positions().stream().filter(pos -> !pos.equals(worldPosition)).toList();
+        bounds = null;
         this.mirrored = formation.mirrored();
         this.units = formation.units();
         this.fireboxes = countPorts(PortKind.FIREBOX);
@@ -320,7 +324,8 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         }
         ticksSinceRunning = status() == MachineStatus.RUNNING ? 0 : Math.min(ticksSinceRunning + 1, IDLE_AFTER_TICKS);
         // An underpowered machine alternates RUNNING and NO_ENERGY every few ticks; it should look like it keeps working.
-        boolean looksWorking = ticksSinceRunning < IDLE_AFTER_TICKS;
+        boolean craftIsOver = loopIsOneCraft() && status() != MachineStatus.NO_ENERGY;
+        boolean looksWorking = ticksSinceRunning < (craftIsOver ? CRAFT_OVER_AFTER_TICKS : IDLE_AFTER_TICKS);
         // the fire is at zero for one tick between two pieces of fuel
         ticksSinceBurning = burnLeft > 0 ? 0 : Math.min(ticksSinceBurning + 1, IDLE_AFTER_TICKS);
         boolean looksBurning = ticksSinceBurning < IDLE_AFTER_TICKS;
@@ -365,6 +370,11 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     /** Whether the model has the clips of a machine its full output stops ({@link MachineClips}). */
     protected boolean hasBlockedClips() {
         return true;
+    }
+
+    /** Whether one turn of the model's loop makes one part: it then stops with the craft instead of making one more. */
+    protected boolean loopIsOneCraft() {
+        return false;
     }
 
     /** The version of the structure's shape, raised when its blocks move; 1 is what a save without one was formed with. */
@@ -436,11 +446,14 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     }
 
     public AABB bounds() {
-        AABB box = new AABB(worldPosition);
-        for (BlockPos pos : parts) {
-            box = box.minmax(new AABB(pos));
+        if (bounds == null) {
+            AABB box = new AABB(worldPosition);
+            for (BlockPos pos : parts) {
+                box = box.minmax(new AABB(pos));
+            }
+            bounds = box;
         }
-        return box;
+        return bounds;
     }
 
     /** A point of the model ({@code meta.fx} of its source: px from the footprint's centre, y up, z towards the front) in the world. */
@@ -485,6 +498,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
             NbtUtils.readBlockPos(wrap(entry), "pos").ifPresent(loaded::add);
         }
         parts = List.copyOf(loaded);
+        bounds = null;
         List<BlockPos> drives = new ArrayList<>();
         for (Tag entry : tag.getList("kineticDrives", Tag.TAG_INT_ARRAY)) {
             NbtUtils.readBlockPos(wrap(entry), "pos").ifPresent(drives::add);

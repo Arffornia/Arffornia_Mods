@@ -14,7 +14,7 @@ import software.bernie.geckolib.animation.keyframe.event.ParticleKeyframeEvent;
 
 /**
  * The clips of a machine model and which one its state calls for. The mechanism goes {@code start}, {@code working} for
- * as long as the machine works, {@code stop}, {@code idle}; it always ends the cycle it is in, so no part jumps. A machine
+ * as long as the machine works, {@code stop}, {@code idle}; it ends the cycle it is in, so no part jumps. A machine
  * stopped by its full output ends with {@code jam} and stays in {@code blocked} instead. The fire has a controller of its
  * own ({@code light}, {@code fire}, {@code die}, {@code cold}): it burns while there is fuel, working or not.
  */
@@ -22,9 +22,10 @@ final class MachineClips {
     private static final Animation.LoopType WHILE_WORKING = (animatable, controller, animation) ->
             animatable instanceof MultiblockMachineBlockEntity machine && machine.working();
     private static final int STEAM_PUFFS = 6;
+    /** Ticks into the loop at which its pose is still the first one, where {@code stop} begins. */
+    private static final int LOOP_JUST_BEGUN = 8;
 
     private final String prefix;
-    private final String start;
     private final String working;
     private final String stop;
     private final String idle;
@@ -40,17 +41,16 @@ final class MachineClips {
     private final RawAnimation cold;
 
     private final boolean jams;
-    @Nullable
-    private String lastClip;
+    private boolean looping;
+    private long loopingSince;
 
-    private MachineClips(String model, boolean jams) {
+    MachineClips(String model, boolean jams) {
         this.jams = jams;
         prefix = "animation." + model + ".";
-        start = prefix + "start";
         working = prefix + "working";
         stop = prefix + "stop";
         idle = prefix + "idle";
-        run = then(RawAnimation.begin().thenPlay(start));
+        run = then(RawAnimation.begin().thenPlay(prefix + "start"));
         resumed = then(RawAnimation.begin());
         wind = RawAnimation.begin().thenPlay(stop).thenLoop(idle);
         rest = RawAnimation.begin().thenLoop(idle);
@@ -76,23 +76,37 @@ final class MachineClips {
 
     private PlayState work(AnimationState<MultiblockMachineBlockEntity> state) {
         MultiblockMachineBlockEntity machine = state.getAnimatable();
-        String clip = state.getController().getCurrentAnimation() == null ? null : state.getController().getCurrentAnimation().animation().name();
-        RawAnimation next = work(state.getController().getCurrentRawAnimation(), clip, machine.working(), jams && machine.blocked());
-        lastClip = clip;
-        return state.setAndContinue(next);
+        AnimationController<?> controller = state.getController();
+        Animation playing = controller.getCurrentAnimation() == null ? null : controller.getCurrentAnimation().animation();
+        String clip = playing == null ? null : playing.name();
+        boolean loopJustBegun = machine.loopIsOneCraft() && loopJustBegun(machine, playing);
+        return state.setAndContinue(next(controller.getCurrentRawAnimation(), clip, machine.working(), jams && machine.blocked(), loopJustBegun));
     }
 
-    private RawAnimation work(@Nullable RawAnimation now, @Nullable String clip, boolean isWorking, boolean blocked) {
+    private boolean loopJustBegun(MultiblockMachineBlockEntity machine, @Nullable Animation playing) {
+        boolean wasLooping = looping;
+        looping = playing != null && playing.name().equals(working);
+        if (!looping || machine.getLevel() == null) {
+            return false;
+        }
+        long now = machine.getLevel().getGameTime();
+        if (!wasLooping) {
+            loopingSince = now;
+        }
+        return (now - loopingSince) % Math.max(1, Math.round(playing.length())) < LOOP_JUST_BEGUN;
+    }
+
+    RawAnimation next(@Nullable RawAnimation now, @Nullable String clip, boolean isWorking, boolean blocked, boolean loopJustBegun) {
         // a machine first seen at work, as when its chunk loads, does not start again
         if (now == null || clip == null) {
             return now != null ? now : isWorking ? resumed : blocked ? stuck : rest;
         }
         boolean running = now.equals(run) || now.equals(resumed) || now.equals(wind);
         if (isWorking) {
-            return running && !clip.equals(idle) ? now : run;
+            // back at work during `stop`: GeckoLib ignores an animation equal to the one that ends, so it rests first
+            return !running ? run : clip.equals(idle) ? rest : now;
         }
-        // the craft ended with the start: the loop has only just begun, on the pose `stop` begins with too
-        if (running && clip.equals(working) && start.equals(lastClip)) {
+        if (running && loopJustBegun && clip.equals(working)) {
             return wind;
         }
         if (running && !clip.equals(idle)) {

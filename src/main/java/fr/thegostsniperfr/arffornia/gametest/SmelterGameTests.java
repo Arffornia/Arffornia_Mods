@@ -677,7 +677,7 @@ public final class SmelterGameTests {
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 200)
-    public static void aSmelterTellsClientsItIsBlockedUntilItsOutputHasRoom(GameTestHelper helper) {
+    public static void theUpdateTagOfASmelterSaysBlockedUntilItsOutputHasRoom(GameTestHelper helper) {
         int id = GameTestIds.next();
         registerRecipe(helper, id, ironRecipe(id, Items.RAW_GOLD_BLOCK));
         MultiblockMachineBlockEntity machine = formed(helper, id, id);

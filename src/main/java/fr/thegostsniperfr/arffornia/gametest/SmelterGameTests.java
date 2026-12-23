@@ -857,6 +857,20 @@ public final class SmelterGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = PLATFORM)
+    public static void theRedstoneModeSurvivesSavingAndLoading(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        machine.setRedstone(RedstoneMode.ACTIVE_WITHOUT_SIGNAL);
+        CompoundTag saved = machine.saveWithoutMetadata(helper.getLevel().registryAccess());
+
+        machine.setRedstone(RedstoneMode.IGNORED);
+        machine.loadWithComponents(saved, helper.getLevel().registryAccess());
+
+        helper.assertTrue(machine.redstone() == RedstoneMode.ACTIVE_WITHOUT_SIGNAL, "The saved mode should come back, got " + machine.redstone());
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void theModeButtonsRefuseAStrangerAFarOwnerAndAClosedMenu(GameTestHelper helper) {
         int id = GameTestIds.next();

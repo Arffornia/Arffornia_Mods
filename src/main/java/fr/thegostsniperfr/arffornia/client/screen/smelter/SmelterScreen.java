@@ -39,6 +39,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
@@ -1061,7 +1062,27 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
                     TutorialPaint.Align.RIGHT);
         }
         strip(graphics, state, alpha);
-        smelt(graphics, state, alpha);
+        if (!smelt(graphics, state, alpha) && !state.running()) {
+            reasonBand(graphics, state, alpha);
+        }
+    }
+
+    /** What the machine waits for, across the top of the view when the current-smelt card is too small to say it. */
+    private void reasonBand(GuiGraphics graphics, SmelterState state, float alpha) {
+        Rect view = L.view();
+        boolean blocked = state.mood() == SmelterState.Mood.BLOCKED;
+        List<FormattedText> lines = ArfKit.wrap(sentence(state), ArfKit.Font.BODY, ArfKit.CAPTION, view.w() - 14, 3);
+        int plate = blocked ? ArfKit.DANGER_PLATE : ArfTokens.SURFACE;
+        int text = blocked ? ArfKit.DANGER_TEXT : ArfTokens.TEXT;
+        int height = lines.size() * 10 + 6;
+        ArfKit.framed(graphics, view.x() + 2, view.y() + 2, view.w() - 4, height, 2, 2, 2, 2, fade(blocked ? ArfTokens.STATE_DANGER : ArfTokens.BORDER, alpha),
+                fade(plate, alpha));
+        GuiLint.box(graphics, "badge", view.x() + 2, view.y() + 2, view.w() - 4, height, text, plate, "", false);
+        ArfKit.lines(graphics, lines, ArfKit.CAPTION, 10, view.x() + 7, view.y() + 5, fade(text, alpha));
+    }
+
+    private MutableComponent sentence(SmelterState state) {
+        return Component.translatable(state.sentenceKey(), recipeInput().getHoverName());
     }
 
     /** Every card names itself in its top row, except in a compact body too short for that row. */
@@ -1115,8 +1136,10 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     /**
      * The current smelt: what goes in and what comes out (icons drawn with the controls), then the time left while it
      * runs or, stopped, the sentence that says why and what to do.
+     *
+     * @return false when the card has no room for that sentence
      */
-    private void smelt(GuiGraphics graphics, SmelterState state, float alpha) {
+    private boolean smelt(GuiGraphics graphics, SmelterState state, float alpha) {
         Rect card = L.smelt();
         findRecipe();
         boolean paused = !state.running();
@@ -1141,7 +1164,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             }
             ArfIcons.CLOCK.draw(graphics, card.x() + pad, Math.round(y) + 1, alpha);
             ArfKit.text(graphics, eta, ArfKit.Font.STRONG, ArfKit.CAPTION, textX, y, fade(ArfKit.GOLD, alpha), TutorialPaint.Align.LEFT);
-            return;
+            return true;
         }
         if (L.compact() && !labelled()) {
             if (!showsRecipeIcons()) {
@@ -1150,15 +1173,16 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
                     ArfKit.lines(graphics, heading, ArfKit.CAPTION, 10, card.x() + pad, y, fade(ArfTokens.TEXT_MUTED, alpha));
                 }
             }
-            return;
+            return false;
         }
-        Component sentence = Component.translatable(state.sentenceKey(), recipeInput().getHoverName());
         float room = card.bottom() - 6 - y;
-        List<FormattedText> lines = ArfKit.wrap(sentence, ArfKit.Font.BODY, ArfKit.CAPTION, width, 99);
-        if (lines.size() * 10 <= room) {
-            ArfKit.lines(graphics, lines, ArfKit.CAPTION, 10, card.x() + pad, y, fade(state.mood() == SmelterState.Mood.BLOCKED ? ArfKit.DANGER_TEXT
-                    : ArfTokens.TEXT_MUTED, alpha));
+        List<FormattedText> lines = ArfKit.wrap(sentence(state), ArfKit.Font.BODY, ArfKit.CAPTION, width, 99);
+        if (lines.size() * 10 > room) {
+            return false;
         }
+        ArfKit.lines(graphics, lines, ArfKit.CAPTION, 10, card.x() + pad, y, fade(state.mood() == SmelterState.Mood.BLOCKED ? ArfKit.DANGER_TEXT
+                : ArfTokens.TEXT_MUTED, alpha));
+        return true;
     }
 
     /** "~12 s" while the batch runs and its pace is known. */
@@ -1248,7 +1272,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
                 }
             }
         } else if (chip != null && chip.contains(x, y)) {
-            lines.add(Component.translatable(state.sentenceKey(), recipeInput().getHoverName()));
+            lines.add(sentence(state));
         } else if (L.strip().contains(x, y)) {
             lines.add(Component.translatable("gui.arffornia.smelter.tip.bath", Math.round(state.bathLevel() * 100)));
             if (state.frozen()) {
@@ -1272,7 +1296,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             if (recipe != null) {
                 lines.add(Component.translatable("gui.arffornia.smelter.tip.makes", recipe.mainResult().getHoverName()).withStyle(ChatFormatting.GRAY));
             }
-            lines.add(Component.translatable(state.sentenceKey(), recipeInput().getHoverName()).withStyle(ChatFormatting.GRAY));
+            lines.add(sentence(state).withStyle(ChatFormatting.GRAY));
         } else if (!labelled() && L.ore().contains(x, y)) {
             lines.add(Component.translatable("gui.arffornia.smelter.part.charge"));
         } else if (!labelled() && L.output().contains(x, y)) {

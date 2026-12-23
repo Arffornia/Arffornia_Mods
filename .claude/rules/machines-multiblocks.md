@@ -38,9 +38,9 @@ paths:
 - Spec 028 (`FirstMaterialsGameTests`): a template or a linked unit may list `substitutes` (`Substitute`: other blocks
   accepted where the pattern has `block`, optionally only on one `layer` and at most `max` times; synced to the
   hologram). Every Alloy Furnace kiln takes `arffornia:firebox` (`PortKind.FIREBOX`) at the energy port. The tier-0
-  Smelter (Mods#216) is coal-fired and laid out like its model (`SMELTER_LAYERS`): a firebox hatch under the fire window
+  Smelter (Mods#216) is coal-fired and laid out like its model (`SMELTER_LAYERS`): a firebox at the foot of the front
   (or a kinetic input port), the item output port low in the middle of the tap side, the item input port in the middle
-  of the top layer under the crown hopper (a hopper on top feeds ore), no energy port; the kilns keep the earlier layout (`KILN_LAYERS`). A Smelter saved without
+  of the top layer sunk in the crown (a hopper on top feeds ore), no energy port; the kilns keep the earlier layout (`KILN_LAYERS`). A Smelter saved without
   `layout` 2 predates it: it idles until a player is within 32 blocks, then comes apart like a broken controller,
   dropping its items and fuel (its tank is lost) in front of them; it keeps no `layout` while it waits;
   a structure with fireboxes keeps one fuel slot (`MultiblockMachineBlockEntity.fuel`, filled by hand or through any
@@ -108,7 +108,12 @@ paths:
 - Formed multiblocks are drawn by GeckoLib (`MultiblockMachineRenderer`, required dependency, shipped by the pack): the
   master block's id names `geo/block/<id>.geo.json`, `animations/block/<id>.animation.json` and `textures/block/<id>.png`
   (+ `_glowmask`). They are exported by Arffornia_Assets `node tools/pix/geckolib.mjs <model> --name <id>` and copied in;
-  never edit them by hand. The master plays `working` while its status is RUNNING (synced in the update tag) and `idle` otherwise.
+  never edit them by hand. `MachineClips` picks the clip from what the update tag syncs (`working`, `burning`, `blocked`,
+  `fireboxes`): the mechanism goes `start`, `working`, `stop`, `idle` and always ends its cycle, or `jam`, `blocked` when the
+  output is full; the fire is a controller of its own (`light`, `fire`, `die`, `cold`), registered last so it wins on shared
+  bones. Steam puffs are `particle_effects` keys of the clip whose locator is `x y z` in the model. The bone `drive_firebox`
+  is hidden when the structure has no firebox. A master block with `LIT` gives light while it is hot. Look at a model with
+  `make scene SCENE=machine_smelter`.
   A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
   it was built from (channels molten while working, and
   the ports with `PortBlock.WORKING`, a state only this renderer sets: a port placed in the world never moves).

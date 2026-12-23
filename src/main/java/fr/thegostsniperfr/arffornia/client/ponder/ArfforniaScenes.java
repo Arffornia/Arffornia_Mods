@@ -204,9 +204,12 @@ final class ArfforniaScenes {
         example.map(needs -> needs.shown(List.of()).getFirst()).ifPresent(first -> scene.overlay().showControls(input, Pointing.DOWN, 40).withItem(first));
         scene.overlay().showText(90).text("A hopper on the input port feeds it the ingredients. They melt, and the result comes out of the output port.")
                 .pointAt(input).placeNearTarget().attachKeyFrame();
-        scene.world().modifyBlockEntityNBT(util.select().position(controller), MultiblockMachineBlockEntity.class, tag -> tag.putBoolean("working", true));
+        scene.world().modifyBlockEntityNBT(util.select().position(controller), MultiblockMachineBlockEntity.class, tag -> {
+            tag.putBoolean("working", true);
+            tag.putBoolean("burning", true);
+        });
         // The chimney mouth of the formed model, as in SmelterBlock.animateTick for a north-facing Smelter.
-        scene.effects().emitParticles(util.vector().of(2.5 - 8 / 16.0, 1 + 46 / 16.0, 2.5 + 11 / 16.0),
+        scene.effects().emitParticles(util.vector().of(2.5 - 17 / 16.0, 1 + 48.5 / 16.0, 2.5 + 17 / 16.0),
                 scene.effects().simpleParticleEmitter(ModParticles.KILN_SMOKE.get(), new Vec3(0, 0.05, 0)), 1, 90);
         scene.idle(40);
         for (int i = 0; i < 3; i++) {
@@ -305,6 +308,7 @@ final class ArfforniaScenes {
                 }
             }
             tag.put("parts", parts);
+            tag.putInt("fireboxes", 1);
         }, true);
         scene.effects().indicateSuccess(controller);
     }

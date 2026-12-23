@@ -83,13 +83,18 @@ final class HandBlocksScene {
 
     /** The rotation port with a Create motor behind it; false without Create. */
     private static boolean motorised(ServerLevel level, BlockPos pos) {
+        return motorised(level, pos, Direction.NORTH, Direction.SOUTH);
+    }
+
+    /** The rotation port facing {@code front} with a Create motor on its {@code motorSide}; false without Create. */
+    static boolean motorised(ServerLevel level, BlockPos pos, Direction front, Direction motorSide) {
         Optional<Block> port = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "kinetic_input_port"));
         Optional<Block> motor = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("create", "creative_motor"));
         if (port.isEmpty() || motor.isEmpty()) {
             return false;
         }
-        level.setBlock(pos, KineticInputPortBlock.withFront(port.get().defaultBlockState(), Direction.NORTH), Block.UPDATE_ALL);
-        level.setBlock(pos.south(), motor.get().defaultBlockState().setValue(BlockStateProperties.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        level.setBlock(pos, KineticInputPortBlock.withFront(port.get().defaultBlockState(), front), Block.UPDATE_ALL);
+        level.setBlock(pos.relative(motorSide), motor.get().defaultBlockState().setValue(BlockStateProperties.FACING, motorSide.getOpposite()), Block.UPDATE_ALL);
         return true;
     }
 

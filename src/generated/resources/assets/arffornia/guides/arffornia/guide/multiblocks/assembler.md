@@ -9,7 +9,7 @@ item_ids:
 
 # Assembler
 
-Build the structure, then use the Wrench on <ItemLink id="arffornia:assembler_controller" optional /> to form it.
+Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:assembler_controller" optional />, the Wrench in hand.
 
 The Assembler joins up to four items and one fluid into one part, one part at a time. Put the items into the Item Input Port and wood tar into the Fluid Input Port, with a bucket or a pipe; take the part from the Item Output Port.
 
@@ -96,3 +96,7 @@ JEI shows every recipe: press its uses key (U by default) on the controller.
   <Block id="minecraft:iron_bars" x="1" y="0" z="1" />
   <Block id="minecraft:iron_bars" x="2" y="0" z="1" />
 </GameScene>
+
+### Last step
+
+Hold the <ItemLink id="arffornia:wrench" optional /> and right-click the <ItemLink id="arffornia:assembler_controller" optional />. The blocks become the machine.

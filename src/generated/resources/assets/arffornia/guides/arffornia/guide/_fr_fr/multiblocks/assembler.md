@@ -9,7 +9,7 @@ item_ids:
 
 # Assembleuse
 
-Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:assembler_controller" optional /> pour la former.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:assembler_controller" optional />, la Clé à molette en main.
 
 L'Assembleuse réunit jusqu'à quatre objets et un fluide en une pièce, une pièce à la fois. Mets les objets dans le Port d'entrée d'objets et le goudron de bois dans le Port d'entrée de fluide, avec un seau ou un tuyau ; prends la pièce dans le Port de sortie d'objets.
 
@@ -96,3 +96,7 @@ JEI montre toutes les recettes : appuie sur sa touche des utilisations (U par d�
   <Block id="minecraft:iron_bars" x="1" y="0" z="1" />
   <Block id="minecraft:iron_bars" x="2" y="0" z="1" />
 </GameScene>
+
+### Dernière étape
+
+Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:assembler_controller" optional />. Les blocs deviennent la machine.

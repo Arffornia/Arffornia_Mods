@@ -9,7 +9,7 @@ item_ids:
 
 # Injector
 
-Build the structure, then use the Wrench on <ItemLink id="arffornia:injector_controller" optional /> to form it.
+Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:injector_controller" optional />, the Wrench in hand.
 
 ## Blocks needed
 
@@ -96,3 +96,7 @@ Build the structure, then use the Wrench on <ItemLink id="arffornia:injector_con
   <Block id="arffornia:machine_casing" x="1" y="0" z="2" />
   <Block id="arffornia:machine_casing" x="2" y="0" z="2" />
 </GameScene>
+
+### Last step
+
+Hold the <ItemLink id="arffornia:wrench" optional /> and right-click the <ItemLink id="arffornia:injector_controller" optional />. The blocks become the machine.

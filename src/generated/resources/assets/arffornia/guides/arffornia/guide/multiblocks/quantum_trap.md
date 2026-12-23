@@ -9,7 +9,7 @@ item_ids:
 
 # Quantum Trap
 
-Build the structure, then use the Wrench on <ItemLink id="arffornia:quantum_trap_core" optional /> to form it.
+Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:quantum_trap_core" optional />, the Wrench in hand.
 
 ## Blocks needed
 
@@ -245,3 +245,7 @@ Build the structure, then use the Wrench on <ItemLink id="arffornia:quantum_trap
   <Block id="arffornia:machine_casing" x="3" y="0" z="4" />
   <Block id="arffornia:machine_casing" x="4" y="0" z="4" />
 </GameScene>
+
+### Last step
+
+Hold the <ItemLink id="arffornia:wrench" optional /> and right-click the <ItemLink id="arffornia:quantum_trap_core" optional />. The blocks become the machine.

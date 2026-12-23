@@ -49,6 +49,18 @@ class GuideSourceTest {
     }
 
     @Test
+    void multiblockPage_endsWithTheLastStep_wrenchInHandAndRightClickOnTheController() {
+        String wrench = "<ItemLink id=\"arffornia:wrench\" optional />";
+        String controller = "<ItemLink id=\"arffornia:ctrl\" optional />";
+
+        String en = GuideMarkdown.multiblockPage(GuideMarkdown.Language.EN, "Test", "arffornia:ctrl", LAYERS, IDS, "");
+        String fr = GuideMarkdown.multiblockPage(GuideMarkdown.Language.FR, "Test", "arffornia:ctrl", LAYERS, IDS, "");
+
+        assertTrue(en.endsWith("### Last step\n\nHold the " + wrench + " and right-click the " + controller + ". The blocks become the machine.\n"), en);
+        assertTrue(fr.endsWith("### Dernière étape\n\nPrends la " + wrench + " en main et fais un clic droit sur " + controller + ". Les blocs deviennent la machine.\n"), fr);
+    }
+
+    @Test
     void everyMultiblockHasAPageInBothLanguages() throws IOException {
         Path generated = Path.of("src/generated/resources");
         try (Stream<Path> definitions = Files.list(generated.resolve("data/arffornia/multiblock"))) {

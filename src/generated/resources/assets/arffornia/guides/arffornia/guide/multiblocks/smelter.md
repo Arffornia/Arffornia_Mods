@@ -9,7 +9,7 @@ item_ids:
 
 # Smelter
 
-Build the structure, then use the Wrench on <ItemLink id="arffornia:smelter_controller" optional /> to form it.
+Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:smelter_controller" optional />, the Wrench in hand.
 
 The Smelter burns coal or any furnace fuel: put it in the Firebox, the hatch under the fire window, by hand or with a hopper. The ingredients go in through the Item Input Port in the middle of the top, under the crown's hopper: a hopper set on top feeds it. The result comes out of the Item Output Port, low on the tap side. It takes no electricity. With Create, a Kinetic Input Port turned at 32 RPM or more may take the Firebox's place.
 
@@ -112,3 +112,7 @@ JEI shows every recipe: press its uses key (U by default) on the controller.
   <Block id="minecraft:bricks" x="1" y="0" z="2" />
   <Block id="minecraft:bricks" x="2" y="0" z="2" />
 </GameScene>
+
+### Last step
+
+Hold the <ItemLink id="arffornia:wrench" optional /> and right-click the <ItemLink id="arffornia:smelter_controller" optional />. The blocks become the machine.

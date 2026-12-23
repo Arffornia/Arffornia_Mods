@@ -9,7 +9,7 @@ item_ids:
 
 # Injecteur
 
-Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:injector_controller" optional /> pour la former.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:injector_controller" optional />, la Clé à molette en main.
 
 ## Blocs nécessaires
 
@@ -96,3 +96,7 @@ Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:injecto
   <Block id="arffornia:machine_casing" x="1" y="0" z="2" />
   <Block id="arffornia:machine_casing" x="2" y="0" z="2" />
 </GameScene>
+
+### Dernière étape
+
+Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:injector_controller" optional />. Les blocs deviennent la machine.

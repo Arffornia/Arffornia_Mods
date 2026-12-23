@@ -9,7 +9,7 @@ item_ids:
 
 # Fonderie
 
-Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:smelter_controller" optional /> pour la former.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:smelter_controller" optional />, la Clé à molette en main.
 
 La Fonderie brûle du charbon ou n'importe quel combustible de four : mets-le dans le Foyer, la trappe sous la fenêtre du feu, à la main ou avec un entonnoir. Les ingrédients entrent par le Port d'entrée d'objets au milieu du sommet, sous la trémie : un entonnoir posé dessus l'alimente. Le résultat sort par le Port de sortie d'objets, en bas du côté du bec de coulée. Elle n'utilise pas d'électricité. Avec Create, un Port d'entrée cinétique tourné à 32 tr/min ou plus peut prendre la place du Foyer.
 
@@ -112,3 +112,7 @@ JEI montre toutes les recettes : appuie sur sa touche des utilisations (U par d�
   <Block id="minecraft:bricks" x="1" y="0" z="2" />
   <Block id="minecraft:bricks" x="2" y="0" z="2" />
 </GameScene>
+
+### Dernière étape
+
+Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:smelter_controller" optional />. Les blocs deviennent la machine.

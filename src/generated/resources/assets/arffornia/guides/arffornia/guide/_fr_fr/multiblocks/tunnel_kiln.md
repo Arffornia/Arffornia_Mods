@@ -9,7 +9,7 @@ item_ids:
 
 # Four tunnel
 
-Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:tunnel_kiln_entry" optional /> pour la former.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:tunnel_kiln_entry" optional />, la Clé à molette en main.
 
 Le tunnel part tout droit derrière l'entrée, traverse 3 à 24 segments et finit sur la Sortie de four tunnel. Chaque segment est un anneau de huit Carcasses de four tunnel autour d'un centre vide ; le verre peut remplacer la carcasse dans un segment. L'anneau autour de l'entrée porte les Ports d'entrée d'objets et d'énergie, celui autour de la sortie le Port de sortie d'objets.
 
@@ -132,3 +132,7 @@ Chaque objet passe le temps de sa recette dans le tunnel. Un segment porte un ob
   <Block id="arffornia:tunnel_kiln_casing" x="1" y="0" z="4" />
   <Block id="arffornia:tunnel_kiln_casing" x="2" y="0" z="4" />
 </GameScene>
+
+### Dernière étape
+
+Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:tunnel_kiln_entry" optional />. Les blocs deviennent la machine.

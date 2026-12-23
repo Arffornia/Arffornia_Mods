@@ -31,6 +31,6 @@ Each page lists the blocks to gather and shows the structure layer by layer.
 - **In a menu:** point at the controller, a casing or a port and press JEI's uses key (U by default). The Structure tab shows the machine in 3D, layer by layer.
 - **In this guide:** pick a machine below.
 
-When every block is in place, use the Wrench on the controller.
+When every block is in place, hold the <ItemLink id="arffornia:wrench" optional /> and right-click the controller. The blocks become the machine.
 
 <SubPages />

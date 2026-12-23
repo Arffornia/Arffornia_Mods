@@ -9,7 +9,7 @@ item_ids:
 
 # Four à alliage
 
-Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:alloy_crucible" optional /> pour la former.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:alloy_crucible" optional />, la Clé à molette en main.
 
 Le Four à alliage est un creuset alimenté par deux à quatre fours. Pose des Rigoles de métal fondu, toutes à la hauteur du creuset et 16 au plus, du creuset jusqu'à chaque four. Un Contrôleur de fonderie se place au milieu de l'avant de chaque four, contre sa rigole. Ne forme pas les fours : utilise la clé sur le creuset seulement.
 
@@ -164,3 +164,7 @@ Un four n'a pas la même disposition qu'une Fonderie : suis les couches ci-desso
   <Block id="minecraft:bricks" x="7" y="0" z="2" />
   <Block id="minecraft:bricks" x="8" y="0" z="2" />
 </GameScene>
+
+### Dernière étape
+
+Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:alloy_crucible" optional />. Les blocs deviennent la machine.

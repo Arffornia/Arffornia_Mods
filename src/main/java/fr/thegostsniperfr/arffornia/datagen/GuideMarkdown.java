@@ -11,9 +11,11 @@ import java.util.Map;
 public final class GuideMarkdown {
     public enum Language {
         EN("Blocks needed", "Block", "Count", "Whole structure", "Layer by layer", "Layer %d of %d",
-                "Build the structure, then use the Wrench on %s to form it."),
+                "Build the structure, then finish with the last step: right-click the %s, the Wrench in hand.",
+                "Last step", "Hold the %s and right-click the %s. The blocks become the machine."),
         FR("Blocs nécessaires", "Bloc", "Quantité", "Structure complète", "Couche par couche", "Couche %d sur %d",
-                "Construis la structure, puis utilise la clé sur %s pour la former.");
+                "Construis la structure, puis termine par la dernière étape : un clic droit sur %s, la Clé à molette en main.",
+                "Dernière étape", "Prends la %s en main et fais un clic droit sur %s. Les blocs deviennent la machine.");
 
         final String blocks;
         final String blockColumn;
@@ -22,8 +24,11 @@ public final class GuideMarkdown {
         final String byLayer;
         final String layerTitle;
         final String howToForm;
+        final String lastStep;
+        final String lastStepText;
 
-        Language(String blocks, String blockColumn, String countColumn, String whole, String byLayer, String layerTitle, String howToForm) {
+        Language(String blocks, String blockColumn, String countColumn, String whole, String byLayer, String layerTitle, String howToForm,
+                 String lastStep, String lastStepText) {
             this.blocks = blocks;
             this.blockColumn = blockColumn;
             this.countColumn = countColumn;
@@ -31,6 +36,8 @@ public final class GuideMarkdown {
             this.byLayer = byLayer;
             this.layerTitle = layerTitle;
             this.howToForm = howToForm;
+            this.lastStep = lastStep;
+            this.lastStepText = lastStepText;
         }
     }
 
@@ -53,7 +60,7 @@ public final class GuideMarkdown {
         StringBuilder page = new StringBuilder();
         page.append("---\nnavigation:\n  title: ").append(title).append("\n  parent: multiblocks/index.md\n  icon: ").append(triggerId)
                 .append("\nitem_ids:\n  - ").append(triggerId).append("\n---\n\n# ").append(title).append("\n\n")
-                .append(language.howToForm.formatted("<ItemLink id=\"" + triggerId + "\" optional />")).append("\n\n");
+                .append(language.howToForm.formatted(itemLink(triggerId))).append("\n\n");
         if (!notes.isEmpty()) {
             page.append(notes).append("\n\n");
         }
@@ -70,6 +77,8 @@ public final class GuideMarkdown {
             page.append("\n### ").append(language.layerTitle.formatted(y + 1, layers.size())).append("\n\n");
             scene(page, layers, y, y + 1, blockIds, facings, false);
         }
+        page.append("\n### ").append(language.lastStep).append("\n\n")
+                .append(language.lastStepText.formatted(itemLink("arffornia:wrench"), itemLink(triggerId))).append("\n");
         return page.toString();
     }
 

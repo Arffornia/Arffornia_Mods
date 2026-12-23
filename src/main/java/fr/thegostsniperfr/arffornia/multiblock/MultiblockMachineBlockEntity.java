@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
 import fr.thegostsniperfr.arffornia.machine.KineticDrive;
+import fr.thegostsniperfr.arffornia.machine.MachineBlock;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
@@ -14,7 +15,9 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -22,6 +25,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -30,7 +34,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -38,8 +44,6 @@ import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoBlockEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
@@ -49,7 +53,7 @@ import java.util.List;
  * The machine of a formed structure, at the trigger's position. It owns inventory, energy and recipe processing; the
  * other blocks are {@link MultiblockPartBlock}s pointing here. It remembers the trigger block it replaced and where its
  * parts are, so any shape can be taken apart. Once formed it is drawn with the GeckoLib model named after its block
- * ({@code geo/block/<block>.geo.json}), playing {@code working} while a recipe runs and {@code idle} otherwise.
+ * ({@code geo/block/<block>.geo.json}), playing the clips its state calls for ({@link MachineClips}).
  * <p>
  * Spec 028: a structure built with one or more fireboxes keeps a fuel slot, filled through any firebox, and burns
  * vanilla furnace fuel at the vanilla rate while a craft runs (one tick of burn time per craft tick and per craft of the
@@ -59,14 +63,23 @@ import java.util.List;
  */
 public class MultiblockMachineBlockEntity extends MachineBlockEntity implements GeoBlockEntity {
     private static final int IDLE_AFTER_TICKS = 20;
+    private static final int CRAFT_OVER_AFTER_TICKS = 3;
+    private static final String LAYOUT_TAG = "layout";
+    private static final int NOTICE_RANGE = 32;
 
     private BlockState original = Blocks.AIR.defaultBlockState();
     private List<BlockPos> parts = List.of();
+    @Nullable
+    private AABB bounds;
     private boolean mirrored;
     private int units = 1;
     private boolean disassembling;
     private boolean working;
     private int ticksSinceRunning = IDLE_AFTER_TICKS;
+    private boolean burning;
+    private int ticksSinceBurning = IDLE_AFTER_TICKS;
+    private boolean blocked;
+    private boolean legacyLayout;
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private int fireboxes;
     private List<BlockPos> kineticDrives = List.of();
@@ -133,6 +146,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     void formed(BlockState trigger, Formation formation, long progressionId) {
         this.original = trigger;
         this.parts = formation.positions().stream().filter(pos -> !pos.equals(worldPosition)).toList();
+        bounds = null;
         this.mirrored = formation.mirrored();
         this.units = formation.units();
         this.fireboxes = countPorts(PortKind.FIREBOX);
@@ -203,10 +217,13 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return kineticDrives;
     }
 
-    /** Any block of the structure takes the signal: once formed, a player cannot tell where the controller was. */
+    /**
+     * Any block of the structure takes the signal: once formed, a player cannot tell where the controller was.
+     * Two blocks around must be loaded: a solid neighbour passes on the signal of its own neighbours.
+     */
     @Override
     protected boolean powered(ServerLevel level) {
-        return super.powered(level) || parts.stream().anyMatch(pos -> level.isAreaLoaded(pos, 1) && level.hasNeighborSignal(pos));
+        return super.powered(level) || parts.stream().anyMatch(pos -> level.isAreaLoaded(pos, 2) && level.hasNeighborSignal(pos));
     }
 
     /** Rotation first, since it costs nothing once a wheel turns, then FE, then fuel. */
@@ -295,6 +312,10 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
 
     @Override
     public void serverTick(ServerLevel level) {
+        if (legacyLayout) {
+            waitToComeApart(level);
+            return;
+        }
         firePaid = false;
         super.serverTick(level);
         if (burnLeft > 0 && !firePaid) {
@@ -303,10 +324,26 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         }
         ticksSinceRunning = status() == MachineStatus.RUNNING ? 0 : Math.min(ticksSinceRunning + 1, IDLE_AFTER_TICKS);
         // An underpowered machine alternates RUNNING and NO_ENERGY every few ticks; it should look like it keeps working.
-        boolean looksWorking = ticksSinceRunning < IDLE_AFTER_TICKS;
-        if (looksWorking != working) {
+        boolean craftIsOver = loopIsOneCraft() && status() != MachineStatus.NO_ENERGY;
+        boolean looksWorking = ticksSinceRunning < (craftIsOver ? CRAFT_OVER_AFTER_TICKS : IDLE_AFTER_TICKS);
+        // the fire is at zero for one tick between two pieces of fuel
+        ticksSinceBurning = burnLeft > 0 ? 0 : Math.min(ticksSinceBurning + 1, IDLE_AFTER_TICKS);
+        boolean looksBurning = ticksSinceBurning < IDLE_AFTER_TICKS;
+        boolean looksBlocked = !looksWorking && status() == MachineStatus.OUTPUT_FULL;
+        if (looksWorking != working || looksBurning != burning || looksBlocked != blocked) {
             working = looksWorking;
+            burning = looksBurning;
+            blocked = looksBlocked;
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+        showFire(level);
+    }
+
+    /** A machine whose block has {@link BlockStateProperties#LIT} gives light while its fire burns. */
+    private void showFire(ServerLevel level) {
+        BlockState state = getBlockState();
+        if (state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT) != hot()) {
+            level.setBlock(worldPosition, state.setValue(BlockStateProperties.LIT, hot()), Block.UPDATE_CLIENTS);
         }
     }
 
@@ -315,12 +352,65 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return working;
     }
 
+    /** Whether fuel burns in a firebox, working or not; on the client, as last sent by the server. */
+    public boolean burning() {
+        return burning;
+    }
+
+    /** Whether the inside is hot: a fire burns, or a machine with no firebox works. */
+    public boolean hot() {
+        return burning || working && fireboxes == 0;
+    }
+
+    /** Whether a full output stops the machine; on the client, as last sent by the server. */
+    public boolean blocked() {
+        return blocked;
+    }
+
+    /** Whether the model has the clips of a machine its full output stops ({@link MachineClips}). */
+    protected boolean hasBlockedClips() {
+        return true;
+    }
+
+    /** Whether one turn of the model's loop makes one part: it then stops with the craft instead of making one more. */
+    protected boolean loopIsOneCraft() {
+        return false;
+    }
+
+    /** The version of the structure's shape, raised when its blocks move; 1 is what a save without one was formed with. */
+    protected int layoutVersion() {
+        return 1;
+    }
+
+    /** Whether this machine was formed with an earlier shape and will come apart once a player is near. */
+    public boolean legacyLayout() {
+        return legacyLayout;
+    }
+
+    /**
+     * A machine of an earlier shape has its ports where the model no longer shows them. Its blocks cannot be rearranged
+     * without making or destroying some, so it stands idle until a player comes within {@value #NOTICE_RANGE} blocks, then
+     * comes apart as if its controller were broken: every block goes back, its items and fuel drop at the controller in
+     * front of that player, who is told to rebuild it. Waiting for a player keeps the drops from despawning in a chunk
+     * that ticks with nobody around.
+     */
+    private void waitToComeApart(ServerLevel level) {
+        BlockPos pos = worldPosition;
+        if (level.getGameTime() % 20 != 0 || !level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, NOTICE_RANGE)) {
+            return;
+        }
+        legacyLayout = false;
+        // replacing the master runs the same path as breaking it: parts restored, contents dropped
+        level.setBlock(pos, original, Block.UPDATE_ALL);
+        Component notice = Component.translatable("chat.arffornia." + type().id().getPath() + ".rebuild").withStyle(ChatFormatting.GOLD);
+        level.players().stream()
+                .filter(player -> player.distanceToSqr(pos.getCenter()) <= (double) NOTICE_RANGE * NOTICE_RANGE)
+                .forEach(player -> player.sendSystemMessage(notice));
+    }
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        String model = BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock()).getPath();
-        RawAnimation workingLoop = RawAnimation.begin().thenLoop("animation." + model + ".working");
-        RawAnimation idleLoop = RawAnimation.begin().thenLoop("animation." + model + ".idle");
-        controllers.add(new AnimationController<>(this, "state", 5, state -> state.setAndContinue(working ? workingLoop : idleLoop)));
+        controllers.add(MachineClips.controllers(this, BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock()).getPath()));
     }
 
     @Override
@@ -356,11 +446,24 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     }
 
     public AABB bounds() {
-        AABB box = new AABB(worldPosition);
-        for (BlockPos pos : parts) {
-            box = box.minmax(new AABB(pos));
+        if (bounds == null) {
+            AABB box = new AABB(worldPosition);
+            for (BlockPos pos : parts) {
+                box = box.minmax(new AABB(pos));
+            }
+            bounds = box;
         }
-        return box;
+        return bounds;
+    }
+
+    /** A point of the model ({@code meta.fx} of its source: px from the footprint's centre, y up, z towards the front) in the world. */
+    public Vec3 modelPoint(double x, double y, double z) {
+        Direction front = getBlockState().getValue(MachineBlock.FACING);
+        Direction right = mirrored ? front.getClockWise() : front.getCounterClockWise();
+        AABB bounds = bounds();
+        Vec3 centre = bounds.getCenter();
+        return new Vec3(centre.x + (right.getStepX() * x + front.getStepX() * z) / 16.0, bounds.minY + y / 16.0,
+                centre.z + (right.getStepZ() * x + front.getStepZ() * z) / 16.0);
     }
 
     @Override
@@ -381,6 +484,9 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         tag.put("fuel", fuel.serializeNBT(registries));
         tag.putBoolean("hasFluidOutput", hasFluidOutput);
         tag.put("fluidTank", fluidTank.writeToNBT(registries, new CompoundTag()));
+        if (!legacyLayout && layoutVersion() > 1) {
+            tag.putInt(LAYOUT_TAG, layoutVersion());
+        }
     }
 
     @Override
@@ -392,6 +498,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
             NbtUtils.readBlockPos(wrap(entry), "pos").ifPresent(loaded::add);
         }
         parts = List.copyOf(loaded);
+        bounds = null;
         List<BlockPos> drives = new ArrayList<>();
         for (Tag entry : tag.getList("kineticDrives", Tag.TAG_INT_ARRAY)) {
             NbtUtils.readBlockPos(wrap(entry), "pos").ifPresent(drives::add);
@@ -400,6 +507,8 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         mirrored = tag.getBoolean("mirrored");
         units = Math.max(1, tag.getInt("units"));
         working = tag.getBoolean("working");
+        burning = tag.getBoolean("burning");
+        blocked = tag.getBoolean("blocked");
         fireboxes = Math.max(0, tag.getInt("fireboxes"));
         burnLeft = Math.max(0, tag.getInt("burnLeft"));
         burnTotal = Math.max(burnLeft, tag.getInt("burnTotal"));
@@ -409,6 +518,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         hasFluidOutput = tag.getBoolean("hasFluidOutput") && fluidOutputCapacity() > 0;
         fluidTank.setCapacity(hasFluidOutput ? fluidOutputCapacity() : 0);
         fluidTank.readFromNBT(registries, tag.getCompound("fluidTank"));
+        legacyLayout = layoutVersion() > 1 && tag.getInt(LAYOUT_TAG) < layoutVersion() && !parts.isEmpty();
     }
 
     private static CompoundTag wrap(Tag entry) {
@@ -427,6 +537,9 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         tag.putBoolean("mirrored", mirrored);
         tag.putInt("units", units);
         tag.putBoolean("working", working);
+        tag.putBoolean("burning", burning);
+        tag.putBoolean("blocked", blocked);
+        tag.putInt("fireboxes", fireboxes);
         return tag;
     }
 

@@ -9,7 +9,9 @@ import fr.thegostsniperfr.arffornia.machine.accelerator.PylonConfig;
 import fr.thegostsniperfr.arffornia.machine.heliostat.HeliostatLinks;
 import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.FormsInPlace;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import net.minecraft.core.BlockPos;
@@ -31,7 +33,7 @@ import java.util.List;
 /**
  * Forms a structure when used on its trigger block, links a heliostat mirror to a receiver (mirror first), links the
  * nodes of a Particle Accelerator ring (sneaking: opens a pylon's screen, or checks the Injector's ring), and switches
- * a formed port's or a single-block machine's face. Sneaking with it picks an unformed multiblock block back up. Runs before the block's own interaction, so wrenching a formed part
+ * a formed port's or a single-block machine's face. Sneaking with it picks an unformed multiblock block back up, and changes nothing on a formed one. Runs before the block's own interaction, so wrenching a formed part
  * does not open the machine.
  */
 public class WrenchItem extends Item {
@@ -81,6 +83,12 @@ public class WrenchItem extends Item {
             if (context.getPlayer() instanceof ServerPlayer player && level instanceof ServerLevel serverLevel) {
                 pickUp(serverLevel, pos, player);
             }
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
+        if (context.isSecondaryUseActive() && context.getPlayer() != null
+                && (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity || level.getBlockEntity(pos) instanceof FormsInPlace
+                || level.getBlockEntity(pos) instanceof MultiblockMachineBlockEntity)) {
+            Multiblocks.explainFormed(context.getPlayer());
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
         if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.port().isPresent()) {

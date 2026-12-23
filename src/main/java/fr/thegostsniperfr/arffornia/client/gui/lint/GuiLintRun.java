@@ -130,7 +130,7 @@ public final class GuiLintRun {
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     /** {@code -PguiLintOnly=a,b} shoots only the screens whose name starts so. */
     private static final List<String> ONLY = List.of(System.getProperty("arffornia.guiLintOnly", "").split(","));
-    private static final List<String> SCREENS = Stream.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = Stream.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "site_toast", "launch_strip", "launch_strip_followed", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
@@ -361,13 +361,13 @@ public final class GuiLintRun {
                 setData(menu, MachineData.CAPACITY_LOW, MachineData.low(40_000));
                 setData(menu, MachineData.CAPACITY_HIGH, MachineData.high(40_000));
                 setData(menu, MachineData.STATUS, MachineStatus.RUNNING.ordinal());
-                menu.getSlot(0).set(new ItemStack(Items.RAW_IRON, 12));
-                menu.getSlot(3).set(new ItemStack(Items.IRON_INGOT, 5));
+                menu.getSlot(0).set(new ItemStack(Items.COPPER_INGOT, 12));
+                menu.getSlot(3).set(new ItemStack(ModItems.GUNMETAL_INGOT.get(), 5));
                 open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.alloy_furnace")));
             }
-            case "smelter", "smelter_no_fuel", "smelter_empty" -> {
-                // The open-machine Smelter: melting iron, stopped with half a bath setting for lack of coal, or new and empty.
-                boolean running = name.equals("smelter");
+            case "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned" -> {
+                // The open-machine Smelter: making blister steel, stopped with half a bath setting for lack of coal, or new and empty.
+                boolean running = name.equals("smelter") || name.equals("smelter_turned");
                 boolean empty = name.equals("smelter_empty");
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
                 MachineMenu.writeOpenData(buf, MachineTypes.SMELTER.id(), base, new SlotLayout(3, 2), true, false);
@@ -376,15 +376,22 @@ public final class GuiLintRun {
                 setData(menu, MachineData.STATUS, (running ? MachineStatus.RUNNING : empty ? MachineStatus.IDLE : MachineStatus.NO_ENERGY).ordinal());
                 setData(menu, MachineData.BURN, running ? 700 : 0);
                 if (!empty) {
-                    menu.getSlot(0).set(new ItemStack(Items.RAW_IRON, 12));
-                    menu.getSlot(1).set(new ItemStack(Items.RAW_COPPER, 6));
-                    menu.getSlot(3).set(new ItemStack(Items.IRON_INGOT, 5));
+                    menu.getSlot(0).set(new ItemStack(Items.IRON_INGOT, 12));
+                    menu.getSlot(1).set(new ItemStack(Items.CHARCOAL, 6));
+                    menu.getSlot(3).set(new ItemStack(ModItems.BLISTER_STEEL_INGOT.get(), 4));
                 }
                 if (running) {
                     menu.getSlot(5).set(new ItemStack(Items.COAL, 9));
                 }
                 MachineMotion.forcedArrival = false;
                 open(mc, new SmelterScreen(menu, inventory, Component.translatable("block.arffornia.smelter")));
+                if (name.equals("smelter_turned")) {
+                    double x = mc.screen.width / 2.0;
+                    double y = mc.screen.height * 0.35;
+                    mc.screen.mouseClicked(x, y, 0);
+                    mc.screen.mouseDragged(x + 150, y - 10, 0, 150, -10);
+                    mc.screen.mouseReleased(x + 150, y - 10, 0);
+                }
             }
             case "assembler" -> {
                 // Spec 028: a firebox Assembler making tarred planks: four inputs, the fuel slot and its flame, the tar tank.

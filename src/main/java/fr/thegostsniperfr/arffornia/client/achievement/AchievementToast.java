@@ -1,19 +1,19 @@
 package fr.thegostsniperfr.arffornia.client.achievement;
 
 import fr.thegostsniperfr.arffornia.achievement.Tier;
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
-import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.FormattedCharSequence;
 
 import java.util.List;
 
@@ -30,7 +30,7 @@ public final class AchievementToast implements Toast {
     private final ClientboundAchievementToastPacket packet;
     private final Tier tier;
     private final int width;
-    private final List<FormattedCharSequence> lines;
+    private final List<FormattedText> lines;
     private boolean playedSound;
     /** Time actually on screen: a toast waiting for a screen to close (no room beside its controls) is not shown. */
     private long shownMs;
@@ -40,12 +40,11 @@ public final class AchievementToast implements Toast {
     public AchievementToast(ClientboundAchievementToastPacket packet) {
         this.packet = packet;
         this.tier = Tier.of(packet.tier());
-        Font font = Minecraft.getInstance().font;
-        Component second = second();
-        int wanted = TEXT_X + Math.max(font.width(header()) + (isProgress() ? font.width(packet.detail()) + 8 : 0), font.width(second)) + 8;
+        float headerW = ArfKit.width(header(), ArfKit.Font.LABEL, ArfKit.CAPTION)
+                + (isProgress() ? ArfKit.width(packet.detail(), ArfKit.Font.BODY, ArfKit.CAPTION) + 8 : 0);
+        int wanted = TEXT_X + (int) Math.ceil(Math.max(headerW, ArfKit.width(second(), ArfKit.Font.UI, ArfKit.BODY))) + 8;
         this.width = Math.clamp(wanted, MIN_WIDTH, MAX_WIDTH);
-        List<FormattedCharSequence> split = font.split(second, width - TEXT_X - 6);
-        this.lines = split.subList(0, Math.min(2, split.size()));
+        this.lines = ArfKit.wrap(second(), ArfKit.Font.UI, ArfKit.BODY, width - TEXT_X - 6, 2);
     }
 
     private boolean isProgress() {
@@ -93,19 +92,14 @@ public final class AchievementToast implements Toast {
         if (!placed) {
             return expired ? Visibility.HIDE : Visibility.SHOW;
         }
-        graphics.fill(0, 0, w, h, rim);
-        graphics.fillGradient(1, 1, w - 1, h - 1, 0xF2241A27, 0xF2140E16);
-        graphics.fill(1, 1, 3, h - 1, rim);
+        ArfKit.framed(graphics, 0, 0, w, h, ArfKit.CUT, 0, ArfKit.CUT, 0, rim, ArfTokens.SURFACE);
         AchievementBadge.draw(graphics, packet.icon(), tier, 6, (h - 24) / 2, 24, false);
 
-        Font font = toasts.getMinecraft().font;
-        graphics.drawString(font, header().copy().withStyle(packet.kind() == ClientboundAchievementToastPacket.Kind.SECRET
-                ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.YELLOW), TEXT_X, 6, 0xFFFFFF, false);
-        for (int i = 0; i < lines.size(); i++) {
-            graphics.drawString(font, lines.get(i), TEXT_X, 18 + i * 10, 0xFFFFFF, false);
-        }
+        ArfKit.text(graphics, header(), ArfKit.Font.LABEL, ArfKit.CAPTION, TEXT_X, 5,
+                packet.kind() == ClientboundAchievementToastPacket.Kind.SECRET ? ArfTokens.TIER_8 : ArfKit.GOLD, TutorialPaint.Align.LEFT);
+        ArfKit.lines(graphics, lines, ArfKit.BODY, 11, TEXT_X, 15, ArfTokens.TEXT);
         if (isProgress()) {
-            graphics.drawString(font, packet.detail(), w - 6 - font.width(packet.detail()), 6, 0xFFB9ADB6, false);
+            ArfKit.text(graphics, packet.detail(), ArfKit.Font.BODY, ArfKit.CAPTION, w - 6, 5, ArfTokens.TEXT_MUTED, TutorialPaint.Align.RIGHT);
         }
 
         if (!playedSound && !expired && shownMs > 0) {

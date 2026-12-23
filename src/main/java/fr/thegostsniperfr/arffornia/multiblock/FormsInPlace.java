@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
 import net.minecraft.core.BlockPos;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A block entity whose block stays itself when its structure forms, instead of becoming a {@link MultiblockPartBlock}:
@@ -12,5 +13,7 @@ public interface FormsInPlace {
 
     void leaveStructure();
 
-    boolean isInStructure();
+    /** The master it remembers, or null when it stands alone. A block moved with its data may remember one that no longer holds it. */
+    @Nullable
+    BlockPos structure();
 }

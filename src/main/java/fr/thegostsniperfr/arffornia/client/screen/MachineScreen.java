@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
+import fr.thegostsniperfr.arffornia.recipe.MachineNeeds;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,8 +34,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final int FLAME_Y = MachineMenu.FUEL_Y - FLAME_SIZE - 2;
     private static final int[] FLAME_HALF_WIDTHS = {1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 5, 4};
 
+    private final MachineHints hints;
+
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        this.hints = new MachineHints(menu);
         this.imageWidth = 176;
         this.imageHeight = 166;
         this.inventoryLabelY = this.imageHeight - 94;
@@ -66,6 +70,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         } else if (menu.hasFuel() && hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.x == MachineMenu.FUEL_X
                 && hoveredSlot.y == MachineMenu.FUEL_Y) {
             graphics.renderTooltip(font, Component.translatable("gui.arffornia.machine.fuel"), mouseX, mouseY);
+        } else if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.slots.indexOf(hoveredSlot) < menu.layout().inputs() && !hints.missing().isEmpty()) {
+            graphics.renderTooltip(font, Component.translatable("gui.arffornia.machine.add", MachineNeeds.names(hints.missing())), mouseX, mouseY);
         }
     }
 
@@ -85,6 +91,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         ArfKit.panel(graphics, leftPos, topPos, imageWidth, imageHeight);
         ArfKit.slots(graphics, leftPos, topPos, menu.slots);
+        hints.update();
+        hints.drawMissing(graphics, leftPos, topPos);
         int capacity = MachineData.capacity(menu.data());
         float energy = capacity > 0 ? Math.min(MachineData.energy(menu.data()), capacity) / (float) capacity : 0;
         if (showsEnergy()) {

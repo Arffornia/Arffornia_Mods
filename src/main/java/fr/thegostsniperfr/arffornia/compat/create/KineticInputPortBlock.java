@@ -6,7 +6,9 @@ import fr.thegostsniperfr.arffornia.multiblock.FrontShape;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -65,6 +67,18 @@ public class KineticInputPortBlock extends RotatedPillarKineticBlock implements 
     public BlockState getRotatedBlockState(BlockState state, Direction targetedFace) {
         Direction front = front(state);
         return withFront(state, front.getAxis() == targetedFace.getAxis() ? front.getOpposite() : front.getClockWise(targetedFace.getAxis()));
+    }
+
+    /** Create's own would take the port out of a formed machine, and the machine apart with it. */
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        if (Multiblocks.isLoosePart(context.getLevel(), context.getClickedPos())) {
+            return super.onSneakWrenched(state, context);
+        }
+        if (context.getPlayer() != null) {
+            Multiblocks.explainFormed(context.getPlayer());
+        }
+        return InteractionResult.SUCCESS;
     }
 
     @Override

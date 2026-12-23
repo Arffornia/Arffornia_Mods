@@ -62,9 +62,9 @@ public final class PonderSchematicProvider implements DataProvider {
     private static String[][] assembler() {
         String[][] structure = MultiblockStructureProvider.ASSEMBLER_LAYERS;
         String[][] layers = new String[structure.length + 1][];
-        layers[0] = plate(5, 5);
+        layers[0] = plate(7, 7);
         for (int y = 0; y < structure.length; y++) {
-            layers[y + 1] = new String[]{"     ", " " + structure[y][0].replace('K', 'A') + " ", " " + structure[y][1] + " ", "     ", "     "};
+            layers[y + 1] = new String[]{"       ", "       ", " " + structure[y][0].replace('K', 'A') + " ", " " + structure[y][1] + " ", "       ", "       ", "       "};
         }
         return layers;
     }

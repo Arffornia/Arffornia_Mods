@@ -38,9 +38,9 @@ paths:
 - Spec 028 (`FirstMaterialsGameTests`): a template or a linked unit may list `substitutes` (`Substitute`: other blocks
   accepted where the pattern has `block`, optionally only on one `layer` and at most `max` times; synced to the
   hologram). Every Alloy Furnace kiln takes `arffornia:firebox` (`PortKind.FIREBOX`) at the energy port. The tier-0
-  Smelter (Mods#216) is coal-fired and laid out like its model (`SMELTER_LAYERS`): a firebox hatch under the fire window
+  Smelter (Mods#216) is coal-fired and laid out like its model (`SMELTER_LAYERS`): a firebox at the foot of the front
   (or a kinetic input port), the item output port low in the middle of the tap side, the item input port in the middle
-  of the top layer under the crown hopper (a hopper on top feeds ore), no energy port; the kilns keep the earlier layout (`KILN_LAYERS`). A Smelter saved without
+  of the top layer sunk in the crown (a hopper on top feeds ore), no energy port; the kilns keep the earlier layout (`KILN_LAYERS`). A Smelter saved without
   `layout` 2 predates it: it idles until a player is within 32 blocks, then comes apart like a broken controller,
   dropping its items and fuel (its tank is lost) in front of them; it keeps no `layout` while it waits;
   a structure with fireboxes keeps one fuel slot (`MultiblockMachineBlockEntity.fuel`, filled by hand or through any
@@ -50,7 +50,11 @@ paths:
   Recipes with `fluid_ingredients` run only on a machine with a fluid input (`MachineBlockEntity.fluidInput`): checked
   when the recipe is picked (same-fluid ingredients add up), drained at commit with the items. The Assembler tank
   takes only fluids its recipes use. The Assembler (`machine/assembler/`, Mods#207,
-  `AssemblerGameTests`) is a 3x2x3 template (`ASSEMBLER_LAYERS`) with a 4,000 mB input tank behind its fluid input port.
+  `AssemblerGameTests`) is a 5x2x3 template (`ASSEMBLER_LAYERS`) laid out like its model, with a 4,000 mB input tank behind
+  its fluid input port. `AssemblerRenderer` lays the real items of the craft on the model's empty bones `item_slot_0..2` and
+  `item_out` (synced as `shownInputs`, `shownResult`, `shownOutput`) and draws an energy port in the firebox's place; the
+  chimneys stand one block above the structure. A structure whose blocks move raises `layoutVersion()`: a machine saved
+  with a lower one comes apart as the old Smelter does.
   The kinetic input port (`compat/create/`, registered only when Create is loaded; data names it through
   `neoforge:mod_loaded` or lenient ids; its recipe and loot table are hand-written in `src/main/resources` because
   datagen runs without Create; immovable: `PushReaction.BLOCK` and `create:non_movable`) is a third drive at every energy port position (and in the Smelter's firebox hatch): a Create kinetic block that stays
@@ -108,7 +112,12 @@ paths:
 - Formed multiblocks are drawn by GeckoLib (`MultiblockMachineRenderer`, required dependency, shipped by the pack): the
   master block's id names `geo/block/<id>.geo.json`, `animations/block/<id>.animation.json` and `textures/block/<id>.png`
   (+ `_glowmask`). They are exported by Arffornia_Assets `node tools/pix/geckolib.mjs <model> --name <id>` and copied in;
-  never edit them by hand. The master plays `working` while its status is RUNNING (synced in the update tag) and `idle` otherwise.
+  never edit them by hand. `MachineClips` picks the clip from what the update tag syncs (`working`, `burning`, `blocked`,
+  `fireboxes`): the mechanism goes `start`, `working`, `stop`, `idle` and always ends its cycle, or `jam`, `blocked` when the
+  output is full; the fire is a controller of its own (`light`, `fire`, `die`, `cold`), registered last so it wins on shared
+  bones. Steam puffs are `particle_effects` keys of the clip whose locator is `x y z` in the model. The bone `drive_firebox`
+  is hidden when the structure has no firebox. A master block with `LIT` gives light while it is hot. Look at a model with
+  `make scene SCENE=machine_smelter`.
   A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
   it was built from (channels molten while working, and
   the ports with `PortBlock.WORKING`, a state only this renderer sets: a port placed in the world never moves).

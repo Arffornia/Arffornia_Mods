@@ -9,7 +9,7 @@ item_ids:
 
 # Alloy Furnace
 
-Build the structure, then use the Wrench on <ItemLink id="arffornia:alloy_crucible" optional /> to form it.
+Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:alloy_crucible" optional />, the Wrench in hand.
 
 The Alloy Furnace is a crucible fed by two to four kilns. Run Molten Channels, all at the crucible's height and 16 at most, from the crucible to each kiln. A Smelter Controller stands in the middle of each kiln's front, against its channel. Leave the kilns unformed: use the Wrench on the crucible only.
 
@@ -164,3 +164,7 @@ A kiln is not laid out like a Smelter: follow the layers below. Its Energy Input
   <Block id="minecraft:bricks" x="7" y="0" z="2" />
   <Block id="minecraft:bricks" x="8" y="0" z="2" />
 </GameScene>
+
+### Last step
+
+Hold the <ItemLink id="arffornia:wrench" optional /> and right-click the <ItemLink id="arffornia:alloy_crucible" optional />. The blocks become the machine.

@@ -86,4 +86,23 @@ class SmelterLayoutTest {
 
         assertEquals(0, layout.labelRow());
     }
+
+    @ParameterizedTest
+    @CsvSource({"320, 240, true", "427, 240, false", "480, 270, true", "480, 270, false", "640, 360, false"})
+    void theFireboxAlwaysShowsItsFuelBarInsideItsCard(int screenW, int screenH, boolean tank) {
+        SmelterLayout layout = SmelterLayout.fit(screenW, screenH, tank);
+
+        Rect bar = layout.fuelBar();
+
+        assertTrue(bar.w() >= 20 && bar.x() > layout.hearth().x() && bar.right() < layout.hearth().right() - 1
+                && bar.y() > layout.hearth().y() && bar.bottom() < layout.hearth().bottom() - 1, bar + " in " + layout.hearth());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"427, 240, false", "480, 270, true", "480, 270, false", "640, 360, false"})
+    void theRecipesButtonKeepsClearOfTheStripsEdges(int screenW, int screenH, boolean tank) {
+        SmelterLayout layout = SmelterLayout.fit(screenW, screenH, tank);
+
+        assertTrue(layout.strip().h() - layout.recipesHeight() >= 6, layout.strip() + ", button " + layout.recipesHeight());
+    }
 }

@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.particle.ModParticles;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
+import fr.thegostsniperfr.arffornia.client.multiblock.AssemblerRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.BuiltBlocksRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockMachineRenderer;
 import fr.thegostsniperfr.arffornia.client.rocket.QuayRenderer;
@@ -107,7 +108,7 @@ public class ArfforniaClient {
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.SMELTER_BE.get(), context -> new MultiblockMachineRenderer(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "smelter")));
         event.registerBlockEntityRenderer(ModBlockEntities.ALLOY_FURNACE_BE.get(), context -> new BuiltBlocksRenderer<>());
-        event.registerBlockEntityRenderer(ModBlockEntities.ASSEMBLER_BE.get(), context -> new BuiltBlocksRenderer<>());
+        event.registerBlockEntityRenderer(ModBlockEntities.ASSEMBLER_BE.get(), context -> new AssemblerRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.SETTLING_TANK_BE.get(), context -> new SettlingTankRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.TUNNEL_KILN_BE.get(), context -> new TunnelKilnRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.CRATE_BE.get(), CrateRenderer::new);

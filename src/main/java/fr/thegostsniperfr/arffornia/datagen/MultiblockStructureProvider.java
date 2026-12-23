@@ -70,9 +70,9 @@ public final class MultiblockStructureProvider implements DataProvider {
     }
 
     /**
-     * The tier-0 Smelter, a coal-fired kiln laid out like its model (Arffornia_Assets {@code smelter_beehive_s1}): the
-     * fuel hatch (H, a firebox) under the fire window in the middle of the front, the item output port low in the middle
-     * of the tap and mould side, the item input port in the middle of the top layer, under the crown hopper.
+     * The tier-0 Smelter, a coal-fired kiln laid out like its model (Arffornia_Assets {@code smelter_beehive_s3}): the
+     * firebox (H) in the middle of the front's foot, the item output port low in the middle of the tap and mould side,
+     * the item input port in the middle of the top layer, sunk in the crown.
      */
     static final String[][] SMELTER_LAYERS = {
             {"CHC", "OCC", "CCC"},
@@ -146,29 +146,33 @@ public final class MultiblockStructureProvider implements DataProvider {
 
     private static final Map<GuideMarkdown.Language, String> SMELTER_NOTES = Map.of(
             GuideMarkdown.Language.EN, """
-                    The Smelter burns coal or any furnace fuel: put it in the Firebox, the hatch under the fire window, by \
-                    hand or with a hopper. Ore goes in through the Item Input Port in the middle of the top, under the \
-                    crown's hopper: a hopper set on top feeds it. Ingots come out of the Item Output Port, low on the tap \
-                    side. It takes no electricity. With Create, a Kinetic Input Port turned at 32 RPM or more may take the \
+                    The Smelter burns coal or any furnace fuel: put it in the Firebox, at the foot of the front, by \
+                    hand or with a hopper. The ingredients go in through the Item Input Port in the middle of the top: a \
+                    hopper set on it feeds it. The result comes out of the Item Output Port, low on \
+                    the tap side. It takes no electricity. With Create, a Kinetic Input Port turned at 32 RPM or more may take the \
                     Firebox's place.
 
                     One brick of the middle layer may be a Fluid Output Port. The Smelter needs it to keep wood tar: \
                     empty it with a bucket or a pipe.""",
             GuideMarkdown.Language.FR, """
-                    La Fonderie brûle du charbon ou n'importe quel combustible de four : mets-le dans le Foyer, la trappe sous \
-                    la fenêtre du feu, à la main ou avec un entonnoir. Le minerai entre par le Port d'entrée d'objets au milieu \
-                    du sommet, sous la trémie : un entonnoir posé dessus l'alimente. Les lingots sortent par le Port de sortie \
-                    d'objets, en bas du côté du bec de coulée. Elle n'utilise pas d'électricité. Avec Create, un Port d'entrée \
+                    La Fonderie brûle du charbon ou n'importe quel combustible de four : mets-le dans le Foyer, au pied de \
+                    la façade, à la main ou avec un entonnoir. Les ingrédients entrent par le Port d'entrée d'objets au \
+                    milieu du sommet : un entonnoir posé dessus l'alimente. Le résultat sort par le Port de \
+                    sortie d'objets, en bas du côté du bec de coulée. Elle n'utilise pas d'électricité. Avec Create, un Port d'entrée \
                     cinétique tourné à 32 tr/min ou plus peut prendre la place du Foyer.
 
                     Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fonderie en a besoin pour \
                     garder le goudron de bois : vide-le avec un seau ou un tuyau.""");
 
-    /** Spec 028: the Assembler, 3 wide, 2 deep, 3 high; its drive (D) sits at the back, beside the fluid input port. */
+    /**
+     * Spec 028: the Assembler, 5 wide, 2 deep, 3 high, laid out like its model (Arffornia_Assets {@code assembler}). From
+     * the front the line runs left to right: the item input port (I) high at the left end over the drive (D) at the back,
+     * the item output port (O) low at the right end with the fluid input port (F) behind it.
+     */
     static final String[][] ASSEMBLER_LAYERS = {
-            {"CCC", "CCC"},
-            {"IKO", "DFC"},
-            {"RRR", "RRR"},
+            {"OCKCC", "FCCCD"},
+            {"CCCCC", "CCCCC"},
+            {"CCCCI", "CCCCC"},
     };
 
     static Map<Character, BlockState> assemblerKeys() {
@@ -178,8 +182,7 @@ public final class MultiblockStructureProvider implements DataProvider {
                 'I', ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState(),
                 'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
                 'D', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState(),
-                'F', ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState(),
-                'R', Blocks.IRON_BARS.defaultBlockState());
+                'F', ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState());
     }
 
     private static JsonArray assemblerSubstitutes() {
@@ -191,19 +194,21 @@ public final class MultiblockStructureProvider implements DataProvider {
     private static final Map<GuideMarkdown.Language, String> ASSEMBLER_NOTES = Map.of(
             GuideMarkdown.Language.EN, """
                     The Assembler joins up to four items and one fluid into one part, one part at a time. Put the items \
-                    into the Item Input Port and wood tar into the Fluid Input Port, with a bucket or a pipe; take the part \
-                    from the Item Output Port.
+                    into the Item Input Port, at the top of the left end, and wood tar into the Fluid Input Port, behind the \
+                    right end, with a bucket or a pipe. The parts go down the line and come out of the Item Output Port, at \
+                    the bottom right of the front.
 
-                    The drive block at the back powers it. Pick one: the Energy Input Port (any mod's electricity, 2,000 FE \
+                    The drive block, at the bottom of the left end, powers it. Pick one: the Energy Input Port (any mod's electricity, 2,000 FE \
                     a part), a Firebox (furnace fuel, one coal for eight parts) or, with Create, a Kinetic Input Port turned \
                     by a shaft at 32 RPM or more. All three work at the same speed. Without fuel, power or rotation the \
                     Assembler waits.""",
             GuideMarkdown.Language.FR, """
                     L'Assembleuse réunit jusqu'à quatre objets et un fluide en une pièce, une pièce à la fois. Mets les \
-                    objets dans le Port d'entrée d'objets et le goudron de bois dans le Port d'entrée de fluide, avec un seau \
-                    ou un tuyau ; prends la pièce dans le Port de sortie d'objets.
+                    objets dans le Port d'entrée d'objets, en haut à gauche, et le goudron de bois dans le Port d'entrée de \
+                    fluide, derrière l'extrémité droite, avec un seau ou un tuyau. Les pièces avancent sur la ligne et \
+                    sortent par le Port de sortie d'objets, en bas à droite de la façade.
 
-                    Le bloc moteur à l'arrière l'alimente. Choisis-en un : le Port d'entrée d'énergie (l'électricité de \
+                    Le bloc moteur, en bas de l'extrémité gauche, l'alimente. Choisis-en un : le Port d'entrée d'énergie (l'électricité de \
                     n'importe quel mod, 2 000 FE par pièce), un Foyer (du combustible de four, un charbon pour huit pièces) \
                     ou, avec Create, un Port d'entrée cinétique tourné par un axe à 32 tr/min ou plus. Les trois vont à la \
                     même vitesse. Sans combustible, énergie ni rotation, l'Assembleuse attend.""");
@@ -502,7 +507,7 @@ public final class MultiblockStructureProvider implements DataProvider {
             writes.add(DataProvider.saveStable(cache, definition(multiblock), data.resolve("multiblock/" + multiblock.id() + ".json")));
             for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
                 writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, multiblock.id(), multiblock.trigger(),
-                        multiblock.layers(), multiblock.keys(), multiblock.notes().getOrDefault(language, ""), language)));
+                        multiblock.layers(), multiblock.keys(), multiblock.notes().getOrDefault(language, "") + MaterialRecipeProvider.guideTable(multiblock.id(), language), language)));
             }
         }
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));

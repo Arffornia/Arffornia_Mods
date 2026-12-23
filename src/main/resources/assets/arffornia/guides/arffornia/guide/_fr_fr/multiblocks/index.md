@@ -31,6 +31,6 @@ Chaque page liste les blocs à rassembler et montre la structure couche par couc
 - **Dans un menu :** pointe le contrôleur, une carcasse ou un port et appuie sur la touche des utilisations de JEI (U par défaut). L'onglet Structure montre la machine en 3D, couche par couche.
 - **Dans ce guide :** choisis une machine ci-dessous.
 
-Quand tous les blocs sont en place, utilise la Clé à molette sur le contrôleur.
+Quand tous les blocs sont en place, prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur le contrôleur. Les blocs deviennent la machine.
 
 <SubPages />

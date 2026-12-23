@@ -26,6 +26,8 @@ public final class PacketHandler {
         final PayloadRegistrar registrar = event.registrar(Arffornia.MODID)
                 .versioned(PROTOCOL_VERSION);
 
+        registrar.playToClient(ClientboundStarPacket.TYPE, ClientboundStarPacket.STREAM_CODEC, ClientboundStarPacket::handle);
+
         registrar.playToClient(
                 ClientboundCapsuleLaunchPacket.TYPE,
                 ClientboundCapsuleLaunchPacket.STREAM_CODEC,

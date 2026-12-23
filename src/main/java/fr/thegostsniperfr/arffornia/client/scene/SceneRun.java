@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.jei.AcceleratorRecipeCategory;
 import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
+import fr.thegostsniperfr.arffornia.client.star.StarRenderer;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.multiblock.ElevatorPreview;
@@ -26,6 +27,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -139,6 +142,9 @@ public final class SceneRun {
                 IntegratedServer server = mc.getSingleplayerServer();
                 Shot shot = shots.get(next);
                 aim(mc, shot);
+                if (scene.startsWith("star:")) {
+                    star(mc, shot);
+                }
                 ticks++;
                 if (frame > 0) {
                     if (!captureArmed && ++frameTicks >= Shot.FRAME_TICKS) {
@@ -195,7 +201,7 @@ public final class SceneRun {
             written.add(file.getFileName().toString());
             Arffornia.LOGGER.info("Scene shot wrote {} ({} fps)", file, mc.getFps());
             if (timingFrames) {
-                frameTimes.add(frameTimeLine(shot.name()));
+                frameTimes.add(frameTimeLine(shot.name()) + " trace{" + StarRenderer.TRACE_TIMER.take() + "} quad{" + StarRenderer.QUAD_TIMER.take() + "}");
                 Arffornia.LOGGER.info("Scene frame times {}", frameTimes.getLast());
                 Files.writeString(dir.resolve("fps.txt"), String.join("\n", frameTimes) + "\n", StandardCharsets.UTF_8);
                 timingFrames = false;
@@ -225,6 +231,21 @@ public final class SceneRun {
         }
     }
 
+    private static void star(Minecraft mc, Shot shot) {
+        StarRenderer.enabled = !shot.name().contains("_off");
+        StarRenderer.fixedTime = shot.name().endsWith(Shot.FPS_SUFFIX) ? -1 : 40 + frame * 0.5F;
+        StarRenderer.fixedFlash = shot.name().endsWith("_lift") ? Math.max(0, 1 - frame / 45F) : 0;
+        boolean scope = shot.name().endsWith("_scope");
+        if (scope && !mc.player.getMainHandItem().is(Items.SPYGLASS)) {
+            mc.player.getInventory().setItem(mc.player.getInventory().selected, new ItemStack(Items.SPYGLASS));
+            mc.getSingleplayerServer().execute(() -> {
+                ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+                player.getInventory().setItem(player.getInventory().selected, new ItemStack(Items.SPYGLASS));
+            });
+        }
+        mc.options.keyUse.setDown(scope);
+    }
+
     /** The scene would otherwise pass with no model drawn: the part blocks draw nothing by themselves. */
     private static void requireElevatorRenderer(Minecraft mc) {
         SpaceElevatorBlockEntity probe = new SpaceElevatorBlockEntity(BlockPos.ZERO, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
@@ -247,7 +268,7 @@ public final class SceneRun {
     private static void createWorld(Minecraft mc, String scene) {
         LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
                 new GameRules(), WorldDataConfiguration.DEFAULT);
-        boolean terrain = scene.startsWith(ZONE_PREFIX);
+        boolean terrain = scene.startsWith(ZONE_PREFIX) || scene.startsWith("star:");
         long seed = terrain ? Long.getLong("arffornia.scene.seed", ZONE_SEED) : 0L;
         mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, false, false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(terrain ? WorldPresets.NORMAL : WorldPresets.FLAT)

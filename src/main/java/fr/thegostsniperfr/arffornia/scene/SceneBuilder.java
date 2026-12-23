@@ -155,6 +155,9 @@ public final class SceneBuilder {
         if (scene.startsWith("zone:")) {
             shots.addAll(ZoneScene.build(server, level, scene.substring("zone:".length())));
         }
+        if (scene.startsWith("star:")) {
+            shots.addAll(StarScene.build(server, level, player, scene.substring("star:".length())));
+        }
         if (scene.equals("elevator")) {
             shots.addAll(ElevatorScene.build(server, level, player, origin));
         }

@@ -145,6 +145,7 @@ public class Arffornia {
         // Zones and the account reset go through no HTTP client of their own, so they exist with the in-memory backend too
         // (the zone preview and the GameTests run on it).
         event.getDispatcher().register(Commands.literal("arffornia").then(ZoneCommand.register()).then(TetherCommand.register())
+                .then(fr.thegostsniperfr.arffornia.star.StarCommand.register())
                 .then(AccountResetCommand.register()));
         if (this.rewardHandler != null) {
             ArfforniaCommand.register(event.getDispatcher(), this.rewardHandler);

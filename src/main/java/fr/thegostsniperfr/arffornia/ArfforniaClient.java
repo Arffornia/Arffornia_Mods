@@ -58,6 +58,7 @@ public class ArfforniaClient {
                 fr.thegostsniperfr.arffornia.client.achievement.AchievementFireworks::burst,
                 fr.thegostsniperfr.arffornia.client.achievement.AchievementsScreen::open);
         ProgressionWebHooks.set(ProgressionWebSession.INSTANCE);
+        fr.thegostsniperfr.arffornia.star.StarClientHooks.set(fr.thegostsniperfr.arffornia.client.star.StarRenderer::update);
         fr.thegostsniperfr.arffornia.station.TetherClientHooks.set(fr.thegostsniperfr.arffornia.client.station.TetherCapsules::launch);
         fr.thegostsniperfr.arffornia.tutorial.TutorialClientHooks.set(fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient.INSTANCE);
         WebProgression.init();

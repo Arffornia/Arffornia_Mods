@@ -1,0 +1,12 @@
+{
+  "vertex": "arffornia:star",
+  "fragment": "arffornia:star",
+  "samplers": [],
+  "uniforms": [
+    {"name": "StarTime", "type": "float", "count": 1, "values": [0.0]},
+    {"name": "StarPieces", "type": "float", "count": 1, "values": [0.0]},
+    {"name": "StarFlash", "type": "float", "count": 1, "values": [0.0]},
+    {"name": "StarTeams", "type": "float", "count": 1, "values": [0.0]},
+    {"name": "StarSize", "type": "float", "count": 1, "values": [224.0]}
+  ]
+}

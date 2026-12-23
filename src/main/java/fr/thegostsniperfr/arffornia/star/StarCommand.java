@@ -25,7 +25,7 @@ public final class StarCommand {
     private static int set(CommandContext<CommandSourceStack> context, int pieces, int teams) {
         StarState state = StarState.get(context.getSource().getServer());
         state.set(context.getSource().getServer(), pieces, teams < 0 ? state.teams() : teams);
-        context.getSource().sendSuccess(() -> Component.literal(state.pieces() + " / " + StarState.TOTAL), true);
+        context.getSource().sendSuccess(() -> Component.translatable("commands.arffornia.star.progress", state.pieces(), StarState.TOTAL), true);
         return 1;
     }
 }

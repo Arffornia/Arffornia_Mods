@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.config.ClientConfig;
+import net.minecraft.world.level.Level;
+import net.minecraft.resources.ResourceKey;
 import fr.thegostsniperfr.arffornia.client.scene.SceneRun;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -75,6 +78,8 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     private String askedGoal;
     @Nullable
     private Highlight place;
+    @Nullable
+    private ResourceKey<Level> placeIn;
     /** What to do at the highlighted block, in place of the step's hint; null when the highlight says nothing. */
     @Nullable
     private Component routeHint;
@@ -166,6 +171,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     /** Leads the player to a block they asked for, until they are there; a step's own targets come first. */
     public void leadTo(BlockPos pos) {
         place = new Highlight(Kind.BLOCK, new AABB(pos), -1, "", null, true);
+        placeIn = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.dimension();
     }
 
     @Nullable
@@ -400,7 +406,8 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         if (mc.screen == null) {
             askedGoal = null;
         }
-        if (place != null && mc.player != null && place.box().getCenter().closerThan(mc.player.position(), PLACE_REACHED)) {
+        if (place != null && mc.player != null
+                && (mc.player.level().dimension() != placeIn || place.box().getCenter().closerThan(mc.player.position(), PLACE_REACHED))) {
             place = null;
         }
         if (mc.player == null || mc.screen != null || mc.player.tickCount < 40 || TutorialCamera.active() || SceneRun.active()) {
@@ -408,7 +415,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         }
         if (!keysChecked) {
             keysChecked = true;
-            if (!BeginnerKeys.unset().isEmpty()) {
+            if (ClientConfig.KEY_ALERT.get() && !BeginnerKeys.unset().isEmpty()) {
                 mc.setScreen(new BeginnerKeysScreen());
                 return;
             }

@@ -10,6 +10,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue TARGET_HUD_OFFSET_X;
     public static final ModConfigSpec.IntValue TARGET_HUD_OFFSET_Y;
     public static final ModConfigSpec.BooleanValue TUTORIAL_COMPACT;
+    public static final ModConfigSpec.BooleanValue KEY_ALERT;
 
     public enum HudCorner {
         TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT
@@ -35,6 +36,9 @@ public final class ClientConfig {
         TUTORIAL_COMPACT = builder
                 .comment("Tutorial tracker on one line (the tutorial hint key switches it in game).")
                 .define("tutorialCompact", false);
+        KEY_ALERT = builder
+                .comment("Says on join which keys the tutorial needs are not set.")
+                .define("keyAlert", true);
         builder.pop();
         SPEC = builder.build();
     }

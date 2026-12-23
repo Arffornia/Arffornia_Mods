@@ -23,6 +23,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -116,12 +117,15 @@ public final class NextSteps {
         }
         String title = model.titleOf(target, player.clientInformation().language());
         List<NextStep> missing = missing(player, placed.get(), rule.deliver(), title);
-        return !missing.isEmpty() ? missing : List.of(launch(player, placed.get(), target, title));
+        return !missing.isEmpty() ? missing : List.of(launch(player, placed.get(), title));
     }
 
     private static List<NextStep> missing(ServerPlayer player, GlobalPos elevator, Map<String, Integer> deliver, String goal) {
-        SpaceElevatorBlockEntity stock = player.level().dimension().equals(elevator.dimension()) && player.level().isLoaded(elevator.pos())
-                && player.level().getBlockEntity(elevator.pos()) instanceof SpaceElevatorBlockEntity loaded ? loaded : null;
+        ServerLevel level = player.server.getLevel(elevator.dimension());
+        if (level == null || !level.isLoaded(elevator.pos())) {
+            return List.of(atElevator(player, elevator, text("check_elevator"), text("check_elevator.why", goal)));
+        }
+        SpaceElevatorBlockEntity stock = level.getBlockEntity(elevator.pos()) instanceof SpaceElevatorBlockEntity loaded ? loaded : null;
         List<NextStep> steps = new ArrayList<>();
         deliver.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder()).thenComparing(Map.Entry.comparingByKey()))
                 .forEach(entry -> {
@@ -137,11 +141,15 @@ public final class NextSteps {
         return steps.subList(0, Math.min(MISSING_ITEMS_SHOWN, steps.size()));
     }
 
-    private static NextStep launch(ServerPlayer player, GlobalPos elevator, String target, String title) {
+    private static NextStep launch(ServerPlayer player, GlobalPos elevator, String title) {
+        return atElevator(player, elevator, text("launch", title), text("launch.why"));
+    }
+
+    private static NextStep atElevator(ServerPlayer player, GlobalPos elevator, Component title, Component why) {
         BlockPos pos = elevator.pos();
         boolean here = player.level().dimension().equals(elevator.dimension());
-        return new NextStep(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), text("launch", title), text("launch.why"), here ? Show.PLACE : Show.GOALS,
-                here ? pos.getX() + "," + pos.getY() + "," + pos.getZ() : target);
+        return new NextStep(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), title, why, here ? Show.PLACE : Show.GOALS,
+                here ? pos.getX() + "," + pos.getY() + "," + pos.getZ() : "");
     }
 
     private static Optional<NextStep> path(ServerPlayer player) {

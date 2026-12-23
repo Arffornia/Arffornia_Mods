@@ -57,6 +57,11 @@ import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import io.netty.buffer.Unpooled;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
+import fr.thegostsniperfr.arffornia.client.help.PathScreen;
+import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
+import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
+import fr.thegostsniperfr.arffornia.paths.PlayerPath;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -94,6 +99,7 @@ import org.lwjgl.glfw.GLFW;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -114,7 +120,7 @@ public final class GuiLintRun {
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "beginner_keys", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     /**
@@ -397,6 +403,14 @@ public final class GuiLintRun {
             case "tutorial_card" -> mc.setScreen(TutorialCardScreen.forTests(TutorialCardScreen.Kind.ROOM_READY, say("The tour", "La visite"), 30));
             case "tutorial_card_resume" -> mc.setScreen(TutorialCardScreen.forTests(TutorialCardScreen.Kind.RESUME, say("First steps", "Premiers pas"), 0));
             case "tutorial_card_teleport" -> mc.setScreen(TutorialCardScreen.forTests(TutorialCardScreen.Kind.TELEPORT, say("Alexandrina_42", "Alexandrina_42"), 0));
+            case "help", "help_search" -> {
+                HelpScreen help = new HelpScreen();
+                mc.setScreen(help);
+                help.ask(name.equals("help") ? "" : say("make electricity", "avoir de l'électricité").getString());
+            }
+            case "paths" -> mc.setScreen(new PathScreen(new ClientboundPathsPacket(ClientboundPathsPacket.Status.OPEN, "", Arrays.stream(PlayerPath.values())
+                    .map(path -> new ClientboundPathsPacket.Offer(path.key(), List.of(new ItemStack(Items.SPYGLASS), new ItemStack(Items.MAP), new ItemStack(Items.TORCH, 32)))).toList())));
+            case "beginner_keys" -> mc.setScreen(new BeginnerKeysScreen());
             case "progression_unavailable" -> mc.setScreen(WebProgressionScreen.forTests(false));
             case "progression_offline" -> mc.setScreen(WebProgressionScreen.forTests(true));
             case "hud_recipe" -> {

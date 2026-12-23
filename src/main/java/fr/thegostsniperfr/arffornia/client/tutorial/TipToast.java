@@ -25,7 +25,7 @@ public final class TipToast implements Toast {
     public static final long DISPLAY_MS = 8000;
     /** A tip is an aside: small enough to read around (owner, 2026-12-23). */
     static final int MAX_WIDTH = 172;
-    private static final float SIZE = 8;
+    private static final float SIZE = BrandPaint.SIZE;
     private static final int TILE = 14;
     private static final int PAD = 5;
     private static final int TEXT_X = PAD + TILE + 5;

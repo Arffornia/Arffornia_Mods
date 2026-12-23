@@ -8,6 +8,7 @@ import net.neoforged.neoforge.client.settings.KeyModifier;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -46,8 +47,12 @@ public final class BeginnerKeys {
         return present().stream().filter(KeyMapping::isUnbound).toList();
     }
 
-    /** Gives the unset keys the pack's setting, else their mod's default; the keys the player chose stay theirs. */
-    public static void setMissing() {
+    /**
+     * Gives the unset keys the pack's setting, else their mod's default; the keys the player chose stay theirs.
+     *
+     * @return whether every key is set: one whose place another binding has taken stays unset
+     */
+    public static boolean setMissing() {
         Map<String, PackKeys.Key> pack;
         try {
             pack = PackKeyDefaults.load();
@@ -62,8 +67,17 @@ public final class BeginnerKeys {
             } else {
                 mapping.setKeyModifierAndCode(KeyModifier.valueFromString(key.modifier()), InputConstants.getKey(key.key()));
             }
+            if (isTaken(mapping)) {
+                mapping.setKeyModifierAndCode(KeyModifier.NONE, InputConstants.UNKNOWN);
+            }
         }
         KeyMapping.resetMapping();
         Minecraft.getInstance().options.save();
+        return unset().isEmpty();
+    }
+
+    private static boolean isTaken(KeyMapping mapping) {
+        return Arrays.stream(Minecraft.getInstance().options.keyMappings)
+                .anyMatch(other -> other != mapping && !other.isUnbound() && other.getKey().equals(mapping.getKey()) && other.same(mapping));
     }
 }

@@ -124,6 +124,14 @@ public final class NextStepsGameTests {
         Progressions.store(player.server, new ProgressionSnapshot(progressionId, Set.of(), null, false, Set.of(), 1, "gametest/next_steps"));
         assertLeadsTo(helper, first(player), Show.RECIPE, "minecraft:iron_ingot");
 
+        GlobalPos here = GlobalPos.of(helper.getLevel().dimension(), pos);
+        BlockPos unloaded = pos.offset(0, 0, 20_000);
+        PlacedElevators.get(player.server).remove(here);
+        PlacedElevators.get(player.server).add(progressionId, GlobalPos.of(helper.getLevel().dimension(), unloaded));
+        assertLeadsTo(helper, first(player), Show.PLACE, unloaded.getX() + "," + unloaded.getY() + "," + unloaded.getZ());
+        PlacedElevators.get(player.server).remove(GlobalPos.of(helper.getLevel().dimension(), unloaded));
+        PlacedElevators.get(player.server).add(progressionId, here);
+
         player.getInventory().add(new ItemStack(Items.IRON_INGOT, 64));
         player.getInventory().add(new ItemStack(Items.IRON_INGOT, 6));
         assertLeadsTo(helper, first(player), Show.PLACE, pos.getX() + "," + pos.getY() + "," + pos.getZ());

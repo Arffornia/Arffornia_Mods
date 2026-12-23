@@ -123,7 +123,7 @@ class ShippedTutorialsTest {
 
     /** The player searches the page for a name, not for something that glows. */
     @ParameterizedTest
-    @ValueSource(strings = {"new_player.pick_goal.objective", "new_player.pick_goal.hint", "first_steps.target_goal.objective"})
+    @ValueSource(strings = {"new_player.pick_goal.objective", "new_player.pick_goal.hint", "first_steps.target_goal.objective", "first_steps.target_goal.hint"})
     void aStepThatAsksToTargetAGoalNamesIt(String text) throws IOException {
         JsonObject title = JsonParser.parseString(Files.readString(RESOURCES.resolve("data/arffornia/arffornia_tutorial_milestone/tutorial/first_power.json")))
                 .getAsJsonObject().getAsJsonObject("title");

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.keys;
 
+import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
@@ -27,6 +28,8 @@ public final class BeginnerKeysScreen extends FitScreen {
     private static final int BUTTON_H = 20;
 
     private List<KeyMapping> keys = List.of();
+    /** The pack's key for one of them already does something else: only the player can choose. */
+    private boolean taken;
 
     public BeginnerKeysScreen() {
         super(Component.translatable("gui.arffornia.keys.title"));
@@ -69,8 +72,8 @@ public final class BeginnerKeysScreen extends FitScreen {
         return !BeginnerKeys.unset().isEmpty();
     }
 
-    private static Component primary() {
-        return Component.translatable(missing() ? "gui.arffornia.keys.fix" : "gui.arffornia.keys.done");
+    private Component primary() {
+        return Component.translatable(missing() && !taken ? "gui.arffornia.keys.fix" : "gui.arffornia.keys.done");
     }
 
     private static Component secondary() {
@@ -90,6 +93,15 @@ public final class BeginnerKeysScreen extends FitScreen {
         return new int[] {left() + PAD, buttonY(), BrandPaint.buttonWidth(secondary()), BUTTON_H};
     }
 
+    private static Component decline() {
+        return Component.translatable("gui.arffornia.keys.decline");
+    }
+
+    private int[] declineBox() {
+        int[] change = secondaryBox();
+        return new int[] {change[0] + change[2] + 6, buttonY(), BrandPaint.buttonWidth(decline()), BUTTON_H};
+    }
+
     private static boolean inside(double x, double y, int[] box) {
         return x >= box[0] && x < box[0] + box[2] && y >= box[1] && y < box[1] + box[3];
     }
@@ -101,7 +113,7 @@ public final class BeginnerKeysScreen extends FitScreen {
         int y = top();
         BrandPaint.panel(g, x, y, W, panelH(), BrandPaint.PANEL);
         ArfKit.text(g, title, ArfKit.Font.DISPLAY, 14, x + PAD, y + 10, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
-        Component lead = Component.translatable(missing() ? "gui.arffornia.keys.lead_missing" : "gui.arffornia.keys.lead");
+        Component lead = Component.translatable(missing() ? taken ? "gui.arffornia.keys.lead_taken" : "gui.arffornia.keys.lead_missing" : "gui.arffornia.keys.lead");
         ArfKit.text(g, ArfKit.fit(lead, ArfKit.Font.BODY, BrandPaint.SIZE, W - 2 * PAD), ArfKit.Font.BODY, BrandPaint.SIZE, x + PAD, y + 29,
                 BrandPaint.MUTED, TutorialPaint.Align.LEFT);
         int rowY = y + HEAD;
@@ -119,17 +131,28 @@ public final class BeginnerKeysScreen extends FitScreen {
         int[] s = secondaryBox();
         BrandPaint.button(g, p[0], p[1], p[2], p[3], primary(), true, inside(mouseX, mouseY, p), true);
         BrandPaint.button(g, s[0], s[1], s[2], s[3], secondary(), false, inside(mouseX, mouseY, s), true);
+        if (missing()) {
+            int[] d = declineBox();
+            BrandPaint.button(g, d[0], d[1], d[2], d[3], decline(), false, inside(mouseX, mouseY, d), true);
+        }
     }
 
     @Override
     protected boolean fitClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && inside(mouseX, mouseY, primaryBox())) {
             click();
-            if (missing()) {
-                BeginnerKeys.setMissing();
+            if (missing() && !taken) {
+                taken = !BeginnerKeys.setMissing();
             } else {
                 onClose();
             }
+            return true;
+        }
+        if (button == 0 && missing() && inside(mouseX, mouseY, declineBox())) {
+            click();
+            ClientConfig.KEY_ALERT.set(false);
+            ClientConfig.KEY_ALERT.save();
+            onClose();
             return true;
         }
         if (button == 0 && inside(mouseX, mouseY, secondaryBox())) {

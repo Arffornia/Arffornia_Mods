@@ -119,9 +119,12 @@ public final class ElevatorLayout {
         return itemPorts(level).stream().filter(port -> {
             RocketSite.Stand stand = RocketSite.STANDS.get(PLANS.get(level).ports().get(port).charAt(0) - '0');
             double middleX = -stand.x() / 16, middleZ = -stand.z() / 16 + FRONT;
-            return local.getY() <= STAND_TOP && (port.atY(local.getY()).distChessboard(local) <= 1
-                    || Math.max(Math.abs(local.getX() - middleX), Math.abs(local.getZ() - middleZ)) <= STAND_REACH);
+            return local.getY() <= STAND_TOP && (isWithin(local, port.getX(), port.getZ(), 1) || isWithin(local, middleX, middleZ, STAND_REACH));
         }).min(Comparator.comparingDouble(port -> port.distSqr(local)));
+    }
+
+    private static boolean isWithin(BlockPos local, double x, double z, double reach) {
+        return Math.abs(local.getX() - x) <= reach && Math.abs(local.getZ() - z) <= reach;
     }
 
     private static boolean isStand(String port) {

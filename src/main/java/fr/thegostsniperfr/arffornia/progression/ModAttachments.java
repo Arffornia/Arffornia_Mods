@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.shop.RewardClaims;
 import fr.thegostsniperfr.arffornia.shop.StashedLoot;
 import fr.thegostsniperfr.arffornia.stats.DailyPlaytime;
+import net.minecraft.core.UUIDUtil;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -14,6 +15,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class ModAttachments {
@@ -46,6 +48,10 @@ public final class ModAttachments {
     /** Stage Crate keys received, as {@code StageKeyLedger} names them, saved in the same file as the keys. */
     public static final Supplier<AttachmentType<Set<String>>> STAGE_KEYS_RECEIVED = ATTACHMENT_TYPES.register("stage_keys_received",
             () -> AttachmentType.<Set<String>>builder(() -> Set.of()).serialize(Codec.STRING.listOf().xmap(Set::copyOf, List::copyOf)).copyOnDeath().build());
+
+    /** Milestone gifts received, by {@code MilestoneGiftLedger} grant id, saved in the same file as the items. */
+    public static final Supplier<AttachmentType<Set<UUID>>> MILESTONE_GIFTS_RECEIVED = ATTACHMENT_TYPES.register("milestone_gifts_received",
+            () -> AttachmentType.<Set<UUID>>builder(() -> Set.of()).serialize(UUIDUtil.CODEC.listOf().xmap(Set::copyOf, List::copyOf)).copyOnDeath().build());
 
     /** Website rewards being claimed, saved in the same file as the inventory they go to. */
     public static final Supplier<AttachmentType<RewardClaims>> REWARD_CLAIMS = ATTACHMENT_TYPES.register("reward_claims",

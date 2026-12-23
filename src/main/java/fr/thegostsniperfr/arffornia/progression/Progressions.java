@@ -17,6 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import fr.thegostsniperfr.arffornia.crate.StageKeys;
+import fr.thegostsniperfr.arffornia.gift.MilestoneGifts;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import java.util.HashSet;
 import java.util.Map;
@@ -203,6 +204,12 @@ public final class Progressions {
                 .ifPresent(before -> {
                     stageOpened(server, snapshot);
                     StageKeys.stagesCompleted(server, snapshot.id(), Math.max(1, before.openStage()), snapshot.openStage());
+                });
+        previous.filter(before -> before.isKeyedStateKnown() && snapshot.isKeyedStateKnown())
+                .ifPresent(before -> {
+                    Set<String> newKeys = new HashSet<>(snapshot.completedKeys());
+                    newKeys.removeAll(before.completedKeys());
+                    MilestoneGifts.milestonesCompleted(server, snapshot.id(), newKeys, Optional.empty());
                 });
         if (moreAvailable) {
             ProgressionEventSender.forgetRefusals(snapshot.id());

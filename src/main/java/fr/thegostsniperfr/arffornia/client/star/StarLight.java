@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,6 +25,9 @@ public final class StarLight extends DimensionSpecialEffects.OverworldEffects {
     @Override
     public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker, float skyLight,
                                      int pixelX, int pixelY, Vector3f colors) {
+        if (level.dimension() != Level.OVERWORLD) {
+            return;
+        }
         float amount = StarRenderer.nightLight() * (1 - Mth.clamp((skyDarken - 0.2F) / 0.6F, 0, 1)) * pixelY / 15F * (1 - 0.8F * level.getRainLevel(partialTicks));
         if (amount > 0) {
             colors.add(AMBER.x * amount, AMBER.y * amount, AMBER.z * amount);

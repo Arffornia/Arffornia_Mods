@@ -46,11 +46,11 @@ public final class StarState extends SavedData {
     }
 
     public void set(MinecraftServer server, int newPieces, int newTeams) {
-        boolean arrival = newPieces > pieces;
+        int before = pieces;
         pieces = Mth.clamp(newPieces, 0, TOTAL);
         teams = Mth.clamp(newTeams, 0, MAX_TEAMS);
         setDirty();
-        PacketDistributor.sendToAllPlayers(new ClientboundStarPacket(pieces, teams, arrival));
+        PacketDistributor.sendToAllPlayers(new ClientboundStarPacket(pieces, teams, pieces > before));
     }
 
     public int teams() {

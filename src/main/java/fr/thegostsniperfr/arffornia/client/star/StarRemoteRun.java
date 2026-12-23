@@ -32,7 +32,7 @@ public final class StarRemoteRun {
         }
         last = System.currentTimeMillis();
         Files.createDirectories(Path.of(OUT));
-        String name = String.format("%03d_%s_%d.png", count++, mc.level.dimension().location().getPath(), StarRenderer.pieces());
+        String name = String.format("%03d_%s_%d.png", count++, mc.level.dimension().location().getPath().replaceAll("[^a-z0-9_]", "_"), StarRenderer.pieces());
         try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             image.writeToFile(Path.of(OUT, name));
         }

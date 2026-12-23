@@ -203,7 +203,7 @@ vec4 trace(vec2 uv) {
         }
     }
 
-    for (int k = 0; k < int(StarTeams); k++) {
+    for (int k = 0; k < min(int(StarTeams), 8); k++) {
         vec3 c = stationPosition(k);
         float t = dot(c - ro, rd);
         vec3 d = ro + rd * t - c;

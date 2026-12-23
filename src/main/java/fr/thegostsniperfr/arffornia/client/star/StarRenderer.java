@@ -49,6 +49,8 @@ public final class StarRenderer {
     private static final float DISTANCE = 100;
     private static final float HALF_ANGLE = 30 * Mth.DEG_TO_RAD;
     private static final Vector3f DIRECTION = new Vector3f(0.10F, 0.72F, -1).normalize();
+    private static final Vector3f RIGHT = new Vector3f(DIRECTION).cross(0, 1, 0).normalize();
+    private static final Vector3f UP = new Vector3f(RIGHT).cross(DIRECTION);
     private static final float ARRIVAL_SECONDS = 20;
 
     private static ShaderInstance shader;
@@ -66,6 +68,7 @@ public final class StarRenderer {
     /** Set by the screenshot scene, so two runs draw the same instant. */
     public static float fixedTime = -1;
     public static float fixedFlash;
+    /** Times one strip, not a whole redraw: a redraw is {@link #STRIPS} of them, of unequal cost. */
     public static final GpuTimer TRACE_TIMER = new GpuTimer();
     public static final GpuTimer QUAD_TIMER = new GpuTimer();
 
@@ -96,13 +99,14 @@ public final class StarRenderer {
     private static void trace(Minecraft mc) {
         int size = mc.player != null && mc.player.isScoping() ? SCOPED_SIZE : SIZE;
         long now = Util.getMillis();
-        boolean stale = dirty || target == null || target.width != size;
+        // A spyglass only changes the size: the old picture stays up while the finer one is drawn strip by strip.
+        boolean stale = dirty || target == null;
         if (strip == 0) {
-            if (!stale && (still || now - drawnAt < REDRAW_MS)) {
+            if (!stale && target.width == size && (still || now - drawnAt < REDRAW_MS)) {
                 return;
             }
             drawnAt = now;
-            stripTime = fixedTime >= 0 ? fixedTime : (now % 86_400_000L) / 1000F;
+            stripTime = fixedTime >= 0 ? fixedTime : worldSeconds(mc.level);
             next = sized(next, size);
         }
         dirty = false;
@@ -139,6 +143,11 @@ public final class StarRenderer {
         }
     }
 
+    /** The world's own clock, so every player sees the rings at the same angle. */
+    private static float worldSeconds(ClientLevel level) {
+        return level.getGameTime() % 1_728_000L / 20F;
+    }
+
     private static RenderTarget sized(RenderTarget old, int size) {
         if (old != null && old.width == size) {
             return old;
@@ -158,8 +167,6 @@ public final class StarRenderer {
             return;
         }
         QUAD_TIMER.begin();
-        Vector3f right = new Vector3f(DIRECTION).cross(0, 1, 0).normalize();
-        Vector3f up = new Vector3f(right).cross(DIRECTION);
         float half = DISTANCE * (float) Math.tan(HALF_ANGLE);
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
@@ -169,10 +176,10 @@ public final class StarRenderer {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, target.getColorTextureId());
         BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        corner(buffer, view, right, up, -half, -half);
-        corner(buffer, view, right, up, half, -half);
-        corner(buffer, view, right, up, half, half);
-        corner(buffer, view, right, up, -half, half);
+        corner(buffer, view, -half, -half);
+        corner(buffer, view, half, -half);
+        corner(buffer, view, half, half);
+        corner(buffer, view, -half, half);
         BufferUploader.drawWithShader(buffer.buildOrThrow());
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.defaultBlendFunc();
@@ -181,10 +188,10 @@ public final class StarRenderer {
         QUAD_TIMER.end();
     }
 
-    private static void corner(BufferBuilder buffer, Matrix4f view, Vector3f right, Vector3f up, float x, float y) {
-        float px = DIRECTION.x * DISTANCE + right.x * x + up.x * y;
-        float py = DIRECTION.y * DISTANCE + right.y * x + up.y * y;
-        float pz = DIRECTION.z * DISTANCE + right.z * x + up.z * y;
+    private static void corner(BufferBuilder buffer, Matrix4f view, float x, float y) {
+        float px = DIRECTION.x * DISTANCE + RIGHT.x * x + UP.x * y;
+        float py = DIRECTION.y * DISTANCE + RIGHT.y * x + UP.y * y;
+        float pz = DIRECTION.z * DISTANCE + RIGHT.z * x + UP.z * y;
         buffer.addVertex(view, px, py, pz).setUv(x < 0 ? 0 : 1, y < 0 ? 0 : 1);
     }
 

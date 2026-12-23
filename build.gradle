@@ -205,7 +205,7 @@ neoForge {
             programArguments.addAll '--username=SceneTest', '--width=1600', '--height=900'
         }
 
-        // Spike: the star over the station (StarScene): -PstarSet=look|quick|extra|motion|perf.
+        // Spike: the star over the station (StarScene): -PstarSet=look|quick|extra|motion|perf|compat.
         clientStar {
             client()
             gameDirectory = project.file('run/star')
@@ -225,7 +225,8 @@ neoForge {
             gameDirectory = project.file('run/starserver')
             systemProperty 'arffornia.backend', 'fake'
             jvmArgument '-Xmx2G'
-            programArgument '--nogui'
+            // run/starserver/server.properties (untracked) also needs online-mode=false.
+            programArguments.addAll '--nogui', '--port', '25599'
         }
         clientStarRemote {
             client()

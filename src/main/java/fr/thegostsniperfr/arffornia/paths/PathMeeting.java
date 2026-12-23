@@ -15,9 +15,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * The meeting: four ways to play, shown to a player who has none, who leaves it with a path, its kit and a first goal.
@@ -25,6 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class PathMeeting {
     private static final Map<UUID, String> KNOWN = new ConcurrentHashMap<>();
+    private static final Map<UUID, CompletableFuture<PathsClient.Meeting>> ASKING = new ConcurrentHashMap<>();
+    private static final Set<UUID> CHOOSING = ConcurrentHashMap.newKeySet();
     private static volatile PathsClient client;
 
     private PathMeeting() {
@@ -43,13 +47,26 @@ public final class PathMeeting {
         return Optional.ofNullable(KNOWN.get(player.getUUID())).flatMap(PlayerPath::of);
     }
 
-    /** Reads the player's path without showing anything; done when {@link #known} is up to date. */
-    public static CompletableFuture<Void> refresh(ServerPlayer player) {
-        return client().meet(player.getUUID()).thenAcceptAsync(meeting -> remember(player, meeting), player.server);
+    /** Reads the player's path without showing anything; {@code found} runs when the website knows one. */
+    public static void refresh(ServerPlayer player, Runnable found) {
+        meet(player, meeting -> known(player).ifPresent(path -> found.run()));
+    }
+
+    /** One question to the website at a time per player, whose answer serves every request made meanwhile. */
+    private static void meet(ServerPlayer player, Consumer<PathsClient.Meeting> then) {
+        UUID id = player.getUUID();
+        CompletableFuture<PathsClient.Meeting> asked = ASKING.computeIfAbsent(id, client()::meet);
+        asked.whenComplete((meeting, error) -> ASKING.remove(id, asked));
+        asked.whenCompleteAsync((meeting, error) -> {
+            if (!player.hasDisconnected()) {
+                remember(player, meeting);
+                then.accept(meeting);
+            }
+        }, player.server);
     }
 
     private static void remember(ServerPlayer player, PathsClient.Meeting meeting) {
-        if (meeting != null && meeting.active() != null && !player.hasDisconnected()) {
+        if (meeting != null && meeting.active() != null) {
             KNOWN.put(player.getUUID(), meeting.active());
         }
     }
@@ -60,46 +77,37 @@ public final class PathMeeting {
 
     /** Opens the four paths; a website that does not answer is said on the same screen. */
     public static void open(ServerPlayer player) {
-        client().meet(player.getUUID()).thenAcceptAsync(meeting -> {
-            remember(player, meeting);
-            show(player, meeting, meeting == null ? Status.UNAVAILABLE : Status.OPEN);
-        }, player.server);
+        meet(player, meeting -> show(player, meeting, meeting == null ? Status.UNAVAILABLE : Status.OPEN));
     }
 
     /** After the tour: only a player without a path meets them, and a silent website never interrupts anyone. */
     public static void openIfNone(ServerPlayer player) {
-        client().meet(player.getUUID()).thenAcceptAsync(meeting -> {
-            remember(player, meeting);
+        meet(player, meeting -> {
             if (meeting != null && meeting.active() == null) {
                 show(player, meeting, Status.OPEN);
             }
-        }, player.server);
+        });
     }
 
     public static void choose(ServerPlayer player, String key) {
-        Optional<PlayerPath> path = PlayerPath.of(key);
-        if (path.isEmpty()) {
+        if (PlayerPath.of(key).isEmpty() || !CHOOSING.add(player.getUUID())) {
             return;
         }
-        PathsClient paths = client();
-        paths.choose(player.getUUID(), key).thenCompose(choice -> paths.meet(player.getUUID()).thenAcceptAsync(meeting -> {
+        client().choose(player.getUUID(), key).whenCompleteAsync((choice, error) -> {
+            CHOOSING.remove(player.getUUID());
+            ASKING.remove(player.getUUID());
+            if (player.hasDisconnected()) {
+                return;
+            }
             if (choice == PathsClient.Choice.CHOSEN) {
                 KNOWN.put(player.getUUID(), key);
-            } else {
-                remember(player, meeting);
             }
-            show(player, meeting, switch (choice) {
-                case CHOSEN -> Status.CHOSEN;
-                case TOO_SOON -> Status.TOO_SOON;
-                case FAILED -> Status.UNAVAILABLE;
-            });
-        }, player.server));
+            Status answer = choice == PathsClient.Choice.CHOSEN ? Status.CHOSEN : choice == PathsClient.Choice.TOO_SOON ? Status.TOO_SOON : Status.UNAVAILABLE;
+            meet(player, meeting -> show(player, meeting, answer));
+        }, player.server);
     }
 
     private static void show(ServerPlayer player, PathsClient.Meeting meeting, Status status) {
-        if (player.hasDisconnected()) {
-            return;
-        }
         Map<String, List<PathsClient.KitItem>> kits = meeting == null ? Map.of() : meeting.firstKits();
         List<ClientboundPathsPacket.Offer> offers = Arrays.stream(PlayerPath.values())
                 .map(path -> new ClientboundPathsPacket.Offer(path.key(), stacks(kits.getOrDefault(path.key(), List.of())))).toList();

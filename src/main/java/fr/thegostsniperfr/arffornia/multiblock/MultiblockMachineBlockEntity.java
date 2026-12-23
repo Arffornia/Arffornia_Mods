@@ -199,6 +199,12 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return kineticDrives;
     }
 
+    /** Any block of the structure takes the signal: once formed, a player cannot tell where the controller was. */
+    @Override
+    protected boolean powered(ServerLevel level) {
+        return super.powered(level) || parts.stream().anyMatch(pos -> level.isLoaded(pos) && level.hasNeighborSignal(pos));
+    }
+
     /** Rotation first, since it costs nothing once a wheel turns, then FE, then fuel. */
     @Override
     protected boolean drawPower(int fePerTick, int batch) {

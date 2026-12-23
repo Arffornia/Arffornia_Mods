@@ -123,7 +123,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         boolean changed;
         processing = true;
         try {
-            if (redstone != RedstoneMode.IGNORED && canOperate() && !redstone.allows(level.hasNeighborSignal(worldPosition))) {
+            if (redstone != RedstoneMode.IGNORED && canOperate() && !redstone.allows(powered(level))) {
                 processor.hold(MachineStatus.REDSTONE);
                 changed = false;
             } else {
@@ -140,6 +140,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
             TriggerBus.fireForProgression(level.getServer(), linkedProgressionId, TriggerEvent.of("machine_unpowered",
                     Map.of("machine", type.id().toString(), "seconds", UNPOWERED_TICKS / 20)).at(worldPosition));
         }
+    }
+
+    /** Whether a redstone signal reaches this machine. */
+    protected boolean powered(ServerLevel level) {
+        return level.hasNeighborSignal(worldPosition);
     }
 
     /** Powers one tick of a craft of {@code batch} crafts; FE from the buffer unless a machine has other sources. */

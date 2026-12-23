@@ -53,6 +53,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -818,6 +819,21 @@ public final class SmelterGameTests {
         helper.runAfterDelay(40, () -> {
             helper.assertTrue(machine.status() == MachineStatus.REDSTONE && machine.progress() == 0, "A powered controller should hold it, status "
                     + machine.status() + ", progress " + machine.progress() + ", " + signal(helper, machine));
+            helper.succeed();
+        });
+    }
+
+    /** The controller sits in the middle layer: nothing a player puts on the ground beside the Smelter touches it. */
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aLeverOnTheGroundAtTheBackCornerPausesASmelterThatStopsOnASignal(GameTestHelper helper) {
+        MultiblockMachineBlockEntity machine = meltingCopper(helper, GameTestIds.next());
+        machine.setRedstone(RedstoneMode.ACTIVE_WITHOUT_SIGNAL);
+
+        helper.setBlock(CENTRE.offset(2, -1, 1), Blocks.LEVER.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR)
+                .setValue(BlockStateProperties.POWERED, true));
+
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(machine.status() == MachineStatus.REDSTONE, "A lever beside any outer block should pause it, status " + machine.status());
             helper.succeed();
         });
     }

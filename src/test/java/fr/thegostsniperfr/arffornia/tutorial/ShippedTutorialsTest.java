@@ -120,4 +120,15 @@ class ShippedTutorialsTest {
         assertTrue(texts.get("tutorial.arffornia.first_steps.craft_elevator.objective").contains(table));
         assertTrue(texts.get("tutorial.arffornia.first_steps.craft_elevator.hint").contains(planks));
     }
+
+    /** The player searches the page for a name, not for something that glows. */
+    @ParameterizedTest
+    @ValueSource(strings = {"new_player.pick_goal.objective", "new_player.pick_goal.hint", "first_steps.target_goal.objective"})
+    void aStepThatAsksToTargetAGoalNamesIt(String text) throws IOException {
+        JsonObject title = JsonParser.parseString(Files.readString(RESOURCES.resolve("data/arffornia/arffornia_tutorial_milestone/tutorial/first_power.json")))
+                .getAsJsonObject().getAsJsonObject("title");
+
+        assertTrue(lang("en_us").get("tutorial.arffornia." + text).contains(title.get("en").getAsString()));
+        assertTrue(lang("fr_fr").get("tutorial.arffornia." + text).contains(title.get("fr").getAsString()));
+    }
 }

@@ -50,7 +50,11 @@ paths:
   Recipes with `fluid_ingredients` run only on a machine with a fluid input (`MachineBlockEntity.fluidInput`): checked
   when the recipe is picked (same-fluid ingredients add up), drained at commit with the items. The Assembler tank
   takes only fluids its recipes use. The Assembler (`machine/assembler/`, Mods#207,
-  `AssemblerGameTests`) is a 3x2x3 template (`ASSEMBLER_LAYERS`) with a 4,000 mB input tank behind its fluid input port.
+  `AssemblerGameTests`) is a 5x2x3 template (`ASSEMBLER_LAYERS`) laid out like its model, with a 4,000 mB input tank behind
+  its fluid input port. `AssemblerRenderer` lays the real items of the craft on the model's empty bones `item_slot_0..2` and
+  `item_out` (synced as `shownInputs`, `shownResult`, `shownOutput`) and draws an energy port in the firebox's place; the
+  chimneys stand one block above the structure. A structure whose blocks move raises `layoutVersion()`: a machine saved
+  with a lower one comes apart as the old Smelter does.
   The kinetic input port (`compat/create/`, registered only when Create is loaded; data names it through
   `neoforge:mod_loaded` or lenient ids; its recipe and loot table are hand-written in `src/main/resources` because
   datagen runs without Create; immovable: `PushReaction.BLOCK` and `create:non_movable`) is a third drive at every energy port position (and in the Smelter's firebox hatch): a Create kinetic block that stays

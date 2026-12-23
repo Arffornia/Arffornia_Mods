@@ -48,6 +48,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -70,20 +71,20 @@ public final class AssemblerGameTests {
 
     /** Front (north) row first, west to east; layers bottom to top. */
     private static final String[][] ASSEMBLER = {
-            {"CCC", "CCC"},
-            {"IKO", "DFC"},
-            {"RRR", "RRR"},
+            {"OCKCC", "FCCCD"},
+            {"CCCCC", "CCCCC"},
+            {"CCCCI", "CCCCC"},
     };
     /** The pivot: the front row is at z - 1, the back row at z, the bottom layer at y - 1. */
     private static final BlockPos ORIGIN = new BlockPos(2, 2, 2);
-    private static final BlockPos INPUT_PORT = new BlockPos(-1, 0, -1);
-    private static final BlockPos CONTROLLER = new BlockPos(0, 0, -1);
-    private static final BlockPos DRIVE = new BlockPos(-1, 0, 0);
-    private static final BlockPos FLUID_PORT = new BlockPos(0, 0, 0);
+    private static final BlockPos INPUT_PORT = new BlockPos(2, 1, -1);
+    private static final BlockPos CONTROLLER = new BlockPos(0, -1, -1);
+    private static final BlockPos DRIVE = new BlockPos(2, -1, 0);
+    private static final BlockPos FLUID_PORT = new BlockPos(-2, -1, 0);
     /** Outside the structure, behind the drive (south of it). */
-    private static final BlockPos MOTOR_BEHIND = new BlockPos(-1, 0, 1);
-    /** Outside the structure, beside the drive (west of it). */
-    private static final BlockPos MOTOR_BESIDE = new BlockPos(-2, 0, 0);
+    private static final BlockPos MOTOR_BEHIND = new BlockPos(2, -1, 1);
+    /** Outside the structure, beside the drive (east of it). */
+    private static final BlockPos MOTOR_BESIDE = new BlockPos(3, -1, 0);
 
     private AssemblerGameTests() {
     }
@@ -97,7 +98,6 @@ public final class AssemblerGameTests {
             case 'I' -> ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState();
             case 'O' -> ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState();
             case 'F' -> ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState();
-            case 'R' -> Blocks.IRON_BARS.defaultBlockState();
             case 'D' -> drive;
             default -> throw new IllegalArgumentException("unknown key " + key);
         };
@@ -107,7 +107,7 @@ public final class AssemblerGameTests {
         for (int y = 0; y < ASSEMBLER.length; y++) {
             for (int z = 0; z < ASSEMBLER[y].length; z++) {
                 for (int x = 0; x < ASSEMBLER[y][z].length(); x++) {
-                    BlockPos relative = new BlockPos(x - 1, y - 1, z - 1);
+                    BlockPos relative = new BlockPos(x - 2, y - 1, z - 1);
                     helper.setBlock(at(mirror, rotation, relative), stateOf(ASSEMBLER[y][z].charAt(x), drive));
                 }
             }
@@ -339,6 +339,38 @@ public final class AssemblerGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = PLATFORM, batch = "assembler_legacy_layout")
+    public static void anAssemblerSavedWithTheOldLayoutIsMarkedToComeApartAndANewOneIsNot(GameTestHelper helper) {
+        AssemblerBlockEntity machine = formed(helper, firebox());
+        var registries = helper.getLevel().registryAccess();
+        CompoundTag current = machine.saveWithoutMetadata(registries);
+        CompoundTag old = current.copy();
+        old.remove("layout");
+
+        machine.loadWithComponents(old, registries);
+        boolean oldIsLegacy = machine.legacyLayout();
+        machine.loadWithComponents(current, registries);
+
+        helper.assertTrue(oldIsLegacy, "A save without a layout predates the long Assembler");
+        helper.assertFalse(machine.legacyLayout(), "An Assembler saved with the current layout must stay formed");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void clientsSeeTheRealItemsOfTheCraftOnTheLineThenThePartInTheOutput(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+
+        helper.succeedWhen(() -> {
+            AssemblerBlockEntity client = new AssemblerBlockEntity(machine.getBlockPos(), machine.getBlockState());
+            client.loadWithComponents(machine.getUpdateTag(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+            helper.assertTrue(client.shownInputs().size() == 2 && client.shownInputs().stream().allMatch(shown ->
+                    Arrays.stream(waxedWireInputs()).anyMatch(input -> input.is(shown.getItem()))), "The line should show two inputs, got " + client.shownInputs());
+            helper.assertTrue(client.shownResult().is(ModItems.WAXED_WIRE.get()) && client.shownOutput().is(ModItems.WAXED_WIRE.get()),
+                    "The line should show the part, then the output, got " + client.shownResult() + " and " + client.shownOutput());
+        });
+    }
+
     // ---- power -----------------------------------------------------------------------------------------------------
 
     @GameTest(template = PLATFORM, timeoutTicks = 100)
@@ -392,10 +424,10 @@ public final class AssemblerGameTests {
         succeedWhenMade(helper, machine, new ItemStack(ModItems.WAXED_WIRE.get(), 4));
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    @GameTest(template = "platform_wide", timeoutTicks = CRAFT_TIMEOUT)
     public static void kineticPortTurnedFromTheSideAt64RpmMakesThePart(GameTestHelper helper) {
         AssemblerBlockEntity machine = formed(helper, kineticPort(Direction.Axis.X));
-        motor(helper, at(MOTOR_BESIDE), Direction.EAST, 64);
+        motor(helper, at(MOTOR_BESIDE), Direction.WEST, 64);
         insert(helper, at(INPUT_PORT), waxedWireInputs());
 
         succeedWhenMade(helper, machine, new ItemStack(ModItems.WAXED_WIRE.get(), 4));

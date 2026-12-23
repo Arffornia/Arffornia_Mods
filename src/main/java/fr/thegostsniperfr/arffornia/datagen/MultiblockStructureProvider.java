@@ -164,11 +164,15 @@ public final class MultiblockStructureProvider implements DataProvider {
                     Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fonderie en a besoin pour \
                     garder le goudron de bois : vide-le avec un seau ou un tuyau.""");
 
-    /** Spec 028: the Assembler, 3 wide, 2 deep, 3 high; its drive (D) sits at the back, beside the fluid input port. */
+    /**
+     * Spec 028: the Assembler, 5 wide, 2 deep, 3 high, laid out like its model (Arffornia_Assets {@code assembler}). From
+     * the front the line runs left to right: the item input port (I) high at the left end over the drive (D) at the back,
+     * the item output port (O) low at the right end with the fluid input port (F) behind it.
+     */
     static final String[][] ASSEMBLER_LAYERS = {
-            {"CCC", "CCC"},
-            {"IKO", "DFC"},
-            {"RRR", "RRR"},
+            {"OCKCC", "FCCCD"},
+            {"CCCCC", "CCCCC"},
+            {"CCCCI", "CCCCC"},
     };
 
     static Map<Character, BlockState> assemblerKeys() {
@@ -178,8 +182,7 @@ public final class MultiblockStructureProvider implements DataProvider {
                 'I', ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState(),
                 'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
                 'D', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState(),
-                'F', ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState(),
-                'R', Blocks.IRON_BARS.defaultBlockState());
+                'F', ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState());
     }
 
     private static JsonArray assemblerSubstitutes() {
@@ -191,19 +194,21 @@ public final class MultiblockStructureProvider implements DataProvider {
     private static final Map<GuideMarkdown.Language, String> ASSEMBLER_NOTES = Map.of(
             GuideMarkdown.Language.EN, """
                     The Assembler joins up to four items and one fluid into one part, one part at a time. Put the items \
-                    into the Item Input Port and wood tar into the Fluid Input Port, with a bucket or a pipe; take the part \
-                    from the Item Output Port.
+                    into the Item Input Port, at the top of the left end, and wood tar into the Fluid Input Port, behind the \
+                    right end, with a bucket or a pipe. The parts go down the line and come out of the Item Output Port, at \
+                    the bottom right of the front.
 
-                    The drive block at the back powers it. Pick one: the Energy Input Port (any mod's electricity, 2,000 FE \
+                    The drive block, at the bottom of the left end, powers it. Pick one: the Energy Input Port (any mod's electricity, 2,000 FE \
                     a part), a Firebox (furnace fuel, one coal for eight parts) or, with Create, a Kinetic Input Port turned \
                     by a shaft at 32 RPM or more. All three work at the same speed. Without fuel, power or rotation the \
                     Assembler waits.""",
             GuideMarkdown.Language.FR, """
                     L'Assembleuse réunit jusqu'à quatre objets et un fluide en une pièce, une pièce à la fois. Mets les \
-                    objets dans le Port d'entrée d'objets et le goudron de bois dans le Port d'entrée de fluide, avec un seau \
-                    ou un tuyau ; prends la pièce dans le Port de sortie d'objets.
+                    objets dans le Port d'entrée d'objets, en haut à gauche, et le goudron de bois dans le Port d'entrée de \
+                    fluide, derrière l'extrémité droite, avec un seau ou un tuyau. Les pièces avancent sur la ligne et \
+                    sortent par le Port de sortie d'objets, en bas à droite de la façade.
 
-                    Le bloc moteur à l'arrière l'alimente. Choisis-en un : le Port d'entrée d'énergie (l'électricité de \
+                    Le bloc moteur, en bas de l'extrémité gauche, l'alimente. Choisis-en un : le Port d'entrée d'énergie (l'électricité de \
                     n'importe quel mod, 2 000 FE par pièce), un Foyer (du combustible de four, un charbon pour huit pièces) \
                     ou, avec Create, un Port d'entrée cinétique tourné par un axe à 32 tr/min ou plus. Les trois vont à la \
                     même vitesse. Sans combustible, énergie ni rotation, l'Assembleuse attend.""");

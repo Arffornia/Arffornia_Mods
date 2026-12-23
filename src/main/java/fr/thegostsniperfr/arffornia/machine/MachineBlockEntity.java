@@ -324,6 +324,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         setChanged();
     }
 
+    @Nullable
+    protected MachineRecipe recipe() {
+        return processor.recipe();
+    }
+
     public int progress() {
         return processor.progress();
     }

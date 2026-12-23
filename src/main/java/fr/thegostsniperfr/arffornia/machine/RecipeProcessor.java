@@ -354,6 +354,12 @@ public final class RecipeProcessor {
         return true;
     }
 
+    /** The recipe being made, or null when none is. */
+    @Nullable
+    public MachineRecipe recipe() {
+        return current != null ? current.value() : null;
+    }
+
     public int progress() {
         return progress;
     }

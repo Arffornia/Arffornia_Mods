@@ -28,6 +28,8 @@ import java.util.Set;
 /** Runs a step's actions: the server ones here, the client ones through {@link TutorialHooks#clientAction}. */
 final class TutorialActions {
     /** Actions that change the plot itself: run once for the party, not once per member. */
+    static final String TITLE_FONT = "display/o16";
+    static final String SUBTITLE_FONT = "body/o8";
     private static final Set<String> ONCE = Set.of("set_block", "launch_tower");
 
     private TutorialActions() {
@@ -79,9 +81,9 @@ final class TutorialActions {
         switch (action.type()) {
             case "message" -> player.sendSystemMessage(text(action.args().get("text")).render(language));
             case "title" -> {
-                player.connection.send(new ClientboundSetTitleTextPacket(inOurFont(text(action.args().get("text")).render(language), "display")));
+                player.connection.send(new ClientboundSetTitleTextPacket(inOurFont(text(action.args().get("text")).render(language), TITLE_FONT)));
                 if (action.args().has("subtitle")) {
-                    player.connection.send(new ClientboundSetSubtitleTextPacket(inOurFont(text(action.args().get("subtitle")).render(language), "body")));
+                    player.connection.send(new ClientboundSetSubtitleTextPacket(inOurFont(text(action.args().get("subtitle")).render(language), SUBTITLE_FONT)));
                 }
             }
             case "sound" -> {

@@ -890,6 +890,49 @@ public final class SmelterGameTests {
         helper.succeed();
     }
 
+    private static InteractionResult sneakWithWrench(GameTestHelper helper, FakePlayer player, BlockPos relative) {
+        BlockPos pos = helper.absolutePos(relative);
+        ItemStack wrench = new ItemStack(ModItems.WRENCH.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        player.setShiftKeyDown(true);
+        return wrench.onItemUseFirst(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, wrench,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false)));
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void sneakingWithTheWrenchPicksUpUnformedMachineBlocks(GameTestHelper helper) {
+        FakePlayer player = player(helper, GameTestIds.next());
+        List<Block> blocks = List.of(ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.FIREBOX.get(), ModBlocks.MACHINE_CASING.get(), ModBlocks.ITEM_OUTPUT_PORT.get());
+
+        List<String> wrong = new ArrayList<>();
+        for (Block block : blocks) {
+            helper.setBlock(CENTRE, block);
+            sneakWithWrench(helper, player, CENTRE);
+            if (!helper.getBlockState(CENTRE).isAir() || player.getInventory().countItem(block.asItem()) != 1) {
+                wrong.add(block + ": left " + helper.getBlockState(CENTRE) + ", held " + player.getInventory().countItem(block.asItem()));
+            }
+        }
+
+        helper.assertTrue(wrong.isEmpty(), "Each block should go to the inventory: " + wrong);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void sneakingWithTheWrenchLeavesVanillaBlocksAndAFormedSmelterStanding(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        FakePlayer owner = memberOf(helper, id);
+        BlockPos stone = new BlockPos(0, 1, 0);
+        helper.setBlock(stone, Blocks.BRICKS);
+
+        sneakWithWrench(helper, owner, stone);
+        sneakWithWrench(helper, owner, CENTRE.offset(FIREBOX));
+        sneakWithWrench(helper, owner, CENTRE.offset(CONTROLLER));
+
+        helper.assertTrue(!machine.isRemoved() && machine.parts().size() == 26 && helper.getBlockState(stone).is(Blocks.BRICKS), "Nothing should come off");
+        helper.succeed();
+    }
+
     private static void power(GameTestHelper helper, MultiblockMachineBlockEntity machine) {
         helper.getLevel().setBlockAndUpdate(machine.getBlockPos().north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
     }

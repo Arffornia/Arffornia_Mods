@@ -139,6 +139,13 @@ public final class Multiblocks {
         return isComplete ? pos : hub.orElse(pos);
     }
 
+    /** Whether the block at {@code pos} is one of this mod's that some structure is built from, and not yet part of one. */
+    public static boolean isLoosePart(Level level, BlockPos pos) {
+        Block block = level.getBlockState(pos).getBlock();
+        return BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Arffornia.MODID)
+                && MultiblockDefinitions.all(level).stream().anyMatch(definition -> MultiblockPlan.of(definition).accepted().contains(block));
+    }
+
     /** Where the front of a plan looks while nothing built decides it: a plan never turns with the player. */
     public static Direction planFacing(BlockState trigger) {
         return trigger.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(Direction.NORTH);

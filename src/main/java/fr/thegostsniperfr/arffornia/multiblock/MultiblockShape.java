@@ -20,8 +20,8 @@ public interface MultiblockShape {
     Optional<Formation> match(BlockGetter level, BlockPos trigger);
 
     /**
-     * The blocks still missing or wrong around {@code trigger}, for the closest orientation; ties go to the one whose
-     * front faces {@code preferredFacing}. Positions are absolute and states oriented.
+     * The blocks still missing or wrong around {@code trigger}, with the front facing {@code preferredFacing} wherever
+     * the shape has a front. Positions are absolute and states oriented.
      */
     List<BlockPlacement> missing(BlockGetter level, BlockPos trigger, Direction preferredFacing);
 

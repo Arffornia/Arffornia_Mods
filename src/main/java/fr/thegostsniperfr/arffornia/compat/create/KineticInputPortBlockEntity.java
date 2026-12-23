@@ -47,6 +47,11 @@ public class KineticInputPortBlockEntity extends KineticBlockEntity implements K
         setChanged();
     }
 
+    @Override
+    public boolean isInStructure() {
+        return structure != null;
+    }
+
     /** The master of the structure this port drives, or null when it stands alone. */
     @Nullable
     public BlockPos structure() {

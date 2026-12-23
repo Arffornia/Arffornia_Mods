@@ -10,6 +10,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,10 +18,13 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The formed Smelter: a 3x3x3 coal-fired kiln (Arffornia_Assets {@code smelter_beehive_s1}) that runs {@code arffornia:machine} recipes whose machine is {@code arffornia:smelter}. */
 public class SmelterBlock extends MultiblockMasterBlock {
     public static final MapCodec<SmelterBlock> CODEC = simpleCodec(SmelterBlock::new);
+    private static final VoxelShape HEARTH = Block.box(0, 0, 0, 16, 3, 16);
 
     public SmelterBlock(Properties properties) {
         super(properties);
@@ -28,7 +32,13 @@ public class SmelterBlock extends MultiblockMasterBlock {
 
     public SmelterBlock() {
         this(Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.STONE)
-                .noOcclusion().pushReaction(PushReaction.BLOCK).lightLevel(state -> 7));
+                .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK).lightLevel(state -> 7));
+    }
+
+    /** The model's hearth slab is all that fills the footprint: the kiln stands half a block inside its walls. */
+    @Override
+    protected VoxelShape supportShape(int layer) {
+        return layer == 0 ? HEARTH : Shapes.empty();
     }
 
     @Override

@@ -12,6 +12,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 
@@ -29,6 +31,16 @@ public abstract class MultiblockMasterBlock extends MachineBlock {
      * may lower a cap, never raise it). Throws {@link IllegalArgumentException} with the reason.
      */
     public void checkShape(MultiblockShape shape) {
+    }
+
+    /** Where a block of the formed structure, {@code layer} blocks above its floor, can hold a lever, a torch or a rail. */
+    protected VoxelShape supportShape(int layer) {
+        return Shapes.block();
+    }
+
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof MultiblockMachineBlockEntity machine ? machine.supportShape(pos) : Shapes.block();
     }
 
     @Override

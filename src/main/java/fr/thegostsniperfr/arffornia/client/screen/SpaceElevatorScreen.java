@@ -382,7 +382,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     private void renderBuild(GuiGraphics g) {
         int x = SpaceElevatorMenu.SIDE_X + 8;
         if (this.menu.module() != null) {
-            renderModule(g, x, this.menu.module());
+            renderModule(g, x, this.menu.moduleWithStorage());
             return;
         }
         int phase = this.menu.blockEntity.phase();
@@ -454,7 +454,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
 
     private void renderBuildTooltip(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         int phase = this.menu.blockEntity.phase();
-        List<Item> shown = this.menu.module() != null ? shownParts(this.menu.module()).stream().map(part -> SpaceElevatorBlockEntity.requiredItem(part.item())).toList()
+        List<Item> shown = this.menu.module() != null ? shownParts(this.menu.moduleWithStorage()).stream().map(part -> SpaceElevatorBlockEntity.requiredItem(part.item())).toList()
                 : phase >= ElevatorPhases.LAST ? List.of() : ElevatorPhases.cost(phase + 1).stream().map(ElevatorPhases.Cost::item).toList();
         int left = SpaceElevatorMenu.SIDE_X + 8;
         for (int i = 0; i < shown.size(); i++) {

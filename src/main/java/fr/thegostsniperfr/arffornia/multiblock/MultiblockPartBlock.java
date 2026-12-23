@@ -22,6 +22,8 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
@@ -42,7 +44,7 @@ public class MultiblockPartBlock extends BaseEntityBlock {
 
     public MultiblockPartBlock() {
         this(Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)
-                .noOcclusion().pushReaction(PushReaction.BLOCK));
+                .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
     }
 
     @Override
@@ -53,6 +55,12 @@ public class MultiblockPartBlock extends BaseEntityBlock {
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;
+    }
+
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        MultiblockMachineBlockEntity machine = level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part ? part.machine() : null;
+        return machine != null ? machine.supportShape(pos) : Shapes.block();
     }
 
     @Nullable

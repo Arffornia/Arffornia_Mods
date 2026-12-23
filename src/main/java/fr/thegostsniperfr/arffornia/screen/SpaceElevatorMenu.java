@@ -123,6 +123,15 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
         return module;
     }
 
+    /** The module as the player can complete it now: what waits in the Elevator's storage counts beside what was delivered. */
+    @Nullable
+    public StageModule moduleWithStorage() {
+        return module == null ? null : module.plus(id -> {
+            Item item = SpaceElevatorBlockEntity.requiredItem(id);
+            return item == null ? 0 : blockEntity.countItems(item);
+        });
+    }
+
     public void showModule(@Nullable StageModule shown) {
         this.module = shown;
     }

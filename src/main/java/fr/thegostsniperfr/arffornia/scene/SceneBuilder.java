@@ -34,6 +34,7 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -103,7 +104,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "hand_machines", "perf", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "hand_machines", "perf", "smelter_screen", "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -155,6 +156,10 @@ public final class SceneBuilder {
         if (scene.startsWith("zone:")) {
             shots.addAll(ZoneScene.build(server, level, scene.substring("zone:".length())));
         }
+        if (scene.equals("smelter_screen")) {
+            registerSmelterRecipe(server);
+            shots.addAll(smelterScreen(level, player, origin));
+        }
         if (scene.equals("elevator")) {
             shots.addAll(ElevatorScene.build(server, level, player, origin));
         }
@@ -205,6 +210,8 @@ public final class SceneBuilder {
         recipes.removeIf(holder -> holder.id().equals(id));
         recipes.add(new RecipeHolder<>(id, recipe));
         manager.replaceRecipes(recipes);
+        // as a datapack reload would: the screen looks up what the charge makes in the client's copy
+        server.getPlayerList().broadcastAll(new ClientboundUpdateRecipesPacket(manager.getRecipes()));
     }
 
     static List<Shot> smelter(ServerLevel level, ServerPlayer player, BlockPos ground, String name, boolean working) {
@@ -229,6 +236,72 @@ public final class SceneBuilder {
                 new Shot(name + "_back", middle.add(-2, 1.2, -8), middle.add(0, 1, 0), Optional.empty(), ready),
                 new Shot(name + "_close8", middle.add(4.6, 4.4, 5.6), middle.add(0, 1, 0), Optional.empty(), ready),
                 new Shot(name + "_far16", middle.add(9.2, 7.5, 11.2), middle.add(0, 1, 0), Optional.empty(), ready));
+    }
+
+    /** Frames shot per arrival, 33 ms each: a whole second, longer than the arrival, so its end and the still screen are in. */
+    private static final int ARRIVAL_FRAMES = 30;
+
+    /**
+     * The Smelter's open-machine screen ({@code make scene-gpu SCENE=smelter_screen}): frame times of a working Smelter with no screen, then
+     * with its screen open, at GUI scale 2 and 4; the arrival frame by frame from two places, each after its world view
+     * (33 ms per frame so the GIFs play at their real speed), and timed at its busiest moment
+     * ({@code _at<ms>_fps}); the screen still at GUI scale 2, 3 and 4; and a second Smelter fed ore but no coal, stopped,
+     * with its screen.
+     */
+    private static List<Shot> smelterScreen(ServerLevel level, ServerPlayer player, BlockPos origin) {
+        List<Shot> shots = new ArrayList<>();
+        BlockPos controller = origin.above();
+        place(level, controller, ModBlocks.SMELTER_CONTROLLER.get(), Direction.SOUTH);
+        fill(level, controller, Direction.SOUTH);
+        form(level, player, controller);
+        BlockPos centre = controller.north();
+        fireSmelter(level, centre.above(), centre.offset(0, -1, 1));
+        Predicate<MinecraftServer> ready = isWorking(level, controller);
+        Vec3 middle = Vec3.atCenterOf(centre);
+        Vec3 eye = middle.add(2.5, 2.5, 7.5);
+        Vec3 target = middle.add(0, 0.5, -3);
+        Optional<BlockPos> menu = Optional.of(controller);
+        for (String scale : List.of("_gs2", "_gs4")) {
+            shots.add(new Shot("smelter_screen_closed" + scale + Shot.FPS_SUFFIX, eye, target, Optional.empty(), ready, server -> {
+            }, true));
+            shots.add(new Shot("smelter_screen_open" + scale + Shot.FPS_SUFFIX, eye, target, menu, ready, server -> {
+            }, true));
+        }
+        // the arrival frame by frame from two places, each after the world view it starts from (no screen, same camera):
+        // where the scenes look from, and low on the left, looking up at the kiln from under its front corner; then
+        // timed at its busiest moment (mid-flight, the front wall melting, sparks and glow at their height)
+        Vec3 low = middle.add(-3.2, -0.6, 4.2);
+        Vec3 lowTarget = middle.add(0.3, 1.4, 0);
+        for (String place : List.of("", "_low")) {
+            Vec3 from = place.isEmpty() ? eye : low;
+            Vec3 at = place.isEmpty() ? target : lowTarget;
+            shots.add(new Shot("smelter_screen_world" + place + "_gs3", from, at, Optional.empty(), ready, server -> {
+            }, true));
+            shots.add(new Shot("smelter_screen_gs3_arrival" + place, from, at, menu, ready, server -> {
+            }, true, ARRIVAL_FRAMES));
+        }
+        shots.add(new Shot("smelter_screen_gs2_arrival_at225" + Shot.FPS_SUFFIX, eye, target, menu, ready, server -> {
+        }, true));
+        for (String scale : List.of("_gs2", "_gs3", "_gs4")) {
+            shots.add(new Shot("smelter_screen_running" + scale, eye, target, menu, ready, server -> {
+            }, true));
+        }
+        BlockPos stopped = origin.offset(0, 0, SMELTER_APART).above();
+        place(level, stopped, ModBlocks.SMELTER_CONTROLLER.get(), Direction.SOUTH);
+        fill(level, stopped, Direction.SOUTH);
+        form(level, player, stopped);
+        BlockPos hopper = stopped.north().above().above();
+        level.setBlock(hopper, Blocks.HOPPER.defaultBlockState(), Block.UPDATE_ALL);
+        if (level.getBlockEntity(hopper) instanceof HopperBlockEntity hopperEntity) {
+            hopperEntity.setItem(0, new ItemStack(Items.RAW_IRON, 64));
+        }
+        Vec3 stoppedMiddle = Vec3.atCenterOf(stopped.north());
+        for (String scale : List.of("_gs2", "_gs3")) {
+            shots.add(new Shot("smelter_screen_no_fuel" + scale, stoppedMiddle.add(2.5, 2.5, 7.5), stoppedMiddle.add(0, 0.5, -3), Optional.of(stopped),
+                    server -> true, server -> {
+            }, true));
+        }
+        return shots;
     }
 
     /** Coal in the Smelter's hatch and raw iron in a vanilla hopper set on its input port, as a player feeds it. */

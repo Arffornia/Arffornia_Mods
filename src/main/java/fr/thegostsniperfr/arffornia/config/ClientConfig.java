@@ -10,6 +10,13 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue TARGET_HUD_OFFSET_X;
     public static final ModConfigSpec.IntValue TARGET_HUD_OFFSET_Y;
     public static final ModConfigSpec.BooleanValue TUTORIAL_COMPACT;
+    public static final ModConfigSpec.EnumValue<MachineMotion> MACHINE_MOTION;
+    public static final ModConfigSpec.BooleanValue MACHINE_AUTO_STATIC;
+
+    /** How much an open-machine screen moves: everything, only state changes (no arrival), or a still picture. */
+    public enum MachineMotion {
+        FULL, REDUCED, STATIC
+    }
 
     public enum HudCorner {
         TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT
@@ -35,6 +42,14 @@ public final class ClientConfig {
         TUTORIAL_COMPACT = builder
                 .comment("Tutorial tracker on one line (the tutorial hint key switches it in game).")
                 .define("tutorialCompact", false);
+        builder.pop();
+        builder.push("machineScreen");
+        MACHINE_MOTION = builder
+                .comment("FULL: arrival (the view flies from the block in the world to the screen while the kiln flares up, under 0.9 s, any key or click skips it) and live machine. REDUCED: no arrival, the machine still shows its state. STATIC: a still picture.")
+                .defineEnum("motion", MachineMotion.FULL);
+        MACHINE_AUTO_STATIC = builder
+                .comment("Switch to a still picture by itself when frames take longer than 50 ms for 3 seconds.")
+                .define("autoStatic", true);
         builder.pop();
         SPEC = builder.build();
     }

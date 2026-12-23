@@ -139,6 +139,16 @@ public final class Multiblocks {
         return isComplete ? pos : hub.orElse(pos);
     }
 
+    /** Whether the block at {@code pos} is one of this mod's that some structure is built from, and not yet part of one. */
+    public static boolean isLoosePart(Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof FormsInPlace inPlace && inPlace.isInStructure()) {
+            return false;
+        }
+        Block block = level.getBlockState(pos).getBlock();
+        return BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Arffornia.MODID)
+                && MultiblockDefinitions.all(level).stream().anyMatch(definition -> MultiblockPlan.of(definition).accepted().contains(block));
+    }
+
     /** Where the front of a plan looks while nothing built decides it: a plan never turns with the player. */
     public static Direction planFacing(BlockState trigger) {
         return trigger.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(Direction.NORTH);
@@ -199,6 +209,8 @@ public final class Multiblocks {
             machine.formed(trigger, formation, progressionId);
             level.sendBlockUpdated(formation.trigger(), master, master, Block.UPDATE_CLIENTS);
         }
+        // What hung on a block the machine's model does not fill comes off: it would float.
+        formation.positions().forEach(pos -> level.getBlockState(pos).updateNeighbourShapes(level, pos, Block.UPDATE_ALL));
         // Neighbours may have cached "no capability" while the parts were being placed, before the master existed.
         formation.positions().forEach(level::invalidateCapabilities);
     }

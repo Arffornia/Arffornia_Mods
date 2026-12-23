@@ -78,13 +78,14 @@ public final class TemplateShape implements MultiblockShape {
     }
 
     private List<BlockPlacement> missing(BlockGetter level, BlockPos trigger, Direction preferredFacing, List<Orientation> orientations) {
-        Orientation best = null;
-        int bestScore = -1;
+        Orientation best = orientations.stream().filter(orientation -> orientation.facing() == preferredFacing).findFirst().orElseThrow();
+        int bestMatching = countMatching(level, trigger, best, false);
+        // A stray block never turns the plan. A structure built another way and all but finished does: it lacks one block, not half of them.
         for (Orientation orientation : orientations) {
-            int score = countMatching(level, trigger, orientation, false) * 2 + (orientation.facing() == preferredFacing ? 1 : 0);
-            if (score > bestScore) {
+            int matching = countMatching(level, trigger, orientation, false);
+            if (matching >= blocks.size() - 1 && matching > bestMatching) {
                 best = orientation;
-                bestScore = score;
+                bestMatching = matching;
             }
         }
         List<BlockPlacement> missing = new ArrayList<>();

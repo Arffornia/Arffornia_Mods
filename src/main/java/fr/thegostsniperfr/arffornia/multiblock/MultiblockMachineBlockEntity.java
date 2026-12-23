@@ -31,6 +31,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoBlockEntity;
@@ -51,7 +53,7 @@ import java.util.List;
  * <p>
  * Spec 028: a structure built with one or more fireboxes keeps a fuel slot, filled through any firebox, and burns
  * vanilla furnace fuel at the vanilla rate while a craft runs (one tick of burn time per craft tick and per craft of the
- * batch) whenever its FE buffer cannot pay. A machine that declares a {@link #fluidOutputCapacity()} and is built with a
+ * batch) whenever its FE buffer cannot pay. A lit fuel item burns down even when nothing is crafted, as in a furnace. A machine that declares a {@link #fluidOutputCapacity()} and is built with a
  * fluid output port gets a tank for recipe fluid results, drained through that port. A kinetic input port
  * ({@link KineticDrive}) stays a Create block in the formed structure and powers crafts for free while it turns fast enough.
  */
@@ -71,6 +73,8 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     private int burnLeft;
     /** Burn time of the fuel item last put on the fire, for the screen's flame. */
     private int burnTotal;
+    /** Whether the fire already paid for a craft this tick. */
+    private boolean firePaid;
     private final ItemStackHandler fuel = new ItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -199,6 +203,12 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return kineticDrives;
     }
 
+    /** Any block of the structure takes the signal: once formed, a player cannot tell where the controller was. */
+    @Override
+    protected boolean powered(ServerLevel level) {
+        return super.powered(level) || parts.stream().anyMatch(pos -> level.isAreaLoaded(pos, 1) && level.hasNeighborSignal(pos));
+    }
+
     /** Rotation first, since it costs nothing once a wheel turns, then FE, then fuel. */
     @Override
     protected boolean drawPower(int fePerTick, int batch) {
@@ -219,6 +229,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
             burnTotal = burnLeft;
         }
         burnLeft = Math.max(0, burnLeft - batch);
+        firePaid = true;
         setChanged();
         return true;
     }
@@ -284,7 +295,12 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
 
     @Override
     public void serverTick(ServerLevel level) {
+        firePaid = false;
         super.serverTick(level);
+        if (burnLeft > 0 && !firePaid) {
+            burnLeft--;
+            setChanged();
+        }
         ticksSinceRunning = status() == MachineStatus.RUNNING ? 0 : Math.min(ticksSinceRunning + 1, IDLE_AFTER_TICKS);
         // An underpowered machine alternates RUNNING and NO_ENERGY every few ticks; it should look like it keeps working.
         boolean looksWorking = ticksSinceRunning < IDLE_AFTER_TICKS;
@@ -332,6 +348,11 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     /** How many units the structure links, such as the kilns of an Alloy Furnace; 1 for a single structure. */
     public int units() {
         return units;
+    }
+
+    VoxelShape supportShape(BlockPos pos) {
+        int floor = Math.min(worldPosition.getY(), parts.stream().mapToInt(BlockPos::getY).min().orElse(worldPosition.getY()));
+        return getBlockState().getBlock() instanceof MultiblockMasterBlock master && !parts.isEmpty() ? master.supportShape(pos.getY() - floor) : Shapes.block();
     }
 
     public AABB bounds() {

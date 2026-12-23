@@ -96,7 +96,13 @@ final class StarScene {
     }
 
     private static Shot shot(String name, Vec3 eye, Predicate<MinecraftServer> ready, Consumer<MinecraftServer> setup, int frames) {
-        return new Shot(name, eye, eye.add(name.startsWith("hill") ? -6 : 1, name.startsWith("hill") ? 34 : 46, -100), Optional.empty(), ready, setup, false, frames);
+        Vec3 look = name.startsWith("scope") ? new Vec3(10, 68, -100) : name.startsWith("hill") ? new Vec3(-6, 34, -100) : new Vec3(1, 46, -100);
+        // The game tells clients about rain only while its level moves, so a shot waits for the change to finish.
+        float rain = name.startsWith("rain") || name.startsWith("thunder") ? 1 : 0;
+        float thunder = name.startsWith("thunder") ? 1 : 0;
+        Predicate<MinecraftServer> weathered = server -> ready.test(server)
+                && server.overworld().getRainLevel(1) == rain && server.overworld().getThunderLevel(1) == rain * thunder;
+        return new Shot(name, eye, eye.add(look), Optional.empty(), weathered, setup, false, frames);
     }
 
     private static Consumer<MinecraftServer> at(int pieces, long time, int weather) {
@@ -104,8 +110,6 @@ final class StarScene {
             ServerLevel level = server.overworld();
             level.setDayTime(time);
             level.setWeatherParameters(weather == 0 ? 1_000_000 : 0, weather == 0 ? 0 : 1_000_000, weather > 0, weather > 1);
-            level.setRainLevel(weather > 0 ? 1 : 0);
-            level.setThunderLevel(weather > 1 ? 1 : 0);
             StarState.get(server).set(server, pieces, TEAMS);
         };
     }

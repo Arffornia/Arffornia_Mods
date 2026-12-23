@@ -50,7 +50,12 @@ public final class StarRenderer {
     private static final float ARRIVAL_SECONDS = 20;
 
     private static ShaderInstance shader;
+    /** Frames one redraw is spread over, a strip each, so a weak graphics card never pays for a whole one at once. */
+    private static final int STRIPS = Integer.getInteger("arffornia.star.strips", 8);
     private static RenderTarget target;
+    private static RenderTarget next;
+    private static int strip;
+    private static float stripTime;
     private static int pieces;
     private static int teams;
     private static long arrivedAt = Long.MIN_VALUE / 2;
@@ -89,25 +94,26 @@ public final class StarRenderer {
     private static void trace(Minecraft mc) {
         int size = mc.player != null && mc.player.isScoping() ? SCOPED_SIZE : SIZE;
         long now = Util.getMillis();
-        if (target != null && !dirty && target.width == size && now - drawnAt < REDRAW_MS) {
-            return;
+        boolean stale = dirty || target == null || target.width != size;
+        if (strip == 0) {
+            if (!stale && now - drawnAt < REDRAW_MS) {
+                return;
+            }
+            drawnAt = now;
+            stripTime = fixedTime >= 0 ? fixedTime : (now % 86_400_000L) / 1000F;
+            next = sized(next, size);
         }
         dirty = false;
-        drawnAt = now;
-        if (target == null) {
-            target = new TextureTarget(size, size, false, Minecraft.ON_OSX);
-            target.setFilterMode(GL33C.GL_NEAREST);
-        } else if (target.width != size) {
-            target.resize(size, size, Minecraft.ON_OSX);
-            target.setFilterMode(GL33C.GL_NEAREST);
-        }
         TRACE_TIMER.begin();
-        target.bindWrite(true);
-        shader.safeGetUniform("StarTime").set(fixedTime >= 0 ? fixedTime : (now % 86_400_000L) / 1000F);
+        next.bindWrite(true);
+        shader.safeGetUniform("StarTime").set(stripTime);
         shader.safeGetUniform("StarPieces").set((float) pieces);
         shader.safeGetUniform("StarTeams").set((float) teams);
-        shader.safeGetUniform("StarSize").set((float) size);
+        shader.safeGetUniform("StarSize").set((float) next.width);
         shader.safeGetUniform("StarFlash").set(fixedTime >= 0 ? fixedFlash : Mth.clamp(1 - (now - arrivedAt) / 1000F / ARRIVAL_SECONDS, 0, 1));
+        int from = stale ? 0 : strip;
+        int to = stale ? STRIPS : strip + 1;
+        RenderSystem.enableScissor(0, next.height * from / STRIPS, next.width, next.height * to / STRIPS - next.height * from / STRIPS);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableBlend();
@@ -120,8 +126,27 @@ public final class StarRenderer {
         BufferUploader.drawWithShader(buffer.buildOrThrow());
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
+        RenderSystem.disableScissor();
         mc.getMainRenderTarget().bindWrite(true);
         TRACE_TIMER.end();
+        strip = to % STRIPS;
+        if (strip == 0) {
+            RenderTarget done = next;
+            next = target;
+            target = done;
+        }
+    }
+
+    private static RenderTarget sized(RenderTarget old, int size) {
+        if (old != null && old.width == size) {
+            return old;
+        }
+        if (old != null) {
+            old.destroyBuffers();
+        }
+        RenderTarget fresh = new TextureTarget(size, size, false, Minecraft.ON_OSX);
+        fresh.setFilterMode(GL33C.GL_NEAREST);
+        return fresh;
     }
 
     private static void drawInSky(Minecraft mc, Matrix4f view, float partialTick) {

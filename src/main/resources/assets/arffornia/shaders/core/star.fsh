@@ -94,7 +94,10 @@ float structures(vec3 p, out int id) {
     id = -1;
     for (int i = 0; i < 3; i++) {
         if (counts[i] < .5) continue;
-        float d = ringDistance(p * frames[i], i);
+        vec3 q = p * frames[i];
+        // A ring lies in a thin shell and a thin slab: far from them that bound is enough, and skips the arc maths.
+        float d = max(abs(length(p) - RADII[i]) - .09, abs(q.y) - .16 - .03 * float(i));
+        if (d < .04) d = ringDistance(q, i);
         if (d < best) { best = d; id = i; }
     }
     return best;

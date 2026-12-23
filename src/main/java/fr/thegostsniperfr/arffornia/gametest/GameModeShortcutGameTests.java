@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.tree.CommandNode;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTest;
@@ -9,6 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.concurrent.atomic.AtomicInteger;
 
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
@@ -53,10 +56,28 @@ public final class GameModeShortcutGameTests {
     }
 
     @GameTest(template = "platform")
+    public static void aShortcutReportsItsResultOnce(GameTestHelper helper) {
+        ServerPlayer player = TutorialCommandGameTests.player(helper);
+        AtomicInteger results = new AtomicInteger();
+        CommandSourceStack operator = player.createCommandSourceStack().withPermission(2).withCallback((success, result) -> results.addAndGet(success ? result : 100));
+
+        player.server.getCommands().performPrefixedCommand(operator, "gm1");
+        player.server.getCommands().performPrefixedCommand(operator, "gm0 @s");
+
+        helper.assertTrue(results.get() == 2, "two commands give two results, got " + results.get());
+        player.server.getPlayerList().remove(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
     public static void aPlayerWithoutRightsCannotSwitch(GameTestHelper helper) {
         ServerPlayer player = TutorialCommandGameTests.player(helper);
 
-        helper.assertTrue(!run(player.createCommandSourceStack(), "gm1"), "gm1 is refused");
+        CommandSourceStack source = player.createCommandSourceStack();
+        CommandNode<CommandSourceStack> gm1 = player.server.getCommands().getDispatcher().getRoot().getChild("gm1");
+
+        helper.assertTrue(!run(source, "gm1"), "gm1 is refused");
+        helper.assertTrue(!gm1.canUse(source) && gm1.canUse(source.withPermission(2)), "only an operator is offered gm1");
 
         helper.assertTrue(player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL, "the mode does not change");
         player.server.getPlayerList().remove(player);

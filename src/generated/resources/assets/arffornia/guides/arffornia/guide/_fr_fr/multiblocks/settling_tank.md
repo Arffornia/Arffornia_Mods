@@ -9,7 +9,7 @@ item_ids:
 
 # Bassin de décantation
 
-Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:settling_tank_controller" optional /> pour la former.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:settling_tank_controller" optional />, la Clé à molette en main.
 
 N'importe quelle boîte creuse de Carcasse de bassin de décantation, de 3x3x3 à 9x9x9, convient. Le verre peut remplacer la carcasse au milieu d'une face, jamais sur une arête. Il faut un ou deux Ports d'entrée de fluide, un ou deux Ports de sortie de fluide et un Port de sortie d'objets pour les scories.
 
@@ -99,3 +99,7 @@ Chaque bloc d'air à l'intérieur contient 16 seaux : un bassin de 3x3x3 contien
   <Block id="arffornia:settling_tank_casing" x="1" y="0" z="2" />
   <Block id="arffornia:settling_tank_casing" x="2" y="0" z="2" />
 </GameScene>
+
+### Dernière étape
+
+Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:settling_tank_controller" optional />. Les blocs deviennent la machine.

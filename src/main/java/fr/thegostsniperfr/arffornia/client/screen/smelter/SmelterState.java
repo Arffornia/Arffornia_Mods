@@ -9,9 +9,14 @@ import fr.thegostsniperfr.arffornia.machine.MachineStatus;
  * @param progress   craft progress in thousandths, also the bath level: the charge melts into it as the recipe runs
  * @param burn       fire left in the firebox, in thousandths of the fuel item burning
  * @param hasFirebox false when a kinetic port drives the Smelter in place of its firebox hatch: no fire, no coal
+ * @param fuelLoaded fuel waits in the firebox's slot
  * @param tarInTank  the tar tank (only with a fluid port) holds tar, which can stop a batch as output full
  */
-public record SmelterState(MachineStatus status, int progress, int burn, boolean chargeEmpty, boolean hasFirebox, boolean tarInTank) {
+public record SmelterState(MachineStatus status, int progress, int burn, Charge charge, boolean hasFirebox, boolean fuelLoaded,
+                           boolean tarInTank) {
+    /** What is in the charge slots, judged by the recipes: nothing, part of a recipe, all of one, or something none takes. */
+    public enum Charge { EMPTY, PARTIAL, COMPLETE, REFUSED }
+
     /** The part the player looks at to fix a stop. */
     public enum Part { NONE, CHARGE, FIREBOX, OUTPUT }
 
@@ -57,16 +62,20 @@ public record SmelterState(MachineStatus status, int progress, int burn, boolean
         };
     }
 
-    /** The lang key of the sentence at the top of the screen; {@code %s} in the running sentence is the charge's name. */
+    /** The lang key of the sentence at the top of the screen; {@code %s} is the charge's name while it runs, else what the recipe
+     * still needs. */
     public String sentenceKey() {
         return switch (status) {
             case RUNNING -> "gui.arffornia.smelter.state.melting";
             case NO_ENERGY -> hasFirebox ? "gui.arffornia.smelter.state.no_fuel" : "gui.arffornia.smelter.state.no_rotation";
             // the machine reports one OUTPUT_FULL for items and tar alike: with tar in the tank, name both fixes
             case OUTPUT_FULL -> tarInTank ? "gui.arffornia.smelter.state.output_or_tank" : "gui.arffornia.smelter.state.output_full";
-            // idle with a charge: no recipe takes it yet, either too little of it or nothing that melts here
-            case IDLE -> chargeEmpty ? hasFirebox ? "gui.arffornia.smelter.state.waiting" : "gui.arffornia.smelter.state.waiting_kinetic"
-                    : "gui.arffornia.smelter.state.nothing";
+            case IDLE -> switch (charge) {
+                case EMPTY -> hasFirebox && !burning() && !fuelLoaded ? "gui.arffornia.smelter.state.waiting_fuel" : "gui.arffornia.smelter.state.waiting";
+                case PARTIAL -> "gui.arffornia.smelter.state.partial";
+                case COMPLETE -> "gui.arffornia.smelter.state.ready";
+                case REFUSED -> "gui.arffornia.smelter.state.refused";
+            };
             default -> status.translationKey();
         };
     }

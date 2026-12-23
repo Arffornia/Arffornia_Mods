@@ -203,10 +203,13 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return kineticDrives;
     }
 
-    /** Any block of the structure takes the signal: once formed, a player cannot tell where the controller was. */
+    /**
+     * Any block of the structure takes the signal: once formed, a player cannot tell where the controller was.
+     * Two blocks around must be loaded: a solid neighbour passes on the signal of its own neighbours.
+     */
     @Override
     protected boolean powered(ServerLevel level) {
-        return super.powered(level) || parts.stream().anyMatch(pos -> level.isAreaLoaded(pos, 1) && level.hasNeighborSignal(pos));
+        return super.powered(level) || parts.stream().anyMatch(pos -> level.isAreaLoaded(pos, 2) && level.hasNeighborSignal(pos));
     }
 
     /** Rotation first, since it costs nothing once a wheel turns, then FE, then fuel. */

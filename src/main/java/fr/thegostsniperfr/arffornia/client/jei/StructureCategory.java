@@ -2,7 +2,11 @@ package fr.thegostsniperfr.arffornia.client.jei;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialGuide;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
 import fr.thegostsniperfr.arffornia.multiblock.PartChoice;
@@ -19,8 +23,8 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -45,22 +49,22 @@ import java.util.TreeSet;
 public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
     public static final RecipeType<MultiblockPlan> TYPE = RecipeType.create(Arffornia.MODID, "structure", MultiblockPlan.class);
 
-    static final int VIEW_SIZE = 95;
-    private static final int WIDTH = 180;
+    static final int VIEW_SIZE = 84;
+    private static final int WIDTH = 184;
     private static final int HEIGHT = 148;
-    private static final int VIEW_Y = 21;
-    private static final int SLIDER_X = VIEW_SIZE + 3;
-    private static final int SLIDER_WIDTH = 9;
-    private static final int LIST_X = 122;
+    private static final int PAD = 5;
+    private static final int VIEW_Y = 28;
+    private static final int SLIDER_X = PAD + VIEW_SIZE + 5;
+    private static final int SLIDER_WIDTH = 20;
+    private static final int LIST_X = SLIDER_X + SLIDER_WIDTH + 6;
     private static final int COLUMNS = 3;
     private static final int SLOT = 18;
-    private static final int BUTTON_WIDTH = WIDTH - LIST_X;
-    private static final int BUTTON_HEIGHT = 16;
+    private static final int BUTTON_X = LIST_X + SLOT + 2;
+    private static final int BUTTON_WIDTH = WIDTH - PAD - BUTTON_X;
+    private static final int BUTTON_HEIGHT = SLOT;
     private static final int BUTTON_Y = VIEW_Y + VIEW_SIZE - BUTTON_HEIGHT;
-    private static final int WRENCH_Y = BUTTON_Y - SLOT - 4;
-    private static final int TEXT = 0xFF404040;
-    private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
-    private static final ResourceLocation BUTTON_HOVERED = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
+    private static final int LAST_STEP_Y = VIEW_Y + VIEW_SIZE + 5;
+    private static final IDrawable SLOT_FRAME = new SlotFrame();
 
     private final IDrawable icon;
 
@@ -105,12 +109,12 @@ public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
         for (Map.Entry<Block, Integer> entry : counts.entrySet()) {
             Block block = entry.getKey();
             builder.addSlot(RecipeIngredientRole.INPUT, LIST_X + 1 + index % COLUMNS * SLOT, VIEW_Y + 1 + index / COLUMNS * SLOT)
-                    .setStandardSlotBackground()
+                    .setBackground(SLOT_FRAME, 0, 0)
                     .addItemStack(new ItemStack(block, entry.getValue()))
                     .addRichTooltipCallback((slot, tooltip) -> tooltip.addAll(choices(plan, block)));
             index++;
         }
-        builder.addSlot(RecipeIngredientRole.CATALYST, LIST_X + 1, WRENCH_Y + 1).setStandardSlotBackground()
+        builder.addSlot(RecipeIngredientRole.CATALYST, LIST_X + 1, BUTTON_Y + 1).setBackground(SLOT_FRAME, 0, 0)
                 .addItemStack(new ItemStack(ModItems.WRENCH.get()))
                 .addRichTooltipCallback((slot, tooltip) -> tooltip.add(Component.translatable("jei.arffornia.structure.wrench")));
         plan.accepted().stream().filter(block -> !counts.containsKey(block))
@@ -143,7 +147,7 @@ public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
     public void createRecipeExtras(IRecipeExtrasBuilder builder, MultiblockPlan plan, IFocusGroup focuses) {
         Layers layers = new Layers(plan.height());
         if (ModList.get().isLoaded("guideme")) {
-            StructureView view = new StructureView(plan, layers, new ScreenRectangle(0, VIEW_Y, VIEW_SIZE, VIEW_SIZE));
+            StructureView view = new StructureView(plan, layers, new ScreenRectangle(PAD, VIEW_Y, VIEW_SIZE, VIEW_SIZE));
             builder.addWidget(view);
             builder.addGuiEventListener(view);
             GuideButton button = new GuideButton(plan);
@@ -157,13 +161,35 @@ public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
 
     @Override
     public void draw(MultiblockPlan plan, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
-        Font font = Minecraft.getInstance().font;
-        graphics.drawString(font, plan.definition().master().getName(), 0, 0, TEXT, false);
+        ArfKit.panel(graphics, 0, 0, WIDTH, HEIGHT);
+        ArfKit.text(graphics, ArfKit.fit(plan.definition().master().getName(), ArfKit.Font.DISPLAY, ArfKit.TITLE, WIDTH - 2 * PAD - 4), ArfKit.Font.DISPLAY,
+                ArfKit.TITLE, PAD + 4, 3, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
         Component size = plan.definition().shape().sizes().orElseGet(() -> Component.translatable("jei.arffornia.structure.size",
                 plan.span(Direction.Axis.X), plan.height(), plan.span(Direction.Axis.Z)));
-        graphics.drawString(font, size, 0, 10, TEXT, false);
-        graphics.drawWordWrap(font, Component.translatable("jei.arffornia.structure.last_step", plan.definition().trigger().getName()), 0,
-                HEIGHT - 2 * font.lineHeight, WIDTH, TEXT);
+        ArfKit.text(graphics, ArfKit.fit(size, ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH - 2 * PAD), ArfKit.Font.BODY, ArfKit.CAPTION, PAD, 16,
+                ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+        Component controller = plan.definition().trigger().getName().withStyle(style -> style.withColor(ArfKit.GOLD & 0xFFFFFF));
+        Component wrench = ModItems.WRENCH.get().getDefaultInstance().getHoverName().copy().withStyle(style -> style.withColor(ArfKit.GOLD & 0xFFFFFF));
+        ArfKit.lines(graphics, ArfKit.wrap(Component.translatable("jei.arffornia.structure.last_step", wrench, controller), ArfKit.Font.BODY, ArfKit.CAPTION,
+                WIDTH - 2 * PAD - 4, 2), ArfKit.CAPTION, 11, PAD, LAST_STEP_Y, ArfTokens.TEXT);
+    }
+
+    /** A slot in our screens' style around an item at (0, 0). */
+    private static final class SlotFrame implements IDrawable {
+        @Override
+        public int getWidth() {
+            return 16;
+        }
+
+        @Override
+        public int getHeight() {
+            return 16;
+        }
+
+        @Override
+        public void draw(GuiGraphics graphics, int x, int y) {
+            ArfKit.slot(graphics, x, y);
+        }
     }
 
     /** How many layers the page shows, counted from the ground: a builder sees what the world looks like at that point. */
@@ -182,7 +208,8 @@ public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
     }
 
     private static final class LayerSlider implements IRecipeWidget, IJeiGuiEventListener {
-        private static final int KNOB = 8;
+        private static final int KNOB = 14;
+        private static final int TRACK = 6;
 
         private final Layers layers;
 
@@ -206,22 +233,27 @@ public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
 
         @Override
         public void drawWidget(GuiGraphics graphics, double mouseX, double mouseY) {
-            graphics.fill(SLIDER_WIDTH / 2, KNOB / 2, SLIDER_WIDTH / 2 + 1, VIEW_SIZE - KNOB / 2, TEXT);
+            int trackX = (SLIDER_WIDTH - TRACK) / 2;
+            int knobY = knobY(layers.shown);
+            ArfKit.well(graphics, trackX, 0, TRACK, VIEW_SIZE);
+            graphics.fill(trackX + 1, knobY + KNOB / 2, trackX + TRACK - 1, VIEW_SIZE - 1, ArfTokens.ACCENT);
             for (int layer = 1; layer <= layers.count; layer++) {
                 int y = knobY(layer) + KNOB / 2;
-                graphics.fill(2, y, SLIDER_WIDTH - 2, y + 1, TEXT);
+                graphics.fill(1, y, trackX - 1, y + 1, layer <= layers.shown ? ArfTokens.ACCENT : ArfKit.CONTROL_BORDER);
+                graphics.fill(trackX + TRACK + 1, y, SLIDER_WIDTH - 1, y + 1, layer <= layers.shown ? ArfTokens.ACCENT : ArfKit.CONTROL_BORDER);
             }
             boolean hovered = mouseX >= 0 && mouseX < SLIDER_WIDTH && mouseY >= 0 && mouseY < VIEW_SIZE;
-            graphics.blitSprite(hovered ? BUTTON_HOVERED : BUTTON, 0, knobY(layers.shown), SLIDER_WIDTH, KNOB);
-            Component label = Component.translatable("jei.arffornia.structure.layer", layers.shown, layers.count);
-            Font font = Minecraft.getInstance().font;
-            graphics.drawString(font, label, -SLIDER_X, VIEW_SIZE + 3, TEXT, false);
+            ArfKit.chamfer(graphics, 0, knobY, SLIDER_WIDTH, KNOB, 3, 0, 3, 0, hovered ? ArfKit.GOLD : ArfTokens.ACCENT);
+            GuiLint.box(graphics, "button", 0, knobY, SLIDER_WIDTH, KNOB, ArfTokens.ACCENT, ArfTokens.SURFACE, "", true);
+            ArfKit.centredText(graphics, Component.translatable("jei.arffornia.structure.layer", layers.shown, layers.count), ArfKit.Font.UI, ArfKit.CAPTION,
+                    SLIDER_WIDTH / 2F, knobY, KNOB, ArfTokens.ON_ACCENT, TutorialPaint.Align.CENTER);
         }
 
         @Override
         public void getTooltip(ITooltipBuilder tooltip, double mouseX, double mouseY) {
             if (mouseX >= 0 && mouseX < SLIDER_WIDTH && mouseY >= 0 && mouseY < VIEW_SIZE) {
-                tooltip.add(Component.translatable("jei.arffornia.structure.slider"));
+                tooltip.add(Component.translatable("jei.arffornia.structure.layer_of", layers.shown, layers.count));
+                tooltip.add(Component.translatable("jei.arffornia.structure.slider").withStyle(ChatFormatting.GRAY));
             }
         }
 
@@ -257,12 +289,12 @@ public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
 
         @Override
         public ScreenPosition getPosition() {
-            return new ScreenPosition(LIST_X, BUTTON_Y);
+            return new ScreenPosition(BUTTON_X, BUTTON_Y);
         }
 
         @Override
         public ScreenRectangle getArea() {
-            return new ScreenRectangle(LIST_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT);
+            return new ScreenRectangle(BUTTON_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT);
         }
 
         private static boolean isOver(double mouseX, double mouseY) {
@@ -271,9 +303,8 @@ public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
 
         @Override
         public void drawWidget(GuiGraphics graphics, double mouseX, double mouseY) {
-            graphics.blitSprite(isOver(mouseX, mouseY) ? BUTTON_HOVERED : BUTTON, 0, 0, BUTTON_WIDTH, BUTTON_HEIGHT);
-            graphics.drawCenteredString(Minecraft.getInstance().font, Component.translatable("jei.arffornia.structure.guide"),
-                    BUTTON_WIDTH / 2, (BUTTON_HEIGHT - 8) / 2, 0xFFFFFFFF);
+            ArfKit.button(graphics, 0, 0, BUTTON_WIDTH, BUTTON_HEIGHT, Component.translatable("jei.arffornia.structure.guide"), ArfKit.Variant.SECONDARY,
+                    isOver(mouseX, mouseY), true);
         }
 
         @Override

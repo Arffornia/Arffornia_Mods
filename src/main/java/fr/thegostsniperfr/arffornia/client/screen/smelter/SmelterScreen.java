@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
@@ -13,17 +14,19 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.mixin.SlotPositionAccessor;
+import fr.thegostsniperfr.arffornia.client.screen.MachineHints;
 import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterLayout.Rect;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
+import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.RedstoneMode;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
+import fr.thegostsniperfr.arffornia.recipe.MachineNeeds;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
-import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
@@ -32,6 +35,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -47,7 +52,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -87,11 +91,8 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     private static final boolean RECIPE_VIEWER = ModList.get().isLoaded("jei");
     private static final int TOP_CLEARANCE = 34;
     private static final int SIDEBAR_CLEARANCE = 72;
-    private static final ItemStack GHOST_CHARGE = new ItemStack(Items.RAW_IRON);
     private static final ItemStack GHOST_FUEL = new ItemStack(Items.COAL);
     private static final ItemStack[] REDSTONE_ICONS = {new ItemStack(Items.GUNPOWDER), new ItemStack(Items.REDSTONE), new ItemStack(Items.REDSTONE_TORCH)};
-    private static final int GHOST_VEIL = 0xB4140F1A;
-    private static final int GHOST_VEIL_DARK_ITEM = 0x60C8BEDC;
     private static final int GRID_LINE = 0x0BB9A9B6;
     private static final int LEADER = 0xFFB3A7C2;
     private static final String[] MELT = {"loc_melt_1", "loc_melt_2", "loc_melt_3"};
@@ -128,14 +129,16 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     private long castAt = -FLOW_MS;
     private ItemStack dropping = ItemStack.EMPTY;
     private ItemStack casting = ItemStack.EMPTY;
-    private List<ItemStack> recipeFor = List.of();
-    @Nullable
-    private MachineRecipe recipe;
+    private final MachineHints hints;
     private long lastFrameNanos;
+    private float pitch = PITCH;
+    private float yaw = YAW;
+    private boolean turning;
     private float workClock = 1;
 
     public SmelterScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        hints = new MachineHints(menu);
     }
 
     private static CutawayModel model() {
@@ -143,6 +146,16 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             model = new CutawayModel(MODEL);
         }
         return model;
+    }
+
+    /** Loads the kiln, its texture and the light ahead of the first open, which would otherwise stall while they load. */
+    public static void warmUp() {
+        ensureGlow();
+        CutawayModel kiln = model();
+        kiln.loadTexture();
+        try (ByteBufferBuilder discarded = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE)) {
+            kiln.render(new PoseStack(), MultiBufferSource.immediate(discarded), LightTexture.FULL_BRIGHT, 0);
+        }
     }
 
     @Override
@@ -249,8 +262,11 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         int capacity = menu.data().get(MachineData.FLUID_CAPACITY);
         // a tar batch needs room in the tank, so any tar in it may be what blocks: the sentence then names both fixes
         boolean tarInTank = menu.hasTank() && capacity > 0 && menu.data().get(MachineData.FLUID_AMOUNT) > 0;
-        return new SmelterState(MachineData.status(menu.data()), menu.data().get(MachineData.PROGRESS), menu.data().get(MachineData.BURN), chargeEmpty,
-                menu.hasFuel(), tarInTank);
+        SmelterState.Charge charge = chargeEmpty ? SmelterState.Charge.EMPTY : hints.recipe() == null ? SmelterState.Charge.REFUSED
+                : hints.isComplete() ? SmelterState.Charge.COMPLETE : SmelterState.Charge.PARTIAL;
+        boolean fuelLoaded = menu.hasFuel() && menu.getSlot(menu.layout().size()).hasItem();
+        return new SmelterState(MachineData.status(menu.data()), menu.data().get(MachineData.PROGRESS), menu.data().get(MachineData.BURN), charge,
+                menu.hasFuel(), fuelLoaded, tarInTank);
     }
 
     /** The share of the arrival played, 1 once it ended, was skipped or is not played. */
@@ -284,7 +300,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         if (strip.w() < 180 + w) {
             return null;
         }
-        return new Rect(strip.right() - 6 - w, strip.y() + (strip.h() - 16) / 2, w, 16);
+        return new Rect(strip.right() - 6 - w, strip.y() + (strip.h() - L.recipesHeight()) / 2, w, L.recipesHeight());
     }
 
     private boolean over(Rect rect, double mouseX, double mouseY) {
@@ -309,7 +325,31 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
                 return true;
             }
         }
+        if (button == 0 && over(L.view(), mouseX, mouseY) && menu.getCarried().isEmpty()) {
+            turning = true;
+            return true;
+        }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /** Dragging in the view turns the kiln, from level with it to well above. */
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (!turning) {
+            return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        }
+        yaw += (float) dragX;
+        pitch = Math.clamp(pitch + (float) dragY, 0, 70);
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (turning && button == 0) {
+            turning = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     private void click() {
@@ -335,6 +375,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         lastFrameNanos = now;
         MachineMotion.frame(frameMs);
         float seconds = Math.min(0.1F, frameMs / 1000);
+        hints.update();
         SmelterState state = state();
         if (state.running() && MachineMotion.level() != ClientConfig.MachineMotion.STATIC) {
             workClock = (workClock + seconds) % WORK_LOOP;
@@ -400,9 +441,15 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         for (Slot slot : menu.slots) {
             slotFrame(graphics, slot.x - 1, slot.y - 1, ArfTokens.PLUM_700);
         }
+        if (menu.hasFuel()) {
+            // coal is near black: it needs a lighter bed than the other slots
+            Slot fuel = menu.getSlot(menu.layout().size());
+            graphics.fill(fuel.x, fuel.y, fuel.x + 16, fuel.y + 16, MachineHints.PLATE);
+        }
         if (fault == SmelterState.Part.FIREBOX && menu.hasFuel()) {
             Slot fuel = menu.getSlot(menu.layout().size());
             slotFrame(graphics, fuel.x - 1, fuel.y - 1, ArfTokens.STATE_DANGER);
+            graphics.fill(fuel.x, fuel.y, fuel.x + 16, fuel.y + 16, MachineHints.PLATE);
             Slot coal = firstFuelInInventory();
             if (coal != null) {
                 slotFrame(graphics, coal.x - 1, coal.y - 1, ArfTokens.ACCENT);
@@ -426,12 +473,10 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         if (frame.chrome() >= 0.6F) {
             controls(graphics, mouseX, mouseY);
             if (frame.settled()) {
-                for (int i = 0; i < menu.layout().inputs(); i++) {
-                    ghost(graphics, menu.getSlot(i), GHOST_CHARGE, GHOST_VEIL);
-                }
-                if (menu.hasFuel()) {
-                    // coal is near black: a lighter veil keeps it as visible as the faded ore
-                    ghost(graphics, menu.getSlot(menu.layout().size()), GHOST_FUEL, GHOST_VEIL_DARK_ITEM);
+                hints.drawMissing(graphics, leftPos, topPos);
+                if (menu.hasFuel() && !menu.getSlot(menu.layout().size()).hasItem()) {
+                    Slot fuel = menu.getSlot(menu.layout().size());
+                    MachineHints.draw(graphics, GHOST_FUEL, leftPos + fuel.x, topPos + fuel.y);
                 }
             }
         }
@@ -444,18 +489,17 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         int body = L.bodyHeight();
         int w = L.width();
         ArfKit.frame(graphics, drawer.x(), drawer.y(), drawer.w(), drawer.h(), 0, 0, 6, 6);
-        ArfKit.frame(graphics, 0, 0, w, body, 8, 2, 8, 2);
+        ArfKit.frame(graphics, 0, 0, w, body, ArfKit.CORNER, 2, ArfKit.CORNER, 2);
         // open the seam: the body's bottom edge and shadow give way to the drawer's inside
         graphics.fill(drawer.x() + 2, body - 3, drawer.right() - 2, body + 2, ArfKit.PANEL_FILL);
         graphics.fill(drawer.x() + 1, body - 3, drawer.x() + 2, body + 2, ArfTokens.BORDER);
         graphics.fill(drawer.right() - 2, body - 3, drawer.right() - 1, body + 2, ArfTokens.BORDER);
-        ArfKit.stroke(graphics, ArfTokens.ACCENT, 1.5F, 8.5F, 8.5F, 1.5F, 1);
-        ArfKit.stroke(graphics, ArfTokens.ACCENT, w - 8.5F, body - 1.5F, w - 1.5F, body - 8.5F, 1);
+        ArfKit.cornerTicks(graphics, 0, 0, w, body);
         int header = L.header();
         ArfKit.chamfer(graphics, 2, 2, w - 4, header - 2, 7, 1, 0, 0, ArfTokens.PLUM_900);
         graphics.fill(2, header, w - 2, header + 1, ArfTokens.BORDER);
         int titleW = Math.round(ArfKit.width(title, ArfKit.Font.DISPLAY, titleSize()));
-        graphics.fill(L.title().x(), header - 1, L.title().x() + titleW, header + 1, ArfTokens.ACCENT);
+        graphics.fill(L.title().x(), header, L.title().x() + titleW, header + 1, ArfTokens.ACCENT);
     }
 
     private float titleSize() {
@@ -517,12 +561,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         if (!menu.hasFuel()) {
             return null;
         }
-        Rect card = L.hearth();
-        if (L.compact()) {
-            // a short hearth keeps its slot and number; the bar needs a row of its own
-            return card.h() >= 38 + L.labelRow() ? new Rect(card.x() + 4, card.y() + 28 + L.labelRow(), card.w() - 8, 6) : null;
-        }
-        return new Rect(card.x() + 6, card.y() + 46, card.w() - 12, 6);
+        return L.fuelBar();
     }
 
     @Nullable
@@ -537,7 +576,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     /** The bath bar in the strip: a fixed width, so a set bath only changes the value's words. */
     /** The current smelt's item icons need a row of their own: a short compact card shows only the time left. */
     private boolean showsRecipeIcons() {
-        return recipe != null && (!L.compact() || L.smelt().h() >= 40 + L.labelRow() || eta(state()) == null);
+        return recipe() != null && (!L.compact() || L.smelt().h() >= 40 + L.labelRow() || eta(state()) == null);
     }
 
     private Rect bathBarRect() {
@@ -586,7 +625,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             int[] at = smeltIcons();
             graphics.renderFakeItem(recipeInput(), leftPos + at[0], topPos + at[1]);
             ArfIcons.ARROW.draw(graphics, leftPos + at[0] + 21, topPos + at[1] + 4, 1);
-            graphics.renderFakeItem(recipe.mainResult(), leftPos + at[0] + 30, topPos + at[1]);
+            graphics.renderFakeItem(recipe().mainResult(), leftPos + at[0] + 30, topPos + at[1]);
         }
     }
 
@@ -600,19 +639,14 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         return L.compact() ? new int[]{card.x() + 4, card.y() + 4 + L.labelRow()} : new int[]{card.x() + 6, card.y() + 22};
     }
 
-    private static boolean sameStacks(List<ItemStack> a, List<ItemStack> b) {
-        if (a.size() != b.size()) {
-            return false;
-        }
-        for (int i = 0; i < a.size(); i++) {
-            if (!ItemStack.matches(a.get(i), b.get(i))) {
-                return false;
+    /** The recipe's first ingredient as it lies in the machine, whatever slot it is in. */
+    private ItemStack recipeInput() {
+        for (int i = 0; recipe() != null && i < menu.layout().inputs(); i++) {
+            ItemStack stack = menu.getSlot(i).getItem();
+            if (recipe().ingredients().getFirst().ingredient().test(stack)) {
+                return stack.copyWithCount(1);
             }
         }
-        return true;
-    }
-
-    private ItemStack recipeInput() {
         for (int i = 0; i < menu.layout().inputs(); i++) {
             ItemStack stack = menu.getSlot(i).getItem();
             if (!stack.isEmpty()) {
@@ -622,42 +656,10 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         return ItemStack.EMPTY;
     }
 
-    /** The Smelter recipe the whole charge makes, looked up again only when a charge slot's stack or count changes. */
-    private void findRecipe() {
-        List<ItemStack> charge = new ArrayList<>();
-        for (int i = 0; i < menu.layout().inputs(); i++) {
-            charge.add(menu.getSlot(i).getItem().copy());
-        }
-        if (sameStacks(charge, recipeFor)) {
-            return;
-        }
-        recipeFor = charge;
-        recipe = null;
-        if (charge.stream().allMatch(ItemStack::isEmpty) || minecraft.level == null) {
-            return;
-        }
-        for (RecipeHolder<MachineRecipe> holder : minecraft.level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get())) {
-            MachineRecipe candidate = holder.value();
-            if (candidate.machine().equals(MachineTypes.SMELTER.id()) && !candidate.results().isEmpty() && candidate.allocate(charge).isPresent()) {
-                recipe = candidate;
-                return;
-            }
-        }
-    }
-
-    /** A faded picture of what goes in an empty slot, so a new player sees ore on the left and coal in the firebox. */
-    private void ghost(GuiGraphics graphics, Slot slot, ItemStack hint, int veil) {
-        if (slot.hasItem()) {
-            return;
-        }
-        int x = leftPos + slot.x;
-        int y = topPos + slot.y;
-        graphics.renderFakeItem(hint, x, y);
-        graphics.pose().pushPose();
-        // over the hint item (about z 158), under the stack counts of the slots beside it (z 200)
-        graphics.pose().translate(0, 0, 160);
-        graphics.fill(x, y, x + 16, y + 16, veil);
-        graphics.pose().popPose();
+    /** The recipe the charge makes; null until all of it is in. */
+    @Nullable
+    private MachineRecipe recipe() {
+        return hints.isComplete() ? hints.recipe() : null;
     }
 
     @Override
@@ -717,8 +719,8 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         float scale = kilnScale();
         pose.translate(vx + L.view().w() / 2F, vy + L.view().h() * 0.5F, ArrivalCamera.DEPTH);
         pose.scale(scale, -scale, scale);
-        pose.mulPose(Axis.XP.rotationDegrees(PITCH));
-        pose.mulPose(Axis.YP.rotationDegrees(YAW));
+        pose.mulPose(Axis.XP.rotationDegrees(pitch));
+        pose.mulPose(Axis.YP.rotationDegrees(yaw));
         pose.translate(-0.5F, -0.51F - PIVOT.y, -0.5F);
         Lighting.setupForEntityInInventory();
         geo.render(pose, graphics.bufferSource(), LightTexture.FULL_BRIGHT, partialTick);
@@ -1044,11 +1046,11 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             // French puts a space before "%", so the number can reach the flame: the flame keeps 2 px from it, moving up to
             // the label row when the slot leaves no room beside the number, and goes only on a card with no label row
             if (flameX + flame.width() + 2 <= numberX) {
-                flame.draw(graphics, flameX, slotY + 5, alpha);
+                flame.draw(graphics, flameX, slotY + (L.fuelBarBesideSlot() ? 1 : 5), alpha);
             } else if (L.compact() && labelled()) {
                 flame.draw(graphics, hearth.right() - 6 - flame.width(), hearth.y() + 3 + (L.labelRow() - flame.height()) / 2, alpha);
             }
-            ArfKit.centredText(graphics, burn, ArfKit.Font.STRONG, burnSize, hearth.right() - 6, slotY, 18, fade(ArfKit.GOLD, alpha),
+            ArfKit.centredText(graphics, burn, ArfKit.Font.STRONG, burnSize, hearth.right() - 6, slotY, L.fuelBarBesideSlot() ? 12 : 18, fade(ArfKit.GOLD, alpha),
                     TutorialPaint.Align.RIGHT);
         }
         Rect tar = L.tar();
@@ -1082,7 +1084,11 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     private MutableComponent sentence(SmelterState state) {
-        return Component.translatable(state.sentenceKey(), recipeInput().getHoverName());
+        if (state.running()) {
+            return Component.translatable(state.sentenceKey(), recipeInput().getHoverName());
+        }
+        return hints.missing().isEmpty() && state.charge() == SmelterState.Charge.EMPTY && state.status() == MachineStatus.IDLE
+                ? Component.translatable("gui.arffornia.smelter.state.see_recipes") : Component.translatable(state.sentenceKey(), MachineNeeds.names(hints.missing()));
     }
 
     /** Every card names itself in its top row, except in a compact body too short for that row. */
@@ -1141,7 +1147,6 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
      */
     private boolean smelt(GuiGraphics graphics, SmelterState state, float alpha) {
         Rect card = L.smelt();
-        findRecipe();
         boolean paused = !state.running();
         if (labelled()) {
             cardLabel(graphics, card, state.smeltKey(), fade(paused ? ArfTokens.TEXT_MUTED : ArfTokens.ACCENT_TEXT, alpha));
@@ -1152,7 +1157,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         if (showsRecipeIcons()) {
             y += 20;
             if (!L.compact() && card.h() >= 100) {
-                List<FormattedText> name = ArfKit.wrap(recipe.mainResult().getHoverName(), ArfKit.Font.BODY, ArfKit.CAPTION, width, 2);
+                List<FormattedText> name = ArfKit.wrap(recipe().mainResult().getHoverName(), ArfKit.Font.BODY, ArfKit.CAPTION, width, 2);
                 y += ArfKit.lines(graphics, name, ArfKit.CAPTION, 10, card.x() + pad, y, fade(ArfTokens.TEXT, alpha)) + 4;
             }
         }
@@ -1266,7 +1271,8 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             if (!hoveredSlot.hasItem()) {
                 int index = menu.slots.indexOf(hoveredSlot);
                 if (index < menu.layout().inputs()) {
-                    lines.add(Component.translatable("gui.arffornia.smelter.tip.charge"));
+                    lines.add(hints.missing().isEmpty() ? Component.translatable("gui.arffornia.smelter.state.see_recipes")
+                            : Component.translatable("gui.arffornia.smelter.state.waiting", MachineNeeds.names(hints.missing())));
                 } else if (menu.hasFuel() && index == menu.layout().size()) {
                     lines.add(Component.translatable("gui.arffornia.machine.fuel"));
                 }
@@ -1293,8 +1299,8 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             lines.add(Component.translatable("gui.arffornia.smelter.tip.tar").withStyle(ChatFormatting.GRAY));
         } else if (L.smelt().contains(x, y)) {
             lines.add(Component.translatable(state.smeltKey()));
-            if (recipe != null) {
-                lines.add(Component.translatable("gui.arffornia.smelter.tip.makes", recipe.mainResult().getHoverName()).withStyle(ChatFormatting.GRAY));
+            if (recipe() != null) {
+                lines.add(Component.translatable("gui.arffornia.smelter.tip.makes", recipe().mainResult().getHoverName()).withStyle(ChatFormatting.GRAY));
             }
             lines.add(sentence(state).withStyle(ChatFormatting.GRAY));
         } else if (!labelled() && L.ore().contains(x, y)) {

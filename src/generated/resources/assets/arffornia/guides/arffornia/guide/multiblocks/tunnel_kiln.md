@@ -9,7 +9,7 @@ item_ids:
 
 # Tunnel Kiln
 
-Build the structure, then use the Wrench on <ItemLink id="arffornia:tunnel_kiln_entry" optional /> to form it.
+Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:tunnel_kiln_entry" optional />, the Wrench in hand.
 
 The tunnel runs straight back from the entry, through 3 to 24 segments, to the Tunnel Kiln Exit. Each segment is a ring of eight Tunnel Kiln Casing around an open centre; glass may replace casing in a segment. The ring around the entry holds the Item Input and Energy Input Ports, the ring around the exit the Item Output Port.
 
@@ -132,3 +132,7 @@ Every item spends its recipe's time inside the tunnel. A segment holds one item 
   <Block id="arffornia:tunnel_kiln_casing" x="1" y="0" z="4" />
   <Block id="arffornia:tunnel_kiln_casing" x="2" y="0" z="4" />
 </GameScene>
+
+### Last step
+
+Hold the <ItemLink id="arffornia:wrench" optional /> and right-click the <ItemLink id="arffornia:tunnel_kiln_entry" optional />. The blocks become the machine.

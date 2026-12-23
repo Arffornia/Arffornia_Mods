@@ -9,7 +9,7 @@ item_ids:
 
 # Spectromètre
 
-Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:spectrometer_core" optional /> pour la former.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:spectrometer_core" optional />, la Clé à molette en main.
 
 ## Blocs nécessaires
 
@@ -245,3 +245,7 @@ Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:spectro
   <Block id="arffornia:machine_casing" x="3" y="0" z="4" />
   <Block id="arffornia:machine_casing" x="4" y="0" z="4" />
 </GameScene>
+
+### Dernière étape
+
+Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:spectrometer_core" optional />. Les blocs deviennent la machine.

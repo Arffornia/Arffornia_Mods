@@ -147,18 +147,18 @@ public final class MultiblockStructureProvider implements DataProvider {
     private static final Map<GuideMarkdown.Language, String> SMELTER_NOTES = Map.of(
             GuideMarkdown.Language.EN, """
                     The Smelter burns coal or any furnace fuel: put it in the Firebox, the hatch under the fire window, by \
-                    hand or with a hopper. Ore goes in through the Item Input Port in the middle of the top, under the \
-                    crown's hopper: a hopper set on top feeds it. Ingots come out of the Item Output Port, low on the tap \
-                    side. It takes no electricity. With Create, a Kinetic Input Port turned at 32 RPM or more may take the \
+                    hand or with a hopper. The ingredients go in through the Item Input Port in the middle of the top, under \
+                    the crown's hopper: a hopper set on top feeds it. The result comes out of the Item Output Port, low on \
+                    the tap side. It takes no electricity. With Create, a Kinetic Input Port turned at 32 RPM or more may take the \
                     Firebox's place.
 
                     One brick of the middle layer may be a Fluid Output Port. The Smelter needs it to keep wood tar: \
                     empty it with a bucket or a pipe.""",
             GuideMarkdown.Language.FR, """
                     La Fonderie brûle du charbon ou n'importe quel combustible de four : mets-le dans le Foyer, la trappe sous \
-                    la fenêtre du feu, à la main ou avec un entonnoir. Le minerai entre par le Port d'entrée d'objets au milieu \
-                    du sommet, sous la trémie : un entonnoir posé dessus l'alimente. Les lingots sortent par le Port de sortie \
-                    d'objets, en bas du côté du bec de coulée. Elle n'utilise pas d'électricité. Avec Create, un Port d'entrée \
+                    la fenêtre du feu, à la main ou avec un entonnoir. Les ingrédients entrent par le Port d'entrée d'objets au \
+                    milieu du sommet, sous la trémie : un entonnoir posé dessus l'alimente. Le résultat sort par le Port de \
+                    sortie d'objets, en bas du côté du bec de coulée. Elle n'utilise pas d'électricité. Avec Create, un Port d'entrée \
                     cinétique tourné à 32 tr/min ou plus peut prendre la place du Foyer.
 
                     Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fonderie en a besoin pour \
@@ -502,7 +502,7 @@ public final class MultiblockStructureProvider implements DataProvider {
             writes.add(DataProvider.saveStable(cache, definition(multiblock), data.resolve("multiblock/" + multiblock.id() + ".json")));
             for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
                 writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, multiblock.id(), multiblock.trigger(),
-                        multiblock.layers(), multiblock.keys(), multiblock.notes().getOrDefault(language, ""), language)));
+                        multiblock.layers(), multiblock.keys(), multiblock.notes().getOrDefault(language, "") + MaterialRecipeProvider.guideTable(multiblock.id(), language), language)));
             }
         }
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));

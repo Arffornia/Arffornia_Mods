@@ -10,6 +10,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -41,6 +42,12 @@ public record MachineRecipe(ResourceLocation machine, Optional<String> stage, Li
                             int energy, int time) implements Recipe<MachineRecipeInput> {
 
     public static final int DEFAULT_TIME = 200;
+
+    /** Which recipe a machine runs when its inputs suit several: more ingredients first, then more made. Screens use it to name that recipe. */
+    public static final Comparator<RecipeHolder<MachineRecipe>> SEARCH_ORDER = Comparator
+            .comparing((RecipeHolder<MachineRecipe> holder) -> -holder.value().ingredients().size())
+            .thenComparing(holder -> -holder.value().mainResult().getCount())
+            .thenComparing(holder -> holder.id().toString());
     private static final int MAX_FLUIDS = 8;
 
     /** Spec 028 writes a fluid result as {@code {"fluid", "amount"}}, the way a fluid ingredient names its fluid. */

@@ -9,11 +9,26 @@ item_ids:
 
 # Assembler
 
-Build the structure, then use the Wrench on <ItemLink id="arffornia:assembler_controller" optional /> to form it.
+Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:assembler_controller" optional />, the Wrench in hand.
 
 The Assembler joins up to four items and one fluid into one part, one part at a time. Put the items into the Item Input Port and wood tar into the Fluid Input Port, with a bucket or a pipe; take the part from the Item Output Port.
 
 The drive block at the back powers it. Pick one: the Energy Input Port (any mod's electricity, 2,000 FE a part), a Firebox (furnace fuel, one coal for eight parts) or, with Create, a Kinetic Input Port turned by a shaft at 32 RPM or more. All three work at the same speed. Without fuel, power or rotation the Assembler waits.
+
+## What it makes
+
+| Put in | Get |
+|---|---|
+| 4 <ItemLink id="minecraft:oak_planks" optional />, 100 mB <ItemLink id="arffornia:wood_tar_bucket" optional /> | 4 <ItemLink id="arffornia:tarred_plank" optional /> |
+| 1 <ItemLink id="minecraft:copper_ingot" optional />, 1 <ItemLink id="minecraft:string" optional />, 1 <ItemLink id="minecraft:honeycomb" optional /> | 4 <ItemLink id="arffornia:waxed_wire" optional /> |
+| 2 <ItemLink id="arffornia:waxed_wire" optional />, 1 <ItemLink id="minecraft:iron_ingot" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:thermopile" optional /> |
+| 2 <ItemLink id="arffornia:crucible_steel_ingot" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:crusher_jaw" optional /> |
+| 1 <ItemLink id="arffornia:galena_crystal" optional />, 1 <ItemLink id="arffornia:waxed_wire" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:crystal_detector" optional /> |
+| 3 <ItemLink id="minecraft:paper" optional />, 100 mB <ItemLink id="arffornia:wood_tar_bucket" optional /> | 1 <ItemLink id="arffornia:polymer_plate" optional /> |
+| 6 <ItemLink id="minecraft:bone_meal" optional />, 2 <ItemLink id="minecraft:wheat" optional />, 1 <ItemLink id="arffornia:charged_lens" optional /> | 1 <ItemLink id="arffornia:growth_matrix" optional /> |
+| 2 <ItemLink id="arffornia:polymer_plate" optional />, 3 <ItemLink id="arffornia:crucible_steel_ingot" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:pressure_frame" optional /> |
+
+JEI shows every recipe: press its uses key (U by default) on the controller.
 
 ## Blocks needed
 
@@ -84,3 +99,7 @@ The drive block at the back powers it. Pick one: the Energy Input Port (any mod'
   <Block id="minecraft:iron_bars" x="1" y="0" z="1" />
   <Block id="minecraft:iron_bars" x="2" y="0" z="1" />
 </GameScene>
+
+### Last step
+
+Hold the <ItemLink id="arffornia:wrench" optional /> and right-click the <ItemLink id="arffornia:assembler_controller" optional />. The blocks become the machine.

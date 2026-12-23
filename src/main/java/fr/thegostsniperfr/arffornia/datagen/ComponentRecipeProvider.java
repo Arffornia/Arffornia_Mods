@@ -11,6 +11,7 @@ import net.minecraft.data.PackOutput;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 /**
  * Crafting-table recipes of the Arffornia components (spec 017 Noyau draft, stages 1 to 3). Their inputs come from
@@ -72,6 +73,10 @@ public final class ComponentRecipeProvider implements DataProvider {
     }
 
     private record MachineRecipe(String name, JsonObject json) {
+    }
+
+    static Stream<JsonObject> assemblerRecipeJson() {
+        return assemblerRecipes().stream().map(MachineRecipe::json);
     }
 
     private static List<MachineRecipe> machineRecipes() {

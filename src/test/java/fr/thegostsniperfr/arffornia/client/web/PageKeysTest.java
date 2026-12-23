@@ -12,6 +12,7 @@ class PageKeysTest {
     private static final int GLFW_MOD_SHIFT = 0x1;
     private static final int GLFW_MOD_CONTROL = 0x2;
     private static final int GLFW_KEY_T = 84;
+    private static final int GLFW_KEY_LEFT_CONTROL = 341;
     private static final int GLFW_KEY_KP_7 = 327;
 
     @Test
@@ -38,5 +39,20 @@ class PageKeysTest {
     @Test
     void controlReachesThePageForShortcutsLikeCtrlK() {
         assertEquals(InputEvent.CTRL_DOWN_MASK, PageKeys.awtModifiers(GLFW_MOD_CONTROL));
+    }
+
+    @Test
+    void releasingControlLeavesNoControlForTheNextWheelTurn() {
+        assertEquals(0, PageKeys.modifiersAfterRelease(GLFW_KEY_LEFT_CONTROL, GLFW_MOD_CONTROL));
+    }
+
+    @Test
+    void releasingAnotherKeyKeepsTheControlStillHeld() {
+        assertEquals(GLFW_MOD_CONTROL, PageKeys.modifiersAfterRelease(GLFW_KEY_T, GLFW_MOD_CONTROL));
+    }
+
+    @Test
+    void releasingControlKeepsTheShiftStillHeld() {
+        assertEquals(GLFW_MOD_SHIFT, PageKeys.modifiersAfterRelease(GLFW_KEY_LEFT_CONTROL, GLFW_MOD_CONTROL | GLFW_MOD_SHIFT));
     }
 }

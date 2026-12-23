@@ -236,8 +236,9 @@ public final class WebProgressionScreen extends Screen {
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
         WebBrowser browser = WebProgression.browser();
-        if (browser != null && !WebProgression.sendPrintableKey(browser, false, keyCode, scanCode, modifiers)) {
-            browser.sendKeyRelease(keyCode, scanCode, modifiers);
+        int held = PageKeys.modifiersAfterRelease(keyCode, modifiers);
+        if (browser != null && !WebProgression.sendPrintableKey(browser, false, keyCode, scanCode, held)) {
+            browser.sendKeyRelease(keyCode, scanCode, held);
         }
         return true;
     }

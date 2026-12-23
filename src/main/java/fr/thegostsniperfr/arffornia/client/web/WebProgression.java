@@ -191,6 +191,8 @@ public final class WebProgression {
     static void hidden() {
         visible = false;
         if (browser != null) {
+            // A Ctrl held while the screen closes is released outside it: the page would keep it for the next wheel turn.
+            browser.sendKeyRelease(GLFW.GLFW_KEY_LEFT_CONTROL, 0, 0);
             browser.setFocus(false);
             browser.setWindowlessFrameRate(HIDDEN_FPS);
         }

@@ -1,7 +1,11 @@
 package fr.thegostsniperfr.arffornia.scene;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
+import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
+import net.minecraft.core.GlobalPos;
 import java.util.function.Predicate;
-import java.util.Arrays;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -130,6 +134,10 @@ public final class RocketScene {
      */
     static List<Shot> play(ServerLevel level, ServerPlayer player, BlockPos base) {
         ElevatorScene.place(level, player, controller(base), Direction.SOUTH, ElevatorPhases.LAST);
+        // The team's own, as after placing the kit: a stage that opens has to find it.
+        GlobalPos post = GlobalPos.of(level.dimension(), controller(base));
+        PlacedElevators.get(level.getServer()).add(elevator(level.getServer(), base).getLinkedProgressionId(), post);
+        PlacedElevators.get(level.getServer()).setPhase(post, ElevatorPhases.LAST);
         List<Shot> shots = new ArrayList<>();
         shots.add(play(base, "01_goal_asked", -6, 3.2, 22, 0, 3, 8, server -> goal(server, base, "first", "iron_ingot 32", "copper_ingot 16"), pad -> true));
         shots.add(play(base, "02_hand", -9.5, 1.7, 17.4, -9.5, 0.6, 14.5, server -> hold(server, new ItemStack(Items.IRON_INGOT, 20)), pad -> true));
@@ -196,13 +204,19 @@ public final class RocketScene {
 
     /** Targets a goal made for the scene, each requirement written {@code item count}. */
     private static void goal(MinecraftServer server, BlockPos base, String name, String... asked) {
-        SpaceElevatorBlockEntity elevator = elevator(server, base);
-        String key = "scene/" + name;
-        ProgressionBackends.fake().putModelMilestone(key, 1);
-        ProgressionModels.apply(server, ProgressionModel.of(ProgressionBackends.fake().model(), "scene-" + name));
+        goal(server, elevator(server, base), "scene/" + name, 1, List.of(asked));
+    }
+
+    static Item item(String name) {
+        return BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(name));
+    }
+
+    static void goal(MinecraftServer server, SpaceElevatorBlockEntity elevator, String key, int stage, List<String> asked) {
+        ProgressionBackends.fake().putModelMilestone(key, stage);
+        ProgressionModels.apply(server, ProgressionModel.of(ProgressionBackends.fake().model(), key));
         ProgressionSnapshot now = Progressions.find(server, elevator.getLinkedProgressionId()).orElseThrow();
-        Progressions.store(server, new ProgressionSnapshot(now.id(), now.completedMilestones(), name.hashCode(), false, now.completedKeys(), 1, key));
-        elevator.setCachedMilestoneDetails(new ArfforniaApiDtos.MilestoneDetails(name.hashCode(), key, "Scene goal", "", 1, 1, 0, List.of(), Arrays.stream(asked)
+        Progressions.store(server, new ProgressionSnapshot(now.id(), now.completedMilestones(), key.hashCode(), false, now.completedKeys(), stage, key));
+        elevator.setCachedMilestoneDetails(new ArfforniaApiDtos.MilestoneDetails(key.hashCode(), key, "Scene goal", "", 1, 1, 0, List.of(), asked.stream()
                 .map(line -> line.split(" ")).map(line -> new ArfforniaApiDtos.MilestoneRequirement("minecraft:" + line[0], line[0], Integer.parseInt(line[1]))).toList()));
     }
 

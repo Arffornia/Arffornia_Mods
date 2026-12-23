@@ -61,7 +61,8 @@ public final class RocketCommand {
     private static int flight(CommandContext<CommandSourceStack> context, String done, BiFunction<RocketShow, Long, RocketShow> change) {
         return nearest(context, done, (elevator, tick) -> {
             RocketShow show = elevator.pad().show();
-            elevator.pad().setShow(change.apply(show != null ? show : RocketShow.at(RocketShow.Size.GOAL, elevator.level(), tick), tick));
+            elevator.pad().setShow(change.apply(show != null && show.level() == elevator.level() ? show
+                    : RocketShow.at(show != null ? show.size() : RocketShow.Size.GOAL, elevator.level(), tick), tick));
         });
     }
 

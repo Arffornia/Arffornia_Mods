@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: rocket-model scene-gifs scene-gpu perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
+.PHONY: rocket-model rocket-demo scene-gifs scene-gpu perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -243,6 +243,10 @@ rocket-model:
 	python3 tools/elevator/platform.py
 	git -C $(ASSETS) rev-parse $(ROCKET_REF) > tools/rocket/model-commit.txt
 
+## rocket-demo: opens the game on the desktop in a flat world with the Space Elevator kit, its materials and goals that follow one another
+rocket-demo:
+	$(MAKE) scene SCENE=rocket_demo SCENE_LANG=$(SCENE_LANG) XVFB_RUN=$(CURDIR)/tools/scene/on-desktop.sh
+
 ## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|rocket|rocket_fps|rocket_live|rocket_play|rocket_film|rocket_bench|hand_blocks|hand_machines|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
@@ -260,7 +264,7 @@ scene:
 	printf 'onboardAccessibility:false\nrenderDistance:$(SCENE_RENDER_DISTANCE)\nsimulationDistance:$(SCENE_RENDER_DISTANCE)\nmaxFps:260\nenableVsync:false\npauseOnLostFocus:false\ntutorialStep:none\nlang:$(SCENE_LANG)\n' > $(SCENE_DIR)/options.txt
 	cd tools/scene/recipe-pack && python3 -c "import sys,zipfile,pathlib; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(p) for p in sorted(pathlib.Path('.').rglob('*')) if p.is_file()]" $(CURDIR)/$(SCENE_DIR)/arffornia/recipe-pack.zip
 	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientScene -Pscene=$(SCENE) -PsceneOut=$(SCENE_OUT)
-	cat $(SCENE_OUT)/shots.txt
+	[ "$(SCENE)" = rocket_demo ] || cat $(SCENE_OUT)/shots.txt
 
 TUT ?= new_player
 # NO_SKIP=1: a failed step ends the run instead of being skipped, so a pass means the tutorial was played without a skip.

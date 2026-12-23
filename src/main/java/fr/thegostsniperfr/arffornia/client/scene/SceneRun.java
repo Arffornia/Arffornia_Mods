@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.scene;
 
+import fr.thegostsniperfr.arffornia.scene.RocketDemo;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import com.mojang.blaze3d.platform.NativeImage;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.jei.AcceleratorRecipeCategory;
@@ -77,7 +79,7 @@ public final class SceneRun {
         return System.getProperty(PROPERTY) != null;
     }
 
-    private enum Phase { TITLE, LOADING, SHOOTING }
+    private enum Phase { TITLE, LOADING, SHOOTING, PLAYING }
 
     private static Phase phase = Phase.TITLE;
     private static long startedAt;
@@ -110,9 +112,19 @@ public final class SceneRun {
         }
     }
 
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (phase == Phase.PLAYING) {
+            RocketDemo.tick(event.getServer());
+        }
+    }
+
     private static void tick(Minecraft mc, String scene) throws Exception {
         if (startedAt == 0) {
             startedAt = Util.getMillis();
+        }
+        if (phase == Phase.PLAYING) {
+            return;
         }
         if (Util.getMillis() - startedAt > TIMEOUT_MS) {
             throw new IllegalStateException("Scene run timed out in phase " + phase + " at shot " + next);
@@ -131,6 +143,11 @@ public final class SceneRun {
                     return;
                 }
                 if (++ticks < SETTLE_TICKS) {
+                    return;
+                }
+                if (scene.equals(RocketDemo.SCENE)) {
+                    server.execute(() -> RocketDemo.start(server));
+                    phase = Phase.PLAYING;
                     return;
                 }
                 mc.options.hideGui = true;

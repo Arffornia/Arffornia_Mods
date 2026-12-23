@@ -152,6 +152,7 @@ neoForge {
             client()
             gameDirectory = project.file('run/screens')
             systemProperty 'arffornia.guiLint', providers.gradleProperty('guiLintOut').getOrElse(project.file('build/gui-lint/shots').absolutePath)
+            systemProperty 'arffornia.guiLintOnly', providers.gradleProperty('guiLintOnly').getOrElse('')
             jvmArgument '-Xmx4G'
             programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
         }
@@ -191,6 +192,7 @@ neoForge {
             systemProperty 'arffornia.backend', 'fake'
             programArgument('--username=SceneTest')
             // frame-time scenes (make scene-gpu) time a 1080p window unless told otherwise
+            systemProperty 'arffornia.scene.pilot', providers.gradleProperty('scenePilot').getOrElse('false')
             if (providers.gradleProperty('sceneFpsFrames').present) {
                 systemProperty 'arffornia.scene.fpsFrames', providers.gradleProperty('sceneFpsFrames').get()
                 programArguments.addAll "--width=${providers.gradleProperty('sceneWidth').getOrElse('1920')}", "--height=${providers.gradleProperty('sceneHeight').getOrElse('1080')}"

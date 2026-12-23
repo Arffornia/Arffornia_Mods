@@ -285,12 +285,12 @@ public final class SceneRun {
                 name, sorted.size(), mean, median, p95, 1000 / mean);
     }
 
-    /** Zone previews get real terrain from a fixed seed, so placement is tested where a server would place it. */
+    /** Zone previews and the demo get real terrain from a fixed seed; a zone's placement is so tested where a server would place it. */
     private static void createWorld(Minecraft mc, String scene) {
-        LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
+        boolean isDemo = scene.equals(RocketDemo.SCENE), terrain = isDemo || scene.startsWith(ZONE_PREFIX);
+        long seed = isDemo ? RocketDemo.SEED : terrain ? Long.getLong("arffornia.scene.seed", ZONE_SEED) : 0L;
+        LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, !isDemo,
                 new GameRules(), WorldDataConfiguration.DEFAULT);
-        boolean terrain = scene.startsWith(ZONE_PREFIX);
-        long seed = terrain ? Long.getLong("arffornia.scene.seed", ZONE_SEED) : 0L;
         mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, false, false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(terrain ? WorldPresets.NORMAL : WorldPresets.FLAT)
                         .value().createWorldDimensions(),

@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: rocket-model rocket-demo scene-gifs scene-gpu perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
+.PHONY: rocket-model rocket-demo rocket-demo-check scene-gifs scene-gpu perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -101,7 +101,7 @@ tutorial-screens:
 
 GUI_LINT_OUT ?= $(CURDIR)/build/gui-lint
 
-## gui-lint: every Arffornia screen and the HUD at GUI scales 1-4 (1080p), 4 (1280x960) and auto (4K), EN and FR, then the checker (tools/gui-lint); report in GUI_LINT_OUT/report.md
+## gui-lint: every Arffornia screen and the HUD at GUI scales 1-4 (1080p), 4 (1280x960) and auto (4K), EN and FR, then the checker (tools/gui-lint); report in GUI_LINT_OUT/report.md. GUI_LINT_ONLY=toast,hud shoots only the screens whose name starts so
 gui-lint:
 	rm -rf $(GUI_LINT_OUT)/shots $(GUI_LINT_OUT)/diagnostics $(GUI_LINT_OUT)/retries.md run/screens/saves/arffornia-gui-lint*
 	mkdir -p run/screens/mods
@@ -111,7 +111,7 @@ gui-lint:
 	for lang in en_us fr_fr; do \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:2\ntutorialStep:none\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nrenderDistance:4\n' $$lang > run/screens/options.txt && \
 		tools/gui-lint/watch-client.sh $(GUI_LINT_OUT) $$lang \
-			$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots || exit 1; \
+			$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots -PguiLintOnly=$(GUI_LINT_ONLY) || exit 1; \
 	done
 	$(MAKE) gui-lint-check
 
@@ -247,9 +247,15 @@ rocket-model:
 	python3 tools/elevator/platform.py
 	git -C $(ASSETS) rev-parse $(ROCKET_REF) > tools/rocket/model-commit.txt
 
-## rocket-demo: opens the game on the desktop in a flat world with the Space Elevator kit, its materials and goals that follow one another
+## rocket-demo: opens the game on the desktop in a clearing of a generated landscape with the Space Elevator kit, its materials, the first goals of the real progression and a Create belt; DEMO_RENDER_DISTANCE chunks are drawn
+DEMO_RENDER_DISTANCE ?= 16
+DEMO_DISPLAY ?= $(CURDIR)/tools/scene/on-desktop.sh
 rocket-demo:
-	$(MAKE) scene SCENE=rocket_demo SCENE_LANG=$(SCENE_LANG) XVFB_RUN=$(CURDIR)/tools/scene/on-desktop.sh
+	$(MAKE) scene SCENE=rocket_demo SCENE_LANG=$(SCENE_LANG) SCENE_RENDER_DISTANCE=$(DEMO_RENDER_DISTANCE) XVFB_RUN=$(DEMO_DISPLAY)
+
+## rocket-demo-check: plays the demo by itself on a headless weston with the real GPU, from the kit to the bigger site, and writes a picture per step into SCENE_OUT; fails when a step never ends
+rocket-demo-check:
+	ARF_GPU_WIDTH=$(SCENE_WIDTH) ARF_GPU_HEIGHT=$(SCENE_HEIGHT) $(MAKE) rocket-demo SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) DEMO_DISPLAY=$(CURDIR)/tools/perf/gpu-run.sh GRADLE_ARGS="$(GRADLE_ARGS) -PscenePilot=true"
 
 ## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|rocket|rocket_fps|rocket_live|rocket_play|rocket_film|rocket_bench|hand_blocks|hand_machines|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
@@ -264,7 +270,7 @@ scene:
 		test -f $(AE2_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(AE2_JAR) $(AE2_URL); \
 		echo "$(AE2_SHA1)  $(AE2_JAR)" | sha1sum -c --quiet; \
 	else rm -f $(AE2_JAR); fi
-	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = hand_machines ] || [ "$(SCENE)" = gifts ]; then \
+	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = hand_machines ] || [ "$(SCENE)" = gifts ] || [ "$(SCENE)" = rocket_demo ]; then \
 		test -f $(CREATE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(CREATE_JAR) $(CREATE_URL); \
 		echo "$(CREATE_SHA1)  $(CREATE_JAR)" | sha1sum -c --quiet; \
 	else rm -f $(CREATE_JAR); fi

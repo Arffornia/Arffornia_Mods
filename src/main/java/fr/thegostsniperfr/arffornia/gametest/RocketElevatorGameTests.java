@@ -10,12 +10,14 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
+import fr.thegostsniperfr.arffornia.compat.create.QuayLine;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
+import fr.thegostsniperfr.arffornia.scene.RocketDemo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,6 +36,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -480,6 +483,29 @@ public final class RocketElevatorGameTests {
 
         helper.succeedWhen(() -> {
             helper.assertTrue(elevator.level() == 1, "the site grows when the flight ends, not when it would have, got " + elevator.level());
+            SpaceElevatorBuildGameTests.forget(helper, elevator);
+        });
+    }
+
+    /** The line of {@code make rocket-demo}: it brings the goal by itself, and stands where the site never grows. */
+    @GameTest(template = GROWN, batch = "elevator_create", timeoutTicks = 600)
+    public static void aCreateBeltFeedsAQuayAndLeavesTheSiteRoomToGrow(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 1);
+        elevator.resize(0);
+        target(helper, elevator, team, asks("iron_ingot", 5));
+        QuayLine line = RocketDemo.lineOf(elevator).orElseThrow();
+        line.build(helper.getLevel());
+        ((ChestBlockEntity) helper.getLevel().getBlockEntity(line.chest())).setItem(0, new ItemStack(Items.IRON_INGOT, 9));
+
+        helper.onEachTick(() -> line.keepTurning(helper.getLevel()));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 5, "the belt brings the 5 ingots asked, got " + elevator.countItems(Items.IRON_INGOT));
+            Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(team, Set.of(), null, false, Set.of(), 3, null));
+            elevator.pad().setShow(null);
+            elevator.grow(player);
+            helper.assertTrue(elevator.level() == 2, "the line is in nobody's way, level " + elevator.level());
             SpaceElevatorBuildGameTests.forget(helper, elevator);
         });
     }

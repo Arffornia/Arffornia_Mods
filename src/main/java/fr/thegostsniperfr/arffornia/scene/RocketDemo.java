@@ -1,10 +1,29 @@
 package fr.thegostsniperfr.arffornia.scene;
 
+import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
+import org.jetbrains.annotations.Nullable;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.world.level.levelgen.Heightmap;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
-import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
+import fr.thegostsniperfr.arffornia.compat.create.QuayLine;
+import fr.thegostsniperfr.arffornia.rocket.RocketSite;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.server.MinecraftServer;
@@ -13,75 +32,154 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 /**
- * {@code make rocket-demo}: a flat world to play by hand, no picture taken. The player holds the kit and what its three
- * phases cost; once the site stands, a goal is always set, with what it asks for in the inventory: the first for the
- * hand, the next ones for a hopper. The second goal opens stage 3, so the site grows and the boosters fly.
+ * {@code make rocket-demo}: a level clearing in a generated landscape, late in the afternoon, to play by hand as any
+ * player: no operator rights, nothing to mine. The player holds the kit and what its three phases cost, and chooses
+ * among the first goals of the real progression, with their names, unlocks and deliveries. What the first goal asks for
+ * comes in the inventory; what the next ones ask for lies in the chest of a Create belt that feeds a quay. The second
+ * goal opens stage 3, so the site grows and the boosters fly.
  */
 public final class RocketDemo {
     public static final String SCENE = "rocket_demo";
-    private static final int CHECK_TICKS = 20, STAGE_AFTER = 2, OPENED_STAGE = 3;
-    private static final List<List<String>> GOALS = List.of(
-            List.of("iron_ingot 32", "copper_ingot 16"),
-            List.of("iron_ingot 32", "gold_ingot 16", "redstone 32"),
-            List.of("iron_ingot 32", "gold_ingot 16", "redstone 32", "quartz 16"));
+    /** Found once by reading the noise of many seeds: level ground in a meadow, water in front, hills behind. */
+    public static final long SEED = 8;
+    private static final int SPOT_X = -368, SPOT_Z = -148;
+    /** From the clearing towards the water. */
+    private static final Direction FRONT = Direction.SOUTH;
+    private static final int LATE_AFTERNOON = 10_800, CHECK_TICKS = 10, STAGE_AFTER = 2, OPENED_STAGE = 3;
+    private static final int HALF_WIDE = 42, HALF_DEEP = 22, STAND_AHEAD = 12;
 
-    private static int given;
+    /** As the website publishes it; {@code asks} and {@code unlocks} are item ids, the first with a count. */
+    private record Goal(String key, int stage, String en, String fr, List<String> requires, List<String> asks, List<String> unlocks) {
+    }
+
+    private static final List<Goal> GOALS = List.of(
+            new Goal("tutorial/first_power", 1, "First power", "Première énergie", List.of(), List.of("create:andesite_alloy 32"), List.of("create:hand_crank")),
+            new Goal("tutorial/water_power", 1, "Water power", "La force de l'eau", List.of("tutorial/first_power"), List.of("arffornia:tarred_plank 16"), List.of("create:water_wheel")),
+            new Goal("tutorial/first_automation", 1, "First automation", "Première automatisation", List.of("tutorial/first_power"),
+                    List.of("arffornia:drive_core 8", "arffornia:osmium_lattice 8", "create:shaft 1"), List.of("create:mechanical_mixer", "create:mechanical_press")),
+            new Goal("tutorial/ore_doubling", 1, "Ore doubling", "Doubler ses minerais", List.of("tutorial/first_power"),
+                    List.of("mekanism:ingot_osmium 64"), List.of("mekanism:enrichment_chamber", "mekanism:metallurgic_infuser", "mekanism:steel_casing")),
+            new Goal("create/item_drain", 2, "Saw and Spill", "Scie et vidange", List.of("tutorial/first_power"),
+                    List.of("create:whisk 13"), List.of("create:chute", "create:fluid_pipe", "create:item_drain", "create:mechanical_saw")),
+            new Goal("mekanism/basic_universal_cable", 2, "Wired Up", "Tout est câblé", List.of("tutorial/ore_doubling"), List.of("mekanism:basic_control_circuit 51"),
+                    List.of("mekanism:basic_mechanical_pipe", "mekanism:basic_thermodynamic_conductor", "mekanism:basic_tier_installer", "mekanism:basic_universal_cable")),
+            new Goal("mekanism/precision_sawmill", 2, "Mekanism Fundamentals", "Les fondamentaux Mekanism", List.of("tutorial/ore_doubling"),
+                    List.of("mekanism:elite_control_circuit 51"), List.of("mekanism:combiner", "mekanism:crusher", "mekanism:osmium_compressor", "mekanism:precision_sawmill")));
+
+    @Nullable
+    private static String supplied;
+    @Nullable
+    private static QuayLine line;
+    private static volatile boolean isReady;
 
     private RocketDemo() {
     }
 
     public static void start(MinecraftServer server) {
+        ServerLevel level = server.overworld();
         ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-        SceneBuilder.prepareWorld(server, server.overworld(), player);
-        ProgressionSnapshot team = Progressions.find(server, Progressions.activeProgressionOf(player)).orElseThrow();
-        Progressions.store(server, new ProgressionSnapshot(team.id(), team.completedMilestones(), null, false, team.completedKeys(), 1));
-        Vec3 at = player.position();
+        SceneBuilder.prepareWorld(server, level, player);
+        level.setDayTime(LATE_AFTERNOON);
+        publish(server, player);
+        level.getChunk(SPOT_X >> 4, SPOT_Z >> 4);
+        BlockPos spot = level.getHeightmapPos(Heightmap.Types.OCEAN_FLOOR, new BlockPos(SPOT_X, 0, SPOT_Z));
+        DemoGround.level(level, spot, FRONT, HALF_WIDE, HALF_DEEP);
+        BlockPos stand = spot.relative(FRONT, STAND_AHEAD);
         player.setGameMode(GameType.SURVIVAL);
-        player.teleportTo(server.overworld(), at.x, server.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) at.x, (int) at.z), at.z, 180, 0);
+        player.teleportTo(level, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, FRONT.getOpposite().toYRot(), 0);
+        player.setRespawnPosition(level.dimension(), stand, FRONT.getOpposite().toYRot(), true, false);
         player.getInventory().clearContent();
         give(player, ModBlocks.SPACE_ELEVATOR.get().asItem(), 1);
         for (int phase = ElevatorPhases.FOUNDATION; phase <= ElevatorPhases.LAST; phase++) {
             ElevatorPhases.cost(phase).forEach(cost -> give(player, cost.item(), cost.count()));
         }
-        give(player, Items.HOPPER, 4);
-        give(player, Items.CHEST, 2);
         give(player, Items.COOKED_BEEF, 32);
+        isReady = true;
     }
 
-    /** Sets the next goal as soon as the team has none, and opens the stage once the rocket has gone up twice. */
+    /** The world is prepared and the player stands in it. */
+    public static boolean isReady() {
+        return isReady;
+    }
+
+    /** Puts the goals on the in-memory website, in the player's language, and starts the team on its first evening. */
+    private static void publish(MinecraftServer server, ServerPlayer player) {
+        InMemoryProgressionBackend website = ProgressionBackends.fake();
+        String language = player.clientInformation().language();
+        int id = 9000;
+        for (Goal goal : GOALS) {
+            website.putModelMilestone(new ArfforniaApiDtos.ModelMilestone(goal.key(), goal.stage(), goal.requires(), Map.of("en", goal.en(), "fr", goal.fr()),
+                    goal.unlocks().stream().map(item -> new ArfforniaApiDtos.ModelItem(item, 1)).toList(),
+                    new ArfforniaApiDtos.ModelValidation(goal.asks().stream().map(ask -> ask.split(" ")).map(ask -> new ArfforniaApiDtos.ModelItem(ask[0], Integer.parseInt(ask[1]))).toList())));
+            website.putMilestone(new ArfforniaApiDtos.MilestoneDetails(id++, goal.key(), language.startsWith("fr") ? goal.fr() : goal.en(), "", goal.stage(), goal.stage(), 0,
+                    goal.unlocks().stream().map(item -> new ArfforniaApiDtos.MilestoneUnlock(item, item, null)).toList(),
+                    goal.asks().stream().map(ask -> ask.split(" ")).map(ask -> new ArfforniaApiDtos.MilestoneRequirement(ask[0], ask[0], Integer.parseInt(ask[1]))).toList()));
+        }
+        long team = Progressions.activeProgressionOf(player);
+        website.linkPlayer(player.getUUID(), team).setOpenStage(team, 1);
+        ProgressionModels.apply(server, ProgressionModel.of(website.model(), "demo"));
+        Progressions.store(server, new ProgressionSnapshot(team, Set.of(), null, false, Set.of(), 1));
+    }
+
+    /** Lays the belt beside the finished site, supplies each goal as it is chosen, and opens the stage after the second. */
     public static void tick(MinecraftServer server) {
         if (server.getTickCount() % CHECK_TICKS != 0 || server.getPlayerList().getPlayers().isEmpty()) {
             return;
         }
         ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-        Optional<SpaceElevatorBlockEntity> site = ElevatorSite.elevatorsNear(player.serverLevel(), player.blockPosition(), 200).stream()
-                .filter(elevator -> elevator.phase() >= ElevatorPhases.LAST).findFirst();
-        if (site.isEmpty()) {
+        ProgressionSnapshot team = Progressions.find(server, Progressions.activeProgressionOf(player)).orElse(null);
+        if (team == null) {
             return;
         }
-        SpaceElevatorBlockEntity elevator = site.get();
-        ProgressionSnapshot team = Progressions.find(server, elevator.getLinkedProgressionId()).orElseThrow();
-        if (given > 0 && !team.completedKeys().contains(key(given))) {
-            return;
+        ServerLevel level = server.overworld();
+        SpaceElevatorBlockEntity.loaded(server, team.id()).filter(elevator -> elevator.phase() >= ElevatorPhases.LAST).ifPresent(elevator -> {
+            if (line == null && ModList.get().isLoaded("create")) {
+                line = lineOf(elevator).orElseThrow();
+                line.build(level);
+            } else if (line != null) {
+                line.keepTurning(level);
+            }
+        });
+        if (team.completedKeys().size() >= STAGE_AFTER && team.openStage() < OPENED_STAGE) {
+            ProgressionBackends.fake().setOpenStage(team.id(), OPENED_STAGE);
+            Progressions.store(server, new ProgressionSnapshot(team.id(), team.completedMilestones(), null, false, team.completedKeys(), OPENED_STAGE));
         }
-        List<String> asked = GOALS.get(Math.min(given, GOALS.size() - 1));
-        int stage = given >= STAGE_AFTER ? OPENED_STAGE : 1;
-        given++;
-        RocketScene.goal(server, elevator, key(given), stage, asked);
-        for (String line : asked) {
-            String[] part = line.split(" ");
-            give(player, RocketScene.item(part[0]), Integer.parseInt(part[1]));
+        if (team.hasOpenTarget() && team.targetKey() != null && !team.targetKey().equals(supplied)) {
+            supplied = team.targetKey();
+            GOALS.stream().filter(goal -> goal.key().equals(supplied)).findFirst().ifPresent(goal -> supply(level, player, goal, team.completedKeys().isEmpty()));
         }
     }
 
-    private static String key(int goal) {
-        return "demo/" + goal;
+    private static void supply(ServerLevel level, ServerPlayer player, Goal goal, boolean isFirst) {
+        for (String ask : goal.asks()) {
+            String[] part = ask.split(" ");
+            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(part[0]));
+            int count = Integer.parseInt(part[1]);
+            if (!isFirst && line != null && level.getBlockEntity(line.chest()) instanceof ChestBlockEntity chest) {
+                ItemHandlerHelper.insertItemStacked(new InvWrapper(chest), new ItemStack(item, count), false);
+            } else {
+                give(player, item, count);
+            }
+        }
+    }
+
+    /** A quay port with room beside it for a belt, at whatever level the site is or will be. */
+    public static Optional<QuayLine> lineOf(SpaceElevatorBlockEntity elevator) {
+        BlockPos post = elevator.getBlockPos();
+        return ElevatorLayout.itemPorts(elevator.level()).stream().flatMap(port -> Direction.Plane.HORIZONTAL.stream()
+                        .map(out -> new QuayLine(ElevatorLayout.toWorld(post, elevator.facing(), port), out)))
+                .filter(line -> IntStream.rangeClosed(1, QuayLine.LENGTH + 1).allMatch(d -> IntStream.range(0, QuayLine.HEIGHT).allMatch(up -> {
+                    BlockPos local = ElevatorLayout.toLocal(post, elevator.facing(), line.port().relative(line.out(), d).above(up));
+                    long painted = IntStream.rangeClosed(0, RocketSite.LAST_LEVEL).filter(level -> ElevatorLayout.isCell(level, ElevatorPhases.LAST, local)).count();
+                    return (painted == 0 || painted > RocketSite.LAST_LEVEL)
+                            && IntStream.rangeClosed(0, RocketSite.LAST_LEVEL).noneMatch(level -> ElevatorLayout.isPart(level, ElevatorPhases.LAST, local));
+                }))).findFirst();
     }
 
     private static void give(ServerPlayer player, Item item, int count) {

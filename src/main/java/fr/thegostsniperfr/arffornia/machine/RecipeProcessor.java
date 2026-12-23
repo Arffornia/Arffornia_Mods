@@ -196,9 +196,7 @@ public final class RecipeProcessor {
                 .filter(holder -> holder.value().machine().equals(machine))
                 .filter(holder -> !selectionRequired || holder.id().equals(selected))
                 .sorted(Comparator.comparing((RecipeHolder<MachineRecipe> holder) -> !(progress > 0 && isPreferred(holder)))
-                        .thenComparing(holder -> -holder.value().ingredients().size())
-                        .thenComparing(holder -> -holder.value().mainResult().getCount())
-                        .thenComparing(holder -> holder.id().toString()))
+                        .thenComparing(MachineRecipe.SEARCH_ORDER))
                 .toList();
         MachineStatus best = MachineStatus.IDLE;
         for (RecipeHolder<MachineRecipe> holder : candidates) {

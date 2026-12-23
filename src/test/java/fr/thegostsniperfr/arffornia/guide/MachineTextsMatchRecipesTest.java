@@ -67,7 +67,7 @@ class MachineTextsMatchRecipesTest {
         for (String folder : List.of("", "_fr_fr")) {
             String page = Files.readString(GUIDE.resolve(folder).resolve("multiblocks/" + machine + ".md"));
             for (JsonObject recipe : recipesOf(machine)) {
-                if (recipe.has("neoforge:conditions") || recipe.has("process")) {
+                if (recipe.has("neoforge:conditions")) {
                     continue;
                 }
                 String result = recipe.getAsJsonArray("results").get(0).getAsJsonObject().get("id").getAsString();

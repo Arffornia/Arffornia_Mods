@@ -11,6 +11,7 @@ import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.FormsInPlace;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import net.minecraft.core.BlockPos;
@@ -85,7 +86,8 @@ public class WrenchItem extends Item {
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
         if (context.isSecondaryUseActive() && context.getPlayer() != null
-                && (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity || level.getBlockEntity(pos) instanceof FormsInPlace)) {
+                && (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity || level.getBlockEntity(pos) instanceof FormsInPlace
+                || level.getBlockEntity(pos) instanceof MultiblockMachineBlockEntity)) {
             Multiblocks.explainFormed(context.getPlayer());
             return InteractionResult.sidedSuccess(level.isClientSide());
         }

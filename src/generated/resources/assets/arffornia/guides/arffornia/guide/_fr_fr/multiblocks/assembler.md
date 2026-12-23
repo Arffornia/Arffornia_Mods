@@ -24,6 +24,9 @@ Le bloc moteur à l'arrière l'alimente. Choisis-en un : le Port d'entrée d'én
 | 2 <ItemLink id="arffornia:waxed_wire" optional />, 1 <ItemLink id="minecraft:iron_ingot" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:thermopile" optional /> |
 | 2 <ItemLink id="arffornia:crucible_steel_ingot" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:crusher_jaw" optional /> |
 | 1 <ItemLink id="arffornia:galena_crystal" optional />, 1 <ItemLink id="arffornia:waxed_wire" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:crystal_detector" optional /> |
+| 3 <ItemLink id="minecraft:paper" optional />, 100 mB <ItemLink id="arffornia:wood_tar_bucket" optional /> | 1 <ItemLink id="arffornia:polymer_plate" optional /> |
+| 6 <ItemLink id="minecraft:bone_meal" optional />, 2 <ItemLink id="minecraft:wheat" optional />, 1 <ItemLink id="arffornia:charged_lens" optional /> | 1 <ItemLink id="arffornia:growth_matrix" optional /> |
+| 2 <ItemLink id="arffornia:polymer_plate" optional />, 3 <ItemLink id="arffornia:crucible_steel_ingot" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:pressure_frame" optional /> |
 
 JEI montre toutes les recettes : appuie sur sa touche des utilisations (U par défaut) sur le contrôleur.
 

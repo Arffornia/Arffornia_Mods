@@ -1003,6 +1003,17 @@ public final class SmelterGameTests {
     }
 
     @GameTest(template = PLATFORM)
+    public static void sneakingWithTheWrenchOnAFormedControllerIsAnswered(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        formed(helper, id, id);
+
+        InteractionResult result = sneakWithWrench(helper, memberOf(helper, id), CENTRE.offset(CONTROLLER));
+
+        helper.assertTrue(result.consumesAction(), "The Wrench should say how to take the machine apart, got " + result);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
     public static void sneakingWithTheWrenchOnAFormedFireboxKeepsItsFaceOpen(GameTestHelper helper) {
         int id = GameTestIds.next();
         formed(helper, id, id);

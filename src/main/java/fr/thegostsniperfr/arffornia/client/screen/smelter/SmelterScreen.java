@@ -262,7 +262,6 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         int capacity = menu.data().get(MachineData.FLUID_CAPACITY);
         // a tar batch needs room in the tank, so any tar in it may be what blocks: the sentence then names both fixes
         boolean tarInTank = menu.hasTank() && capacity > 0 && menu.data().get(MachineData.FLUID_AMOUNT) > 0;
-        hints.update();
         SmelterState.Charge charge = chargeEmpty ? SmelterState.Charge.EMPTY : hints.recipe() == null ? SmelterState.Charge.REFUSED
                 : hints.isComplete() ? SmelterState.Charge.COMPLETE : SmelterState.Charge.PARTIAL;
         boolean fuelLoaded = menu.hasFuel() && menu.getSlot(menu.layout().size()).hasItem();
@@ -376,6 +375,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         lastFrameNanos = now;
         MachineMotion.frame(frameMs);
         float seconds = Math.min(0.1F, frameMs / 1000);
+        hints.update();
         SmelterState state = state();
         if (state.running() && MachineMotion.level() != ClientConfig.MachineMotion.STATIC) {
             workClock = (workClock + seconds) % WORK_LOOP;

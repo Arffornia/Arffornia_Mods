@@ -25,7 +25,8 @@ import java.util.function.Predicate;
 public record MachineNeeds(RecipeHolder<MachineRecipe> recipe, List<SizedIngredient> missing) {
 
     /**
-     * The recipe of {@code machine} the player is most likely making: one that takes everything already in the machine,
+     * The recipe of {@code machine} the player is most likely making. When the machine already holds enough for one, that
+     * is the one it runs, whatever else lies in its slots; otherwise one that takes everything already in the machine,
      * unlocked before locked, then the one the player carries the most ingredients of.
      *
      * @param hasTank whether the machine has the tank a recipe with a fluid needs
@@ -33,15 +34,20 @@ public record MachineNeeds(RecipeHolder<MachineRecipe> recipe, List<SizedIngredi
      */
     public static Optional<MachineNeeds> of(Collection<RecipeHolder<MachineRecipe>> recipes, ResourceLocation machine, boolean hasTank,
                                             List<ItemStack> inMachine, List<ItemStack> carried, Predicate<MachineRecipe> isUnlocked) {
-        return recipes.stream()
+        List<RecipeHolder<MachineRecipe>> candidates = recipes.stream()
                 .filter(holder -> holder.value().machine().equals(machine))
                 .filter(holder -> hasTank || holder.value().fluidIngredients().isEmpty() && holder.value().fluidResults().isEmpty())
+                .toList();
+        Optional<MachineNeeds> running = candidates.stream().filter(holder -> holder.value().allocate(inMachine).isPresent())
+                .min(Comparator.comparing((RecipeHolder<MachineRecipe> holder) -> !isUnlocked.test(holder.value())).thenComparing(MachineRecipe.SEARCH_ORDER))
+                .map(holder -> new MachineNeeds(holder, List.of()));
+        return running.or(() -> candidates.stream()
                 .filter(holder -> inMachine.stream().allMatch(stack -> stack.isEmpty() || takes(holder.value(), stack)))
-                .map(holder -> new MachineNeeds(holder, missing(holder.value(), inMachine)))
+                .map(holder -> new MachineNeeds(holder, missing(holder.value().ingredients(), inMachine)))
                 .min(Comparator.comparing((MachineNeeds needs) -> !isUnlocked.test(needs.recipe.value()))
                         .thenComparing(needs -> !missing(needs.missing, carried).isEmpty())
                         .thenComparing(needs -> -covered(needs.missing, carried))
-                        .thenComparing(needs -> needs.recipe.id()));
+                        .thenComparing(needs -> needs.recipe.id())));
     }
 
     private static boolean takes(MachineRecipe recipe, ItemStack stack) {
@@ -50,10 +56,6 @@ public record MachineNeeds(RecipeHolder<MachineRecipe> recipe, List<SizedIngredi
 
     private static long covered(List<SizedIngredient> wanted, List<ItemStack> carried) {
         return wanted.stream().filter(ingredient -> carried.stream().anyMatch(ingredient.ingredient()::test)).count();
-    }
-
-    private static List<SizedIngredient> missing(MachineRecipe recipe, List<ItemStack> held) {
-        return recipe.allocate(held).isPresent() ? List.of() : missing(recipe.ingredients(), held);
     }
 
     private static List<SizedIngredient> missing(List<SizedIngredient> wanted, List<ItemStack> held) {

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 /**
  * The Smelter and Alloy Furnace recipes of the first Arffornia materials (spec 028, "The items"), at
@@ -62,11 +63,11 @@ public final class MaterialRecipeProvider implements DataProvider {
 
     /** The item a guide page shows for a tag; a tag missing here stops the datagen, so no recipe is left out unseen. */
     private static final Map<String, String> TAG_EXAMPLES = Map.of("c:ingots/iron", "minecraft:iron_ingot", "c:ingots/copper", "minecraft:copper_ingot",
-            "minecraft:logs", "minecraft:oak_log", "minecraft:planks", "minecraft:oak_planks");
+            "minecraft:logs", "minecraft:oak_log", "minecraft:planks", "minecraft:oak_planks", "c:crops", "minecraft:wheat");
 
     /** The recipes of {@code machine} that every world has, as a guide section; empty when it has none. */
     static String guideTable(String machine, GuideMarkdown.Language language) {
-        List<String> rows = recipes().stream().map(Recipe::json)
+        List<String> rows = Stream.concat(recipes().stream().map(Recipe::json), ComponentRecipeProvider.assemblerRecipeJson())
                 .filter(json -> json.get("machine").getAsString().equals(own(machine)) && !json.has("neoforge:conditions"))
                 .map(MaterialRecipeProvider::guideRow).toList();
         return rows.isEmpty() ? "" : GuideMarkdown.recipeTable(language, rows);

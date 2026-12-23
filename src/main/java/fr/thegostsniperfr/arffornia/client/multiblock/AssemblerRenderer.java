@@ -22,11 +22,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.util.RenderUtil;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The Assembler's model with the real items of its craft on the line: the bones {@code item_slot_0} and {@code item_slot_1}
@@ -38,16 +40,24 @@ public class AssemblerRenderer extends MultiblockMachineRenderer {
     private static final String OUTPUT = "item_out";
     /** Below this height (px) the result is in the exit, where the output lies. */
     private static final float RAIL = 16.0F;
+    /** The block of the drive, a corner at the back of the structure (px of the model). */
+    private static final double DRIVE_X = -32;
+    private static final double DRIVE_Z = -8;
     private static final float HIDDEN = 0.05F;
     /** An item is as wide as a stop of the line lets it be, and a block no thicker than the tools' stroke leaves room for. */
     private static final float ITEM_SCALE = 0.5F;
     private static final float BLOCK_SCALE = 0.75F;
     private static final float BLOCK_THICKNESS = 0.25F;
 
-    private final List<Shown> shown = new ArrayList<>();
+    private final Map<String, Shown> shown = Map.of("item_slot_0", new Shown(), "item_slot_1", new Shown(), RESULT, new Shown(), OUTPUT, new Shown());
+    private final PoseStack itemPose = new PoseStack();
     private boolean resultInTheExit;
 
-    private record Shown(PoseStack.Pose pose, ItemStack stack, boolean output) {
+    /** Where a bone of the line stood in the frame being drawn, and what it carries. */
+    private static final class Shown {
+        private final Matrix4f pose = new Matrix4f();
+        private final Matrix3f normal = new Matrix3f();
+        private ItemStack stack = ItemStack.EMPTY;
     }
 
     public AssemblerRenderer() {
@@ -61,14 +71,15 @@ public class AssemblerRenderer extends MultiblockMachineRenderer {
         if (level == null || machine.parts().isEmpty()) {
             return;
         }
-        shown.clear();
         resultInTheExit = false;
         super.render(machine, partialTick, poseStack, buffers, packedLight, packedOverlay);
-        for (Shown item : shown) {
-            if (!item.output() || !resultInTheExit) {
-                draw(item, level, machine.mirrored(), buffers, packedLight);
+        shown.forEach((bone, item) -> {
+            boolean output = bone.equals(OUTPUT);
+            if (!item.stack.isEmpty() && !(output && resultInTheExit)) {
+                draw(item, output, level, machine.mirrored(), buffers, packedLight);
             }
-        }
+            item.stack = ItemStack.EMPTY;
+        });
         if (machine.fireboxes() == 0) {
             drawEnergyPort(machine, level, poseStack, buffers);
         }
@@ -84,7 +95,10 @@ public class AssemblerRenderer extends MultiblockMachineRenderer {
                 poseStack.pushPose();
                 RenderUtil.prepMatrixForBone(poseStack, bone);
                 RenderUtil.translateToPivotPoint(poseStack, bone);
-                shown.add(new Shown(poseStack.last().copy(), stack, bone.getName().equals(OUTPUT)));
+                Shown item = shown.get(bone.getName());
+                item.pose.set(poseStack.last().pose());
+                item.normal.set(poseStack.last().normal());
+                item.stack = stack;
                 poseStack.popPose();
                 resultInTheExit |= bone.getName().equals(RESULT) && bone.getPivotY() + bone.getPosY() < RAIL;
             }
@@ -104,16 +118,16 @@ public class AssemblerRenderer extends MultiblockMachineRenderer {
     }
 
     /** Lying on the line, or standing in the exit as the part that just came down it. */
-    private static void draw(Shown item, Level level, boolean mirrored, MultiBufferSource buffers, int light) {
-        PoseStack poseStack = new PoseStack();
-        poseStack.last().pose().set(item.pose().pose());
-        poseStack.last().normal().set(item.pose().normal());
+    private void draw(Shown item, boolean output, Level level, boolean mirrored, MultiBufferSource buffers, int light) {
+        PoseStack poseStack = itemPose;
+        poseStack.last().pose().set(item.pose);
+        poseStack.last().normal().set(item.normal);
         if (mirrored) {
             poseStack.scale(-1.0F, 1.0F, 1.0F);
         }
         ItemRenderer renderer = Minecraft.getInstance().getItemRenderer();
-        boolean block = renderer.getModel(item.stack(), level, null, 0).isGui3d();
-        if (item.output()) {
+        boolean block = renderer.getModel(item.stack, level, null, 0).isGui3d();
+        if (output) {
             // the bone is on the tray the item stands on; a block shows at half its size
             poseStack.translate(0, (block ? BLOCK_SCALE / 2 : ITEM_SCALE) / 2, 0);
             poseStack.mulPose(Axis.XP.rotationDegrees(90));
@@ -122,19 +136,18 @@ public class AssemblerRenderer extends MultiblockMachineRenderer {
         poseStack.translate(0, (block ? BLOCK_THICKNESS / 2 : ITEM_SCALE / 16) / 2, 0);
         poseStack.scale(block ? BLOCK_SCALE : ITEM_SCALE, block ? BLOCK_THICKNESS : ITEM_SCALE, block ? BLOCK_SCALE : ITEM_SCALE);
         poseStack.mulPose(Axis.XP.rotationDegrees(-90));
-        renderer.renderStatic(item.stack(), ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, poseStack, buffers, level, 0);
+        renderer.renderStatic(item.stack, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, poseStack, buffers, level, 0);
     }
 
     private static void drawEnergyPort(MultiblockMachineBlockEntity machine, Level level, PoseStack poseStack, MultiBufferSource buffers) {
-        for (BlockPos pos : machine.parts()) {
-            if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.original().is(ModBlocks.ENERGY_INPUT_PORT.get())) {
-                BlockPos offset = pos.subtract(machine.getBlockPos());
-                poseStack.pushPose();
-                poseStack.translate(offset.getX(), offset.getY(), offset.getZ());
-                Minecraft.getInstance().getBlockRenderer().renderSingleBlock(part.original().setValue(PortBlock.WORKING, machine.working()), poseStack, buffers,
-                        LevelRenderer.getLightColor(level, pos), OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
-                poseStack.popPose();
-            }
+        BlockPos pos = BlockPos.containing(machine.modelPoint(DRIVE_X, 8, DRIVE_Z));
+        if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.original().is(ModBlocks.ENERGY_INPUT_PORT.get())) {
+            BlockPos master = machine.getBlockPos();
+            poseStack.pushPose();
+            poseStack.translate(pos.getX() - master.getX(), pos.getY() - master.getY(), pos.getZ() - master.getZ());
+            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(part.original().setValue(PortBlock.WORKING, machine.working()), poseStack, buffers,
+                    LevelRenderer.getLightColor(level, pos), OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+            poseStack.popPose();
         }
     }
 

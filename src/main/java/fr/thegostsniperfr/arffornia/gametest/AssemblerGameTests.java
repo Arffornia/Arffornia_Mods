@@ -357,7 +357,7 @@ public final class AssemblerGameTests {
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
-    public static void clientsSeeTheRealItemsOfTheCraftOnTheLineThenThePartInTheOutput(GameTestHelper helper) {
+    public static void theUpdateTagCarriesTheItemsOfTheCraftThenThePartInTheOutput(GameTestHelper helper) {
         AssemblerBlockEntity machine = powered(helper);
         insert(helper, at(INPUT_PORT), waxedWireInputs());
 

@@ -109,6 +109,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
             @Override
             protected void onContentsChanged(int slot) {
                 processor.onInventoryChanged();
+                onItemsChanged();
                 if (replayed && !processing && slot < type.layout().inputs()) {
                     replayed = false;
                     unpoweredTicks = 0;
@@ -117,6 +118,9 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
                 setChanged();
             }
         };
+    }
+
+    protected void onItemsChanged() {
     }
 
     public void serverTick(ServerLevel level) {

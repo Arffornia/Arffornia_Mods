@@ -45,6 +45,9 @@ public class AssemblerBlockEntity extends MultiblockMachineBlockEntity {
     private List<ItemStack> shownInputs = List.of();
     private ItemStack shownResult = ItemStack.EMPTY;
     private ItemStack shownOutput = ItemStack.EMPTY;
+    @Nullable
+    private MachineRecipe shownRecipe;
+    private boolean itemsChanged = true;
 
     public AssemblerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ASSEMBLER_BE.get(), MachineTypes.ASSEMBLER, pos, state);
@@ -75,6 +78,16 @@ public class AssemblerBlockEntity extends MultiblockMachineBlockEntity {
         return false;
     }
 
+    @Override
+    protected boolean loopIsOneCraft() {
+        return true;
+    }
+
+    @Override
+    protected void onItemsChanged() {
+        itemsChanged = true;
+    }
+
     /** Up to two different items of the last craft, one of each, as the parts that go down the line; empty before the first one. */
     public List<ItemStack> shownInputs() {
         return shownInputs;
@@ -93,6 +106,11 @@ public class AssemblerBlockEntity extends MultiblockMachineBlockEntity {
     public void serverTick(ServerLevel level) {
         super.serverTick(level);
         MachineRecipe recipe = recipe();
+        if (recipe == shownRecipe && !itemsChanged) {
+            return;
+        }
+        shownRecipe = recipe;
+        itemsChanged = false;
         List<ItemStack> inputs = recipe != null ? itemsOf(recipe) : List.of();
         // the last parts are still on the line when the craft is over
         ItemStack result = recipe != null ? recipe.mainResult().copyWithCount(1) : shownResult;

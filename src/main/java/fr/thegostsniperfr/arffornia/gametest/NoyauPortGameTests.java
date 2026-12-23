@@ -121,6 +121,26 @@ public final class NoyauPortGameTests {
         return message.getContents() instanceof TranslatableContents contents ? contents.getKey() : message.getString();
     }
 
+    /** The bar tells whether the module can be completed: cores waiting in the storage count, up to what is asked. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theScreensModuleCountsTheCoresInTheStorageWithoutDeliveringThem(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = builder(helper, team);
+        SpaceElevatorBlockEntity elevator = finishedElevator(helper, player, team, 4, 0.8);
+        SpaceElevatorMenu menu = new SpaceElevatorMenu(1, player.getInventory(), elevator);
+        elevator.itemHandler.setStackInSlot(0, new ItemStack(CORE, 3));
+        menu.showModule(elevator.noyauHandler().module().orElseThrow());
+
+        int three = menu.moduleWithStorage().part(CORE_ID).orElseThrow().delivered();
+        elevator.itemHandler.setStackInSlot(1, new ItemStack(CORE, 9));
+        int full = menu.moduleWithStorage().part(CORE_ID).orElseThrow().delivered();
+
+        int delivered = menu.module().part(CORE_ID).orElseThrow().delivered();
+        helper.assertTrue(three == 3 && full == 4 && delivered == 0, "Shown " + three + " then " + full + " of 4, delivered " + delivered);
+        forget(helper, elevator);
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM, timeoutTicks = DISK_AND_NETWORK_TICKS, batch = BATCH)
     public static void aHopperDeliversOnlyWhatTheModuleMissesAndTheNextStageOpens(GameTestHelper helper) {
         long team = GameTestIds.next();

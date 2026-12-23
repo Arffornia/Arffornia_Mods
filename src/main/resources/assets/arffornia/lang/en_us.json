@@ -211,6 +211,7 @@
   "chat.arffornia.multiblock.port_placement": "%s: ports go in a face, not on an edge or a corner.",
   "chat.arffornia.multiblock.port_count": "%s needs %s to %s %s, found %s.",
   "chat.arffornia.multiblock.locked": "Your progression has not unlocked the %s yet.",
+  "chat.arffornia.multiblock.sneak_on_formed": "This machine is formed. To take it apart, break one of its blocks.",
   "chat.arffornia.multiblock.port_side": "Port, %s face: %s",
   "chat.arffornia.machine.side": "Face %s: %s",
   "gui.arffornia.machine.face.down": "bottom",

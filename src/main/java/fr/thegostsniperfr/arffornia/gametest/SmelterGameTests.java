@@ -15,6 +15,7 @@ import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
 import fr.thegostsniperfr.arffornia.machine.smelter.SmelterBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.FormsInPlace;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
@@ -903,7 +904,8 @@ public final class SmelterGameTests {
     @GameTest(template = PLATFORM)
     public static void sneakingWithTheWrenchPicksUpUnformedMachineBlocks(GameTestHelper helper) {
         FakePlayer player = player(helper, GameTestIds.next());
-        List<Block> blocks = List.of(ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.FIREBOX.get(), ModBlocks.MACHINE_CASING.get(), ModBlocks.ITEM_OUTPUT_PORT.get());
+        List<Block> blocks = List.of(ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.FIREBOX.get(), ModBlocks.MACHINE_CASING.get(), ModBlocks.ITEM_OUTPUT_PORT.get(),
+                CreateTestSupport.kineticPort());
 
         List<String> wrong = new ArrayList<>();
         for (Block block : blocks) {
@@ -948,6 +950,69 @@ public final class SmelterGameTests {
         sneakWithWrench(helper, owner, built.at(FIREBOX));
 
         helper.assertTrue(!machine.isRemoved() && helper.getBlockState(built.at(FIREBOX)).equals(port), "The Smelter should stay formed with its port");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void sneakingWithCreatesWrenchOnTheKineticPortOfAFormedSmelterLeavesItStanding(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        FakePlayer owner = playerOnProgression(helper, id);
+        Built built = build(helper, Rotation.NONE, Mirror.NONE);
+        helper.setBlock(built.at(FIREBOX), CreateTestSupport.kineticPort(Direction.NORTH));
+        wrench(helper, owner, built.at(CONTROLLER));
+        MultiblockMachineBlockEntity machine = (MultiblockMachineBlockEntity) helper.getBlockEntity(built.at(CONTROLLER));
+
+        CreateTestSupport.sneakWithCreatesWrench(owner, helper.absolutePos(built.at(FIREBOX)));
+
+        helper.assertTrue(!machine.isRemoved() && helper.getBlockState(built.at(FIREBOX)).is(CreateTestSupport.kineticPort()),
+                "The Smelter should stay formed with its port");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void sneakingWithCreatesWrenchPicksUpAnUnformedKineticPort(GameTestHelper helper) {
+        FakePlayer player = player(helper, GameTestIds.next());
+        helper.setBlock(CENTRE, CreateTestSupport.kineticPort());
+
+        CreateTestSupport.sneakWithCreatesWrench(player, helper.absolutePos(CENTRE));
+
+        helper.assertTrue(helper.getBlockState(CENTRE).isAir(), "The port should come off");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void sneakingWithTheWrenchPicksUpAKineticPortWhoseSmelterIsElsewhere(GameTestHelper helper) {
+        FakePlayer player = player(helper, GameTestIds.next());
+        helper.setBlock(CENTRE, CreateTestSupport.kineticPort());
+        ((FormsInPlace) helper.getBlockEntity(CENTRE)).joinStructure(helper.absolutePos(CENTRE.offset(2, 0, 0)));
+
+        sneakWithWrench(helper, player, CENTRE);
+
+        helper.assertTrue(helper.getBlockState(CENTRE).isAir() && player.getInventory().countItem(CreateTestSupport.kineticPort().asItem()) == 1,
+                "No Smelter holds the port, so it should go to the inventory");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aKineticPortTellsTheClientWhenItJoinsAndLeavesAStructure(GameTestHelper helper) {
+        int joined = CreateTestSupport.updatesSent(helper.getLevel(), helper.absolutePos(CENTRE), port -> port.joinStructure(BlockPos.ZERO));
+        int left = CreateTestSupport.updatesSent(helper.getLevel(), helper.absolutePos(CENTRE), FormsInPlace::leaveStructure);
+
+        helper.assertTrue(joined == 1 && left == 1, "updates sent on joining " + joined + ", on leaving " + left);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void sneakingWithTheWrenchOnAFormedFireboxKeepsItsFaceOpen(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        formed(helper, id, id);
+        FakePlayer owner = memberOf(helper, id);
+        MultiblockPartBlockEntity firebox = (MultiblockPartBlockEntity) helper.getBlockEntity(CENTRE.offset(FIREBOX));
+        SideMode before = firebox.side(Direction.NORTH);
+
+        sneakWithWrench(helper, owner, CENTRE.offset(FIREBOX));
+
+        helper.assertTrue(firebox.side(Direction.NORTH) == before, "The face went from " + before + " to " + firebox.side(Direction.NORTH));
         helper.succeed();
     }
 

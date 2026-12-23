@@ -38,21 +38,16 @@ public class KineticInputPortBlockEntity extends KineticBlockEntity implements K
     @Override
     public void joinStructure(BlockPos master) {
         structure = master;
-        setChanged();
+        notifyUpdate();
     }
 
     @Override
     public void leaveStructure() {
         structure = null;
-        setChanged();
+        notifyUpdate();
     }
 
     @Override
-    public boolean isInStructure() {
-        return structure != null;
-    }
-
-    /** The master of the structure this port drives, or null when it stands alone. */
     @Nullable
     public BlockPos structure() {
         return structure;

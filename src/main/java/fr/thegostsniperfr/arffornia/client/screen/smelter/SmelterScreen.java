@@ -285,7 +285,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         if (strip.w() < 180 + w) {
             return null;
         }
-        return new Rect(strip.right() - 6 - w, strip.y() + (strip.h() - 16) / 2, w, 16);
+        return new Rect(strip.right() - 6 - w, strip.y() + (strip.h() - L.recipesHeight()) / 2, w, L.recipesHeight());
     }
 
     private boolean over(Rect rect, double mouseX, double mouseY) {
@@ -521,12 +521,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         if (!menu.hasFuel()) {
             return null;
         }
-        Rect card = L.hearth();
-        if (L.compact()) {
-            // a short hearth keeps its slot and number; the bar needs a row of its own
-            return card.h() >= 38 + L.labelRow() ? new Rect(card.x() + 4, card.y() + 28 + L.labelRow(), card.w() - 8, 6) : null;
-        }
-        return new Rect(card.x() + 6, card.y() + 46, card.w() - 12, 6);
+        return L.fuelBar();
     }
 
     @Nullable
@@ -1011,11 +1006,11 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             // French puts a space before "%", so the number can reach the flame: the flame keeps 2 px from it, moving up to
             // the label row when the slot leaves no room beside the number, and goes only on a card with no label row
             if (flameX + flame.width() + 2 <= numberX) {
-                flame.draw(graphics, flameX, slotY + 5, alpha);
+                flame.draw(graphics, flameX, slotY + (L.fuelBarBesideSlot() ? 1 : 5), alpha);
             } else if (L.compact() && labelled()) {
                 flame.draw(graphics, hearth.right() - 6 - flame.width(), hearth.y() + 3 + (L.labelRow() - flame.height()) / 2, alpha);
             }
-            ArfKit.centredText(graphics, burn, ArfKit.Font.STRONG, burnSize, hearth.right() - 6, slotY, 18, fade(ArfKit.GOLD, alpha),
+            ArfKit.centredText(graphics, burn, ArfKit.Font.STRONG, burnSize, hearth.right() - 6, slotY, L.fuelBarBesideSlot() ? 12 : 18, fade(ArfKit.GOLD, alpha),
                     TutorialPaint.Align.RIGHT);
         }
         Rect tar = L.tar();

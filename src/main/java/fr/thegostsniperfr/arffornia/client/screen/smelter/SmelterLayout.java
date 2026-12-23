@@ -46,6 +46,22 @@ public record SmelterLayout(boolean compact, int labelRow, int width, int height
     private static final int ROOMY_BODY = 228;
 
     /** The roomiest layout that fits a screen of {@code screenW} x {@code screenH} GUI px. */
+    Rect fuelBar() {
+        if (fuelBarBesideSlot()) {
+            return new Rect(hearth.x() + 26, hearth.y() + labelRow + 17, hearth.w() - 32, 5);
+        }
+        return compact ? new Rect(hearth.x() + 4, hearth.y() + 28 + labelRow, hearth.w() - 8, 6) : new Rect(hearth.x() + 6, hearth.y() + 46, hearth.w() - 12, 6);
+    }
+
+    /** A hearth card too short for a row of its own under the slot puts the bar beside the slot, under the number. */
+    boolean fuelBarBesideSlot() {
+        return compact && hearth.h() < 38 + labelRow;
+    }
+
+    int recipesHeight() {
+        return compact ? 14 : 16;
+    }
+
     public static SmelterLayout fit(int screenW, int screenH, boolean hasTank) {
         if (screenW >= ROOMY_W + 16 && screenH >= ROOMY_BODY + DRAWER_H - DRAWER_TUCK + 8) {
             return roomy(hasTank);
@@ -84,7 +100,7 @@ public record SmelterLayout(boolean compact, int labelRow, int width, int height
         Rect ore = new Rect(pad, top, col, card);
         Rect redstone = new Rect(pad, top + content - card, col, card);
         Rect hearth = new Rect(pad, ore.bottom() + 4, col, redstone.y() - 4 - (ore.bottom() + 4));
-        int stripH = 18;
+        int stripH = 20;
         Rect view = new Rect(2 * pad + col, top, viewW, content - stripH - 4);
         Rect strip = new Rect(view.x(), view.bottom() + 4, viewW, stripH);
         int rightX = view.right() + pad;

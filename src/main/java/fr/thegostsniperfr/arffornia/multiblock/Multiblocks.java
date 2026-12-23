@@ -141,12 +141,24 @@ public final class Multiblocks {
 
     /** Whether the block at {@code pos} is one of this mod's that some structure is built from, and not yet part of one. */
     public static boolean isLoosePart(Level level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof FormsInPlace inPlace && inPlace.isInStructure()) {
+        if (level.getBlockEntity(pos) instanceof FormsInPlace inPlace && inPlace.structure() != null && holds(level, inPlace.structure(), pos)) {
             return false;
         }
         Block block = level.getBlockState(pos).getBlock();
         return BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Arffornia.MODID)
                 && MultiblockDefinitions.all(level).stream().anyMatch(definition -> MultiblockPlan.of(definition).accepted().contains(block));
+    }
+
+    /** Whether the machine at {@code master} counts {@code pos} among its blocks; taken as true while its chunk is not loaded. */
+    private static boolean holds(Level level, BlockPos master, BlockPos pos) {
+        return !level.isLoaded(master) || level.getBlockEntity(master) instanceof MultiblockMachineBlockEntity machine && machine.parts().contains(pos);
+    }
+
+    /** Sneaking with a wrench picks blocks up, which a formed machine's blocks do not allow: say what does work. */
+    public static void explainFormed(Player player) {
+        if (player instanceof ServerPlayer) {
+            player.displayClientMessage(Component.translatable("chat.arffornia.multiblock.sneak_on_formed").withStyle(ChatFormatting.YELLOW), true);
+        }
     }
 
     /** Where the front of a plan looks while nothing built decides it: a plan never turns with the player. */

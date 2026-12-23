@@ -167,6 +167,10 @@ MEKANISM_SHA1 = dcde0b00a50cb9f9965f6f619700347f4c6a2321
 CREATE_JAR = $(SCENE_DIR)/mods/create-1.21.1-6.0.6.jar
 CREATE_URL = https://edge.forgecdn.net/files/6641/610/create-1.21.1-6.0.6.jar
 CREATE_SHA1 = 07453cffbd20bdc5acc8ea7afb472bf55538958b
+# AE2 gives the gifts scene its meteorite compass; same file and sha1 as Provisioning's lock.
+AE2_JAR = $(SCENE_DIR)/mods/appliedenergistics2-19.2.10.jar
+AE2_URL = https://edge.forgecdn.net/files/6488/853/appliedenergistics2-19.2.10.jar
+AE2_SHA1 = 9a395ab19190a6ab1c18d84b79c9fa9cab55423a
 XVFB_RUN = $(shell command -v xvfb-run || echo nix run nixpkgs\#xvfb-run --)
 
 ZONE ?= station
@@ -229,7 +233,7 @@ scene-gifs:
 	done
 	ls -la $(SCENE_GIFS)
 
-## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|hand_blocks|hand_machines|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|hand_blocks|hand_machines|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia
@@ -238,7 +242,11 @@ scene:
 	$(call webgui-config,$(SCENE_DIR))
 	test -f $(MEKANISM_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(MEKANISM_JAR) $(MEKANISM_URL)
 	echo "$(MEKANISM_SHA1)  $(MEKANISM_JAR)" | sha1sum -c --quiet
-	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = hand_machines ]; then \
+	if [ "$(SCENE)" = gifts ]; then \
+		test -f $(AE2_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(AE2_JAR) $(AE2_URL); \
+		echo "$(AE2_SHA1)  $(AE2_JAR)" | sha1sum -c --quiet; \
+	else rm -f $(AE2_JAR); fi
+	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = hand_machines ] || [ "$(SCENE)" = gifts ]; then \
 		test -f $(CREATE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(CREATE_JAR) $(CREATE_URL); \
 		echo "$(CREATE_SHA1)  $(CREATE_JAR)" | sha1sum -c --quiet; \
 	else rm -f $(CREATE_JAR); fi

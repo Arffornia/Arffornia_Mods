@@ -7,14 +7,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -42,6 +45,8 @@ public final class PlayerRefreshRetries {
     }
 
     private static final Map<UUID, Retry> RETRIES = new HashMap<>();
+    /** Players whose progression the website confirmed since they logged in and since their last team change. */
+    private static final Set<UUID> CONFIRMED = new HashSet<>();
     // Numbers team syncs in the order they were sent: answers can come back out of order.
     private static long teamSyncsSent = NO_TEAM_SYNC_OWED;
 
@@ -55,6 +60,7 @@ public final class PlayerRefreshRetries {
     /** Refreshes the player once the team sync answered, or schedules a retry when it failed. */
     public static void afterTeamSync(ServerPlayer player, CompletableFuture<Boolean> sync) {
         long syncNumber = ++teamSyncsSent;
+        CONFIRMED.remove(player.getUUID());
         sync.thenAcceptAsync(synced -> {
             ServerPlayer online = online(player);
             if (online == null) {
@@ -102,10 +108,21 @@ public final class PlayerRefreshRetries {
     /** A profile read says nothing about a team change the website never got: a retry that owes one stays. */
     static void succeeded(ServerPlayer player) {
         RETRIES.computeIfPresent(player.getUUID(), (uuid, retry) -> retry.owesTeamSync() ? retry : null);
+        if (!isScheduled(player.getUUID())) {
+            CONFIRMED.add(player.getUUID());
+        }
     }
 
     static void forget(ServerPlayer player) {
         RETRIES.remove(player.getUUID());
+    }
+
+    /**
+     * False from login or a team change until the website answered: {@code ACTIVE_PROGRESSION} may then still name a team
+     * the player was removed from.
+     */
+    public static boolean isConfirmed(ServerPlayer player) {
+        return CONFIRMED.contains(player.getUUID());
     }
 
     /** True while a retry is scheduled or running for the player. */
@@ -151,7 +168,13 @@ public final class PlayerRefreshRetries {
     }
 
     @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        CONFIRMED.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         RETRIES.clear();
+        CONFIRMED.clear();
     }
 }

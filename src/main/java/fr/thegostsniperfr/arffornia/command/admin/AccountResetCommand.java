@@ -8,6 +8,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackend.ResetScope;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.config.ServerSecretsConfig;
+import fr.thegostsniperfr.arffornia.gift.MilestoneGiftLedger;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.NoyauDeliveries;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventOutbox;
@@ -35,7 +36,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * {@code /arffornia admin reset <player> [all|paths] [confirm]}: a player back to a first join, for testing on staging.
  * {@code all} (the default) resets tutorials, tips, tip switches, the welcome card, the website progression (milestones,
- * deliveries, target, stage) and the paths; {@code paths} only the paths (chosen path, path XP, quests, level and tour
+ * deliveries, target, stage, milestone gifts to earn again) and the paths; {@code paths} only the paths (chosen path, path XP, quests, level and tour
  * kits), so quests can be replayed without touching the team. Never the inventory, vanilla advancements, the world,
  * Arffs, cosmetics, purchases or achievements. Off unless {@code admin.allowAccountReset} is true.
  */
@@ -164,6 +165,7 @@ public final class AccountResetCommand {
                 ProgressionEventOutbox.get(server).restore(pending);
             } else {
                 NoyauDeliveries.forget(server, progressionId);
+                MilestoneGiftLedger.get(server).forget(progressionId);
             }
             ServerPlayer online = server.getPlayerList().getPlayer(uuid);
             if (online != null) {

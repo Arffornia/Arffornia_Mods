@@ -23,6 +23,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 | `tutorial/`, `client/tutorial/`, `trigger/` | Tutorials (spec 023), client UI, the shared `TriggerBus` |
 | `achievement/`, `client/achievement/` | Achievements (spec 024) |
 | `station/`, `zone/`, `scene/` | Station hub, code-built zones, dev scene screenshots |
+| `gift/` | Milestone gifts, one per team, from `milestone_gift` data files |
 | `command/`, `shop/`, `compat/`, `client/jei/` | Commands, rewards (`RewardHandler`, `HttpRewardsClient`), FTB Teams/capabilities, JEI plugin |
 | `src/main/resources/`, `src/generated/resources/` | Hand-written and datagen (`make data`) assets and data |
 | `src/main/templates/META-INF/neoforge.mods.toml` | Mod metadata (expanded from `gradle.properties`) |

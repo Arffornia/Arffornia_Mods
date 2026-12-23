@@ -1,7 +1,9 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
+import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -36,12 +38,12 @@ final class MachineGuide {
     private MachineGuide() {
     }
 
-    /** What is left in the player's inventory says what they have not done yet: the fire first, then the recipe. */
-    static Stage stage(boolean carriesFuel, boolean carriesIngredients, boolean hasResult) {
+    /** What the machine lacks says what to do next: the fire first, then the recipe. */
+    static Stage stage(boolean hasResult, boolean running, boolean lacksFire) {
         if (hasResult) {
             return Stage.OUTPUT;
         }
-        return carriesFuel ? Stage.FUEL : carriesIngredients ? Stage.INPUT : Stage.WORKING;
+        return running ? Stage.WORKING : lacksFire ? Stage.FUEL : Stage.INPUT;
     }
 
     static TutorialWidgetHost.Guidance guide(AbstractContainerScreen<?> screen, MachineMenu menu) {
@@ -50,22 +52,29 @@ final class MachineGuide {
         List<Slot> results = menu.slots.subList(inputs, inputs + outputs);
         List<Slot> fuelSlot = menu.hasFuel() ? menu.slots.subList(inputs + outputs, inputs + outputs + 1) : List.of();
         Predicate<ItemStack> ingredient = ingredientOf(menu);
-        List<Slot> fuel = menu.hasFuel() ? carried(menu, stack -> MachineBlockEntity.isFuel(stack) && !ingredient.test(stack)) : List.of();
-        List<Slot> ingredients = carried(menu, ingredient);
-        Stage stage = stage(!fuel.isEmpty(), !ingredients.isEmpty(), results.stream().anyMatch(Slot::hasItem));
+        boolean running = MachineStatus.byOrdinal(menu.data().get(MachineData.STATUS)) == MachineStatus.RUNNING;
+        boolean lacksFire = menu.hasFuel() && menu.data().get(MachineData.BURN) == 0 && fuelSlot.stream().noneMatch(Slot::hasItem);
+        Stage stage = stage(results.stream().anyMatch(Slot::hasItem), running, lacksFire);
         List<Slot> outlined = new ArrayList<>(switch (stage) {
             case FUEL -> fuelSlot;
             case INPUT -> menu.slots.subList(0, inputs);
             case WORKING, OUTPUT -> results;
         });
         if (stage == Stage.FUEL) {
-            outlined.addAll(fuel);
+            outlined.addAll(offered(menu, stack -> MachineBlockEntity.isFuel(stack) && !ingredient.test(stack)));
         } else if (stage == Stage.INPUT) {
-            outlined.addAll(ingredients);
+            outlined.addAll(carried(menu, ingredient));
         }
         List<int[]> boxes = outlined.stream()
                 .map(slot -> new int[] {screen.getGuiLeft() + slot.x - 1, screen.getGuiTop() + slot.y - 1, 18, 18}).toList();
         return new TutorialWidgetHost.Guidance(boxes, stage.hint());
+    }
+
+    /** The fuel the player holds, or has put among the ingredients by mistake. */
+    private static List<Slot> offered(MachineMenu menu, Predicate<ItemStack> fuel) {
+        List<Slot> found = new ArrayList<>(carried(menu, fuel));
+        menu.slots.subList(0, menu.layout().inputs()).stream().filter(slot -> slot.hasItem() && fuel.test(slot.getItem())).forEach(found::add);
+        return found;
     }
 
     private static List<Slot> carried(MachineMenu menu, Predicate<ItemStack> wanted) {

@@ -83,7 +83,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     private static final String MODEL = "smelter";
     private static final float PITCH = 24;
     private static final float YAW = -24;
-    private static final float WORK_LOOP = 8;
+    private static final float WORK_LOOP = 6;
     private static final int FLOW_MS = 450;
     private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "smelter_screen_glow");
     private static final int GLOW_SIZE = 64;
@@ -678,14 +678,14 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
 
         geo.resetPoses();
         geo.sample("working", live ? workClock : 1);
+        if (!state.running()) {
+            geo.sample("idle", 0);
+        }
         boolean burning = state.burning();
-        for (String bone : new String[]{"fire", "flames", "fire_l", "fire_r"}) {
+        for (String bone : new String[]{"fire", "flames", "fire_front"}) {
             CutawayModel.Pose fire = geo.pose(bone);
             fire.hidden = !burning || frame.flame() <= 0.02F;
             fire.sy *= frame.flame();
-        }
-        for (String bone : new String[]{"stream", "ingot_hot", "slag_drip"}) {
-            geo.pose(bone).hidden = !state.running();
         }
         float level = state.bathLevel();
         CutawayModel.Pose bath = geo.pose("bath");
@@ -695,9 +695,8 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         CutawayModel.Pose crust = geo.pose("crust");
         crust.sx = crust.sy = crust.sz = 1;
         crust.hidden = !state.frozen();
-        // the screen shows the kiln cut open from the first frame: the shell halves are never drawn
-        geo.pose("shell_l").hidden = true;
-        geo.pose("shell_r").hidden = true;
+        // the screen shows the kiln cut open from the first frame: its front wall is drawn only as it melts away
+        geo.pose("shell_front").hidden = true;
         int tint = tint(frame, burning);
         geo.tint(tint);
 
@@ -715,7 +714,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         drawScale = kilnScale();
         PoseStack pose = graphics.pose();
         pose.pushPose();
-        // the model spans about 4 blocks across with its tap and mould, 3 high with the hopper
+        // the model spans about 4 blocks across with its tap and mould, 3 high
         float scale = kilnScale();
         pose.translate(vx + L.view().w() / 2F, vy + L.view().h() * 0.5F, ArrivalCamera.DEPTH);
         pose.scale(scale, -scale, scale);
@@ -930,9 +929,9 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         return from == null || to == null ? null : new Vector3f(from).lerp(to, k);
     }
 
-    /** GUI px per block: the open kiln with its tap and mould is about 3.4 blocks wide and 3.6 high in this view. */
+    /** GUI px per block: the open kiln with its tap and mould is about 3.4 blocks wide and 3.9 high in this view. */
     private float kilnScale() {
-        return Math.min(L.view().w() / 3.6F, L.view().h() / 3.7F);
+        return Math.min(L.view().w() / 3.6F, L.view().h() / 4.05F);
     }
 
     private void itemAt(GuiGraphics graphics, @Nullable Vector3f point, ItemStack stack, float size) {

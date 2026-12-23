@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.multiblock;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -10,6 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.cache.texture.AutoGlowingTexture;
 import software.bernie.geckolib.model.DefaultedBlockGeoModel;
 import software.bernie.geckolib.renderer.GeoBlockRenderer;
@@ -21,6 +23,8 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * with the master's facing and is mirrored when the structure was built mirrored.
  */
 public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachineBlockEntity> {
+    private static final String DRIVE_FIREBOX = "drive_firebox";
+
     public MultiblockMachineRenderer(ResourceLocation model) {
         super(new DefaultedBlockGeoModel<>(model));
         addRenderLayer(new AutoGlowingGeoLayer<>(this) {
@@ -37,6 +41,15 @@ public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachin
                        int packedLight, int packedOverlay) {
         if (!machine.parts().isEmpty()) {
             super.render(machine, partialTick, poseStack, buffers, packedLight, packedOverlay);
+        }
+    }
+
+    /** The model's firebox gives way to the port that took its place, which stays a block of its own (Create). */
+    @Override
+    public void renderRecursively(PoseStack poseStack, MultiblockMachineBlockEntity machine, GeoBone bone, RenderType renderType, MultiBufferSource buffers,
+                                  VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
+        if (machine.fireboxes() > 0 || !bone.getName().equals(DRIVE_FIREBOX)) {
+            super.renderRecursively(poseStack, machine, bone, renderType, buffers, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
         }
     }
 

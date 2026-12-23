@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
 import fr.thegostsniperfr.arffornia.machine.KineticDrive;
+import fr.thegostsniperfr.arffornia.machine.MachineBlock;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -30,7 +32,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -38,8 +42,6 @@ import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoBlockEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
@@ -49,7 +51,7 @@ import java.util.List;
  * The machine of a formed structure, at the trigger's position. It owns inventory, energy and recipe processing; the
  * other blocks are {@link MultiblockPartBlock}s pointing here. It remembers the trigger block it replaced and where its
  * parts are, so any shape can be taken apart. Once formed it is drawn with the GeckoLib model named after its block
- * ({@code geo/block/<block>.geo.json}), playing {@code working} while a recipe runs and {@code idle} otherwise.
+ * ({@code geo/block/<block>.geo.json}), playing the clips its state calls for ({@link MachineClips}).
  * <p>
  * Spec 028: a structure built with one or more fireboxes keeps a fuel slot, filled through any firebox, and burns
  * vanilla furnace fuel at the vanilla rate while a craft runs (one tick of burn time per craft tick and per craft of the
@@ -67,6 +69,9 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     private boolean disassembling;
     private boolean working;
     private int ticksSinceRunning = IDLE_AFTER_TICKS;
+    private boolean burning;
+    private int ticksSinceBurning = IDLE_AFTER_TICKS;
+    private boolean blocked;
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private int fireboxes;
     private List<BlockPos> kineticDrives = List.of();
@@ -307,9 +312,24 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         ticksSinceRunning = status() == MachineStatus.RUNNING ? 0 : Math.min(ticksSinceRunning + 1, IDLE_AFTER_TICKS);
         // An underpowered machine alternates RUNNING and NO_ENERGY every few ticks; it should look like it keeps working.
         boolean looksWorking = ticksSinceRunning < IDLE_AFTER_TICKS;
-        if (looksWorking != working) {
+        // the fire is at zero for one tick between two pieces of fuel
+        ticksSinceBurning = burnLeft > 0 ? 0 : Math.min(ticksSinceBurning + 1, IDLE_AFTER_TICKS);
+        boolean looksBurning = ticksSinceBurning < IDLE_AFTER_TICKS;
+        boolean looksBlocked = !looksWorking && status() == MachineStatus.OUTPUT_FULL;
+        if (looksWorking != working || looksBurning != burning || looksBlocked != blocked) {
             working = looksWorking;
+            burning = looksBurning;
+            blocked = looksBlocked;
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+        showFire(level);
+    }
+
+    /** A machine whose block has {@link BlockStateProperties#LIT} gives light while its fire burns. */
+    private void showFire(ServerLevel level) {
+        BlockState state = getBlockState();
+        if (state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT) != hot()) {
+            level.setBlock(worldPosition, state.setValue(BlockStateProperties.LIT, hot()), Block.UPDATE_CLIENTS);
         }
     }
 
@@ -318,12 +338,24 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return working;
     }
 
+    /** Whether fuel burns in a firebox, working or not; on the client, as last sent by the server. */
+    public boolean burning() {
+        return burning;
+    }
+
+    /** Whether the inside is hot: a fire burns, or a machine with no firebox works. */
+    public boolean hot() {
+        return burning || working && fireboxes == 0;
+    }
+
+    /** Whether a full output stops the machine; on the client, as last sent by the server. */
+    public boolean blocked() {
+        return blocked;
+    }
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        String model = BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock()).getPath();
-        RawAnimation workingLoop = RawAnimation.begin().thenLoop("animation." + model + ".working");
-        RawAnimation idleLoop = RawAnimation.begin().thenLoop("animation." + model + ".idle");
-        controllers.add(new AnimationController<>(this, "state", 5, state -> state.setAndContinue(working ? workingLoop : idleLoop)));
+        controllers.add(MachineClips.controllers(this, BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock()).getPath()));
     }
 
     @Override
@@ -366,6 +398,16 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return box;
     }
 
+    /** A point of the model ({@code meta.fx} of its source: px from the footprint's centre, y up, z towards the front) in the world. */
+    public Vec3 modelPoint(double x, double y, double z) {
+        Direction front = getBlockState().getValue(MachineBlock.FACING);
+        Direction right = mirrored ? front.getClockWise() : front.getCounterClockWise();
+        AABB bounds = bounds();
+        Vec3 centre = bounds.getCenter();
+        return new Vec3(centre.x + (right.getStepX() * x + front.getStepX() * z) / 16.0, bounds.minY + y / 16.0,
+                centre.z + (right.getStepZ() * x + front.getStepZ() * z) / 16.0);
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -403,6 +445,8 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         mirrored = tag.getBoolean("mirrored");
         units = Math.max(1, tag.getInt("units"));
         working = tag.getBoolean("working");
+        burning = tag.getBoolean("burning");
+        blocked = tag.getBoolean("blocked");
         fireboxes = Math.max(0, tag.getInt("fireboxes"));
         burnLeft = Math.max(0, tag.getInt("burnLeft"));
         burnTotal = Math.max(burnLeft, tag.getInt("burnTotal"));
@@ -430,6 +474,9 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         tag.putBoolean("mirrored", mirrored);
         tag.putInt("units", units);
         tag.putBoolean("working", working);
+        tag.putBoolean("burning", burning);
+        tag.putBoolean("blocked", blocked);
+        tag.putInt("fireboxes", fireboxes);
         return tag;
     }
 

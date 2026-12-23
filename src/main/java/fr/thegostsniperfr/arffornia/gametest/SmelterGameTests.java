@@ -662,6 +662,34 @@ public final class SmelterGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void aSmelterGivesLightOnlyOnceItsCoalBurns(GameTestHelper helper) {
+        MultiblockMachineBlockEntity machine = meltingCopper(helper, GameTestIds.next());
+        boolean litBefore = helper.getBlockState(CENTRE.offset(CONTROLLER)).getValue(BlockStateProperties.LIT);
+
+        helper.succeedWhen(() -> {
+            BlockState state = helper.getBlockState(CENTRE.offset(CONTROLLER));
+            helper.assertTrue(!litBefore, "A Smelter with no fire should be dark");
+            helper.assertTrue(state.getValue(BlockStateProperties.LIT) && state.getLightEmission(helper.getLevel(), machine.getBlockPos()) > 0,
+                    "A Smelter whose coal burns should give light, status " + machine.status());
+            helper.assertTrue(machine.getUpdateTag(helper.getLevel().registryAccess()).getBoolean("burning"), "Clients should see the fire");
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void aSmelterTellsClientsItIsBlockedUntilItsOutputHasRoom(GameTestHelper helper) {
+        MultiblockMachineBlockEntity machine = meltingCopper(helper, GameTestIds.next());
+        int output = MachineTypes.SMELTER.layout().outputSlot(0);
+        machine.items().setStackInSlot(output, new ItemStack(Items.DIRT, 64));
+        var registries = helper.getLevel().registryAccess();
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(machine.getUpdateTag(registries).getBoolean("blocked"), "Clients should see the Smelter blocked, status " + machine.status()))
+                .thenExecute(() -> machine.items().setStackInSlot(output, ItemStack.EMPTY))
+                .thenWaitUntil(() -> helper.assertTrue(!machine.getUpdateTag(registries).getBoolean("blocked") && machine.working(), "The Smelter should go back to work"))
+                .thenSucceed();
+    }
+
     @GameTest(template = PLATFORM)
     public static void clientCopyOfTheSmelterReadsItsWorkingState(GameTestHelper helper) {
         int id = GameTestIds.next();

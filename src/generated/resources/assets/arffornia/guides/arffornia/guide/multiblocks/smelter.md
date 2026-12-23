@@ -11,7 +11,7 @@ item_ids:
 
 Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:smelter_controller" optional />, the Wrench in hand.
 
-The Smelter burns coal or any furnace fuel: put it in the Firebox, the hatch under the fire window, by hand or with a hopper. The ingredients go in through the Item Input Port in the middle of the top, under the crown's hopper: a hopper set on top feeds it. The result comes out of the Item Output Port, low on the tap side. It takes no electricity. With Create, a Kinetic Input Port turned at 32 RPM or more may take the Firebox's place.
+The Smelter burns coal or any furnace fuel: put it in the Firebox, at the foot of the front, by hand or with a hopper. The ingredients go in through the Item Input Port in the middle of the top: a hopper set on it feeds it. The result comes out of the Item Output Port, low on the tap side. It takes no electricity. With Create, a Kinetic Input Port turned at 32 RPM or more may take the Firebox's place.
 
 One brick of the middle layer may be a Fluid Output Port. The Smelter needs it to keep wood tar: empty it with a bucket or a pipe.
 

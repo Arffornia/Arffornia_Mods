@@ -11,7 +11,7 @@ item_ids:
 
 Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:smelter_controller" optional />, la Clé à molette en main.
 
-La Fonderie brûle du charbon ou n'importe quel combustible de four : mets-le dans le Foyer, la trappe sous la fenêtre du feu, à la main ou avec un entonnoir. Les ingrédients entrent par le Port d'entrée d'objets au milieu du sommet, sous la trémie : un entonnoir posé dessus l'alimente. Le résultat sort par le Port de sortie d'objets, en bas du côté du bec de coulée. Elle n'utilise pas d'électricité. Avec Create, un Port d'entrée cinétique tourné à 32 tr/min ou plus peut prendre la place du Foyer.
+La Fonderie brûle du charbon ou n'importe quel combustible de four : mets-le dans le Foyer, au pied de la façade, à la main ou avec un entonnoir. Les ingrédients entrent par le Port d'entrée d'objets au milieu du sommet : un entonnoir posé dessus l'alimente. Le résultat sort par le Port de sortie d'objets, en bas du côté du bec de coulée. Elle n'utilise pas d'électricité. Avec Create, un Port d'entrée cinétique tourné à 32 tr/min ou plus peut prendre la place du Foyer.
 
 Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fonderie en a besoin pour garder le goudron de bois : vide-le avec un seau ou un tuyau.
 

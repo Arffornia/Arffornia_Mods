@@ -4,9 +4,7 @@
   "fixtures": {
     "progression": 1,
     "page_state": true,
-    "page_done": [
-      "tutorial/first_power"
-    ]
+    "page_done": ["tutorial/first_power"]
   },
   "start": {
     "click": "gui.arffornia.tutorial.welcome.tour"
@@ -16,131 +14,37 @@
       "id": "craft_elevator",
       "target_s": 40,
       "budget_s": 80,
-      "clues": [
-        "glowing barrel",
-        "glowing crafting table",
-        "glowing pad",
-        "Space Elevator",
-        "3x3 grid: Iron Ingot, Copper Ingot, Iron Ingot"
-      ],
+      "clues": ["glowing barrel", "glowing crafting table", "glowing pad", "Space Elevator", "3x3 grid: Iron Ingot, Copper Ingot, Iron Ingot"],
       "actions": [
-        {
-          "do": "expect_guide",
-          "hint": "tutorial.arffornia.new_player.craft_elevator.take",
-          "at": "minecraft:barrel",
-          "recipe": true
-        },
-        {
-          "do": "walk_to",
-          "target": "highlight:0",
-          "within": 2.5
-        },
-        {
-          "do": "use",
-          "target": "highlight:0"
-        },
-        {
-          "do": "wait_screen",
-          "screen": "ContainerScreen"
-        },
-        {
-          "do": "take_all"
-        },
-        {
-          "do": "escape"
-        },
-        {
-          "do": "expect_guide",
-          "hint": "tutorial.arffornia.new_player.craft_elevator.craft",
-          "at": "minecraft:crafting_table"
-        },
-        {
-          "do": "walk_to",
-          "target": "highlight:0",
-          "within": 2.5
-        },
-        {
-          "do": "use",
-          "target": "highlight:0"
-        },
-        {
-          "do": "wait_screen",
-          "screen": "CraftingScreen",
-          "recipe": true
-        },
-        {
-          "do": "craft",
-          "pattern": [
-            "ICI",
-            "CHC",
-            "ICI"
-          ],
-          "key": {
-            "I": "minecraft:iron_ingot",
-            "C": "minecraft:copper_ingot",
-            "H": "minecraft:chest"
-          },
-          "result": "arffornia:space_elevator"
-        },
-        {
-          "do": "escape"
-        },
-        {
-          "do": "expect_guide",
-          "hint": "tutorial.arffornia.new_player.craft_elevator.place",
-          "at": "minecraft:air",
-          "recipe": false
-        },
-        {
-          "do": "walk_to",
-          "target": "highlight:0",
-          "within": 2.5
-        },
-        {
-          "do": "place",
-          "item": "arffornia:space_elevator",
-          "target": "highlight:0"
-        }
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.craft_elevator.take", "at": "minecraft:barrel", "recipe": true},
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "ContainerScreen"},
+        {"do": "take_all"},
+        {"do": "escape"},
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.craft_elevator.craft", "at": "minecraft:crafting_table"},
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "CraftingScreen", "recipe": true},
+        {"do": "craft", "pattern": ["ICI", "CHC", "ICI"], "key": {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "H": "minecraft:chest"}, "result": "arffornia:space_elevator"},
+        {"do": "escape"},
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.craft_elevator.place", "at": "minecraft:air", "recipe": false},
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "place", "item": "arffornia:space_elevator", "target": "highlight:0"}
       ]
     },
     {
       "id": "pick_goal",
       "target_s": 30,
       "budget_s": 60,
-      "clues": [
-        "key:key.arffornia.open_graph",
-        "First power"
-      ],
+      "clues": ["key:key.arffornia.open_graph", "First power"],
       "actions": [
-        {
-          "do": "key",
-          "key": "key.arffornia.open_graph"
-        },
-        {
-          "do": "wait_screen",
-          "screen": "WebProgressionScreen"
-        },
-        {
-          "do": "page_ready",
-          "timeout_s": 25
-        },
-        {
-          "do": "page_click",
-          "text": {
-            "en": "First power",
-            "fr": "Première énergie"
-          }
-        },
-        {
-          "do": "page_click",
-          "text": {
-            "en": "Target",
-            "fr": "Cibler"
-          }
-        },
-        {
-          "do": "escape"
-        }
+        {"do": "key", "key": "key.arffornia.open_graph"},
+        {"do": "wait_screen", "screen": "WebProgressionScreen"},
+        {"do": "page_ready", "timeout_s": 25},
+        {"do": "page_click", "text": {"en": "First power", "fr": "Première énergie"}},
+        {"do": "page_click", "text": {"en": "Target", "fr": "Cibler"}},
+        {"do": "escape"}
       ]
     },
     {
@@ -148,117 +52,31 @@
       "about": "Goes back one step first (pause menu): the plot is rebuilt to just after the craft, the goal is picked again, then the delivery goes on.",
       "target_s": 75,
       "budget_s": 180,
-      "clues": [
-        "glowing barrel",
-        "glowing Space Elevator",
-        "Shift-click the outlined items",
-        "Press Launch",
-        "Previous step"
-      ],
+      "clues": ["glowing barrel", "glowing Space Elevator", "Shift-click the outlined items", "Press Launch", "Previous step"],
       "actions": [
-        {
-          "do": "pause_button",
-          "text": "gui.arffornia.tutorial.pause.previous_step",
-          "expect_step": 2
-        },
-        {
-          "do": "key",
-          "key": "key.arffornia.open_graph"
-        },
-        {
-          "do": "wait_screen",
-          "screen": "WebProgressionScreen"
-        },
-        {
-          "do": "page_ready",
-          "timeout_s": 25
-        },
-        {
-          "do": "page_click",
-          "text": {
-            "en": "First power",
-            "fr": "Première énergie"
-          }
-        },
-        {
-          "do": "page_click",
-          "text": {
-            "en": "Target",
-            "fr": "Cibler"
-          }
-        },
-        {
-          "do": "escape"
-        },
-        {
-          "do": "expect_guide",
-          "hint": "tutorial.arffornia.new_player.deliver.take",
-          "at": "minecraft:barrel"
-        },
-        {
-          "do": "walk_to",
-          "target": "highlight:0",
-          "within": 2.5
-        },
-        {
-          "do": "use",
-          "target": "highlight:0"
-        },
-        {
-          "do": "wait_screen",
-          "screen": "ContainerScreen"
-        },
-        {
-          "do": "take_all"
-        },
-        {
-          "do": "escape"
-        },
-        {
-          "do": "expect_guide",
-          "hint": "tutorial.arffornia.new_player.deliver.open",
-          "at": "arffornia:space_elevator"
-        },
-        {
-          "do": "walk_to",
-          "target": "highlight:0",
-          "within": 2.5
-        },
-        {
-          "do": "use",
-          "target": "highlight:0"
-        },
-        {
-          "do": "wait_screen",
-          "screen": "SpaceElevatorScreen"
-        },
-        {
-          "do": "expect_guide",
-          "hint": "gui.arffornia.space_elevator.guide.put_in",
-          "outlines": "item:create:andesite_alloy"
-        },
-        {
-          "do": "deposit",
-          "items": [
-            "create:andesite_alloy"
-          ]
-        },
-        {
-          "do": "expect_guide",
-          "hint": "gui.arffornia.space_elevator.guide.launch",
-          "outlines": "widget:launch"
-        },
-        {
-          "do": "click_widget",
-          "id": "launch"
-        },
-        {
-          "do": "wait",
-          "s": 2
-        },
-        {
-          "do": "escape"
-        }
+        {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.previous_step", "expect_step": 2},
+        {"do": "key", "key": "key.arffornia.open_graph"},
+        {"do": "wait_screen", "screen": "WebProgressionScreen"},
+        {"do": "page_ready", "timeout_s": 25},
+        {"do": "page_click", "text": {"en": "First power", "fr": "Première énergie"}},
+        {"do": "page_click", "text": {"en": "Target", "fr": "Cibler"}},
+        {"do": "escape"},
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.deliver.take", "at": "minecraft:barrel"},
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "ContainerScreen"},
+        {"do": "take_all"},
+        {"do": "escape"},
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.deliver.open", "at": "arffornia:space_elevator"},
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
+        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.put_in", "outlines": "item:create:andesite_alloy"},
+        {"do": "deposit", "items": ["create:andesite_alloy"]},
+        {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.launch", "outlines": "widget:launch"},
+        {"do": "click_widget", "id": "launch"},
+        {"do": "wait", "s": 2},
+        {"do": "escape"}
       ]
     },
     {
@@ -266,158 +84,75 @@
       "about": "Watches the preview from the tutorial menu first: no step starts it.",
       "target_s": 90,
       "budget_s": 180,
-      "clues": [
-        "glowing barrel",
-        "Hand Crank",
-        "glowing crafting table",
-        "Watch the preview"
-      ],
+      "clues": ["glowing barrel", "Hand Crank", "glowing crafting table", "Watch the preview"],
       "actions": [
-        {
-          "do": "menu_button",
-          "text": "gui.arffornia.tutorial.menu.preview"
-        },
-        {
-          "do": "watch_camera",
-          "timeout_s": 45
-        },
-        {
-          "do": "expect_guide",
-          "hint": "tutorial.arffornia.new_player.use_unlock.take",
-          "at": "minecraft:barrel"
-        },
-        {
-          "do": "walk_to",
-          "target": "highlight:0",
-          "within": 2.5
-        },
-        {
-          "do": "use",
-          "target": "highlight:0"
-        },
-        {
-          "do": "wait_screen",
-          "screen": "ContainerScreen"
-        },
-        {
-          "do": "take_all"
-        },
-        {
-          "do": "escape"
-        },
-        {
-          "do": "expect_guide",
-          "hint": "tutorial.arffornia.new_player.use_unlock.craft",
-          "at": "minecraft:crafting_table"
-        },
-        {
-          "do": "walk_to",
-          "target": "highlight:0",
-          "within": 2.5
-        },
-        {
-          "do": "use",
-          "target": "highlight:0"
-        },
-        {
-          "do": "wait_screen",
-          "screen": "CraftingScreen",
-          "recipe": true
-        },
-        {
-          "do": "craft",
-          "pattern": [
-            "PPP",
-            "  A"
-          ],
-          "key": {
-            "P": "minecraft:oak_planks",
-            "A": "create:andesite_alloy"
-          },
-          "result": "create:hand_crank"
-        },
-        {
-          "do": "escape"
-        }
+        {"do": "menu_button", "text": "gui.arffornia.tutorial.menu.preview"},
+        {"do": "watch_camera", "timeout_s": 45},
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.use_unlock.take", "at": "minecraft:barrel"},
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "ContainerScreen"},
+        {"do": "take_all"},
+        {"do": "escape"},
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.use_unlock.craft", "at": "minecraft:crafting_table"},
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "CraftingScreen", "recipe": true},
+        {"do": "craft", "pattern": ["PPP", "  A"], "key": {"P": "minecraft:oak_planks", "A": "create:andesite_alloy"}, "result": "create:hand_crank"},
+        {"do": "escape"}
       ]
     },
     {
       "id": "build_smelter",
       "target_s": 30,
       "budget_s": 60,
-      "clues": [
-        "Item Output Port",
-        "ghost",
-        "Smelter"
-      ],
+      "clues": ["Item Output Port", "ghost", "Smelter"],
       "actions": [
-        {
-          "do": "escape"
-        },
-        {
-          "do": "place_ghosts"
-        }
+        {"do": "escape"},
+        {"do": "place_ghosts"}
       ]
     },
     {
       "id": "form_smelter",
       "target_s": 20,
       "budget_s": 40,
-      "clues": [
-        "Wrench",
-        "Smelter Controller",
-        "key:key.use"
-      ],
+      "clues": ["Wrench", "Smelter Controller", "key:key.use"],
       "actions": [
-        {
-          "do": "expect_guide",
-          "hint": "tutorial.arffornia.new_player.form_smelter.hint",
-          "at": "arffornia:smelter_controller"
-        },
-        {
-          "do": "select",
-          "item": "arffornia:wrench"
-        },
-        {
-          "do": "walk_to",
-          "target": "highlight:0",
-          "within": 2.5
-        },
-        {
-          "do": "expect_guide",
-          "hint": "tutorial.arffornia.new_player.form_smelter.hint",
-          "at": "arffornia:smelter_controller"
-        },
-        {
-          "do": "use",
-          "target": "highlight:0"
-        }
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.form_smelter.hint", "at": "arffornia:smelter_controller"},
+        {"do": "select", "item": "arffornia:wrench"},
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.form_smelter.hint", "at": "arffornia:smelter_controller"},
+        {"do": "use", "target": "highlight:0"}
+      ]
+    },
+    {
+      "id": "use_smelter",
+      "target_s": 40,
+      "budget_s": 80,
+      "clues": ["Open the Smelter", "This slot is the fire", "These slots take the ingredients"],
+      "actions": [
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "MachineScreen"},
+        {"do": "expect_guide", "hint": "gui.arffornia.tutorial.machine.fuel", "outlines": "item:minecraft:coal"},
+        {"do": "deposit", "items": ["minecraft:coal"]},
+        {"do": "expect_guide", "hint": "gui.arffornia.tutorial.machine.input", "outlines": "item:minecraft:clay_ball"},
+        {"do": "deposit", "items": ["arffornia:blister_steel_ingot", "minecraft:clay_ball"]},
+        {"do": "expect_guide", "hint": "gui.arffornia.tutorial.machine.working"},
+        {"do": "wait", "s": 13},
+        {"do": "escape"}
       ]
     },
     {
       "id": "launch",
       "target_s": 20,
       "budget_s": 40,
-      "clues": [
-        "Space Elevator"
-      ],
+      "clues": ["Space Elevator"],
       "actions": [
-        {
-          "do": "walk_to",
-          "target": "highlight:0",
-          "within": 2.5
-        },
-        {
-          "do": "use",
-          "target": "highlight:0"
-        },
-        {
-          "do": "wait",
-          "s": 1
-        },
-        {
-          "do": "expect_no_screen"
-        }
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait", "s": 1},
+        {"do": "expect_no_screen"}
       ]
     },
     {
@@ -425,10 +160,7 @@
       "target_s": 5,
       "budget_s": 15,
       "actions": [
-        {
-          "do": "wait",
-          "s": 6
-        }
+        {"do": "wait", "s": 6}
       ]
     }
   ]

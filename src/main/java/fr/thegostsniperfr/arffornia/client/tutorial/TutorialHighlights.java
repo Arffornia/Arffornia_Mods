@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -88,19 +89,27 @@ public final class TutorialHighlights {
                 int[] slot = slot(screen, highlight.slot());
                 yield slot == null ? List.of() : List.of(slot);
             }
-            case WIDGET -> screen instanceof TutorialWidgetHost host ? host.tutorialGuidance(highlight.widget(), highlight.milestone()).boxes() : List.of();
+            case WIDGET -> guidance(screen, highlight).boxes();
             case BLOCK -> List.of();
         };
+    }
+
+    private static TutorialWidgetHost.Guidance guidance(Screen screen, TutorialClient.Highlight highlight) {
+        if (screen instanceof TutorialWidgetHost host) {
+            return host.tutorialGuidance(highlight.widget(), highlight.milestone());
+        }
+        return MachineGuide.WIDGET.equals(highlight.widget()) && screen instanceof AbstractContainerScreen<?> container
+                && container.getMenu() instanceof MachineMenu menu ? MachineGuide.guide(container, menu) : TutorialWidgetHost.Guidance.NONE;
     }
 
     /** What the open screen says to do about the widget the step names, or null. */
     @Nullable
     static Component screenHint(@Nullable Screen screen) {
-        if (!(screen instanceof TutorialWidgetHost host)) {
+        if (screen == null) {
             return null;
         }
         return TutorialClient.INSTANCE.highlights().stream().filter(highlight -> highlight.kind() == TutorialClient.Kind.WIDGET)
-                .map(highlight -> host.tutorialGuidance(highlight.widget(), highlight.milestone()).hint()).filter(Objects::nonNull).findFirst().orElse(null);
+                .map(highlight -> guidance(screen, highlight).hint()).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     static boolean hasScreenHighlight(Screen screen) {

@@ -100,7 +100,7 @@ public final class TutorialFormat {
             Map.entry("interact_block", Args.of(Set.of("pos"), Set.of("item"))),
             Map.entry("craft_item", Args.of(Set.of("item"), Set.of("count"))),
             Map.entry("obtain_item", Args.of(Set.of("item"), Set.of("count"))),
-            Map.entry("insert_item", Args.of(Set.of("pos", "item"), Set.of("count"))),
+            Map.entry("insert_item", Args.of(Set.of("pos", "item"), Set.of("count", "slot"))),
             Map.entry("move_to", Args.of(Set.of("pos"), NONE)),
             Map.entry("wait", Args.of(Set.of("seconds"), NONE)),
             Map.entry("client_report", Args.of(Set.of("trigger"), Set.of("screen"))));

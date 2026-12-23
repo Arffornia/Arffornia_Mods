@@ -3,7 +3,7 @@
   "id": "arffornia:new_player",
   "version": 1,
   "title": "tutorial.arffornia.new_player.title",
-  "minutes": 4,
+  "minutes": 5,
   "space": {
     "type": "instanced",
     "template": "arffornia:tutorial/factory_v1",
@@ -25,23 +25,7 @@
   "preview": {
     "shots": [
       {
-        "points": [
-          [
-            17,
-            8,
-            29
-          ],
-          [
-            17,
-            9,
-            31
-          ],
-          [
-            17,
-            11,
-            34
-          ]
-        ],
+        "points": [[17, 8, 29], [17, 9, 31], [17, 11, 34]],
         "look_at": [
           17,
           24,
@@ -103,23 +87,7 @@
         "caption": "tutorial.arffornia.new_player.preview.pad"
       },
       {
-        "points": [
-          [
-            11,
-            13,
-            16
-          ],
-          [
-            10,
-            10,
-            14
-          ],
-          [
-            9,
-            8,
-            12
-          ]
-        ],
+        "points": [[11, 13, 16], [10, 10, 14], [9, 8, 12]],
         "look_at": [
           7,
           5,
@@ -129,23 +97,7 @@
         "caption": "tutorial.arffornia.new_player.preview.workshop"
       },
       {
-        "points": [
-          [
-            23,
-            9,
-            14
-          ],
-          [
-            27,
-            9,
-            15
-          ],
-          [
-            31,
-            9,
-            13
-          ]
-        ],
+        "points": [[23, 9, 14], [27, 9, 15], [31, 9, 13]],
         "look_at": [
           27,
           6,
@@ -560,6 +512,98 @@
             8
           ],
           "item": "arffornia:wrench"
+        }
+      ]
+    },
+    {
+      "id": "use_smelter",
+      "objective": "tutorial.arffornia.new_player.use_smelter.objective",
+      "hint": "tutorial.arffornia.new_player.use_smelter.hint",
+      "on_enter": [
+        {
+          "type": "give",
+          "item": "arffornia:blister_steel_ingot",
+          "count": 2
+        },
+        {
+          "type": "give",
+          "item": "minecraft:clay_ball"
+        },
+        {
+          "type": "give",
+          "item": "minecraft:coal",
+          "count": 2
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              27,
+              6,
+              8
+            ]
+          }
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "widget": "machine"
+          }
+        },
+        {
+          "type": "hud",
+          "icon": "arffornia:crucible_steel_ingot"
+        }
+      ],
+      "complete_when": {
+        "trigger": "machine_output",
+        "machine": "arffornia:smelter"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.new_player.use_smelter.toast",
+          "icon": "arffornia:crucible_steel_ingot"
+        },
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "insert_item",
+          "pos": [
+            27,
+            6,
+            8
+          ],
+          "item": "minecraft:coal",
+          "count": 2,
+          "slot": "fuel"
+        },
+        {
+          "type": "insert_item",
+          "pos": [
+            27,
+            6,
+            8
+          ],
+          "item": "arffornia:blister_steel_ingot",
+          "count": 2
+        },
+        {
+          "type": "insert_item",
+          "pos": [
+            27,
+            6,
+            8
+          ],
+          "item": "minecraft:clay_ball"
+        },
+        {
+          "type": "wait",
+          "seconds": 12
         }
       ]
     },

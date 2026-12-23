@@ -131,4 +131,25 @@ class ShippedTutorialsTest {
         assertTrue(lang("en_us").get("tutorial.arffornia." + text).contains(title.get("en").getAsString()));
         assertTrue(lang("fr_fr").get("tutorial.arffornia." + text).contains(title.get("fr").getAsString()));
     }
+
+    /** What the tour hands out for the Smelter is what a real Smelter recipe takes, and no text promises to melt ore. */
+    @Test
+    void theSmelterStepGivesAndNamesWhatItsRecipeTakes() throws IOException {
+        JsonObject recipe = JsonParser.parseString(Files.readString(Path.of("src/generated/resources/data/arffornia/recipe/smelter/crucible_steel.json"))).getAsJsonObject();
+        JsonObject step = file("new_player").getAsJsonArray("steps").asList().stream().map(JsonElement::getAsJsonObject)
+                .filter(s -> s.get("id").getAsString().equals("use_smelter")).findFirst().orElseThrow();
+        Map<String, Integer> given = new java.util.HashMap<>();
+        step.getAsJsonArray("on_enter").asList().stream().map(JsonElement::getAsJsonObject).filter(a -> a.get("type").getAsString().equals("give"))
+                .forEach(a -> given.put(a.get("item").getAsString(), a.has("count") ? a.get("count").getAsInt() : 1));
+
+        recipe.getAsJsonArray("ingredients").forEach(needed -> {
+            String item = needed.getAsJsonObject().getAsJsonObject("ingredient").get("item").getAsString();
+            assertEquals(needed.getAsJsonObject().get("count").getAsInt(), given.get(item), item);
+        });
+        lang("en_us").forEach((key, text) -> {
+            if (key.startsWith("tutorial.arffornia.new_player.")) {
+                assertTrue(!text.matches("(?i).*\\bores?\\b.*"), key + ": " + text);
+            }
+        });
+    }
 }

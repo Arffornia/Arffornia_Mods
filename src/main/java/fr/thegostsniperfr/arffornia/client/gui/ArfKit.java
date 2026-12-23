@@ -301,10 +301,19 @@ public final class ArfKit {
         g.fill(x, y + TAB_H - 1, x + w, y + TAB_H, ArfTokens.BORDER);
     }
 
+    /** {@link GuiGraphics#fill(int, int, int, int, int)}: left, top, right, bottom, colour. */
+    interface Fill {
+        void fill(int left, int top, int right, int bottom, int colour);
+    }
+
+    static void paintWell(Fill canvas, int x, int y, int w, int h) {
+        canvas.fill(x, y, x + w, y + h, ArfTokens.PLUM_700);
+        canvas.fill(x + 1, y + 1, x + w - 1, y + h - 1, WELL);
+    }
+
     /** A recessed well: slots, gauges, fields. */
     public static void well(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, ArfTokens.PLUM_700);
-        g.fill(x + 1, y + 1, x + w, y + h, WELL);
+        paintWell(g::fill, x, y, w, h);
         GuiLint.box(g, "well", x, y, w, h, ArfTokens.PLUM_700, ArfTokens.SURFACE, "", false);
     }
 

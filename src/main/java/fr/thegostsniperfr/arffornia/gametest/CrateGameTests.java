@@ -17,6 +17,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -204,7 +205,7 @@ public final class CrateGameTests {
             helper.assertTrue(!crate.isOpening(), "the sequence ends when the opener leaves");
             helper.assertTrue(nothingDropped(helper), "nothing dropped");
             FakePlayer back = new FakePlayer(helper.getLevel(), player.getGameProfile());
-            back.getInventory().clearContent();
+            back.load(player.saveWithoutId(new CompoundTag()));
             CrateEvents.giveStashedLoot(back);
             helper.assertTrue(lootCount(back) > 0, "the loot is given on the next join");
             helper.succeed();
@@ -228,6 +229,29 @@ public final class CrateGameTests {
             player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.empty()));
             CrateEvents.giveStashedLoot(player);
             helper.assertTrue(lootCount(player) > 0, "the loot is given after the tutorial");
+            helper.succeed();
+        });
+    }
+
+    /** The key and the loot must be on the same side of a crash, also while the sequence still plays. */
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void aCrashDuringTheSequenceKeepsTheLootOfTheUsedKey(GameTestHelper helper) {
+        FakePlayer player = player(helper, "crashed");
+        CrateBlockEntity crate = crate(helper, STREAK);
+        giveKeys(player, STREAK, player.getUUID(), 1);
+        use(helper, player);
+
+        CompoundTag file = player.saveWithoutId(new CompoundTag());
+        FakePlayer during = new FakePlayer(helper.getLevel(), player.getGameProfile());
+        during.load(file);
+        CrateEvents.giveStashedLoot(during);
+
+        helper.assertTrue(crate.isOpening() && lootCount(during) == 0, "nothing is given before the reveal");
+        helper.runAfterDelay(CrateSequence.END + 5, () -> {
+            FakePlayer afterTheCrash = new FakePlayer(helper.getLevel(), player.getGameProfile());
+            afterTheCrash.load(file);
+            CrateEvents.giveStashedLoot(afterTheCrash);
+            helper.assertTrue(keys(afterTheCrash) == 0 && lootCount(afterTheCrash) > 0, "the key was used and its loot is in the same file");
             helper.succeed();
         });
     }

@@ -20,7 +20,6 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import fr.thegostsniperfr.arffornia.progression.Progressions;
-import fr.thegostsniperfr.arffornia.progression.TargetNameSync;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -273,7 +272,6 @@ public final class PlotAllocator implements TutorialSpaces {
         restore(player, goHome);
         if (goHome) {
             Progressions.sendCachedState(player);
-            TargetNameSync.send(player);
         }
     }
 
@@ -392,6 +390,11 @@ public final class PlotAllocator implements TutorialSpaces {
             switch (plot.state) {
                 case PASTING, RESETTING -> paste(plot);
                 case READY -> {
+                    // They left the queue, or got another room, while this one was being pasted.
+                    if (plot.reservedFor != null && waiting(plot.reservedFor) == null) {
+                        plot.reservedFor = null;
+                        plot.offerUntil = -1;
+                    }
                     if (plot.offerUntil >= 0 && ticks > plot.offerUntil && plot.reservedFor != null) {
                         UUID late = plot.reservedFor;
                         Waiting waiting = waiting(late);
@@ -663,6 +666,7 @@ public final class PlotAllocator implements TutorialSpaces {
     // ------------------------------------------------------------------ entering and leaving
 
     private void enter(Plot plot, TutorialSession session, ServerPlayer owner) {
+        boolean used = plot.state == State.HELD;
         plot.state = State.IN_USE;
         plot.session = session;
         plot.reservedFor = null;
@@ -671,6 +675,9 @@ public final class PlotAllocator implements TutorialSpaces {
         forceChunks(plot, true);
         PlotMarkers.linkMachines(level(), plot.origin, MAX_SIZE, session.sandboxId());
         moveIn(plot, owner);
+        if (used) {
+            rebuild(session, List.of(owner));
+        }
     }
 
     /** The save is written before the swap, and never over an older save that was not given back yet. */

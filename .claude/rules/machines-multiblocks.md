@@ -20,9 +20,18 @@ paths:
   or solid, with port counts per `PortKind` and optional `windows` (glass) inside a face, see `CuboidShape`; `arffornia:linked_units`, 2..n copies of a fixed unit
   whose trigger touches link blocks running level from the hub, see `LinkedUnitsShape`, used by the Alloy Furnace).
   Rule failures reach the player through `MultiblockShape.problem`; the hologram shows the smallest valid box and the
-  ports still needed, or what each linked unit lacks. `Formation.units` is stored on the master (`units()`), and
+  ports still needed, or what each linked unit lacks plus the units still needed for the minimum.
+  `MultiblockPlan` is the one plan of a structure, computed from `shape.missing()` around a lone trigger: a new shape
+  must give a plan that forms (`MultiblockPlanGameTests`) and implement `choice` and `sizes`. The hologram follows one
+  trigger at a time (`HologramTarget`), lowest layer first, while the player holds the Wrench or a block of the plan,
+  or for 30 s after a right-click, which also prints `Multiblocks.status` unless the hologram
+  already says it on that controller (too low, complete). Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
+  never the player; a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).
+  A port has a front (`PortBlock.FACING`, towards the player who placed it, on a side no full block covers; the kinetic one goes by Create's axis) that is only its look: matching compares blocks, never states,
+  and a port works from the same sides whatever its front. Every shown structure turns its ports outwards (`PortBlock.turnedOutwards`). The
+  kinetic port keeps Create's `axis` and adds `reversed`, so a port saved before it had a front keeps its shaft (`PortFrontGameTests`).
   Fluid ports (`fluid_input`, `fluid_output`) reach `MultiblockMachineBlockEntity.fluidView`. A master refuses a
   definition past its code caps in `MultiblockMasterBlock.checkShape` (spec 022 caps rule). The Settling Tank
   (`machine/settling/`, `SettlingTankGameTests`, 12x11x12 `platform_tank`) sizes its tank from the interior volume.
@@ -101,7 +110,13 @@ paths:
   (+ `_glowmask`). They are exported by Arffornia_Assets `node tools/pix/geckolib.mjs <model> --name <id>` and copied in;
   never edit them by hand. The master plays `working` while its status is RUNNING (synced in the update tag) and `idle` otherwise.
   A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
-  it was built from (channels molten while working).
+  it was built from (channels molten while working, and
+  the ports with `PortBlock.WORKING`, a state only this renderer sets: a port placed in the world never moves).
+- Hand-placed blocks: walls of the same block join through the model loader `arffornia:connected` (`client/model/ConnectedModel`,
+  5 tiles of 4 quarters). Models and textures are exported by Arffornia_Assets `node concepts/hand-blocks/v3/export.mjs` and copied
+  in; never edit them by hand. Every face of a connected model needs a `cullface` (`ShippedConnectedModelsTest`). A block with a mechanism
+  in front has a shape half a texel short (`FrontShape`) so the game lights the mechanism from outside: build it with `FrontShape.solid` and
+  override the support shape and pathfinding, or it stops carrying torches and redstone (`PortFrontGameTests`). Look at them with `make scene SCENE=hand_blocks`.
 - Space Elevator (spec 025, amendment 2026-12-08, `block/spaceelevator/`): the kit (`SpaceElevatorItem`, recipe chest +
   4 iron + 4 copper ingots) places a controller facing the player plus the console above it; the tower stands behind
   it, 19x19 by 55 (`ElevatorLayout`, local x -9..9, y 0..54, z 0..18). The cells are the Arffornia_Assets model's
@@ -109,8 +124,12 @@ paths:
   (hoops and field rings swept through a turn) into `src/main/resources/arffornia/elevator/layout.txt`, the phase of a
   cell being the earliest of the bones in it (foundation: pads, legs, bay, deck to y 16; tower: mast, rails, hoops to
   51; crown: crown and spire to 54); re-run it when the model's shape changes. The capsule port (`CAPSULE_PORT`, local
-  (9, 0, 9), west when the front faces south) exposes the storage to hoppers and pipes; the Noyau port (`NOYAU_PORT`,
-  (-9, 0, 9)) is only a cell until the Noyau module exists. Placement is refused (`SpaceElevatorItem.refusal`,
+  (9, 0, 9), west when the front faces south) takes from hoppers and pipes only what the goal and the next phase still
+  miss (`CapsuleIntake`); the Noyau port (`NOYAU_PORT`, (-9, 0, 9), `NoyauPort`) takes the open stage's module items still
+  missing and holds nothing. Threshold and module come from the website's state (`StageModule`), never from constants.
+  What it took waits in the Elevator's NBT (`NoyauLedger`); `NoyauDeliveries` sends it through the progression outbox only
+  once the chunks around the port and the feeding player's file are on the disk, and under one event id until answered:
+  sending earlier would count items a crash gives back. Placement is refused (`SpaceElevatorItem.refusal`,
   red action bar) when the team already has one (`PlacedElevators`), a cell is not air or replaceable, or under 70 % of
   the base stands on sturdy ground (`ElevatorSite`); the client draws the whole tower as a green or red ghost while
   the kit is held (`client/multiblock/ElevatorPreview`). Three phases (`ElevatorPhases`: costs, `DELIVERY_PHASE`,

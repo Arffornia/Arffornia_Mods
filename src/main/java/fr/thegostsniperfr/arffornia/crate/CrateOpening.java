@@ -62,12 +62,12 @@ public final class CrateOpening {
         final CrateDefinition crate;
         final List<ItemStack> loot;
         final CrateRarity rarity;
-        final long stashId;
+        final UUID stashId;
         final CrateSequence.Show show;
         int tick;
         boolean revealed;
 
-        Running(ServerPlayer opener, CrateDefinition crate, List<ItemStack> loot, CrateRarity rarity, long stashId, CrateSequence.Show show) {
+        Running(ServerPlayer opener, CrateDefinition crate, List<ItemStack> loot, CrateRarity rarity, UUID stashId, CrateSequence.Show show) {
             this.opener = opener;
             this.openerId = opener.getUUID();
             this.crate = crate;
@@ -136,7 +136,7 @@ public final class CrateOpening {
         }
 
         keyStack.shrink(1);
-        long stashId = LootStash.get(level.getServer()).add(player.getUUID(), loot, true);
+        UUID stashId = LootStash.addHeld(player, loot);
         CrateRarity rarity = crate.rarityOf(loot);
         CrateSequence.Show show = new CrateSequence.Show(player.getId(), CrateKeyItem.stack(key.crate(), key.owner(), key.ownerName(), 1),
                 roulette(level.getServer(), crate, loot.getFirst(), player.getRandom()), List.copyOf(loot), crate.rarity(), rarity);
@@ -267,14 +267,13 @@ public final class CrateOpening {
         }
         crateEntity.running = null;
         MinecraftServer server = running.opener.server;
-        LootStash stash = LootStash.get(server);
-        stash.release(running.stashId);
+        LootStash.release(running.stashId);
         ServerPlayer target = isHere(running.opener) ? running.opener : server.getPlayerList().getPlayer(running.openerId);
         if (target == null || !isHere(target)) {
             Arffornia.LOGGER.info("Crate {} loot for {} waits in the stash: the player left or died", running.crate.id(), running.openerId);
             return;
         }
-        int missing = stash.deliver(target);
+        int missing = LootStash.deliver(target);
         target.sendSystemMessage(Component.translatable("chat.arffornia.crate.won", running.crate.name(),
                 ComponentUtils.formatList(running.loot, ComponentUtils.DEFAULT_SEPARATOR, CrateOpening::stackName)).withStyle(ChatFormatting.GREEN));
         if (TutorialDimension.hasPlotInventory(target)) {

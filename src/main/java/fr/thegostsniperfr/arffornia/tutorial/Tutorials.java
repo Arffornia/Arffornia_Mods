@@ -223,11 +223,11 @@ public final class Tutorials {
         }
         setProgress(player, def, next.atStep(def.steps().get(index).id()));
         SESSIONS.put(player.getUUID(), session);
+        Progressions.sendCachedState(player);
         HOOKS.forEach(h -> h.started(session, player, resume));
-        if (resume && def.space().isInstanced()) {
-            for (int done = 0; done < index; done++) {
-                TutorialActions.run(def.steps().get(done).onComplete(), session, List.of(player), true);
-            }
+        // Outside a plot, a replayed step would act on the team's real progression.
+        if (resume && inPlot(session, player)) {
+            replayTo(session, player, List.of(player), index);
         }
         enterStep(session, index, player.server);
         return new Begin(resume ? Outcome.RESUMED : Outcome.STARTED, id.toString());
@@ -247,10 +247,12 @@ public final class Tutorials {
         }
         session.add(friend);
         SESSIONS.put(friend.getUUID(), session);
+        Progressions.sendCachedState(friend);
         TutorialProgress next = progress(friend, def.id()).begin(def.version(), def.steps().getFirst().id(), System.currentTimeMillis());
         setProgress(friend, def, next.atStep(session.step().id()));
         HOOKS.forEach(h -> h.started(session, friend, false));
-        TutorialActions.run(session.step().onEnter(), session, List.of(friend), false);
+        TutorialActions.run(session.step().onEnter(), session, List.of(friend));
+        TutorialRoute.show(session, List.of(friend), friend.server);
         HOOKS.forEach(h -> h.stepEntered(session, friend, session.step()));
         HOOKS.forEach(h -> h.membersChanged(session));
         return true;
@@ -439,6 +441,13 @@ public final class Tutorials {
         session.rebuiltAt = ticks;
         session.resetSandbox();
         TutorialSandbox.sync(session, player.server);
+        replayTo(session, player, members, target);
+        rewound(session, from, target, player.server);
+        return true;
+    }
+
+    /** Brings a fresh plot to where a player who just finished the step before {@code target} would have it. */
+    private static void replayTo(TutorialSession session, ServerPlayer player, List<ServerPlayer> members, int target) {
         rebuilding = session;
         try {
             for (int done = 0; done < target; done++) {
@@ -452,8 +461,6 @@ public final class Tutorials {
         } finally {
             rebuilding = null;
         }
-        rewound(session, from, target, player.server);
-        return true;
     }
 
     private static void rewound(TutorialSession session, int from, int target, MinecraftServer server) {
@@ -480,7 +487,8 @@ public final class Tutorials {
         if (step.checkpoint()) {
             members.forEach(member -> setProgress(member, session.def(), progress(member, session.def().id()).atStep(step.id())));
         }
-        TutorialActions.run(step.onEnter(), session, members, false);
+        TutorialActions.run(step.onEnter(), session, members);
+        TutorialRoute.show(session, members, server);
         members.forEach(member -> HOOKS.forEach(h -> h.stepEntered(session, member, step)));
         if (!step.skipIf().isEmpty() && session.stepIndex() == index && !session.ended()
                 && members.stream().anyMatch(member -> Conditions.all(step.skipIf(), session.def().key(), context(member)))) {
@@ -494,7 +502,7 @@ public final class Tutorials {
         }
         TutorialStep step = session.step();
         int index = session.stepIndex();
-        TutorialActions.run(step.onComplete(), session, session.online(server), false);
+        TutorialActions.run(step.onComplete(), session, session.online(server));
         long millis = System.currentTimeMillis() - session.stepStartedAt();
         boolean wasSkipped = skipped || session == skipping && index == skippingIndex;
         HOOKS.forEach(h -> h.stepDone(session, step, wasSkipped, millis));
@@ -570,7 +578,8 @@ public final class Tutorials {
         TutorialSession session = SESSIONS.get(player.getUUID());
         if (session != null && !session.ended() && session != rebuilding) {
             CompleteWhen when = session.step().completeWhen();
-            if (when.matches(event, TAGS) && Conditions.all(when.conditions(), session.def().key(), context(player))) {
+            if (when.matches(event, TAGS) && when.isAt(event, session.origin())
+                    && Conditions.all(when.conditions(), session.def().key(), context(player))) {
                 completeStep(session, false, player.server);
             }
         }
@@ -603,7 +612,7 @@ public final class Tutorials {
                     continue;
                 }
                 player.setData(ModAttachments.TUTORIALS, state.withTipShown(key, now));
-                TutorialActions.run(tip.onComplete(), null, List.of(player), false);
+                TutorialActions.run(tip.onComplete(), null, List.of(player));
                 HOOKS.forEach(h -> h.tipShown(player, def, tip));
             }
         }
@@ -619,6 +628,7 @@ public final class Tutorials {
             if (session.ended()) {
                 continue;
             }
+            TutorialRoute.follow(session, server);
             CompleteWhen when = session.step().completeWhen();
             if (when.isWait()) {
                 if (ticks - session.stepStartedTick() >= when.waitTicks()) {
@@ -724,15 +734,30 @@ public final class Tutorials {
 
             @Override
             public int itemCount(String item) {
-                int count = 0;
-                for (ItemStack stack : player.getInventory().items) {
-                    if (!stack.isEmpty() && (item.startsWith("#")
-                            ? TAGS.contains("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), item.substring(1))
-                            : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(item))) {
-                        count += stack.getCount();
-                    }
+                return HeldItems.count(player, stack -> {
+                    String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                    return item.startsWith("#") ? TAGS.contains("item", id, item.substring(1)) : id.equals(item);
+                });
+            }
+
+            @Override
+            public boolean hasIngredients(String item) {
+                return HeldItems.coversRecipe(player, ResourceLocation.parse(item));
+            }
+
+            @Override
+            public boolean hasDelivery(String milestoneKey) {
+                return HeldItems.coversDelivery(player, milestoneKey);
+            }
+
+            @Override
+            public boolean hasTarget(String milestoneKey) {
+                Optional<TutorialSession> plot = TutorialSandbox.idOf(player).flatMap(TutorialSandbox::sessionOf);
+                if (plot.isPresent()) {
+                    return milestoneKey.equals(plot.get().sandboxTarget());
                 }
-                return count;
+                return Progressions.find(player.server, Progressions.activeProgressionOf(player))
+                        .map(s -> s.hasOpenTarget() && milestoneKey.equals(s.targetKey())).orElse(false);
             }
 
             @Override

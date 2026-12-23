@@ -49,6 +49,19 @@ class GuideSourceTest {
     }
 
     @Test
+    void everyMultiblockHasAPageInBothLanguages() throws IOException {
+        Path generated = Path.of("src/generated/resources");
+        try (Stream<Path> definitions = Files.list(generated.resolve("data/arffornia/multiblock"))) {
+            for (Path definition : definitions.toList()) {
+                String page = "multiblocks/" + definition.getFileName().toString().replace(".json", ".md");
+                Path guide = generated.resolve("assets/arffornia/guides/arffornia/guide");
+
+                assertTrue(Files.exists(guide.resolve(page)) && Files.exists(guide.resolve("_fr_fr").resolve(page)), "missing guide page " + page);
+            }
+        }
+    }
+
+    @Test
     void everyDefaultPageHasAFrenchTranslation() throws IOException {
         try (Stream<Path> pages = Files.walk(GUIDE)) {
             List<Path> handWritten = pages.filter(path -> path.toString().endsWith(".md"))

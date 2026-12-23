@@ -29,7 +29,7 @@ public final class ArfforniaMetrics {
 
     private static final Map<String, String> HELP = Map.ofEntries(
             Map.entry(REWARDS_DELIVERED, "Rewards given to a player after a successful claim, by source."),
-            Map.entry(REWARD_CLAIMS, "Reward claim attempts by result: delivered, away, delivery_failed, rejected, failed."),
+            Map.entry(REWARD_CLAIMS, "Reward claim attempts by result: delivered, away, no_room, undeliverable, delivery_failed, rejected, failed."),
             Map.entry(MILESTONES_COMPLETED, "Milestones completed in game (Space Elevator deliveries and admin adds)."),
             Map.entry(API_ERRORS, "Failed calls to the website API by kind: network, 4xx, 5xx."),
             Map.entry(OUTBOX_PENDING, "Milestone events waiting for the website to acknowledge them."),

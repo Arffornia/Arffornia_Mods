@@ -1,27 +1,35 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.shop.PendingReward;
-import fr.thegostsniperfr.arffornia.shop.RewardClaimLedger;
 import fr.thegostsniperfr.arffornia.shop.RewardEntry;
 import fr.thegostsniperfr.arffornia.shop.RewardHandler;
 import fr.thegostsniperfr.arffornia.shop.RewardsClient;
 import fr.thegostsniperfr.arffornia.tutorial.SavedInventory;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerPlayer;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Optional;
@@ -111,7 +119,28 @@ public final class RewardHandlerGameTests {
         runTwice(helper, handler, player, () -> {
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 2, "2 diamonds once");
             helper.assertTrue(client.claimKeys.size() == 1, "claimed once");
-            helper.assertTrue(RewardClaimLedger.get(helper.getLevel().getServer()).openClaimsOf(player.getUUID()).isEmpty(), "ledger closed");
+            helper.assertTrue(player.getData(ModAttachments.REWARD_CLAIMS).open().isEmpty(), "claim closed");
+        });
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void deliveredRewardIsInThePlayerFileBeforeTheNextAutosave(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        PendingReward reward = diamonds(GameTestIds.next(), 2);
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(reward)));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(reward));
+
+        claimOnce(helper, player, client, () -> {
+            Path file = helper.getLevel().getServer().getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(player.getUUID() + ".dat");
+            helper.assertTrue(Files.exists(file), "a crash now would lose a reward the website counts as delivered");
+            ServerPlayer reloaded = new FakePlayer(helper.getLevel(), player.getGameProfile());
+            try {
+                reloaded.load(NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            helper.assertTrue(reloaded.getInventory().countItem(Items.DIAMOND) == 2, "2 diamonds after a crash and restart");
         });
     }
 
@@ -287,6 +316,93 @@ public final class RewardHandlerGameTests {
         }));
     }
 
+    /** One attempt, then {@code assertions} on the server thread. */
+    private static void claimOnce(GameTestHelper helper, ServerPlayer player, ScriptedClient client, Runnable assertions) {
+        new RewardHandler(client, helper.getLevel().getServer(), uuid -> player).claimRewardsForPlayer(player)
+                .whenComplete((ignored, error) -> helper.getLevel().getServer().execute(() -> {
+                    helper.assertTrue(error == null, "claim flow failed: " + error);
+                    assertions.run();
+                    helper.succeed();
+                }));
+    }
+
+    /** The shape of {@code PathProgress::grantLevels}: the kit file's items, then one cosmetic entry per cosmetic. */
+    private static PendingReward pathKit(long id, RewardEntry... items) {
+        List<RewardEntry> contents = new java.util.ArrayList<>(List.of(items));
+        contents.add(RewardEntry.parse(JsonParser.parseString("{\"type\":\"cosmetic\",\"key\":\"arffornia:title/tinkerer\"}")));
+        contents.add(RewardEntry.parse(JsonParser.parseString("{\"type\":\"currency\",\"amount\":50}")));
+        return new PendingReward(id, "path_level", List.copyOf(contents));
+    }
+
+    private static void isGivenWithoutTheAbsentItem(GameTestHelper helper, PendingReward kit) {
+        ServerPlayer player = player(helper);
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(kit)));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(kit));
+
+        claimOnce(helper, player, client, () -> {
+            helper.assertTrue(client.claimKeys.size() == 1, "the kit is claimed");
+            helper.assertTrue(player.getInventory().countItem(Items.SPYGLASS) == 1, "the item of this pack is given");
+        });
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void pathKitWithACosmeticIsDeliveredWithoutTheItemAbsentFromThePack(GameTestHelper helper) {
+        isGivenWithoutTheAbsentItem(helper, pathKit(GameTestIds.next(), new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16)));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void tourKitIsDeliveredWithoutTheItemAbsentFromThePack(GameTestHelper helper) {
+        isGivenWithoutTheAbsentItem(helper, new PendingReward(GameTestIds.next(), "tutorial",
+                List.of(new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16))));
+    }
+
+    private static void staysPending(GameTestHelper helper, PendingReward reward) {
+        ServerPlayer player = player(helper);
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(reward)));
+
+        claimOnce(helper, player, client, () -> {
+            helper.assertTrue(client.claimKeys.isEmpty(), "never claimed, so the website keeps it");
+            helper.assertTrue(player.getInventory().isEmpty(), "nothing given");
+        });
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void pathKitWithNoItemOfThisPackStaysPending(GameTestHelper helper) {
+        staysPending(helper, pathKit(GameTestIds.next(), new RewardEntry.Item("othermod:pipe", 16)));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void pathKitWithAnUnknownEntryTypeStaysPending(GameTestHelper helper) {
+        staysPending(helper, pathKit(GameTestIds.next(), new RewardEntry.Item("minecraft:spyglass", 1),
+                RewardEntry.parse(JsonParser.parseString("{\"type\":\"pet\",\"pet\":\"kitten\"}"))));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void shopRewardWithAnItemAbsentFromThePackStaysPending(GameTestHelper helper) {
+        staysPending(helper, new PendingReward(GameTestIds.next(), "shop",
+                List.of(new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16))));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void claimAnsweredWithAnUnknownEntryTypeStaysOpen(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        long id = GameTestIds.next();
+        PendingReward known = diamonds(id, 2);
+        PendingReward changed = new PendingReward(id, "shop", List.of(new RewardEntry.Item("minecraft:diamond", 2), new RewardEntry.Unsupported("pet", "unknown type")));
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(known)));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(changed));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(known));
+        RewardHandler handler = new RewardHandler(client, helper.getLevel().getServer(), uuid -> player);
+
+        runTwice(helper, handler, player, () -> {
+            helper.assertTrue(client.claimKeys.size() == 2 && client.claimKeys.get(0).equals(client.claimKeys.get(1)), "replayed with the same key, got " + client.claimKeys);
+            helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 2, "given once, when every entry is known");
+        });
+    }
+
     private static void enterPlot(ServerPlayer player) {
         player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.of(SavedInventory.capture(player))));
     }
@@ -318,8 +434,7 @@ public final class RewardHandlerGameTests {
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void rewardsAreNotClaimedInsideATutorialPlot(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        LootStash stash = LootStash.get(helper.getLevel().getServer());
-        stash.add(player.getUUID(), List.of(new ItemStack(Items.EMERALD, 3)), false);
+        LootStash.add(player, List.of(new ItemStack(Items.EMERALD, 3)));
         enterPlot(player);
         ScriptedClient client = new ScriptedClient();
         long id = GameTestIds.next();
@@ -332,7 +447,7 @@ public final class RewardHandlerGameTests {
             helper.assertTrue(client.claimKeys.isEmpty(), "the reward stays pending on the website");
             helper.assertTrue(player.getInventory().isEmpty(), "nothing goes to the inventory the plot throws away");
             leavePlot(player);
-            stash.deliver(player);
+            LootStash.deliver(player);
             helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 3, "the stash is kept for after the tutorial");
             helper.succeed();
         }));

@@ -1,13 +1,18 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.Screen;
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.HudPlacement;
+import fr.thegostsniperfr.arffornia.client.Keybindings;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.FitScale;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,6 +20,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -30,6 +37,9 @@ public final class TutorialHud {
     /** The target line's height; the tracker, chip and queue stack on it with {@link #GAP}, same width and edges. */
     public static final int TARGET_H = 15;
     public static final int GAP = 3;
+    private static final int COMPACT_H = 24;
+    /** Room kept around the tracker beside an open screen. */
+    private static final int SCREEN_EDGE = 4;
     /** Vanilla's bottom HUD block: hotbar with offhand slot and attack indicator, XP bar, hearts, food, armor, air. */
     private static final int HOTBAR_HALF = 121;
     private static final int HOTBAR_CLEARANCE = 60;
@@ -44,10 +54,38 @@ public final class TutorialHud {
     /** A window too short for the full tracker at GUI scale 2 or more leaves out the hint and the recipe grid rather than shrink text to scale 1. */
     private static boolean lean;
     private static int vw;
+    /** Set while the tracker is drawn over a screen: its top-left, instead of its place under the target line. */
+    @Nullable
+    private static int[] pinned;
     private static int vh;
 
     private TutorialHud() {
     }
+
+    /** Where the tracker is, in GUI px, so nothing is drawn under or over it; null when it is not there. */
+    @Nullable
+    public static ToastClearance.Area trackerArea() {
+        return Util.getMillis() - areaAt < AREA_KEPT_MS ? area : null;
+    }
+
+    /** Whether the player needs the step's recipe in front of them to fill the open crafting grid. */
+    static boolean showsRecipeIn(Screen screen) {
+        TutorialClient client = TutorialClient.INSTANCE;
+        var player = Minecraft.getInstance().player;
+        return screen instanceof CraftingScreen && player != null && RecipeProgress.isRecipe(client.progress())
+                && !RecipeProgress.of(client.progress(), player).isEmpty();
+    }
+
+    /** Whether the recipe's grid is on screen, for the playthrough. */
+    public static boolean showsGrid() {
+        return Util.getMillis() - gridAt < AREA_KEPT_MS;
+    }
+
+    private static long gridAt = -250;
+    private static final long AREA_KEPT_MS = 250;
+    @Nullable
+    private static ToastClearance.Area area;
+    private static long areaAt = -AREA_KEPT_MS;
 
     private static boolean compact() {
         return ClientConfig.TUTORIAL_COMPACT.get();
@@ -55,6 +93,9 @@ public final class TutorialHud {
 
     /** Top-left of a box of this size, next to the target line, in its corner. */
     private static int[] place(GuiGraphics g, int w, int h) {
+        if (pinned != null) {
+            return pinned;
+        }
         ClientConfig.HudCorner corner = ClientConfig.TARGET_HUD_CORNER.get();
         boolean right = corner == ClientConfig.HudCorner.TOP_RIGHT || corner == ClientConfig.HudCorner.BOTTOM_RIGHT;
         int[] at = HudPlacement.position(corner, ClientConfig.TARGET_HUD_OFFSET_X.get(), offsetY(g) + TARGET_H + GAP, w, h,
@@ -110,10 +151,14 @@ public final class TutorialHud {
             chosenWidth = WIDE <= room ? WIDE : NARROW;
             chosenLean = false;
         }
-        lean = chosenLean;
-        WIDTH = chosenWidth;
+        enter(g, chosenWidth, chosen, chosenLean, current);
+    }
+
+    private static void enter(GuiGraphics g, int w, int s, boolean l, int current) {
+        lean = l;
+        WIDTH = w;
         PAD = WIDTH == WIDE ? 8 : 6;
-        scale = chosen / (float) current;
+        scale = s / (float) current;
         vw = Math.round(g.guiWidth() / scale);
         vh = Math.round(g.guiHeight() / scale);
         g.pose().pushPose();
@@ -122,12 +167,16 @@ public final class TutorialHud {
     }
 
     private static boolean fitsHeight(int w, int s, boolean l, int current, int windowHeight) {
+        return (stackHeight(w, s, l, current) + TARGET_H + GAP + 4) * s + HOTBAR_CLEARANCE * current <= windowHeight;
+    }
+
+    private static int stackHeight(int w, int s, boolean l, int current) {
         lean = l;
         WIDTH = w;
         PAD = w == WIDE ? 8 : 6;
         FitScale.enter(s / (float) current);
         try {
-            return (stackHeight() + TARGET_H + GAP + 4) * s + HOTBAR_CLEARANCE * current <= windowHeight;
+            return stackHeight();
         } finally {
             FitScale.exit();
         }
@@ -138,7 +187,7 @@ public final class TutorialHud {
         TutorialClient client = TutorialClient.INSTANCE;
         ClientboundTutorialStepPacket step = client.step();
         if (step != null && step.visible()) {
-            return compact() ? 24 : trackerHeight(content(client));
+            return compact() ? COMPACT_H : trackerHeight(content(client));
         }
         return client.queuePosition() > 0 ? 44 : 20;
     }
@@ -153,14 +202,18 @@ public final class TutorialHud {
         g.pose().popPose();
     }
 
-    /** The target line: "Milestone" in the accent, then the milestone, in the tracker's panel family. */
-    public static void targetLine(GuiGraphics g, Component target) {
+    /** The target line: "Milestone" in the accent, then the milestone; without one, the key that opens the graph and what to do there. */
+    public static void targetLine(GuiGraphics g, ClientboundUpdateTargetNamePacket goal) {
+        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+        if (step != null && GoalLine.hidden(goal.kind(), step.visible(), step.waitsOn())) {
+            return;
+        }
         begin(g);
-        drawTargetLine(g, target);
+        drawTargetLine(g, goal);
         end(g);
     }
 
-    private static void drawTargetLine(GuiGraphics g, Component target) {
+    private static void drawTargetLine(GuiGraphics g, ClientboundUpdateTargetNamePacket goal) {
         int[] at = HudPlacement.position(ClientConfig.TARGET_HUD_CORNER.get(), ClientConfig.TARGET_HUD_OFFSET_X.get(), offsetY(g), WIDTH, TARGET_H,
                 vw, vh);
         int x = at[0];
@@ -169,23 +222,95 @@ public final class TutorialHud {
         BrandPaint.cutEdge(g, x, y, WIDTH, TARGET_H, 3, BrandPaint.EDGE);
         g.fill(x, y + 3, x + 2, y + TARGET_H, BrandPaint.ORANGE);
         GuiLint.box(g, "panel", x, y, WIDTH, TARGET_H, BrandPaint.EDGE, 0, "", false);
-        Component label = Component.translatable("hud.arffornia.target.label");
-        float labelW = ArfKit.centredText(g, label, ArfKit.Font.UI, BrandPaint.SIZE, x + 6, y, TARGET_H, BrandPaint.ACCENT, TutorialPaint.Align.LEFT);
-        ArfKit.centredText(g, ArfKit.fit(target, ArfKit.Font.LABEL, BrandPaint.SIZE, WIDTH - 12 - labelW - 4), ArfKit.Font.LABEL, BrandPaint.SIZE,
-                x + 6 + labelW + 4, y, TARGET_H, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        float leadW = switch (goal.kind()) {
+            case MILESTONE -> ArfKit.centredText(g, Component.translatable("hud.arffornia.target.label"), ArfKit.Font.UI, BrandPaint.SIZE, x + 6, y,
+                    TARGET_H, BrandPaint.ACCENT, TutorialPaint.Align.LEFT) + 4;
+            case CHOOSE -> BrandPaint.kbd(g, Keybindings.OPEN_GRAPH_KEY.getTranslatedKeyMessage(), x + 6, y + 1, BrandPaint.ACCENT) + 4;
+            case TOUR -> 0;
+        };
+        ArfKit.centredText(g, ArfKit.fit(goal.targetName(), ArfKit.Font.LABEL, BrandPaint.SIZE, WIDTH - 12 - leadW), ArfKit.Font.LABEL, BrandPaint.SIZE,
+                x + 6 + leadW, y, TARGET_H, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+    }
+
+    private static void tookPlace(int x, int y, int h) {
+        area = new ToastClearance.Area(x * scale, y * scale, WIDTH * scale, h * scale);
+        areaAt = Util.getMillis();
     }
 
     /** The HUD's panel: flat and see-through over the world, a plain edge (an orange one while it asks for attention). */
     private static void hudPanel(GuiGraphics g, int x, int y, int w, int h, int border) {
         BrandPaint.cutBox(g, x, y, w, h, 5, BrandPaint.HUD_GLASS);
         BrandPaint.cutEdge(g, x, y, w, h, 5, border);
-        GuiLint.box(g, "panel", x, y, w, h, border, 0, "", false);
+        GuiLint.box(g, Minecraft.getInstance().screen == null ? "panel" : "tracker", x, y, w, h, border, 0, "", false);
     }
 
     public static void render(GuiGraphics g, float holdProgress) {
         begin(g);
         draw(g, holdProgress);
         end(g);
+    }
+
+    /**
+     * The tracker while a container screen is open, clear of its panel ({@code left}..{@code bottom}, GUI px): beside it
+     * on the HUD's side or else the other, at the largest whole scale of 2 or more that fits; else as a strip under or
+     * over it; else not at all, since the outlined control of the step is what matters there.
+     */
+    public static void renderBeside(GuiGraphics g, int left, int top, int right, int bottom) {
+        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+        if (step == null || !step.visible()) {
+            return;
+        }
+        // Not ToastClearance.keepOut: it counts the widgets other mods add in the corners, which would leave no room at a large scale.
+        var window = Minecraft.getInstance().getWindow();
+        int current = Math.max(1, (int) window.getGuiScale());
+        ClientConfig.HudCorner corner = ClientConfig.TARGET_HUD_CORNER.get();
+        boolean rightFirst = corner == ClientConfig.HudCorner.TOP_RIGHT || corner == ClientConfig.HudCorner.BOTTOM_RIGHT;
+        boolean atBottom = corner == ClientConfig.HudCorner.BOTTOM_LEFT || corner == ClientConfig.HudCorner.BOTTOM_RIGHT;
+        int smallest = Math.min(2, current);
+        for (boolean l : new boolean[] {false, true}) {
+            for (int s = current; s >= smallest; s--) {
+                for (int w : new int[] {WIDE, NARROW}) {
+                    for (boolean onRight : new boolean[] {rightFirst, !rightFirst}) {
+                        int room = onRight ? window.getWidth() - right * current : left * current;
+                        if ((w + 2 * SCREEN_EDGE) * s > room) {
+                            continue;
+                        }
+                        int h = stackHeight(w, s, l, current);
+                        if ((h + 2 * SCREEN_EDGE) * s <= window.getHeight()) {
+                            enter(g, w, s, l, current);
+                            pinned = new int[] {onRight ? vw - w - SCREEN_EDGE : SCREEN_EDGE, atBottom ? vh - h - SCREEN_EDGE : SCREEN_EDGE};
+                            drawPinned(g, compact());
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+        for (int s = current; s >= smallest; s--) {
+            int needed = (COMPACT_H + 2 * SCREEN_EDGE) * s;
+            boolean under = window.getHeight() - bottom * current >= needed;
+            if ((under || top * current >= needed) && (WIDE + 2 * SCREEN_EDGE) * s <= window.getWidth()) {
+                enter(g, WIDE, s, false, current);
+                // On the right of the panel: other mods keep their buttons in the top left corner.
+                pinned = new int[] {Math.min(vw - SCREEN_EDGE, Math.round(right / scale)) - WIDE, under ? Math.round(bottom / scale) + SCREEN_EDGE : Math.round(top / scale) - COMPACT_H - SCREEN_EDGE};
+                drawPinned(g, true);
+                return;
+            }
+        }
+    }
+
+    private static void drawPinned(GuiGraphics g, boolean asStrip) {
+        TutorialClient client = TutorialClient.INSTANCE;
+        try {
+            if (asStrip) {
+                compactTracker(g, client, client.step(), 0);
+            } else {
+                tracker(g, client, client.step(), 0);
+            }
+        } finally {
+            pinned = null;
+            end(g);
+        }
     }
 
     private static void draw(GuiGraphics g, float holdProgress) {
@@ -207,6 +332,8 @@ public final class TutorialHud {
     }
 
     private static final int NEED_ROW = 16;
+    /** The height a long item name's second line adds to its row. */
+    private static final int NAME_LINE = 10;
 
     private static final int GRID_CELL = 18;
     private static final int GRID_H = 3 * GRID_CELL + 4;
@@ -232,7 +359,7 @@ public final class TutorialHud {
 
     private static int trackerHeight(Content c) {
         return PAD + TILE + 3 + c.objective().size() * 12 + (c.hint().isEmpty() ? 0 : 3 + c.hint().size() * 11)
-                + (c.named().isEmpty() ? 0 : 2 + chipRows(c.named()) * NEED_ROW) + (c.needs().isEmpty() ? 0 : 2 + needRows(c.needs()) * NEED_ROW - 2)
+                + (c.named().isEmpty() ? 0 : 2 + chipsHeight(c.named())) + (c.needs().isEmpty() ? 0 : 2 + needRows(c.needs()) * NEED_ROW - 2)
                 + (c.grid().isEmpty() ? 0 : GRID_H) + 5 + keysHeight() + PAD;
     }
 
@@ -254,8 +381,8 @@ public final class TutorialHud {
         var pose = g.pose();
         pose.pushPose();
         pose.translate(Math.round((1 - enter) * 24), 0, 0);
+        tookPlace(x, y, h);
         hudPanel(g, x, y, WIDTH, h, TitlePainter.lerp(BrandPaint.EDGE, BrandPaint.ORANGE, pulse));
-
         int tileX = x + PAD;
         int tileY = y + PAD;
         BrandPaint.tile(g, tileX, tileY, TILE, true, client.icon());
@@ -285,7 +412,7 @@ public final class TutorialHud {
         if (!named.isEmpty()) {
             ty += 2;
             chipRow(g, named, x + PAD, ty);
-            ty += chipRows(named) * NEED_ROW;
+            ty += chipsHeight(named);
         }
         if (!needs.isEmpty()) {
             ty += 2;
@@ -295,6 +422,7 @@ public final class TutorialHud {
         if (!grid.isEmpty()) {
             ty += 4;
             recipeGrid(g, grid, x + PAD, (int) ty);
+            gridAt = Util.getMillis();
             ty += GRID_H - 4;
         }
         keysLine(g, x + PAD, y + h - PAD - keysHeight(), holdProgress);
@@ -332,6 +460,15 @@ public final class TutorialHud {
         return rows;
     }
 
+    private static List<FormattedText> nameLines(ItemStack item) {
+        return ArfKit.wrap(item.getHoverName(), ArfKit.Font.LABEL, ArfKit.CAPTION, textW() - 18, 2);
+    }
+
+    /** A name over two lines is wider than the row, so it always has a row of its own. */
+    private static int chipsHeight(List<ItemStack> items) {
+        return chipRows(items) * NEED_ROW + items.stream().mapToInt(item -> (nameLines(item).size() - 1) * NAME_LINE).sum();
+    }
+
     private static void chipRow(GuiGraphics g, List<ItemStack> items, float x, float y) {
         float cx = x;
         float cy = y;
@@ -342,8 +479,9 @@ public final class TutorialHud {
                 cy += NEED_ROW;
             }
             TutorialPaint.item(g, item, cx + 8, cy + 8, 16);
-            ArfKit.text(g, ArfKit.fit(item.getHoverName(), ArfKit.Font.LABEL, ArfKit.CAPTION, textW() - 18), ArfKit.Font.LABEL,
-                    ArfKit.CAPTION, cx + 18, cy + 4, BrandPaint.ACCENT, TutorialPaint.Align.LEFT);
+            List<FormattedText> name = nameLines(item);
+            ArfKit.lines(g, name, ArfKit.CAPTION, NAME_LINE, cx + 18, cy + 4, BrandPaint.ACCENT);
+            cy += (name.size() - 1) * NAME_LINE;
             cx += w;
         }
     }
@@ -435,14 +573,20 @@ public final class TutorialHud {
     private static void compactTracker(GuiGraphics g, TutorialClient client, ClientboundTutorialStepPacket step, float holdProgress) {
         Component counter = Component.translatable("gui.arffornia.tutorial.tracker.counter", step.step(), step.total());
         float counterW = ArfKit.width(counter, ArfKit.Font.UI, BrandPaint.SIZE);
-        int h = 24;
+        int h = COMPACT_H;
         int[] at = place(g, WIDTH, h);
         int x = at[0];
         int y = at[1];
+        tookPlace(x, y, h);
         hudPanel(g, x, y, WIDTH, h, BrandPaint.EDGE);
         BrandPaint.tile(g, x + 3, y + 3, TILE, true, client.icon());
-        Component line = ArfKit.fit(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, WIDTH - 3 - TILE - 5 - counterW - 4 - PAD);
-        ArfKit.centredText(g, line, ArfKit.Font.DISPLAY, BrandPaint.SIZE, x + 3 + TILE + 5, y, h, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        float lineW = WIDTH - 3 - TILE - 5 - counterW - 4 - PAD;
+        if (pinned != null && ArfKit.width(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE) > lineW) {
+            ArfKit.lines(g, ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW, 2), BrandPaint.SIZE, 10, x + 3 + TILE + 5, y + 2, BrandPaint.TEXT);
+        } else {
+            ArfKit.centredText(g, ArfKit.fit(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW), ArfKit.Font.DISPLAY, BrandPaint.SIZE,
+                    x + 3 + TILE + 5, y, h, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        }
         ArfKit.centredText(g, counter, ArfKit.Font.UI, BrandPaint.SIZE, x + WIDTH - PAD, y, h, BrandPaint.ACCENT, TutorialPaint.Align.RIGHT);
         if (holdProgress > 0) {
             g.fill(x, y + h - 2, x + (int) (WIDTH * holdProgress), y + h, BrandPaint.ORANGE);

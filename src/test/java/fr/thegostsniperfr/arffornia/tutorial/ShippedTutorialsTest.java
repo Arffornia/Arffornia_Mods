@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -84,9 +85,39 @@ class ShippedTutorialsTest {
             if (text[0].equals("objective") && !key.endsWith(".text")) {
                 assertTrue(visibleLength(en.get(key), en) <= OBJECTIVE_EN, key + " is too long in English");
                 assertTrue(visibleLength(fr.get(key), fr) <= OBJECTIVE_FR, key + " is too long in French");
-            } else if (text[0].equals("hint") || key.endsWith(".text")) {
+            } else if (text[0].equals("hint") || text[0].equals("text") || key.endsWith(".text")) {
                 assertTrue(visibleLength(en.get(key), en) <= HINT && visibleLength(fr.get(key), fr) <= HINT, key + " is too long");
             }
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en_us", "fr_fr"})
+    void theFirstGoalHintSaysHowToMakeAnIronPlateWithoutThePress(String code) throws IOException {
+        Map<String, String> lang = lang(code);
+
+        for (String key : List.of("hint", "open")) {
+            String told = lang.get("tutorial.arffornia.first_steps.deliver_goal." + key);
+            assertTrue(told.contains("%item:immersiveengineering:hammer%"), told);
+        }
+    }
+
+    @Test
+    void theFrenchTextsUseOneNameForAStageAndOneForTheElevator() throws IOException {
+        List<String> old = lang("fr_fr").entrySet().stream().filter(text -> text.getValue().toLowerCase(java.util.Locale.ROOT).matches("(?s).*(palier|orbital).*"))
+                .map(Map.Entry::getKey).toList();
+
+        assertEquals(List.of(), old);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en_us", "fr_fr"})
+    void theFirstStepSaysWhereItsItemsAndItsCraftingTableComeFrom(String code) throws IOException {
+        Map<String, String> texts = lang(code);
+        String table = code.equals("fr_fr") ? "établi" : "crafting table";
+        String planks = code.equals("fr_fr") ? "planches" : "planks";
+
+        assertTrue(texts.get("tutorial.arffornia.first_steps.craft_elevator.objective").contains(table));
+        assertTrue(texts.get("tutorial.arffornia.first_steps.craft_elevator.hint").contains(planks));
     }
 }

@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.compat.create;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.multiblock.FrontShape;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.SoundType;
@@ -27,8 +28,8 @@ public final class CreateCompat {
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Arffornia.MODID);
 
     public static final DeferredBlock<KineticInputPortBlock> KINETIC_INPUT_PORT = BLOCKS.register("kinetic_input_port",
-            () -> new KineticInputPortBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F)
-                    .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion().pushReaction(PushReaction.BLOCK)));
+            () -> new KineticInputPortBlock(FrontShape.solid(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F)
+                    .sound(SoundType.METAL).pushReaction(PushReaction.BLOCK))));
     public static final DeferredItem<BlockItem> KINETIC_INPUT_PORT_ITEM = ITEMS.registerSimpleBlockItem(KINETIC_INPUT_PORT);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<KineticInputPortBlockEntity>> KINETIC_INPUT_PORT_BE =
             BLOCK_ENTITIES.register("kinetic_input_port", () -> BlockEntityType.Builder.of(KineticInputPortBlockEntity::new,

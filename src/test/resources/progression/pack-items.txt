@@ -3,3 +3,4 @@
 create:andesite_alloy
 create:hand_crank
 sophisticatedstorage:iron_chest
+immersiveengineering:hammer

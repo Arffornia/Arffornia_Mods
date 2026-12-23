@@ -1,0 +1,166 @@
+---
+navigation:
+  title: Four à alliage
+  parent: multiblocks/index.md
+  icon: arffornia:alloy_crucible
+item_ids:
+  - arffornia:alloy_crucible
+---
+
+# Four à alliage
+
+Construis la structure, puis utilise la clé sur <ItemLink id="arffornia:alloy_crucible" optional /> pour la former.
+
+Le Four à alliage est un creuset alimenté par deux à quatre fours. Pose des Rigoles de métal fondu, toutes à la hauteur du creuset et 16 au plus, du creuset jusqu'à chaque four. Un Contrôleur de fonderie se place au milieu de l'avant de chaque four, contre sa rigole. Ne forme pas les fours : utilise la clé sur le creuset seulement.
+
+Un four n'a pas la même disposition qu'une Fonderie : suis les couches ci-dessous. Son Port d'entrée d'énergie peut être un Foyer ou, avec Create, un Port d'entrée cinétique.
+
+## Blocs nécessaires
+
+| Bloc | Quantité |
+|---|---|
+| <ItemLink id="minecraft:bricks" optional /> | 26 |
+| <ItemLink id="arffornia:machine_casing" optional /> | 18 |
+| <ItemLink id="arffornia:energy_input_port" optional /> | 2 |
+| <ItemLink id="arffornia:item_input_port" optional /> | 2 |
+| <ItemLink id="arffornia:item_output_port" optional /> | 2 |
+| <ItemLink id="arffornia:molten_channel" optional /> | 2 |
+| <ItemLink id="arffornia:smelter_controller" optional /> | 2 |
+| <ItemLink id="minecraft:magma_block" optional /> | 2 |
+| <ItemLink id="arffornia:alloy_crucible" optional /> | 1 |
+
+## Structure complète
+
+<GameScene zoom="3">
+  <Block id="arffornia:machine_casing" x="0" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="1" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="2" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="6" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="7" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="8" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="0" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="1" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="2" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="6" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="7" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="8" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="0" y="0" z="2" />
+  <Block id="arffornia:machine_casing" x="1" y="0" z="2" />
+  <Block id="arffornia:machine_casing" x="2" y="0" z="2" />
+  <Block id="arffornia:machine_casing" x="6" y="0" z="2" />
+  <Block id="arffornia:machine_casing" x="7" y="0" z="2" />
+  <Block id="arffornia:machine_casing" x="8" y="0" z="2" />
+  <Block id="minecraft:bricks" x="0" y="1" z="0" />
+  <Block id="arffornia:item_output_port" x="1" y="1" z="0" />
+  <Block id="minecraft:bricks" x="2" y="1" z="0" />
+  <Block id="minecraft:bricks" x="6" y="1" z="0" />
+  <Block id="arffornia:item_input_port" x="7" y="1" z="0" />
+  <Block id="minecraft:bricks" x="8" y="1" z="0" />
+  <Block id="arffornia:energy_input_port" x="0" y="1" z="1" p:facing="west" />
+  <Block id="minecraft:magma_block" x="1" y="1" z="1" />
+  <Block id="arffornia:smelter_controller" x="2" y="1" z="1" p:facing="east" />
+  <Block id="arffornia:molten_channel" x="3" y="1" z="1" />
+  <Block id="arffornia:alloy_crucible" x="4" y="1" z="1" />
+  <Block id="arffornia:molten_channel" x="5" y="1" z="1" />
+  <Block id="arffornia:smelter_controller" x="6" y="1" z="1" p:facing="west" />
+  <Block id="minecraft:magma_block" x="7" y="1" z="1" />
+  <Block id="arffornia:energy_input_port" x="8" y="1" z="1" p:facing="east" />
+  <Block id="minecraft:bricks" x="0" y="1" z="2" />
+  <Block id="arffornia:item_input_port" x="1" y="1" z="2" p:facing="south" />
+  <Block id="minecraft:bricks" x="2" y="1" z="2" />
+  <Block id="minecraft:bricks" x="6" y="1" z="2" />
+  <Block id="arffornia:item_output_port" x="7" y="1" z="2" p:facing="south" />
+  <Block id="minecraft:bricks" x="8" y="1" z="2" />
+  <Block id="minecraft:bricks" x="0" y="2" z="0" />
+  <Block id="minecraft:bricks" x="1" y="2" z="0" />
+  <Block id="minecraft:bricks" x="2" y="2" z="0" />
+  <Block id="minecraft:bricks" x="6" y="2" z="0" />
+  <Block id="minecraft:bricks" x="7" y="2" z="0" />
+  <Block id="minecraft:bricks" x="8" y="2" z="0" />
+  <Block id="minecraft:bricks" x="0" y="2" z="1" />
+  <Block id="minecraft:bricks" x="1" y="2" z="1" />
+  <Block id="minecraft:bricks" x="2" y="2" z="1" />
+  <Block id="minecraft:bricks" x="6" y="2" z="1" />
+  <Block id="minecraft:bricks" x="7" y="2" z="1" />
+  <Block id="minecraft:bricks" x="8" y="2" z="1" />
+  <Block id="minecraft:bricks" x="0" y="2" z="2" />
+  <Block id="minecraft:bricks" x="1" y="2" z="2" />
+  <Block id="minecraft:bricks" x="2" y="2" z="2" />
+  <Block id="minecraft:bricks" x="6" y="2" z="2" />
+  <Block id="minecraft:bricks" x="7" y="2" z="2" />
+  <Block id="minecraft:bricks" x="8" y="2" z="2" />
+</GameScene>
+
+## Couche par couche
+
+### Couche 1 sur 3
+
+<GameScene zoom="4">
+  <Block id="arffornia:machine_casing" x="0" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="1" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="2" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="6" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="7" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="8" y="0" z="0" />
+  <Block id="arffornia:machine_casing" x="0" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="1" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="2" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="6" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="7" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="8" y="0" z="1" />
+  <Block id="arffornia:machine_casing" x="0" y="0" z="2" />
+  <Block id="arffornia:machine_casing" x="1" y="0" z="2" />
+  <Block id="arffornia:machine_casing" x="2" y="0" z="2" />
+  <Block id="arffornia:machine_casing" x="6" y="0" z="2" />
+  <Block id="arffornia:machine_casing" x="7" y="0" z="2" />
+  <Block id="arffornia:machine_casing" x="8" y="0" z="2" />
+</GameScene>
+
+### Couche 2 sur 3
+
+<GameScene zoom="4">
+  <Block id="minecraft:bricks" x="0" y="0" z="0" />
+  <Block id="arffornia:item_output_port" x="1" y="0" z="0" />
+  <Block id="minecraft:bricks" x="2" y="0" z="0" />
+  <Block id="minecraft:bricks" x="6" y="0" z="0" />
+  <Block id="arffornia:item_input_port" x="7" y="0" z="0" />
+  <Block id="minecraft:bricks" x="8" y="0" z="0" />
+  <Block id="arffornia:energy_input_port" x="0" y="0" z="1" p:facing="west" />
+  <Block id="minecraft:magma_block" x="1" y="0" z="1" />
+  <Block id="arffornia:smelter_controller" x="2" y="0" z="1" p:facing="east" />
+  <Block id="arffornia:molten_channel" x="3" y="0" z="1" />
+  <Block id="arffornia:alloy_crucible" x="4" y="0" z="1" />
+  <Block id="arffornia:molten_channel" x="5" y="0" z="1" />
+  <Block id="arffornia:smelter_controller" x="6" y="0" z="1" p:facing="west" />
+  <Block id="minecraft:magma_block" x="7" y="0" z="1" />
+  <Block id="arffornia:energy_input_port" x="8" y="0" z="1" p:facing="east" />
+  <Block id="minecraft:bricks" x="0" y="0" z="2" />
+  <Block id="arffornia:item_input_port" x="1" y="0" z="2" p:facing="south" />
+  <Block id="minecraft:bricks" x="2" y="0" z="2" />
+  <Block id="minecraft:bricks" x="6" y="0" z="2" />
+  <Block id="arffornia:item_output_port" x="7" y="0" z="2" p:facing="south" />
+  <Block id="minecraft:bricks" x="8" y="0" z="2" />
+</GameScene>
+
+### Couche 3 sur 3
+
+<GameScene zoom="4">
+  <Block id="minecraft:bricks" x="0" y="0" z="0" />
+  <Block id="minecraft:bricks" x="1" y="0" z="0" />
+  <Block id="minecraft:bricks" x="2" y="0" z="0" />
+  <Block id="minecraft:bricks" x="6" y="0" z="0" />
+  <Block id="minecraft:bricks" x="7" y="0" z="0" />
+  <Block id="minecraft:bricks" x="8" y="0" z="0" />
+  <Block id="minecraft:bricks" x="0" y="0" z="1" />
+  <Block id="minecraft:bricks" x="1" y="0" z="1" />
+  <Block id="minecraft:bricks" x="2" y="0" z="1" />
+  <Block id="minecraft:bricks" x="6" y="0" z="1" />
+  <Block id="minecraft:bricks" x="7" y="0" z="1" />
+  <Block id="minecraft:bricks" x="8" y="0" z="1" />
+  <Block id="minecraft:bricks" x="0" y="0" z="2" />
+  <Block id="minecraft:bricks" x="1" y="0" z="2" />
+  <Block id="minecraft:bricks" x="2" y="0" z="2" />
+  <Block id="minecraft:bricks" x="6" y="0" z="2" />
+  <Block id="minecraft:bricks" x="7" y="0" z="2" />
+  <Block id="minecraft:bricks" x="8" y="0" z="2" />
+</GameScene>

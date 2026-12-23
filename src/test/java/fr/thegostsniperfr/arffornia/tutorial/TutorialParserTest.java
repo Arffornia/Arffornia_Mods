@@ -46,6 +46,66 @@ class TutorialParserTest {
     }
 
     @Test
+    void aHighlightTurnWithAnUnknownConditionIsRefused() {
+        String message = refusal(file -> TutorialFiles.step(file, 1).getAsJsonArray("on_enter").add(JsonParser.parseString(
+                "{\"type\": \"highlight\", \"target\": {\"block\": [1, 2, 3]}, \"when\": [{\"type\": \"moon_phase\"}]}")));
+
+        assertTrue(message.endsWith(".when[0]: unknown condition type 'moon_phase'"), message);
+    }
+
+    @Test
+    void aTeamBlockOtherThanTheSpaceElevatorIsRefused() {
+        String message = refusal(file -> TutorialFiles.step(file, 1).getAsJsonArray("on_enter").add(JsonParser.parseString(
+                "{\"type\": \"highlight\", \"target\": {\"team_block\": \"minecraft:chest\"}}")));
+
+        assertTrue(message.endsWith(".target.team_block: only arffornia:space_elevator is known per team"), message);
+    }
+
+    @Test
+    void aTurnOnAHighlightThatIsNoBlockIsRefused() {
+        String message = refusal(file -> TutorialFiles.step(file, 1).getAsJsonArray("on_enter").add(JsonParser.parseString(
+                "{\"type\": \"highlight\", \"target\": {\"widget\": \"launch\"}, \"when\": [{\"type\": \"in_team\"}]}")));
+
+        assertTrue(message.endsWith(": 'when' and 'text' are for a highlighted block or area"), message);
+    }
+
+    @Test
+    void aPlaceToPutABlockOutsideAPlotIsRefused() {
+        String message = refusal(file -> {
+            file.add("space", JsonParser.parseString("{\"type\": \"world\"}"));
+            TutorialFiles.step(file, 0).add("complete_when", JsonParser.parseString(
+                    "{\"trigger\": \"place_block\", \"block\": \"minecraft:stone\", \"pos\": [1, 2, 3]}"));
+        });
+
+        assertEquals("steps[0].complete_when.pos: only in a tutorial plot, with the 'block' to place there", message);
+    }
+
+    @Test
+    void aPlaceForATagIsRefusedSinceOnlyOneBlockCanBeAskedForThere() {
+        String message = refusal(file -> {
+            file.add("space", JsonParser.parseString("{\"type\": \"instanced\", \"template\": \"arffornia:tutorial/new_player\"}"));
+            TutorialFiles.step(file, 0).add("complete_when", JsonParser.parseString(
+                    "{\"trigger\": \"place_block\", \"block\": \"#minecraft:planks\", \"pos\": [1, 2, 3]}"));
+        });
+
+        assertEquals("steps[0].complete_when.pos: needs one block, not a tag", message);
+    }
+
+    @Test
+    void ingredientsOfSeveralItemsAreRefused() {
+        String message = refusal(file -> file.add("requires", JsonParser.parseString("[{\"type\": \"has_ingredients\", \"item\": [\"minecraft:stone\", \"minecraft:dirt\"]}]")));
+
+        assertEquals("requires[0]: condition 'has_ingredients' needs one item id", message);
+    }
+
+    @Test
+    void ingredientsOfATagAreRefused() {
+        String message = refusal(file -> file.add("requires", JsonParser.parseString("[{\"type\": \"has_ingredients\", \"item\": \"#minecraft:planks\"}]")));
+
+        assertEquals("requires[0]: condition 'has_ingredients' needs one item id", message);
+    }
+
+    @Test
     void anUnknownConditionIsRefused() {
         String message = refusal(file -> file.add("requires", JsonParser.parseString("[{\"type\": \"moon_phase\"}]")));
 
@@ -85,6 +145,13 @@ class TutorialParserTest {
         String message = refusal(file -> TutorialFiles.step(file, 1).add("complete_when", JsonParser.parseString("{\"trigger\": \"confirm\"}")));
 
         assertTrue(message.contains("cannot be completed by a client report"), message);
+    }
+
+    @Test
+    void refusesARewardOnlyTheWebsiteCanGive() {
+        String message = refusal(file -> file.add("rewards", JsonParser.parseString("[{\"type\": \"cosmetic\", \"key\": \"arffornia:title/tinkerer\"}]")));
+
+        assertEquals("rewards[0]: cosmetic: only the website gives it", message);
     }
 
     @Test

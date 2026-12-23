@@ -24,6 +24,23 @@ def run_text_centre(text):
     return found
 
 
+def covered(tracker):
+    """The checks a tutorial tracker at this place fails over a screen with one Launch button."""
+    button = {"order": 0, "kind": "button", "x": 100, "y": 60, "w": 72, "h": 20, "text": "Launch", "interactive": True, "bg": 0, "fg": 0}
+    panel = {"order": 1, "kind": "tracker", "x": tracker[0], "y": tracker[1], "w": 60, "h": 40, "text": "", "interactive": False, "bg": 0, "fg": 0}
+    layout = {"screen": "space_elevator_step", "guiScale": GUI, "guiWidth": 200, "guiHeight": 120, "windowWidth": 400, "windowHeight": 240,
+              "boxes": [button, panel]}
+    return [v["check"] for v in gui_lint.check(layout, Image.new("RGB", (400, 240), (0, 0, 0)))]
+
+
+class TrackerCoverTest(unittest.TestCase):
+    def test_a_tracker_over_a_button_is_reported(self):
+        self.assertIn("toast-cover", covered((120, 50)))
+
+    def test_a_tracker_beside_the_button_is_fine(self):
+        self.assertNotIn("toast-cover", covered((10, 50)))
+
+
 class TextCentreTest(unittest.TestCase):
     def test_edit_box_cursor_is_not_held_to_the_centring_rule(self):
         self.assertEqual(run_text_centre("_"), [])

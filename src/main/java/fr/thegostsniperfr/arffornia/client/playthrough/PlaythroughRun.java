@@ -7,6 +7,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import fr.thegostsniperfr.arffornia.client.tutorial.TipToast;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHighlights;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
@@ -15,6 +19,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
+import fr.thegostsniperfr.arffornia.client.tutorial.KeyText;
 import fr.thegostsniperfr.arffornia.client.tutorial.RecipeProgress;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
@@ -25,12 +30,16 @@ import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
@@ -57,6 +66,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -499,7 +510,9 @@ public final class PlaythroughRun {
             List<String> requires = new ArrayList<>();
             milestone.getAsJsonArray("requires").forEach(r -> requires.add(r.getAsString()));
             int stage = milestone.get("stage").getAsInt();
-            backend.putModelMilestone(wanted.getAsString(), stage, requires.toArray(String[]::new));
+            Map<String, String> title = new HashMap<>();
+            milestone.getAsJsonObject("title").entrySet().forEach(name -> title.put(name.getKey(), name.getValue().getAsString()));
+            backend.putModelMilestone(wanted.getAsString(), title, stage, requires.toArray(String[]::new));
             List<ArfforniaApiDtos.MilestoneRequirement> needs = new ArrayList<>();
             for (JsonElement item : milestone.getAsJsonObject("validation").getAsJsonArray("items")) {
                 String itemId = item.getAsJsonObject().get("item").getAsString();
@@ -508,7 +521,7 @@ public final class PlaythroughRun {
                         item.getAsJsonObject().get("count").getAsInt()));
             }
             backend.putMilestone(new ArfforniaApiDtos.MilestoneDetails(id++, wanted.getAsString(),
-                    milestone.getAsJsonObject("title").get("en").getAsString(), "", stage, stage, 0, List.of(), needs));
+                    title.getOrDefault(Minecraft.getInstance().getLanguageManager().getSelected().substring(0, 2), title.get("en")), "", stage, stage, 0, List.of(), needs));
         }
     }
 
@@ -553,6 +566,15 @@ public final class PlaythroughRun {
         if (state.isEmpty()) {
             throw new Hands.Blocked("page_state fixture: the player has no website progression in the dev backend");
         }
+        if (fixtures.has("page_done")) {
+            JsonObject done = JsonParser.parseString(state).getAsJsonObject();
+            fixtures.getAsJsonArray("page_done").forEach(key -> {
+                JsonObject milestone = new JsonObject();
+                milestone.add("key", key);
+                done.getAsJsonArray("completed").add(milestone);
+            });
+            state = done.toString();
+        }
         hands.webPlayerState(state);
         note("fixture: the page got the website's player state from the dev backend " + state);
     }
@@ -568,7 +590,7 @@ public final class PlaythroughRun {
                 }
                 hands.frames(30);
                 shot("before");
-                hands.clickText(start.get("click").getAsString(), 5000);
+                hands.clickText(text(start.get("click")), 5000);
             } else if (start.has("escape")) {
                 if (!hands.waitFor(() -> Minecraft.getInstance().screen != null, 15_000)) {
                     throw new Hands.Blocked("no card opened after joining");
@@ -596,9 +618,9 @@ public final class PlaythroughRun {
      * and the {@code tracker} tutorial must show on the HUD.
      */
     private void afterEscape(Hands hands, JsonObject spec, StepLog log) {
-        String tip = spec.get("tip").getAsString().toLowerCase(Locale.ROOT);
+        String tip = text(spec.get("tip")).toLowerCase(Locale.ROOT);
         if (!hands.waitFor(() -> ScreenText.lastFrame().stream().anyMatch(d -> d.text().toLowerCase(Locale.ROOT).contains(tip)), 5000)) {
-            throw new Hands.Blocked("after Esc no tip says \"" + spec.get("tip").getAsString() + "\"");
+            throw new Hands.Blocked("after Esc no tip says \"" + text(spec.get("tip")) + "\"");
         }
         shot("escape-tip");
         String tracker = spec.get("tracker").getAsString();
@@ -616,10 +638,10 @@ public final class PlaythroughRun {
         int inputs = log.actions - before;
         int max = spec.get("max_inputs").getAsInt();
         for (JsonElement choice : spec.getAsJsonArray("choices")) {
-            String want = choice.getAsString().toLowerCase(Locale.ROOT);
+            String want = text(choice).toLowerCase(Locale.ROOT);
             if (!hands.waitFor(() -> ScreenText.lastFrame().stream().anyMatch(d -> d.text().toLowerCase(Locale.ROOT).contains(want)), 5000)) {
                 shot("reopen-missing");
-                throw new Hands.Blocked("the welcome choice \"" + choice.getAsString() + "\" is not back on screen after " + inputs + " inputs");
+                throw new Hands.Blocked("the welcome choice \"" + text(choice) + "\" is not back on screen after " + inputs + " inputs");
             }
         }
         shot("reopened");
@@ -720,6 +742,9 @@ public final class PlaythroughRun {
         if (failure == null && log.ms > log.budgetS * 1000) {
             failure = "completed in " + log.ms + " ms, over the budget of " + log.budgetS + " s";
         }
+        if (failure == null && spec.has("after")) {
+            failure = playAfter(hands, spec.getAsJsonArray("after"), log);
+        }
         if (failure == null) {
             String missing = missingClue(hands, spec, log);
             if (missing != null) {
@@ -739,6 +764,21 @@ public final class PlaythroughRun {
         return goOn;
     }
 
+    /** What the player does once the step is done ({@code after}): the actions above stop as soon as it completes. */
+    private String playAfter(Hands hands, JsonArray actions, StepLog log) {
+        try {
+            for (int a = 0; a < actions.size(); a++) {
+                JsonObject action = actions.get(a).getAsJsonObject();
+                perform(hands, action, log);
+                shot(String.format(Locale.ROOT, "z%02d-%s-after", a + 1, action.get("do").getAsString()));
+            }
+            return null;
+        } catch (Hands.Blocked blocked) {
+            shot("blocked");
+            return "after the step: " + blocked.getMessage();
+        }
+    }
+
     /** Records where the screen says to go, and fails the step when nothing on screen says it. */
     private String checkWhereToGo(Hands hands, StepLog log, String failure, String when) {
         log.whereToGo = whereToGo(hands) + when;
@@ -756,16 +796,20 @@ public final class PlaythroughRun {
             String seen = hands.client(() -> {
                 LocalPlayer player = Minecraft.getInstance().player;
                 List<TutorialClient.Highlight> blocks = TutorialClient.INSTANCE.highlights().stream()
-                        .filter(h -> h.kind() == TutorialClient.Kind.BLOCK && h.box() != null).toList();
+                        .filter(h -> h.kind() == TutorialClient.Kind.BLOCK && h.trail() && h.box() != null).toList();
                 if (blocks.isEmpty() || player == null) {
                     return "n/a: the step targets no block";
                 }
                 for (TutorialClient.Highlight h : blocks) {
                     Vec3 to = h.box().getCenter().subtract(player.getEyePosition());
                     double degrees = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, to.normalize().dot(player.getLookAngle())))));
-                    if (degrees < 30 && to.length() < 64) {
+                    if (TutorialTrail.closeInView(player, h.box())
+                            || !TutorialTrail.targetHidden() && TutorialTrail.isOnScreen(player.getLookAngle(), to) && to.length() < 64) {
                         return String.format(Locale.ROOT, "target in view: highlight %.0f blocks away, %.0f degrees off the crosshair", to.length(), degrees);
                     }
+                }
+                if (TutorialTrail.lastDrawn() > 0 && TutorialTrail.pointerShown()) {
+                    return "nothing clear: the trail and the edge pointer show together";
                 }
                 int motes = TutorialTrail.lastVisible();
                 if (motes > 0) {
@@ -831,11 +875,15 @@ public final class PlaythroughRun {
         if (!spec.has("clues")) {
             return null;
         }
+        if (!Minecraft.getInstance().options.languageCode.startsWith("en")) {
+            note("clues not checked: they are written in English");
+            return null;
+        }
         String seen = (String.join("\n", log.hud) + "\n" + String.join("\n", log.seenText) + "\n" + log.page).toLowerCase(Locale.ROOT);
         for (JsonElement clue : spec.getAsJsonArray("clues")) {
             String text = clue.getAsString();
             if (text.startsWith("key:")) {
-                String label = hands.keyLabel(text.substring(4));
+                String label = hands.client(() -> KeyText.key(text.substring(4)).getString());
                 if (!String.join("\n", log.hud).toLowerCase(Locale.ROOT).contains(label.toLowerCase(Locale.ROOT))) {
                     return "the tracker never names the key " + label + " (" + text.substring(4) + ")";
                 }
@@ -870,7 +918,7 @@ public final class PlaythroughRun {
                     throw new Hands.Blocked("the camera never started");
                 }
                 Hands.sleep((long) (action.has("after_s") ? action.get("after_s").getAsDouble() * 1000 : 1500));
-                boolean told = hands.client(() -> ScreenText.lastFrame().stream().anyMatch(d -> d.text().toLowerCase(Locale.ROOT).contains("skip")));
+                boolean told = hands.client(() -> ScreenText.lastFrame().stream().anyMatch(d -> d.text().contains(I18n.get("gui.arffornia.tutorial.camera.skip"))));
                 if (!told) {
                     throw new Hands.Blocked("the camera shows no Skip key");
                 }
@@ -886,7 +934,7 @@ public final class PlaythroughRun {
                 }
             }
             case "pause_button" -> {
-                action("pause menu: " + action.get("text").getAsString());
+                action("pause menu: " + text(action.get("text")));
                 boolean paused = false;
                 for (int attempt = 0; attempt < 3 && !paused; attempt++) {
                     hands.escape();
@@ -897,19 +945,19 @@ public final class PlaythroughRun {
                 }
                 hands.frames(10);
                 shot("pause");
-                hands.clickText(action.get("text").getAsString(), 5000);
+                hands.clickText(text(action.get("text")), 5000);
                 if (action.has("confirm")) {
                     if (!hands.waitFor(() -> screenName().equals("ConfirmScreen"), 5000)) {
-                        throw new Hands.Blocked("no confirmation after " + action.get("text").getAsString());
+                        throw new Hands.Blocked("no confirmation after " + text(action.get("text")));
                     }
                     hands.frames(10);
                     shot("confirm");
-                    hands.clickText(action.get("confirm").getAsString(), 5000);
+                    hands.clickText(text(action.get("confirm")), 5000);
                 }
                 expectStep(hands, action);
             }
             case "menu_button" -> {
-                action("tutorial menu: " + action.get("text").getAsString());
+                action("tutorial menu: " + text(action.get("text")));
                 for (int attempt = 0; attempt < 3 && !screenName().equals("none"); attempt++) {
                     hands.escape();
                     hands.waitFor(() -> screenName().equals("none"), 1500);
@@ -920,7 +968,7 @@ public final class PlaythroughRun {
                 }
                 hands.frames(20);
                 shot("menu");
-                hands.clickText(action.get("text").getAsString(), 5000);
+                hands.clickText(text(action.get("text")), 5000);
                 expectStep(hands, action);
             }
             case "key" -> hands.press(action.get("key").getAsString());
@@ -932,9 +980,37 @@ public final class PlaythroughRun {
                     throw new Hands.Blocked("screen " + screen + " did not open (screen: " + screenName() + ")");
                 }
                 hands.frames(10);
+                if (action.has("recipe") && !hands.waitFor(TutorialHud::showsGrid, 2000)) {
+                    throw new Hands.Blocked("the recipe of the step is not beside " + screen);
+                }
             }
-            case "click_text" -> hands.clickText(action.get("text").getAsString(), 5000);
+            case "click_text" -> hands.clickText(text(action.get("text")), 5000);
+            case "expect_guide" -> expectGuide(hands, action);
             case "click_widget" -> hands.clickWidget(action.get("id").getAsString());
+            case "expect_widget" -> {
+                String id = action.get("id").getAsString();
+                if (!hands.waitFor(() -> Minecraft.getInstance().screen instanceof TutorialWidgetHost host && host.tutorialWidget(id) != null, 5000)) {
+                    throw new Hands.Blocked("widget \"" + id + "\" did not appear on screen " + screenName());
+                }
+            }
+            case "expect_toast" -> {
+                String told = KeyText.expand(Component.translatable(action.get("text").getAsString())).getString();
+                if (!hands.waitFor(() -> TipToast.shows(told), 20000)) {
+                    throw new Hands.Blocked("no message on screen says \"" + told + "\"");
+                }
+                hands.frames(20);
+                shot("toast");
+            }
+            case "expect_no_screen" -> {
+                if (!hands.client(() -> Minecraft.getInstance().screen == null)) {
+                    throw new Hands.Blocked("the world should be in view, but " + screenName() + " is open");
+                }
+            }
+            case "expect_own_menu" -> {
+                if (!hands.client(() -> Minecraft.getInstance().player.containerMenu == Minecraft.getInstance().player.inventoryMenu)) {
+                    throw new Hands.Blocked("a container is still open behind the screen: the inventory would ignore clicks");
+                }
+            }
             case "page_ready" -> {
                 if (!hands.client(PlaythroughWeb::usable)) {
                     throw new Hands.Blocked("the progression screen shows its browser error (WebGUI's Chromium did not start)");
@@ -949,7 +1025,7 @@ public final class PlaythroughRun {
             }
             case "page_click" -> {
                 try {
-                    hands.webClick(action.get("text").getAsString(), 5000);
+                    hands.webClick(text(action.get("text")), 5000);
                 } finally {
                     capturePage(hands, log);
                 }
@@ -987,6 +1063,65 @@ public final class PlaythroughRun {
             }
             default -> throw new IllegalArgumentException("unknown solution action " + kind);
         }
+    }
+
+    /** A text of the solution in the client's language: {@code {en, fr}}, a lang key, or the same words in both. */
+    private static String text(JsonElement text) {
+        Minecraft mc = Minecraft.getInstance();
+        if (text.isJsonObject()) {
+            return text.getAsJsonObject().get(mc.options.languageCode.startsWith("fr") ? "fr" : "en").getAsString();
+        }
+        return I18n.exists(text.getAsString()) ? I18n.get(text.getAsString()) : text.getAsString();
+    }
+
+    /**
+     * What the player is told to do right now: the tracker's hint is that of the lang key {@code hint}. When given,
+     * {@code at} is the block that alone is outlined, {@code outlines} what the open screen outlines
+     * ({@code widget:<id>} or {@code item:<id>}) and {@code recipe} whether the tracker shows a recipe.
+     */
+    private void expectGuide(Hands hands, JsonObject action) {
+        String hint = KeyText.expand(Component.translatable(action.get("hint").getAsString())).getString();
+        String at = action.has("at") ? action.get("at").getAsString() : null;
+        boolean told = hands.waitFor(() -> TutorialClient.INSTANCE.hint().map(Component::getString).filter(hint::equals).isPresent()
+                && (at == null || outlinedBlocks().equals(List.of(at))) && (!action.has("outlines") || screenOutlines(action.get("outlines").getAsString()))
+                && (!action.has("recipe") || action.get("recipe").getAsBoolean() == showsRecipe()), 3000);
+        hands.frames(5);
+        shot("guide");
+        if (!told) {
+            throw new Hands.Blocked("the player should be told \"" + hint + "\"" + (at == null ? "" : " with only " + at + " outlined") + " (" + action + "), the game says \""
+                    + hands.client(() -> TutorialClient.INSTANCE.hint().map(Component::getString).orElse("")) + "\" and outlines " + hands.client(PlaythroughRun::outlinedBlocks));
+        }
+        if (hands.client(() -> Minecraft.getInstance().screen == null)) {
+            String where = whereToGo(hands);
+            if (where.startsWith("nothing")) {
+                throw new Hands.Blocked(where);
+            }
+        }
+    }
+
+    /** Every box the open screen outlines is on {@code what}, and there is one. */
+    private static boolean screenOutlines(String what) {
+        Screen screen = Minecraft.getInstance().screen;
+        List<int[]> boxes = screen == null ? List.of() : TutorialClient.INSTANCE.highlights().stream()
+                .flatMap(highlight -> TutorialHighlights.boxes(screen, highlight).stream()).toList();
+        String id = what.substring(what.indexOf(':') + 1);
+        if (what.startsWith("widget:")) {
+            return screen instanceof TutorialWidgetHost host && boxes.size() == 1 && Arrays.equals(boxes.getFirst(), host.tutorialWidget(id));
+        }
+        return screen instanceof AbstractContainerScreen<?> container && !boxes.isEmpty() && boxes.stream().allMatch(box -> container.getMenu().slots.stream()
+                .anyMatch(slot -> container.getGuiLeft() + slot.x - 1 == box[0] && container.getGuiTop() + slot.y - 1 == box[1]
+                        && BuiltInRegistries.ITEM.getKey(slot.getItem().getItem()).toString().equals(id)));
+    }
+
+    private static boolean showsRecipe() {
+        String progress = TutorialClient.INSTANCE.progress();
+        return RecipeProgress.isRecipe(progress) && !RecipeProgress.of(progress, Minecraft.getInstance().player).isEmpty();
+    }
+
+    private static List<String> outlinedBlocks() {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level == null ? List.of() : TutorialClient.INSTANCE.highlights().stream().filter(highlight -> highlight.kind() == TutorialClient.Kind.BLOCK)
+                .map(highlight -> BuiltInRegistries.BLOCK.getKey(level.getBlockState(BlockPos.containing(highlight.box().getCenter())).getBlock()).toString()).toList();
     }
 
     /** Through the whole cinematic: one screenshot per shot, once its caption is up, then wait for the end. */
@@ -1137,11 +1272,11 @@ public final class PlaythroughRun {
         }
         List<BlockPlacement> ghosts;
         try {
-            Method missing = MultiblockHologram.class.getDeclaredMethod("missing", ClientLevel.class, BlockPos.class, LocalPlayer.class);
+            Method missing = MultiblockHologram.class.getDeclaredMethod("missing", ClientLevel.class, BlockPos.class);
             missing.setAccessible(true);
             ghosts = hands.client(() -> {
                 try {
-                    return List.copyOf((List<BlockPlacement>) missing.invoke(null, Minecraft.getInstance().level, trigger, Minecraft.getInstance().player));
+                    return List.copyOf((List<BlockPlacement>) missing.invoke(null, Minecraft.getInstance().level, trigger));
                 } catch (ReflectiveOperationException e) {
                     throw new Hands.Blocked("harness: cannot read the ghosts: " + e);
                 }

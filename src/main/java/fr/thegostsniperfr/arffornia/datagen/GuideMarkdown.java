@@ -44,6 +44,12 @@ public final class GuideMarkdown {
      */
     public static String multiblockPage(Language language, String title, String triggerId, List<String[]> layers, Map<Character, String> blockIds,
                                         String notes) {
+        return multiblockPage(language, title, triggerId, layers, blockIds, Map.of(), notes);
+    }
+
+    /** @param facings the facing of the pattern characters that do not face north */
+    public static String multiblockPage(Language language, String title, String triggerId, List<String[]> layers, Map<Character, String> blockIds,
+                                        Map<Character, String> facings, String notes) {
         StringBuilder page = new StringBuilder();
         page.append("---\nnavigation:\n  title: ").append(title).append("\n  parent: multiblocks/index.md\n  icon: ").append(triggerId)
                 .append("\nitem_ids:\n  - ").append(triggerId).append("\n---\n\n# ").append(title).append("\n\n")
@@ -57,12 +63,12 @@ public final class GuideMarkdown {
         counts(layers, blockIds).forEach((id, count) -> page.append("| <ItemLink id=\"").append(id).append("\" optional /> | ").append(count).append(" |\n"));
 
         page.append("\n## ").append(language.whole).append("\n\n");
-        scene(page, layers, 0, layers.size(), blockIds, true);
+        scene(page, layers, 0, layers.size(), blockIds, facings, true);
 
         page.append("\n## ").append(language.byLayer).append("\n");
         for (int y = 0; y < layers.size(); y++) {
             page.append("\n### ").append(language.layerTitle.formatted(y + 1, layers.size())).append("\n\n");
-            scene(page, layers, y, y + 1, blockIds, false);
+            scene(page, layers, y, y + 1, blockIds, facings, false);
         }
         return page.toString();
     }
@@ -83,7 +89,8 @@ public final class GuideMarkdown {
                 .collect(LinkedHashMap::new, (map, entry) -> map.put(entry.getKey(), entry.getValue()), Map::putAll);
     }
 
-    private static void scene(StringBuilder page, List<String[]> layers, int from, int to, Map<Character, String> blockIds, boolean zoomOut) {
+    private static void scene(StringBuilder page, List<String[]> layers, int from, int to, Map<Character, String> blockIds,
+                              Map<Character, String> facings, boolean zoomOut) {
         page.append("<GameScene zoom=\"").append(zoomOut ? 3 : 4).append("\">\n");
         for (int y = from; y < to; y++) {
             String[] layer = layers.get(y);
@@ -92,7 +99,8 @@ public final class GuideMarkdown {
                     char key = layer[z].charAt(x);
                     if (key != ' ') {
                         page.append("  <Block id=\"").append(blockIds.get(key)).append("\" x=\"").append(x).append("\" y=\"").append(y - from)
-                                .append("\" z=\"").append(z).append("\" />\n");
+                                .append("\" z=\"").append(z).append("\"")
+                                .append(facings.containsKey(key) ? " p:facing=\"" + facings.get(key) + "\"" : "").append(" />\n");
                     }
                 }
             }

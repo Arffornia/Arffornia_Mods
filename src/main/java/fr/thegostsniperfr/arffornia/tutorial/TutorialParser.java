@@ -112,6 +112,9 @@ public final class TutorialParser {
             if (entry instanceof RewardEntry.Unsupported unsupported) {
                 throw new TutorialFormatException("rewards[" + i + "]: " + unsupported.type() + ": " + unsupported.reason());
             }
+            if (entry instanceof RewardEntry.AppliedByWebsite applied) {
+                throw new TutorialFormatException("rewards[" + i + "]: " + applied.type() + ": only the website gives it");
+            }
             rewards.add(entry);
         }
         return rewards;
@@ -200,6 +203,15 @@ public final class TutorialParser {
         if (args.has("area")) {
             area(args.get("area"), path + ".area", space);
         }
+        if (args.has("pos")) {
+            if (!space.isInstanced() || !args.has("block")) {
+                throw new TutorialFormatException(path + ".pos: only in a tutorial plot, with the 'block' to place there");
+            }
+            if (args.get("block").getAsString().startsWith("#")) {
+                throw new TutorialFormatException(path + ".pos: needs one block, not a tag");
+            }
+            position(args.get("pos"), path + ".pos");
+        }
         JsonArray conditions = json.has("conditions") ? conditions(json.get("conditions"), path + ".conditions") : new JsonArray();
         return new CompleteWhen(trigger, args, conditions);
     }
@@ -274,6 +286,18 @@ public final class TutorialParser {
             if ("highlight".equals(type) && args.getAsJsonObject("target").has("trail")
                     && !(args.getAsJsonObject("target").get("trail") instanceof JsonPrimitive trail && trail.isBoolean())) {
                 throw new TutorialFormatException(at + ".target.trail: expected true or false");
+            }
+            if ("highlight".equals(type) && (args.has("when") || args.has("text"))
+                    && !args.getAsJsonObject("target").has("block") && !args.getAsJsonObject("target").has("area")
+                    && !args.getAsJsonObject("target").has(TutorialRoute.TEAM_BLOCK)) {
+                throw new TutorialFormatException(at + ": 'when' and 'text' are for a highlighted block or area");
+            }
+            if ("highlight".equals(type) && args.getAsJsonObject("target").has(TutorialRoute.TEAM_BLOCK)
+                    && !(args.getAsJsonObject("target").get(TutorialRoute.TEAM_BLOCK) instanceof JsonPrimitive block && Tutorials.SPACE_ELEVATOR.equals(block.getAsString()))) {
+                throw new TutorialFormatException(at + ".target.team_block: only " + Tutorials.SPACE_ELEVATOR + " is known per team");
+            }
+            if (args.has("when")) {
+                conditions(args.get("when"), at + ".when");
             }
             actions.add(new TutorialAction(type, args));
         }

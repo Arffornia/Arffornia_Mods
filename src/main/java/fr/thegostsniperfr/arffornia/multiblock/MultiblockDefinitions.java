@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 public final class MultiblockDefinitions {
     private static volatile Map<Block, MultiblockDefinition> server = Map.of();
     private static volatile Map<Block, MultiblockDefinition> client = Map.of();
+    private static volatile List<MultiblockDefinition> clientList = List.of();
 
     private MultiblockDefinitions() {
     }
@@ -25,8 +26,17 @@ public final class MultiblockDefinitions {
         return Optional.ofNullable((level.isClientSide() ? client : server).get(trigger));
     }
 
+    static Collection<MultiblockDefinition> all(Level level) {
+        return level.isClientSide() ? clientList : server.values();
+    }
+
     public static Collection<MultiblockDefinition> server() {
         return server.values();
+    }
+
+    /** The structures the connected server knows: the same list until the server sends others. */
+    public static List<MultiblockDefinition> client() {
+        return clientList;
     }
 
     static void setServer(List<MultiblockDefinition> definitions) {
@@ -35,6 +45,7 @@ public final class MultiblockDefinitions {
 
     public static void setClient(List<MultiblockDefinition> definitions) {
         client = byTrigger(definitions);
+        clientList = List.copyOf(client.values());
     }
 
     private static Map<Block, MultiblockDefinition> byTrigger(List<MultiblockDefinition> definitions) {

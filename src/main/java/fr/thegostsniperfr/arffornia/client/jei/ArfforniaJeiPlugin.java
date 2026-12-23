@@ -46,12 +46,18 @@ public class ArfforniaJeiPlugin implements IModPlugin {
     }
 
     @Override
+    public void onRuntimeUnavailable() {
+        RUNTIME = null;
+    }
+
+    @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new AcceleratorRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
         assembler = new MachineRecipeCategory(registration.getJeiHelpers().getGuiHelper(), MachineTypes.ASSEMBLER, ModBlocks.ASSEMBLER_CONTROLLER.get());
         registration.addRecipeCategories(assembler);
         smelter = new MachineRecipeCategory(registration.getJeiHelpers().getGuiHelper(), MachineTypes.SMELTER, ModBlocks.SMELTER_CONTROLLER.get());
         registration.addRecipeCategories(smelter);
+        registration.addRecipeCategories(new StructureCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
@@ -63,6 +69,7 @@ public class ArfforniaJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        registration.addRecipes(StructureCategory.TYPE, StructurePages.Jei.start());
         if (Minecraft.getInstance().level == null) {
             return;
         }

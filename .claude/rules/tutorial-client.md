@@ -17,7 +17,7 @@ paths:
   needs and 3x3 grid, the chip until a tutorial starts or the player closes it, queue), `TipToast`, `TutorialMenuScreen`
   (Start: the welcome choices again, tutorials, rules, tips log, settings), `TutorialCardScreen`, `TutorialCamera` (`camera_path`; `camera_tour`: up to 8 captioned shots, 40 s in all, cut through
   black, the tour's preview, watched again from the menu in the plot with `replay`), `TutorialHighlights` (block outline and
-  beam, slot and `TutorialWidgetHost` widget outlines). Texts expand `%key:<mapping>%` and `%item:<id>%` (`KeyText`).
+  beam, slot and `TutorialWidgetHost` widget outlines). A `TutorialWidgetHost` answers `tutorialGuidance(id)`: the boxes to outline and the words to show now, the widget itself only while it answers a click (the Space Elevator outlines the missing items until Launch works). Texts expand `%key:<mapping>%` and `%item:<id>%` (`KeyText`).
   Join a friend (item 9): `tutorial/TutorialFriends` (team request, answer, one teleport) through
   `compat/ftbteams/FTBTeamsJoin` (FTB Teams' own invite and join; the friend's party or a new one), client `FriendScreen`.
   `power_on` and `scene` are drawn by whoever registers `TutorialClient.registerAction`. Keys default to Ctrl+U and
@@ -42,5 +42,12 @@ paths:
   `tools/playthrough/refresh-web.sh`, which stops when the site's model differs from `model-snapshot.json`: refresh that one first), served on loopback by `PageServer`; `-PembedUrl=<url>` uses a live website instead.
   `make playthrough` first installs WebGUI's Chromium runtime (`make webgui-runtime`, into `~/.wmc/runtime`), so a run
   needs no network. CI: `playthrough.yml` replays both tutorials on every PR (docs-only changes excepted); a failed run
-  uploads the report, the last 20 screenshots, the game logs and any `hs_err` file. Actions for the rewind and
+  uploads the report, the last 20 screenshots, the game logs and any `hs_err` file.
+  `expect_guide` proves what the player is told at that moment: `hint` (lang key), and optionally `at` (the block that
+  alone is outlined), `outlines` (`widget:<id>` or `item:<id>` on the open screen) and `recipe` (the tracker shows one).
+  In the world it also fails when nothing on screen leads to the outlined block, except to a landmark without a trail.
+  `wait_screen` with `recipe` wants the recipe beside that screen; `expect_no_screen` wants the world in view and
+  `expect_toast` (`text`) a message on screen.
+  `page_done` marks the tour's goal as done by the team. A `text` is a lang key, plain text or `{"en", "fr"}`;
+  `PLAYTHROUGH_LANG=fr_fr` plays in French, without the clue check (clues are in English). Actions for the rewind and
   the preview: `pause_button` and `menu_button` (`text`, optional `confirm`, `expect_step`), `skip_camera`.

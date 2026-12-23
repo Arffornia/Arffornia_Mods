@@ -16,12 +16,18 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
@@ -30,6 +36,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import fr.thegostsniperfr.arffornia.shop.LootStash;
+import fr.thegostsniperfr.arffornia.tutorial.SavedInventory;
 
 /** Stage Crate keys: one per current team member when the team completes a stage, offline members at login. */
 @GameTestHolder(Arffornia.MODID)
@@ -141,7 +149,7 @@ public final class StageKeyGameTests {
         leave(mate);
 
         openStage(server, id, 2);
-        List<Integer> waiting = StageKeyLedger.get(server).pending(mateProfile.getId());
+        List<Integer> waiting = StageKeyLedger.get(server).owed(mateProfile.getId(), Set.of()).stream().map(StageKeyLedger.Owed::stage).toList();
         ServerPlayer back = join(helper, mateProfile);
         int atLogin = stageKeys(back);
         StageKeys.deliver(back);
@@ -244,7 +252,7 @@ public final class StageKeyGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void pendingKeysAndRostersSurviveARestart(GameTestHelper helper) {
+    public static void owedKeysAndRostersSurviveARestart(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
         UUID player = UUID.randomUUID();
         long id = GameTestIds.next();
@@ -255,9 +263,108 @@ public final class StageKeyGameTests {
 
         StageKeyLedger after = StageKeyLedger.load(before.save(new CompoundTag(), registries), registries);
 
-        helper.assertTrue(after.pending(player).equals(List.of(4)), "pending after reload: " + after.pending(player));
+        helper.assertTrue(after.owed(player, Set.of()).equals(List.of(new StageKeyLedger.Owed(id + "|4", 4))), "owed after reload: " + after.owed(player, Set.of()));
         helper.assertTrue(!after.grant(id, 4, player), "a reloaded grant is not given twice");
         helper.assertTrue(after.roster(id).equals(Optional.of(roster)), "roster after reload: " + after.roster(id));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aStageKeyIsGivenOnceWhicheverPlayerFileACrashLeaves(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        long id = GameTestIds.next();
+        ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "stagecrash"));
+        StageKeyLedger.get(server).grant(id, 1, player.getUUID());
+
+        CompoundTag before = player.saveWithoutId(new CompoundTag());
+        StageKeys.deliver(player);
+        CompoundTag after = player.saveWithoutId(new CompoundTag());
+
+        for (CompoundTag file : List.of(before, after)) {
+            ServerPlayer again = new FakePlayer(helper.getLevel(), player.getGameProfile());
+            again.load(file);
+            StageKeys.deliver(again);
+            StageKeys.deliver(again);
+            helper.assertTrue(stageKeys(again) == 1, "one key after a restart, got " + stageKeys(again));
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aLedgerOfThePreviousVersionOwesOnlyItsPendingKeys(GameTestHelper helper) {
+        UUID player = UUID.randomUUID();
+        CompoundTag file = new CompoundTag();
+        ListTag granted = new ListTag();
+        granted.add(StringTag.valueOf("7|1|" + player));
+        granted.add(StringTag.valueOf("7|2|" + player));
+        file.put("granted", granted);
+        CompoundTag pending = new CompoundTag();
+        pending.putIntArray(player.toString(), new int[]{2});
+        file.put("pending", pending);
+
+        var registries = helper.getLevel().registryAccess();
+        StageKeyLedger ledger = StageKeyLedger.load(StageKeyLedger.load(file, registries).save(new CompoundTag(), registries), registries);
+        ledger.grant(7, 3, player);
+
+        List<Integer> owed = ledger.owed(player, Set.of()).stream().map(StageKeyLedger.Owed::stage).toList();
+        helper.assertTrue(owed.equals(List.of(2, 3)), "stage 2 was pending and stage 3 is new, got " + owed);
+        helper.succeed();
+    }
+
+    private static ServerPlayer owedOneKey(GameTestHelper helper, String name) {
+        ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
+        StageKeyLedger.get(player.server).grant(GameTestIds.next(), 1, player.getUUID());
+        return player;
+    }
+
+    private static ServerPlayer respawn(GameTestHelper helper, ServerPlayer dead) {
+        ServerPlayer respawned = new FakePlayer(helper.getLevel(), dead.getGameProfile());
+        respawned.restoreFrom(dead, false);
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(respawned, false));
+        return respawned;
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aDeadPlayerGetsTheStageKeyWhenTheyRespawnAndNotAgainAfterAnotherDeath(GameTestHelper helper) {
+        ServerPlayer player = owedOneKey(helper, "stagedead");
+        player.setHealth(0);
+
+        StageKeys.deliver(player);
+        ServerPlayer respawned = respawn(helper, player);
+        int first = stageKeys(respawned);
+        ServerPlayer again = respawn(helper, respawned);
+
+        helper.assertTrue(first == 1, "one key at the respawn, got " + first);
+        helper.assertTrue(stageKeys(again) == 0, "the key lost in the second death is not given again, got " + stageKeys(again));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aStageKeyThatDoesNotFitWaits(GameTestHelper helper) {
+        ServerPlayer player = owedOneKey(helper, "stagefull");
+        for (int slot = 0; slot < 36; slot++) {
+            player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+        }
+
+        StageKeys.deliver(player);
+        player.getInventory().setItem(0, ItemStack.EMPTY);
+        LootStash.deliver(player);
+
+        helper.assertTrue(stageKeys(player) == 1, "one key once there is room, got " + stageKeys(player));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aStageKeyEarnedInATutorialPlotWaitsForTheRealInventory(GameTestHelper helper) {
+        ServerPlayer player = owedOneKey(helper, "stageplot");
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.of(SavedInventory.capture(player))));
+
+        StageKeys.deliver(player);
+        int inPlot = stageKeys(player);
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withSaved(Optional.empty()));
+        LootStash.deliver(player);
+
+        helper.assertTrue(inPlot == 0 && stageKeys(player) == 1, "none in the plot, one after it, got " + inPlot + " and " + stageKeys(player));
         helper.succeed();
     }
 }

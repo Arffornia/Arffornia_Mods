@@ -14,7 +14,6 @@ import fr.thegostsniperfr.arffornia.crate.CrateDefinitions;
 import fr.thegostsniperfr.arffornia.item.CrateKeyItem;
 import fr.thegostsniperfr.arffornia.shop.InventoryRoom;
 import fr.thegostsniperfr.arffornia.shop.LootStash;
-import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -101,15 +100,15 @@ public final class CrateCommand {
         return 1;
     }
 
-    /** Test keys bound to each target; what does not fit, or is given in a tutorial plot, waits in the stash, nothing is dropped. */
+    /** Test keys bound to each target; what does not fit, or is given to a dead player or in a tutorial plot, waits in the stash, nothing is dropped. */
     private static int giveKey(CommandContext<CommandSourceStack> context, int count) throws CommandSyntaxException {
         CrateDefinition crate = crate(context);
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
         for (ServerPlayer target : targets) {
             List<ItemStack> keys = CrateKeyItem.stacks(crate.id(), target, count);
-            List<ItemStack> leftovers = TutorialDimension.hasPlotInventory(target) ? keys : InventoryRoom.give(target.getInventory(), keys);
+            List<ItemStack> leftovers = LootStash.keepsWhatTheyAreGiven(target) ? InventoryRoom.give(target.getInventory(), keys) : keys;
             if (!leftovers.isEmpty()) {
-                LootStash.get(target.server).add(target.getUUID(), leftovers, false);
+                LootStash.add(target, leftovers);
             }
             context.getSource().sendSuccess(() -> Component.translatable("commands.arffornia.crate.keys_given", count, crate.name(), target.getDisplayName())
                     .withStyle(ChatFormatting.GREEN), true);

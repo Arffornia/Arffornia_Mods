@@ -33,7 +33,7 @@ Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fon
   <Block id="arffornia:machine_casing" x="0" y="0" z="0" />
   <Block id="arffornia:firebox" x="1" y="0" z="0" />
   <Block id="arffornia:machine_casing" x="2" y="0" z="0" />
-  <Block id="arffornia:item_output_port" x="0" y="0" z="1" />
+  <Block id="arffornia:item_output_port" x="0" y="0" z="1" p:facing="west" />
   <Block id="arffornia:machine_casing" x="1" y="0" z="1" />
   <Block id="arffornia:machine_casing" x="2" y="0" z="1" />
   <Block id="arffornia:machine_casing" x="0" y="0" z="2" />
@@ -52,7 +52,7 @@ Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fon
   <Block id="minecraft:bricks" x="1" y="2" z="0" />
   <Block id="minecraft:bricks" x="2" y="2" z="0" />
   <Block id="minecraft:bricks" x="0" y="2" z="1" />
-  <Block id="arffornia:item_input_port" x="1" y="2" z="1" />
+  <Block id="arffornia:item_input_port" x="1" y="2" z="1" p:facing="up" />
   <Block id="minecraft:bricks" x="2" y="2" z="1" />
   <Block id="minecraft:bricks" x="0" y="2" z="2" />
   <Block id="minecraft:bricks" x="1" y="2" z="2" />
@@ -67,7 +67,7 @@ Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fon
   <Block id="arffornia:machine_casing" x="0" y="0" z="0" />
   <Block id="arffornia:firebox" x="1" y="0" z="0" />
   <Block id="arffornia:machine_casing" x="2" y="0" z="0" />
-  <Block id="arffornia:item_output_port" x="0" y="0" z="1" />
+  <Block id="arffornia:item_output_port" x="0" y="0" z="1" p:facing="west" />
   <Block id="arffornia:machine_casing" x="1" y="0" z="1" />
   <Block id="arffornia:machine_casing" x="2" y="0" z="1" />
   <Block id="arffornia:machine_casing" x="0" y="0" z="2" />
@@ -96,7 +96,7 @@ Une brique de la couche du milieu peut être un Port de sortie de fluide. La Fon
   <Block id="minecraft:bricks" x="1" y="0" z="0" />
   <Block id="minecraft:bricks" x="2" y="0" z="0" />
   <Block id="minecraft:bricks" x="0" y="0" z="1" />
-  <Block id="arffornia:item_input_port" x="1" y="0" z="1" />
+  <Block id="arffornia:item_input_port" x="1" y="0" z="1" p:facing="up" />
   <Block id="minecraft:bricks" x="2" y="0" z="1" />
   <Block id="minecraft:bricks" x="0" y="0" z="2" />
   <Block id="minecraft:bricks" x="1" y="0" z="2" />

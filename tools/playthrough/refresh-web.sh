@@ -20,12 +20,13 @@ fetch() { curl -fsS --retry 3 --retry-all-errors --retry-delay 5 -o "$2" "$base$
 mkdir -p "$tmp/embed" "$tmp/api/progression" "$tmp/icons"
 for locale in en fr; do
   fetch "/embed/progression?locale=$locale" "$tmp/embed/progression.$locale.raw.html"
+  fetch "/api/progression/item-names?locale=$locale" "$tmp/api/progression/item-names.$locale.json"
 done
 fetch /api/progression/model "$tmp/api/progression/model.raw.json"
 fetch /icons/manifest.json "$tmp/icons/manifest.raw.json"
 
 python3 - "$tmp" "$base" "$root/src/test/resources/progression/model-snapshot.json" <<'PY'
-import json, os, re, subprocess, sys, urllib.parse
+import glob, json, os, re, subprocess, sys, urllib.parse
 
 tmp, base, snapshot_path = sys.argv[1:4]
 escaped = base.replace("/", "\\/")
@@ -88,6 +89,9 @@ for milestone in model["milestones"]:
         wanted.add(item["item"])
     for unlock in milestone.get("unlocks") or []:
         wanted.add(unlock["item"])
+# What the tour's own goals name (data/*/arffornia_tutorial_milestone): the page shows them in a plot.
+for sandbox in glob.glob(os.path.join(os.path.dirname(snapshot_path), "../../../main/resources/data/*/arffornia_tutorial_milestone/**/*.json"), recursive=True):
+    wanted.update(re.findall(r'"([a-z0-9_.-]+:[a-z0-9_./-]+)"', open(sandbox, encoding="utf-8").read()))
 manifest = json.load(open(os.path.join(tmp, "icons/manifest.raw.json"), encoding="utf-8"))
 os.remove(os.path.join(tmp, "icons/manifest.raw.json"))
 items = {item: h for item, h in manifest["items"].items() if item in wanted}

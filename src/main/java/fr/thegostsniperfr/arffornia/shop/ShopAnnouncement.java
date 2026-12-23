@@ -5,9 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-import java.util.Map;
-
-/** Tells every online player about a shop purchase, with the item named in that player's own language. */
+/** Tells every online player about a shop purchase or an earned kit, with the reward named in that player's own language. */
 public final class ShopAnnouncement {
     /** Sends the announcement of a claimed reward; swapped in GameTests, which have no online players to read. */
     @FunctionalInterface
@@ -21,13 +19,14 @@ public final class ShopAnnouncement {
     public static Announcer broadcastOn(MinecraftServer server) {
         return (buyerName, reward) -> {
             for (ServerPlayer recipient : server.getPlayerList().getPlayers()) {
-                recipient.sendSystemMessage(messageFor(buyerName, reward.label(), recipient.clientInformation().language()));
+                recipient.sendSystemMessage(messageFor(buyerName, reward, recipient.clientInformation().language()));
             }
         };
     }
 
-    public static Component messageFor(String buyerName, Map<String, String> label, String clientLanguage) {
-        return Component.translatable("chat.arffornia.shop.purchase", buyerName, ShopLabel.resolve(label, clientLanguage))
+    public static Component messageFor(String buyerName, PendingReward reward, String clientLanguage) {
+        return Component.translatable(reward.isEarnedKit() ? "chat.arffornia.rewards.kit_earned" : "chat.arffornia.shop.purchase",
+                        buyerName, ShopLabel.resolve(reward.label(), clientLanguage))
                 .withStyle(ChatFormatting.GOLD);
     }
 }

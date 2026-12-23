@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import com.mojang.authlib.GameProfile;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.config.TutorialConfig;
 import fr.thegostsniperfr.arffornia.api.backend.InMemoryProgressionBackend;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -32,6 +33,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -471,6 +474,35 @@ public final class TutorialPlotGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "platform", timeoutTicks = 300, batch = "tutorial_hud_goal")
+    public static void theHudFollowsTheTourUntilAGoalIsTargetedAndAgainOnceItIsDelivered(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenWaitUntil(() -> assertHudGoal(helper, player, ClientboundUpdateTargetNamePacket.Kind.TOUR))
+                .thenExecute(() -> TargetMilestones.request(player, "tutorial/first_power"))
+                .thenWaitUntil(() -> assertHudGoal(helper, player, ClientboundUpdateTargetNamePacket.Kind.MILESTONE))
+                .thenExecute(() -> ProgressionEventSender.milestoneCompleted(player, "tutorial/first_power"))
+                .thenWaitUntil(() -> assertHudGoal(helper, player, ClientboundUpdateTargetNamePacket.Kind.TOUR))
+                .thenExecute(() -> {
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    /** The last goal line the server sent this player; packets leave at the end of the tick. */
+    private static void assertHudGoal(GameTestHelper helper, ServerPlayer player, ClientboundUpdateTargetNamePacket.Kind expected) {
+        var shown = ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream()
+                .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
+                .filter(ClientboundUpdateTargetNamePacket.class::isInstance).map(ClientboundUpdateTargetNamePacket.class::cast)
+                .reduce((before, after) -> after).map(ClientboundUpdateTargetNamePacket::kind).orElse(null);
+        helper.assertValueEqual(shown, expected, "HUD goal in the tour");
+    }
+
     // ------------------------------------------------------------------ bot and party
 
     @GameTest(template = "platform", timeoutTicks = 800)
@@ -552,6 +584,17 @@ public final class TutorialPlotGameTests {
         restoreServerAllocator();
     }
 
+    // It takes every room: failing with its players online would fail every later plot test too.
+    @AfterBatch(batch = "tutorial_shared_rooms")
+    public static void afterSharedRooms(ServerLevel level) {
+        List.copyOf(level.getServer().getPlayerList().getPlayers()).forEach(TutorialPlotGameTests::leaveServer);
+    }
+
+    @AfterBatch(batch = "tutorial_gone_while_pasting")
+    public static void afterGoneWhilePasting(ServerLevel level) {
+        restoreServerAllocator();
+    }
+
     @AfterBatch(batch = "tutorial_queue")
     public static void afterQueue(ServerLevel level) {
         restoreServerAllocator();
@@ -565,6 +608,53 @@ public final class TutorialPlotGameTests {
     @AfterBatch(batch = "tutorial_offline")
     public static void afterOffline(ServerLevel level) {
         restoreServerAllocator();
+    }
+
+    private static String rooms() {
+        return PlotAllocator.current().orElseThrow().plots().stream().map(plot -> plot.state() + (plot.session() == null ? ""
+                : " " + plot.session().def().id() + " " + plot.session().online(plot.level().getServer()).stream().map(ServerPlayer::getScoreboardName).toList())).toList().toString();
+    }
+
+    /** The rule every other plot test relies on: a test that starts while the rooms are busy gets one when a test ends. */
+    @GameTest(template = "platform", timeoutTicks = 1200, batch = "tutorial_shared_rooms")
+    public static void aTestPlayerGetsARoomEvenWhenOtherTestsHoldThemAll(GameTestHelper helper) {
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        List<ServerPlayer> holders = new ArrayList<>();
+        for (int i = 0; i < TutorialConfig.MAX_PLOTS.get(); i++) {
+            holders.add(equipped(helper));
+        }
+        ServerPlayer late = equipped(helper);
+        holders.forEach(player -> Tutorials.begin(player, def.id(), "command"));
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(holders.stream().allMatch(TutorialPlotGameTests::inPlot), "every room is taken: " + rooms()))
+                .thenExecute(() -> {
+                    Tutorials.begin(late, def.id(), "command");
+                    holders.forEach(TutorialPlotGameTests::leaveServer);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(late), "the late player is in a room"))
+                .thenExecute(() -> leaveServer(late))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 400, batch = "tutorial_gone_while_pasting")
+    public static void aRoomBeingMadeForAPlayerWhoLeavesGoesToTheNextOne(GameTestHelper helper) {
+        PlotAllocator plots = ownAllocator(helper, 7, 1);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        ServerPlayer gone = equipped(helper);
+        ServerPlayer next = equipped(helper);
+        Tutorials.begin(gone, def.id(), "command");
+        leaveServer(gone);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(plots.plots().getFirst().state() == PlotAllocator.State.READY, "the room is made"))
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    Tutorials.begin(next, def.id(), "command");
+                    helper.assertTrue(inPlot(next), "the only room is free for the next player");
+                    leaveServer(next);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "platform", timeoutTicks = 400, batch = "tutorial_budget")

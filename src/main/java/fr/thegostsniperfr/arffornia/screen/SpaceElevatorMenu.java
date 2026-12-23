@@ -1,10 +1,10 @@
 package fr.thegostsniperfr.arffornia.screen;
 
-import com.google.gson.Gson;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -21,9 +21,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
+import fr.thegostsniperfr.arffornia.network.ClientboundElevatorModulePacket;
+import fr.thegostsniperfr.arffornia.progression.StageModule;
+import net.neoforged.neoforge.network.PacketDistributor;
+import java.util.Objects;
+import java.util.Optional;
 
 public class SpaceElevatorMenu extends AbstractContainerMenu {
-    private static final Gson GSON = new Gson();
     private static final int INVENTORY_SLOTS = 70;
     /**
      * The screen is two panels that fit the 320x240 GUI canvas: the storage (7 x 10) and, from {@code SIDE_X}, a tab
@@ -37,23 +41,26 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
     private static final int REQUIREMENT_SLOTS = 3;
     private static final int UNLOCK_SLOTS = 8;
     public final SpaceElevatorBlockEntity blockEntity;
+    private ElevatorGoal goal;
     @Nullable
-    public final ArfforniaApiDtos.MilestoneDetails initialDetails;
-    public final boolean isMilestoneCompleted;
+    private ArfforniaApiDtos.MilestoneDetails details;
+    @Nullable
+    private StageModule module;
+    private final Player viewer;
     private final Container requirementSlots;
     private final Container unlockSlots;
     /** Client side: whether the goal tab shows, so its display slots are drawn and hovered. */
     public boolean showingGoal = true;
 
     public SpaceElevatorMenu(int pContainerId, Inventory inv, FriendlyByteBuf extraData) {
-        this(pContainerId, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()), extraData.readUtf(), extraData.readBoolean());
+        this(pContainerId, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()), ElevatorGoal.STREAM_CODEC.decode(extraData));
     }
 
     public SpaceElevatorMenu(int pContainerId, Inventory inv, BlockEntity entity) {
-        this(pContainerId, inv, entity, GSON.toJson(entity instanceof SpaceElevatorBlockEntity be ? be.getCachedMilestoneDetails() : null), false);
+        this(pContainerId, inv, entity, ElevatorGoal.target(entity instanceof SpaceElevatorBlockEntity be ? be.getCachedMilestoneDetails() : null));
     }
 
-    private SpaceElevatorMenu(int pContainerId, Inventory inv, BlockEntity entity, String detailsJson, boolean isCompleted) {
+    private SpaceElevatorMenu(int pContainerId, Inventory inv, BlockEntity entity, ElevatorGoal goal) {
         super(ModMenuTypes.SPACE_ELEVATOR_MENU.get(), pContainerId);
 
         if (entity instanceof SpaceElevatorBlockEntity be) {
@@ -62,9 +69,7 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
             throw new IllegalStateException("Incorrect BlockEntity type provided to SpaceElevatorMenu!");
         }
 
-        this.initialDetails = detailsJson.isEmpty() ? null : GSON.fromJson(detailsJson, ArfforniaApiDtos.MilestoneDetails.class);
-        this.isMilestoneCompleted = isCompleted;
-
+        this.viewer = inv.player;
         this.requirementSlots = new SimpleContainer(REQUIREMENT_SLOTS);
         this.unlockSlots = new SimpleContainer(UNLOCK_SLOTS);
 
@@ -94,16 +99,55 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
             this.addSlot(new GoalSlot(this.unlockSlots, i, UNLOCKS_X + (i % 4) * 18, DETAILS_Y + (i / 4) * 18));
         }
 
-        populateDisplaySlots();
+        showGoal(goal);
     }
 
-    private void populateDisplaySlots() {
-        if (initialDetails == null) return;
+    public static void writeOpenData(FriendlyByteBuf buf, BlockPos pos, ElevatorGoal goal) {
+        buf.writeBlockPos(pos);
+        ElevatorGoal.STREAM_CODEC.encode(buf, goal);
+    }
+
+    public ElevatorGoal goal() {
+        return goal;
+    }
+
+    /** The targeted milestone, or null while the team has none to deliver. */
+    @Nullable
+    public ArfforniaApiDtos.MilestoneDetails details() {
+        return details;
+    }
+
+    /** The open stage's Noyau module, or null while the Elevator cannot take it or it is not known. */
+    @Nullable
+    public StageModule module() {
+        return module;
+    }
+
+    public void showModule(@Nullable StageModule shown) {
+        this.module = shown;
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        StageModule current = blockEntity.acceptsModules() ? blockEntity.noyauHandler().module().orElse(null) : null;
+        if (viewer instanceof ServerPlayer player && !Objects.equals(current, module)) {
+            module = current;
+            PacketDistributor.sendToPlayer(player, new ClientboundElevatorModulePacket(containerId, Optional.ofNullable(current)));
+        }
+    }
+
+    public void showGoal(ElevatorGoal shown) {
+        this.goal = shown;
+        this.details = shown.details();
+        requirementSlots.clearContent();
+        unlockSlots.clearContent();
+        if (details == null) return;
 
         // Populate requirements
         for (int i = 0; i < REQUIREMENT_SLOTS; i++) {
-            if (i < initialDetails.requirements().size()) {
-                ArfforniaApiDtos.MilestoneRequirement req = initialDetails.requirements().get(i);
+            if (i < details.requirements().size()) {
+                ArfforniaApiDtos.MilestoneRequirement req = details.requirements().get(i);
                 Item item = SpaceElevatorBlockEntity.requiredItem(req.itemId());
                 this.requirementSlots.setItem(i, item == null ? ItemStack.EMPTY : new ItemStack(item, 1));
             } else {
@@ -113,8 +157,8 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
 
         // Populate unlocks
         for (int i = 0; i < UNLOCK_SLOTS; i++) {
-            if (i < initialDetails.unlocks().size()) {
-                ArfforniaApiDtos.MilestoneUnlock unlock = initialDetails.unlocks().get(i);
+            if (i < details.unlocks().size()) {
+                ArfforniaApiDtos.MilestoneUnlock unlock = details.unlocks().get(i);
                 Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(unlock.itemId()));
                 ItemStack stack = new ItemStack(item);
                 this.unlockSlots.setItem(i, stack);
@@ -171,7 +215,7 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
 
         @Override
         public boolean isActive() {
-            return showingGoal;
+            return showingGoal && details != null;
         }
     }
 }

@@ -41,10 +41,10 @@ Every block of air inside holds 16 buckets: a 3x3x3 tank holds 16 buckets, a 9x9
   <Block id="arffornia:settling_tank_casing" x="0" y="1" z="0" />
   <Block id="arffornia:settling_tank_controller" x="1" y="1" z="0" />
   <Block id="arffornia:settling_tank_casing" x="2" y="1" z="0" />
-  <Block id="arffornia:fluid_input_port" x="0" y="1" z="1" />
-  <Block id="arffornia:item_output_port" x="2" y="1" z="1" />
+  <Block id="arffornia:fluid_input_port" x="0" y="1" z="1" p:facing="west" />
+  <Block id="arffornia:item_output_port" x="2" y="1" z="1" p:facing="east" />
   <Block id="arffornia:settling_tank_casing" x="0" y="1" z="2" />
-  <Block id="arffornia:fluid_output_port" x="1" y="1" z="2" />
+  <Block id="arffornia:fluid_output_port" x="1" y="1" z="2" p:facing="south" />
   <Block id="arffornia:settling_tank_casing" x="2" y="1" z="2" />
   <Block id="arffornia:settling_tank_casing" x="0" y="2" z="0" />
   <Block id="arffornia:settling_tank_casing" x="1" y="2" z="0" />
@@ -79,10 +79,10 @@ Every block of air inside holds 16 buckets: a 3x3x3 tank holds 16 buckets, a 9x9
   <Block id="arffornia:settling_tank_casing" x="0" y="0" z="0" />
   <Block id="arffornia:settling_tank_controller" x="1" y="0" z="0" />
   <Block id="arffornia:settling_tank_casing" x="2" y="0" z="0" />
-  <Block id="arffornia:fluid_input_port" x="0" y="0" z="1" />
-  <Block id="arffornia:item_output_port" x="2" y="0" z="1" />
+  <Block id="arffornia:fluid_input_port" x="0" y="0" z="1" p:facing="west" />
+  <Block id="arffornia:item_output_port" x="2" y="0" z="1" p:facing="east" />
   <Block id="arffornia:settling_tank_casing" x="0" y="0" z="2" />
-  <Block id="arffornia:fluid_output_port" x="1" y="0" z="2" />
+  <Block id="arffornia:fluid_output_port" x="1" y="0" z="2" p:facing="south" />
   <Block id="arffornia:settling_tank_casing" x="2" y="0" z="2" />
 </GameScene>
 

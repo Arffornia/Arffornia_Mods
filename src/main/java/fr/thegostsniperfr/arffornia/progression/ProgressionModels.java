@@ -15,6 +15,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class ProgressionModels extends SavedData {
     private static final String NAME = Arffornia.MODID + "_progression_model";
+    /** Raised when the model keeps more of the website's document: a copy saved before is read again whole, not answered 304. */
+    private static final int FORMAT = 3;
     private static final long MIN_FETCH_INTERVAL_MS = 60_000;
 
     private static boolean fetching;
@@ -31,12 +33,14 @@ public final class ProgressionModels extends SavedData {
         ProgressionModels models = new ProgressionModels();
         ProgressionModel.CODEC.parse(NbtOps.INSTANCE, tag.get("model"))
                 .resultOrPartial(error -> Arffornia.LOGGER.error("Could not read the saved progression model: {}", error))
-                .ifPresent(model -> models.model = model);
+                .ifPresent(model -> models.model = tag.getInt("format") == FORMAT ? model
+                        : new ProgressionModel(model.version(), "", model.milestones()));
         return models;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putInt("format", FORMAT);
         tag.put("model", ProgressionModel.CODEC.encodeStart(NbtOps.INSTANCE, model).getOrThrow());
         return tag;
     }
@@ -90,6 +94,7 @@ public final class ProgressionModels extends SavedData {
             // The website judged refused milestones with the old rules.
             ProgressionEventSender.forgetRefusals();
         }
+        server.getPlayerList().getPlayers().forEach(TargetNameSync::send);
     }
 
     static void resetFetchState() {

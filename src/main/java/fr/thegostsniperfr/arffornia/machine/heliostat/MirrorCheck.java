@@ -1,6 +1,8 @@
 package fr.thegostsniperfr.arffornia.machine.heliostat;
 
 import fr.thegostsniperfr.arffornia.machine.LineOfSight;
+import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
@@ -62,6 +64,6 @@ public final class MirrorCheck {
 
     /** Glass, leaves, other mirrors and anything else that lets light through do not block the beam. */
     private static boolean blocksLight(BlockState state) {
-        return !state.isAir() && state.canOcclude();
+        return state.canOcclude() && !state.isAir() || state.getBlock() instanceof PortBlock || state.getBlock() instanceof ControllerBlock;
     }
 }

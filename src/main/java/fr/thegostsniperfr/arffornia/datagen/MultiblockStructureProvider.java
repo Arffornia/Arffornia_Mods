@@ -3,20 +3,31 @@ package fr.thegostsniperfr.arffornia.datagen;
 import com.google.common.hash.Hashing;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockShape;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockShapes;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Direction;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.io.ByteArrayOutputStream;
@@ -27,9 +38,12 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -42,6 +56,10 @@ public final class MultiblockStructureProvider implements DataProvider {
                               JsonArray substitutes, Map<GuideMarkdown.Language, String> notes) {
         Multiblock(String id, String trigger, String master, String[][] layers, Map<Character, BlockState> keys) {
             this(id, trigger, master, layers, keys, new JsonArray(), Map.of());
+        }
+
+        Multiblock {
+            keys = portsOutwards(layers, keys);
         }
     }
 
@@ -277,6 +295,45 @@ public final class MultiblockStructureProvider implements DataProvider {
         return json;
     }
 
+    private static final Map<GuideMarkdown.Language, String> ALLOY_FURNACE_NOTES = Map.of(
+            GuideMarkdown.Language.EN, """
+                    The Alloy Furnace is a crucible fed by two to four kilns. Run Molten Channels, all at the crucible's height \
+                    and 16 at most, from the crucible to each kiln. A Smelter Controller stands in the middle of each kiln's \
+                    front, against its channel. Leave the kilns unformed: use the Wrench on the crucible only.
+
+                    A kiln is not laid out like a Smelter: follow the layers below. Its Energy Input Port may be a Firebox or, \
+                    with Create, a Kinetic Input Port.""",
+            GuideMarkdown.Language.FR, """
+                    Le Four à alliage est un creuset alimenté par deux à quatre fours. Pose des Rigoles de métal fondu, toutes à la \
+                    hauteur du creuset et 16 au plus, du creuset jusqu'à chaque four. Un Contrôleur de fonderie se place au \
+                    milieu de l'avant de chaque four, contre sa rigole. Ne forme pas les fours : utilise la clé sur le creuset \
+                    seulement.
+
+                    Un four n'a pas la même disposition qu'une Fonderie : suis les couches ci-dessous. Son Port d'entrée \
+                    d'énergie peut être un Foyer ou, avec Create, un Port d'entrée cinétique.""");
+
+    /** The guide page of the Alloy Furnace draws the plan of its shape, the one the hologram and JEI show. */
+    private static void writeAlloyFurnacePage(CachedOutput cache, Path assets, GuideMarkdown.Language language) {
+        MultiblockShape shape = MultiblockShapes.CODEC.parse(JsonOps.INSTANCE, alloyFurnace().get("shape")).getOrThrow();
+        MultiblockPlan plan = MultiblockPlan.of(new MultiblockDefinition(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "alloy_furnace"),
+                shape, ModBlocks.ALLOY_CRUCIBLE.get(), ModBlocks.ALLOY_FURNACE.get(), Optional.empty()));
+        char[][][] cells = new char[plan.height()][plan.span(Direction.Axis.Z)][plan.span(Direction.Axis.X)];
+        for (char[][] layer : cells) {
+            for (char[] row : layer) {
+                Arrays.fill(row, ' ');
+            }
+        }
+        Map<BlockState, Character> keys = new LinkedHashMap<>();
+        for (BlockPlacement block : plan.blocks()) {
+            char key = keys.computeIfAbsent(block.state(), state -> (char) ('A' + keys.size()));
+            cells[block.pos().getY()][block.pos().getZ()][block.pos().getX()] = key;
+        }
+        String[][] layers = Arrays.stream(cells).map(layer -> Arrays.stream(layer).map(String::new).toArray(String[]::new)).toArray(String[][]::new);
+        Map<Character, BlockState> states = new LinkedHashMap<>();
+        keys.forEach((state, key) -> states.put(key, state));
+        writeGuidePage(cache, assets, "alloy_furnace", "arffornia:alloy_crucible", layers, states, ALLOY_FURNACE_NOTES.get(language), language);
+    }
+
     /**
      * The Settling Tank (spec 022): a hollow box of tank casing from 3x3x3 to 9x9x9, glass allowed inside its faces.
      * Its guide page shows the smallest tank; the notes say how size sets the capacity.
@@ -431,11 +488,14 @@ public final class MultiblockStructureProvider implements DataProvider {
         writes.add(DataProvider.saveStable(cache, tunnelKiln(), data.resolve("multiblock/tunnel_kiln.json")));
         for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
             writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, "tunnel_kiln", "arffornia:tunnel_kiln_entry",
-                    TUNNEL_KILN_EXAMPLE, tunnelKilnKeys(), TUNNEL_KILN_NOTES.get(language), language)));
+                    TUNNEL_KILN_EXAMPLE, portsOutwards(TUNNEL_KILN_EXAMPLE, tunnelKilnKeys()), TUNNEL_KILN_NOTES.get(language), language)));
         }
         for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
             writes.add(CompletableFuture.runAsync(() -> writeGuidePage(cache, assets, "settling_tank", "arffornia:settling_tank_controller",
-                    SETTLING_TANK_EXAMPLE, settlingTankKeys(), SETTLING_TANK_NOTES.get(language), language)));
+                    SETTLING_TANK_EXAMPLE, portsOutwards(SETTLING_TANK_EXAMPLE, settlingTankKeys()), SETTLING_TANK_NOTES.get(language), language)));
+        }
+        for (GuideMarkdown.Language language : GuideMarkdown.Language.values()) {
+            writes.add(CompletableFuture.runAsync(() -> writeAlloyFurnacePage(cache, assets, language)));
         }
         for (Multiblock multiblock : multiblocks()) {
             writes.add(CompletableFuture.runAsync(() -> writeNbt(cache, data.resolve("structure/multiblock/" + multiblock.id() + ".nbt"), template(multiblock.layers(), multiblock.keys()))));
@@ -453,8 +513,11 @@ public final class MultiblockStructureProvider implements DataProvider {
         String langCode = language.name().toLowerCase() + (language == GuideMarkdown.Language.EN ? "_us" : "_fr");
         Map<Character, String> blockIds = new LinkedHashMap<>();
         keys.forEach((key, value) -> blockIds.put(key, BuiltInRegistries.BLOCK.getKey(value.getBlock()).toString()));
+        Map<Character, String> facings = new LinkedHashMap<>();
+        keys.forEach((key, value) -> value.getOptionalValue(value.getBlock() instanceof PortBlock ? PortBlock.FACING : HorizontalDirectionalBlock.FACING)
+                .filter(facing -> facing != Direction.NORTH).ifPresent(facing -> facings.put(key, facing.getSerializedName())));
         String title = langValue(langCode, "block." + Arffornia.MODID + "." + id);
-        String page = GuideMarkdown.multiblockPage(language, title, trigger, List.of(layers), blockIds, notes);
+        String page = GuideMarkdown.multiblockPage(language, title, trigger, List.of(layers), blockIds, facings, notes);
         String folder = language == GuideMarkdown.Language.EN ? "" : "_" + langCode + "/";
         byte[] content = page.getBytes(StandardCharsets.UTF_8);
         try {
@@ -482,6 +545,25 @@ public final class MultiblockStructureProvider implements DataProvider {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** The keys with the front of each port turned out of the pattern, which must hold each kind of port at most once. */
+    static Map<Character, BlockState> portsOutwards(String[][] layers, Map<Character, BlockState> keys) {
+        Map<BlockPos, Character> cells = new LinkedHashMap<>();
+        for (int y = 0; y < layers.length; y++) {
+            for (int z = 0; z < layers[y].length; z++) {
+                for (int x = 0; x < layers[y][z].length(); x++) {
+                    if (layers[y][z].charAt(x) != ' ') {
+                        cells.put(new BlockPos(x, y, z), layers[y][z].charAt(x));
+                    }
+                }
+            }
+        }
+        Map<Character, BlockState> turned = new HashMap<>(keys);
+        PortBlock.turnedOutwards(cells.entrySet().stream().map(cell -> new BlockPlacement(cell.getKey(), keys.get(cell.getValue()))).toList())
+                .stream().filter(block -> block.state().getBlock() instanceof PortBlock)
+                .forEach(block -> turned.put(cells.get(block.pos()), block.state()));
+        return turned;
     }
 
     /** A structure template from layers (bottom to top, rows north to south, characters west to east); a space is air. */

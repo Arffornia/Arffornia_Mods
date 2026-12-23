@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +27,16 @@ public interface MultiblockShape {
 
     /** Why the structure does not form, for the player, when the count of missing blocks does not say it. */
     default Optional<Component> problem(BlockGetter level, BlockPos trigger, Component machine) {
+        return Optional.empty();
+    }
+
+    /** What else the structure accepts for a block of its plan standing {@code aboveTrigger} blocks above the trigger. */
+    default PartChoice choice(BlockState expected, int aboveTrigger) {
+        return PartChoice.FIXED;
+    }
+
+    /** How the size may vary, for the player; empty for a fixed structure. */
+    default Optional<Component> sizes() {
         return Optional.empty();
     }
 }

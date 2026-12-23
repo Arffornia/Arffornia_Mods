@@ -2,12 +2,17 @@ package fr.thegostsniperfr.arffornia.block.entity;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.CapsuleIntake;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ConsoleLever;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorClearance;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.NoyauLedger;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.NoyauPort;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
+import fr.thegostsniperfr.arffornia.progression.NoyauDeliveries;
 import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
@@ -32,10 +37,12 @@ import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.Containers;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -59,8 +66,8 @@ import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import software.bernie.geckolib.animatable.GeoBlockEntity;
@@ -78,7 +85,9 @@ import java.util.UUID;
 
 public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvider, GeoBlockEntity {
     public final ItemStackHandler itemHandler = new ItemStackHandler(70);
-    private final IItemHandler automationHandler;
+    private final CapsuleIntake capsule = new CapsuleIntake(this);
+    private final NoyauPort noyauPort = new NoyauPort(this);
+    private final NoyauLedger noyau = new NoyauLedger();
     @Nullable
     public ArfforniaApiDtos.MilestoneDetails cachedMilestoneDetails;
     private long linkedProgressionId = ModAttachments.NO_PROGRESSION;
@@ -106,50 +115,51 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     private double frozenTick = -1;
     /** The tick this Elevator was first drawn, or -1. Client only. */
     private double drawnSince = -1;
+    /** Client only. */
+    private final ConsoleLever lever = new ConsoleLever();
 
     public enum BuildStatus { BUILT, COMPLETE, NOT_SERVING, MISSING, BLOCKED, OCCUPIED }
 
     public SpaceElevatorBlockEntity(BlockPos pPos, BlockState pBlockState) {
         super(ModBlockEntities.SPACE_ELEVATOR_BE.get(), pPos, pBlockState);
-
-        this.automationHandler = new IItemHandler() {
-            @Override
-            public int getSlots() {
-                return itemHandler.getSlots();
-            }
-
-            @NotNull
-            @Override
-            public ItemStack getStackInSlot(int slot) {
-                return itemHandler.getStackInSlot(slot);
-            }
-
-            @NotNull
-            @Override
-            public ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-                return itemHandler.insertItem(slot, stack, simulate);
-            }
-
-            @NotNull
-            @Override
-            public ItemStack extractItem(int slot, int amount, boolean simulate) {
-                return ItemStack.EMPTY;
-            }
-
-            @Override
-            public int getSlotLimit(int slot) {
-                return itemHandler.getSlotLimit(slot);
-            }
-
-            @Override
-            public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-                return itemHandler.isItemValid(slot, stack);
-            }
-        };
     }
 
     public IItemHandler getAutomationItemHandler() {
-        return this.automationHandler;
+        return this.capsule;
+    }
+
+    public NoyauPort noyauHandler() {
+        return noyauPort;
+    }
+
+    /** What the Noyau port took and the website has not counted yet. */
+    public NoyauLedger noyau() {
+        return noyau;
+    }
+
+    public BlockPos noyauPort() {
+        return ElevatorLayout.toWorld(worldPosition, facing(), ElevatorLayout.NOYAU_PORT);
+    }
+
+    /** The website answered for one delivery: counted, or refused and then given back through the storage. */
+    public void settleDelivery(String id, boolean isRefused) {
+        List<NoyauLedger.Batch> settled = noyau.all().stream().filter(batch -> batch.id().equals(id)).toList();
+        noyau.remove(settled::contains);
+        setChanged();
+        for (NoyauLedger.Batch batch : isRefused ? settled : List.<NoyauLedger.Batch>of()) {
+            Item item = requiredItem(batch.delivery().item());
+            for (int left = item == null ? 0 : batch.delivery().count(); left > 0; ) {
+                ItemStack stack = new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize()));
+                left -= stack.getCount();
+                Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY() + 1, worldPosition.getZ(),
+                        ItemHandlerHelper.insertItemStacked(itemHandler, stack, false));
+            }
+        }
+    }
+
+    public void forgetDeliveries() {
+        noyau.remove(batch -> true);
+        setChanged();
     }
 
     public int countItems(Item item) {
@@ -306,6 +316,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (level != null) {
             lastLaunchGameTime = level.getGameTime();
             if (level.isClientSide()) {
+                lever.throwAt(RenderUtil.getCurrentTick());
                 triggerAnim(ANIMATIONS, "launch");
             }
         }
@@ -387,6 +398,11 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return lastLaunchGameTime;
     }
 
+    /** The console lever's lean now, in degrees ({@link ConsoleLever}). Client only. */
+    public float leverLean() {
+        return lever.leanAt(RenderUtil.getCurrentTick());
+    }
+
     /**
      * How far the Elevator is built. In a tutorial plot the tour's compact Elevator stands for a finished one: the plot
      * has no room for the tower and the tour teaches the delivery, not the build.
@@ -400,7 +416,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return phase() >= ElevatorPhases.DELIVERY_PHASE;
     }
 
-    /** Whether the Noyau module may be fed (G2); nothing calls it until the Noyau port exists. */
+    /** Whether the Noyau module may be fed (G2). */
     public boolean acceptsModules() {
         return phase() >= ElevatorPhases.MODULE_PHASE;
     }
@@ -522,6 +538,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
             BlockPos pos = ElevatorLayout.toWorld(worldPosition, facing(), cell.local());
             level.setBlock(pos, SpaceElevatorPartBlock.of(cell.look()), Block.UPDATE_ALL);
         }
+        forgetPortLookups();
     }
 
     private void consume(Item item, int count) {
@@ -552,6 +569,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (level == null || level.isClientSide()) {
             return List.of();
         }
+        NoyauDeliveries.handOverNow(this);
         List<SpaceElevatorBlockEntity> others = otherElevatorsNear();
         for (int built = ElevatorPhases.LAST; built >= ElevatorPhases.FOUNDATION; built--) {
             if (built > phase) {
@@ -580,6 +598,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         }
         phase = ElevatorPhases.KIT;
         paidPhases = 0;
+        forgetPortLookups();
         return refund;
     }
 
@@ -630,6 +649,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         pTag.putLong("linkedProgressionId", linkedProgressionId);
         pTag.putInt("phase", phase);
         pTag.putInt("paidPhases", paidPhases);
+        if (!noyau.isEmpty()) {
+            pTag.put("noyau", NoyauLedger.CODEC.encodeStart(NbtOps.INSTANCE, noyau.all()).getOrThrow());
+        }
     }
 
     @Override
@@ -654,7 +676,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         }
         this.phase = Math.clamp(pTag.getInt("phase"), ElevatorPhases.KIT, ElevatorPhases.LAST);
         this.paidPhases = pTag.getInt("paidPhases") & phasesUpTo(this.phase);
-
+        noyau.load(!pTag.contains("noyau") ? List.of() : NoyauLedger.CODEC.parse(NbtOps.INSTANCE, pTag.get("noyau"))
+                .resultOrPartial(error -> Arffornia.LOGGER.error("Could not read the Noyau deliveries of the Space Elevator at {}: {}", worldPosition, error))
+                .orElse(List.of()));
     }
 
     public void markPlaced(UUID placer, long gameTime) {
@@ -680,7 +704,28 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         super.onLoad();
         if (level instanceof ServerLevel serverLevel) {
             Progressions.ensureKnown(serverLevel.getServer(), linkedProgressionId);
+            if (!noyau.isEmpty()) {
+                NoyauDeliveries.waiting(this);
+            }
+            forgetPortLookups();
         }
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        if (level instanceof ServerLevel) {
+            if (!noyau.isEmpty()) {
+                NoyauDeliveries.handOverOnceWritten(this);
+            }
+            forgetPortLookups();
+        }
+    }
+
+    /** Ports are plain blocks, maybe in other chunks than the controller: pipes beside them must look it up again. */
+    private void forgetPortLookups() {
+        level.invalidateCapabilities(ElevatorLayout.toWorld(worldPosition, facing(), ElevatorLayout.CAPSULE_PORT));
+        level.invalidateCapabilities(noyauPort());
     }
 
     public long getLinkedProgressionId() {

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
@@ -12,7 +13,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
@@ -26,8 +29,8 @@ import java.util.Set;
 /**
  * The guidance trail of a block highlight: glowing motes drifting along the walk from the player to the target, so a
  * player who cannot see the beam still knows which way to go. One target at a time, in the step's order: once the
- * player has been near a target, the trail moves on to the next. It fades out within {@link #NEAR} blocks of the
- * target or while the player looks at it, and comes back when they turn away.
+ * player has been near a target, the trail moves on to the next. It fades out within {@link #NEAR} blocks of a
+ * target on the player's screen or while they look at it, and comes back when they turn away.
  */
 public final class TutorialTrail {
     static final double NEAR = 3.0;
@@ -38,7 +41,13 @@ public final class TutorialTrail {
     private static final double SPEED = 2.6;
     private static final double MAX_LENGTH = 22;
     private static final double VIEW_DEGREES = 32;
-    private static final double POINTER_DEGREES = 38;
+    /** The part of the screen, from its centre, where a target counts as seen: no edge pointer leads to it. */
+    private static final double SEEN_PART = 0.85;
+    /** Half the side of the square the edge pointer needs, in GUI px. */
+    private static final int POINTER_ROOM = 18;
+    /** How far along the trail the pointer leads when a wall hides the target, in blocks. */
+    private static final double WAY_AHEAD = 4;
+    private static final double FACING_DEGREES = 20;
 
     private static List<TutorialClient.Highlight> seen = List.of();
     private static final Set<AABB> reached = new HashSet<>();
@@ -52,6 +61,8 @@ public final class TutorialTrail {
     private static int lastDrawn;
     private static int lastVisible;
     private static boolean pointerShown;
+    /** Whether blocks stand between the player and the whole target: it is then not in view, wherever they look. */
+    private static boolean hidden;
     private static long lastFrameAt;
 
     private TutorialTrail() {
@@ -71,6 +82,11 @@ public final class TutorialTrail {
     /** Whether the screen-edge pointer toward an off-view target was drawn in the last frame. */
     public static boolean pointerShown() {
         return pointerShown;
+    }
+
+    /** Whether blocks hide the whole target from the player. */
+    public static boolean targetHidden() {
+        return hidden;
     }
 
     /** Motes drawn in the last frame, for the playthrough's comprehension check. */
@@ -114,7 +130,8 @@ public final class TutorialTrail {
             wanted = false;
             return;
         }
-        wanted = horizontal(player.position(), target) > NEAR && !lookingAt(player, target);
+        hidden = pointsInSight(player, target).isEmpty();
+        wanted = hidden || !lookingAt(player, target) && !closeInView(player, target);
         BlockPos feet = player.blockPosition();
         if (--repathIn <= 0 && (path.isEmpty() || !feet.equals(pathFrom))) {
             repathIn = REPATH_TICKS;
@@ -142,6 +159,32 @@ public final class TutorialTrail {
         return Math.sqrt(dx * dx + dz * dz);
     }
 
+    /** The centre and the eight corners of {@code box}, just inside it. */
+    private static List<Vec3> pointsOf(AABB box) {
+        AABB inside = box.deflate(0.05);
+        List<Vec3> points = new ArrayList<>(List.of(box.getCenter()));
+        for (int i = 0; i < 8; i++) {
+            points.add(new Vec3((i & 1) == 0 ? inside.minX : inside.maxX, (i & 2) == 0 ? inside.minY : inside.maxY,
+                    (i & 4) == 0 ? inside.minZ : inside.maxZ));
+        }
+        return points;
+    }
+
+    /** The points of {@code box} with nothing between them and the player's eyes, wherever they look. */
+    private static List<Vec3> pointsInSight(LocalPlayer player, AABB box) {
+        Vec3 eye = player.getEyePosition();
+        return pointsOf(box).stream().filter(point -> {
+            var hit = player.level().clip(new ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+            return hit.getType() == HitResult.Type.MISS || box.inflate(0.01).contains(hit.getLocation());
+        }).toList();
+    }
+
+    /** Whether a close target needs no guide: a part of it is on the player's screen, not behind a wall. */
+    public static boolean closeInView(LocalPlayer player, AABB box) {
+        return horizontal(player.position(), box) <= NEAR && pointsInSight(player, box).stream()
+                .anyMatch(point -> isOnScreen(player.getLookAngle(), point.subtract(player.getEyePosition())));
+    }
+
     private static boolean lookingAt(LocalPlayer player, AABB box) {
         Vec3 eye = player.getEyePosition();
         if (box.clip(eye, eye.add(player.getLookAngle().scale(64))).isPresent()) {
@@ -161,7 +204,8 @@ public final class TutorialTrail {
         shown = Mth.clamp(shown + (wanted ? 1 : -1) * frame * 4f, 0, 1);
         lastDrawn = 0;
         lastVisible = 0;
-        if (shown <= 0 || path.size() < 2) {
+        // One guide at a time: lights beside an arrow that points elsewhere read as two different places.
+        if (shown <= 0 || path.size() < 2 || pointerNeeded(Minecraft.getInstance())) {
             return;
         }
         Vec3 camera = event.getCamera().getPosition();
@@ -203,27 +247,62 @@ public final class TutorialTrail {
         return Math.toDegrees(Math.acos(Mth.clamp(to.normalize().dot(look), -1, 1)));
     }
 
+    /** Whether the player sees the point {@code to}, relative to their eyes, on their screen and away from its edges. */
+    public static boolean isOnScreen(Vec3 look, Vec3 to) {
+        Minecraft mc = Minecraft.getInstance();
+        double depth = to.dot(look);
+        Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
+        double halfHeight = SEEN_PART * depth * Math.tan(Math.toRadians(mc.options.fov().get() / 2.0));
+        double halfWidth = halfHeight * mc.getWindow().getWidth() / mc.getWindow().getHeight();
+        return depth > 0 && Math.abs(to.dot(right)) < halfWidth && Math.abs(to.dot(right.cross(look))) < halfHeight;
+    }
+
+    /** Whether the way to go is out of view, so an arrow must say where to turn. */
+    private static boolean pointerNeeded(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        if (player == null || target == null || mc.options.hideGui) {
+            return false;
+        }
+        Vec3 look = player.getLookAngle();
+        Vec3 to = way().subtract(player.getEyePosition());
+        return !isOnScreen(look, to) || hidden && !facing(look, to);
+    }
+
+    /** Whether the way starts straight ahead, where the trail alone leads the player. */
+    private static boolean facing(Vec3 look, Vec3 to) {
+        Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
+        return degreesOff(flat, new Vec3(to.x, 0, to.z)) < FACING_DEGREES;
+    }
+
+    /** Where to go first: the target, or the start of the trail when a wall hides the target, so both say the same thing. */
+    private static Vec3 way() {
+        if (!hidden || path.size() < 2) {
+            return target.getCenter();
+        }
+        TrailPath.Point ahead = TrailPath.at(path, Math.min(WAY_AHEAD, TrailPath.length(path)));
+        return new Vec3(ahead.x(), ahead.y() + 0.45, ahead.z());
+    }
+
     /**
-     * A chevron at the screen edge pointing toward the target while it is well out of view, since the trail starts at
+     * An arrow at the screen edge pointing toward the target while it is well out of view, since the trail starts at
      * the player's feet and runs behind them when they face away. It stays in the middle band of the screen, clear of
      * the toasts above and the tracker below; a target behind the player points to the nearer side to turn to.
      */
     static void renderPointer(GuiGraphics g, Minecraft mc) {
         pointerShown = false;
         LocalPlayer player = mc.player;
-        if (shown <= 0 || target == null || player == null) {
+        if (shown <= 0 || !pointerNeeded(mc)) {
             return;
         }
         Vec3 look = player.getLookAngle();
-        Vec3 to = target.getCenter().subtract(player.getEyePosition());
-        if (degreesOff(look, to) < POINTER_DEGREES) {
-            return;
-        }
+        Vec3 to = way().subtract(player.getEyePosition());
+        boolean ahead = hidden && facing(look, to);
         Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(look).normalize();
         double sx = to.dot(right);
-        double sy = to.dot(up);
-        if (Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
+        double sy = hidden && !ahead ? 0 : to.dot(up);
+        boolean aboveOrBelow = Math.abs(to.y) > 0.7 * to.length();
+        if (!ahead && !aboveOrBelow && Math.abs(sx) < 0.15 * to.length() && to.dot(look) < 0) {
             sx = Math.copySign(to.length(), sx == 0 ? 1 : sx);
         }
         double angle = Math.atan2(-sy * 0.5, sx);
@@ -231,20 +310,27 @@ public final class TutorialTrail {
         int h = g.guiHeight();
         float cx = (float) (w / 2.0 + Math.cos(angle) * w * 0.40);
         float cy = (float) (h * 0.40 + Math.sin(angle) * h * 0.04);
+        ToastClearance.Area tracker = TutorialHud.trackerArea();
+        if (tracker != null && tracker.overlaps(new ToastClearance.Area(cx - POINTER_ROOM, cy - POINTER_ROOM, 2 * POINTER_ROOM, 2 * POINTER_ROOM))) {
+            cx = tracker.x() > w / 2f ? tracker.x() - POINTER_ROOM : tracker.x() + tracker.w() + POINTER_ROOM;
+        }
         float pulse = 0.75f + 0.25f * (float) Math.sin(Util.getMillis() / 220.0);
         int alpha = (int) (255 * shown * pulse);
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
         g.pose().mulPose(Axis.ZP.rotation((float) angle));
-        chevron(g, 13, (alpha << 24) | 0x1A1020);
-        chevron(g, 10, (alpha << 24) | (ArfTokens.ACCENT & 0xFFFFFF));
+        arrow(g, 1, (alpha << 24) | 0x1A1020);
+        arrow(g, 0, (alpha << 24) | (ArfTokens.ACCENT & 0xFFFFFF));
         g.pose().popPose();
         pointerShown = true;
     }
 
-    private static void chevron(GuiGraphics g, int size, int colour) {
-        for (int i = 0; i <= size; i++) {
-            g.fill(i - size / 2, -(size - i), i - size / 2 + 1, size - i + 1, colour);
+    /** An arrow along +x around the origin, {@code grow} px larger on every side. */
+    private static void arrow(GuiGraphics g, int grow, int colour) {
+        g.fill(-12 - grow, -3 - grow, -grow, 3 + grow, colour);
+        for (int x = -grow; x < 13 + grow; x++) {
+            int half = Math.round((13 + grow - x) * 0.7f);
+            g.fill(x, -half, x + 1, half, colour);
         }
     }
 
@@ -256,5 +342,6 @@ public final class TutorialTrail {
         shown = 0;
         wanted = false;
         pointerShown = false;
+        hidden = false;
     }
 }

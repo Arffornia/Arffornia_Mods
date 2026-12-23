@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.shop;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.crate.CrateDefinitions;
 import fr.thegostsniperfr.arffornia.item.CrateKeyItem;
+import it.unimi.dsi.fastutil.HashCommon;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -11,6 +12,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.GameMasterBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -19,13 +21,15 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /** Maps each reward type to a fixed server-side action. Must run on the server thread. */
 public final class RewardDelivery {
@@ -33,9 +37,15 @@ public final class RewardDelivery {
             Items.SPAWNER, Items.TRIAL_SPAWNER, Items.VAULT, Items.KNOWLEDGE_BOOK, Items.BEDROCK, Items.END_PORTAL_FRAME, Items.REINFORCED_DEEPSLATE);
 
     private final MinecraftServer server;
+    private final PermissionGrants permissions;
 
     public RewardDelivery(MinecraftServer server) {
+        this(server, PermissionGrants.installed());
+    }
+
+    public RewardDelivery(MinecraftServer server, PermissionGrants permissions) {
         this.server = server;
+        this.permissions = permissions;
     }
 
     /** @return why this server cannot deliver the entry, or {@code null} when it can. */
@@ -53,31 +63,63 @@ public final class RewardDelivery {
                 yield crate != null && CrateDefinitions.server(crate) != null ? null : "unknown crate " + key.crate();
             }
             case RewardEntry.Permission permission -> {
-                if (!isLuckPermsLoaded()) yield "LuckPerms is not installed";
+                if (!permissions.isAvailable()) yield "LuckPerms is not installed";
                 yield ShopConfig.ALLOWED_PERMISSION_PREFIXES.get().stream().anyMatch(prefix -> RewardEntry.isNodeUnder(permission.node(), prefix))
                         ? null : "permission " + permission.node() + " is not in rewards.allowedPermissionPrefixes";
             }
             case RewardEntry.Rank rank -> {
-                if (!isLuckPermsLoaded()) yield "LuckPerms is not installed";
+                if (!permissions.isAvailable()) yield "LuckPerms is not installed";
                 if (!ShopConfig.ALLOWED_RANK_GROUPS.get().contains(rank.group())) yield "group " + rank.group() + " is not in rewards.allowedRankGroups";
-                yield LuckPermsRewards.groupExists(rank.group()) ? null : "LuckPerms group " + rank.group() + " does not exist";
+                yield permissions.groupExists(rank.group()) ? null : "LuckPerms group " + rank.group() + " does not exist";
             }
+            case RewardEntry.AppliedByWebsite ignored -> null;
             case RewardEntry.Unsupported unsupported -> "unsupported entry " + unsupported.type() + ": " + unsupported.reason();
         };
+    }
+
+    /** @return why this reward must wait on the website, empty when it can be claimed and given */
+    public List<String> blockers(PendingReward reward) {
+        if (reward.contents().isEmpty()) {
+            return List.of("no contents");
+        }
+        List<String> absent = absentKitItems(reward);
+        return reward.contents().stream()
+                .filter(entry -> !(entry instanceof RewardEntry.Item item && absent.contains(item.item())))
+                .map(this::whyUndeliverable).filter(Objects::nonNull).distinct().toList();
+    }
+
+    /**
+     * Items absent from this pack that a kit is given without (spec 027), as the website writes one kit for every pack.
+     * None for any other reward, which is given whole or waits, nor when the kit would give nothing at all here.
+     */
+    private List<String> absentKitItems(PendingReward reward) {
+        boolean givesSomething = reward.contents().stream()
+                .anyMatch(entry -> !(entry instanceof RewardEntry.AppliedByWebsite) && whyUndeliverable(entry) == null);
+        if (!reward.isEarnedKit() || !givesSomething) {
+            return List.of();
+        }
+        return reward.contents().stream()
+                .filter(entry -> entry instanceof RewardEntry.Item item && resolveItem(item.item()).isEmpty())
+                .map(entry -> ((RewardEntry.Item) entry).item()).distinct().toList();
     }
 
     /** What a reward gives, worked out before it is claimed: item stacks (lucky boxes already rolled) and other actions. */
     public record Prepared(List<ItemStack> stacks, List<RewardEntry> actions) {
     }
 
-    /** Rolls lucky boxes and builds the stacks of a deliverable reward. Rolling first lets the caller check the room. */
+    /**
+     * Rolls lucky boxes and builds the stacks of a deliverable reward. Rolling first lets the caller check the room. The
+     * same reward always rolls the same items, so refusing it with a full inventory does not give another try.
+     */
     public Prepared prepare(ServerPlayer player, PendingReward reward) {
+        RandomSource random = RandomSource.create(HashCommon.mix(player.server.overworld().getSeed() ^ HashCommon.mix(reward.id()))
+                ^ player.getUUID().getLeastSignificantBits() ^ reward.source().hashCode());
         List<ItemStack> stacks = new ArrayList<>();
         List<RewardEntry> actions = new ArrayList<>();
         for (RewardEntry entry : reward.contents()) {
             switch (entry) {
                 case RewardEntry.Item item -> resolveItem(item.item()).ifPresent(i -> stacks.addAll(split(new ItemStack(i), item.count())));
-                case RewardEntry.LuckyBox box -> stacks.addAll(rollLuckyBox(player, box, reward.id()));
+                case RewardEntry.LuckyBox box -> stacks.addAll(rollLuckyBox(player, box, reward.id(), random));
                 case RewardEntry.Key key -> {
                     ResourceLocation crate = ResourceLocation.tryParse(key.crate());
                     if (crate != null) {
@@ -86,6 +128,8 @@ public final class RewardDelivery {
                 }
                 case RewardEntry.Permission permission -> actions.add(permission);
                 case RewardEntry.Rank rank -> actions.add(rank);
+                case RewardEntry.AppliedByWebsite ignored -> {
+                }
                 case RewardEntry.Unsupported unsupported -> actions.add(unsupported);
             }
         }
@@ -97,25 +141,38 @@ public final class RewardDelivery {
     }
 
     /**
-     * Gives a claimed reward. What does not fit any more (the inventory changed during the claim) goes to the
-     * {@link LootStash}, never to the ground.
+     * Gives a reward decided on this server, such as a tutorial's; a website reward goes through {@link RewardHandler}.
+     * What does not fit goes to the {@link LootStash}, never to the ground.
      */
     public void deliver(ServerPlayer player, PendingReward reward, Prepared prepared) {
         List<ItemStack> leftovers = InventoryRoom.give(player.getInventory(), prepared.stacks());
         if (!leftovers.isEmpty()) {
-            LootStash.get(server).add(player.getUUID(), leftovers, false);
+            LootStash.add(player, leftovers);
             Arffornia.LOGGER.warn("Reward {} for {}: {} did not fit and wait in the stash", reward.id(), player.getName().getString(), leftovers);
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.stashed", InventoryRoom.slotsFor(leftovers),
                     Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
         }
-        for (RewardEntry action : prepared.actions()) {
-            switch (action) {
-                case RewardEntry.Permission permission -> LuckPermsRewards.setPermission(player.getUUID(), permission.node(), permission.value(), reward.id());
-                case RewardEntry.Rank rank -> LuckPermsRewards.addGroup(player.getUUID(), rank.group(), reward.id());
-                case RewardEntry.Unsupported unsupported ->
-                        Arffornia.LOGGER.error("Reward {}: skipped unsupported entry {} after claim", reward.id(), unsupported.type());
-                default -> Arffornia.LOGGER.error("Reward {}: unexpected action {}", reward.id(), action);
-            }
+        grantPermissions(player.getUUID(), prepared).exceptionally(error -> {
+            Arffornia.LOGGER.error("Reward {} for {}: a rank or permission was not granted", reward.id(), player.getUUID(), error);
+            return null;
+        });
+        logDelivered(player, reward, prepared);
+    }
+
+    /** Grants the ranks and permissions of a reward; completes once they are stored, exceptionally if one is not. */
+    public CompletableFuture<Void> grantPermissions(UUID player, Prepared prepared) {
+        return CompletableFuture.allOf(prepared.actions().stream().map(action -> switch (action) {
+            case RewardEntry.Permission permission -> permissions.setPermission(player, permission.node(), permission.value());
+            case RewardEntry.Rank rank -> permissions.addGroup(player, rank.group());
+            default -> CompletableFuture.failedFuture(new IllegalStateException("not a rank or permission: " + action));
+        }).toArray(CompletableFuture[]::new));
+    }
+
+    public void logDelivered(ServerPlayer player, PendingReward reward, Prepared prepared) {
+        List<String> absent = absentKitItems(reward);
+        if (!absent.isEmpty()) {
+            Arffornia.LOGGER.warn("Reward {} ({}) for {} was given without items absent from this pack: {}", reward.id(), reward.source(),
+                    player.getName().getString(), absent);
         }
         Arffornia.LOGGER.info("Delivered reward {} ({}) to {}: {} -> {}", reward.id(), reward.source(), player.getName().getString(),
                 reward.contents(), prepared.stacks());
@@ -130,7 +187,7 @@ public final class RewardDelivery {
         return stacks;
     }
 
-    private List<ItemStack> rollLuckyBox(ServerPlayer player, RewardEntry.LuckyBox box, long rewardId) {
+    private List<ItemStack> rollLuckyBox(ServerPlayer player, RewardEntry.LuckyBox box, long rewardId, RandomSource random) {
         LootTable table = lootTable(box.box());
         LootParams params = new LootParams.Builder(player.serverLevel())
                 .withParameter(LootContextParams.THIS_ENTITY, player)
@@ -139,7 +196,7 @@ public final class RewardDelivery {
                 .create(LootContextParamSets.GIFT);
         List<ItemStack> all = new ArrayList<>();
         for (int roll = 0; roll < box.count(); roll++) {
-            List<ItemStack> loot = table.getRandomItems(params);
+            List<ItemStack> loot = table.getRandomItems(params, random);
             Arffornia.LOGGER.info("Reward {}: lucky box {} roll {} for {} gave {}", rewardId, box.box(), roll + 1, player.getName().getString(), loot);
             all.addAll(loot);
         }
@@ -166,9 +223,5 @@ public final class RewardDelivery {
         ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE,
                 ResourceLocation.fromNamespaceAndPath(box.getNamespace(), "lucky_box/" + box.getPath()));
         return server.reloadableRegistries().getLootTable(key);
-    }
-
-    private static boolean isLuckPermsLoaded() {
-        return ModList.get().isLoaded("luckperms");
     }
 }

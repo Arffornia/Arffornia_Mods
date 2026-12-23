@@ -121,13 +121,20 @@ public class ArfforniaApiDtos {
             @SerializedName("snapshot_version") int snapshotVersion,
             boolean retired,
             @SerializedName("open_stage") int openStage,
+            @Nullable String target,
             List<CompletedMilestone> completed,
             @Nullable List<StageState> stages
     ) {
     }
 
     /** One stage of {@code ProgressionState}: it opens the next one once {@code done / total >= threshold} and its module is delivered. */
-    public record StageState(int number, boolean open, int done, int total, double threshold) {
+    public record StageState(int number, boolean open, int done, int total, double threshold, @Nullable List<ModuleItem> module) {
+        public StageState(int number, boolean open, int done, int total, double threshold) {
+            this(number, open, done, total, threshold, null);
+        }
+    }
+
+    public record ModuleItem(String item, int count, int delivered) {
     }
 
     /** {@code GET /news/latest}: newest first. */
@@ -144,18 +151,30 @@ public class ArfforniaApiDtos {
     public record ProgressionEvent(
             String id,
             String type,
-            String milestone,
+            @Nullable String milestone,
+            @Nullable Integer stage,
+            @Nullable String item,
+            @Nullable Integer count,
             @SerializedName("occurred_at") long occurredAt,
             @Nullable String actor
     ) {
         public static final String MILESTONE_COMPLETED = "milestone_completed";
+        public static final String MODULE_DELIVERED = "module_delivered";
     }
 
     /** {@code GET /progression/model}: the published snapshot, reduced to what availability (rule 3) needs. */
     public record ModelDocument(int version, List<ModelMilestone> milestones) {
     }
 
-    public record ModelMilestone(String key, int stage, @Nullable List<String> requires, @Nullable Map<String, String> title) {
+    public record ModelMilestone(String key, int stage, @Nullable List<String> requires, @Nullable Map<String, String> title,
+                                 @Nullable List<ModelItem> unlocks, @Nullable ModelValidation validation) {
+    }
+
+    /** An item id, or a tag starting with {@code #}. */
+    public record ModelItem(@Nullable String item, int count) {
+    }
+
+    public record ModelValidation(@Nullable List<ModelItem> items) {
     }
 
     /**

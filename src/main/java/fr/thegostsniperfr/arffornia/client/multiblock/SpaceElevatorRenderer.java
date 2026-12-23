@@ -15,6 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.model.DefaultedBlockGeoModel;
@@ -25,7 +26,8 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * Draws a built Space Elevator from its controller with the Arffornia_Assets model (19 x 19 x 55, front towards
  * Blockbench south), standing on the controller's floor at the middle of the footprint and turned with the controller.
  * Only the bones of the phases already built are drawn ({@link ElevatorModelParts}); the part blocks keep the collision
- * and draw nothing. The glow layer is drawn only while the Elevator is powered, that is finished.
+ * and draw nothing. The glow layer is drawn only while the Elevator is powered, that is finished. The console's launch
+ * lever is drawn here at every phase ({@link ConsoleLeverRenderer}), so it can swing when a launch fires.
  */
 public class SpaceElevatorRenderer extends GeoBlockRenderer<SpaceElevatorBlockEntity> {
     public static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "space_elevator");
@@ -45,9 +47,14 @@ public class SpaceElevatorRenderer extends GeoBlockRenderer<SpaceElevatorBlockEn
         });
     }
 
+    public static void registerAdditional(ModelEvent.RegisterAdditional event) {
+        event.register(ConsoleLeverRenderer.MODEL);
+    }
+
     @Override
     public void render(SpaceElevatorBlockEntity elevator, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
                        int packedLight, int packedOverlay) {
+        ConsoleLeverRenderer.render(elevator, poseStack, buffers, packedLight);
         if (elevator.builtPhase() < ElevatorPhases.FOUNDATION) {
             return;
         }

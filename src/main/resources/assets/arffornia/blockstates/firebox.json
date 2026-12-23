@@ -1,7 +1,50 @@
 {
   "variants": {
-    "": {
+    "facing=north,working=false": {
       "model": "arffornia:block/firebox"
+    },
+    "facing=north,working=true": {
+      "model": "arffornia:block/firebox_working"
+    },
+    "facing=east,working=false": {
+      "model": "arffornia:block/firebox",
+      "y": 90
+    },
+    "facing=east,working=true": {
+      "model": "arffornia:block/firebox_working",
+      "y": 90
+    },
+    "facing=south,working=false": {
+      "model": "arffornia:block/firebox",
+      "y": 180
+    },
+    "facing=south,working=true": {
+      "model": "arffornia:block/firebox_working",
+      "y": 180
+    },
+    "facing=west,working=false": {
+      "model": "arffornia:block/firebox",
+      "y": 270
+    },
+    "facing=west,working=true": {
+      "model": "arffornia:block/firebox_working",
+      "y": 270
+    },
+    "facing=up,working=false": {
+      "model": "arffornia:block/firebox",
+      "x": 270
+    },
+    "facing=up,working=true": {
+      "model": "arffornia:block/firebox_working",
+      "x": 270
+    },
+    "facing=down,working=false": {
+      "model": "arffornia:block/firebox",
+      "x": 90
+    },
+    "facing=down,working=true": {
+      "model": "arffornia:block/firebox_working",
+      "x": 90
     }
   }
 }

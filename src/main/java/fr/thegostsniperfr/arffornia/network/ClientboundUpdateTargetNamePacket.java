@@ -1,36 +1,53 @@
 package fr.thegostsniperfr.arffornia.network;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
-import fr.thegostsniperfr.arffornia.client.ClientProgressionData;
+import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Sends the player's current milestone target to the client HUD. The name is a {@link Component} so the
- * server can send either a literal milestone name (API data) or a translation key + args for fallbacks;
- * the client renders it in its own language.
+ * The HUD's goal line. A milestone name is a {@link Component} so the server can send either a literal name (website
+ * data) or a translation key for a fallback; the client renders it in its own language.
  */
-public record ClientboundUpdateTargetNamePacket(Component targetName) implements CustomPacketPayload {
+public record ClientboundUpdateTargetNamePacket(Kind kind, Component targetName) implements CustomPacketPayload {
+    public enum Kind {
+        MILESTONE,
+        /** The team has no open target: the line asks to choose one and shows the graph's key. */
+        CHOOSE,
+        /** In the tour between two targets: its own panel says what to do. */
+        TOUR
+    }
 
     public static final Type<ClientboundUpdateTargetNamePacket> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "update_target_name")
     );
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundUpdateTargetNamePacket> STREAM_CODEC = StreamCodec.composite(
-            ComponentSerialization.STREAM_CODEC,
-            ClientboundUpdateTargetNamePacket::targetName,
+            NeoForgeStreamCodecs.enumCodec(Kind.class), ClientboundUpdateTargetNamePacket::kind,
+            ComponentSerialization.STREAM_CODEC, ClientboundUpdateTargetNamePacket::targetName,
             ClientboundUpdateTargetNamePacket::new
     );
 
+    public static ClientboundUpdateTargetNamePacket milestone(Component name) {
+        return new ClientboundUpdateTargetNamePacket(Kind.MILESTONE, name);
+    }
+
+    public static ClientboundUpdateTargetNamePacket choose() {
+        return new ClientboundUpdateTargetNamePacket(Kind.CHOOSE, Component.translatable("hud.arffornia.target.choose"));
+    }
+
+    public static ClientboundUpdateTargetNamePacket tour() {
+        return new ClientboundUpdateTargetNamePacket(Kind.TOUR, Component.translatable("hud.arffornia.target.tour"));
+    }
+
     public static void handle(final ClientboundUpdateTargetNamePacket packet, final IPayloadContext context) {
-        context.enqueueWork(() -> {
-            ClientProgressionData.currentMilestoneTarget = packet.targetName();
-        });
+        context.enqueueWork(() -> SyncedProgressionState.setGoal(packet));
     }
 
     @Override

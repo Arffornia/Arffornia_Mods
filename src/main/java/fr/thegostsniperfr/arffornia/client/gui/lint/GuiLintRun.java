@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.client.gui.lint;
 
+import net.minecraft.core.Direction;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -14,7 +17,7 @@ import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
-import fr.thegostsniperfr.arffornia.client.ClientProgressionData;
+import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import fr.thegostsniperfr.arffornia.client.accelerator.PylonScreen;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementScreenTestRun;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementToast;
@@ -29,6 +32,7 @@ import fr.thegostsniperfr.arffornia.client.screen.SpaceElevatorScreen;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
@@ -50,6 +54,8 @@ import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundCratePreviewPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPylonScreenPacket;
+import fr.thegostsniperfr.arffornia.progression.StageModule;
+import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import io.netty.buffer.Unpooled;
 import net.minecraft.Util;
@@ -109,9 +115,10 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     /**
      * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
@@ -122,6 +129,8 @@ public final class GuiLintRun {
     private static final int TOASTS = 2;
     private static final long TOAST_SETTLE_MAX_MS = 5000;
     private static final long SETTLE_MS = 900;
+    /** The working Smelter shows its time left only once it has seen the bath rise for a second. */
+    private static final long SMELTING_MS = 2000;
     private static final long WORLD_MS = 6000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -132,6 +141,12 @@ public final class GuiLintRun {
     private static long at;
     private static boolean capturing;
     private static BlockPos base;
+    private static float homeYaw;
+    private static float homePitch;
+    /** Unformed Smelter controllers for the hologram shots, one block above the ground but the buried one. */
+    private static final BlockPos LONE = new BlockPos(20, 1, 0);
+    private static final BlockPos HALF_BUILT = new BlockPos(30, 1, 0);
+    private static final BlockPos BURIED = new BlockPos(40, 0, 0);
 
     private GuiLintRun() {
     }
@@ -216,8 +231,12 @@ public final class GuiLintRun {
             }
             case SETTLE -> {
                 long waited = Util.getMillis() - at;
+                boolean smelting = screen().equals("smelter") && mc.screen instanceof SmelterScreen;
+                if (smelting) {
+                    setData(((SmelterScreen) mc.screen).getMenu(), MachineData.PROGRESS, 500 + (int) Math.min(waited, SMELTING_MS) / 20);
+                }
                 // A slow frame can leave a toast mid-slide when the timer ends: its quads are off the pixel grid.
-                if (waited > SETTLE_MS && (!UNDER_TOASTS.contains(screen()) || !ToastClearance.sliding() || waited > TOAST_SETTLE_MAX_MS)) {
+                if (waited > (smelting ? SMELTING_MS : SETTLE_MS) && (!UNDER_TOASTS.contains(screen()) || !ToastClearance.sliding() || waited > TOAST_SETTLE_MAX_MS)) {
                     phase = Phase.SHOOT;
                 }
             }
@@ -241,10 +260,20 @@ public final class GuiLintRun {
     private static void build(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         base = mc.player.blockPosition();
+        homeYaw = mc.player.getYRot();
+        homePitch = mc.player.getXRot();
         server.execute(() -> {
             var level = server.overworld();
             level.setBlockAndUpdate(base.offset(-2, 0, -6), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
+            level.setBlockAndUpdate(LONE.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
+            level.setBlockAndUpdate(BURIED.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
+            BlockPos half = HALF_BUILT.offset(base);
+            level.setBlockAndUpdate(half, ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
+            MultiblockDefinitions.forTrigger(level, ModBlocks.SMELTER_CONTROLLER.get()).orElseThrow().shape().missing(level, half, Direction.SOUTH).stream()
+                    .filter(block -> block.pos().getY() < half.getY()).forEach(block -> level.setBlockAndUpdate(block.pos(), block.state()));
+            level.setBlockAndUpdate(half.east(), Blocks.DIRT.defaultBlockState());
             level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
         });
     }
 
@@ -255,30 +284,46 @@ public final class GuiLintRun {
     private static void prepare(Minecraft mc, String name) {
         mc.setScreen(null);
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.equals("toast") && !UNDER_TOASTS.contains(name);
+        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("goal_line") && !name.equals("toast") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         LockedCraftPreview.showForTests(null);
+        if (!name.startsWith("hologram") && !mc.player.blockPosition().closerThan(base, 3)) {
+            stand(mc, base, homeYaw, homePitch, ItemStack.EMPTY);
+        }
         var inventory = mc.player.getInventory();
         switch (name) {
-            case "space_elevator", "space_elevator_build" -> {
+            case "space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step",
+                 "space_elevator_step_ready" -> {
                 boolean build = name.equals("space_elevator_build");
+                boolean ready = name.equals("space_elevator_step_ready");
+                boolean noyau = name.equals("space_elevator_noyau");
                 BlockPos pos = base.offset(-2, 0, -6);
                 if (mc.level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
-                    elevator.assumeBuilt(build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
+                    elevator.assumeBuilt(noyau ? ElevatorPhases.LAST : build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
                     elevator.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 64));
-                    elevator.itemHandler.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT, 20));
-                    elevator.itemHandler.setStackInSlot(2, new ItemStack(Items.IRON_BLOCK, build ? 8 : 0));
+                    elevator.itemHandler.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT, ready ? 32 : 20));
+                    elevator.itemHandler.setStackInSlot(2, ready ? new ItemStack(Items.REDSTONE, 16) : new ItemStack(Items.IRON_BLOCK, build ? 8 : 0));
                     elevator.itemHandler.setStackInSlot(3, new ItemStack(Items.SMOOTH_STONE, build ? 40 : 0));
                 }
                 FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-                buf.writeBlockPos(pos);
-                buf.writeUtf(new Gson().toJson(demoMilestone()));
-                buf.writeBoolean(false);
-                SpaceElevatorScreen screen = new SpaceElevatorScreen(new SpaceElevatorMenu(1, inventory, buf), inventory,
+                SpaceElevatorMenu.writeOpenData(buf, pos, switch (name) {
+                    case "space_elevator_next" -> ElevatorGoal.choose(demoNextGoals());
+                    case "space_elevator_tour" -> ElevatorGoal.tour();
+                    default -> ElevatorGoal.target(demoMilestone());
+                });
+                SpaceElevatorMenu elevatorMenu = new SpaceElevatorMenu(1, inventory, buf);
+                if (noyau) {
+                    elevatorMenu.showModule(new StageModule(1, 4, 7, 0.6, List.of(new StageModule.Part("arffornia:seed_core", 32, 12))));
+                }
+                SpaceElevatorScreen screen = new SpaceElevatorScreen(elevatorMenu, inventory,
                         Component.translatable("block.arffornia.space_elevator"));
                 open(mc, screen);
-                screen.showBuildTab(build);
+                screen.showBuildTab(build || noyau);
+                if (name.startsWith("space_elevator_step")) {
+                    TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
+                    TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("highlight", "{\"target\":{\"widget\":\"launch\"}}", Optional.empty()));
+                }
             }
             case "machine" -> {
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
@@ -349,6 +394,13 @@ public final class GuiLintRun {
                 setData(menu, SettlingTankMenu.DEPTH, 5);
                 open(mc, new SettlingTankScreen(menu, inventory, Component.translatable("block.arffornia.settling_tank")));
             }
+            case "structure_smelter" -> StructurePageShot.open("smelter", ModBlocks.FIREBOX.get());
+            case "structure_settling_tank" -> StructurePageShot.open("settling_tank", Blocks.GLASS);
+            case "structure_alloy_furnace" -> StructurePageShot.open("alloy_furnace", ModBlocks.MOLTEN_CHANNEL.get());
+            case "structure_spectrometer" -> StructurePageShot.open("spectrometer", ModBlocks.SPECTROMETER_CORE.get());
+            case "hologram_lone" -> lookAtController(mc, LONE, 3, new ItemStack(ModItems.WRENCH.get()));
+            case "hologram_half_built" -> lookAtController(mc, HALF_BUILT, 3, new ItemStack(Items.BRICKS));
+            case "hologram_buried" -> lookAtController(mc, BURIED, 18, new ItemStack(ModItems.WRENCH.get()));
             case "crafting_locked" -> {
                 CraftingMenu menu = new CraftingMenu(1, inventory);
                 for (int slot : new int[]{1, 2, 3, 4, 6, 7, 8, 9}) {
@@ -376,14 +428,16 @@ public final class GuiLintRun {
             case "progression_unavailable" -> mc.setScreen(WebProgressionScreen.forTests(false));
             case "progression_offline" -> mc.setScreen(WebProgressionScreen.forTests(true));
             case "hud_recipe" -> {
-                ClientProgressionData.currentMilestoneTarget = say("Basic Smelting", "Fonte de base");
+                SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.milestone(say("Basic Smelting", "Fonte de base")));
                 TutorialClient.INSTANCE.showForTests(new ClientboundTutorialStepPacket("arffornia:first_steps", say("First steps", "Premiers pas"), 1, 4,
                         say("Craft a piston", "Fabrique un piston"), Optional.of(say("The tracker lists what is missing.", "Le suivi liste ce qui manque.")),
                         new ItemStack(net.minecraft.world.item.Items.PISTON), "item_crafted", true, ""), 0, 0, 0);
                 TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"recipe:minecraft:piston\"}", Optional.empty()));
             }
+            case "goal_line_choose" -> SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.choose());
+            case "goal_line_tour" -> SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.tour());
             case "hud" -> {
-                ClientProgressionData.currentMilestoneTarget = say("Basic Smelting", "Fonte de base");
+                SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.milestone(say("Basic Smelting", "Fonte de base")));
                 TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
             }
             case "toast" -> mc.getToasts().addToast(new TipToast(ItemStack.EMPTY,
@@ -408,8 +462,27 @@ public final class GuiLintRun {
         menu.setData(id, value);
     }
 
+    /** Stands three blocks in front of a controller and looks at it with {@code held} in hand. */
+    private static void lookAtController(Minecraft mc, BlockPos controller, float pitch, ItemStack held) {
+        stand(mc, base.offset(controller.getX(), 0, controller.getZ() + 4), 180, pitch, held);
+    }
+
+    private static void stand(Minecraft mc, BlockPos pos, float yaw, float pitch, ItemStack held) {
+        mc.getSingleplayerServer().execute(() -> {
+            var player = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+            player.getInventory().setItem(player.getInventory().selected, held);
+            player.teleportTo(player.serverLevel(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, pitch);
+        });
+    }
+
     private static void open(Minecraft mc, Screen screen) {
         mc.setScreen(screen);
+    }
+
+    private static List<ElevatorGoal.Next> demoNextGoals() {
+        return List.of(new ElevatorGoal.Next("tutorial/water_power", say("Water power", "La force de l'eau").getString(), "minecraft:water_bucket"),
+                new ElevatorGoal.Next("tutorial/first_electricity", say("First electricity", "Première électricité").getString(), "minecraft:redstone_lamp"),
+                new ElevatorGoal.Next("tutorial/ore_doubling", say("Ore doubling", "Doubler ses minerais").getString(), "minecraft:raw_iron"));
     }
 
     private static ArfforniaApiDtos.MilestoneDetails demoMilestone() {
@@ -499,6 +572,12 @@ public final class GuiLintRun {
             menuKey.addProperty("text", fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys.MENU.getTranslatedKeyMessage().getString());
             menuKey.addProperty("why", "the tracker's menu key hint, the way back for a lost player (REC-01)");
             required.add(menuKey);
+        } else if (screen().startsWith("space_elevator_step")) {
+            JsonObject tracker = new JsonObject();
+            tracker.addProperty("kind", "tracker");
+            tracker.addProperty("text", "");
+            tracker.addProperty("why", "the tour's step, which fits beside or over the Space Elevator at every scale shot here");
+            required.add(tracker);
         }
         doc.add("required", required);
         if (UNDER_TOASTS.contains(screen())) {

@@ -785,6 +785,7 @@
   "tutorial.arffornia.new_player.use_smelter.toast": "Ton premier acier ! Toutes les machines marchent ainsi : énergie, ingrédients, résultat.",
   "tutorial.arffornia.new_player.launch.objective": "Fais %key:key.use% sur ton ascenseur spatial pour lancer la capsule",
   "tutorial.arffornia.new_player.launch.hint": "Ton usine est réveillée. Un dernier clic finit la visite.",
+  "tutorial.arffornia.new_player.liftoff.toast": "Tu ne sais plus quoi faire ? Appuie sur %key:key.arffornia.help%.",
   "tutorial.arffornia.new_player.liftoff.objective": "Décollage !",
   "tutorial.arffornia.new_player.liftoff.hint": "Ton badge et une clé de caisse arrivent. Tu rentres chez toi dans un instant.",
   "tutorial.arffornia.new_player.liftoff.title": "Décollage !",

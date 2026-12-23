@@ -42,12 +42,12 @@ public final class NextStepsGameTests {
     private NextStepsGameTests() {
     }
 
-    /** A player of a team of their own who is past the tour. */
-    private static ServerPlayer pastTheTour(GameTestHelper helper) {
+    /** A player of a team of their own who asked for the rules instead of the tour. */
+    private static ServerPlayer withoutTheTour(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         player.getInventory().clearContent();
         player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) GameTestIds.next());
-        Tutorials.skipTutorial(player, TutorialUi.NEW_PLAYER);
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withWelcome("rules", 0));
         Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
         return player;
     }
@@ -78,7 +78,7 @@ public final class NextStepsGameTests {
 
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void aHungryPlayerWithoutFoodIsSentToFoodFirst(GameTestHelper helper) {
-        ServerPlayer player = pastTheTour(helper);
+        ServerPlayer player = withoutTheTour(helper);
         player.getFoodData().setFoodLevel(4);
 
         NextStep hungry = first(player);
@@ -93,7 +93,7 @@ public final class NextStepsGameTests {
 
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void theAnswerFollowsTheTeamsDeliveryFromTheElevatorToTheLaunch(GameTestHelper helper) {
-        ServerPlayer player = pastTheTour(helper);
+        ServerPlayer player = withoutTheTour(helper);
         long progressionId = Progressions.activeProgressionOf(player);
         ProgressionModel published = ProgressionModels.current(player.server);
         Map<String, ProgressionModel.Rule> withGoal = new HashMap<>(published.milestones());
@@ -122,7 +122,7 @@ public final class NextStepsGameTests {
 
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void aPlayerOnAPathIsRemindedOfItsFirstGoalInsteadOfThePaths(GameTestHelper helper) {
-        ServerPlayer player = pastTheTour(helper);
+        ServerPlayer player = withoutTheTour(helper);
         helper.assertTrue(NextSteps.of(player).stream().anyMatch(step -> step.show() == Show.PATHS), "the paths are offered to who has none");
         TutorialUi.request(player, Request.PATH_CHOICE, "frontier");
 

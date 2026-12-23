@@ -247,7 +247,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
                     Arffornia.LOGGER.warn("Tutorial cinematic body notice with unreadable arguments");
                 }
             }
-            case "toast" -> Minecraft.getInstance().getToasts().addToast(new TipToast(item(args, "icon"), TutorialTexts.text(args.get("text")), false));
+            case "toast" -> Minecraft.getInstance().getToasts().addToast(new TipToast(item(args, "icon"), KeyText.expand(TutorialTexts.text(args.get("text"))), false));
             case "hud" -> {
                 if (args.has("icon")) {
                     hudIcon = item(args, "icon");

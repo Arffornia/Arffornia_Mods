@@ -785,6 +785,7 @@
   "tutorial.arffornia.new_player.use_smelter.toast": "Your first steel! Every machine works this way: fire, ingredients, result.",
   "tutorial.arffornia.new_player.launch.objective": "Press %key:key.use% on your Space Elevator to launch the capsule",
   "tutorial.arffornia.new_player.launch.hint": "Your factory is awake. One last click ends the tour.",
+  "tutorial.arffornia.new_player.liftoff.toast": "Not sure what to do? Press %key:key.arffornia.help%, any time.",
   "tutorial.arffornia.new_player.liftoff.objective": "Liftoff!",
   "tutorial.arffornia.new_player.liftoff.hint": "Your badge and a crate key are on the way. You go home in a moment.",
   "tutorial.arffornia.new_player.liftoff.title": "Liftoff!",

@@ -52,9 +52,12 @@ public final class NextSteps {
         List<NextStep> steps = new ArrayList<>();
         tutorialUnderWay(player).ifPresent(steps::add);
         hunger(player).ifPresent(steps::add);
-        tour(player).ifPresent(steps::add);
+        Optional<NextStep> tour = tour(player);
+        boolean declinedTour = TutorialUi.declinedTour(player);
+        tour.filter(step -> !declinedTour).ifPresent(steps::add);
         steps.addAll(teamGoal(player));
         path(player).ifPresent(steps::add);
+        tour.filter(step -> declinedTour).ifPresent(steps::add);
         steps.addAll(lastResorts());
         return List.copyOf(steps.subList(0, SHOWN));
     }

@@ -689,6 +689,13 @@
           "id": "minecraft:ui.toast.challenge_complete"
         }
       ],
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.new_player.liftoff.toast",
+          "icon": "minecraft:compass"
+        }
+      ],
       "complete_when": {
         "trigger": "wait",
         "seconds": 5

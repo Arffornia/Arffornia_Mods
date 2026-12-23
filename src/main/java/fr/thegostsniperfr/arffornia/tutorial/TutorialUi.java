@@ -341,6 +341,11 @@ public final class TutorialUi implements TutorialHooks {
         return player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
     }
 
+    /** Whether the player answered the welcome card with something else than the tour. */
+    public static boolean declinedTour(ServerPlayer player) {
+        return Set.of("rules", "friend", "build").contains(player.getData(ModAttachments.TUTORIALS).welcomeChoice());
+    }
+
     /** The welcome card on first join, the chip until a tutorial starts or the player closes it, the resume offer after a crash. */
     public static void onLogin(ServerPlayer player, Optional<Interrupted> interrupted) {
         TutorialState state = player.getData(ModAttachments.TUTORIALS);

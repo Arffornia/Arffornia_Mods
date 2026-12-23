@@ -1,5 +1,18 @@
 package fr.thegostsniperfr.arffornia.scene;
 
+import java.util.function.Predicate;
+import java.util.Arrays;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
+import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Direction;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Timing;
@@ -101,6 +114,101 @@ public final class RocketScene {
     static List<Shot> bench(ServerLevel level, ServerPlayer player, BlockPos base, boolean quick) {
         place(level, player, base);
         return List.of(shot(base, quick ? "rocket_bench_quick" : "rocket_bench", -0.001, NOON, 30, 6, 40, 0, 34, 0));
+    }
+
+    /**
+     * The game as a team plays it, on the first site: a goal brought by hand and by hopper, the crane, the lever, the
+     * whole ordinary flight in real time; then a bigger goal by hoppers alone, the stage it opens, and the site grown.
+     * The client uses its own hand (see {@code RocketSceneHooks}); the last shot saves the world in the middle of a flight.
+     */
+    static List<Shot> play(ServerLevel level, ServerPlayer player, BlockPos base) {
+        ElevatorScene.place(level, player, controller(base), Direction.SOUTH, ElevatorPhases.LAST);
+        List<Shot> shots = new ArrayList<>();
+        shots.add(play(base, "01_goal_asked", -6, 3.2, 22, 0, 3, 8, server -> goal(server, base, "first", "iron_ingot 32", "copper_ingot 16"), pad -> true));
+        shots.add(play(base, "02_hand", -9.5, 1.7, 17.4, -9.5, 0.6, 14.5, server -> hold(server, new ItemStack(Items.IRON_INGOT, 20)), pad -> true));
+        shots.add(play(base, "03_half_there", -6, 3.2, 22, 0, 3, 8, server -> hold(server, ItemStack.EMPTY), pad -> true));
+        shots.add(play(base, "04_hoppers", 14, 3.4, 21, 8.5, 1.5, 14.5, server -> {
+            hopper(server, base, 3, new ItemStack(Items.COPPER_INGOT, 20));
+            hopper(server, base, 0, new ItemStack(Items.IRON_INGOT, 20));
+        }, RocketPad::isLoading));
+        shots.add(play(base, "05_crane", 16, 9, 30, 0, 14, 4, server -> { }, pad -> seconds(server(level), base) > -27));
+        shots.add(play(base, "06_crane_late", -20, 12, 26, 0, 22, 2, server -> { }, pad -> seconds(server(level), base) > -9));
+        shots.add(play(base, "07_ready", -2, 2.6, 16.5, 0, 2, 9, server -> { }, pad -> seconds(server(level), base) > -0.01));
+        shots.add(play(base, "08_lever", 0.4, 2.4, 12.6, 0.5, 1.5, 9.5, server -> { }, pad -> pad.show() != null));
+        for (Object[] at : new Object[][] {{"09_countdown", 1.0, 5.0, 1.7, 24.0, 0.0, 26.0, 0.0}, {"10_liftoff", 4.6, 14.0, 1.7, 34.0, 0.0, 34.0, 0.0},
+                {"11_away", 12.0, 14.0, 1.7, 34.0, 0.0, 50.0, 0.0}, {"12_back", 42.5, 22.0, 6.0, 48.0, 0.0, 60.0, 0.0},
+                {"13_caught", 47.5, 24.0, 20.0, 40.0, 0.0, 50.0, 0.0}, {"14_lowered", 58.0, 30.0, 8.0, 46.0, 0.0, 34.0, 0.0}, {"15_refuel", 69.0, 30.0, 8.0, 46.0, 0.0, 28.0, 0.0}}) {
+            double when = (double) at[1];
+            shots.add(play(base, (String) at[0], (double) at[2], (double) at[3], (double) at[4], (double) at[5], (double) at[6], (double) at[7], server -> { },
+                    pad -> seconds(server(level), base) >= when));
+        }
+        shots.add(play(base, "16_second_goal", -6, 3.2, 22, 0, 3, 8, server -> {
+            goal(server, base, "second", "iron_ingot 8", "gold_ingot 8", "redstone 8");
+            hopper(server, base, 3, new ItemStack(Items.GOLD_INGOT, 8));
+            hopper(server, base, 0, new ItemStack(Items.IRON_INGOT, 8), new ItemStack(Items.REDSTONE, 8));
+        }, RocketPad::isLoading));
+        shots.add(play(base, "17_lever_early", 0.4, 2.4, 12.6, 0.5, 1.5, 9.5, server -> { }, pad -> pad.show() != null && pad.show().size() == Size.GOAL));
+        shots.add(play(base, "18_big_liftoff", -20, 1.7, 40, 0, 34, 0, server -> command(server, "arffornia rocket jump ignition"), pad -> seconds(server(level), base) >= 8));
+        shots.add(play(base, "19_stage_opens", 34, 16, 44, 0, 14, 0, server -> {
+            command(server, "arffornia rocket jump end");
+            SpaceElevatorBlockEntity elevator = elevator(server, base);
+            ProgressionSnapshot now = Progressions.find(server, elevator.getLinkedProgressionId()).orElseThrow();
+            Progressions.store(server, new ProgressionSnapshot(now.id(), now.completedMilestones(), null, false, now.completedKeys(), 3, null));
+        }, pad -> pad.show() != null && pad.show().size() == Size.STAGE));
+        shots.add(play(base, "19a_site_grown", 34, 16, 44, 0, 14, 0, server -> command(server, "arffornia rocket jump end"), pad -> pad.level() == 2));
+        shots.add(play(base, "19b_new_stands", 0, 5, 27, 0, 3, 8, server -> goal(server, base, "third", "iron_ingot 8", "gold_ingot 8", "redstone 8", "quartz 8"), pad -> true));
+        shots.add(play(base, "20_save_in_flight", 20, 4, 44, 0, 34, 0, server -> {
+            command(server, "arffornia rocket launch stage");
+            command(server, "arffornia rocket jump liftoff");
+            server.saveEverything(false, true, true);
+        }, pad -> true));
+        return shots;
+    }
+
+    private static MinecraftServer server(ServerLevel level) {
+        return level.getServer();
+    }
+
+    private static SpaceElevatorBlockEntity elevator(MinecraftServer server, BlockPos base) {
+        return (SpaceElevatorBlockEntity) server.overworld().getBlockEntity(controller(base));
+    }
+
+    private static double seconds(MinecraftServer server, BlockPos base) {
+        return elevator(server, base).pad().moment(server.overworld().getGameTime()).seconds();
+    }
+
+    private static Shot play(BlockPos base, String name, double x, double y, double z, double tx, double ty, double tz, Consumer<MinecraftServer> before, Predicate<RocketPad> ready) {
+        Vec3 foot = Vec3.atLowerCornerOf(base);
+        return new Shot(PREFIX + "play_" + name, foot.add(x, y, z), foot.add(tx, ty, tz), Optional.empty(), server -> ready.test(elevator(server, base).pad()), before, true);
+    }
+
+    private static void hold(MinecraftServer server, ItemStack stack) {
+        server.getPlayerList().getPlayers().getFirst().getInventory().setItem(0, stack);
+        server.getPlayerList().getPlayers().getFirst().getInventory().selected = 0;
+    }
+
+    /** Targets a goal made for the scene, each requirement written {@code item count}. */
+    private static void goal(MinecraftServer server, BlockPos base, String name, String... asked) {
+        SpaceElevatorBlockEntity elevator = elevator(server, base);
+        String key = "scene/" + name;
+        ProgressionBackends.fake().putModelMilestone(key, 1);
+        ProgressionModels.apply(server, ProgressionModel.of(ProgressionBackends.fake().model(), "scene-" + name));
+        ProgressionSnapshot now = Progressions.find(server, elevator.getLinkedProgressionId()).orElseThrow();
+        Progressions.store(server, new ProgressionSnapshot(now.id(), now.completedMilestones(), name.hashCode(), false, now.completedKeys(), 1, key));
+        elevator.setCachedMilestoneDetails(new ArfforniaApiDtos.MilestoneDetails(name.hashCode(), key, "Scene goal", "", 1, 1, 0, List.of(), Arrays.stream(asked)
+                .map(line -> line.split(" ")).map(line -> new ArfforniaApiDtos.MilestoneRequirement("minecraft:" + line[0], line[0], Integer.parseInt(line[1]))).toList()));
+    }
+
+    /** A hopper against the port of a stand, where a player would end a line. */
+    private static void hopper(MinecraftServer server, BlockPos base, int stand, ItemStack... content) {
+        BlockPos port = base.offset(stand == 0 ? -10 : 9, 0, 14);
+        Direction side = Direction.Plane.HORIZONTAL.stream().filter(way -> server.overworld().getBlockState(port.relative(way)).isAir()
+                || server.overworld().getBlockState(port.relative(way)).is(Blocks.HOPPER)).findFirst().orElseThrow();
+        BlockPos at = port.relative(side);
+        server.overworld().setBlockAndUpdate(at, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, side.getOpposite()));
+        for (int i = 0; i < content.length; i++) {
+            ((HopperBlockEntity) server.overworld().getBlockEntity(at)).setItem(i, content[i]);
+        }
     }
 
     /**

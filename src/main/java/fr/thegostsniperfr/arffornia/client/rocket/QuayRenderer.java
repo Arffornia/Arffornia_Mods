@@ -21,7 +21,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.phys.AABB;
 
 import java.util.List;
@@ -80,7 +80,7 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
         pose.pushPose();
         pose.translate(at.getX() - from.getX(), at.getY() - from.getY(), at.getZ() - from.getZ());
         Minecraft.getInstance().getBlockRenderer().renderSingleBlock(
-                ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, elevator.facing()),
+                ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState().setValue(DirectionalBlock.FACING, elevator.facing()),
                 pose, buffers, LevelRenderer.getLightColor(elevator.getLevel(), at.above()), OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }

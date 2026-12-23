@@ -351,6 +351,24 @@ public final class RocketElevatorGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = GROWN, batch = BATCH, timeoutTicks = 60)
+    public static void aFlightCutShortIsFollowedByTheGrowthAtOnce(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 2);
+        long now = helper.getLevel().getGameTime();
+        elevator.pad().setShow(RocketShow.at(RocketShow.Size.GOAL, 0, now));
+        elevator.flightChanged();
+
+        elevator.pad().setShow(elevator.pad().show().jump(elevator.pad().show().timing().end - 0.5, now));
+        elevator.flightChanged();
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(elevator.level() == 1, "the site grows when the flight ends, not when it would have, got " + elevator.level());
+            SpaceElevatorBuildGameTests.forget(helper, elevator);
+        });
+    }
+
     // ------------------------------------------------------------------ towers of before
 
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)

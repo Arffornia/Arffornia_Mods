@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.InteractionHand;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.MinecraftServer;
@@ -34,6 +36,11 @@ public final class RocketSceneHooks {
 
     /** In the live scene: joins or leaves the camera, or changes dimension, early in a shot that says so, then logs both clocks. */
     public static void tick(Minecraft mc, MinecraftServer server, String shot, int ticks) {
+        if (ticks == 20 && shot.startsWith(RocketScene.PREFIX + "play") && (shot.endsWith("_hand") || shot.contains("_lever"))) {
+            BlockHitResult aimed = (BlockHitResult) mc.player.pick(4.5, 1, false);
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, aimed);
+            Arffornia.LOGGER.info("Rocket play {}: used {} at {}", shot, mc.level.getBlockState(aimed.getBlockPos()), aimed.getBlockPos());
+        }
         if (!shot.startsWith(RocketScene.PREFIX + "live")) {
             return;
         }

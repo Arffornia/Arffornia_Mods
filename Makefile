@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: scene-gifs scene-gpu perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
+.PHONY: rocket-model scene-gifs scene-gpu perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -231,7 +231,13 @@ scene-gifs:
 	done
 	ls -la $(SCENE_GIFS)
 
-## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|rocket|rocket_fps|rocket_live|rocket_bench|hand_blocks|hand_machines|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## rocket-model: bakes the rocket site (meshes, ports, collision, reference motion) from a checkout of Arffornia_Assets
+rocket-model:
+	python3 tools/rocket/bake.py $(ASSETS)/concepts/space-elevator-2/models/c6_rocket.bbmodel $(ASSETS)/concepts/space-elevator-2
+	node tools/rocket/golden.mjs $(ASSETS)/concepts/space-elevator-2 > src/test/resources/rocket/motion.txt
+	python3 tools/elevator/platform.py
+
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|rocket|rocket_fps|rocket_live|rocket_play|rocket_bench|hand_blocks|hand_machines|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia

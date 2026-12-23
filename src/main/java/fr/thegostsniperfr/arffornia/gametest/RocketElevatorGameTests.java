@@ -115,6 +115,25 @@ public final class RocketElevatorGameTests {
         helper.succeed();
     }
 
+    /** The bollard beside a port hides half of its face, so the whole stand answers. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aHandBesideThePortStillDeliversThere(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = withGoal(helper, player, team, asks("iron_ingot", 10));
+        ItemStack iron = new ItemStack(Items.IRON_INGOT, 64);
+        BlockPos inFront = port(helper, elevator, 0).relative(elevator.facing());
+
+        useOn(helper, player, inFront, iron);
+        helper.assertTrue(iron.getCount() == 54, "the block in front of the port takes the 10 asked, left " + iron.getCount());
+
+        ItemStack sticks = new ItemStack(Items.STICK, 5);
+        useOn(helper, player, inFront, sticks);
+        helper.assertTrue(sticks.getCount() == 5, "what nobody asks for stays in the hand");
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void aPlayerOfAnotherTeamCannotDeliverNorPullTheLever(GameTestHelper helper) {
         long team = GameTestIds.next();

@@ -176,10 +176,8 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
             BlockPos masterPos = pos.below();
             return level.getBlockState(masterPos).useItemOn(stack, level, player, hand, hit.withPosition(masterPos));
         }
-        if (state.getValue(LOOK) != PartLook.PORT) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        return controllerOf(level, pos).map(elevator -> QuayHand.use(player, elevator, pos, stack)).orElse(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION);
+        return controllerOf(level, pos).flatMap(elevator -> QuayHand.portFor(elevator, pos, state, stack)
+                .map(port -> QuayHand.use(player, elevator, port, stack))).orElse(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION);
     }
 
     /** The launch post is several blocks and answers as one; every other part of the site is only a wall. */

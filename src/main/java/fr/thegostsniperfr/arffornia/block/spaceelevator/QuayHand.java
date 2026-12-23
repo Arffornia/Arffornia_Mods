@@ -22,6 +22,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import fr.thegostsniperfr.arffornia.Arffornia;
 
 import java.util.List;
+import java.util.Optional;
 
 /** A player's hand on a port of the quay. Everything is decided on the server from what it knows is wanted. */
 @EventBusSubscriber(modid = Arffornia.MODID)
@@ -30,6 +31,18 @@ public final class QuayHand {
     private static final long COOLDOWN_MS = 150;
 
     private QuayHand() {
+    }
+
+    /** The port a click means: the one clicked, or that of the stand clicked when something wanted, or nothing, is in hand. */
+    static Optional<BlockPos> portFor(SpaceElevatorBlockEntity elevator, BlockPos pos, BlockState state, ItemStack held) {
+        if (state.getValue(SpaceElevatorPartBlock.LOOK) == PartLook.PORT) {
+            return Optional.of(pos);
+        }
+        if (elevator.phase() < ElevatorPhases.FOUNDATION || elevator.isPost(pos) || !held.isEmpty() && Want.missing(elevator.wants(), held.getItem()) == 0) {
+            return Optional.empty();
+        }
+        return ElevatorLayout.standPort(elevator.level(), ElevatorLayout.toLocal(elevator.getBlockPos(), elevator.facing(), pos))
+                .map(port -> ElevatorLayout.toWorld(elevator.getBlockPos(), elevator.facing(), port));
     }
 
     static ItemInteractionResult use(Player player, SpaceElevatorBlockEntity elevator, BlockPos port, ItemStack held) {
@@ -96,9 +109,10 @@ public final class QuayHand {
     public static void onSneakClick(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
         BlockState state = event.getLevel().getBlockState(event.getPos());
-        if (player.isShiftKeyDown() && state.getBlock() instanceof SpaceElevatorPartBlock && state.getValue(SpaceElevatorPartBlock.LOOK) == PartLook.PORT
+        if (player.isShiftKeyDown() && state.getBlock() instanceof SpaceElevatorPartBlock
                 && SpaceElevatorPartBlock.controllerOf(event.getLevel(), event.getPos())
-                .filter(elevator -> Want.missing(elevator.wants(), event.getItemStack().getItem()) > 0).isPresent()) {
+                .filter(elevator -> Want.missing(elevator.wants(), event.getItemStack().getItem()) > 0)
+                .flatMap(elevator -> QuayHand.portFor(elevator, event.getPos(), state, event.getItemStack())).isPresent()) {
             event.setUseBlock(TriState.TRUE);
         }
     }

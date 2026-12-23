@@ -6,9 +6,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -17,6 +19,10 @@ import java.util.stream.Stream;
  * rocket stands behind it. The cells come from the model ({@link RocketSite}); each level of the site has its own.
  */
 public final class ElevatorLayout {
+    /** From the rocket's axis to the launch post, and how far a stand goes from its middle and up. */
+    private static final double FRONT = 9.5, STAND_REACH = 3;
+    private static final int STAND_TOP = 4;
+
     /** The model block the controller stands in; its own middle is where four blocks meet. */
     private static final int POST_Z = 9;
     private static final String MODULE = "module";
@@ -103,6 +109,19 @@ public final class ElevatorLayout {
     public static boolean isItemPort(int level, BlockPos local) {
         String name = PLANS.get(level).ports().get(local);
         return name != null && isStand(name);
+    }
+
+    /**
+     * The port of the stand {@code local} belongs to: the port, what surrounds it, the pallet and the board. A bollard
+     * beside a port covers half of its face, so a hand anywhere on the stand means its port.
+     */
+    public static Optional<BlockPos> standPort(int level, BlockPos local) {
+        return itemPorts(level).stream().filter(port -> {
+            RocketSite.Stand stand = RocketSite.STANDS.get(PLANS.get(level).ports().get(port).charAt(0) - '0');
+            double middleX = -stand.x() / 16, middleZ = -stand.z() / 16 + FRONT;
+            return local.getY() <= STAND_TOP && (port.atY(local.getY()).distChessboard(local) <= 1
+                    || Math.max(Math.abs(local.getX() - middleX), Math.abs(local.getZ() - middleZ)) <= STAND_REACH);
+        }).min(Comparator.comparingDouble(port -> port.distSqr(local)));
     }
 
     private static boolean isStand(String port) {

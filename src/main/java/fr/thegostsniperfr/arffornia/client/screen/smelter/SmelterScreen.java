@@ -460,7 +460,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         ArfKit.chamfer(graphics, 2, 2, w - 4, header - 2, 7, 1, 0, 0, ArfTokens.PLUM_900);
         graphics.fill(2, header, w - 2, header + 1, ArfTokens.BORDER);
         int titleW = Math.round(ArfKit.width(title, ArfKit.Font.DISPLAY, titleSize()));
-        graphics.fill(L.title().x(), header - 1, L.title().x() + titleW, header + 1, ArfTokens.ACCENT);
+        graphics.fill(L.title().x(), header, L.title().x() + titleW, header + 1, ArfTokens.ACCENT);
     }
 
     private float titleSize() {

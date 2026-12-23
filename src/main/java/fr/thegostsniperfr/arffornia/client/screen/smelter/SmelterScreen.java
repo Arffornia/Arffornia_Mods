@@ -449,13 +449,12 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         int body = L.bodyHeight();
         int w = L.width();
         ArfKit.frame(graphics, drawer.x(), drawer.y(), drawer.w(), drawer.h(), 0, 0, 6, 6);
-        ArfKit.frame(graphics, 0, 0, w, body, 8, 2, 8, 2);
+        ArfKit.frame(graphics, 0, 0, w, body, ArfKit.CORNER, 2, ArfKit.CORNER, 2);
         // open the seam: the body's bottom edge and shadow give way to the drawer's inside
         graphics.fill(drawer.x() + 2, body - 3, drawer.right() - 2, body + 2, ArfKit.PANEL_FILL);
         graphics.fill(drawer.x() + 1, body - 3, drawer.x() + 2, body + 2, ArfTokens.BORDER);
         graphics.fill(drawer.right() - 2, body - 3, drawer.right() - 1, body + 2, ArfTokens.BORDER);
-        ArfKit.stroke(graphics, ArfTokens.ACCENT, 1.5F, 8.5F, 8.5F, 1.5F, 1);
-        ArfKit.stroke(graphics, ArfTokens.ACCENT, w - 8.5F, body - 1.5F, w - 1.5F, body - 8.5F, 1);
+        ArfKit.cornerTicks(graphics, 0, 0, w, body);
         int header = L.header();
         ArfKit.chamfer(graphics, 2, 2, w - 4, header - 2, 7, 1, 0, 0, ArfTokens.PLUM_900);
         graphics.fill(2, header, w - 2, header + 1, ArfTokens.BORDER);

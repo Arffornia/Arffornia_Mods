@@ -29,13 +29,15 @@ public final class ArfKit {
     public static final float CAPTION = 9;
     public static final float BODY = 10;
     public static final float TITLE = 12;
-    public static final float DISPLAY = 16;
+    public static final float DISPLAY = 14;
 
     public static final int GRID = ArfTokens.SPACE_1;
     private static final int SIDEBAR_W = 72;
     private static final int SIDEBAR_H = 32;
     public static final int PAD = ArfTokens.SPACE_2;
     public static final int CUT = ArfTokens.RADIUS_SM;
+    /** The cut of a screen panel's two big corners. */
+    public static final int CORNER = ArfTokens.RADIUS_MD;
     public static final int BUTTON_H = 20;
     public static final int TAB_H = 16;
     public static final int SLOT = 18;
@@ -186,11 +188,16 @@ public final class ArfKit {
 
     // ------------------------------------------------------------------ components
 
-    /** A panel: chamfered plum surface, quiet border, the orange rule along its top edge. */
+    /** A screen's panel: the outer {@link #frame} with the two big corners cut and ticked in orange, as on the website and the launcher. */
     public static void panel(GuiGraphics g, int x, int y, int w, int h) {
-        framed(g, x, y, w, h, CUT, CUT, CUT, CUT, ArfTokens.BORDER, PANEL_FILL);
-        g.fill(x + CUT, y, x + w - CUT, y + 2, ArfTokens.ACCENT);
-        GuiLint.box(g, "panel", x, y, w, h, ArfTokens.BORDER, 0, "", false);
+        frame(g, x, y, w, h, CORNER, 2, CORNER, 2);
+        cornerTicks(g, x, y, w, h);
+    }
+
+    /** The orange ticks on the cut top-left and bottom-right corners of a {@link #frame}. */
+    public static void cornerTicks(GuiGraphics g, int x, int y, int w, int h) {
+        stroke(g, ArfTokens.ACCENT, x + 1.5F, y + CORNER + 0.5F, x + CORNER + 0.5F, y + 1.5F, 1);
+        stroke(g, ArfTokens.ACCENT, x + w - CORNER - 0.5F, y + h - 1.5F, x + w - 1.5F, y + h - CORNER - 0.5F, 1);
     }
 
     /**

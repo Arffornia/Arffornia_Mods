@@ -1,6 +1,6 @@
-// 1.21.1	2026-12-23T23:23:21.772600397	Arffornia multiblocks
+// 1.21.1	2026-12-23T23:45:59.704865024	Arffornia multiblocks
 7d76c47de80f99e85cf1635ec0503b168f428059 assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/alloy_furnace.md
-cd2264d1ea51e4edfd5a94ffd06db621501e5b46 assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/assembler.md
+b8be87245a471b6abb9b6e02d4c1be9dab52f4df assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/assembler.md
 c8f06b78e6307d2f448c0d64fd769a8584eb9b0f assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/calorimeter.md
 aa3fc1bbb4ae4f44a894be3076966d6b6a4ecd69 assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/particle_injector.md
 d02ae645a68d2a252f79dc0c9912f4b98c81d497 assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/quantum_trap.md
@@ -10,7 +10,7 @@ fa2213ee06ad230f27e0a39a93bcd1379c74ad10 assets/arffornia/guides/arffornia/guide
 23019d0b3e265c03ef856a6dcdb8478a3fbea6aa assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/tunnel_kiln.md
 3c654aed82552d6bbbbed181920ca04ebd22f5c5 assets/arffornia/guides/arffornia/guide/_fr_fr/multiblocks/void_analyser.md
 fb878284a4e1c2d513c018350c2dd6c32633d34c assets/arffornia/guides/arffornia/guide/multiblocks/alloy_furnace.md
-ac3e74c1adf706b76c371153a783e6ee0f4e882e assets/arffornia/guides/arffornia/guide/multiblocks/assembler.md
+f4829157772b3c1034def10630823b5474ca4837 assets/arffornia/guides/arffornia/guide/multiblocks/assembler.md
 e84d5e1b3371455e0f5e51d641a3589d8f408878 assets/arffornia/guides/arffornia/guide/multiblocks/calorimeter.md
 a91e27ba9de3f48f22e212d13b43364da8b75339 assets/arffornia/guides/arffornia/guide/multiblocks/particle_injector.md
 b95fbc4ead0dac76de3f3f8794acee2f52c543b8 assets/arffornia/guides/arffornia/guide/multiblocks/quantum_trap.md
@@ -29,7 +29,7 @@ e272bb168f738f4dbb0774b8f05930fdd8afd4b3 data/arffornia/multiblock/smelter.json
 2c7a18c0c5103ecb04605a596365eedef30564fe data/arffornia/multiblock/spectrometer.json
 80da3837fe32a264687558813501db9533c850f2 data/arffornia/multiblock/tunnel_kiln.json
 867d0156102a6fca8e81e03ff2a0bdd59c37fab8 data/arffornia/multiblock/void_analyser.json
-b100fe9fc20a60d9a0e489a77088578db1ef4168 data/arffornia/structure/multiblock/assembler.nbt
+2c569b4f430325e9e4aa78484a8c38342783c5fc data/arffornia/structure/multiblock/assembler.nbt
 057dcd69ae0ca39172021eedd9804a43436d92d4 data/arffornia/structure/multiblock/calorimeter.nbt
 af71bc074f9361cae4d57f72abd897632067578c data/arffornia/structure/multiblock/particle_injector.nbt
 b0404695a63b39d4f403a1b8d5a1cb992c7666b5 data/arffornia/structure/multiblock/quantum_trap.nbt

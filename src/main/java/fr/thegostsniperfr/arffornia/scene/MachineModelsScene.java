@@ -2,7 +2,12 @@ package fr.thegostsniperfr.arffornia.scene;
 
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
+import fr.thegostsniperfr.arffornia.machine.assembler.AssemblerBlockEntity;
+import fr.thegostsniperfr.arffornia.fluid.ModFluids;
+import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
+import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,6 +19,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import java.util.ArrayList;
@@ -34,6 +41,8 @@ final class MachineModelsScene {
     private static final int APART = 160;
     /** One whole cycle of the Smelter's model, two ticks a frame. */
     private static final int CYCLE_FRAMES = 60;
+    /** One step of the Assembler's line, from a stop to the same stop of the next part. */
+    private static final int LINE_FRAMES = 50;
 
     private MachineModelsScene() {
     }
@@ -70,10 +79,77 @@ final class MachineModelsScene {
         return shots;
     }
 
-    private static MultiblockMachineBlockEntity formed(ServerLevel level, ServerPlayer player, BlockPos controller, Block trigger) {
-        for (BlockPos pos : BlockPos.betweenClosed(controller.offset(-12, -2, -12), controller.offset(12, -2, 12))) {
+    static List<Shot> assembler(ServerLevel level, ServerPlayer player, BlockPos ground) {
+        BlockPos controller = ground.above();
+        List<Shot> shots = new ArrayList<>();
+        assemblerDriven(level, player, controller, PortKind.FIREBOX);
+        Vec3 floor = Vec3.atBottomCenterOf(controller).add(0, 0, -0.5);
+        Predicate<MinecraftServer> working = ignored -> machine(level, controller).working();
+        shots.addAll(around("assembler_idle", floor, 6.2, NOON, ignored -> true, nothing()));
+        shots.add(frames("assembler_start", floor.add(0.6, EYE, 5), floor.add(0, 1.4, 0), NOON, working, ignored -> assemble(machine(level, controller)), 2 * LINE_FRAMES));
+        shots.addAll(around("assembler_working", floor, 6.2, NOON, working, nothing()));
+        shots.add(frames("assembler_line", floor.add(0.6, EYE + 0.3, 3.6), floor.add(0.2, 1.2, 0), NOON, working, nothing(), 2 * LINE_FRAMES));
+        shots.add(frames("assembler_exit", floor.add(3.2, EYE, 3.2), floor.add(1.7, 0.7, 0.4), NOON, working, nothing(), 2 * LINE_FRAMES));
+        shots.addAll(around("assembler_night", floor, 6.2, MIDNIGHT, working, nothing()));
+        shots.add(frames("assembler_blocked", floor.add(3.2, EYE, 3.2), floor.add(1.7, 0.7, 0.4), NOON,
+                ignored -> machine(level, controller).blocked(), ignored -> fillOutputs(machine(level, controller), new ItemStack(ModItems.TARRED_PLANK.get(), 64)), 4 * LINE_FRAMES));
+
+        BlockPos powered = controller.offset(APART, 0, 0);
+        assemblerDriven(level, player, powered, PortKind.ENERGY_INPUT);
+        Vec3 there = Vec3.atBottomCenterOf(powered).add(0, 0, -0.5);
+        shots.add(shot("assembler_energy", there.add(-5, EYE, 3), there.add(-1, 1.3, 0), NOON, ignored -> machine(level, powered).working(), ignored -> {
+            machine(level, powered).energy().setEnergy(machine(level, powered).energy().getMaxEnergyStored());
+            assemble(machine(level, powered));
+        }));
+        BlockPos kinetic = controller.offset(2 * APART, 0, 0);
+        if (assemblerOnCreate(level, player, kinetic)) {
+            Vec3 base = Vec3.atBottomCenterOf(kinetic).add(0, 0, -0.5);
+            shots.add(shot("assembler_kinetic", base.add(-5, EYE, 3), base.add(-1, 1.3, 0), NOON, ignored -> machine(level, kinetic).working(), ignored -> assemble(machine(level, kinetic))));
+        }
+        return shots;
+    }
+
+    private static void assemblerDriven(ServerLevel level, ServerPlayer player, BlockPos controller, PortKind drive) {
+        pave(level, controller.below());
+        SceneBuilder.place(level, controller, ModBlocks.ASSEMBLER_CONTROLLER.get(), Direction.SOUTH);
+        SceneBuilder.fill(level, controller, Direction.SOUTH);
+        level.setBlockAndUpdate(drive(controller), PortBlock.of(drive, Direction.WEST));
+        SceneBuilder.form(level, player, controller);
+    }
+
+    private static boolean assemblerOnCreate(ServerLevel level, ServerPlayer player, BlockPos controller) {
+        pave(level, controller.below());
+        SceneBuilder.place(level, controller, ModBlocks.ASSEMBLER_CONTROLLER.get(), Direction.SOUTH);
+        SceneBuilder.fill(level, controller, Direction.SOUTH);
+        level.removeBlock(drive(controller), false);
+        if (!HandBlocksScene.motorised(level, drive(controller), Direction.WEST, Direction.WEST)) {
+            return false;
+        }
+        SceneBuilder.form(level, player, controller);
+        return true;
+    }
+
+    /** The drive of a south-facing Assembler: the back corner on the left of a player who faces it. */
+    private static BlockPos drive(BlockPos controller) {
+        return controller.offset(-2, 0, -1);
+    }
+
+    private static void assemble(MultiblockMachineBlockEntity machine) {
+        if (machine.fireboxes() > 0) {
+            machine.fuelSlot().setStackInSlot(0, new ItemStack(Items.COAL, 64));
+        }
+        ((AssemblerBlockEntity) machine).fluidInput().fill(new FluidStack(ModFluids.WOOD_TAR.get(), 4_000), IFluidHandler.FluidAction.EXECUTE);
+        ItemHandlerHelper.insertItem(machine.itemView(SideMode.INPUT), new ItemStack(Items.OAK_PLANKS, 64), false);
+    }
+
+    private static void pave(ServerLevel level, BlockPos ground) {
+        for (BlockPos pos : BlockPos.betweenClosed(ground.offset(-12, 0, -12), ground.offset(12, 0, 12))) {
             level.setBlock(pos, Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
+    }
+
+    private static MultiblockMachineBlockEntity formed(ServerLevel level, ServerPlayer player, BlockPos controller, Block trigger) {
+        pave(level, controller.below(2));
         SceneBuilder.place(level, controller, trigger, Direction.SOUTH);
         SceneBuilder.fill(level, controller, Direction.SOUTH);
         return (MultiblockMachineBlockEntity) SceneBuilder.form(level, player, controller);

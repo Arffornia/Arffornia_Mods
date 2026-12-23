@@ -62,6 +62,7 @@ public final class PonderScreenTestRun {
         scene(plan, ArfforniaPonder.SPACE_ELEVATOR, 50, 135, 280, 365, 445, 545);
         scene(plan, ArfforniaPonder.STAGE_BAND, 60, 200, 270, 350, 410, 445);
         scene(plan, ArfforniaPonder.SMELTER, 30, 110, 200, 260, 335, 395, 430, 480, 600);
+        scene(plan, ArfforniaPonder.ASSEMBLER, 60, 160, 260, 360, 460, 560, 660, 780, 900);
         plan.add(new Shot("hold-w-smelter", () -> {
             Minecraft.getInstance().setScreen(null);
             require(ArfforniaPonder.openFor(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get())), "no scene for the Smelter");

@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket.Status;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
+import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +30,14 @@ public final class PathMeeting {
     private static final Map<UUID, String> KNOWN = new ConcurrentHashMap<>();
     private static final Map<UUID, CompletableFuture<PathsClient.Meeting>> ASKING = new ConcurrentHashMap<>();
     private static final Set<UUID> CHOOSING = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, Answer> LAST = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> CHOSE_AT = new ConcurrentHashMap<>();
+    /** How long an answer serves again, and how long a player waits between two choices. */
+    private static final long REST_MS = 5000;
     private static volatile PathsClient client;
+
+    private record Answer(PathsClient.Meeting meeting, long at) {
+    }
 
     private PathMeeting() {
     }
@@ -55,10 +63,16 @@ public final class PathMeeting {
     /** One question to the website at a time per player, whose answer serves every request made meanwhile. */
     private static void meet(ServerPlayer player, Consumer<PathsClient.Meeting> then) {
         UUID id = player.getUUID();
+        Answer last = LAST.get(id);
+        if (last != null && Util.getMillis() - last.at() < REST_MS) {
+            then.accept(last.meeting());
+            return;
+        }
         CompletableFuture<PathsClient.Meeting> asked = ASKING.computeIfAbsent(id, client()::meet);
         asked.whenComplete((meeting, error) -> ASKING.remove(id, asked));
         asked.whenCompleteAsync((meeting, error) -> {
             if (!player.hasDisconnected()) {
+                LAST.put(id, new Answer(meeting, Util.getMillis()));
                 remember(player, meeting);
                 then.accept(meeting);
             }
@@ -66,13 +80,20 @@ public final class PathMeeting {
     }
 
     private static void remember(ServerPlayer player, PathsClient.Meeting meeting) {
-        if (meeting != null && meeting.active() != null) {
+        if (meeting == null) {
+            return;
+        }
+        if (meeting.active() == null) {
+            KNOWN.remove(player.getUUID());
+        } else {
             KNOWN.put(player.getUUID(), meeting.active());
         }
     }
 
     public static void forget(UUID player) {
         KNOWN.remove(player);
+        LAST.remove(player);
+        CHOSE_AT.remove(player);
     }
 
     /** Opens the four paths; a website that does not answer is said on the same screen. */
@@ -90,12 +111,22 @@ public final class PathMeeting {
     }
 
     public static void choose(ServerPlayer player, String key) {
-        if (PlayerPath.of(key).isEmpty() || !CHOOSING.add(player.getUUID())) {
+        if (PlayerPath.of(key).isEmpty()) {
             return;
         }
+        Long before = CHOSE_AT.get(player.getUUID());
+        if (before != null && Util.getMillis() - before < REST_MS) {
+            meet(player, meeting -> show(player, meeting, Status.UNAVAILABLE));
+            return;
+        }
+        if (!CHOOSING.add(player.getUUID())) {
+            return;
+        }
+        CHOSE_AT.put(player.getUUID(), Util.getMillis());
         client().choose(player.getUUID(), key).whenCompleteAsync((choice, error) -> {
             CHOOSING.remove(player.getUUID());
             ASKING.remove(player.getUUID());
+            LAST.remove(player.getUUID());
             if (player.hasDisconnected()) {
                 return;
             }

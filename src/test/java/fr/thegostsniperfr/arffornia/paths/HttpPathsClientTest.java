@@ -29,15 +29,19 @@ class HttpPathsClientTest {
     private HttpPathsClient client;
     private volatile int stateStatus = 200;
     private volatile int choiceStatus = 200;
+    private final java.util.concurrent.atomic.AtomicInteger catalogueReads = new java.util.concurrent.atomic.AtomicInteger();
     private volatile String choiceBody = "";
 
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/api/auth/token/svc", exchange -> respond(exchange, 200, "{\"token\":\"t\"}"));
-        server.createContext("/api/paths", exchange -> respond(exchange, 200, """
+        server.createContext("/api/paths", exchange -> {
+            catalogueReads.incrementAndGet();
+            respond(exchange, 200, """
                 {"paths": [{"key": "workshop", "levels": [{"level": 1, "contents": [
-                  {"type": "item", "item": "create:cogwheel", "count": 8}, {"type": "cosmetic", "key": "arffornia:title/tinkerer"}]}]}]}"""));
+                  {"type": "item", "item": "create:cogwheel", "count": 8}, {"type": "cosmetic", "key": "arffornia:title/tinkerer"}]}]}]}""");
+        });
         server.createContext(ROUTE, exchange -> respond(exchange, stateStatus, "{\"active_path\": null, \"paths\": []}"));
         server.createContext(ROUTE + "/active", exchange -> {
             choiceBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
@@ -65,6 +69,15 @@ class HttpPathsClientTest {
         PathsClient.Meeting meeting = client.meet(PLAYER).join();
 
         assertEquals(new PathsClient.Meeting(null, Map.of("workshop", List.of(new PathsClient.KitItem("create:cogwheel", 8)))), meeting);
+    }
+
+    @Test
+    void readsThePathsOnceForEveryPlayerWhoMeetsThem() {
+        client.meet(PLAYER).join();
+
+        client.meet(PLAYER).join();
+
+        assertEquals(1, catalogueReads.get());
     }
 
     @Test

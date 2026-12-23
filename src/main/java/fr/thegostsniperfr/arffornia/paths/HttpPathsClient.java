@@ -11,10 +11,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 public final class HttpPathsClient implements PathsClient {
     private final ApiHttp http;
     private final Logger logger;
+
+    private static final long CATALOGUE_NS = TimeUnit.MINUTES.toNanos(10);
+
+    private volatile Catalogue catalogue;
+
+    private record Catalogue(JsonObject json, long at) {
+    }
 
     public HttpPathsClient(ApiHttp http, Logger logger) {
         this.http = http;
@@ -27,11 +35,25 @@ public final class HttpPathsClient implements PathsClient {
 
     @Override
     public CompletableFuture<Meeting> meet(UUID player) {
-        CompletableFuture<JsonObject> catalogue = http.getJson("/paths", JsonObject.class, "paths");
+        CompletableFuture<JsonObject> catalogue = catalogue();
         CompletableFuture<JsonObject> state = http.getJsonAsService(playerPaths(player), JsonObject.class, "player paths", null);
         return catalogue.thenCombine(state, HttpPathsClient::meeting).exceptionally(error -> {
             logger.error("Reading the paths failed: {}", error.getMessage());
             return null;
+        });
+    }
+
+    /** The paths are the same for every player and change with a website release, not while a player reads them. */
+    private CompletableFuture<JsonObject> catalogue() {
+        Catalogue known = catalogue;
+        if (known != null && System.nanoTime() - known.at() < CATALOGUE_NS) {
+            return CompletableFuture.completedFuture(known.json());
+        }
+        return http.<JsonObject>getJsonAsService("/paths", JsonObject.class, "paths", null).thenApply(json -> {
+            if (json != null) {
+                catalogue = new Catalogue(json, System.nanoTime());
+            }
+            return json;
         });
     }
 

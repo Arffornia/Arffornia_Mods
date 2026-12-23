@@ -7,7 +7,9 @@ import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Req
 import fr.thegostsniperfr.arffornia.paths.InMemoryPathsClient;
 import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.paths.PlayerPath;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
+import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,6 +63,36 @@ public final class PathMeetingGameTests {
                 .thenIdle(5)
                 .thenExecute(() -> {
                     helper.assertTrue(shown(player).isEmpty() && PathMeeting.known(player).isEmpty(), "ignored");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void leavingTheTourOpensThePathsToWhoHasNone(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> Tutorials.leave(player, TutorialHooks.LeaveReason.SKIP_TUTORIAL))
+                .thenWaitUntil(() -> helper.assertTrue(shown(player).map(ClientboundPathsPacket::status).equals(Optional.of(Status.OPEN)), "the paths open"))
+                .thenExecute(() -> leaveServer(player))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void leavingTheTourOpensNothingToWhoHasAPath(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        PathMeeting.client().choose(player.getUUID(), "grower").join();
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> Tutorials.leave(player, TutorialHooks.LeaveReason.SKIP_TUTORIAL))
+                .thenWaitUntil(() -> helper.assertTrue(PathMeeting.known(player).isPresent(), "their path was read after the tour"))
+                .thenExecute(() -> {
+                    helper.assertTrue(shown(player).isEmpty(), "nothing opens");
                     leaveServer(player);
                 })
                 .thenSucceed();

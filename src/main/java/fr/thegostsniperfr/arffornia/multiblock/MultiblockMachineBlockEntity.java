@@ -206,7 +206,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     /** Any block of the structure takes the signal: once formed, a player cannot tell where the controller was. */
     @Override
     protected boolean powered(ServerLevel level) {
-        return super.powered(level) || parts.stream().anyMatch(pos -> level.isLoaded(pos) && level.hasNeighborSignal(pos));
+        return super.powered(level) || parts.stream().anyMatch(pos -> level.isAreaLoaded(pos, 1) && level.hasNeighborSignal(pos));
     }
 
     /** Rotation first, since it costs nothing once a wheel turns, then FE, then fuel. */

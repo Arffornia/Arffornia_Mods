@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import io.netty.channel.embedded.EmbeddedChannel;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.compat.create.CreateTestSupport;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineBlock;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
@@ -930,6 +931,23 @@ public final class SmelterGameTests {
         sneakWithWrench(helper, owner, CENTRE.offset(CONTROLLER));
 
         helper.assertTrue(!machine.isRemoved() && machine.parts().size() == 26 && helper.getBlockState(stone).is(Blocks.BRICKS), "Nothing should come off");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void sneakingWithTheWrenchOnTheKineticPortOfAFormedSmelterLeavesItStanding(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        FakePlayer owner = playerOnProgression(helper, id);
+        Built built = build(helper, Rotation.NONE, Mirror.NONE);
+        BlockState port = CreateTestSupport.kineticPort(Direction.NORTH);
+        helper.setBlock(built.at(FIREBOX), port);
+        Multiblocks.Result result = wrench(helper, owner, built.at(CONTROLLER));
+        helper.assertTrue(result == Multiblocks.Result.FORMED, "Smelter should form, got " + result);
+        MultiblockMachineBlockEntity machine = (MultiblockMachineBlockEntity) helper.getBlockEntity(built.at(CONTROLLER));
+
+        sneakWithWrench(helper, owner, built.at(FIREBOX));
+
+        helper.assertTrue(!machine.isRemoved() && helper.getBlockState(built.at(FIREBOX)).equals(port), "The Smelter should stay formed with its port");
         helper.succeed();
     }
 

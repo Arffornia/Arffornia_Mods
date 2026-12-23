@@ -141,6 +141,9 @@ public final class Multiblocks {
 
     /** Whether the block at {@code pos} is one of this mod's that some structure is built from, and not yet part of one. */
     public static boolean isLoosePart(Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof FormsInPlace inPlace && inPlace.isInStructure()) {
+            return false;
+        }
         Block block = level.getBlockState(pos).getBlock();
         return BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Arffornia.MODID)
                 && MultiblockDefinitions.all(level).stream().anyMatch(definition -> MultiblockPlan.of(definition).accepted().contains(block));

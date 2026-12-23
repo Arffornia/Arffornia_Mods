@@ -26,7 +26,7 @@ paths:
   trigger at a time (`HologramTarget`), lowest layer first, while the player holds the Wrench or a block of the plan,
   for 12 s after, or for 30 s after a right-click, which also prints `Multiblocks.status` unless the hologram
   already says it on that controller (too low, complete). Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
-  never the player, whatever blocks stand around it (a structure built another way and one block short keeps its own); a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
+  never the player, whatever blocks stand around it (a cuboid whose connected blocks put the controller in one side face takes that front; a structure built another way and one block short keeps its own); a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).
   A port has a front (`PortBlock.FACING`, towards the player who placed it, on a side no full block covers; the kinetic one goes by Create's axis) that is only its look: matching compares blocks, never states,
@@ -44,7 +44,7 @@ paths:
   `layout` 2 predates it: it idles until a player is within 32 blocks, then comes apart like a broken controller,
   dropping its items and fuel (its tank is lost) in front of them; it keeps no `layout` while it waits;
   a structure with fireboxes keeps one fuel slot (`MultiblockMachineBlockEntity.fuel`, filled by hand or through any
-  firebox) and burns it at the vanilla rate when its FE buffer cannot pay (`MachineBlockEntity.drawPower`). The
+  firebox) and burns it at the vanilla rate when its FE buffer cannot pay (`MachineBlockEntity.drawPower`); a lit item burns down even when nothing is crafted, as in a furnace. The
   Smelter (`SmelterBlockEntity`, 3 inputs) takes one fluid output port in a middle-layer brick: a 4,000 mB tank for
   recipe `fluid_results`; without it such a recipe waits (`NO_FLUID_PORT`). A port part fills or empties a held bucket.
   Recipes with `fluid_ingredients` run only on a machine with a fluid input (`MachineBlockEntity.fluidInput`): checked

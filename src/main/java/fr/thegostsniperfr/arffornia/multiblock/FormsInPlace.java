@@ -11,4 +11,6 @@ public interface FormsInPlace {
     void joinStructure(BlockPos master);
 
     void leaveStructure();
+
+    boolean isInStructure();
 }

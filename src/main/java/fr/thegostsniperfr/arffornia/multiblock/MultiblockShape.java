@@ -20,8 +20,8 @@ public interface MultiblockShape {
     Optional<Formation> match(BlockGetter level, BlockPos trigger);
 
     /**
-     * The blocks still missing or wrong around {@code trigger}, with the front facing {@code preferredFacing} wherever
-     * the shape has a front. Positions are absolute and states oriented.
+     * The blocks still missing or wrong around {@code trigger}, with the front facing {@code preferredFacing} unless
+     * the shape lets the blocks already built decide it ({@link CuboidShape}). Positions are absolute and states oriented.
      */
     List<BlockPlacement> missing(BlockGetter level, BlockPos trigger, Direction preferredFacing);
 

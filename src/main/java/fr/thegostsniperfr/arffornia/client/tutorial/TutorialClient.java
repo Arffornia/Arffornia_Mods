@@ -6,6 +6,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeys;
+import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
 import fr.thegostsniperfr.arffornia.client.web.WebProgression;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
@@ -72,6 +74,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     private int queuePosition;
     private int queueMinutes;
     private boolean welcomePending;
+    private boolean keysChecked;
     private final Deque<Screen> pendingCards = new ArrayDeque<>();
 
     private TutorialClient() {
@@ -360,6 +363,13 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         if (mc.player == null || mc.screen != null || mc.player.tickCount < 40 || TutorialCamera.active() || SceneRun.active()) {
             return;
         }
+        if (!keysChecked) {
+            keysChecked = true;
+            if (!BeginnerKeys.unset().isEmpty()) {
+                mc.setScreen(new BeginnerKeysScreen());
+                return;
+            }
+        }
         if (welcomePending) {
             welcomePending = false;
             mc.setScreen(new WelcomeScreen());
@@ -374,6 +384,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     }
 
     public void reset() {
+        keysChecked = false;
         step = null;
         stepClosed = false;
         TutorialTrail.reset();

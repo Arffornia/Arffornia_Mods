@@ -1,0 +1,68 @@
+package fr.thegostsniperfr.arffornia.client.keys;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.client.settings.KeyModifier;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The few keys a player who knows neither the pack nor modded Minecraft needs, whether each is set, and the pack's
+ * setting for the ones that are not.
+ */
+public final class BeginnerKeys {
+    /** In the order a newcomer needs them; each has a line {@code gui.arffornia.keys.<name>.use} saying what it is for. */
+    public static final List<String> NAMES = List.of(
+            "key.arffornia.open_graph",
+            "key.arffornia.tutorial_menu",
+            "key.inventory",
+            "key.jei.showRecipe",
+            "key.jei.showUses",
+            "justzoom.keybinds.keybind.zoom");
+
+    private BeginnerKeys() {
+    }
+
+    /** The keys of the list this client has; a mod that is not installed has none. */
+    public static List<KeyMapping> present() {
+        List<KeyMapping> found = new ArrayList<>();
+        for (String name : NAMES) {
+            for (KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
+                if (mapping.getName().equals(name)) {
+                    found.add(mapping);
+                }
+            }
+        }
+        return found;
+    }
+
+    public static List<KeyMapping> unset() {
+        return present().stream().filter(KeyMapping::isUnbound).toList();
+    }
+
+    /** Gives the unset keys the pack's setting, else their mod's default; the keys the player chose stay theirs. */
+    public static void setMissing() {
+        Map<String, PackKeys.Key> pack;
+        try {
+            pack = PackKeyDefaults.load();
+        } catch (IOException e) {
+            Arffornia.LOGGER.error("Pack key defaults unreadable, using each mod's own", e);
+            pack = Map.of();
+        }
+        for (KeyMapping mapping : unset()) {
+            PackKeys.Key key = pack.get(mapping.getName());
+            if (key == null) {
+                mapping.setToDefault();
+            } else {
+                mapping.setKeyModifierAndCode(KeyModifier.valueFromString(key.modifier()), InputConstants.getKey(key.key()));
+            }
+        }
+        KeyMapping.resetMapping();
+        Minecraft.getInstance().options.save();
+    }
+}

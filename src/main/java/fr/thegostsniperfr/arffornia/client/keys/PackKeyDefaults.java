@@ -64,7 +64,7 @@ public final class PackKeyDefaults {
         }
     }
 
-    private static Map<String, PackKeys.Key> load() throws IOException {
+    static Map<String, PackKeys.Key> load() throws IOException {
         return PackKeys.parseDefaults(Arrays.asList(new String(resource(), StandardCharsets.UTF_8).split("\n")));
     }
 

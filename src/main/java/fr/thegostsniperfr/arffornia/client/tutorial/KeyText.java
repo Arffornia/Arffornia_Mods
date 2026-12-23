@@ -85,10 +85,13 @@ public final class KeyText {
         return out;
     }
 
-    /** The binding of a key mapping as {@code [Ctrl + U]}, in the tutorial orange. */
+    /** The binding of a key mapping as {@code [Ctrl + U]}, in the tutorial orange; a key the player never set says which one. */
     public static Component key(String mapping) {
         for (KeyMapping key : Minecraft.getInstance().options.keyMappings) {
             if (key.getName().equals(mapping)) {
+                if (key.isUnbound()) {
+                    return bracket(Component.translatable("gui.arffornia.tutorial.key_unset", Component.translatable(mapping)));
+                }
                 boolean rightClick = key.getKey().equals(InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_RIGHT));
                 return bracket(rightClick ? Component.translatable("gui.arffornia.tutorial.right_click") : key.getTranslatedKeyMessage());
             }

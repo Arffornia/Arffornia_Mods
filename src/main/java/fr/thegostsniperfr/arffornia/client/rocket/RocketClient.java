@@ -94,6 +94,7 @@ public final class RocketClient {
         long now = System.nanoTime();
         float elapsed = Math.min(1, (now - lastFrame) / 1e9F);
         lastFrame = now;
+        RocketBench.frame();
         RocketTimers.beginFrame();
         RocketShow shown = current();
         if (mc.level == null || shown == null) {

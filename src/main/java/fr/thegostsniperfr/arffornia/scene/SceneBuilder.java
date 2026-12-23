@@ -104,7 +104,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "hand_machines", "perf", "rocket", "rocket_fps", "smelter_screen", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "hand_machines", "perf", "rocket", "rocket_fps", "rocket_bench", "rocket_bench_quick", "smelter_screen", "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -171,6 +171,9 @@ public final class SceneBuilder {
         }
         if (scene.equals("rocket")) {
             shots.addAll(RocketScene.pictures(origin));
+        }
+        if (scene.startsWith("rocket_bench")) {
+            shots.addAll(RocketScene.bench(origin, scene.endsWith("quick")));
         }
         if (scene.equals("rocket_fps")) {
             shots.addAll(RocketScene.timings(origin));

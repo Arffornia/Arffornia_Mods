@@ -13,12 +13,22 @@ public final class RocketSceneHooks {
         if (!shot.startsWith(RocketScene.PREFIX)) {
             return;
         }
+        if (shot.contains("bench")) {
+            RocketQuality.forced = null;
+            RocketBench.start(shot.contains("quick") ? 0.25 : 1);
+            return;
+        }
         RocketClient.hidden = shot.contains("_off");
         for (RocketQuality quality : RocketQuality.values()) {
             if (shot.contains("_" + quality.name().toLowerCase(Locale.ROOT))) {
                 RocketQuality.forced = quality;
             }
         }
+    }
+
+    /** A benchmark is playing: the shot is its result screen. */
+    public static boolean busy() {
+        return RocketBench.running();
     }
 
     public static void startTiming() {

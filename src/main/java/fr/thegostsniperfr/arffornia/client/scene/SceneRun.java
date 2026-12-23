@@ -155,6 +155,10 @@ public final class SceneRun {
                     }
                     return;
                 }
+                if (RocketSceneHooks.busy()) {
+                    ticks = 0;
+                    return;
+                }
                 if (captureArmed || ticks < MIN_SHOT_TICKS || !mc.levelRenderer.hasRenderedAllSections()) {
                     return;
                 }

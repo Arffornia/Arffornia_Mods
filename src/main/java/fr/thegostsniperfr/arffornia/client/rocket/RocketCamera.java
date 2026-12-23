@@ -106,7 +106,7 @@ final class RocketCamera {
         Vec3 base = RocketClient.base(show);
         double dx = film.lookX - film.x, dy = film.lookY - film.y, dz = film.lookZ - film.z;
         float yaw = (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG), pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
-        float u = Math.min(1, (System.nanoTime() - joinedAt) / 1e9F / JOIN_SECONDS);
+        float u = RocketBench.running() ? 1 : Math.min(1, (System.nanoTime() - joinedAt) / 1e9F / JOIN_SECONDS);
         u = u * u * (3 - 2 * u);
         place(new Vec3(Mth.lerp(u, joinedFrom.x, base.x + film.x), Mth.lerp(u, joinedFrom.y, base.y + film.y), Mth.lerp(u, joinedFrom.z, base.z + film.z)),
                 Mth.rotLerp(u, joinedYaw, yaw), Mth.lerp(u, joinedPitch, pitch));

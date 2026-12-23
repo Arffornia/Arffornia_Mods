@@ -65,6 +65,11 @@ public final class RocketScene {
         return shots;
     }
 
+    /** The player's benchmark, whole or quick, then its result screen. */
+    static List<Shot> bench(BlockPos base, boolean quick) {
+        return List.of(shot(base, quick ? "rocket_bench_quick" : "rocket_bench", -0.001, NOON, 30, 6, 40, 0, 34, 0));
+    }
+
     private static Shot shot(BlockPos base, String name, double seconds, int time, double x, double y, double z, double tx, double ty, double tz) {
         Vec3 foot = Vec3.atBottomCenterOf(base);
         return new Shot(name, foot.add(x, y, z), foot.add(tx, ty, tz), Optional.empty(), server -> true, server -> {

@@ -9,6 +9,7 @@ import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +60,7 @@ public final class PathMeeting {
     /** The website said something that contradicts the last answer: ask again. */
     static void refreshNow(ServerPlayer player) {
         LAST.remove(player.getUUID());
+        ASKING.remove(player.getUUID());
         meet(player, (online, meeting) -> {
         });
     }
@@ -78,6 +80,7 @@ public final class PathMeeting {
         }
         boolean choosing = CHOOSING.contains(id);
         Long choseAt = CHOSE_AT.get(id);
+        PathState known = player.getData(ModAttachments.PATHS);
         CompletableFuture<PathsClient.Meeting> asked = ASKING.computeIfAbsent(id, client()::meet);
         asked.whenComplete((meeting, error) -> ASKING.remove(id, asked));
         asked.whenCompleteAsync((meeting, error) -> {
@@ -89,7 +92,8 @@ public final class PathMeeting {
                 return;
             }
             LAST.put(id, new Answer(meeting, Util.getMillis()));
-            if (meeting != null) {
+            // A report answered meanwhile knows more than this read, which may be older.
+            if (meeting != null && known.equals(online.getData(ModAttachments.PATHS))) {
                 Quests.accept(online, meeting.state());
             }
             then.accept(online, meeting);
@@ -137,19 +141,25 @@ public final class PathMeeting {
             if (online == null) {
                 return;
             }
+            boolean started = online.getData(ModAttachments.PATHS).standings().containsKey(key);
             if (choice == PathsClient.Choice.CHOSEN) {
                 Quests.accept(online, online.getData(ModAttachments.PATHS).withActive(key));
             }
-            Status answer = choice == PathsClient.Choice.CHOSEN ? Status.CHOSEN : choice == PathsClient.Choice.TOO_SOON ? Status.TOO_SOON : Status.UNAVAILABLE;
+            Status answer = choice == PathsClient.Choice.CHOSEN ? started ? Status.RETURNED : Status.CHOSEN
+                    : choice == PathsClient.Choice.TOO_SOON ? Status.TOO_SOON : Status.UNAVAILABLE;
             meet(online, (now, meeting) -> show(now, meeting, answer));
         }, player.server);
     }
 
     private static void show(ServerPlayer player, PathsClient.Meeting meeting, Status status) {
-        Map<String, List<PathsClient.KitItem>> kits = meeting == null ? Map.of() : meeting.firstKits();
-        List<ClientboundPathsPacket.Offer> offers = Arrays.stream(PlayerPath.values())
-                .map(path -> new ClientboundPathsPacket.Offer(path.key(), stacks(kits.getOrDefault(path.key(), List.of())))).toList();
-        TutorialUi.sendTo(player, new ClientboundPathsPacket(status, known(player).map(PlayerPath::key).orElse(""), offers));
+        Map<String, PathsClient.Offer> offers = meeting == null ? Map.of() : meeting.offers();
+        List<ClientboundPathsPacket.Offer> shown = Arrays.stream(PlayerPath.values()).map(path -> {
+            PathsClient.Offer offer = offers.getOrDefault(path.key(), PathsClient.Offer.NONE);
+            return new ClientboundPathsPacket.Offer(path.key(), player.getData(ModAttachments.PATHS).standings().containsKey(path.key()), stacks(offer.kit()), offer.levelNames().stream().<Component>map(PathTitles::text).toList());
+        }).toList();
+        String active = known(player).map(PlayerPath::key).orElse("");
+        Optional<ClientboundPathsPacket.Standing> standing = active.isEmpty() ? Optional.empty() : Optional.of(Quests.standing(player, active));
+        TutorialUi.sendTo(player, new ClientboundPathsPacket(status, active, shown, standing));
     }
 
     private static List<ItemStack> stacks(List<PathsClient.KitItem> kit) {

@@ -73,15 +73,24 @@ public final class HttpPathsClient implements PathsClient {
         if (catalogue == null || state == null) {
             return null;
         }
-        Map<String, List<KitItem>> kits = new HashMap<>();
+        Map<String, Offer> offers = new HashMap<>();
         for (JsonElement element : catalogue.getAsJsonArray("paths")) {
             JsonObject path = element.getAsJsonObject();
+            List<Map<String, String>> levelNames = path.getAsJsonArray("levels").asList().stream().map(level -> texts(level.getAsJsonObject().get("name"))).toList();
             List<KitItem> kit = path.getAsJsonArray("levels").get(0).getAsJsonObject().getAsJsonArray("contents").asList().stream()
                     .map(RewardEntry::parse).filter(RewardEntry.Item.class::isInstance).map(RewardEntry.Item.class::cast)
                     .map(item -> new KitItem(item.item(), item.count())).toList();
-            kits.put(path.get("key").getAsString(), kit);
+            offers.put(path.get("key").getAsString(), new Offer(kit, levelNames));
         }
-        return new Meeting(PathState.parse(state), Map.copyOf(kits));
+        return new Meeting(PathState.parse(state), Map.copyOf(offers));
+    }
+
+    private static Map<String, String> texts(@Nullable JsonElement name) {
+        Map<String, String> texts = new HashMap<>();
+        if (name != null && name.isJsonObject()) {
+            name.getAsJsonObject().entrySet().forEach(entry -> texts.put(entry.getKey(), entry.getValue().getAsString()));
+        }
+        return Map.copyOf(texts);
     }
 
     @Override

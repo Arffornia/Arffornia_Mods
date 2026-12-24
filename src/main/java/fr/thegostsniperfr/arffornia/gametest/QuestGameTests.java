@@ -2,6 +2,10 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.achievement.AchievementState;
+import fr.thegostsniperfr.arffornia.help.NextStep;
+import fr.thegostsniperfr.arffornia.help.NextSteps;
+import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.paths.InMemoryPathsClient;
 import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.paths.PathState;
@@ -21,6 +25,7 @@ import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -282,6 +287,21 @@ public final class QuestGameTests {
     }
 
     @GameTest(template = "platform", batch = BATCH)
+    public static void theScreenShowsWhereThePlayerStandsWithTheMostAdvancedQuestFirst(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        craftClocks(player, 2);
+
+        PathMeeting.open(player);
+
+        ClientboundPathsPacket.Standing standing = PathMeetingGameTests.shown(player).flatMap(ClientboundPathsPacket::standing).orElseThrow();
+        ClientboundPathsPacket.Quest first = standing.quests().getFirst();
+        helper.assertTrue(standing.level() == 1 && standing.nextLevelXp() == 200 && standing.quests().size() == 3, "level and open quests, got " + standing);
+        helper.assertTrue(first.progress() == 2 && first.target() == 3 && first.icon().is(Items.CLOCK), "the nearest to its end comes first, got " + first);
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
     public static void aPathAnsweredAfterARespawnGoesToThePlayerWhoCameBack(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         CompletableFuture<Void> answer = website().delayChoiceOf(player.getUUID());
@@ -292,6 +312,88 @@ public final class QuestGameTests {
 
         helper.assertTrue(PathMeeting.known(respawned).equals(Optional.of(PlayerPath.WORKSHOP)), "on the path they chose");
         leaveServer(respawned);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void theTitleOfTheLevelStandsBesideTheNameInThePlayerListOnly(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        player.refreshTabListName();
+        Component before = player.getTabListDisplayName();
+
+        PathMeeting.choose(player, "workshop");
+
+        Component listed = player.getTabListDisplayName();
+        helper.assertTrue(before == null, "no title without a path, got " + before);
+        helper.assertTrue(listed != null && listed.getString().endsWith("Tinkerer"), "the first title, got " + listed);
+        helper.assertTrue(!player.getDisplayName().getString().contains("Tinkerer"), "the name used in chat stays bare");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    private static long toasts(ServerPlayer player, ClientboundAchievementToastPacket.Kind kind) {
+        return ClientPackets.sentTo(player, ClientboundAchievementToastPacket.class).filter(toast -> toast.kind() == kind).count();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aFinishedQuestIsToldOnceAndTheFirstPickGivesNoNewTitle(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        PathMeeting.choose(player, "workshop");
+
+        craftClocks(player, 3);
+        Quests.onJoin(player);
+
+        helper.assertTrue(toasts(player, ClientboundAchievementToastPacket.Kind.QUEST) == 1, "one toast for the quest");
+        helper.assertTrue(toasts(player, ClientboundAchievementToastPacket.Kind.LEVEL) == 0, "the first title comes with the path");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void anOldReadThatArrivesLateDoesNotTakeBackTheNewLevel(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        TriggerBus.fire(player, TriggerEvent.of("tutorial_completed", Map.of("tutorial", TutorialUi.NEW_PLAYER.toString(), "party", 1)));
+        craftClocks(player, 3);
+        CompletableFuture<Void> oldRead = website().delayMeetingOf(player.getUUID());
+        Quests.onJoin(player);
+        TriggerBus.fire(player, TriggerEvent.of("advancement_earned", Map.of("advancement", "minecraft:story/root")));
+
+        oldRead.complete(null);
+        int level = player.getData(ModAttachments.PATHS).levelOf("workshop");
+        Quests.onJoin(player);
+
+        helper.assertTrue(level == 2, "still at the second level, got " + level);
+        helper.assertTrue(toasts(player, ClientboundAchievementToastPacket.Kind.LEVEL) == 1, "told once");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void comingBackToAPathPromisesNoSecondKit(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        website().switchTo(player.getUUID(), "arcane");
+        Quests.onJoin(player);
+        website().switchTo(player.getUUID(), "workshop");
+
+        PathMeeting.choose(player, "workshop");
+
+        ClientboundPathsPacket shown = PathMeetingGameTests.shown(player).orElseThrow();
+        helper.assertTrue(shown.status() == ClientboundPathsPacket.Status.RETURNED, "back, not chosen, got " + shown.status());
+        helper.assertTrue(shown.offers().stream().filter(ClientboundPathsPacket.Offer::started).count() == 2, "two paths already started");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void theHelpProposesTheMostAdvancedQuest(GameTestHelper helper) {
+        ServerPlayer player = NextStepsGameTests.withoutTheTour(helper);
+        website().switchTo(player.getUUID(), "workshop");
+        Quests.onJoin(player);
+        craftClocks(player, 2);
+
+        helper.assertTrue(NextSteps.of(player).stream().anyMatch(step -> step.show() == NextStep.Show.PATHS && step.icon().is(Items.CLOCK)),
+                "the clocks are proposed, got " + NextSteps.of(player));
+        leaveServer(player);
         helper.succeed();
     }
 

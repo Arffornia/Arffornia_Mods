@@ -37,27 +37,32 @@ public final class LineScreen extends FitScreen {
     private static final int MAX_H = 330;
     private static final int GAP = 6;
     private static final int HEAD = 27;
-    private static final int FOOT = 25;
+    private static final int BACK_W = 44;
+    private static final int BACK_H = 16;
     private static final int LINE = 10;
     private static final int MOST_LINES = 2;
     private static final float BADGE = 12;
     private static final float YAW = 24;
     private static final float PITCH = 20;
+    /** Low enough to look under the Smelter, where the hopper is. */
+    private static final float LOW_PITCH = 12;
     private static final float DEGREES = 0.35F;
     private static final float ZOOM_STEP = 1.12F;
     private static final int RULER = 0xFFFFD9A0;
 
     /** A numbered part of the line, in the order to build it; its texts are {@code gui.arffornia.guide.line.<id>}. */
-    private record Mark(String id, BlockPos pos) {
+    private record Mark(String id, BlockPos pos, boolean isBehind) {
     }
 
-    private static final List<Mark> MARKS = List.of(new Mark("assembler", FirstLine.ASSEMBLER_CONTROLLER), new Mark("firebox", FirstLine.FIREBOX), new Mark("hopper", FirstLine.HOPPER),
-            new Mark("smelter", FirstLine.SMELTER_CONTROLLER), new Mark("tar_out", FirstLine.TAR_OUT), new Mark("tar_in", FirstLine.TAR_IN));
+    private static final List<Mark> MARKS = List.of(new Mark("assembler", FirstLine.ASSEMBLER_CONTROLLER, false), new Mark("firebox", FirstLine.FIREBOX, true),
+            new Mark("hopper", FirstLine.HOPPER, true), new Mark("smelter", FirstLine.SMELTER_CONTROLLER, false), new Mark("tar_out", FirstLine.TAR_OUT, false),
+            new Mark("tar_in", FirstLine.TAR_IN, true));
 
     @Nullable
     private final Screen parent;
     private final FirstLine line;
-    private final PlanView view;
+    private final PlanView front;
+    private final PlanView behind;
     private int layer;
     private int panelX;
     private int panelY;
@@ -65,12 +70,15 @@ public final class LineScreen extends FitScreen {
     private int panelH;
     @Nullable
     private Mark lit;
+    @Nullable
+    private Mark hovered;
 
     private LineScreen(FirstLine line, @Nullable Screen parent) {
         super(Component.translatable("gui.arffornia.guide.line"));
         this.line = line;
         this.parent = parent;
-        view = new PlanView(line.plan(), YAW, PITCH);
+        front = new PlanView(line.plan(), YAW, PITCH);
+        behind = new PlanView(line.plan(), 180 - YAW, LOW_PITCH);
     }
 
     public static void open(@Nullable Screen parent) {
@@ -117,11 +125,15 @@ public final class LineScreen extends FitScreen {
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
         int bodyH = panelH - HEAD - GAP;
-        ViewArea area = new ViewArea(panelX + GAP, panelY + HEAD, sideX() - 2 * GAP - panelX, bodyH);
-        addRenderableOnly(area);
-        addRenderableWidget(new LayerSlider(area.getX() + area.getWidth() - 4 - LayerSlider.WIDTH, area.getY() + 5, line.plan().height(), layer, this::showLayer));
-        addWidget(area);
-        int row = (bodyH - FOOT) / MARKS.size();
+        int half = (bodyH - 2) / 2;
+        ViewArea fromFront = new ViewArea(front, false, panelY + HEAD, half);
+        ViewArea fromBehind = new ViewArea(behind, true, panelY + HEAD + bodyH - half, half);
+        addRenderableOnly(fromFront);
+        addRenderableOnly(fromBehind);
+        addRenderableWidget(new LayerSlider(fromFront.getX() + fromFront.getWidth() - 4 - LayerSlider.WIDTH, fromFront.getY() + 5, line.plan().height(), layer, this::showLayer));
+        addWidget(fromFront);
+        addWidget(fromBehind);
+        int row = bodyH / MARKS.size();
         for (int i = 0; i < MARKS.size(); i++) {
             Mark mark = MARKS.get(i);
             int number = i + 1;
@@ -130,7 +142,7 @@ public final class LineScreen extends FitScreen {
                     () -> toggleLayer(mark.pos().getY() + 1)));
         }
         Component back = Component.translatable("gui.arffornia.guide.back");
-        addRenderableWidget(new SheetButton(sideX(), panelY + panelH - GAP - FOOT + 1, sideWidth(), FOOT - 1, back,
+        addRenderableWidget(new SheetButton(panelX + panelW - GAP - BACK_W, panelY + 6, BACK_W, BACK_H, back,
                 (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(), button.getHeight(), back, false, isLit), this::onClose));
     }
 
@@ -141,7 +153,9 @@ public final class LineScreen extends FitScreen {
 
     private void showLayer(int layer) {
         this.layer = layer;
-        view.showLayers(layer == 0 ? line.plan().height() : layer);
+        int shown = layer == 0 ? line.plan().height() : layer;
+        front.showLayers(shown);
+        behind.showLayers(shown);
     }
 
     private Component name(Mark mark, Block block) {
@@ -152,7 +166,7 @@ public final class LineScreen extends FitScreen {
     private void row(GuiGraphics g, SheetButton button, Mark mark, Block block, int number, boolean isLit) {
         int x = button.getX(), y = button.getY(), height = button.getHeight();
         if (isLit) {
-            lit = mark;
+            hovered = mark;
         }
         g.fill(x, y, x + button.getWidth(), y + height, isLit ? MachineSheetScreen.ROW_LIT : MachineSheetScreen.ROW_FILL);
         badge(g, number, x + 4 + BADGE / 2, y + height / 2F, isLit);
@@ -174,9 +188,11 @@ public final class LineScreen extends FitScreen {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(g, mouseX, mouseY, partialTick);
+        lit = hovered;
+        hovered = null;
         ArfPlate.plate(g, panelX, panelY, panelW, panelH, 6, ArfPlate.EDGE);
         float x = panelX + GAP + ArfKit.text(g, title, ArfKit.Font.DISPLAY, ArfKit.DISPLAY, panelX + GAP, panelY + 7, ArfPlate.TITLE, TutorialPaint.Align.LEFT) + 7;
-        ArfKit.centredText(g, ArfKit.fit(Component.translatable("gui.arffornia.guide.line.about"), ArfKit.Font.TEXT, ArfKit.CAPTION, panelX + panelW - GAP - x), ArfKit.Font.TEXT, ArfKit.CAPTION, x,
+        ArfKit.centredText(g, ArfKit.fit(Component.translatable("gui.arffornia.guide.line.about"), ArfKit.Font.TEXT, ArfKit.CAPTION, panelX + panelW - 2 * GAP - BACK_W - x), ArfKit.Font.TEXT, ArfKit.CAPTION, x,
                 panelY + 5, 18, MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT);
     }
 
@@ -190,30 +206,34 @@ public final class LineScreen extends FitScreen {
         minecraft.setScreen(parent);
     }
 
-    /** The line in 3D with a number on each part and its layers counted at its left: drag to turn, scroll to zoom. */
+    /** The line in 3D from one side, with a number on each part seen from there and its layers counted beside the Smelter: drag to turn, scroll to zoom. */
     private final class ViewArea extends AbstractWidget implements GuiLint.Surface {
-        private ViewArea(int x, int y, int width, int height) {
-            super(x, y, width, height, Component.translatable("gui.arffornia.guide.turn"));
+        private final PlanView view;
+        private final boolean isBehind;
+
+        private ViewArea(PlanView view, boolean isBehind, int y, int height) {
+            super(panelX + GAP, y, sideX() - 2 * GAP - panelX, height, Component.translatable(isBehind ? "gui.arffornia.guide.line.behind" : "gui.arffornia.guide.line.front"));
+            this.view = view;
+            this.isBehind = isBehind;
         }
 
         @Override
         protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
             ArfPlate.box(g, getX(), getY(), width, height, 0xFF57465C, 0xFF17101A);
-            view.margins(16, 21);
+            view.margins(20, 14);
             g.pose().pushPose();
             g.pose().translate(getX(), getY(), 0);
             view.draw(g, width, height, partialTick);
             ruler(g);
             for (int i = 0; i < MARKS.size(); i++) {
                 Mark mark = MARKS.get(i);
-                if (layer == 0 || mark.pos().getY() < layer) {
+                if (mark.isBehind() == isBehind && (layer == 0 || mark.pos().getY() < layer)) {
                     Vec2 at = view.project(mark.pos(), Vec3.atCenterOf(mark.pos()));
                     badge(g, i + 1, at.x, at.y, mark == lit);
                 }
             }
             g.pose().popPose();
-            lit = null;
-            ArfKit.text(g, getMessage(), ArfKit.Font.TEXT, ArfKit.CAPTION, getX() + 9, getY() + 6, MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT);
+            ArfKit.text(g, getMessage(), ArfKit.Font.TEXT, ArfKit.CAPTION, getX() + 6, getY() + 4, ArfPlate.SOFT, TutorialPaint.Align.LEFT);
         }
 
         /** The layers, counted from the ground beside the Smelter. */
@@ -227,13 +247,13 @@ public final class LineScreen extends FitScreen {
                 ArfKit.stroke(g, RULER, tick.x - 3, tick.y, tick.x + 3, tick.y, 1);
                 if (y < layers) {
                     Vec2 middle = at(beside, y + 0.5F);
-                    ArfKit.centredText(g, Component.translatable("gui.arffornia.tutorial.step_number", y + 1), ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, middle.x - 5, middle.y - 6, 12, RULER, TutorialPaint.Align.RIGHT);
+                    ArfKit.centredText(g, Component.translatable("gui.arffornia.tutorial.step_number", y + 1), ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, middle.x + (isBehind ? 5 : -5), middle.y - 6, 12, RULER, isBehind ? TutorialPaint.Align.LEFT : TutorialPaint.Align.RIGHT);
                 }
             }
         }
 
         private Vec2 at(float x, float y) {
-            return view.project(BlockPos.ZERO, new Vec3(x, y, 0));
+            return view.project(BlockPos.ZERO, new Vec3(x, y, isBehind ? line.plan().span(Direction.Axis.Z) : 0));
         }
 
         @Override

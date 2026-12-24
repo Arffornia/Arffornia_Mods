@@ -1,0 +1,273 @@
+{
+  "tutorial": "arffornia:first_line_home",
+  "about": "A player back from the lesson builds the line of the machine sheet's picture in their own world: every place is read from the picture (line:x,y,z), from where they put the Smelter Controller.",
+  "fixtures": {
+    "progression": 1,
+    "chest": {
+      "arffornia:wrench": 1,
+      "arffornia:smelter_controller": 1,
+      "arffornia:assembler_controller": 1,
+      "arffornia:machine_casing": 32,
+      "minecraft:bricks": 14,
+      "minecraft:magma_block": 1,
+      "arffornia:firebox": 2,
+      "arffornia:item_input_port": 2,
+      "arffornia:item_output_port": 2,
+      "arffornia:fluid_input_port": 1,
+      "arffornia:fluid_output_port": 1,
+      "minecraft:hopper": 1,
+      "minecraft:polished_deepslate_wall": 4,
+      "minecraft:cobblestone": 2,
+      "minecraft:bucket": 1,
+      "minecraft:coal": 4,
+      "minecraft:oak_log": 16,
+      "minecraft:oak_planks": 16
+    }
+  },
+  "start": {
+    "escape": true,
+    "then": [
+      {
+        "do": "key",
+        "key": "key.arffornia.tutorial_menu"
+      },
+      {
+        "do": "click_text",
+        "text": "tutorial.arffornia.first_line_home.title"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "smelter",
+      "target_s": 240,
+      "budget_s": 420,
+      "clues": [
+        "Build a Smelter",
+        "Fluid Output Port",
+        "whole line",
+        "key:key.jei.showUses"
+      ],
+      "actions": [
+        {
+          "do": "walk_to",
+          "target": "block:minecraft:chest",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "block:minecraft:chest"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "ContainerScreen"
+        },
+        {
+          "do": "take_all"
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "key",
+          "key": "key.inventory"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "InventoryScreen"
+        },
+        {
+          "do": "point_at",
+          "item": "arffornia:smelter_controller"
+        },
+        {
+          "do": "key",
+          "key": "key.jei.showUses"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "MachineSheetScreen"
+        },
+        {
+          "do": "click_text",
+          "text": "gui.arffornia.guide.tab.connect"
+        },
+        {
+          "do": "click_text",
+          "text": "gui.arffornia.guide.line.open"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "LineScreen"
+        },
+        {
+          "do": "wait",
+          "s": 2
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "place",
+          "item": "minecraft:polished_deepslate_wall",
+          "target": "ahead:9,0"
+        },
+        {
+          "do": "place",
+          "item": "minecraft:cobblestone",
+          "target": "block:minecraft:polished_deepslate_wall+0,0,-1"
+        },
+        {
+          "do": "place",
+          "item": "arffornia:firebox",
+          "target": "block:minecraft:polished_deepslate_wall+0,1,0"
+        },
+        {
+          "do": "place",
+          "item": "arffornia:smelter_controller",
+          "target": "block:minecraft:polished_deepslate_wall+0,2,0"
+        },
+        {
+          "do": "place",
+          "item": "arffornia:fluid_output_port",
+          "target": "line:5,2,0",
+          "against": "line:6,2,0"
+        },
+        {
+          "do": "select",
+          "item": "minecraft:bricks"
+        },
+        {
+          "do": "build",
+          "target": "line:6,2,0"
+        },
+        {
+          "do": "select",
+          "item": "arffornia:wrench"
+        },
+        {
+          "do": "use",
+          "target": "line:6,2,0"
+        },
+        {
+          "do": "use",
+          "target": "line:6,2,0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "SmelterScreen"
+        },
+        {
+          "do": "deposit",
+          "items": [
+            "minecraft:coal"
+          ]
+        },
+        {
+          "do": "deposit",
+          "items": [
+            "minecraft:oak_log"
+          ]
+        },
+        {
+          "do": "wait",
+          "s": 11
+        }
+      ]
+    },
+    {
+      "id": "assembler",
+      "target_s": 240,
+      "budget_s": 420,
+      "clues": [
+        "Build an Assembler",
+        "tar",
+        "key:key.jei.showUses"
+      ],
+      "actions": [
+        {
+          "do": "escape"
+        },
+        {
+          "do": "walk_to",
+          "target": "line:2,0,-3",
+          "within": 0.8
+        },
+        {
+          "do": "place",
+          "item": "arffornia:assembler_controller",
+          "target": "line:2,0,0"
+        },
+        {
+          "do": "place",
+          "item": "arffornia:firebox",
+          "target": "line:4,0,1"
+        },
+        {
+          "do": "place",
+          "item": "minecraft:hopper",
+          "target": "line:5,0,1",
+          "against": "line:4,0,1"
+        },
+        {
+          "do": "select",
+          "item": "arffornia:machine_casing"
+        },
+        {
+          "do": "build",
+          "target": "line:2,0,0"
+        },
+        {
+          "do": "select",
+          "item": "arffornia:wrench"
+        },
+        {
+          "do": "use",
+          "target": "line:2,0,0"
+        },
+        {
+          "do": "select",
+          "item": "minecraft:bucket"
+        },
+        {
+          "do": "wait_item",
+          "item": "arffornia:wood_tar_bucket",
+          "target": "line:5,2,0",
+          "timeout_s": 60
+        },
+        {
+          "do": "select",
+          "item": "arffornia:wood_tar_bucket"
+        },
+        {
+          "do": "use",
+          "target": "line:0,0,1"
+        },
+        {
+          "do": "use",
+          "target": "line:2,0,0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "MachineScreen"
+        },
+        {
+          "do": "deposit",
+          "items": [
+            "minecraft:oak_planks"
+          ]
+        },
+        {
+          "do": "wait",
+          "s": 15
+        }
+      ]
+    }
+  ]
+}

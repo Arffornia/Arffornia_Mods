@@ -571,6 +571,20 @@ final class Hands {
         sleep(HUMAN_PAUSE_MS);
     }
 
+    /** Uses the controller at {@code pos} again and again, as long as each use puts a block of the inventory in its place. */
+    void useWhileItPlaces(BlockPos pos) {
+        use(pos);
+        for (int idle = 0; idle < 3; ) {
+            int before = client(this::carried);
+            press("key.use");
+            idle = waitFor(() -> carried() < before, 600) ? 0 : idle + 1;
+        }
+    }
+
+    private int carried() {
+        return mc.player.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
+    }
+
     /** Uses the held item on {@code pos} again every few seconds until the player holds {@code id}, as someone waiting for a tank does. */
     void retryUse(BlockPos pos, String id, long timeoutMs) {
         Item wanted = item(id);

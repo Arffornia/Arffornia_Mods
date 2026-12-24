@@ -1042,6 +1042,8 @@
   "zone.arffornia.station.key_stage": "1 key for each finished stage",
   "zone.arffornia.station.key_vote": "1 key every 7 days in a row",
   "zone.arffornia.station.key_legendary": "1 key every 28 days in a row",
+  "zone.arffornia.station.crate_use": "Right-click with the key",
+  "zone.arffornia.station.to_wild": "To the wild",
   "zone.arffornia.station.secret_1": "Probe AR-0",
   "zone.arffornia.station.secret_2": "You found it",
   "station.arffornia.capsule.label": "%s · %s",

@@ -177,6 +177,14 @@ def trails(z):
                 return
             z.set(x, G, zz, "dirt_path" if t < 0.35 and r < 0.6 else "gravel" if r < 0.45 else "coarse_dirt")
         z.brush_line((x0, z0), (x1, z1), 3, paint)
+        ux, uz = (x1 - x0) / length, (z1 - z0) / length
+        ends = [(int(x0 + ux * 3 - uz * side * 2.6), int(z0 + uz * 3 + ux * side * 2.6)) for side in (1, -1)]
+        for x, zz in ends:
+            if z.surface.get((x, zz)) == G:
+                for y in range(F, F + 4):
+                    z.set(x, y, zz, "air")
+                z.lantern_post(x, F, zz, h=3, arm=None)
+        z.text(int(x0 + ux * 3), F + 3.4, int(z0 + uz * 3), "zone.arffornia.station.to_wild", "To the wild", color="#CFE3B4", scale=0.9)
 
 
 def scatter_plants(z):
@@ -774,6 +782,8 @@ def market(z):
                 z.set(hx, F + 4, za + 2, "trim")
                 bench(z, i, sign_x, 1 if row == "west" else -1, za, facing_aisle)
         cog(z, 0, F + 5, 25, acc)
+        for z0 in (7, 15):
+            island(z, 0, z0, acc)
         for zz in range(3, 25, 4):
             z.set(0, G, zz, acc["light"])
             z.set(-3, G, zz + 2, acc["inlay"])
@@ -814,6 +824,19 @@ GEAR = ["....###....", ".##.###.##.", ".#########.", "..###.###..", "###..o..###
         "###..o..###", "..###.###..", ".#########.", ".##.###.##.", "....###...."]
 
 
+def island(z, x, zz, acc):
+    """A work table in the aisle: crafting tables around a stocked middle, under its own lamp."""
+    for dz in range(4):
+        for dx in (-1, 0, 1):
+            end = dz in (0, 3)
+            z.set(x + dx, F, zz + dz, "frame" if end and dx else "crafting_table" if dx or end else "barrel[facing=up,open=false]")
+    z.set(x, F + 1, zz + 1, "waxed_cut_copper")
+    z.set(x, F + 1, zz + 2, "lantern[hanging=false,waterlogged=false]")
+    for dx in (-1, 1):
+        for dz in (0, 3):
+            z.slab(x + dx, F + 1, zz + dz, "metal")
+
+
 def cog(z, x, y, zz, acc):
     """A gear on the end wall, so the hall closes on something."""
     for row, line in enumerate(GEAR):
@@ -831,7 +854,7 @@ CRATES = {
 
 
 def crate_bay(z, x, zz, back, name):
-    """A crate on its step in its key's colour; behind it a panel with its name, how its key is earned and the key."""
+    """A crate on its step in its key's colour; behind it a panel with how its key is earned, how to use it and the key."""
     c = CRATES[name]
     for dx in (-1, 0, 1):
         for dz in (-1, 0, 1):
@@ -848,9 +871,10 @@ def crate_bay(z, x, zz, back, name):
         z.slab(x + dx, F + 6, back - 1, "metal")
         z.set(x + dx, G, back - 2, "shroomlight" if dx else c["inlay"])
     front = back - 1.56
-    z.text(x, F + 5.5, front, f"crate.arffornia.{name}", f"{name.title()} Crate", color=c["color"], scale=1.3, billboard="fixed")
-    z.text(x, F + 5.0, front, f"zone.arffornia.station.key_{name}", "", color="#FFFFFF", scale=0.72, billboard="fixed")
-    z.item(x, F + 3.7, front, "arffornia:crate_key", {"arffornia:crate_key": {"crate": f"arffornia:{name}", "owner": nbt.ints([0, 0, 0, 0])}}, scale=1.7)
+    # No name here: the crate already shows its own above the lid.
+    z.text(x, F + 5.35, front, f"zone.arffornia.station.key_{name}", "", color=c["color"], scale=0.9, billboard="fixed")
+    z.text(x, F + 4.8, front, "zone.arffornia.station.crate_use", "Right-click with the key", color="#FFFFFF", scale=0.7, billboard="fixed")
+    z.item(x, F + 3.75, front, "arffornia:crate_key", {"arffornia:crate_key": {"crate": f"arffornia:{name}", "owner": nbt.ints([0, 0, 0, 0])}}, scale=1.7)
 
 
 def hangar(z):
@@ -875,6 +899,16 @@ def hangar(z):
             h = tops[dx]
             for yy in range(0, h + 1):
                 z.set(dx, F - 1 + yy, back, "wall", t=min(0.99, 0.35 + yy / 11))
+        for dx in range(-11, 12):
+            # The back faces the eastern trail: buttresses, a stone foot, a cornice and a window over the crates.
+            z.set(dx, F, back + 1, "frame")
+            if dx % 4 == 0:
+                z.pillar(dx, back + 1, F, max(2, tops[dx] - 2), "frame")
+            elif tops[dx] > 7:
+                z.set(dx, F + 6, back + 1, "trim")
+            if abs(dx) in (1, 2, 3):
+                for y in (F + 7, F + 8):
+                    z.set(dx, y, back, "gray_stained_glass")
         for dx in (-1, 0, 1):
             z.set(dx, F + tops[dx], 0, acc["inlay"])
         for dx in range(-11, 12):

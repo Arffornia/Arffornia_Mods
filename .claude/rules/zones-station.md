@@ -38,7 +38,7 @@ paths:
   dark-spawn count over the footprint). On a server (op 3):
   `/arffornia zone place arffornia:station <x y z> setspawn` (anchor = centre at walking level, so y = the local ground
   top + 1; sets the world spawn and spawn radius 0), `/arffornia zone slots arffornia:station <x y z>` lists where the gate, guide, arrival and crates go. In the
-  station the four crate seats have a panel each (name, how the key is earned, the key) in this order: streak, stage,
+  station the four crate seats have a panel each (how the key is earned, how to use it, the key) in this order: streak, stage,
   vote on `crate`, legendary on `crate_featured`; whoever sets the crates must keep it.
 - Station hub (`station/`, `zone/PlacedZones`): `/arffornia zone place <zone> <pos> setspawn` records the placement
   (SavedData: dimension, anchor, spawn, yaw, `ZoneManifest.protectedBox` = footprint widened by the blend ring, from

@@ -1042,6 +1042,8 @@
   "zone.arffornia.station.key_stage": "1 clé à chaque étape finie",
   "zone.arffornia.station.key_vote": "1 clé tous les 7 jours de série",
   "zone.arffornia.station.key_legendary": "1 clé tous les 28 jours de série",
+  "zone.arffornia.station.crate_use": "Clic droit avec la clé",
+  "zone.arffornia.station.to_wild": "Vers la nature",
   "zone.arffornia.station.secret_1": "Sonde AR-0",
   "zone.arffornia.station.secret_2": "Bien trouvé",
   "station.arffornia.capsule.label": "%s · %s",

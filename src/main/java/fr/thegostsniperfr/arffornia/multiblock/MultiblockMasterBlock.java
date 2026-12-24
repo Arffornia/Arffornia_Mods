@@ -37,11 +37,6 @@ public abstract class MultiblockMasterBlock extends MachineBlock {
     public void checkShape(MultiblockShape shape) {
     }
 
-    /** The ports the machine's own model draws, each on the side the plan gives it. Any other port shows as the block it is. */
-    public Set<PortKind> modelledPorts() {
-        return Set.of();
-    }
-
     /** One {@code animateTick} of smoke from a chimney's mouth. */
     protected static void smoke(Level level, RandomSource random, Vec3 chimney) {
         // animateTick reaches one block only a few times a second, and rarely at 16 blocks: each call sends up three
@@ -100,5 +95,10 @@ public abstract class MultiblockMasterBlock extends MachineBlock {
         float own = super.getDestroyProgress(state, player, level, pos);
         return level.getBlockEntity(pos) instanceof MultiblockMachineBlockEntity machine
                 ? Multiblocks.destroyProgress(machine.original(), player, level, pos, own) : own;
+    }
+
+    /** The ports the machine's own model draws, each on the side the plan gives it. Any other port shows as the block it is. */
+    public Set<PortKind> modelledPorts() {
+        return Set.of();
     }
 }

@@ -1412,7 +1412,7 @@
   "tutorial.arffornia.first_line.firebox.objective": "Pose le %item:arffornia:firebox% au bout gauche de l'Assembleuse",
   "tutorial.arffornia.first_line.firebox.hint": "Le trou est sous la fonderie. Une Assembleuse veut un bloc moteur ici. Celui-ci brûle du charbon.",
   "tutorial.arffornia.first_line.hopper.objective": "Tiens %key:key.sneak% et pose l'%item:minecraft:hopper% contre le côté du Foyer",
-  "tutorial.arffornia.first_line.hopper.hint": "Vise le Foyer, pas le sol. Le port du charbon juste au-dessus est ouvert par-dessous, comme avec la Clé à molette.",
+  "tutorial.arffornia.first_line.hopper.hint": "Vise le Foyer, pas le sol. Le port du charbon juste au-dessus est ouvert par-dessous : chez toi, la Clé à molette l'ouvre.",
   "tutorial.arffornia.first_line.form_assembler.objective": "Fais %key:key.use% sur le %item:arffornia:assembler_controller% avec la %item:arffornia:wrench%",
   "tutorial.arffornia.first_line.form_assembler.hint": "Son contrôleur est devant, en bas au milieu.",
   "tutorial.arffornia.first_line.form_assembler.toast": "Reliées ! Le charbon de la fonderie fait tourner l'Assembleuse.",

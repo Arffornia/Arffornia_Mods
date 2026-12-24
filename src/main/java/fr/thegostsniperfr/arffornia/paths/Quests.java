@@ -129,6 +129,9 @@ public final class Quests {
     /** Once the website knows the player: reads their path, and reports what a crash or an outage left unreported. */
     public static void onJoin(ServerPlayer player) {
         QuestOutbox outbox = QuestOutbox.get(player.server);
+        if (outbox.takeReset(player.getUUID())) {
+            clear(player);
+        }
         PathState paths = player.getData(ModAttachments.PATHS);
         player.getData(ModAttachments.QUESTS).unlocked().forEach((level, at) -> {
             String quest = level.substring(0, level.lastIndexOf('#'));
@@ -154,9 +157,15 @@ public final class Quests {
         QuestOutbox.get(server).forget(uuid);
         ServerPlayer online = server.getPlayerList().getPlayer(uuid);
         if (online != null) {
-            online.setData(ModAttachments.QUESTS, AchievementState.EMPTY);
-            online.setData(ModAttachments.PATHS, PathState.EMPTY);
+            clear(online);
+        } else {
+            QuestOutbox.get(server).resetAtJoin(uuid);
         }
+    }
+
+    private static void clear(ServerPlayer player) {
+        player.setData(ModAttachments.QUESTS, AchievementState.EMPTY);
+        player.setData(ModAttachments.PATHS, PathState.EMPTY);
     }
 
     /** Takes the website's answer on a player's paths. */
@@ -200,6 +209,7 @@ public final class Quests {
     private static boolean isInThisPack(MinecraftServer server, QuestDef quest) {
         return exists(BuiltInRegistries.ITEM, quest, "item") && exists(BuiltInRegistries.BLOCK, quest, "block")
                 && exists(BuiltInRegistries.BLOCK, quest, "multiblock") && exists(BuiltInRegistries.ENTITY_TYPE, quest, "entity")
+                && (argument(quest, "stat") == null || Achievements.isKnownStat(argument(quest, "stat")))
                 && (argument(quest, "advancement") == null || advancement(server, quest) != null);
     }
 

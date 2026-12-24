@@ -12,6 +12,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -49,6 +50,8 @@ public final class QuestOutbox extends SavedData {
     }
 
     private final List<Entry> entries = new ArrayList<>();
+    /** Players reset while away: their file still has the old quests. */
+    private final Set<UUID> resets = new HashSet<>();
 
     public static QuestOutbox get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(QuestOutbox::new, QuestOutbox::load, null), NAME);
@@ -59,12 +62,18 @@ public final class QuestOutbox extends SavedData {
         Entry.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("entries"))
                 .resultOrPartial(error -> Arffornia.LOGGER.error("Could not read finished quests: {}", error))
                 .ifPresent(outbox.entries::addAll);
+        if (tag.contains("resets")) {
+            UUIDUtil.STRING_CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("resets"))
+                    .resultOrPartial(error -> Arffornia.LOGGER.error("Could not read the players to reset: {}", error))
+                    .ifPresent(outbox.resets::addAll);
+        }
         return outbox;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.put("entries", Entry.CODEC.listOf().encodeStart(NbtOps.INSTANCE, entries).getOrThrow());
+        tag.put("resets", UUIDUtil.STRING_CODEC.listOf().encodeStart(NbtOps.INSTANCE, List.copyOf(resets)).getOrThrow());
         return tag;
     }
 
@@ -120,6 +129,20 @@ public final class QuestOutbox extends SavedData {
 
     public void forget(UUID player) {
         removeIf(entry -> entry.player().equals(player));
+    }
+
+    void resetAtJoin(UUID player) {
+        resets.add(player);
+        setDirty();
+    }
+
+    /** @return whether the player was reset while away */
+    boolean takeReset(UUID player) {
+        boolean reset = resets.remove(player);
+        if (reset) {
+            setDirty();
+        }
+        return reset;
     }
 
     private Optional<Entry> find(UUID player, String quest) {

@@ -50,6 +50,9 @@ public final class Criteria {
                 return Optional.of("argument '" + argument.getKey() + "' does not fit '" + name.getAsString() + "'");
             }
         }
+        if (target > AchievementState.MAX_POSITIONS && criteria.has("distinct_positions")) {
+            return Optional.of("more places than the game remembers");
+        }
         return counterError(criteria, trigger, target).or(() -> conditionError(criteria.get("conditions")));
     }
 
@@ -74,6 +77,9 @@ public final class Criteria {
                 || primitive.isString() && trigger.fields().get(primitive.getAsString()) == TriggerFields.Kind.NUMBER);
         if (count != null && !counts && !(count instanceof JsonPrimitive off && off.isBoolean())) {
             return Optional.of("'count' is true or a number field of the trigger");
+        }
+        if (counts && trigger.fields().get("value") == TriggerFields.Kind.NUMBER) {
+            return Optional.of("the trigger gives a total, which 'count' would add up");
         }
         if (target > 1 && !counts && trigger.fields().get("value") != TriggerFields.Kind.NUMBER) {
             return Optional.of("a target of " + target + " is never reached without 'count'");

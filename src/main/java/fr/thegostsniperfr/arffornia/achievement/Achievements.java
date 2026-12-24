@@ -327,16 +327,21 @@ public final class Achievements {
 
     /** {@code minecraft:custom:minecraft.play_time}: only custom statistics are read. */
     public static Optional<Integer> statValue(ServerPlayer player, String stat) {
+        // StatType.get looks the value up by identity: pass the registered instance, never a parsed copy.
+        return customStat(stat).map(id -> player.getStats().getValue(Stats.CUSTOM.get(BuiltInRegistries.CUSTOM_STAT.get(id))));
+    }
+
+    public static boolean isKnownStat(String stat) {
+        return customStat(stat).isPresent();
+    }
+
+    private static Optional<ResourceLocation> customStat(String stat) {
         String[] parts = stat.split(":", 3);
         if (parts.length != 3 || !"minecraft:custom".equals(parts[0] + ":" + parts[1])) {
             return Optional.empty();
         }
         ResourceLocation id = ResourceLocation.tryParse(parts[2].replaceFirst("\\.", ":"));
-        if (id == null || !BuiltInRegistries.CUSTOM_STAT.containsKey(id)) {
-            return Optional.empty();
-        }
-        // StatType.get looks the value up by identity: pass the registered instance, never a parsed copy.
-        return Optional.of(player.getStats().getValue(Stats.CUSTOM.get(BuiltInRegistries.CUSTOM_STAT.get(id))));
+        return Optional.ofNullable(id).filter(BuiltInRegistries.CUSTOM_STAT::containsKey);
     }
 
     // ------------------------------------------------------------------ the moment: toast, firework, chat

@@ -48,9 +48,17 @@ class QuestCatalogueTest {
             "{\"trigger\": \"item_obtained\", \"count\": true, \"conditions\": [{\"type\": \"stage_at_least\", \"n\": \"two\"}]}",
             "{\"trigger\": \"item_obtained\", \"count\": true, \"conditions\": [{\"type\": \"any\", \"conditions\": [{\"type\": \"in_team\"}, {\"type\": \"moon\"}]}]}",
             "{\"trigger\": \"item_obtained\", \"count\": true, \"conditions\": {\"type\": \"in_team\"}}",
+            "{\"trigger\": \"stat_reached\", \"stat\": \"minecraft:custom:minecraft.jump\", \"count\": true}",
             "{\"trigger\": \"item_obtained\", \"item\": \"minecraft:wheat\"}"})
     void refusesAQuestItWouldFollowWrongly(String criteria) {
         assertThrows(IllegalArgumentException.class, () -> read(quest(5, criteria)));
+    }
+
+    @Test
+    void refusesMoreDistinctPlacesThanTheGameRemembers() {
+        String criteria = "{\"trigger\": \"place_block\", \"count\": true, \"distinct_positions\": true}";
+
+        assertThrows(IllegalArgumentException.class, () -> read(quest(4097, criteria)));
     }
 
     @ParameterizedTest

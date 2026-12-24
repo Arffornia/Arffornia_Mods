@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.achievement.AchievementState;
 import fr.thegostsniperfr.arffornia.paths.InMemoryPathsClient;
 import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.paths.PathState;
+import fr.thegostsniperfr.arffornia.paths.PlayerPath;
 import fr.thegostsniperfr.arffornia.paths.QuestCatalogue;
 import fr.thegostsniperfr.arffornia.paths.QuestDef;
 import fr.thegostsniperfr.arffornia.paths.QuestOutbox;
@@ -23,13 +24,16 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.leaveServer;
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.playerOn;
@@ -63,6 +67,7 @@ public final class QuestGameTests {
                 quest(PIPES, 2, "{\"trigger\": \"place_block\", \"block\": \"minecraft:stone\", \"count\": true, \"distinct_positions\": true}"),
                 quest("arffornia:workshop/test_later", 1,
                         "{\"trigger\": \"item_crafted\", \"item\": \"minecraft:clock\", \"conditions\": [{\"type\": \"stage_at_least\", \"n\": 2}]}"),
+                quest("arffornia:workshop/test_unknown_stat", 5, "{\"trigger\": \"stat_reached\", \"stat\": \"minecraft:custom:minecraft.not_a_stat\"}"),
                 quest("arffornia:workshop/test_missing_mod", 1, "{\"trigger\": \"item_crafted\", \"item\": \"not_installed:gear\"}")) + "]}"));
     }
 
@@ -250,6 +255,37 @@ public final class QuestGameTests {
 
         helper.assertTrue(xp(player) == 50 && unsent(player).isEmpty(), "sent with the choice, got " + xp(player));
         leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aResetThatEndsAfterThePlayerLeftClearsTheirQuestsAtTheNextJoin(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        craftClocks(player, 3);
+        leaveServer(player);
+        Quests.forget(player.server, player.getUUID());
+        ServerPlayer back = TutorialPlotGameTests.join(player.server, player.getGameProfile(), helper.getLevel());
+        boolean stillInTheFile = isDone(back, COGS);
+
+        Quests.onJoin(back);
+
+        helper.assertTrue(stillInTheFile, "the player file kept the quest");
+        helper.assertTrue(!isDone(back, COGS), "the quest can be done again");
+        leaveServer(back);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aPathAnsweredAfterARespawnGoesToThePlayerWhoCameBack(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        CompletableFuture<Void> answer = website().delayChoiceOf(player.getUUID());
+        PathMeeting.choose(player, "workshop");
+        ServerPlayer respawned = player.server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+
+        answer.complete(null);
+
+        helper.assertTrue(PathMeeting.known(respawned).equals(Optional.of(PlayerPath.WORKSHOP)), "on the path they chose");
+        leaveServer(respawned);
         helper.succeed();
     }
 

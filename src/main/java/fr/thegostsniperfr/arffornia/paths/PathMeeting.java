@@ -22,7 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 /**
  * The meeting: four ways to play, shown to a player who has none, who leaves it with a path, its kit and a first goal.
@@ -59,21 +59,21 @@ public final class PathMeeting {
     /** The website said something that contradicts the last answer: ask again. */
     static void refreshNow(ServerPlayer player) {
         LAST.remove(player.getUUID());
-        meet(player, meeting -> {
+        meet(player, (online, meeting) -> {
         });
     }
 
     /** Reads the player's path without showing anything; {@code found} runs when the website knows one. */
     public static void refresh(ServerPlayer player, Runnable found) {
-        meet(player, meeting -> known(player).ifPresent(path -> found.run()));
+        meet(player, (online, meeting) -> known(online).ifPresent(path -> found.run()));
     }
 
     /** One question to the website at a time per player, whose answer serves every request made meanwhile. */
-    private static void meet(ServerPlayer player, Consumer<PathsClient.Meeting> then) {
+    private static void meet(ServerPlayer player, BiConsumer<ServerPlayer, PathsClient.Meeting> then) {
         UUID id = player.getUUID();
         Answer last = LAST.get(id);
         if (last != null && Util.getMillis() - last.at() < REST_MS) {
-            then.accept(last.meeting());
+            then.accept(player, last.meeting());
             return;
         }
         boolean choosing = CHOOSING.contains(id);
@@ -83,14 +83,16 @@ public final class PathMeeting {
         asked.whenCompleteAsync((meeting, error) -> {
             // An answer from before a choice would put the player back on their old path.
             boolean outdated = choosing || !Objects.equals(choseAt, CHOSE_AT.get(id));
-            if (player.hasDisconnected() || outdated) {
+            // Not the entity that asked: a respawn meanwhile replaced it.
+            ServerPlayer online = player.server.getPlayerList().getPlayer(id);
+            if (online == null || outdated) {
                 return;
             }
             LAST.put(id, new Answer(meeting, Util.getMillis()));
             if (meeting != null) {
-                Quests.accept(player, meeting.state());
+                Quests.accept(online, meeting.state());
             }
-            then.accept(meeting);
+            then.accept(online, meeting);
         }, player.server);
     }
 
@@ -101,14 +103,14 @@ public final class PathMeeting {
 
     /** Opens the four paths; a website that does not answer is said on the same screen. */
     public static void open(ServerPlayer player) {
-        meet(player, meeting -> show(player, meeting, meeting == null ? Status.UNAVAILABLE : Status.OPEN));
+        meet(player, (online, meeting) -> show(online, meeting, meeting == null ? Status.UNAVAILABLE : Status.OPEN));
     }
 
     /** After the tour: only a player without a path meets them, and a silent website never interrupts anyone. */
     public static void openIfNone(ServerPlayer player) {
-        meet(player, meeting -> {
+        meet(player, (online, meeting) -> {
             if (meeting != null && meeting.state().active().isEmpty()) {
-                show(player, meeting, Status.OPEN);
+                show(online, meeting, Status.OPEN);
             }
         });
     }
@@ -119,7 +121,7 @@ public final class PathMeeting {
         }
         Long before = CHOSE_AT.get(player.getUUID());
         if (before != null && Util.getMillis() - before < REST_MS) {
-            meet(player, meeting -> show(player, meeting, Status.UNAVAILABLE));
+            meet(player, (online, meeting) -> show(online, meeting, Status.UNAVAILABLE));
             return;
         }
         if (!CHOOSING.add(player.getUUID())) {
@@ -131,14 +133,15 @@ public final class PathMeeting {
             CHOOSING.remove(player.getUUID());
             ASKING.remove(player.getUUID());
             LAST.remove(player.getUUID());
-            if (player.hasDisconnected()) {
+            ServerPlayer online = player.server.getPlayerList().getPlayer(player.getUUID());
+            if (online == null) {
                 return;
             }
             if (choice == PathsClient.Choice.CHOSEN) {
-                Quests.accept(player, player.getData(ModAttachments.PATHS).withActive(key));
+                Quests.accept(online, online.getData(ModAttachments.PATHS).withActive(key));
             }
             Status answer = choice == PathsClient.Choice.CHOSEN ? Status.CHOSEN : choice == PathsClient.Choice.TOO_SOON ? Status.TOO_SOON : Status.UNAVAILABLE;
-            meet(player, meeting -> show(player, meeting, answer));
+            meet(online, (now, meeting) -> show(now, meeting, answer));
         }, player.server);
     }
 

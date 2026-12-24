@@ -40,7 +40,7 @@ class HttpPathsClientTest {
     private volatile String reportAnswer = STATE;
     private volatile int reportStatus = 200;
     private volatile int claimStatus = 409;
-    private final java.util.concurrent.atomic.AtomicInteger claims = new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger validClaims = new java.util.concurrent.atomic.AtomicInteger();
 
     @BeforeEach
     void start() throws IOException {
@@ -67,8 +67,9 @@ class HttpPathsClientTest {
         });
         server.createContext(ROUTE + "/tutorial", exchange -> respond(exchange, 200, "{\"reward_id\": 12, " + STATE.substring(1)));
         server.createContext("/api/rewards/12/claim", exchange -> {
-            claims.incrementAndGet();
-            respond(exchange, claimStatus, "{}");
+            boolean isKeyValid = String.valueOf(exchange.getRequestHeaders().getFirst("Idempotency-Key")).matches("[A-Za-z0-9_-]{16,64}");
+            validClaims.addAndGet(isKeyValid ? 1 : 0);
+            respond(exchange, isKeyValid ? claimStatus : 422, "{}");
         });
         server.start();
         String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/api";
@@ -155,7 +156,7 @@ class HttpPathsClientTest {
         PathsClient.Verdict verdict = client.tourDone(PLAYER).join().verdict();
 
         assertEquals(expected, verdict);
-        org.junit.jupiter.api.Assertions.assertTrue(claims.get() >= 1);
+        org.junit.jupiter.api.Assertions.assertTrue(validClaims.get() >= 1);
     }
 
     @Test

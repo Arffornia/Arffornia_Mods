@@ -39,6 +39,7 @@ public final class InMemoryPathsClient implements PathsClient {
     private final Map<UUID, Account> accounts = new ConcurrentHashMap<>();
     private final Map<UUID, Trouble> troubles = new ConcurrentHashMap<>();
     private final Map<UUID, List<String>> reports = new ConcurrentHashMap<>();
+    private final Map<UUID, CompletableFuture<Void>> lateChoices = new ConcurrentHashMap<>();
     private final Set<String> retired = ConcurrentHashMap.newKeySet();
 
     /** The website no longer answers for this player. */
@@ -53,6 +54,13 @@ public final class InMemoryPathsClient implements PathsClient {
 
     public void answerAgainFor(UUID player) {
         troubles.remove(player);
+    }
+
+    /** The answer to this player's next choice comes when the returned future completes. */
+    public CompletableFuture<Void> delayChoiceOf(UUID player) {
+        CompletableFuture<Void> answer = new CompletableFuture<>();
+        lateChoices.put(player, answer);
+        return answer;
     }
 
     public void retire(String quest) {
@@ -95,17 +103,22 @@ public final class InMemoryPathsClient implements PathsClient {
 
     @Override
     public CompletableFuture<Choice> choose(UUID player, String path) {
+        CompletableFuture<Void> late = lateChoices.remove(player);
+        return late != null ? late.thenCompose(now -> choose(player, path)) : CompletableFuture.completedFuture(pick(player, path));
+    }
+
+    private Choice pick(UUID player, String path) {
         if (troubles.get(player) == Trouble.DOWN) {
-            return CompletableFuture.completedFuture(Choice.FAILED);
+            return Choice.FAILED;
         }
         Account account = account(player);
         if (account.active != null && !account.active.equals(path)) {
-            return CompletableFuture.completedFuture(Choice.TOO_SOON);
+            return Choice.TOO_SOON;
         }
         account.active = path;
         account.xp.merge(path, account.banked, Integer::sum);
         account.banked = 0;
-        return CompletableFuture.completedFuture(Choice.CHOSEN);
+        return Choice.CHOSEN;
     }
 
     @Override

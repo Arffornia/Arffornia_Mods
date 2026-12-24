@@ -22,6 +22,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 | `recipe/` | `arffornia:machine` recipe type, `staged/` milestone lock; `recipe/pack/` loads the website recipe datapack |
 | `tutorial/`, `client/tutorial/`, `trigger/` | Tutorials (spec 023), client UI, the shared `TriggerBus` |
 | `achievement/`, `client/achievement/` | Achievements (spec 024) |
+| `paths/`, `client/help/PathScreen` | The four paths and their quests (spec 027), evaluated by `achievement/GoalEvaluator` |
 | `station/`, `zone/`, `scene/` | Station hub, code-built zones, dev scene screenshots |
 | `gift/` | Milestone gifts, one per team, from `milestone_gift` data files |
 | `command/`, `shop/`, `compat/`, `client/jei/` | Commands, rewards (`RewardHandler`, `HttpRewardsClient`), FTB Teams/capabilities, JEI plugin |

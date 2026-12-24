@@ -139,7 +139,7 @@ public final class HttpPathsClient implements PathsClient {
             if (report.answer().verdict() != Verdict.SETTLED) {
                 return CompletableFuture.completedFuture(report.answer());
             }
-            return rewards.claim(report.body().get("reward_id").getAsLong(), player, "tour:" + player)
+            return rewards.claim(report.body().get("reward_id").getAsLong(), player, "tour-" + player)
                     .thenApply(claim -> claim instanceof RewardsClient.ClaimResult.Failed ? Answer.of(Verdict.RETRY) : report.answer());
         }).exceptionally(error -> {
             logger.error("Reporting the tour failed: {}", error.getMessage());

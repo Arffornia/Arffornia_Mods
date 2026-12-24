@@ -27,6 +27,7 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Grade;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
+import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow.Size;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import net.minecraft.core.BlockPos;
@@ -92,6 +93,21 @@ public final class RocketScene {
         shots.add(shot(base, "rocket_15_liftoff_medium", g.liftoff + 2.5, NOON, -46, 6, 70, 0, 42, 0));
         shots.add(shot(base, "rocket_16_quay_close_full", -25, NOON, 6, 3.6, 21, -6, 3, 8));
         shots.add(shot(base, "rocket_17_far_full", g.liftoff + 5, NOON, 20, 12, 190, 0, 60, 0));
+        return shots;
+    }
+
+    /** Each size of the site at rest, loading, leaving and coming back: what to look at after a new export of the model. */
+    static List<Shot> levels(ServerLevel level, ServerPlayer player, BlockPos base) {
+        place(level, player, base);
+        List<Shot> shots = new ArrayList<>();
+        for (int size = 0; size <= RocketSite.LAST_LEVEL; size++) {
+            Timing g = Grade.GOAL.at(size);
+            String name = "rocket_level_" + size + "_";
+            shots.add(shot(base, size, name + "1_idle_full", -0.001, NOON, 44, 14, 76, 0, 40, 0));
+            shots.add(shot(base, size, name + "2_load_full", -25, NOON, 26, 14, 40, 0, 26, 4));
+            shots.add(shot(base, size, name + "3_liftoff_full", g.liftoff + 2.5, NOON, -46, 6, 70, 0, 42, 0));
+            shots.add(shot(base, size, name + "4_catch_full", g.shipCaught + 1.5, NOON, 34, 60, 52, 0, 56, 0));
+        }
         return shots;
     }
 
@@ -263,12 +279,19 @@ public final class RocketScene {
     }
 
     private static Shot shot(BlockPos base, String name, double seconds, int time, double x, double y, double z, double tx, double ty, double tz) {
+        return shot(base, LEVEL, name, seconds, time, x, y, z, tx, ty, tz);
+    }
+
+    private static Shot shot(BlockPos base, int size, String name, double seconds, int time, double x, double y, double z, double tx, double ty, double tz) {
         Vec3 foot = Vec3.atLowerCornerOf(base);
         return new Shot(name, foot.add(x, y, z), foot.add(tx, ty, tz), Optional.empty(), server -> true, server -> {
             ServerLevel level = server.overworld();
             level.setDayTime(time);
             SpaceElevatorBlockEntity elevator = (SpaceElevatorBlockEntity) level.getBlockEntity(controller(base));
-            elevator.pad().setShow(RocketShow.held(Size.GOAL, LEVEL, seconds));
+            if (elevator.level() != size) {
+                elevator.resize(size);
+            }
+            elevator.pad().setShow(RocketShow.held(Size.GOAL, size, seconds));
             elevator.flightChanged();
         }, false);
     }

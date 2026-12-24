@@ -1154,7 +1154,7 @@
   "chat.arffornia.space_elevator.grown.3": "Votre site a grandi : la plus grande fusée et une centrale électrique",
   "gui.arffornia.rocket.moment.countdown": "Compte à rebours",
   "gui.arffornia.rocket.moment.ascent": "Décollage",
-  "gui.arffornia.rocket.moment.boosters": "Retour des propulseurs",
+  "gui.arffornia.rocket.moment.boosters": "Retour au sol",
   "gui.arffornia.rocket.moment.ship": "Retour de la fusée",
   "gui.arffornia.rocket.moment.lowering": "Retour sur le pas de tir",
   "gui.arffornia.rocket.moment.refuel": "Remplissage des réservoirs",
@@ -1179,9 +1179,9 @@
   "gui.arffornia.space_elevator.keep": "Garder",
   "gui.arffornia.space_elevator.target": "Choisir",
   "gui.arffornia.space_elevator.quay": "Quai %s",
-  "gui.arffornia.space_elevator.deposit": "Tout déposer",
+  "gui.arffornia.space_elevator.deposit": "Déposer",
   "gui.arffornia.space_elevator.deposit_tooltip": "Dépose tout ce que le quai attend depuis ton inventaire. Un clic sur une pile ne dépose que celle-là.",
-  "gui.arffornia.space_elevator.take_back": "Reprendre le surplus",
+  "gui.arffornia.space_elevator.take_back": "Reprendre le reste",
   "gui.arffornia.space_elevator.take_back_tooltip": "Les objets restés sur le quai que plus personne ne demande reviennent dans ton inventaire.",
   "gui.arffornia.space_elevator.steps": "Site de lancement"
 }

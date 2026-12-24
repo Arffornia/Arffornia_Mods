@@ -23,5 +23,5 @@ void main() {
             flame += Lights[i].w * max(0.0, ray.y) / sqrt(far + 0.01) / (1.0 + far / 220.0);
         }
     }
-    light = GlowColor * Night * (1.0 - smoothstep(12.0, 35.0, length(Position.xz))) * flame / (0.8 + flame);
+    light = GlowColor * Night * (1.0 - smoothstep(12.0, 35.0, length(Position.xz))) * flame / (0.35 + flame);
 }

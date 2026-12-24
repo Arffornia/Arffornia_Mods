@@ -156,10 +156,10 @@ final class RocketLights {
             return;
         }
         // One side a little stronger than the other, which gives the round body its shape.
-        flood(-GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 3.6F * power, 38);
-        flood(GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 0.9F * power, 40);
-        flood(-GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 2.4F * power, 34);
-        flood(GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 0.8F * power, 34);
+        flood(-GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 4.8F * power, 42);
+        flood(GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 1.5F * power, 42);
+        flood(-GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 3F * power, 38);
+        flood(GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 1.3F * power, 38);
         for (int corner = 0; corner < 4; corner++) {
             int x = (corner & 1) * 2 - 1, z = (corner & 2) - 1;
             flood(x * DECK_X, DECK_Y, z * DECK_Z, -x * 0.6, 1, -z * 0.4, (x < 0 ? 2.2F : 1.2F) * power, 9);

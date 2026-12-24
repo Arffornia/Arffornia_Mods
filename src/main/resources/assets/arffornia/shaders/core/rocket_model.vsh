@@ -77,8 +77,8 @@ void main() {
         vec3 ray = lamp.xyz - place;
         float far = dot(ray, ray);
         ray /= sqrt(far + 0.01);
-        flood += lamp.w * max(0.0, 0.12 + 0.88 * dot(normal, ray)) * smoothstep(0.0, 0.7, -dot(ray, beam.xyz)) * deckShadow(lamp.xyz, place) / (1.0 + far / (beam.w * beam.w));
+        flood += lamp.w * max(0.0, 0.16 + 0.84 * dot(normal, ray)) * smoothstep(0.0, 0.7, -dot(ray, beam.xyz)) * deckShadow(lamp.xyz, place) / (1.0 + far / (beam.w * beam.w));
     }
     // Several lamps on one face must not wash its texture out.
-    light += FloodColor * flood / (1.0 + 0.95 * flood);
+    light += FloodColor * flood / (1.0 + 0.8 * flood);
 }

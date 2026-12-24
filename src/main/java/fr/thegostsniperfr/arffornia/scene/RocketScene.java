@@ -37,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.concurrent.atomic.AtomicLong;
@@ -49,6 +50,8 @@ import java.util.function.Consumer;
 public final class RocketScene {
     /** Shot names that start with this set the client's rocket quality. */
     public static final String PREFIX = "rocket_";
+    /** Played in real time to be listened to; every sound is logged. */
+    public static final String SOUND = PREFIX + "sound_";
     public static final String FILM = PREFIX + "film_full";
     private static final int NOON = 5000, NIGHT = 17000;
 
@@ -384,6 +387,35 @@ public final class RocketScene {
                 live(base, "6_elsewhere", server -> { }),
                 live(base, "7_back_late", server -> { }),
                 live(base, "8_typed_hold", server -> { }));
+    }
+
+    /** A whole flight of the biggest size heard from the foot of the tower, then from far away, then its start in the guided view. */
+    static List<Shot> sound(ServerLevel level, ServerPlayer player, BlockPos base) {
+        place(level, player, base);
+        List<Shot> shots = new ArrayList<>();
+        for (double when : new double[] {0, 9.5, 12, 16.5, 31.5, 43.5, 90, 146, 156, 200, 225, 265, 311, 319}) {
+            shots.add(heard(base, "near", when, 20));
+        }
+        for (double when : new double[] {0, 9.5, 13, 43.5, 90, 146, 158}) {
+            shots.add(heard(base, "far", when, 150));
+        }
+        for (double when : new double[] {0, 12, 20}) {
+            shots.add(heard(base, "guided", when, 20));
+        }
+        return shots;
+    }
+
+    /** The picture is taken {@code when} seconds after the lever, which the first one pulls. */
+    private static Shot heard(BlockPos base, String from, double when, double away) {
+        Vec3 foot = Vec3.atLowerCornerOf(base);
+        return new Shot(SOUND + from + String.format(Locale.ROOT, "_%05.1f", when), foot.add(0, 3, away), foot.add(0, 30, 0), Optional.empty(),
+                server -> seconds(server, base) >= when, server -> {
+            if (when == 0) {
+                server.overworld().setDayTime(NOON);
+                elevator(server, base).pad().setShow(RocketShow.at(Size.STAGE, LEVEL, server.overworld().getGameTime() + 100));
+                elevator(server, base).flightChanged();
+            }
+        }, true);
     }
 
     private static Shot live(BlockPos base, String name, Consumer<MinecraftServer> before) {

@@ -29,6 +29,11 @@ public abstract class FadingSound extends AbstractTickableSoundInstance {
         return 1;
     }
 
+    /** How much of the full volume it may lose in a tick. */
+    protected float downStep() {
+        return DOWN_STEP;
+    }
+
     @Override
     public final boolean canStartSilent() {
         return true;
@@ -37,7 +42,7 @@ public abstract class FadingSound extends AbstractTickableSoundInstance {
     @Override
     public final void tick() {
         float wanted = wantedVolume();
-        volume = Mth.clamp(wanted, volume - DOWN_STEP, volume + upStep);
+        volume = Mth.clamp(wanted, volume - downStep(), volume + upStep);
         if (wanted <= 0 && volume <= 0) {
             stop();
             return;

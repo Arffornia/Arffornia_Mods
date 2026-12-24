@@ -52,6 +52,7 @@ public final class RocketClient {
     /** Elevators seen as a kit, not built yet. */
     private static final Set<SpaceElevatorBlockEntity> kits = new HashSet<>();
     private static long lastDust;
+    private static long lastSoundTick;
     /** A rocket only this client sees (the benchmark); it hides the others. */
     @Nullable
     private static RocketView local;
@@ -150,6 +151,9 @@ public final class RocketClient {
     }
 
     private static void moments(double tick, float elapsed) {
+        long gameTick = Minecraft.getInstance().level.getGameTime();
+        boolean isNewTick = gameTick != lastSoundTick;
+        lastSoundTick = gameTick;
         Set<SpaceElevatorBlockEntity> known = SpaceElevatorBlockEntity.clientElevators();
         // The game drops a whole level without telling its block entities.
         known.removeIf(elevator -> elevator.getLevel() != Minecraft.getInstance().level);
@@ -163,7 +167,7 @@ public final class RocketClient {
                 }
                 double before = site.seconds;
                 site.moment(elevator, tick, clock(), elapsed);
-                RocketSounds.play(site, before);
+                RocketSounds.play(site, before, isNewTick);
                 if (site.isRising() && (long) tick != lastDust) {
                     dust(site, (long) tick);
                 }

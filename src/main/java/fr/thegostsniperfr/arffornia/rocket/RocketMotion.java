@@ -231,7 +231,8 @@ public final class RocketMotion {
         return ramp(t, g.liftoff - 3, g.liftoff - 0.8) - ramp(t, from, to);
     }
 
-    private static double caught(Timing g, int side) {
+    /** When the tower catches the right (1) or the left (-1) booster. */
+    public static double caught(Timing g, int side) {
         return g.boostersCaught + late(side);
     }
 

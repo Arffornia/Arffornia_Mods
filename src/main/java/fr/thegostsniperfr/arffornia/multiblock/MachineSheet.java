@@ -49,6 +49,14 @@ public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
                 .ifPresent(asked -> CHOSEN.computeIfAbsent(pattern.definition().id(), id -> new HashMap<>()).put(asked, wanted));
     }
 
+    /** The same counts, with the blocks the player chose in the place of those the plan asks for. */
+    public Map<Block, Integer> chosen(Map<Block, Integer> asked) {
+        Map<Block, Block> chosen = CHOSEN.getOrDefault(pattern.definition().id(), Map.of());
+        Map<Block, Integer> counts = new LinkedHashMap<>();
+        asked.forEach((block, count) -> counts.merge(chosen.getOrDefault(block, block), count, Integer::sum));
+        return counts;
+    }
+
     private static BlockState turned(Block block, Direction front) {
         BlockState state = block.defaultBlockState();
         if (state.hasProperty(PortBlock.FACING)) {

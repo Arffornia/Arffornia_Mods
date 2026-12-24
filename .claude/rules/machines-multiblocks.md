@@ -31,7 +31,9 @@ paths:
   `make scene SCENE=guide_labels`. The Smelter and the Assembler also have a sheet (`client/guide/MachineSheetScreen`,
   model `multiblock/MachineSheet`, 3D in `client/multiblock/PlanView`, shared with the JEI page); a machine joins it through `MachineSheet.MACHINES`,
   the `gui.arffornia.guide.about.*` and `.connect.*` keys and the pictures `textures/gui/machine/<id>_<px>.png`. Look at it with
-  `make gui-lint GRADLE_ARGS=-PguiLintOnly=machine_sheet`. Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
+  `make gui-lint GRADLE_ARGS=-PguiLintOnly=machine_sheet` (and `=pin_`). Its list can be pinned to the HUD (`client/guide/PinnedList`, blocks or
+  `Materials`: the plan's and this mod's blocks taken apart, whole crafts) and follows the last controller of that machine looked at. Chests count
+  only from `ChestMemory`: what the client saw in the chests the player opened, 32 blocks and 10 minutes at most. Never ask the server what a chest holds: it cannot tell whether the player could open it. Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
   never the player, whatever blocks stand around it (a cuboid whose connected blocks put the controller in one side face takes that front; a structure built another way and one block short keeps its own); a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).

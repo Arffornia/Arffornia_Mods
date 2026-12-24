@@ -11,6 +11,14 @@ import static fr.thegostsniperfr.arffornia.rocket.RocketBone.*;
 public final class RocketMotion {
     public static final double PAD = 336, BX = 88, GRIP = PAD + 234;
     public static final double WARM = 11, SHIP_WARM = 10;
+    /** Seconds after separation, from and to: the slow flip, the boost-back burn, upright again. The rest of the return is in {@link Flight}. */
+    public static final double[] FLIP = {1.5, 5.3}, BOOST = {5.5, 8.5}, UPRIGHT = {8.6, 14.6};
+    private static final double[] DIVERT = {1.8, 8.8}, PUSHED = {0, 1};
+    private static final double PUSH = 9, LOW = 170, EDGE = 0.35;
+    /** Radius of the ship and of a booster, as in {@code c5_spec.mjs}. */
+    static final double SHIP_RADIUS = 36, BOOSTER_RADIUS = 30;
+    /** How far a clamp and an open hand slide back. */
+    private static final double CLAMP = (BX - SHIP_RADIUS - BOOSTER_RADIUS) / 3, FREE = -18;
     /** The crane loads the hold for this long before the lever. */
     public static final double LOADING = 36;
     private static final double GZ = -142, HX = 38, HZ = -88, LINK = 70, B = 16, RAD = Math.PI / 180;
@@ -49,12 +57,15 @@ public final class RocketMotion {
 
     /** When everything happens, in seconds after the lever, for one size of flight from a site of one level. */
     public static final class Timing {
+        /** When the arms bring the boosters in against the ship; the left one ends 1.8 s later. */
+        public final double hugFrom, hugTo;
         public final Grade grade;
         public final RocketSite.Level level;
         public final double ignition, liftoff, separation, boostersCaught, shipCaught, end;
         /** Whether the boosters fly: a site without any has none to catch, an ordinary delivery leaves them on the tower. */
         public final boolean boosters;
-        final double lampsBack, hugFrom, hugTo, downFrom, downTo, hosesFrom, hosesTo, fuelFrom, fuelTo;
+        private final Flight[] flights = new Flight[2];
+        final double lampsBack, downFrom, downTo, hosesFrom, hosesTo, fuelFrom, fuelTo;
 
         private Timing(Grade grade, RocketSite.Level level) {
             this.grade = grade;
@@ -66,12 +77,12 @@ public final class RocketMotion {
             if (boosters) {
                 lampsBack = boostersCaught = liftoff + 32;
                 shipCaught = liftoff + 144;
-                hugFrom = liftoff + 148;
-                hugTo = liftoff + 174;
-                downFrom = liftoff + 178;
-                downTo = liftoff + 222;
-                hosesFrom = liftoff + 226;
-                hosesTo = fuelFrom = liftoff + 230;
+                hugFrom = liftoff + 147;
+                hugTo = liftoff + 161;
+                downFrom = liftoff + 169;
+                downTo = liftoff + 213;
+                hosesFrom = liftoff + 217;
+                hosesTo = fuelFrom = liftoff + 221;
                 fuelTo = liftoff + 312;
                 end = liftoff + 322;
                 return;
@@ -96,6 +107,15 @@ public final class RocketMotion {
                 fuelTo = liftoff + 146;
                 end = liftoff + 152;
             }
+        }
+
+        /** The way home of the right (1) or the left (-1) booster. */
+        public Flight flight(int side) {
+            int i = side > 0 ? 0 : 1;
+            if (flights[i] == null) {
+                flights[i] = new Flight(this, side);
+            }
+            return flights[i];
         }
 
         public double seated() {
@@ -183,15 +203,15 @@ public final class RocketMotion {
         return solve(mix(a[0], b[0], u), mix(a[1], b[1], u));
     }
 
-    /** Where an arm holds a booster, relative to its docked place: x, y, z, then the turn around y. */
+    /** Where an arm holds a booster, relative to its docked place. The hand turns round the collar: the booster never turns. */
     static double[] onArm(int side, double open, double dy) {
         double[] q = hand(open);
         return new double[] {side * (HX + LINK * (Math.sin(q[0]) + Math.sin(q[1])) - BX), dy,
-                HZ + LINK * (Math.cos(q[0]) + Math.cos(q[1])), side * (q[1] - REST[1]) / RAD};
+                HZ + LINK * (Math.cos(q[0]) + Math.cos(q[1]))};
     }
 
     private static double sag(double t, double caught, double px) {
-        return t > caught ? -px * Math.exp(-(t - caught) * 1.5) * Math.sin((t - caught) * 7) : 0;
+        return t > caught ? -px * Math.exp(-(t - caught) * 1.5) * Math.sin((t - caught) * 7) * ramp(t, caught, caught + 0.4) : 0;
     }
 
     private static double late(int side) {
@@ -210,39 +230,140 @@ public final class RocketMotion {
     }
 
     private static double caught(Timing g, int side) {
-        return g.boosters ? g.boostersCaught + late(side) : g.downTo + 4;
+        return g.boostersCaught + late(side);
+    }
+
+    /** 1 while a hand holds its booster: from the catch until the clamps of the ship have both. On the pad the hands stay open. */
+    private static double holds(Timing g, int side, double t, double early, double closed, double late, double opened) {
+        double c = caught(g, side), docked = g.hugTo + late(-1) * 4;
+        return g.boosters ? ramp(t, c - early, c - closed) - ramp(t, docked + late, docked + opened) : 0;
+    }
+
+    /** @param open the claw, {@code back} how far the hand is slid back, {@code loose} the clamps between booster and ship */
+    private static void hands(RocketPose o, int side, double open, double back, double loose) {
+        boolean left = side < 0;
+        o.turn(left ? CLAW_LA : CLAW_RA, 0, 46 * open, 0);
+        o.turn(left ? CLAW_LB : CLAW_RB, 0, -46 * open, 0);
+        o.move(left ? HEAD_L : HEAD_R, 0, 0, FREE * back);
+        o.move(left ? CLAMP_L0 : CLAMP_R0, side * CLAMP * loose, 0, 0);
+        o.move(left ? CLAMP_L1 : CLAMP_R1, side * CLAMP * loose, 0, 0);
     }
 
     private static double brake(double t, double caught, double warm, double low) {
         return low * B * Math.pow(1 - linear(t, caught - warm, caught), 2.25);
     }
 
+    // A movement that gathers speed, holds it, and gives it back: how far it has gone (0 to 1), the sum of that since it began, and its speed.
+    private static double eased(double u) {
+        if (u > 0.5) {
+            return 1 - eased(1 - u);
+        }
+        double s = clamp(u / EDGE);
+        return (EDGE * (s * s * s - s * s * s * s / 2) + Math.max(0, u - EDGE)) / (1 - EDGE);
+    }
+
+    private static double summed(double u) {
+        if (u > 0.5) {
+            return u - 0.5 + summed(1 - u);
+        }
+        double s = clamp(u / EDGE), w = Math.max(0, u - EDGE), s4 = s * s * s * s;
+        return (EDGE * EDGE * (s4 / 4 - s4 * s / 10) + (EDGE * w + w * w) / 2) / (1 - EDGE);
+    }
+
+    private static double turned(double t, double from, double to) {
+        return eased((t - from) / (to - from));
+    }
+
+    private static double carried(double t, double[] w) {
+        return (w[1] - w[0]) * summed((t - w[0]) / (w[1] - w[0]));
+    }
+
+    private static double push(double t, double[] w) {
+        return ramp(Math.min(t - w[0], w[1] - t) / (EDGE * (w[1] - w[0])), 0, 1);
+    }
+
+    private static double middle(double[] w) {
+        return (w[0] + w[1]) / 2;
+    }
+
+    /** One horizontal direction of the way home, in blocks a second: the speed at separation, the push off the ship, the boost-back, and all of it given back over the arm. */
+    private record Side(double from, double first, double own, double back, double home) {
+        static Side of(double from, double first, double own, double to, double[] land) {
+            double back = (to - from - first * middle(land) - own * (middle(land) - middle(PUSHED))) / (middle(land) - middle(BOOST));
+            return new Side(from, first, own, back, first + own + back);
+        }
+
+        double at(double v, double[] land) {
+            return from + first * v + own * carried(v, PUSHED) + back * carried(v, BOOST) - home * carried(v, land);
+        }
+    }
+
+    /**
+     * The way home of one booster, in blocks and seconds after separation. Up and down: gravity and a drag in proportion to
+     * the speed, chosen so that it meets the landing burn at its height and speed.
+     */
+    public static final class Flight {
+        /** When the landing burn starts, and the height of the centre of mass over the foot in pixels. */
+        public final double burn, heart;
+        /** Horizontal direction the boost-back pushes in. */
+        public final double backX, backZ;
+        final double tilt, y0, v0, drag, end, gravity;
+        final double[] land;
+        final Side x, z;
+
+        private Flight(Timing g, int side) {
+            double us = g.separation - g.liftoff, step = 1e-4;
+            heart = 0.6 * (GRIP - PAD + Math.max(0, g.level.top()));
+            tilt = lean(g, us);
+            burn = g.boostersCaught + late(side) - WARM - g.separation;
+            land = new double[] {DIVERT[0] + burn, DIVERT[1] + burn};
+            y0 = (climb(g, us) + heart * (Math.cos(tilt * RAD) - 1)) / B;
+            v0 = (climb(g, us + step) - climb(g, us - step)) / (2 * step) / B;
+            double speed = 2.25 * LOW / WARM, rise = g.level.lift() / B + LOW - y0, low = 0.05, high = 1, d = 0, last = 0;
+            for (int i = 0; i < 50; i++) {
+                d = (low + high) / 2;
+                double e = Math.exp(-d * burn);
+                last = (speed + v0 * e) / (1 - e);
+                if ((v0 + last) * (1 - e) / d - last * burn > rise) {
+                    low = d;
+                } else {
+                    high = d;
+                }
+            }
+            drag = d;
+            end = last;
+            gravity = d * last;
+            double[] hold = onArm(side, 1, 0);
+            x = Side.of(0, 0, side * PUSH, hold[0] / B, land);
+            z = Side.of((drift(us) + heart * Math.sin(tilt * RAD)) / B, (drift(us + step) - drift(us - step)) / (2 * step) / B, 0, hold[2] / B, land);
+            double far = Math.hypot(x.back, z.back);
+            backX = x.back / far;
+            backZ = z.back / far;
+        }
+    }
+
+    /** Worked out for the centre of mass; the foot follows from where the nose points. The nose moves in one upright plane, so the booster never rolls. */
     private static void boosterFlight(RocketPose o, RocketBone bone, Timing g, int side, double t) {
-        double c = g.boostersCaught + late(side), u = t - g.liftoff, us = g.separation - g.liftoff, v = t - g.separation;
+        double u = t - g.liftoff, v = t - g.separation;
         if (v < 0) {
             o.move(bone, 0, climb(g, u), drift(u));
             o.turn(bone, lean(g, u), 0, 0);
             return;
         }
-        double lift = g.level.lift();
-        double[] hold = onArm(side, 1, lift);
-        double y0 = climb(g, us), vy = (climb(g, us + 0.05) - y0) / 0.05, z0 = drift(us), low = 170, burn = c - WARM, apex = 5;
-        double fall = burn - g.separation - apex, speed = 2.25 * low * B / WARM, top = lift + low * B + speed * fall / 2;
-        double y;
-        if (v < apex) {
-            y = y0 + (top - y0) * (1 - Math.pow(1 - v / apex, Math.max(1.6, vy * apex / (top - y0))));
-        } else if (t < burn) {
-            double q = (v - apex) / fall;
-            y = top - speed * fall / 2 * q * q;
-        } else {
-            y = lift + brake(t, c, WARM, low);
-        }
-        double out = side * 30 * B * ramp(v, 0, 5), home = ramp(t, burn - 5, c - 3.5);
-        double weave = Math.sin(linear(t, burn, c - 3) * Math.PI) * 20;
-        double tip = -side * 104 * (ramp(v, 0.5, 2.8) - ramp(v, 4, 6.5)) + side * 9 * (ramp(v, 6.5, 8) - ramp(t, burn + 1, c - 5));
-        double sway = 2.2 * Math.sin(t * 1.7 + side) * (ramp(v, 6, 7) - ramp(t, c - 6, c - 3));
-        o.move(bone, mix(out, hold[0], home) + side * weave, y, mix(z0 * (1 + 0.6 * ramp(v, 0, 5)), hold[2], home));
-        o.turn(bone, lean(g, us) * (1 - ramp(v, 0.3, 2)) + sway, mix(0, hold[3], ramp(v, 5, 11)), tip + sway * 0.6);
+        Flight f = g.flight(side);
+        double y = v < f.burn ? f.y0 + (f.v0 + f.end) * (1 - Math.exp(-f.drag * v)) / f.drag - f.end * v
+                : (g.level.lift() + brake(t, g.boostersCaught + late(side), WARM, LOW)) / B;
+        double upright = turned(v, UPRIGHT[0], UPRIGHT[1]), flip = 90 * (turned(v, FLIP[0], FLIP[1]) - upright);
+        double glide = -(upright - turned(v, f.burn - 2.4, f.burn + 0.4)) / f.end / RAD;
+        // The landing burn leans only as much as it has to push sideways.
+        double lift = f.gravity + 2.25 * 1.25 * LOW / (WARM * WARM) * Math.pow(1 - linear(v, f.burn, f.burn + WARM), 0.25);
+        double steer = -push(v, f.land) / ((1 - EDGE) * (f.land[1] - f.land[0])) / lift, sway = 0.7 * (ramp(v, 11, 13) - ramp(v, f.burn + 6, f.burn + 8.5));
+        double tx = flip * f.backX + glide * f.x.home + Math.atan(steer * f.x.home) / RAD + sway * Math.sin(v * 1.9 + (side > 0 ? 'r' : 'l'));
+        double tz = flip * f.backZ + glide * f.z.home + Math.atan(steer * f.z.home) / RAD + sway * Math.sin(v * 1.5) + f.tilt * (1 - turned(v, 0, 2.4));
+        // The turn that brings an upright nose to that lean, as the z-y-x angles of a bone.
+        double angle = Math.hypot(tx, tz) * RAD, n = angle < 1e-9 ? 0 : Math.sin(angle) / angle * RAD, nx = tx * n, ny = Math.cos(angle), nz = tz * n, w = 1 / (1 + ny);
+        o.move(bone, f.x.at(v, f.land) * B - f.heart * nx, y * B - f.heart * (ny - 1), f.z.at(v, f.land) * B - f.heart * nz);
+        o.turn(bone, Math.atan2(nz, 1 - w * nz * nz) / RAD, Math.asin(w * nz * nx) / RAD, Math.atan2(-nx, 1 - w * nx * nx) / RAD);
     }
 
     private static void shipFlight(RocketPose o, Timing g, double t, double held) {
@@ -325,6 +446,9 @@ public final class RocketMotion {
         for (int side = -1; side <= 1; side += 2) {
             boolean left = side < 0;
             double[] q = hand(left ? openLeft : openRight);
+            if (level.boosters()) {
+                hands(o, side, 1, 1, 0);
+            }
             o.height(left ? CABLE_L : CABLE_R, (length + level.tow() - y) / length);
             o.turn(left ? ARM_L : ARM_R, 0, side * (q[0] - REST[0]) / RAD, 0);
             o.turn(left ? FORE_L : FORE_R, 0, side * (q[1] - q[0] - REST[1] + REST[0]) / RAD, 0);
@@ -375,7 +499,7 @@ public final class RocketMotion {
             RocketSite.Stand stand = RocketSite.STANDS.get(id);
             double at = 74, low = 6 + SLING_LENGTH, high = HOOK_REST + 46 + level.tow(), row = HOLD_Y + level.top() + id * 24 + 26;
             double sx = stand.x(), sz = stand.z(), angle = Math.atan2(sx, sz - GZ) / RAD, reach = GZ + Math.hypot(sx, sz - GZ);
-            double y = u < 0.3 ? mix(high, low, ramp(u, 0.08, 0.29)) : u < 0.9 ? mix(low, row, ramp(u, 0.33, 0.62)) : mix(row, high, ramp(u, 0.95, 1));
+            double y = u < 0.3 ? mix(high, low, ramp(u, 0.08, 0.29)) : u < 0.9 ? mix(low, row, ramp(u, 0.33, 0.62)) : mix(row, high, ramp(u, 0.93, 1));
             double z = u < 0.3 ? mix(i > 0 ? at : PARK_Z, reach, ramp(u, 0, 0.1)) : mix(reach, at, ramp(u, 0.64, 0.82));
             double turned = ramp(u, 0, 0.1) - ramp(u, 0.46, 0.63), slew = angle * turned, yaw = stand.yaw() * turned;
             crane(o, level, 0, y, z, slew, yaw - slew, 0);
@@ -436,8 +560,8 @@ public final class RocketMotion {
         shipFlight(o, g, t, held);
         o.bones[SHIP.ordinal() * RocketPose.STRIDE] += (float) jx;
         o.bones[SHIP.ordinal() * RocketPose.STRIDE + RocketPose.Z] += (float) jz;
-        double test = quick ? 0 : Math.sin(linear(t, f - 5.4, f - 4) * Math.PI * 4) * 16;
-        double glide = t > g.shipCaught - 18 && t < g.shipCaught - 8 ? 1 : 0;
+        double test = quick ? 0 : Math.sin(ramp(t, f - 5.6, f - 3.8) * Math.PI * 4) * 16;
+        double glide = ramp(t, g.shipCaught - 18, g.shipCaught - 17) - ramp(t, g.shipCaught - 9, g.shipCaught - 7.5);
         double steady = 24 * (ramp(t, g.shipCaught - 18, g.shipCaught - 17) - ramp(t, g.shipCaught - 9, g.shipCaught - 7));
         o.turn(FLAP_L, -test + glide * 14 * Math.sin(t * 5 + 1.7) + steady, 0, 0);
         o.turn(FLAP_R, test + glide * 14 * Math.sin(t * 5) + steady, 0, 0);
@@ -477,32 +601,30 @@ public final class RocketMotion {
             return;
         }
         double c = caught(g, side), f = g.liftoff;
-        double claw = 46 * (ramp(t, f - 4.4, f - 3.8) - ramp(t, c - 0.3, c));
-        o.turn(left ? CLAW_LA : CLAW_RA, 0, claw, 0);
-        o.turn(left ? CLAW_LB : CLAW_RB, 0, -claw, 0);
-        o.move(left ? HEAD_L : HEAD_R, 0, 0, -18 * (ramp(t, f - 3.8, f - 3) - ramp(t, c - 1, c - 0.4)));
         if (!g.boosters) {
-            // An ordinary delivery leaves them on the tower.
+            // An ordinary delivery leaves them on the pad.
             return;
         }
+        double docked = g.hugTo + late(side) * 4;
+        hands(o, side, 1 - holds(g, side, t, 0.3, 0, 2.4, 3.5), 1 - holds(g, side, t, 1, 0.4, 3.6, 5.2),
+                ramp(t, g.separation - 0.45, g.separation) - ramp(t, docked + 0.3, docked + 1.4));
         if (t >= c) {
             double[] hold = onArm(side, open, held);
             o.move(bone, hold[0], hold[1], hold[2]);
-            o.turn(bone, 0, hold[3], 0);
         } else if (t >= f) {
             boosterFlight(o, bone, g, side, t);
         } else {
             o.move(bone, jx, 0, jz);
         }
-        double deployed = ramp(t, g.separation + 1.2, g.separation + 2.4) - ramp(t, c + 4, c + 8);
-        double fly = ramp(t, g.separation + 5, g.separation + 6) * (1 - linear(t, c - 2, c - 0.6));
+        double deployed = ramp(t, g.separation + UPRIGHT[0], g.separation + UPRIGHT[0] + 1.8) - ramp(t, c + 4, c + 8);
+        double fly = ramp(t, g.separation + UPRIGHT[0] + 2, g.separation + UPRIGHT[0] + 4) * (1 - ramp(t, c - 3, c - 0.6));
         for (int i = 0; i < 4; i++) {
-            o.turn((left ? GRIDFIN_L0 : GRIDFIN_R0).then(i), 88 * deployed, 0, fly * 16 * Math.sin(t * 3.7 + i * 1.6 + side));
+            o.turn((left ? GRIDFIN_L0 : GRIDFIN_R0).then(i), 88 * deployed, 0, fly * 9 * Math.sin(t * 2.3 + i * 1.6 + side));
         }
         double v = t - g.separation, burn = c - WARM;
         o.flames[left ? RocketPose.LEFT : RocketPose.RIGHT] = (float) (t < g.ignition + 0.25 ? 0
                 : v < 0 ? linear(t, g.ignition + 0.25, f) * 0.35 + 0.65 * ramp(t, f - 0.25, f)
-                : v < 0.02 ? 0 : v > 2 && v < 4 ? 0.5 : t > burn && t < c + 0.1 ? 0.85 - 0.4 * linear(t, burn, c - 2) : 0);
+                : v < 0.02 ? 0 : v > BOOST[0] && v < BOOST[1] ? push(v, BOOST) : t > burn && t < c + 0.1 ? 0.85 - 0.4 * linear(t, burn, c - 2) : 0);
     }
 
     /**

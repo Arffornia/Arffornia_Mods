@@ -1,8 +1,10 @@
 package fr.thegostsniperfr.arffornia.rocket;
 
+import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.BOOSTER_RADIUS;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.BX;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.GRIP;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.PAD;
+import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.SHIP_RADIUS;
 
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Timing;
 
@@ -17,7 +19,7 @@ public final class RocketSmoke {
     public static final int SMOKE = 0, STEAM = 1, WATER = 2, ICE = 3, FIRE = 4, SPARK = 5, TRAIL = 6, DUST = 7;
     /** Floats of a puff: x y z second, vx vy vz life, size0 size1 drag weight, seed kind floor roll. */
     public static final int STRIDE = 16;
-    private static final double TRENCH = 17.7, HOSE_Y = PAD + 96, SHIP_RADIUS = 44, BOOSTER_RADIUS = 26;
+    private static final double TRENCH = 17.7, HOSE_Y = PAD + 96;
     /** Seconds between two entries of {@link #from} and {@link #to}. */
     private static final double SLICE = 0.25;
 
@@ -195,14 +197,14 @@ public final class RocketSmoke {
         if (!g.quick()) {
             deluge(b, g, ig, f);
         }
-        slabs(b, ig, 0, SHIP_RADIUS + 2, PAD + 56, 191 * g.level.ship(), 112);
+        slabs(b, ig, 0, SHIP_RADIUS + 2, PAD + 60, 330 * g.level.ship(), 112);
         if (g.boosters) {
-            slabs(b, ig, BX, BOOSTER_RADIUS + 2, PAD + 42, 241 * g.level.boost(), 66);
-            slabs(b, ig, -BX, BOOSTER_RADIUS + 2, PAD + 42, 241 * g.level.boost(), 66);
+            slabs(b, ig, BX, BOOSTER_RADIUS + 2, PAD + 48, 390 * g.level.boost(), 66);
+            slabs(b, ig, -BX, BOOSTER_RADIUS + 2, PAD + 48, 390 * g.level.boost(), 66);
         }
         for (int i = 0; i < 150 * power; i++) {
             double a = b.in(0, 6.283);
-            b.add(Math.sin(a) * 2.94, b.in(24.6, 33), Math.cos(a) * 2.94, b.in(ig + 0.05, ig + 1), Math.sin(a) * 3, b.in(-4, -1), Math.cos(a) * 3,
+            b.add(Math.sin(a) * (SHIP_RADIUS + 3) / 16, b.in(24.6, 33), Math.cos(a) * (SHIP_RADIUS + 3) / 16, b.in(ig + 0.05, ig + 1), Math.sin(a) * 3, b.in(-4, -1), Math.cos(a) * 3,
                     b.in(0.8, 2), 0.5, b.in(1, 2), 1, 2, STEAM, 0, 0);
         }
         // hoses let go in a breath of cold gas
@@ -242,7 +244,7 @@ public final class RocketSmoke {
         double share = cap / 9000.0;
         for (int s = -1; s <= 1; s += 2) {
             for (int i = 0; i < 170 * share; i++) {
-                b.add(s * 2.09, neck, 1.98, b.in(0, 8), s * b.in(1.6, 4), b.in(-0.6, 0.6), b.in(1, 3), b.in(1.6, 3.2), 0.14, b.in(0.45, 1), 1.2, 2.2, STEAM, 0, 0.3);
+                b.add(s * SHIP_RADIUS * 0.76 / 16, neck, SHIP_RADIUS * 0.72 / 16, b.in(0, 8), s * b.in(1.6, 4), b.in(-0.6, 0.6), b.in(1, 3), b.in(1.6, 3.2), 0.14, b.in(0.45, 1), 1.2, 2.2, STEAM, 0, 0.3);
                 b.add(s * b.in(7.8, 8.8), 17.4, b.in(-3.4, 3.4), b.in(0, 8), s * b.in(0.8, 2.6), 0, b.in(-0.6, 0.6), b.in(3, 6), 0.25, b.in(0.55, 1.2), 0.7, 1.5, STEAM, b.in(0, 0.4), 0.3);
             }
             for (int i = 0; level.boosters() && i < 130 * share; i++) {
@@ -318,14 +320,43 @@ public final class RocketSmoke {
 
     private static void boosterReturn(Bank b, RocketPose pose, Timing g, int side) {
         double caught = g.boostersCaught + (side > 0 ? 0 : 0.45), burn = caught - RocketMotion.WARM, sep = g.separation;
-        jet(b, pose, g, side, 150, sep + 2, sep + 4, PAD - 40, 26, 3.5, 1.1, 3.6, TRAIL, 0.8, 1.4);
-        jet(b, pose, g, side, 80, sep + 0.4, sep + 1.6, PAD + 320, -10, 1, 0.4, 1.6, STEAM, 0.8, 1.4);
-        jet(b, pose, g, side, 60, sep + 4, sep + 6, PAD + 320, 10, 1, 0.4, 1.6, STEAM, 0.8, 1.4);
+        jet(b, pose, g, side, 190, sep + RocketMotion.BOOST[0], sep + RocketMotion.BOOST[1] - 0.1, PAD - 40, 26, 3.5, 1.1, 3.6, TRAIL, 0.8, 1.4);
+        // the gas leaves opposite to the way the nose goes: away from the ship, into the flip, out of it
+        coldGas(b, pose, g, side, 130, sep + 0.05, 1.1, -side);
+        coldGas(b, pose, g, side, 80, sep + RocketMotion.FLIP[0], 1.1, side);
+        coldGas(b, pose, g, side, 80, sep + RocketMotion.FLIP[1] - 1.2, 1.1, -side);
         jet(b, pose, g, side, 1000, burn, caught - 3, PAD - 130, 20, 1.5, 0.5, 1.9, TRAIL, 0.6, 0.3);
         jet(b, pose, g, side, 300, caught - 3, caught, PAD - 110, 24, 1.3, 0.45, 1.2, TRAIL, 0.6, 0.6);
         jet(b, pose, g, side, 220, burn, caught, PAD - 60, 30, 0.35, 0.9, 0.3, FIRE, 0.5, 0.3);
+        // the clamps lock: a short breath and a few sparks between the booster and the ship, at both heights
+        double lock = g.hugTo + (side > 0 ? 0 : 1.8) + 1.3;
+        for (double height : new double[] {PAD + 66, GRIP + g.level.top() + 14}) {
+            for (int i = 0; i < 80; i++) {
+                double a = b.in(0, 6.283);
+                boolean hot = i % 2 == 0;
+                b.add(side * (SHIP_RADIUS + 3) / 16, (height + g.level.lift()) / 16, 0.5, lock + b.in(0, 0.2), b.in(-0.6, 0.6), Math.sin(a) * b.in(1, 4), Math.abs(Math.cos(a)) * b.in(2, 7),
+                        hot ? b.in(0.4, 0.9) : b.in(0.6, 1.2), hot ? 0.2 : 0.22, hot ? 0.05 : b.in(0.4, 0.8), hot ? 0.4 : 1.6, hot ? 14 : 0.01, hot ? SPARK : STEAM, 0, 0);
+            }
+        }
         double[] home = RocketMotion.onArm(side, 1, g.level.lift());
         sparks(b, 90, (side * BX + home[0]) / 16, (GRIP + Math.max(0, g.level.top()) + g.level.lift()) / 16 + 0.2, home[2] / 16, 1.9, caught - 0.04, 0.12);
+    }
+
+    /** Small thrusters beside the nose; {@code way} is the side of the booster they blow from. */
+    private static void coldGas(Bank b, RocketPose pose, Timing g, int side, int n, double from, double lasts, int way) {
+        RocketBone bone = side > 0 ? RocketBone.BOOSTER_R : RocketBone.BOOSTER_L;
+        double[] p = new double[3], axis = new double[3], later = new double[3];
+        double y = PAD + 300 + Math.max(0, g.level.top()), x = side * BX + way * BOOSTER_RADIUS;
+        for (int i = 0; i < n; i++) {
+            double t = from + lasts * b.next(), hard = b.in(9, 17) * 16 / BOOSTER_RADIUS;
+            RocketMotion.launch(pose, g, t, NOTHING);
+            place(pose, bone, x, y, 0, p);
+            place(pose, bone, side * BX, y, 0, axis);
+            RocketMotion.launch(pose, g, t + 0.05, NOTHING);
+            place(pose, bone, x, y, 0, later);
+            b.add(p[0], p[1], p[2], t, (p[0] - axis[0]) * hard + (later[0] - p[0]) * 20 + b.in(-1.2, 1.2), (p[1] - axis[1]) * hard + (later[1] - p[1]) * 20 + b.in(-1.2, 1.2),
+                    (p[2] - axis[2]) * hard + (later[2] - p[2]) * 20 + b.in(-1.2, 1.2), b.in(0.35, 0.8), 0.22, b.in(0.8, 1.5), 1.6, 0, STEAM, 0, 0);
+        }
     }
 
     /** Each puff is born with the speed of the booster plus the push of its jet, so it never falls into its own smoke. */

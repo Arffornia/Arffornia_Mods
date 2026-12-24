@@ -25,12 +25,13 @@ public final class RocketSite {
 
     /**
      * @param top    shift of the hold and nose, in pixels
+     * @param tip    height of the nose above the pad
      * @param tow    shift of the tower's head
      * @param lift   how far above the pad the tower catches
      * @param ship   share of the ship's frost shell in use, {@code boost} the boosters'
      * @param stands the stands in use, in the order they fill
      */
-    public record Level(int index, double top, double tow, double lift, boolean boosters, int bells, double ship, double boost, double power, List<Integer> stands) {
+    public record Level(int index, double top, double tip, double tow, double lift, boolean boosters, int bells, double ship, double boost, double power, List<Integer> stands) {
     }
 
     /** Model blocks: x east, y up, z towards the front. {@code solid}: which eighths, bit x + 2y + 4z; 0 only needs clearing. */
@@ -85,7 +86,7 @@ public final class RocketSite {
                     for (int i = 2; i + 1 < w.length; i += 2) {
                         v.put(w[i], w[i + 1]);
                     }
-                    data.levels().add(new Level(Integer.parseInt(w[1]), number(v, "top"), number(v, "tow"), number(v, "lift"), v.get("boosters").equals("1"),
+                    data.levels().add(new Level(Integer.parseInt(w[1]), number(v, "top"), number(v, "tip"), number(v, "tow"), number(v, "lift"), v.get("boosters").equals("1"),
                             Integer.parseInt(v.get("bells")), number(v, "ship"), number(v, "boost"), number(v, "power"),
                             Arrays.stream(v.get("stands").split(",")).map(Integer::valueOf).toList()));
                     data.cells().add(new ArrayList<>());

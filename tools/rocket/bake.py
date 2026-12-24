@@ -214,7 +214,7 @@ def main():
              "# cell <level> <step> <y> <z> <first x> <last x> <solid eighths, bit x + 2y + 4z>"]
     lines += [f"stand {i} {x:g} {z:g} {yaw:g}" for i, ((x, z), yaw) in enumerate(zip(spec["stands"], spec["yaw"]))]
     for level in spec["levels"]:
-        lines.append(f"level {level['i']} top {level['top']:g} tow {level['tow']:g} lift {level['lift']:g} boosters {int(level['boosters'])} bells {level['bells']} "
+        lines.append(f"level {level['i']} top {level['top']:g} tip {level.get('tip') or 508 + level['top']:g} tow {level['tow']:g} lift {level['lift']:g} boosters {int(level['boosters'])} bells {level['bells']} "
                      f"ship {level['ship']:.6f} boost {level['boost']:.6f} power {level['power']:g} stands {','.join(map(str, level['stands']))}")
     for level in range(len(spec["levels"])):
         cells = {}

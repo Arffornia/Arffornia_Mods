@@ -4,7 +4,6 @@ import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.GRIP;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.PAD;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.SHIP_WARM;
-import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.WARM;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.mix;
 import static fr.thegostsniperfr.arffornia.rocket.RocketMotion.ramp;
 
@@ -39,7 +38,7 @@ final class RocketFilm {
 
     void at(Timing g, double t, RocketPose pose, double clock) {
         double top = g.level.top(), lift = g.level.lift();
-        middle = (FOOT + (PAD + 508 + top) / 16) / 2;
+        middle = (FOOT + (PAD + g.level.tip()) / 16) / 2;
         ring = (PAD + 345 + top + lift) / 16;
         gripped = (GRIP + Math.max(0, top) + lift) / 16;
         double sx = pose.get(RocketBone.SHIP, RocketPose.X) / 16, sy = pose.get(RocketBone.SHIP, RocketPose.Y) / 16, sz = pose.get(RocketBone.SHIP, RocketPose.Z) / 16;
@@ -52,17 +51,13 @@ final class RocketFilm {
             set(15 + sway, 1.62, 36 + (t - ig) * 0.8, 0, 23 + sy * 0.6, 0, 74);
         } else if (t < ts - 0.5 || !g.boosters && t < f + 7) {
             set(-58, 6 + (t - f), 88, sx * 0.5, 30 + sy * 0.93, sz * 0.7, 50);
-        } else if (g.boosters && t < ts + 5) {
-            double by = pose.get(RocketBone.BOOSTER_R, RocketPose.Y) / 16 + 30, k = ramp(t, ts + 1.3, ts + 2.8), gap = Math.abs(sy + 45 - by);
-            double at = mix(by + Math.min(gap, 130) / 2, by, k), away = mix(Math.min(150, gap * 0.95 + 58), 88, k);
-            set(-away * 0.66, at - 16, away * 0.75, 0, at, -6, 62);
+        } else if (g.boosters && t < c + 11) {
+            boosters(g, t, sway, sy, pose);
         } else if (t < f + 17) {
             double at = 34 + 20 * ramp(t, f + 6, f + 15);
             orbit(-0.55 + (t - f) * 0.012, 46, at + 3, at + 2, 56);
         } else if (!g.boosters && t < s - 18) {
             orbit(mix(-0.9, 0.7, (t - f - 17) / Math.max(1, s - f - 35)), 60, 15, 24, 56);
-        } else if (g.boosters && t < c + 11) {
-            boosters(t, c, sway, pose);
         } else if (g.boosters && t < s - 18) {
             double w = (t - c - 11) / (s - c - 29);
             if (w < 0.5) {
@@ -72,11 +67,11 @@ final class RocketFilm {
             }
         } else if (t < s - SHIP_WARM + 2.4) {
             set(34, sy + 34, sz + 40, 0, sy + 35, sz, 60);
+        } else if (g.boosters && t < g.seated() + 2.5) {
+            docking(g, t, sway, sy);
         } else if (t < s + 3) {
             double k = ramp(t, s - 4.5, s - 0.6);
             set(mix(34, 25, k), mix(sy + 56, ring + 7, k), mix(46, 17, k) - Math.max(0, t - s) * 0.5, 0, mix(sy + 34, ring - 1, k), -2, mix(64, 58, k));
-        } else if (g.boosters && t < g.lowering() - 1) {
-            set(sway * 3, ring - 1, 47, 0, ring - 9, 0, 58);
         } else if (t < g.seated() - 5) {
             double angle = -0.6 + (t - s) * 0.012;
             set(Math.sin(angle) * 62, 13, Math.cos(angle) * 62, 0, 38 + sy * 0.6, 0, 60);
@@ -90,18 +85,46 @@ final class RocketFilm {
         }
     }
 
-    private void boosters(double t, double c, double sway, RocketPose pose) {
-        double rx = pose.get(RocketBone.BOOSTER_R, RocketPose.X) / 16, ry = pose.get(RocketBone.BOOSTER_R, RocketPose.Y) / 16, rz = pose.get(RocketBone.BOOSTER_R, RocketPose.Z) / 16;
-        if (t < c - WARM + 2) {
-            set(rx + 24, ry + 47, rz + 30, rx - 4, ry + 30, rz, 62);
-        } else if (t < c - 3.6) {
-            set(13, ry + 33, 48, 0, ry + 29, -4, 64);
-        } else if (t < c + 4) {
-            double k = ramp(t, c - 3.6, c);
-            set(mix(13, sway * 2, k), mix(ry + 33, gripped + 2, k), mix(48, 46, k) - Math.max(0, t - c) * 0.5, 0, mix(ry + 29, gripped - 5, k), -4, mix(64, 62, k));
-        } else {
-            double a = 0.62 - (t - c - 4) * 0.02;
-            set(Math.sin(a) * 34, gripped + 4, Math.cos(a) * 34, 5, gripped - 3, -3, 54);
+    private static double[] blend(double[] a, double[] b, double u) {
+        double[] shot = new double[a.length];
+        for (int i = 0; i < shot.length; i++) {
+            shot[i] = mix(a[i], b[i], u);
         }
+        return shot;
+    }
+
+    private void set(double[] shot) {
+        set(shot[0], shot[1], shot[2], shot[3], shot[4], shot[5], shot[6]);
+    }
+
+    /** One shot from the separation to the hands of the tower: both boosters, then the right one, square to the plane it turns in. */
+    private void boosters(Timing g, double t, double sway, double shipY, RocketPose pose) {
+        double rx = pose.get(RocketBone.BOOSTER_R, RocketPose.X) / 16, ry = pose.get(RocketBone.BOOSTER_R, RocketPose.Y) / 16, rz = pose.get(RocketBone.BOOSTER_R, RocketPose.Z) / 16;
+        double c = g.boostersCaught, v = t - g.separation;
+        if (t >= c + 4) {
+            double k = ramp(t, c + 4, c + 9), a = 0.62 * k, away = mix(48, 34, k);
+            set(Math.sin(a) * away + sway * 2 * (1 - k), gripped + mix(2, 4, k), Math.cos(a) * away, 5 * k, gripped - mix(5, 3, k), -4, mix(62, 54, k));
+            return;
+        }
+        RocketMotion.Flight f = g.flight(1);
+        double k = ramp(v, 0.8, 3.4), gap = 60 * Math.tanh((shipY - ry) / 60), cx = mix(0, rx + RocketMotion.BX / 16, k), heart = ry + (PAD + f.heart) / 16;
+        double cy = heart + gap * 0.3 * (1 - k), away = mix(mix(74, 96, ramp(v, 0, 0.8)), 46, k), stay = ramp(t, c - 4, c);
+        double aside = (rx + RocketMotion.BX / 16) * 0.8 * (1 - ramp(t, c - 10, c - 4));
+        double[] beside = {cx + f.backZ * away * mix(0.9, 1, k), cy + mix(-6, 9, k), rz - f.backX * away, cx, cy, rz, 56};
+        double[] front = {mix(16, sway * 2, stay) + aside, mix(heart + 2, gripped + 2, stay), 48, aside, mix(heart - 1, gripped - 5, stay), -4, 62};
+        set(blend(beside, front, ramp(v, RocketMotion.UPRIGHT[0], f.burn + 1.5)));
+    }
+
+    /** No cut until the rocket stands on its pad: the ship comes down, the arms bring the boosters in, the clamps close, the hands let go, all goes down. */
+    private void docking(Timing g, double t, double sway, double shipY) {
+        double s = g.shipCaught, tied = g.hugTo + 1.8, up = g.level.lift() / 16.0, drop = Math.min(0, shipY - up), nose = 2 * middle - FOOT;
+        double[] come = {34, shipY + 56, 46, 0, shipY + 34, -2, 64};
+        double[] front = {sway * 2, ring - 3, 50 * Math.max(1, (nose - FOOT) / 45), 0, middle + up, 0, 58};
+        double[] locks = {5 + sway, gripped + 6 + drop, 25, 0.4, gripped - 1.6 + drop, 0, 40}, hands = {17 + sway, gripped + 8 + drop, 17.5, 4.4, gripped - 0.2 + drop, 0, 38};
+        double[] close = blend(locks, hands, ramp(t, tied + 1.4, tied + 3));
+        double[] far = {-30, FOOT - 5, 60, 0, FOOT + 11 + shipY * 0.8, 0, 58};
+        double[] seat = {21, FOOT + 4.5, 18 + sway, 2, FOOT + 1 + shipY * 0.7, 0, 54};
+        double[] shot = blend(blend(come, front, ramp(t, s - 5, s + 1)), close, ramp(t, g.hugFrom + 3, tied - 1));
+        set(blend(blend(shot, far, ramp(t, g.lowering(), g.lowering() + 14)), seat, ramp(t, g.seated() - 14, g.seated() - 1)));
     }
 }

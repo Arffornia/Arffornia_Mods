@@ -68,6 +68,12 @@ public final class TutorialHud {
     private TutorialHud() {
     }
 
+    /** Where the line of the current goal is, in GUI px; null when it is not there. */
+    @Nullable
+    public static ToastClearance.Area targetLineArea() {
+        return Util.getMillis() - targetAreaAt < AREA_KEPT_MS ? targetArea : null;
+    }
+
     /** Where the tracker is, in GUI px, so nothing is drawn under or over it; null when it is not there. */
     @Nullable
     public static ToastClearance.Area trackerArea() {
@@ -92,6 +98,9 @@ public final class TutorialHud {
     @Nullable
     private static ToastClearance.Area area;
     private static long areaAt = -AREA_KEPT_MS;
+    @Nullable
+    private static ToastClearance.Area targetArea;
+    private static long targetAreaAt = -AREA_KEPT_MS;
     private static Rect2i column = new Rect2i(0, 0, 0, 0);
     private static long columnAt = -AREA_KEPT_MS;
 
@@ -271,6 +280,8 @@ public final class TutorialHud {
                 vw, vh);
         int x = at[0];
         int y = at[1];
+        targetArea = new ToastClearance.Area(x * scale, y * scale, WIDTH * scale, h * scale);
+        targetAreaAt = Util.getMillis();
         BrandPaint.cutBox(g, x, y, WIDTH, h, 3, BrandPaint.HUD_GLASS);
         BrandPaint.cutEdge(g, x, y, WIDTH, h, 3, BrandPaint.EDGE);
         g.fill(x, y + 3, x + 2, y + h, BrandPaint.ORANGE);

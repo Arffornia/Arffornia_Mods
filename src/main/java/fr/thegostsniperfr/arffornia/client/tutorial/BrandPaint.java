@@ -61,7 +61,7 @@ public final class BrandPaint {
     // ------------------------------------------------------------------ shapes
 
     /** A convex polygon whose vertices each carry a colour (x, y pairs; one ARGB per vertex). */
-    static void shade(GuiGraphics g, float[] xy, int[] colours) {
+    public static void shade(GuiGraphics g, float[] xy, int[] colours) {
         Matrix4f m = g.pose().last().pose();
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         for (int i = 1; i + 1 < colours.length; i++) {

@@ -105,7 +105,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "hand_machines", "machine_smelter", "machine_assembler", "perf", "rocket", "rocket_levels", "rocket_fps", "rocket_live", "rocket_play", "rocket_film", "rocket_bench", "rocket_bench_quick", "smelter_screen", "gifts", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "hand_machines", "machine_smelter", "machine_assembler", "perf", "rocket", "rocket_levels", "rocket_fps", "rocket_live", "rocket_play", "rocket_film", "rocket_bench", "rocket_bench_quick", "smelter_screen", "gifts", "guide_labels", "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -193,6 +193,9 @@ public final class SceneBuilder {
         }
         if (scene.equals("rocket_fps")) {
             shots.addAll(RocketScene.timings(level, player, origin));
+        }
+        if (scene.equals("guide_labels")) {
+            shots.addAll(GuideLabelsScene.build(level, player, origin));
         }
         if (scene.equals("gifts")) {
             shots.addAll(GiftScene.build(player, origin));

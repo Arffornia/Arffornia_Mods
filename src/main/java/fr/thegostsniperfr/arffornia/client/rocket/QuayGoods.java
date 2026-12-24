@@ -103,7 +103,8 @@ final class QuayGoods {
             pose.scale(SIZE / 8, SIZE / 8, SIZE / 8);
             mc.getItemRenderer().render(good, ItemDisplayContext.FIXED, false, pose, buffers, light, OverlayTexture.NO_OVERLAY, look);
         } else {
-            pose.scale(SIZE / 16, SIZE / 16, FLAT_DEPTH);
+            // PoseStack.scale would shorten the normals of an uneven scale, and the front would lose its light.
+            pose.last().pose().scale(SIZE / 16, SIZE / 16, FLAT_DEPTH);
             mc.getItemRenderer().render(good, ItemDisplayContext.FIXED, false, pose, buffers, light, OverlayTexture.NO_OVERLAY, look);
         }
         pose.popPose();

@@ -45,6 +45,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -236,7 +237,8 @@ public final class SpaceElevatorBuildGameTests {
         FakePlayer first = builder(helper, GameTestIds.next());
         SpaceElevatorBlockEntity elevator = placed(helper, first);
         FakePlayer second = builder(helper, GameTestIds.next());
-        BlockPos besideFloor = FLOOR.east(33);
+        BoundingBox site = ElevatorLayout.footprint(elevator.getBlockPos(), elevator.facing(), 0);
+        BlockPos besideFloor = FLOOR.east(site.getXSpan() - 1);
         BlockPos floor = helper.absolutePos(besideFloor);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false);
         BlockPlaceContext context = new BlockPlaceContext(second, InteractionHand.MAIN_HAND, second.getMainHandItem(), hit);

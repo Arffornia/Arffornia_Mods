@@ -85,17 +85,23 @@ public record QuayLine(BlockPos port, Direction out, Direction drive) {
         }
     }
 
-    /** Takes away what the chest and the belts hold: the quay refuses what no goal asks for, and it would block the rest. */
+    /**
+     * Takes away what the line carries: the quay refuses what no goal asks for, and it would block the rest. Once the lower
+     * belt is full the upper one drops its items, which wait on the ground for room.
+     */
     public void empty(ServerLevel level) {
         if (level.getBlockEntity(chest()) instanceof ChestBlockEntity chest) {
             chest.clearContent();
         }
         for (BlockPos start : List.of(at(2).below(), at(4))) {
             if (level.getBlockEntity(start) instanceof BeltBlockEntity belt && belt.getControllerBE() != null && belt.getInventory() != null) {
+                // What a funnel has just put on the belt only joins its items on the next tick.
+                belt.getInventory().tick();
                 belt.getInventory().getTransportedItems().clear();
                 belt.getControllerBE().notifyUpdate();
             }
         }
+        level.getEntitiesOfClass(ItemEntity.class, AABB.encapsulatingFullBlocks(at(1).below(), at(4).above()).inflate(1)).forEach(ItemEntity::discard);
     }
 
     private Optional<ScrollValueBehaviour> motor(ServerLevel level, BlockPos start) {
@@ -106,9 +112,10 @@ public record QuayLine(BlockPos port, Direction out, Direction drive) {
     public String describe(ServerLevel level) {
         StringBuilder text = new StringBuilder("line " + out + " drive " + drive);
         for (BlockPos start : List.of(at(2).below(), at(4))) {
-            text.append(level.getBlockEntity(start) instanceof BeltBlockEntity belt ? " belt " + belt.getSpeed() + " to " + belt.getMovementFacing() : " no belt");
+            text.append(level.getBlockEntity(start) instanceof BeltBlockEntity belt ? " belt " + belt.getSpeed() + " to " + belt.getMovementFacing()
+                    + (belt.getInventory() == null ? "" : " with " + belt.getInventory().getTransportedItems().stream().map(item -> item.stack).toList()) : " no belt");
         }
         text.append(", ").append(level.getBlockState(at(1))).append(", ").append(level.getBlockState(at(4).above()));
-        return text + ", dropped " + level.getEntitiesOfClass(ItemEntity.class, new AABB(port).inflate(8)).size();
+        return text + ", dropped " + level.getEntitiesOfClass(ItemEntity.class, new AABB(port).inflate(8)).stream().map(ItemEntity::getItem).toList();
     }
 }

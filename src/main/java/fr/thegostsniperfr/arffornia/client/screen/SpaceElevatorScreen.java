@@ -15,6 +15,7 @@ import fr.thegostsniperfr.arffornia.client.gui.PixelButton;
 import fr.thegostsniperfr.arffornia.client.gui.PixelText;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.mixin.SlotPositionAccessor;
+import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketMiniature;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
@@ -43,6 +44,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -91,7 +93,9 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private boolean isChanging;
     private boolean isRefused;
     private boolean buildTab;
-    private boolean tooltipShowsClosed;
+    /** What the Launch button's tooltip is about. */
+    @Nullable
+    private LaunchState.Kind explained;
     private int goalTabX, goalTabW, buildTabX, buildTabW, tabY;
 
     public SpaceElevatorScreen(SpaceElevatorMenu pMenu, Inventory pPlayerInventory, Component pTitle) {
@@ -113,7 +117,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         placeInventory();
         this.laidOut = this.menu.goal();
         // The buttons are made again, without their tooltips.
-        this.tooltipShowsClosed = false;
+        this.explained = null;
         this.launchButton = button(L.primary(), "launch", ArfKit.Variant.PRIMARY, () -> {
             PacketDistributor.sendToServer(new ServerboundLaunchElevatorPacket(this.menu.blockEntity.getBlockPos()));
             this.isLaunchSent = true;
@@ -271,13 +275,14 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     }
 
     private void sync() {
-        boolean isOpen = this.menu.blockEntity.deliveriesOpen(), choosing = isChoosing();
+        boolean choosing = isChoosing();
+        LaunchState.Kind launch = this.menu.launchState().kind();
         this.launchButton.visible = !buildTab && !choosing;
         this.launchButton.active = canLaunch();
-        if (this.tooltipShowsClosed == isOpen) {
-            this.tooltipShowsClosed = !isOpen;
-            this.launchButton.setTooltip(isOpen ? null : Tooltip.create(Component.translatable("gui.arffornia.space_elevator.launch_closed",
-                    ElevatorPhases.name(ElevatorPhases.DELIVERY_PHASE))));
+        if (this.explained != launch) {
+            this.explained = launch;
+            Component reason = launchReason(launch);
+            this.launchButton.setTooltip(reason == null ? null : Tooltip.create(reason));
         }
         this.buildButton.visible = buildTab && isBuilding();
         this.buildButton.active = this.menu.blockEntity.stillNeeded().isEmpty();
@@ -399,7 +404,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         if (goal == null && milestone != null && this.laidOut.kind() == ElevatorGoal.Kind.CHOOSE) {
             return new Guidance(List.of(), Component.translatable("gui.arffornia.space_elevator.guide.other_goal"));
         }
-        if (goal == null || isChanging || this.isLaunchSent || !this.menu.blockEntity.deliveriesOpen() || isWaitingForTheRocket()) {
+        if (goal == null || isChanging || this.isLaunchSent || !this.menu.blockEntity.deliveriesOpen()) {
             return Guidance.NONE;
         }
         if (buildTab) {
@@ -410,6 +415,10 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         }
         if (canLaunch()) {
             return new Guidance(List.of(bounds(launchButton)), Component.translatable("gui.arffornia.space_elevator.guide.launch"));
+        }
+        LaunchState.Kind kind = this.menu.launchState().kind();
+        if (kind == LaunchState.Kind.LOADING || kind == LaunchState.Kind.AWAY && this.menu.blockEntity.areRequirementsMet(goal)) {
+            return new Guidance(List.of(), Component.translatable("gui.arffornia.space_elevator.guide.wait"));
         }
         return missingGuidance("gui.arffornia.space_elevator.guide.get_items");
     }
@@ -449,13 +458,16 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     }
 
     private boolean canLaunch() {
-        return !this.isLaunchSent && this.menu.launchState().kind() == LaunchState.Kind.READY;
+        return !this.isLaunchSent && this.menu.launchState().isReady();
     }
 
-    /** Everything is delivered or nothing can fly yet: there is nothing for the player to do but wait. */
-    private boolean isWaitingForTheRocket() {
-        LaunchState.Kind kind = this.menu.launchState().kind();
-        return kind == LaunchState.Kind.AWAY || kind == LaunchState.Kind.LOADING;
+    @Nullable
+    private static Component launchReason(LaunchState.Kind kind) {
+        return switch (kind) {
+            case NOT_BUILT -> say("launch_closed", ElevatorPhases.name(ElevatorPhases.DELIVERY_PHASE));
+            case AWAY, LOADING, MISSING -> say("launch_tooltip." + kind.name().toLowerCase(Locale.ROOT));
+            default -> null;
+        };
     }
 
     private int[] tabBounds(int x, int w) {
@@ -501,11 +513,6 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         return Component.translatable("gui.arffornia.space_elevator." + key, with);
     }
 
-    /** Minutes and seconds, as a launch clock reads. */
-    private static String clock(int seconds) {
-        return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
-    }
-
     /** Never 100 before the last item: rounding must not promise a launch. */
     private static int percent(float share) {
         return share >= 1 ? 100 : Math.min(99, (int) (share * 100));
@@ -527,9 +534,9 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         return switch (state.kind()) {
             case NO_GOAL -> new Status(say("status.no_goal"), ArfTokens.TEXT_MUTED, 0);
             case NOT_BUILT -> new Status(say("status.not_built"), ArfKit.GOLD, 0);
-            case AWAY -> new Status(say("status.away", clock(state.secondsLeft())), ArfKit.GOLD, share);
+            case AWAY -> new Status(say("launch.away", LaunchStrip.clock(state.secondsLeft())), ArfKit.GOLD, share);
             case MISSING -> new Status(say("status.loaded", percent(share)), ArfKit.GOLD, share);
-            case LOADING -> new Status(say("status.loading", clock(state.secondsLeft())), ArfKit.GOLD, 1);
+            case LOADING -> new Status(say("launch.loading", LaunchStrip.clock(state.secondsLeft())), ArfKit.GOLD, 1);
             case READY -> new Status(say("status.ready"), ArfTokens.SECOND_TEXT, 1);
         };
     }
@@ -538,7 +545,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         if (buildTab) {
             return say(isBuilding() ? "chip.building" : "chip.built");
         }
-        return say("chip." + (isChoosing() ? "no_goal" : this.menu.launchState().kind().name().toLowerCase(java.util.Locale.ROOT)));
+        return say("chip." + (isChoosing() ? "no_goal" : this.menu.launchState().kind().name().toLowerCase(Locale.ROOT)));
     }
 
     @Override
@@ -670,7 +677,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         if (cards == null) {
             return say(this.laidOut.kind() == ElevatorGoal.Kind.TOUR ? "tour" : "unavailable");
         }
-        return L.compact() ? WebsiteText.of(this.menu.details().name()) : say(share(cards) >= 1 ? "all_loaded" : "to_load");
+        return L.compact() ? WebsiteText.of(this.menu.details().name()) : say(share(cards) >= 1 ? "all_loaded" : this.menu.launchState().kind() == LaunchState.Kind.AWAY ? "tab.next_goal" : "to_load");
     }
 
     private void renderList(GuiGraphics g, @Nullable List<Card> cards) {

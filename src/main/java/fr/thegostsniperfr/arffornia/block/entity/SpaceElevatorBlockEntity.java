@@ -21,6 +21,7 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.QuayIntake;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.screen.LaunchState;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
@@ -277,9 +278,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return pad.level();
     }
 
-    /** Whether the launch post may be pulled: the whole goal is on the quay. */
+    /** Whether a launch is all that is left to do: the whole goal is on the quay and the rocket is there. */
     public boolean isReady() {
-        return deliveriesOpen() && Want.isGoalComplete(wants());
+        return deliveriesOpen() && !pad.isBusy(level.getGameTime()) && Want.isGoalComplete(wants());
     }
 
     /** Whether {@code pos} is a block of the launch post, which answers like the controller. */
@@ -319,12 +320,30 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     /** Sends the rocket up, and returns what the launch line says of it to a player of the team. */
     private Function<ServerPlayer, Optional<Component>> launchRocket(ServerLevel server, RocketShow.Size size) {
         long wait = pad.launch(size, server.getGameTime());
-        Component line = Component.translatable(wait < 0 ? "chat.arffornia.rocket.queued" : wait > 0 ? "chat.arffornia.rocket.loading"
-                : "chat.arffornia.rocket.launch." + size.getSerializedName(), (wait + 19) / 20);
-        // Whoever is there sees the crane, the countdown and the strip; only a flight that has to wait needs words.
-        Set<ServerPlayer> told = team().stream().filter(mate -> wait < 0 || !isWatching(mate)).collect(Collectors.toSet());
+        Component line = Component.translatable(wait > 0 ? "chat.arffornia.rocket.loading" : "chat.arffornia.rocket.launch." + pad.show().size().getSerializedName(), (wait + 19) / 20);
+        // Whoever is there sees the crane, the countdown and the strip.
+        Set<ServerPlayer> told = team().stream().filter(mate -> !isWatching(mate)).collect(Collectors.toSet());
         flightChanged();
         return player -> told.contains(player) ? Optional.of(line) : Optional.empty();
+    }
+
+    /** Whether the goal described by {@code details} can leave now, or what it waits for; the same on both sides. */
+    public LaunchState launchState(@Nullable ArfforniaApiDtos.MilestoneDetails details) {
+        if (details == null || level == null) {
+            return LaunchState.of(LaunchState.Kind.NO_GOAL);
+        }
+        if (!deliveriesOpen()) {
+            return LaunchState.of(LaunchState.Kind.NOT_BUILT);
+        }
+        long now = level.getGameTime();
+        if (pad.isBusy(now)) {
+            return LaunchState.in(LaunchState.Kind.AWAY, pad.awayFor(now));
+        }
+        if (!areRequirementsMet(details)) {
+            return LaunchState.of(LaunchState.Kind.MISSING);
+        }
+        long loading = pad.loadingLeft(now);
+        return loading > 0 ? LaunchState.in(LaunchState.Kind.LOADING, loading) : LaunchState.of(LaunchState.Kind.READY);
     }
 
     /** The flight as it is now goes to the clients, and this block is called back at its end. */
@@ -385,7 +404,6 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (justLoaded && phase >= ElevatorPhases.FOUNDATION && isGroundLoaded(server, pad.level()) && !isNeighbourUnseen(server) && servesATeam()) {
             repair(server);
         }
-        pad.settle(server.getGameTime());
         if (pad.isBusy(server.getGameTime())) {
             flightChanged();
         } else {
@@ -617,6 +635,11 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
                     ElevatorPhases.name(ElevatorPhases.DELIVERY_PHASE)).withStyle(ChatFormatting.YELLOW));
             return null;
         }
+        LaunchState state = launchState(cachedMilestoneDetails);
+        if (state.kind() == LaunchState.Kind.AWAY) {
+            player.sendSystemMessage(Component.translatable("chat.arffornia.rocket.away", state.secondsLeft()).withStyle(ChatFormatting.YELLOW));
+            return null;
+        }
         if (!areRequirementsMet(this.cachedMilestoneDetails))
             return null;
 
@@ -685,11 +708,14 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return items >= 3 || dependents >= 2 ? RocketShow.Size.GOAL : RocketShow.Size.ORDINARY;
     }
 
-    /** {@code stage} opened for the team: its rocket flies the big flight, and the site grows once it is back. */
+    /** A stage opened for the team: its rocket flies the big flight, now or next, and the site grows as soon as the rocket stands there. */
     public static void stageOpened(MinecraftServer server, long progressionId) {
         loaded(server, progressionId).filter(elevator -> elevator.phase >= ElevatorPhases.LAST).ifPresent(elevator -> {
             elevator.pad.stageOpened(elevator.level.getGameTime());
             elevator.flightChanged();
+            if (!elevator.handingIn) {
+                elevator.grow(null);
+            }
         });
     }
 

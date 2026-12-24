@@ -86,7 +86,7 @@ public final class LaunchStrip {
         if (slide == 0) {
             return;
         }
-        Countdown countdown = countdown(seen.timing, seen.seconds, seen.next);
+        Countdown countdown = countdown(seen.timing, seen.seconds);
         draw(g, new Shown(name(seen.seconds < 0 ? "loading" : timeline.steps().get(current).name()),
                 Component.translatable("gui.arffornia.rocket." + countdown.to(), clock(countdown.seconds())),
                 timeline.steps().size(), current, timeline.progress(current, seen.seconds), isFollowed), TutorialPaint.easeOut(slide), below);
@@ -96,15 +96,14 @@ public final class LaunchStrip {
     record Countdown(String to, double seconds) {
     }
 
-    /** @param next the flight that waits for this one: the rocket is then loaded and leaves again without being ready in between */
-    static Countdown countdown(RocketMotion.Timing timing, double seconds, @Nullable RocketMotion.Timing next) {
+    static Countdown countdown(RocketMotion.Timing timing, double seconds) {
         if (seconds < timing.liftoff) {
             return new Countdown("liftoff_in", timing.liftoff - seconds);
         }
         if (seconds < timing.seated()) {
             return new Countdown("back_in", timing.seated() - seconds);
         }
-        return next == null ? new Countdown("ready_in", timing.end - seconds) : new Countdown("liftoff_in", timing.end - seconds + RocketMotion.LOADING + next.liftoff);
+        return new Countdown("ready_in", timing.end - seconds);
     }
 
     /** A boss bar is drawn down to {@code bottom} in this frame: the strip goes below it. */

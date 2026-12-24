@@ -8,7 +8,7 @@ import java.util.Optional;
 
 /**
  * What the server remembers of one team's rocket: how big its site is, its last flight, since when the crane loads and
- * the biggest flight asked for while one is in the air. Changes only when something happens, never per tick; where
+ * how big the next flight has to be. Changes only when something happens, never per tick; where
  * everything stands between two changes follows from the world clock.
  */
 public final class RocketPad {
@@ -71,6 +71,7 @@ public final class RocketPad {
         waiting = null;
     }
 
+    /** The least the next flight will be, or null. */
     @Nullable
     public RocketShow.Size waiting() {
         return waiting;
@@ -95,41 +96,35 @@ public final class RocketPad {
         return true;
     }
 
-    /** The lever: the flight leaves now, once the crane is done, or after the one in the air; what is
-     * handed in before the engines light goes up with it. Returns the ticks to wait, or -1 when it is behind another. */
+    /** Ticks until the crane is done with the goal on the quay, 0 when it is or has nothing to do. */
+    public long loadingLeft(long tick) {
+        return isLoading() ? Math.max(0, loadingSince + LOADING_TICKS - tick) : 0;
+    }
+
+    /** Ticks until the rocket is back and fuelled, 0 while it stands there. */
+    public long awayFor(long tick) {
+        return !isBusy(tick) ? 0 : show.holding() ? 1 : show.endTick() - tick;
+    }
+
+    /** The flight leaves now, or once the crane is done. Returns the ticks to wait, or -1 while the rocket is out: one flight at a time. */
     public long launch(RocketShow.Size size, long tick) {
-        if (show != null && !show.holding() && show.leverTick() >= tick) {
-            show = RocketShow.at(size.compareTo(show.size()) > 0 ? size : show.size(), show.level(), show.leverTick());
-            return show.leverTick() - tick;
-        }
         if (isBusy(tick)) {
-            waiting = waiting == null || size.compareTo(waiting) > 0 ? size : waiting;
             return -1;
         }
-        long lever = isLoading() ? Math.max(tick, loadingSince + LOADING_TICKS) : tick;
-        show = RocketShow.at(size, level, lever);
+        long lever = tick + loadingLeft(tick);
+        show = RocketShow.at(waiting != null && waiting.compareTo(size) > 0 ? waiting : size, level, lever);
         loadingSince = NOT_LOADING;
+        waiting = null;
         return lever - tick;
     }
 
-    /** A stage opened: the flight that opened it becomes the big one while its engines are cold, otherwise the next does. */
+    /** A stage opened: the flight that opened it becomes the big one while its engines are cold, otherwise the next one the team launches is. */
     public void stageOpened(long tick) {
         if (show != null && isBusy(tick) && !show.holding() && show.seconds(tick) < 1) {
             show = RocketShow.at(RocketShow.Size.STAGE, show.level(), show.leverTick());
-        } else if (show == null || show.size() != RocketShow.Size.STAGE || !isBusy(tick)) {
-            launch(RocketShow.Size.STAGE, tick);
+        } else if (!isBusy(tick) || show.size() != RocketShow.Size.STAGE) {
+            waiting = RocketShow.Size.STAGE;
         }
-    }
-
-    /** The rocket is back: what waited is loaded and leaves on its own. Returns whether something changed. */
-    public boolean settle(long tick) {
-        if (waiting == null || isBusy(tick)) {
-            return false;
-        }
-        show = RocketShow.at(waiting, level, tick + LOADING_TICKS);
-        loadingSince = NOT_LOADING;
-        waiting = null;
-        return true;
     }
 
     public Moment moment(double tick) {

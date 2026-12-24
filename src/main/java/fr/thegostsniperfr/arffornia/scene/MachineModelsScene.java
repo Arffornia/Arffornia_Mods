@@ -109,7 +109,7 @@ final class MachineModelsScene {
         return shots;
     }
 
-    private static void assemblerDriven(ServerLevel level, ServerPlayer player, BlockPos controller, PortKind drive) {
+    static void assemblerDriven(ServerLevel level, ServerPlayer player, BlockPos controller, PortKind drive) {
         pave(level, controller.below());
         SceneBuilder.place(level, controller, ModBlocks.ASSEMBLER_CONTROLLER.get(), Direction.SOUTH);
         SceneBuilder.fill(level, controller, Direction.SOUTH);
@@ -134,7 +134,7 @@ final class MachineModelsScene {
         return controller.offset(-2, 0, -1);
     }
 
-    private static void assemble(MultiblockMachineBlockEntity machine) {
+    static void assemble(MultiblockMachineBlockEntity machine) {
         if (machine.fireboxes() > 0) {
             machine.fuelSlot().setStackInSlot(0, new ItemStack(Items.COAL, 64));
         }
@@ -142,7 +142,7 @@ final class MachineModelsScene {
         ItemHandlerHelper.insertItem(machine.itemView(SideMode.INPUT), new ItemStack(Items.OAK_PLANKS, 64), false);
     }
 
-    private static void pave(ServerLevel level, BlockPos ground) {
+    static void pave(ServerLevel level, BlockPos ground) {
         for (BlockPos pos : BlockPos.betweenClosed(ground.offset(-12, 0, -12), ground.offset(12, 0, 12))) {
             level.setBlock(pos, Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
         }

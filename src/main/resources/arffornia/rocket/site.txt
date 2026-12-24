@@ -4,10 +4,10 @@ stand 0 -112 240 0
 stand 1 -240 96 -90
 stand 2 240 96 90
 stand 3 112 240 0
-level 0 top -110 tow -253.5 lift 180 boosters 0 bells 1 ship 0.246094 boost 0.000000 power 0.5 stands 0,3
-level 1 top 0 tow -126.75 lift 192 boosters 0 bells 3 ship 0.492188 boost 0.000000 power 0.72 stands 0,3
-level 2 top 0 tow 0 lift 320 boosters 1 bells 3 ship 0.492188 boost 0.575163 power 1 stands 0,1,2,3
-level 3 top 130 tow 253.5 lift 432 boosters 1 bells 3 ship 1.000000 boost 1.000000 power 1.35 stands 0,1,2,3
+level 0 top -70 tow -253.5 lift 140 boosters 0 bells 1 ship 0.278788 boost 0.000000 power 0.5 stands 0,3
+level 1 top 30 tow -126.75 lift 174 boosters 0 bells 3 ship 0.515152 boost 0.000000 power 0.72 stands 0,3
+level 2 top 90 tow 0 lift 240 boosters 1 bells 3 ship 0.696970 boost 0.641026 power 1 stands 0,1,2,3
+level 3 top 230 tow 253.5 lift 350 boosters 1 bells 3 ship 1.000000 boost 1.000000 power 1.35 stands 0,1,2,3
 port 0 0 -10 0 14
 port 0 3 9 0 14
 port 0 module 3 0 11
@@ -2479,18 +2479,14 @@ cell 0 1 21 5 7 7 50
 cell 0 1 21 5 8 8 17
 cell 0 1 22 -12 -3 -3 160
 cell 0 1 22 -11 -3 -3 170
-cell 0 1 22 -4 -4 -4 33
-cell 0 1 22 -4 -3 -3 16
-cell 0 1 22 -4 2 2 32
-cell 0 1 22 -4 3 3 18
-cell 0 1 22 -3 -4 -4 2
-cell 0 1 22 -3 3 3 1
-cell 0 1 22 2 -4 -4 32
-cell 0 1 22 2 3 3 16
-cell 0 1 22 3 -4 -4 18
-cell 0 1 22 3 -3 -3 1
-cell 0 1 22 3 2 2 2
-cell 0 1 22 3 3 3 33
+cell 0 1 22 -4 -4 -4 32
+cell 0 1 22 -4 3 3 16
+cell 0 1 22 -3 -3 -3 1
+cell 0 1 22 -3 2 2 2
+cell 0 1 22 2 -3 -3 16
+cell 0 1 22 2 2 2 32
+cell 0 1 22 3 -4 -4 2
+cell 0 1 22 3 3 3 1
 cell 0 2 0 0 -3 -3 119
 cell 0 2 0 0 -2 -2 187
 cell 0 2 0 0 -1 0 255
@@ -6282,18 +6278,14 @@ cell 1 1 21 5 7 7 50
 cell 1 1 21 5 8 8 17
 cell 1 1 22 -12 -3 -3 160
 cell 1 1 22 -11 -3 -3 170
-cell 1 1 22 -4 -4 -4 33
-cell 1 1 22 -4 -3 -3 16
-cell 1 1 22 -4 2 2 32
-cell 1 1 22 -4 3 3 18
-cell 1 1 22 -3 -4 -4 2
-cell 1 1 22 -3 3 3 1
-cell 1 1 22 2 -4 -4 32
-cell 1 1 22 2 3 3 16
-cell 1 1 22 3 -4 -4 18
-cell 1 1 22 3 -3 -3 1
-cell 1 1 22 3 2 2 2
-cell 1 1 22 3 3 3 33
+cell 1 1 22 -4 -4 -4 32
+cell 1 1 22 -4 3 3 16
+cell 1 1 22 -3 -3 -3 1
+cell 1 1 22 -3 2 2 2
+cell 1 1 22 2 -3 -3 16
+cell 1 1 22 2 2 2 32
+cell 1 1 22 3 -4 -4 2
+cell 1 1 22 3 3 3 1
 cell 1 2 0 0 -3 -3 119
 cell 1 2 0 0 -2 -2 187
 cell 1 2 0 0 -1 0 255
@@ -10834,18 +10826,14 @@ cell 2 1 21 5 7 7 50
 cell 2 1 21 5 8 8 17
 cell 2 1 22 -12 -3 -3 160
 cell 2 1 22 -11 -3 -3 170
-cell 2 1 22 -4 -4 -4 33
-cell 2 1 22 -4 -3 -3 16
-cell 2 1 22 -4 2 2 32
-cell 2 1 22 -4 3 3 18
-cell 2 1 22 -3 -4 -4 2
-cell 2 1 22 -3 3 3 1
-cell 2 1 22 2 -4 -4 32
-cell 2 1 22 2 3 3 16
-cell 2 1 22 3 -4 -4 18
-cell 2 1 22 3 -3 -3 1
-cell 2 1 22 3 2 2 2
-cell 2 1 22 3 3 3 33
+cell 2 1 22 -4 -4 -4 32
+cell 2 1 22 -4 3 3 16
+cell 2 1 22 -3 -3 -3 1
+cell 2 1 22 -3 2 2 2
+cell 2 1 22 2 -3 -3 16
+cell 2 1 22 2 2 2 32
+cell 2 1 22 3 -4 -4 2
+cell 2 1 22 3 3 3 1
 cell 2 2 0 0 -3 -3 119
 cell 2 2 0 0 -2 -2 187
 cell 2 2 0 0 -1 0 255
@@ -15954,18 +15942,14 @@ cell 3 1 21 5 7 7 50
 cell 3 1 21 5 8 8 17
 cell 3 1 22 -12 -3 -3 160
 cell 3 1 22 -11 -3 -3 170
-cell 3 1 22 -4 -4 -4 33
-cell 3 1 22 -4 -3 -3 16
-cell 3 1 22 -4 2 2 32
-cell 3 1 22 -4 3 3 18
-cell 3 1 22 -3 -4 -4 2
-cell 3 1 22 -3 3 3 1
-cell 3 1 22 2 -4 -4 32
-cell 3 1 22 2 3 3 16
-cell 3 1 22 3 -4 -4 18
-cell 3 1 22 3 -3 -3 1
-cell 3 1 22 3 2 2 2
-cell 3 1 22 3 3 3 33
+cell 3 1 22 -4 -4 -4 32
+cell 3 1 22 -4 3 3 16
+cell 3 1 22 -3 -3 -3 1
+cell 3 1 22 -3 2 2 2
+cell 3 1 22 2 -3 -3 16
+cell 3 1 22 2 2 2 32
+cell 3 1 22 3 -4 -4 2
+cell 3 1 22 3 3 3 1
 cell 3 2 0 0 -3 -3 119
 cell 3 2 0 0 -2 -2 187
 cell 3 2 0 0 -1 0 255
@@ -18621,7 +18605,7 @@ cell 3 3 8 6 30 30 32
 cell 3 3 8 6 31 31 161
 cell 3 3 8 6 32 33 240
 cell 3 3 8 6 34 34 80
-cell 3 3 8 7 -26 -26 78
+cell 3 3 8 7 -26 -26 206
 cell 3 3 8 7 -25 -25 216
 cell 3 3 8 7 -24 -24 4
 cell 3 3 8 7 23 23 32

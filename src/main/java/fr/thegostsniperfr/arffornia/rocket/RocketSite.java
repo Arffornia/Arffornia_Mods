@@ -34,8 +34,8 @@ public final class RocketSite {
     public record Level(int index, double top, double tip, double tow, double lift, boolean boosters, int bells, double ship, double boost, double power, List<Integer> stands) {
     }
 
-    /** Model blocks: x east, y up, z towards the front. {@code solid}: which eighths, bit x + 2y + 4z; 0 only needs clearing. */
-    public record Cell(int step, int x, int y, int z, int solid) {
+    /** Model blocks: x east, y up, z towards the front. {@code solid}: which eighths, bit x + 2y + 4z; 0 only needs clearing. {@code isHull}: the rocket itself, which flies away. */
+    public record Cell(int step, int x, int y, int z, int solid, boolean isHull) {
     }
 
     public record Port(String name, int x, int y, int z) {
@@ -93,9 +93,9 @@ public final class RocketSite {
                     data.ports().add(new ArrayList<>());
                 }
                 case "port" -> data.ports().get(Integer.parseInt(w[1])).add(new Port(w[2], Integer.parseInt(w[3]), Integer.parseInt(w[4]), Integer.parseInt(w[5])));
-                case "cell" -> {
+                case "cell", "hull" -> {
                     for (int x = Integer.parseInt(w[5]); x <= Integer.parseInt(w[6]); x++) {
-                        data.cells().get(Integer.parseInt(w[1])).add(new Cell(Integer.parseInt(w[2]), x, Integer.parseInt(w[3]), Integer.parseInt(w[4]), Integer.parseInt(w[7])));
+                        data.cells().get(Integer.parseInt(w[1])).add(new Cell(Integer.parseInt(w[2]), x, Integer.parseInt(w[3]), Integer.parseInt(w[4]), Integer.parseInt(w[7]), w[0].equals("hull")));
                     }
                 }
                 default -> {

@@ -70,6 +70,8 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
                 .sound(SoundType.STONE)
                 .strength(-1.0F, 1200.0F)
                 .noOcclusion()
+                .dynamicShape()
+                .isSuffocating((state, level, pos) -> false)
                 .pushReaction(PushReaction.BLOCK)
                 .requiresCorrectToolForDrops());
         this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(LOOK, PartLook.CONSOLE).setValue(SOLID, 255));
@@ -129,6 +131,9 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
         PartLook look = state.getValue(LOOK);
         if (look == PartLook.CONSOLE) {
             return CONSOLE_SHAPE;
+        }
+        if (look == PartLook.HULL && level instanceof Level world && !controllerOf(world, pos).map(SpaceElevatorBlockEntity::isRocketOnPad).orElse(true)) {
+            return Shapes.empty();
         }
         return SHAPES[state.getValue(SOLID)];
     }

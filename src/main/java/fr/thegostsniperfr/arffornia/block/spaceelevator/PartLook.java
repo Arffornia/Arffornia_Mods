@@ -11,6 +11,8 @@ public enum PartLook implements StringRepresentable {
     CONSOLE,
     IRON,
     SMOOTH_STONE,
+    /** The rocket itself: a wall while it stands on its pad, nothing while it is away. */
+    HULL,
     /** Something goes in here: a quay port, the module's, or an installation's. */
     PORT;
 

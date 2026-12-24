@@ -25,6 +25,9 @@ final class RocketView {
     /** The controller's block in the model, whose origin is the rocket's axis on the ground. */
     private static final double POST_X = 0.5, POST_Z = 9.5;
 
+    /** By build step: how long its part of the site takes to come up, and from how deep. */
+    private static final double[] RISE_SECONDS = {0, 3, 6, 6}, RISE_BLOCKS = {0, 5, 80, 60};
+
     final RocketPose pose = new RocketPose();
     final RocketLights lights = new RocketLights();
     final Matrix4f matrix = new Matrix4f();
@@ -38,6 +41,8 @@ final class RocketView {
     RocketMotion.Timing timing = RocketMotion.Grade.ORDINARY.at(0);
     double seconds;
     int phase;
+    /** Seconds since the last build step this player saw finished. */
+    private double sinceBuilt = Double.POSITIVE_INFINITY;
     /** The lever was pulled, even if the crane still works. */
     private boolean isCommitted;
 
@@ -68,6 +73,24 @@ final class RocketView {
         return timing.level;
     }
 
+    /** A build step just ended: its part of the site comes up out of the ground. */
+    void built() {
+        sinceBuilt = 0;
+    }
+
+    boolean isRising() {
+        return sinceBuilt < RISE_SECONDS[Math.min(phase, RISE_SECONDS.length - 1)];
+    }
+
+    /** How far under its place the last step built still is, in blocks. */
+    float sunk() {
+        if (!isRising()) {
+            return 0;
+        }
+        double left = 1 - sinceBuilt / RISE_SECONDS[phase];
+        return (float) (RISE_BLOCKS[phase] * left * left);
+    }
+
     boolean flying() {
         return seconds >= 0 && seconds < timing.end;
     }
@@ -83,6 +106,10 @@ final class RocketView {
         timing = now.timing();
         seconds = now.seconds();
         isCommitted = elevator.pad().isBusy((long) tick);
+        sinceBuilt += elapsed;
+        if (phase > 0 && elevator.builtPhase() > phase) {
+            built();
+        }
         phase = elevator.builtPhase();
         fill(elevator.wants());
         for (int i = 0; i < shares.length; i++) {

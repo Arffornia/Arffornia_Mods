@@ -191,8 +191,8 @@ final class RocketMesh implements AutoCloseable {
         return bone.length;
     }
 
-    /** A hidden part gets a matrix of zeros: its faces have no size, so the card drops them. */
-    void pose(RocketPose pose, int phase) {
+    /** {@code sunk}: how far under its place the last step built still is, in blocks. A hidden part gets a matrix of zeros: its faces have no size, so the card drops them. */
+    void pose(RocketPose pose, int phase, float sunk) {
         float[] p = pose.bones;
         for (int i = 0; i < bone.length; i++) {
             Matrix4f m = world[i];
@@ -213,9 +213,10 @@ final class RocketMesh implements AutoCloseable {
                     m.scale(1, height, 1);
                 }
             }
+            float down = step[i] == phase ? sunk : 0;
             int at = i * 12;
             rows.put(at, m.m00()).put(at + 1, m.m10()).put(at + 2, m.m20()).put(at + 3, m.m30())
-                    .put(at + 4, m.m01()).put(at + 5, m.m11()).put(at + 6, m.m21()).put(at + 7, m.m31())
+                    .put(at + 4, m.m01()).put(at + 5, m.m11()).put(at + 6, m.m21()).put(at + 7, m.m31() - down)
                     .put(at + 8, m.m02()).put(at + 9, m.m12()).put(at + 10, m.m22()).put(at + 11, m.m32());
         }
     }

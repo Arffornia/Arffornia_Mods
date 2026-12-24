@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.PartLook;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
@@ -197,6 +198,23 @@ public final class RocketElevatorGameTests {
     private static Direction freeSide(GameTestHelper helper, BlockPos port) {
         return Direction.Plane.HORIZONTAL.stream().filter(side -> helper.getLevel().getBlockState(port.relative(side)).isAir()).findFirst()
                 .orElseThrow(() -> new IllegalStateException("no free side at " + port));
+    }
+
+    /** A player with an elytra hits the rocket on its pad, and flies through the place it left. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theRocketIsAWallOnlyWhileItStandsOnItsPad(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 4));
+        ElevatorLayout.Cell hull = ElevatorLayout.cells(0, ElevatorPhases.LAST).stream().filter(cell -> cell.look() == PartLook.HULL).findFirst().orElseThrow();
+        BlockPos at = SpaceElevatorBuildGameTests.world(helper, elevator, hull.local());
+        helper.getLevel().setBlockAndUpdate(at, SpaceElevatorPartBlock.of(hull, elevator.facing()));
+        long now = helper.getLevel().getGameTime();
+
+        helper.assertFalse(helper.getLevel().getBlockState(at).getCollisionShape(helper.getLevel(), at).isEmpty(), "the standing rocket stops a player");
+        elevator.pad().setShow(RocketShow.at(RocketShow.Size.ORDINARY, 0, now - 400));
+        helper.assertTrue(helper.getLevel().getBlockState(at).getCollisionShape(helper.getLevel(), at).isEmpty(), "nothing is left there while it flies");
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
     }
 
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 200)

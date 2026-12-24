@@ -6,11 +6,13 @@ import fr.thegostsniperfr.arffornia.client.guide.MachineSheetScreen;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -19,6 +21,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,13 +43,14 @@ public final class StructurePages {
     }
 
     /**
-     * JEI's uses key on a controller in an inventory opens the machine's sheet, or its plan when it has none. JEI alone
-     * would open on the crafting tab, because it puts first what the player can craft on the spot. The same key on the plan's own slots still lists every use.
+     * JEI's uses key on a controller, in an inventory or in JEI's own lists, opens the machine's sheet, or its plan when
+     * it has none. JEI alone would open on the crafting tab, because it puts first what the player can craft on the
+     * spot. The same key on the plan's own slots still lists every use.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onKeyPressed(ScreenEvent.KeyPressed.Pre event) {
         if (ModList.get().isLoaded("jei") && event.getScreen() instanceof AbstractContainerScreen<?> screen && !isTyping(screen)
-                && screen.getSlotUnderMouse() != null && Jei.openPlan(screen.getSlotUnderMouse().getItem(), event.getKeyCode(), event.getScanCode())) {
+                && Jei.openPlan(screen.getSlotUnderMouse(), event.getKeyCode(), event.getScanCode())) {
             event.setCanceled(true);
         }
     }
@@ -83,12 +87,13 @@ public final class StructurePages {
             return List.copyOf(plans);
         }
 
-        private static boolean openPlan(ItemStack stack, int keyCode, int scanCode) {
+        private static boolean openPlan(@Nullable Slot slot, int keyCode, int scanCode) {
             IJeiRuntime jei = ArfforniaJeiPlugin.RUNTIME;
             if (jei == null || jei.getIngredientListOverlay().hasKeyboardFocus()
                     || !jei.getKeyMappings().getShowUses().isActiveAndMatches(InputConstants.getKey(keyCode, scanCode))) {
                 return false;
             }
+            ItemStack stack = slot != null ? slot.getItem() : listed(jei);
             List<MultiblockPlan> plans = pages.stream().filter(plan -> stack.is(plan.definition().trigger().asItem())).toList();
             if (plans.isEmpty()) {
                 return false;
@@ -98,6 +103,13 @@ public final class StructurePages {
             }
             jei.getRecipesGui().showRecipes(jei.getRecipeManager().getRecipeCategory(StructureCategory.TYPE), plans, List.of());
             return true;
+        }
+
+        /** The item under the mouse in JEI's list or bookmarks, where a player looks up a controller they do not own yet. */
+        private static ItemStack listed(IJeiRuntime jei) {
+            ItemStack inList = jei.getIngredientListOverlay().getIngredientUnderMouse(VanillaTypes.ITEM_STACK);
+            ItemStack stack = inList != null ? inList : jei.getBookmarkOverlay().getIngredientUnderMouse(VanillaTypes.ITEM_STACK);
+            return stack != null ? stack : ItemStack.EMPTY;
         }
 
         private static void refresh() {

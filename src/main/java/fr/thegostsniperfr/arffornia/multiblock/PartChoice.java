@@ -55,6 +55,11 @@ public record PartChoice(List<Alternative> alternatives, List<Block> elsewhere, 
         return Stream.concat(Stream.of(asked), offered().alternatives().stream().map(Alternative::block)).toList();
     }
 
+    /** What a place also takes, in a limited number, without needing it. */
+    public List<Block> extras() {
+        return alternatives.stream().filter(alternative -> alternative.max().isPresent() && !carriesGas(alternative.block())).map(Alternative::block).toList();
+    }
+
     private static boolean carriesGas(Block block) {
         return block instanceof PortBlock port && port.kind().carriesGas();
     }

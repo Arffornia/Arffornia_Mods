@@ -152,7 +152,7 @@ neoForge {
             client()
             gameDirectory = project.file('run/screens')
             systemProperty 'arffornia.guiLint', providers.gradleProperty('guiLintOut').getOrElse(project.file('build/gui-lint/shots').absolutePath)
-            systemProperty 'arffornia.guiLintOnly', providers.gradleProperty('guiLintOnly').getOrElse('')
+            systemProperty 'arffornia.guiLint.only', providers.gradleProperty('guiLintOnly').getOrElse('')
             jvmArgument '-Xmx4G'
             programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
         }

@@ -130,7 +130,7 @@
   "hud.arffornia.target.lesson.later": "Hold %s: later",
   "hud.arffornia.target.how": "%s shows how to get it",
   "hud.arffornia.target.module": "Deliver the Noyau module",
-  "hud.arffornia.target.module.where": "Launch post, Noyau tab: it opens the next stage",
+  "hud.arffornia.target.module.where": "Its parts are listed in the Noyau tab of the launch post",
   "hud.arffornia.target.carried": "On you: %s",
   "hud.arffornia.target.demo_chest": "The belt brings them from the red chest to the quay",
   "hud.arffornia.target.launch": "All delivered. Open the launch post and press Launch",

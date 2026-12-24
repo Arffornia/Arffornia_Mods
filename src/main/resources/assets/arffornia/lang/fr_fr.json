@@ -130,7 +130,7 @@
   "hud.arffornia.target.lesson.later": "Maintiens %s : plus tard",
   "hud.arffornia.target.how": "%s montre comment en avoir",
   "hud.arffornia.target.module": "Livre le module Noyau",
-  "hud.arffornia.target.module.where": "Poste de lancement, onglet Noyau : il ouvre l'étape suivante",
+  "hud.arffornia.target.module.where": "Ses pièces sont dans l'onglet Noyau du poste de lancement",
   "hud.arffornia.target.carried": "Sur toi : %s",
   "hud.arffornia.target.demo_chest": "Le tapis les apporte du coffre rouge au quai",
   "hud.arffornia.target.launch": "Tout est livré. Ouvre le poste de lancement et appuie sur Lancer",

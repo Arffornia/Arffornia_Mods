@@ -170,7 +170,7 @@
       "budget_s": 60,
       "clues": [
         "Hopper",
-        "against the Firebox",
+        "on the Firebox's side",
         "key:key.sneak"
       ],
       "actions": [
@@ -209,11 +209,6 @@
         {
           "do": "select",
           "item": "arffornia:wrench"
-        },
-        {
-          "do": "walk_to",
-          "target": "highlight:0",
-          "within": 2.5
         },
         {
           "do": "use",

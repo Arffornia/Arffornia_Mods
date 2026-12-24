@@ -69,7 +69,7 @@ public final class FirstLineGameTests {
     }
 
     private static void complete(ServerPlayer player, ResourceLocation id) {
-        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).with(id.toString(), Tutorials.progress(player, id).completed(1)));
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).with(id.toString(), Tutorials.progress(player, id).begin(1, "", 1).completed(1)));
     }
 
     /** The bot never fuels the Assembler: only the Smelter's charcoal, through the hopper, can run it. */

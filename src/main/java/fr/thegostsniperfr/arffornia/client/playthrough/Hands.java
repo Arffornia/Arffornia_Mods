@@ -780,7 +780,9 @@ final class Hands {
                             fmt(mc.player.position()), waypoint.toShortString(), mc.options.keyUp.isDown(), mc.player.input.forwardImpulse,
                             mc.screen == null ? "none" : mc.screen.getClass().getSimpleName())));
                 }
-                if (index == path.size() - 1 && d < 1.2) {
+                double feet = client(() -> mc.player.getY());
+                boolean stepsUp = waypoint.getY() > feet + 0.5;
+                if (index == path.size() - 1 && d < 1.2 && !stepsUp) {
                     xdo("keyup", forward);
                     lookAt(new Vec3(centre.x, eye().y, centre.z));
                     xdo("keydown", forward);
@@ -789,8 +791,7 @@ final class Hands {
                     frames(4);
                     continue;
                 }
-                double feet = client(() -> mc.player.getY());
-                if (waypoint.getY() > feet + 0.5 && client(() -> mc.player.onGround())) {
+                if (stepsUp && client(() -> mc.player.onGround())) {
                     // Held until the player leaves the ground, as a player does: the game reads the jump key once per
                     // tick, and a tap shorter than a tick is lost when press and release land in the same frame
                     // (often at the 30 to 40 fps a software-rendered CI runner draws).

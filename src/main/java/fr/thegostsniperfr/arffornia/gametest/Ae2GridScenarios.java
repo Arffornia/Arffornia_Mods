@@ -173,11 +173,10 @@ final class Ae2GridScenarios {
         ItemStack encodedFromBlank = encoded(menu).getItem().copy();
         encoded(menu).set(earlier.copy());
         // A pattern put in the slot loads its own contents and mode into the terminal.
-        menu.setMode(EncodingMode.CRAFTING);
-        menu.broadcastChanges();
         for (int slot = 0; slot < menu.getCraftingGridSlots().length; slot++) {
             menu.getCraftingGridSlots()[slot].set(slot < MILESTONE_GRID.size() ? MILESTONE_GRID.get(slot).copy() : ItemStack.EMPTY);
         }
+        menu.setMode(EncodingMode.CRAFTING);
         menu.encode();
         ItemStack kept = encoded(menu).getItem().copy();
         int blanks = menu.getSlots(SlotSemantics.BLANK_PATTERN).getFirst().getItem().getCount();

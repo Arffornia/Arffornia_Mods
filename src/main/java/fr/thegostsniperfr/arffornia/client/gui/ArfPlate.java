@@ -32,7 +32,8 @@ public final class ArfPlate {
     private static final int BOTTOM = 0xF51D151F;
     private static final int THICKNESS = 0xD90B070C;
     private static final int KEY_FILL = 0xFF3A2C3E;
-    private static final int KEY_EDGE = 0xFF75667A;
+    public static final int KEY_EDGE = 0xFF75667A;
+    private static final int BUTTON_SIDE = 0xFF150E17;
     private static final float LINE = 0.75F;
     /** Over items, which {@link GuiGraphics#renderItem} draws at a depth of 150 and up. */
     private static final float OVER_ITEMS = 300;
@@ -54,6 +55,58 @@ public final class ArfPlate {
         BrandPaint.shade(g, new float[]{left + inner, top, right, top, right, bottom - inner, right - inner, bottom, left, bottom, left, top + inner},
                 new int[]{TOP, TOP, BOTTOM, BOTTOM, BOTTOM, TOP});
         GuiLint.box(g, "panel", x, y, w, h, edge, 0, "", false);
+    }
+
+    /** A square-cornered box with the thinnest border. */
+    public static void box(GuiGraphics g, float x, float y, float w, float h, int edge, int fill) {
+        float line = line();
+        ArfKit.chamfer(g, x, y, w, h, 0, 0, 0, 0, edge);
+        ArfKit.chamfer(g, x + line, y + line, w - 2 * line, h - 2 * line, 0, 0, 0, 0, fill);
+    }
+
+    /** The thinnest border, over what is already drawn there. */
+    public static void frame(GuiGraphics g, float x, float y, float w, float h, int colour) {
+        float line = line();
+        ArfKit.chamfer(g, x, y, w, line, 0, 0, 0, 0, colour);
+        ArfKit.chamfer(g, x, y + h - line, w, line, 0, 0, 0, 0, colour);
+        ArfKit.chamfer(g, x, y, line, h, 0, 0, 0, 0, colour);
+        ArfKit.chamfer(g, x + w - line, y, line, h, 0, 0, 0, 0, colour);
+    }
+
+    /** The square an item of a recipe sits in. */
+    public static void slot(GuiGraphics g, float x, float y, float size, boolean isLit) {
+        box(g, x, y, size, size, isLit ? 0xFFFFD9A0 : 0xFF57465C, isLit ? 0xFF5A4660 : 0xFF3A2C3E);
+    }
+
+    /** How many of an item, in the corner at (right, bottom), over the item. */
+    public static void count(GuiGraphics g, int count, float right, float bottom) {
+        Component text = Component.translatable("gui.arffornia.plan.count", count);
+        float width = ArfKit.width(text, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, OVER_ITEMS);
+        ArfKit.chamfer(g, right - width - 2, bottom - 9, width + 2, 9, 0, 0, 0, 0, 0xD9120C13);
+        ArfKit.centredText(g, text, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, right - 1, bottom - 9, 9, 0xFFFFFFFF, TutorialPaint.Align.RIGHT);
+        GuiLint.box(g, "badge", right - width - 2, bottom - 9, width + 2, 9, 0xFFFFFFFF, 0xD9120C13, text.getString(), false);
+        g.pose().popPose();
+    }
+
+    /** A raised button: a face on a dark thickness, pushed down when {@code isPressed}. */
+    public static void button(GuiGraphics g, float x, float y, float w, float h, Component label, boolean isPressed, boolean isLit) {
+        int edge = isPressed ? 0xFFB9A7BE : isLit ? 0xFF9D8BA3 : KEY_EDGE;
+        int top = isPressed ? 0xFF7A6680 : isLit ? 0xFF5A4660 : 0xFF46364B;
+        int bottom = isPressed ? 0xFF6B586F : isLit ? 0xFF443349 : 0xFF35283A;
+        float down = isPressed ? 2 : 0;
+        float face = h - 3;
+        ArfKit.chamfer(g, x, y, w, h, 3, 0, 3, 0, BUTTON_SIDE);
+        BrandPaint.shade(g, new float[]{x + 3, y + down, x + w, y + down, x + w, y + down + face - 3, x + w - 3, y + down + face, x, y + down + face, x, y + down + 3},
+                new int[]{top, top, bottom, bottom, bottom, top});
+        ArfKit.chamfer(g, x + 3, y + down, w - 3, line(), 0, 0, 0, 0, edge);
+        ArfKit.centredText(g, label, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, x + w / 2, y + down, face, isPressed ? 0xFFFFFFFF : TEXT, TutorialPaint.Align.CENTER);
+        GuiLint.box(g, "button", x, y + down, w, face, edge, 0, label.getString(), true);
+    }
+
+    public static int buttonWidth(Component label) {
+        return (int) Math.ceil(ArfKit.width(label, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION)) + 10;
     }
 
     public static void gauge(GuiGraphics g, float x, float y, float w, float h, float fraction) {
@@ -91,7 +144,7 @@ public final class ArfPlate {
     }
 
     public static float keyWidth(Component key) {
-        return Math.max(11, ArfKit.width(key, ArfKit.Font.LABEL, ArfKit.CAPTION) + 8);
+        return Math.max(11, ArfKit.width(key, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION) + 8);
     }
 
     /** A key cap {@link #KEY_H} high, its lip along the bottom. */
@@ -100,12 +153,12 @@ public final class ArfPlate {
         float line = line();
         ArfKit.chamfer(g, x, y, w, KEY_H, 0, 0, 0, 0, KEY_EDGE);
         ArfKit.chamfer(g, x + line, y + line, w - 2 * line, KEY_H - line - 2.5F, 0, 0, 0, 0, KEY_FILL);
-        ArfKit.centredText(g, key, ArfKit.Font.LABEL, ArfKit.CAPTION, x + w / 2, y, KEY_H - 2, TEXT, TutorialPaint.Align.CENTER);
+        ArfKit.centredText(g, key, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, x + w / 2, y, KEY_H - 2, TEXT, TutorialPaint.Align.CENTER);
         GuiLint.box(g, "keycap", x, y, w, KEY_H - 2, KEY_EDGE, 0, key.getString(), false);
     }
 
     public static float hintWidth(Component key, Component action) {
-        return 12 + keyWidth(key) + 4 + ArfKit.width(action, ArfKit.Font.BODY, ArfKit.CAPTION);
+        return 12 + keyWidth(key) + 4 + ArfKit.width(action, ArfKit.Font.TEXT, ArfKit.CAPTION);
     }
 
     /** One key and what it does, on a dark strip centred on the window with its bottom at {@code bottom}. */
@@ -121,6 +174,6 @@ public final class ArfPlate {
         ArfKit.chamfer(g, x + line, y + line, w - 2 * line, h - 2 * line, 0, 0, 0, 0, 0xFF1B131D);
         GuiLint.box(g, "panel", x, y, w, h, 0xFF57465C, 0, "", false);
         key(g, key, x + 6, y + 3);
-        ArfKit.centredText(g, action, ArfKit.Font.BODY, ArfKit.CAPTION, x + 6 + keyWidth + 4, y, h, TEXT, TutorialPaint.Align.LEFT);
+        ArfKit.centredText(g, action, ArfKit.Font.TEXT, ArfKit.CAPTION, x + 6 + keyWidth + 4, y, h, TEXT, TutorialPaint.Align.LEFT);
     }
 }

@@ -28,7 +28,10 @@ paths:
   already says it on that controller (too low, complete). Over the machine stands one plate (`BuildSign`), drawn on the HUD at the projected
   point so its text stays sharp: full up to 6 blocks, shorter to 12, name and count to 24. It counts blocks by type from `BuildProgress.remaining()`
   (a substitute counts as the block the plan asks for; `PartChoice.candidates()` is the one list of what a player may gather for a place, without gas ports and substitutes that have a limit) and outlines the place the key hint is about (`BuildStep`): the one in sight, else `BuildProgress.suggestion()`. Look at every state with
-  `make scene SCENE=guide_labels`. Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
+  `make scene SCENE=guide_labels`. The Smelter and the Assembler also have a sheet (`client/guide/MachineSheetScreen`,
+  model `multiblock/MachineSheet`, 3D in `client/multiblock/PlanView`, shared with the JEI page); a machine joins it through `MachineSheet.MACHINES`,
+  the `gui.arffornia.guide.about.*` and `.connect.*` keys and the pictures `textures/gui/machine/<id>_<px>.png`. Look at it with
+  `make gui-lint GRADLE_ARGS=-PguiLintOnly=machine_sheet`. Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
   never the player, whatever blocks stand around it (a cuboid whose connected blocks put the controller in one side face takes that front; a structure built another way and one block short keeps its own); a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).

@@ -80,46 +80,20 @@ final class BuildSign {
     private static final int PARTS_PER_ROW = 4;
     private static final int GAUGE_H = 3;
     private static final int MARGIN = 4;
-    private static final int[] MACHINE_ICONS = {32, 48, 64, 96};
 
     private BuildSign() {
     }
 
-    /** The size closest to {@code size} at which an item's texels are whole physical pixels. */
-    private static float itemSize(float size) {
-        double pixels = FitScale.pixelScale();
-        return (float) (Math.max(1, Math.round(size * pixels / 16)) * 16 / pixels);
+    private static float iconSize(Content sign, float size) {
+        return sign.item().isEmpty() ? PlanIcons.machineSize(sign.machine(), size) : PlanIcons.itemSize(size);
     }
 
-    private static int machineIcon(float size) {
-        double wanted = size * FitScale.pixelScale();
-        return IntStream.of(MACHINE_ICONS).boxed().min(java.util.Comparator.comparingDouble(pixels -> Math.abs(pixels - wanted))).orElseThrow();
-    }
-
-    private static ResourceLocation machineTexture(MultiblockDefinition machine, int pixels) {
-        return ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/machine/" + machine.id().getPath() + "_" + pixels + ".png");
-    }
-
-    private static boolean hasMachineIcon(Content sign) {
-        return sign.item().isEmpty() && Minecraft.getInstance().getResourceManager().getResource(machineTexture(sign.machine(), MACHINE_ICONS[0])).isPresent();
-    }
-
-    private static float iconSize(boolean hasMachineIcon, float size) {
-        return hasMachineIcon ? (float) (machineIcon(size) / FitScale.pixelScale()) : itemSize(size);
-    }
-
-    /** The finished machine, or the block that starts it when no picture of it exists. */
-    private static void icon(GuiGraphics g, Content sign, boolean hasMachineIcon, float x, float y, float size) {
-        if (!hasMachineIcon) {
-            TutorialPaint.item(g, sign.item().isEmpty() ? new ItemStack(sign.machine().trigger()) : sign.item(), x + size / 2, y + size / 2, size);
-            return;
+    private static void icon(GuiGraphics g, Content sign, float x, float y, float size) {
+        if (sign.item().isEmpty()) {
+            PlanIcons.machine(g, sign.machine(), x, y, size);
+        } else {
+            TutorialPaint.item(g, sign.item(), x + size / 2, y + size / 2, size);
         }
-        int pixels = machineIcon(size);
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(size / pixels, size / pixels, 1);
-        g.blit(machineTexture(sign.machine(), pixels), 0, 0, 0, 0, pixels, pixels, pixels, pixels);
-        g.pose().popPose();
     }
 
     /** A sign laid out for one distance, ready to be put somewhere. */
@@ -133,7 +107,6 @@ final class BuildSign {
         private final int columns;
         private final float[] columnWidths;
         private final Component lacking;
-        private final boolean hasMachineIcon;
         private final double pixels = FitScale.pixelScale();
         final float width;
         final float height;
@@ -146,24 +119,23 @@ final class BuildSign {
         Laid(Content sign, Reach reach) {
             this.sign = sign;
             asked = reach;
-            hasMachineIcon = hasMachineIcon(sign);
             this.reach = sign.parts().isEmpty() && sign.swaps().isEmpty() && reach != Reach.FAR || sign.tone() == Tone.DONE ? Reach.NEAR : reach;
             title = switch (this.reach) {
                 case NEAR -> sign.title();
                 case MIDDLE -> sign.shortTitle();
                 case FAR -> sign.farTitle();
             };
-            icon = iconSize(hasMachineIcon, switch (this.reach) {
+            icon = iconSize(sign, switch (this.reach) {
                 case NEAR -> 24;
                 case MIDDLE -> 18;
                 case FAR -> 15;
             });
-            part = itemSize(15);
+            part = PlanIcons.itemSize(15);
             int kinds = sign.parts().size();
             columns = kinds > PARTS_PER_ROW ? Math.min(PARTS_PER_ROW, Math.ceilDiv(kinds, 2)) : Math.max(1, kinds);
             columnWidths = new float[columns];
             for (int i = 0; i < kinds; i++) {
-                columnWidths[i % columns] = Math.max(columnWidths[i % columns], part + COUNT_GAP + ArfKit.width(count(sign.parts().get(i).left()), ArfKit.Font.LABEL, COUNT));
+                columnWidths[i % columns] = Math.max(columnWidths[i % columns], part + COUNT_GAP + ArfKit.width(count(sign.parts().get(i).left()), ArfKit.Font.TEXT_STRONG, COUNT));
             }
             int missing = sign.lacking();
             lacking = missing == 0 || this.reach != Reach.NEAR ? null
@@ -171,7 +143,7 @@ final class BuildSign {
             float content = icon + GAP + ArfKit.width(title, ArfKit.Font.DISPLAY, TITLE);
             float h = Math.max(icon, TITLE_H);
             if (this.reach == Reach.NEAR) {
-                content = Math.max(content, icon + GAP + ArfKit.width(sign.line(), ArfKit.Font.BODY, TEXT));
+                content = Math.max(content, icon + GAP + ArfKit.width(sign.line(), ArfKit.Font.TEXT, TEXT));
                 h = Math.max(icon, TITLE_H + LINE_H);
                 if (sign.built() >= 0) {
                     h += 4 + GAUGE_H;
@@ -187,13 +159,13 @@ final class BuildSign {
                 h += 4 + rows * part + (rows - 1) * ROW_GAP;
             }
             if (lacking != null) {
-                content = Math.max(content, ArfKit.width(lacking, ArfKit.Font.LABEL, TEXT));
+                content = Math.max(content, ArfKit.width(lacking, ArfKit.Font.TEXT_STRONG, TEXT));
                 h += 3 + LINE_H;
             }
             if (this.reach != Reach.FAR) {
                 for (Swap swap : sign.swaps()) {
                     content = Math.max(content, swapWidth(swap));
-                    h += 4 + itemSize(18);
+                    h += 4 + PlanIcons.itemSize(18);
                 }
             }
             width = (float) Math.ceil(content) + 13;
@@ -201,8 +173,8 @@ final class BuildSign {
         }
 
         private static float swapWidth(Swap swap) {
-            float item = itemSize(18);
-            return (swap.found().isEmpty() ? 0 : item + 12) + (swap.wanted().isEmpty() ? 0 : item + 4) + ArfKit.width(swap.name(), ArfKit.Font.LABEL, TEXT);
+            float item = PlanIcons.itemSize(18);
+            return (swap.found().isEmpty() ? 0 : item + 12) + (swap.wanted().isEmpty() ? 0 : item + 4) + ArfKit.width(swap.name(), ArfKit.Font.TEXT_STRONG, TEXT);
         }
 
         void draw(GuiGraphics g, float x, float y) {
@@ -211,12 +183,12 @@ final class BuildSign {
             float top = y + (reach == Reach.NEAR ? 5 : 3);
             boolean near = reach == Reach.NEAR;
             float head = near ? Math.max(icon, TITLE_H + LINE_H) : Math.max(icon, TITLE_H);
-            icon(g, sign, hasMachineIcon, ArfKit.pixel(left), ArfKit.pixel(top + (head - icon) / 2), icon);
+            icon(g, sign, ArfKit.pixel(left), ArfKit.pixel(top + (head - icon) / 2), icon);
             float textX = left + icon + GAP;
             if (near) {
                 float textTop = top + (head - TITLE_H - LINE_H) / 2;
                 ArfKit.text(g, title, ArfKit.Font.DISPLAY, TITLE, textX, textTop, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
-                ArfKit.text(g, sign.line(), ArfKit.Font.BODY, TEXT, textX, textTop + TITLE_H + 1, sign.tone().soft, TutorialPaint.Align.LEFT);
+                ArfKit.text(g, sign.line(), ArfKit.Font.TEXT, TEXT, textX, textTop + TITLE_H + 1, sign.tone().soft, TutorialPaint.Align.LEFT);
             } else {
                 ArfKit.centredText(g, title, ArfKit.Font.DISPLAY, TITLE, textX, top, head, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
             }
@@ -229,13 +201,13 @@ final class BuildSign {
                 at = parts(g, left, at + 4);
             }
             if (lacking != null) {
-                ArfKit.text(g, lacking, ArfKit.Font.LABEL, TEXT, left, at + 4, ArfPlate.LACKING, TutorialPaint.Align.LEFT);
+                ArfKit.text(g, lacking, ArfKit.Font.TEXT_STRONG, TEXT, left, at + 4, ArfPlate.LACKING, TutorialPaint.Align.LEFT);
                 at += 3 + LINE_H;
             }
             if (reach != Reach.FAR) {
                 for (Swap swap : sign.swaps()) {
                     swap(g, swap, left, at + 4);
-                    at += 4 + itemSize(18);
+                    at += 4 + PlanIcons.itemSize(18);
                 }
             }
         }
@@ -250,7 +222,7 @@ final class BuildSign {
                 }
                 Part kind = sign.parts().get(i);
                 TutorialPaint.item(g, kind.item(), ArfKit.pixel(x) + part / 2, ArfKit.pixel(y) + part / 2, part);
-                ArfKit.centredText(g, count(kind.left()), ArfKit.Font.LABEL, COUNT, x + part + COUNT_GAP, y, part,
+                ArfKit.centredText(g, count(kind.left()), ArfKit.Font.TEXT_STRONG, COUNT, x + part + COUNT_GAP, y, part,
                         kind.lacking() > 0 ? ArfPlate.LACKING : ArfPlate.TEXT, TutorialPaint.Align.LEFT);
                 x += columnWidths[i % columns] + PART_GAP;
             }
@@ -258,7 +230,7 @@ final class BuildSign {
         }
 
         private static void swap(GuiGraphics g, Swap swap, float left, float top) {
-            float item = itemSize(18);
+            float item = PlanIcons.itemSize(18);
             float x = ArfKit.pixel(left);
             float y = ArfKit.pixel(top);
             if (!swap.found().isEmpty()) {
@@ -271,7 +243,7 @@ final class BuildSign {
                 TutorialPaint.item(g, swap.wanted(), ArfKit.pixel(x) + item / 2, y + item / 2, item);
                 x += item + 4;
             }
-            ArfKit.centredText(g, swap.name(), ArfKit.Font.LABEL, TEXT, x, y, item, ArfPlate.TEXT, TutorialPaint.Align.LEFT);
+            ArfKit.centredText(g, swap.name(), ArfKit.Font.TEXT_STRONG, TEXT, x, y, item, ArfPlate.TEXT, TutorialPaint.Align.LEFT);
         }
     }
 
@@ -294,17 +266,17 @@ final class BuildSign {
         private static final float WRAP = 170;
 
         private final Aim aim;
-        private final float icon = itemSize(15);
+        private final float icon = PlanIcons.itemSize(15);
         private final List<FormattedText> choices;
         final float width;
         final float height;
 
         LaidAim(Aim aim) {
             this.aim = aim;
-            choices = aim.choices().stream().flatMap(line -> ArfKit.wrap(line, ArfKit.Font.BODY, TEXT, WRAP, 4).stream()).toList();
-            float content = textLeft() + Math.max(ArfKit.width(aim.name(), ArfKit.Font.DISPLAY, TITLE), ArfKit.width(aim.line(), ArfKit.Font.BODY, TEXT));
+            choices = aim.choices().stream().flatMap(line -> ArfKit.wrap(line, ArfKit.Font.TEXT, TEXT, WRAP, 4).stream()).toList();
+            float content = textLeft() + Math.max(ArfKit.width(aim.name(), ArfKit.Font.DISPLAY, TITLE), ArfKit.width(aim.line(), ArfKit.Font.TEXT, TEXT));
             for (Component line : aim.choices()) {
-                content = Math.max(content, Math.min(WRAP, ArfKit.width(line, ArfKit.Font.BODY, TEXT)));
+                content = Math.max(content, Math.min(WRAP, ArfKit.width(line, ArfKit.Font.TEXT, TEXT)));
             }
             width = (float) Math.ceil(content) + 11;
             height = 7 + TITLE_H + LINE_H + (choices.isEmpty() ? 0 : 3 + choices.size() * LINE_H);
@@ -321,7 +293,7 @@ final class BuildSign {
                 TutorialPaint.item(g, aim.item(), ArfKit.pixel(left) + icon / 2, ArfKit.pixel(y + 3 + (TITLE_H + LINE_H - icon) / 2) + icon / 2, icon);
             }
             ArfKit.text(g, aim.name(), ArfKit.Font.DISPLAY, TITLE, left + textLeft(), y + 3, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
-            ArfKit.text(g, aim.line(), ArfKit.Font.BODY, TEXT, left + textLeft(), y + 4 + TITLE_H, aim.isWrong() ? ArfPlate.SOFT_WRONG : ArfPlate.SOFT,
+            ArfKit.text(g, aim.line(), ArfKit.Font.TEXT, TEXT, left + textLeft(), y + 4 + TITLE_H, aim.isWrong() ? ArfPlate.SOFT_WRONG : ArfPlate.SOFT,
                     TutorialPaint.Align.LEFT);
             ArfKit.lines(g, choices, TEXT, LINE_H, left, y + 7 + TITLE_H + LINE_H, ArfPlate.SOFT);
         }

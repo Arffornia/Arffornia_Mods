@@ -34,7 +34,8 @@ final class QuayGoods {
     private static final int HOLD_LIGHT = 11;
     /** Three across the hold on each of its floors. */
     private static final float HOLD_STEP = 18.2F;
-    private static final float[] ROW = {-4.5F, 0, 4.5F};
+    /** In pixels: a flat item is one pixel deep, drawn this deep it reads as a pile. */
+    private static final float FLAT_DEPTH = 8;
 
     /** Null where nothing lies: an empty ItemStack needs the game's registries, which the unit tests of the bench do without. */
     private final ItemStack[] units = new ItemStack[RocketSite.STANDS.size() * UNITS];
@@ -102,13 +103,8 @@ final class QuayGoods {
             pose.scale(SIZE / 8, SIZE / 8, SIZE / 8);
             mc.getItemRenderer().render(good, ItemDisplayContext.FIXED, false, pose, buffers, light, OverlayTexture.NO_OVERLAY, look);
         } else {
-            for (float z : ROW) {
-                pose.pushPose();
-                pose.translate(0, 0, z / 16);
-                pose.scale(SIZE / 16, SIZE / 16, SIZE / 16);
-                mc.getItemRenderer().render(good, ItemDisplayContext.FIXED, false, pose, buffers, light, OverlayTexture.NO_OVERLAY, look);
-                pose.popPose();
-            }
+            pose.scale(SIZE / 16, SIZE / 16, FLAT_DEPTH);
+            mc.getItemRenderer().render(good, ItemDisplayContext.FIXED, false, pose, buffers, light, OverlayTexture.NO_OVERLAY, look);
         }
         pose.popPose();
     }

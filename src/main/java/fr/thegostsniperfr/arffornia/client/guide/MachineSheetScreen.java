@@ -12,6 +12,7 @@ import fr.thegostsniperfr.arffornia.client.multiblock.PlanView;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialGuide;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
+import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -367,7 +368,7 @@ public final class MachineSheetScreen extends FitScreen {
         int y = viewY() + viewHeight() - 4 - 17;
         for (int shown = 0; shown <= sheet.plan().height(); shown++) {
             int layer = shown;
-            Component name = shown == 0 ? all : Component.literal(Integer.toString(shown));
+            Component name = shown == 0 ? all : Component.translatable("gui.arffornia.plan.count", shown);
             add(pushed(viewX() + viewWidth() - 5 - width, y, width, 17, name, this.layer == shown, () -> showLayer(layer)));
             y -= 18;
         }
@@ -448,7 +449,7 @@ public final class MachineSheetScreen extends FitScreen {
             int held = Math.min(wanted, carried(block));
             add(new SheetButton(sideX(), y, sideWidth(), rowHeight(), PartNames.of(block), (g, button, isLit) -> {
                 row(g, button, block, isLit || block == selected);
-                ArfKit.centredText(g, Component.literal(held + "/" + wanted), ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, button.getX() + button.getWidth() - 3, button.getY(),
+                ArfKit.centredText(g, Component.translatable("gui.arffornia.guide.held_of", held, wanted), ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, button.getX() + button.getWidth() - 3, button.getY(),
                         button.getHeight(), held >= wanted ? ENOUGH : ArfPlate.LACKING, TutorialPaint.Align.RIGHT);
             }, () -> select(block)).lights(block));
             y += rowHeight();

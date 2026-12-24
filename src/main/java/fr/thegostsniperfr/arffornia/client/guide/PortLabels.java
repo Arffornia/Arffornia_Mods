@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanView;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
+import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;

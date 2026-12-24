@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.client.jei.JeiLookup;
 import fr.thegostsniperfr.arffornia.client.multiblock.PartNames;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
+import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;

@@ -8,6 +8,7 @@ import fr.thegostsniperfr.arffornia.machine.KineticDrive;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
+import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;

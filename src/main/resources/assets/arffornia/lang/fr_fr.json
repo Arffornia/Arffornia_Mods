@@ -1137,6 +1137,7 @@
   "gui.arffornia.guide.article": "Article du guide",
   "gui.arffornia.guide.article_of": "%s : article du guide",
   "gui.arffornia.guide.turn": "Glisse pour tourner",
+  "gui.arffornia.guide.held_of": "%s/%s",
   "gui.arffornia.guide.have_all": "Tu as tous les blocs",
   "gui.arffornia.guide.layer_of": "Couche %s sur %s",
   "gui.arffornia.guide.layers": "Couches",

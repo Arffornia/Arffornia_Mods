@@ -1,12 +1,5 @@
-package fr.thegostsniperfr.arffornia.client.guide;
+package fr.thegostsniperfr.arffornia.multiblock;
 
-import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
-import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
-import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
-import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
-import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
-import fr.thegostsniperfr.arffornia.multiblock.PartChoice;
-import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
@@ -29,14 +22,14 @@ import java.util.stream.Stream;
  */
 public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
     /** The machines that have a sheet, in the order of the list. */
-    static final List<String> MACHINES = List.of("smelter", "assembler");
+    public static final List<String> MACHINES = List.of("smelter", "assembler");
     private static final Map<ResourceLocation, Map<Block, Block>> CHOSEN = new HashMap<>();
 
     /** A way in, a way out or the controller, and the side it looks to. */
     public record Port(BlockPlacement block, Direction front) {
     }
 
-    static Optional<MultiblockDefinition> definition(String machine) {
+    public static Optional<MultiblockDefinition> definition(String machine) {
         return MultiblockDefinitions.client().stream().filter(definition -> definition.id().getPath().equals(machine)).findFirst();
     }
 

@@ -2,7 +2,7 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
-import fr.thegostsniperfr.arffornia.client.guide.MachineSheet;
+import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;

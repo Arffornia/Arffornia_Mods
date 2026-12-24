@@ -9,6 +9,7 @@ import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
+import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -57,7 +58,7 @@ final class RecipeTab {
     static Component number(int value) {
         String code = Minecraft.getInstance().options.languageCode;
         // the thin space French numbers use is missing from the font
-        return Component.literal(NumberFormat.getIntegerInstance(Locale.forLanguageTag(code.replace('_', '-'))).format(value).replace('\u202F', '\u00A0'));
+        return Component.translatable("gui.arffornia.plan.count", NumberFormat.getIntegerInstance(Locale.forLanguageTag(code.replace('_', '-'))).format(value).replace('\u202F', '\u00A0'));
     }
 
     static int craftsPerCoal(MachineRecipe recipe) {

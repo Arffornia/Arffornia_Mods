@@ -80,7 +80,7 @@ public final class ArfPlate {
 
     /** How many of an item, in the corner at (right, bottom), over the item. */
     public static void count(GuiGraphics g, int count, float right, float bottom) {
-        Component text = Component.literal(Integer.toString(count));
+        Component text = Component.translatable("gui.arffornia.plan.count", count);
         float width = ArfKit.width(text, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION);
         g.pose().pushPose();
         g.pose().translate(0, 0, OVER_ITEMS);

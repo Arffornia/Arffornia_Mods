@@ -109,7 +109,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "hand_machines", "machine_smelter", "machine_assembler", "perf", "smelter_screen", "first_open", "gifts", "guide_labels", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "hand_machines", "machine_smelter", "machine_assembler", "machine_brick", "perf", "smelter_screen", "first_open", "gifts", "guide_labels", "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -186,6 +186,9 @@ public final class SceneBuilder {
         }
         if (scene.equals("machine_smelter")) {
             shots.addAll(MachineModelsScene.smelter(level, player, origin));
+        }
+        if (scene.equals("machine_brick")) {
+            shots.addAll(MachineModelsScene.brick(level, player, origin));
         }
         if (scene.equals("machine_assembler")) {
             shots.addAll(MachineModelsScene.assembler(level, player, origin));

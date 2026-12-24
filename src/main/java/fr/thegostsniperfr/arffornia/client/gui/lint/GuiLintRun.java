@@ -300,7 +300,7 @@ public final class GuiLintRun {
                         new ItemStack(Items.BEETROOT_SEEDS, 8), new ItemStack(Items.BONE_MEAL, 32)),
                 "frontier", List.of(new ItemStack(Items.SPYGLASS), new ItemStack(Items.MAP), new ItemStack(Items.OAK_CHEST_BOAT), new ItemStack(Items.TORCH, 32)));
         List<ClientboundPathsPacket.Offer> offers = Arrays.stream(PlayerPath.values())
-                .map(path -> new ClientboundPathsPacket.Offer(path.key(), kits.get(path.key()), titles.get(path.key()))).toList();
+                .map(path -> new ClientboundPathsPacket.Offer(path.key(), onOne && path != PlayerPath.ARCANE && path != PlayerPath.FRONTIER, kits.get(path.key()), titles.get(path.key()))).toList();
         if (!onOne) {
             return new ClientboundPathsPacket(status, "", offers, Optional.empty());
         }

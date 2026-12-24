@@ -593,6 +593,8 @@
   "gui.arffornia.paths.current": "Your path now",
   "gui.arffornia.paths.reopen": "To come back: Esc, then %s",
   "gui.arffornia.paths.gain_arffs": "+%s Arffs",
+  "gui.arffornia.paths.started": "Already started",
+  "gui.arffornia.paths.lead_too_soon": "You already have a path. You can change once a day.",
   "gui.arffornia.paths.kit": "Your kit",
   "gui.arffornia.paths.choose": "Choose %s",
   "gui.arffornia.paths.choose_none": "Pick a path",

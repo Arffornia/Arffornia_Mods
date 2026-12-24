@@ -593,6 +593,8 @@
   "gui.arffornia.paths.current": "Ta voie actuelle",
   "gui.arffornia.paths.reopen": "Pour revenir : Échap, puis %s",
   "gui.arffornia.paths.gain_arffs": "+%s Arffs",
+  "gui.arffornia.paths.started": "Déjà commencée",
+  "gui.arffornia.paths.lead_too_soon": "Tu as déjà une voie. Tu peux en changer une fois par jour.",
   "gui.arffornia.paths.kit": "Ton kit",
   "gui.arffornia.paths.choose": "Choisir %s",
   "gui.arffornia.paths.choose_none": "Choisis une voie",

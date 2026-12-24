@@ -37,7 +37,11 @@ public final class AchievementClientEvents {
         event.addListener(Button.builder(Component.translatable("gui.arffornia.achievements.button"),
                         button -> PacketDistributor.sendToServer(new ServerboundOpenAchievementsPacket()))
                 .bounds(6, event.getScreen().height - 26, 110, 20).build());
-        event.addListener(Button.builder(Component.translatable("gui.arffornia.paths.button"), button -> TutorialClient.request(Request.PATHS, ""))
-                .bounds(6, event.getScreen().height - 50, 110, 20).build());
+        event.addListener(Button.builder(Component.translatable("gui.arffornia.paths.button"), button -> {
+                    // The answer waits behind any open screen.
+                    Minecraft.getInstance().setScreen(null);
+                    TutorialClient.request(Request.PATHS, "");
+                })
+                .bounds(120, event.getScreen().height - 26, 90, 20).build());
     }
 }

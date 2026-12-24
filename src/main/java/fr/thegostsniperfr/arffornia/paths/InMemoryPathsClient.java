@@ -48,6 +48,7 @@ public final class InMemoryPathsClient implements PathsClient {
     private final Map<UUID, Trouble> troubles = new ConcurrentHashMap<>();
     private final Map<UUID, List<String>> reports = new ConcurrentHashMap<>();
     private final Map<UUID, CompletableFuture<Void>> lateChoices = new ConcurrentHashMap<>();
+    private final Map<UUID, CompletableFuture<Void>> lateMeetings = new ConcurrentHashMap<>();
     private final Set<String> retired = ConcurrentHashMap.newKeySet();
 
     /** The website no longer answers for this player. */
@@ -68,6 +69,13 @@ public final class InMemoryPathsClient implements PathsClient {
     public CompletableFuture<Void> delayChoiceOf(UUID player) {
         CompletableFuture<Void> answer = new CompletableFuture<>();
         lateChoices.put(player, answer);
+        return answer;
+    }
+
+    /** What the website reads now for this player's next meeting arrives when the returned future completes. */
+    public CompletableFuture<Void> delayMeetingOf(UUID player) {
+        CompletableFuture<Void> answer = new CompletableFuture<>();
+        lateMeetings.put(player, answer);
         return answer;
     }
 
@@ -107,7 +115,9 @@ public final class InMemoryPathsClient implements PathsClient {
 
     @Override
     public CompletableFuture<Meeting> meet(UUID player) {
-        return CompletableFuture.completedFuture(troubles.get(player) == Trouble.DOWN ? null : new Meeting(state(player), OFFERS));
+        Meeting read = troubles.get(player) == Trouble.DOWN ? null : new Meeting(state(player), OFFERS);
+        CompletableFuture<Void> late = lateMeetings.remove(player);
+        return late == null ? CompletableFuture.completedFuture(read) : late.thenApply(now -> read);
     }
 
     @Override

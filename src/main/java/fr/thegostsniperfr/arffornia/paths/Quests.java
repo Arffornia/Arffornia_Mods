@@ -187,8 +187,8 @@ public final class Quests {
         if (now.gainedLevelOver(before)) {
             kitWaiting.accept(player);
         }
-        boolean samePath = now.active().isPresent() && now.active().equals(before.active());
-        if (samePath && now.levelOf(now.active().get()) > before.levelOf(now.active().get())) {
+        int titleBefore = now.active().map(before::levelOf).orElse(0);
+        if (titleBefore > 0 && now.levelOf(now.active().get()) > titleBefore) {
             PathTitles.of(player).ifPresent(title -> toast(player, ClientboundAchievementToastPacket.Kind.LEVEL,
                     PlayerPath.of(now.active().get()).map(PlayerPath::icon).orElse(ItemStack.EMPTY), title, Component.empty()));
         }
@@ -216,7 +216,7 @@ public final class Quests {
     /** Where the player stands on {@code path}, their active one, for its screen. */
     static ClientboundPathsPacket.Standing standing(ServerPlayer player, String path) {
         PathState paths = player.getData(ModAttachments.PATHS);
-        PathState.Standing standing = paths.standings().getOrDefault(path, new PathState.Standing(0, 1, 0, Map.of()));
+        PathState.Standing standing = paths.standings().getOrDefault(path, new PathState.Standing(0, 0, 0, Map.of()));
         long switchIn = Math.max(0, paths.nextSwitchAt() - System.currentTimeMillis()) / 1000;
         return new ClientboundPathsPacket.Standing(PathTitles.of(player).orElse(Component.empty()), standing.level(), standing.xp(), standing.nextLevelXp(),
                 (int) Math.min(Integer.MAX_VALUE, switchIn), next(player).stream().map(quest -> new ClientboundPathsPacket.Quest(icon(player.server, quest),

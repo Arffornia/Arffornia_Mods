@@ -43,7 +43,7 @@ public final class NextStepsGameTests {
     }
 
     /** A player of a team of their own who asked for the rules instead of the tour. */
-    private static ServerPlayer withoutTheTour(GameTestHelper helper) {
+    static ServerPlayer withoutTheTour(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         player.getInventory().clearContent();
         player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) GameTestIds.next());

@@ -20,22 +20,24 @@ import java.util.Optional;
 public record ClientboundPathsPacket(Status status, String active, List<Offer> offers, Optional<Standing> standing) implements CustomPacketPayload {
     public static final Type<ClientboundPathsPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "paths"));
 
+    /** {@code CHOSEN}: a path picked for the first time, its kit waits; {@code RETURNED}: back on a path already started. */
     public enum Status {
-        OPEN, CHOSEN, TOO_SOON, UNAVAILABLE;
+        OPEN, CHOSEN, RETURNED, TOO_SOON, UNAVAILABLE;
 
         static final StreamCodec<ByteBuf, Status> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(i -> values()[Math.floorMod(i, values().length)], Status::ordinal);
     }
 
-    /** {@code titles}: the name of each level, the first one given with the kit. Both lists are empty while the website is silent. */
-    public record Offer(String path, List<ItemStack> kit, List<Component> titles) {
+    /** {@code started}: the player was on it before and had its kit. {@code titles}: the name of each level, the first one given with the kit. Both lists are empty while the website is silent. */
+    public record Offer(String path, boolean started, List<ItemStack> kit, List<Component> titles) {
         static final StreamCodec<RegistryFriendlyByteBuf, Offer> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Offer::path,
+                ByteBufCodecs.BOOL, Offer::started,
                 ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list()), Offer::kit,
                 ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), Offer::titles,
                 Offer::new);
     }
 
-    /** {@code nextLevelXp} is 0 at the last level, {@code switchInSeconds} 0 when another path can be picked now. */
+    /** {@code level} is 0 while the website has not said it, {@code nextLevelXp} is 0 at the last level, {@code switchInSeconds} 0 when another path can be picked now. */
     public record Standing(Component title, int level, int xp, int nextLevelXp, int switchInSeconds, List<Quest> quests) {
         static final StreamCodec<RegistryFriendlyByteBuf, Standing> STREAM_CODEC = StreamCodec.composite(
                 ComponentSerialization.STREAM_CODEC, Standing::title,

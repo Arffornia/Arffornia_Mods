@@ -180,6 +180,9 @@ public final class PathScreen extends FitScreen {
         if (changing) {
             return Component.translatable("gui.arffornia.paths.lead_change", PlayerPath.of(data.active()).orElseThrow().title());
         }
+        if (data.status() == Status.TOO_SOON) {
+            return Component.translatable("gui.arffornia.paths.lead_too_soon");
+        }
         return Component.translatable(data.status() == Status.UNAVAILABLE ? "gui.arffornia.paths.lead_unavailable" : "gui.arffornia.paths.lead");
     }
 
@@ -218,14 +221,15 @@ public final class PathScreen extends FitScreen {
             ArfKit.text(g, Component.translatable("gui.arffornia.paths.current"), ArfKit.Font.LABEL, BrandPaint.SIZE, x, y, BrandPaint.ACCENT, TutorialPaint.Align.LEFT);
             return ItemStack.EMPTY;
         }
-        if (!offer.kit().isEmpty()) {
-            ArfKit.text(g, Component.translatable("gui.arffornia.paths.kit"), ArfKit.Font.LABEL, BrandPaint.SIZE, x, y, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+        List<ItemStack> kit = offer.started() ? List.of() : offer.kit();
+        if (offer.started() || !kit.isEmpty()) {
+            ArfKit.text(g, Component.translatable(offer.started() ? "gui.arffornia.paths.started" : "gui.arffornia.paths.kit"), ArfKit.Font.LABEL, BrandPaint.SIZE, x, y, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
         }
         y += 11;
         ItemStack over = ItemStack.EMPTY;
         int columns = inner / SLOT;
-        for (int i = 0; i < Math.min(offer.kit().size(), KIT_ROWS * columns); i++) {
-            ItemStack stack = offer.kit().get(i);
+        for (int i = 0; i < Math.min(kit.size(), KIT_ROWS * columns); i++) {
+            ItemStack stack = kit.get(i);
             int slotX = x + i % columns * SLOT;
             int slotY = y + i / columns * SLOT;
             g.renderItem(stack, slotX, slotY);
@@ -253,14 +257,12 @@ public final class PathScreen extends FitScreen {
         BrandPaint.tile(g, x, top() + 8, 28, true, path.icon());
         Component name = mine.title().getString().isEmpty() ? path.title() : mine.title();
         ArfKit.text(g, name, ArfKit.Font.DISPLAY, 14, x + 36, top() + 8, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
-        ArfKit.text(g, Component.translatable("gui.arffornia.paths.level", path.title(), mine.level()), ArfKit.Font.BODY, BrandPaint.SIZE, x + 36, top() + 26,
+        boolean known = mine.level() > 0;
+        ArfKit.text(g, known ? Component.translatable("gui.arffornia.paths.level", path.title(), mine.level()) : Component.translatable("gui.arffornia.paths.current"), ArfKit.Font.BODY, BrandPaint.SIZE, x + 36, top() + 26,
                 BrandPaint.MUTED, TutorialPaint.Align.LEFT);
-        boolean last = mine.nextLevelXp() == 0;
-        ArfKit.text(g, last ? Component.translatable("gui.arffornia.paths.xp_last", mine.xp()) : Component.translatable("gui.arffornia.paths.xp", mine.xp(), mine.nextLevelXp()),
-                ArfKit.Font.STRONG, 10, right, top() + 10, BrandPaint.TEXT, TutorialPaint.Align.RIGHT);
-        nextTitle(mine.level()).ifPresent(next -> ArfKit.text(g, Component.translatable("gui.arffornia.paths.next_title", next), ArfKit.Font.BODY, BrandPaint.SIZE,
-                right, top() + 26, BrandPaint.MUTED, TutorialPaint.Align.RIGHT));
-        BrandPaint.bar(g, x, top() + 40, W - 2 * PAD, 5, last ? 1 : Math.min(1, mine.xp() / (float) mine.nextLevelXp()), false);
+        if (known) {
+            drawPoints(g, mine, x, right);
+        }
 
         ArfKit.text(g, Component.translatable(mine.quests().isEmpty() ? "gui.arffornia.paths.no_quest" : chosen() ? mine.xp() > 0 ? "gui.arffornia.paths.lead_chosen_ahead" : "gui.arffornia.paths.lead_chosen" : "gui.arffornia.paths.quests"),
                 ArfKit.Font.LABEL, BrandPaint.SIZE, x, top() + 50, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
@@ -272,6 +274,15 @@ public final class PathScreen extends FitScreen {
             ArfKit.centredText(g, note, ArfKit.Font.BODY, BrandPaint.SIZE, right, top() + H - 8 - BUTTON_H, BUTTON_H, BrandPaint.MUTED,
                     TutorialPaint.Align.RIGHT);
         }
+    }
+
+    private void drawPoints(GuiGraphics g, Standing mine, int x, int right) {
+        boolean last = mine.nextLevelXp() == 0;
+        ArfKit.text(g, last ? Component.translatable("gui.arffornia.paths.xp_last", mine.xp()) : Component.translatable("gui.arffornia.paths.xp", mine.xp(), mine.nextLevelXp()),
+                ArfKit.Font.STRONG, 10, right, top() + 10, BrandPaint.TEXT, TutorialPaint.Align.RIGHT);
+        nextTitle(mine.level()).ifPresent(next -> ArfKit.text(g, Component.translatable("gui.arffornia.paths.next_title", next), ArfKit.Font.BODY, BrandPaint.SIZE,
+                right, top() + 26, BrandPaint.MUTED, TutorialPaint.Align.RIGHT));
+        BrandPaint.bar(g, x, top() + 40, W - 2 * PAD, 5, last ? 1 : Math.min(1, mine.xp() / (float) mine.nextLevelXp()), false);
     }
 
     private Optional<Component> nextTitle(int level) {

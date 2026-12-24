@@ -17,6 +17,7 @@ import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.mixin.SlotPositionAccessor;
 import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketClient;
+import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketMiniature;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
@@ -566,14 +567,18 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             case NOT_BUILT -> new Status(say("status.not_built"), ArfKit.GOLD, 0);
             case AWAY -> new Status(say("launch.away", LaunchStrip.clock(state.secondsLeft())), ArfKit.GOLD, share);
             case MISSING -> new Status(say("status.loaded", percent(share)), ArfKit.GOLD, share);
-            case LOADING -> new Status(say("launch.loading", LaunchStrip.clock(state.secondsLeft())), ArfKit.GOLD, 1);
-            case READY -> new Status(isBuilding() ? say("status.ready_small", ElevatorPhases.LAST) : say("status.ready"), ArfTokens.SECOND_TEXT, 1);
+            case LOADING -> new Status(say("launch.loading", LaunchStrip.clock(state.secondsLeft())), ArfKit.GOLD, 1 - state.secondsLeft() * 20F / RocketPad.LOADING_TICKS);
+            case READY -> isBuilding() ? new Status(say("status.ready_small", this.menu.blockEntity.phase(), ElevatorPhases.LAST), ArfKit.GOLD, (float) this.menu.blockEntity.phase() / ElevatorPhases.LAST)
+                    : new Status(say("status.ready"), ArfTokens.SECOND_TEXT, 1);
         };
     }
 
     private Component chip() {
         if (buildTab) {
             return say(isBuilding() ? "chip.building" : "chip.built");
+        }
+        if (isBuilding() && this.menu.launchState().isReady()) {
+            return say("chip.ready_small");
         }
         return say("chip." + (isChoosing() ? "no_goal" : this.menu.launchState().kind().name().toLowerCase(Locale.ROOT)));
     }

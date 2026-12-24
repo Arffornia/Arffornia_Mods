@@ -51,7 +51,7 @@ public final class StageOpeningScene {
                 ProgressionBackends.fake().putModelMilestone("scene/stage" + stage + "_" + goal, stage);
             }
         }
-        goal(server, post, "Scene goal 1");
+        goal(server, post, "Scene goal 1", 1);
         return List.of(
                 screen(post, "1_small_shot_screen", at -> give(at, post)),
                 film(base, "2_small_shot", SHOT_FRAMES, new Vec3(0.5, 1.7, 33), new Vec3(0.5, 11, 14), at -> {
@@ -60,11 +60,12 @@ public final class StageOpeningScene {
                 }),
                 screen(post, "3_crane_screen", at -> {
                     elevator(at, post).assumeBuilt(ElevatorPhases.LAST);
-                    goal(at, post, "Scene goal 2");
+                    goal(at, post, "Scene goal 2", 1);
                     give(at, post);
                 }),
                 film(base, "4_flight", FLIGHT_FRAMES, new Vec3(17, 1.7, 45), new Vec3(0, 25, 0), at -> {
                     elevator(at, post).pad().bringModule("arffornia:seed_core");
+                    noGoal(at, post);
                     open(at, post, 2);
                     return true;
                 }),
@@ -75,6 +76,7 @@ public final class StageOpeningScene {
                     public boolean test(MinecraftServer at) {
                         if (asked == 0) {
                             PlacedElevators.get(at).remove(GlobalPos.of(at.overworld().dimension(), post));
+                            goal(at, post, "Scene goal 3", 2);
                             open(at, post, 3);
                         }
                         return ++asked > 40;
@@ -101,12 +103,18 @@ public final class StageOpeningScene {
         Progressions.store(server, new ProgressionSnapshot(now.id(), now.completedMilestones(), now.currentMilestoneId(), false, now.completedKeys(), stage, now.targetKey()));
     }
 
-    private static void goal(MinecraftServer server, BlockPos post, String name) {
-        ProgressionBackends.fake().putModelMilestone(name, 1);
+    /** As usual when the module leaves: every goal of the stage is done. */
+    private static void noGoal(MinecraftServer server, BlockPos post) {
+        Progressions.store(server, new ProgressionSnapshot(elevator(server, post).getLinkedProgressionId(), Set.of(), null, false, Set.of(), 1, null));
+        elevator(server, post).setCachedMilestoneDetails(null);
+    }
+
+    private static void goal(MinecraftServer server, BlockPos post, String name, int stage) {
+        ProgressionBackends.fake().putModelMilestone(name, stage);
         ProgressionModels.apply(server, ProgressionModel.of(ProgressionBackends.fake().model(), name));
         long team = elevator(server, post).getLinkedProgressionId();
-        Progressions.store(server, new ProgressionSnapshot(team, Set.of(), name.hashCode(), false, Set.of(), 1, name));
-        elevator(server, post).setCachedMilestoneDetails(new ArfforniaApiDtos.MilestoneDetails(name.hashCode(), name, "Alloy Furnace", "", 1, 1, 0, List.of(), List.of(
+        Progressions.store(server, new ProgressionSnapshot(team, Set.of(), name.hashCode(), false, Set.of(), stage, name));
+        elevator(server, post).setCachedMilestoneDetails(new ArfforniaApiDtos.MilestoneDetails(name.hashCode(), name, "Alloy Furnace", "", stage, 1, 0, List.of(), List.of(
                 asks("copper_block", 4), asks("smooth_stone", 32), asks("glass", 16), asks("redstone_block", 2))));
     }
 

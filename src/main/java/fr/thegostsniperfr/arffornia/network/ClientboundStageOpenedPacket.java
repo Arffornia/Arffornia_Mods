@@ -10,13 +10,14 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.function.Consumer;
 
-/** Tells a player, once, that their team is at a new stage: how many goals it brings, and whether its rocket lifts off right now. */
-public record ClientboundStageOpenedPacket(int stage, int goals, boolean isLiftingOff) implements CustomPacketPayload {
+/** Tells a player, once, that their team is at a new stage: how many goals it brings, whether they still have one to finish, and whether its rocket lifts off right now. */
+public record ClientboundStageOpenedPacket(int stage, int goals, boolean hasGoal, boolean isLiftingOff) implements CustomPacketPayload {
     public static final Type<ClientboundStageOpenedPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "stage_opened"));
 
     public static final StreamCodec<ByteBuf, ClientboundStageOpenedPacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ClientboundStageOpenedPacket::stage,
             ByteBufCodecs.VAR_INT, ClientboundStageOpenedPacket::goals,
+            ByteBufCodecs.BOOL, ClientboundStageOpenedPacket::hasGoal,
             ByteBufCodecs.BOOL, ClientboundStageOpenedPacket::isLiftingOff,
             ClientboundStageOpenedPacket::new);
 

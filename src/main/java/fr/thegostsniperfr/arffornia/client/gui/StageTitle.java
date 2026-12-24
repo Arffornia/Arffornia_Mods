@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.gui;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
+import fr.thegostsniperfr.arffornia.client.rocket.StageCountdown;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
@@ -25,9 +26,10 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.OptionalInt;
 
 /**
- * The title of a stage that opened and one sentence under it: what is new and what to do. On the left, the one side no
+ * The countdown of the biggest flight, then the title of the stage that opened and one sentence under it: what is new and what to do. On the left, the one side no
  * other notice uses, so the middle stays free for the rocket. Toasts wait until it is gone, and it waits for an open screen to close.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
@@ -39,6 +41,8 @@ public final class StageTitle {
     private static final int TITLE_TOP = 24, TEXT_TOP = 66;
     /** Of the window: how far from its edge, and how high. */
     private static final float LEFT = 0.03F, TOP = 0.2F;
+    /** Clear of the flight banner, whose height is fixed. */
+    private static final int UNDER_BANNER = 58;
 
     @Nullable
     private static ClientboundStageOpenedPacket shown;
@@ -90,6 +94,9 @@ public final class StageTitle {
     private static Component sentence(ClientboundStageOpenedPacket news) {
         String how = WebProgression.isAvailable() ? "graph" : "post";
         Component key = Keybindings.OPEN_GRAPH_KEY.getTranslatedKeyMessage();
+        if (news.hasGoal() && news.goals() > 0) {
+            return text("goals.busy", news.goals());
+        }
         return news.goals() > 0 ? text("goals." + how, news.goals(), key) : text("next." + how, key);
     }
 
@@ -97,7 +104,14 @@ public final class StageTitle {
         long now = Util.getMillis(), elapsed = Math.min(100, now - lastFrame);
         lastFrame = now;
         Minecraft mc = Minecraft.getInstance();
-        if (shown == null || !hasRoom(mc)) {
+        if (!hasRoom(mc)) {
+            return;
+        }
+        if (shown == null) {
+            OptionalInt left = StageCountdown.secondsLeft();
+            if (left.isPresent()) {
+                card(g, text("countdown"), Component.literal(String.valueOf(left.getAsInt())), List.of(), 1);
+            }
             return;
         }
         if (shownMs == 0 && !shown.isLiftingOff()) {
@@ -108,17 +122,19 @@ public final class StageTitle {
             shown = null;
             return;
         }
-        card(g, shown, TutorialPaint.easeOut(TutorialPaint.clamp01(Math.min(shownMs, SHOWN_MS - shownMs) / (float) SLIDE_MS)));
+        card(g, text(shown.isLiftingOff() ? "liftoff" : "eyebrow"), text("title", shown.stage()), ArfKit.wrap(sentence(shown), ArfKit.Font.STRONG, SMALL, WIDTH - 2 * PAD, 6),
+                TutorialPaint.easeOut(TutorialPaint.clamp01(Math.min(shownMs, SHOWN_MS - shownMs) / (float) SLIDE_MS)));
     }
 
     /** {@code in} is 0 beyond the edge of the window, 1 in place. */
-    private static void card(GuiGraphics g, ClientboundStageOpenedPacket news, float in) {
-        List<FormattedText> lines = ArfKit.wrap(sentence(news), ArfKit.Font.STRONG, SMALL, WIDTH - 2 * PAD, 6);
-        int h = TEXT_TOP + lines.size() * LINE + PAD - 2;
-        int x = Math.round(g.guiWidth() * LEFT - (1 - in) * (WIDTH + g.guiWidth() * LEFT)), y = Math.round(g.guiHeight() * TOP);
+    private static void card(GuiGraphics g, Component over, Component title, List<FormattedText> lines, float in) {
+        int h = TEXT_TOP + lines.size() * LINE + (lines.isEmpty() ? 0 : PAD - 2);
+        float left = g.guiWidth() * LEFT;
+        int x = Math.round(left - (1 - in) * (WIDTH + left)), y = Math.max(UNDER_BANNER, Math.round(g.guiHeight() * TOP));
         BrandPaint.panel(g, x, y, WIDTH, h, BrandPaint.HUD_GLASS);
-        BrandPaint.eyebrow(g, text(news.isLiftingOff() ? "liftoff" : "eyebrow"), x + PAD, y + PAD - 1, BrandPaint.ACCENT, true);
-        BrandPaint.wordmark(g, text("title", news.stage()), x + PAD, y + TITLE_TOP, TITLE);
+        BrandPaint.eyebrow(g, over, x + PAD, y + PAD - 1, BrandPaint.ACCENT, true);
+        // Flat: the wordmark's shading does not reach the accent of a capital nor the tail of a letter.
+        ArfKit.text(g, title, ArfKit.Font.DISPLAY, TITLE, x + PAD, y + TITLE_TOP, BrandPaint.GOLD, TutorialPaint.Align.LEFT);
         TutorialPaint.lines(g, lines, SMALL, LINE, x + PAD, y + TEXT_TOP, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
     }
 }

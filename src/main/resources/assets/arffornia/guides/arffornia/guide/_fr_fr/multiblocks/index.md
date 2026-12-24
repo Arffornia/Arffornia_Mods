@@ -37,6 +37,6 @@ Quand tous les blocs sont en place, prends la <ItemLink id="arffornia:wrench" op
 
 ## Gaz
 
-Avec Mekanism, un <ItemLink id="arffornia:gas_input_port" optional /> ou un <ItemLink id="arffornia:gas_output_port" optional /> se place là où une machine accepte un port de fluide. La machine reçoit un réservoir de 4 000 mB : remplis-le par le port d'entrée, vide-le par le port de sortie, ou clique sur un des ports avec un réservoir de gaz en main. Un clic droit sur un port montre ce qu'il contient. Aucune recette n'utilise encore le gaz.
+Avec Mekanism, un <ItemLink id="arffornia:gas_input_port" optional /> ou un <ItemLink id="arffornia:gas_output_port" optional /> se place là où une machine accepte un port de fluide. La machine reçoit un réservoir de 4 000 mB : remplis-le par le port d'entrée, vide-le par le port de sortie, ou clique sur un des ports avec un réservoir de gaz en main. Un clic droit sur un port montre ce qu'il contient. Aucune recette n'utilise encore le gaz. Dans l'Assembleuse et l'Injecteur, il prend la place du port de fluide : les recettes qui demandent un fluide ne peuvent alors pas tourner.
 
 <SubPages />

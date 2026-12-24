@@ -8,6 +8,8 @@ import fr.thegostsniperfr.arffornia.gametest.SettlingTankGameTests.Tank;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockShape;
 import net.minecraft.core.BlockPos;
@@ -23,6 +25,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -188,6 +191,47 @@ public final class GasPortGameTests {
     }
 
     @GameTest(template = PLATFORM)
+    public static void oneContainerOfAStackIsFilled(GameTestHelper helper) {
+        FakePlayer player = SettlingTankGameTests.player(helper, GameTestIds.next());
+        SettlingTankGameTests.formedBy(helper, TANK, Map.of(INPUT, port("input")), player);
+        insert(helper, INPUT, Gas.OXYGEN, 500);
+        ItemStack stack = MekanismTestSupport.container(Gas.OXYGEN, 0).copyWithCount(3);
+
+        use(helper, player, stack);
+
+        List<ItemStack> filled = player.getInventory().items.stream().filter(item -> item.is(stack.getItem()) && MekanismTestSupport.held(item) > 0).toList();
+        helper.assertTrue(filled.size() == 1 && filled.getFirst().getCount() == 1, "One container of the stack should be filled, got " + filled);
+        assertAmount(helper, "Oxygen in the filled container", 500, MekanismTestSupport.held(filled.getFirst()));
+        helper.assertTrue(stack.getCount() == 2, "Two empty containers should stay in hand, got " + stack.getCount());
+        assertAmount(helper, "Oxygen left in the machine", 0, MekanismTestSupport.stored(helper.getLevel(), helper.absolutePos(INPUT), FACE, Gas.OXYGEN));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aFaceSwitchedOffTakesNoContainer(GameTestHelper helper) {
+        FakePlayer player = SettlingTankGameTests.player(helper, GameTestIds.next());
+        SettlingTankGameTests.formedBy(helper, TANK, Map.of(INPUT, port("input")), player);
+        ((MultiblockPartBlockEntity) helper.getBlockEntity(INPUT)).cycleSide(FACE);
+        ItemStack full = MekanismTestSupport.container(Gas.OXYGEN, 500);
+
+        use(helper, player, full);
+
+        assertAmount(helper, "Oxygen kept in the container", 500, MekanismTestSupport.held(full));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void gasGoingInMarksTheMachineAsUnsaved(GameTestHelper helper) {
+        LevelChunk chunk = helper.getLevel().getChunkAt(formed(helper).getBlockPos());
+        chunk.setUnsaved(false);
+
+        insert(helper, INPUT, Gas.OXYGEN, 500);
+
+        helper.assertTrue(chunk.isUnsaved(), "The chunk of the machine should be saved again");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
     public static void anotherTeamsContainerTakesNothing(GameTestHelper helper) {
         formed(helper);
         insert(helper, INPUT, Gas.OXYGEN, 1_000);
@@ -208,21 +252,21 @@ public final class GasPortGameTests {
 
     @GameTest(template = PLATFORM)
     public static void theAssemblerFormsWithAGasPortForItsFluidPort(GameTestHelper helper) {
-        assertForms(helper, ModBlocks.ASSEMBLER_CONTROLLER.get(), ModBlocks.FLUID_INPUT_PORT.get());
+        assertForms(helper, ModBlocks.ASSEMBLER_CONTROLLER.get(), ModBlocks.FLUID_INPUT_PORT.get(), true);
     }
 
     @GameTest(template = PLATFORM)
     public static void theInjectorFormsWithAGasPortForItsFluidPort(GameTestHelper helper) {
-        assertForms(helper, ModBlocks.INJECTOR_CONTROLLER.get(), ModBlocks.FLUID_INPUT_PORT.get());
+        assertForms(helper, ModBlocks.INJECTOR_CONTROLLER.get(), ModBlocks.FLUID_INPUT_PORT.get(), true);
     }
 
     @GameTest(template = PLATFORM)
     public static void theSmelterFormsWithAGasPortForABrickOfItsMiddleLayer(GameTestHelper helper) {
-        assertForms(helper, ModBlocks.SMELTER_CONTROLLER.get(), Blocks.BRICKS);
+        assertForms(helper, ModBlocks.SMELTER_CONTROLLER.get(), Blocks.BRICKS, false);
     }
 
     /** Builds the structure from its own plan, puts a gas input port in place of one {@code replaced} block, in the controller's layer for a brick, then forms it. */
-    private static void assertForms(GameTestHelper helper, Block controller, Block replaced) {
+    private static void assertForms(GameTestHelper helper, Block controller, Block replaced, boolean losesItsFluid) {
         ServerLevel level = helper.getLevel();
         BlockPos trigger = helper.absolutePos(new BlockPos(6, 3, 6));
         level.setBlock(trigger, controller.defaultBlockState(), Block.UPDATE_ALL);
@@ -237,6 +281,8 @@ public final class GasPortGameTests {
 
         helper.assertTrue(result == Multiblocks.Result.FORMED, controller + " should form with a gas port, got " + result);
         helper.assertTrue(MekanismTestSupport.insert(level, gasPort, Direction.UP, Gas.OXYGEN, 100) == 100, "The gas port should take gas");
+        MultiblockMachineBlockEntity machine = ((MultiblockPartBlockEntity) level.getBlockEntity(gasPort)).machine();
+        helper.assertTrue(machine.lacksFluidInputPort() == losesItsFluid, controller + " should " + (losesItsFluid ? "" : "not ") + "warn that no fluid can go in");
         helper.succeed();
     }
 }

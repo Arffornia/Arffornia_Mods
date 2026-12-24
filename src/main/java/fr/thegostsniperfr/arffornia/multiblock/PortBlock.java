@@ -84,7 +84,7 @@ public class PortBlock extends DirectionalBlock {
     }
 
     /** A use of this port by hand once its structure is formed, on both sides; passing it on opens the machine's menu. */
-    public ItemInteractionResult useFormed(ItemStack stack, MultiblockPartBlockEntity part, Player player) {
+    public ItemInteractionResult useFormed(ItemStack stack, MultiblockPartBlockEntity part, Player player, Direction face) {
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 

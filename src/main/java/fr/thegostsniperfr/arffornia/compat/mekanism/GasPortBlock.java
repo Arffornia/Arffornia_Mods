@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.compat.mekanism;
 
 import com.mojang.serialization.MapCodec;
 import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.machine.SideMode;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
@@ -14,6 +15,7 @@ import mekanism.api.chemical.IChemicalHandler;
 import mekanism.api.chemical.IChemicalTank;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -26,6 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -67,7 +70,7 @@ public class GasPortBlock extends PortBlock {
 
     /** By hand, a container of gas empties into the tank, and an empty one fills from it, whatever the port's direction: no recipe would use up a gas put in by mistake. */
     @Override
-    public ItemInteractionResult useFormed(ItemStack stack, MultiblockPartBlockEntity part, Player player) {
+    public ItemInteractionResult useFormed(ItemStack stack, MultiblockPartBlockEntity part, Player player, Direction face) {
         if (stack.is(ModItems.WRENCH.get())) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -79,16 +82,31 @@ public class GasPortBlock extends PortBlock {
             return ItemInteractionResult.CONSUME_PARTIAL;
         }
         IChemicalTank tank = machine.getData(MekanismCompat.GAS_TANK);
-        // As with a bucket, a creative player's container does not change.
-        ItemStack container = player.getAbilities().instabuild ? stack.copy() : stack;
-        IChemicalHandler held = container.getCount() == 1 ? container.getCapability(MekanismCompat.CHEMICAL_ITEM) : null;
-        if (held != null) {
-            exchange(held, tank);
+        if (part.side(face) != SideMode.NONE) {
+            exchangeOne(stack, tank, player);
         }
         ChemicalStack gas = tank.getStack();
         tell(serverPlayer, gas.isEmpty() ? Component.translatable("chat.arffornia.gas_port.empty", tank.getCapacity())
                 : Component.translatable("chat.arffornia.gas_port.holds", gas.getTextComponent(), gas.getAmount(), tank.getCapacity()));
+        if (machine.lacksFluidInputPort()) {
+            serverPlayer.sendSystemMessage(Component.translatable("chat.arffornia.gas_port.no_fluid_port"));
+        }
         return ItemInteractionResult.CONSUME;
+    }
+
+    /** One container of the stack, as with buckets: a creative player's does not change. */
+    private static void exchangeOne(ItemStack stack, IChemicalTank tank, Player player) {
+        boolean creative = player.getAbilities().instabuild;
+        ItemStack container = creative || stack.getCount() > 1 ? stack.copyWithCount(1) : stack;
+        IChemicalHandler held = container.getCapability(MekanismCompat.CHEMICAL_ITEM);
+        if (held == null) {
+            return;
+        }
+        exchange(held, tank);
+        if (!creative && !ItemStack.isSameItemSameComponents(container, stack)) {
+            stack.shrink(1);
+            ItemHandlerHelper.giveItemToPlayer(player, container);
+        }
     }
 
     private static void exchange(IChemicalHandler held, IChemicalTank tank) {

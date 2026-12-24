@@ -80,7 +80,7 @@ public class MultiblockPartBlock extends BaseEntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (part.original().getBlock() instanceof PortBlock port) {
-            ItemInteractionResult own = port.useFormed(stack, part, player);
+            ItemInteractionResult own = port.useFormed(stack, part, player, hit.getDirection());
             if (own != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
                 return own;
             }

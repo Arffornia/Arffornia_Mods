@@ -37,6 +37,6 @@ When every block is in place, hold the <ItemLink id="arffornia:wrench" optional 
 
 ## Gas
 
-With Mekanism, a <ItemLink id="arffornia:gas_input_port" optional /> or a <ItemLink id="arffornia:gas_output_port" optional /> fits where a machine takes a fluid port. The machine gets one tank of 4,000 mB: fill it through the input port, empty it through the output port, or click either port with a gas tank in hand. Right-click a port to see what is inside. No recipe uses gas yet.
+With Mekanism, a <ItemLink id="arffornia:gas_input_port" optional /> or a <ItemLink id="arffornia:gas_output_port" optional /> fits where a machine takes a fluid port. The machine gets one tank of 4,000 mB: fill it through the input port, empty it through the output port, or click either port with a gas tank in hand. Right-click a port to see what is inside. No recipe uses gas yet. In the Assembler and the Injector it takes the place of the fluid port, so recipes that need a fluid cannot run.
 
 <SubPages />

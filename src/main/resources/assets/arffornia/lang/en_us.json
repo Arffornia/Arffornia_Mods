@@ -365,6 +365,7 @@
   "block.arffornia.gas_input_port": "Gas Input Port",
   "block.arffornia.gas_output_port": "Gas Output Port",
   "chat.arffornia.gas_port.no_recipe": "No recipe uses gas yet. The machine only stores it.",
+  "chat.arffornia.gas_port.no_fluid_port": "This machine has no fluid input port: recipes that need a fluid cannot run.",
   "chat.arffornia.gas_port.loose": "Gas tank: %s mB, once the port is part of a formed machine.",
   "chat.arffornia.gas_port.empty": "Gas tank: empty, holds %s mB.",
   "chat.arffornia.gas_port.holds": "Gas tank: %s, %s of %s mB.",

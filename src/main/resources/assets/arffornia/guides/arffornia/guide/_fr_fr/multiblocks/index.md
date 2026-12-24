@@ -30,7 +30,7 @@ Chaque page liste les blocs à rassembler et montre la structure couche par couc
 ## Trouver un plan
 
 - **Contrôleur en main :** pose-le, puis fais un clic droit dessus. Le plan s'affiche autour, en commençant par la couche du bas. Les blocs entourés en rouge sont à remplacer.
-- **Dans un menu :** pointe le contrôleur, une carcasse ou un port et appuie sur la touche des utilisations de JEI (U par défaut). L'onglet Structure montre la machine en 3D, couche par couche.
+- **Dans un menu :** pointe le contrôleur dans une case et appuie sur la touche des utilisations de JEI (U par défaut) : la fiche de la machine la montre en 3D, couche par couche. Sur une carcasse ou un port, la même touche ouvre JEI, où l'onglet Structure fait de même.
 - **Dans ce guide :** choisis une machine ci-dessous.
 
 Quand tous les blocs sont en place, prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur le contrôleur. Les blocs deviennent la machine.

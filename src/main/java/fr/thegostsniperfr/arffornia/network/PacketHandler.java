@@ -20,7 +20,8 @@ public final class PacketHandler {
     // 1.11: machine menu opens with a fuel slot and a tank (spec 028 Assembler); no new packet.
     // 1.12: tutorial menu and step name the member who leads the plot.
     // 1.13: problem reports: open the screen, the report, its screenshot in parts, the answer.
-    private static final String PROTOCOL_VERSION = "1.13";
+    // 1.14: the contract of the week on the paths screen and in the toasts (spec 033).
+    private static final String PROTOCOL_VERSION = "1.14";
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {

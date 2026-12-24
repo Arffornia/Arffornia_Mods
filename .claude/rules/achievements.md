@@ -4,6 +4,7 @@ paths:
   - "src/main/java/fr/thegostsniperfr/arffornia/client/achievement/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/trigger/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/paths/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/contract/**"
   - "src/main/resources/assets/arffornia/achievements/**"
 ---
 
@@ -28,3 +29,9 @@ paths:
 - A finished quest is stored in the `QUESTS` attachment, then in the `QuestOutbox` (SavedData) with a key that never
   changes, so a retry counts once. `PATHS.reported` holds what the website acknowledged: at a join, what is done but not
   acknowledged goes back in the outbox. A quest of a path the player left is held until they return to it.
+- Contract of the week (spec 033, `contract/`; the website's half is Arffornia_Website `docs/api/contracts.md`): the website
+  decides, the mod counts and shows. Same `GoalEvaluator`, same `QuestOutbox`: a share is an entry with a contract number
+  and a random UUID, and the count it came from lives in the same file, written before the share leaves. Only a named
+  `item_crafted` or `entity_killed` counts (`Contract.COUNTED`): the other triggers fire for a whole team or can be looped.
+  `Quests.counts` refuses fake players by identity in the player list, since Create's Deployer goes by its owner's UUID.
+  A contract the mod cannot count, or `404`, shows nothing and logs one line. Players read "share" / "part", never "crate".

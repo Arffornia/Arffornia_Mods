@@ -45,7 +45,7 @@ public record QuestDef(String id, String path, String band, int xp, int arffs, M
                 texts(json.getAsJsonObject("name")), json.has("description") ? texts(json.getAsJsonObject("description")) : Map.of(), criteria, target);
     }
 
-    private static Map<String, String> texts(JsonObject json) {
+    public static Map<String, String> texts(JsonObject json) {
         Map<String, String> texts = new HashMap<>();
         for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
             texts.put(entry.getKey(), entry.getValue().getAsString());

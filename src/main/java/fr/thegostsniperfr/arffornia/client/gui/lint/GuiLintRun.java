@@ -138,7 +138,7 @@ public final class GuiLintRun {
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
             "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
             "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler",
-            "machine_sheet_materials", "machine_sheet_materials_assembler", "machine_sheet_chests", "pin_blocks", "pin_materials");
+            "machine_sheet_materials_assembler", "pin_blocks");
     private static final String PIN = "pin_";
     private static final String SHEET = "machine_sheet_";
     /** Set with -PguiLintOnly: only the screens whose name starts with it, for a quick look; the full run leaves it empty. */
@@ -312,13 +312,13 @@ public final class GuiLintRun {
         });
     }
 
-    /** The sheet of a player who carries part of the blocks, or all of them. */
+    /** The sheet of a player who carries part of the blocks, or has all of them with a barrel they opened. */
     private static void sheet(Minecraft mc, Inventory inventory, String state) {
         carry(inventory, state);
-        if (state.equals("chests")) {
+        if (state.equals("full")) {
             List<ItemStack> stored = new ArrayList<>(Collections.nCopies(27, ItemStack.EMPTY));
             stored.set(0, new ItemStack(Items.BRICKS, 40));
-            stored.set(1, new ItemStack(Items.MAGMA_BLOCK, 2));
+            stored.set(1, new ItemStack(Items.MAGMA_BLOCK));
             SeenChests.rememberForTests(STORE.offset(base), stored);
         }
         MachineSheetScreen.openForTests(state);
@@ -328,7 +328,7 @@ public final class GuiLintRun {
         inventory.clearContent();
         List<ItemStack> carried = state.equals("full")
                 ? List.of(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), new ItemStack(Items.BRICKS, 20), new ItemStack(ModBlocks.MACHINE_CASING.get(), 8), new ItemStack(ModBlocks.FIREBOX.get()),
-                        new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), new ItemStack(ModBlocks.ITEM_OUTPUT_PORT.get()), new ItemStack(Items.MAGMA_BLOCK))
+                        new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), new ItemStack(ModBlocks.ITEM_OUTPUT_PORT.get()))
                 : List.of(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), new ItemStack(ModBlocks.ASSEMBLER_CONTROLLER.get()), new ItemStack(Items.BRICKS, 12),
                         new ItemStack(ModBlocks.MACHINE_CASING.get(), 18), new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), new ItemStack(ModBlocks.ENERGY_INPUT_PORT.get()));
         for (int slot = 0; slot < carried.size(); slot++) {
@@ -472,7 +472,7 @@ public final class GuiLintRun {
             case "hologram_buried" -> lookAtController(mc, BURIED, 18, new ItemStack(ModItems.WRENCH.get()));
             case "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full",
                     "machine_sheet_card", "machine_sheet_card_assembler", "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler",
-                    "machine_sheet_materials", "machine_sheet_materials_assembler", "machine_sheet_chests" ->
+                    "machine_sheet_materials_assembler" ->
                     sheet(mc, inventory, name.substring(SHEET.length()));
             case "crafting_locked" -> {
                 CraftingMenu menu = new CraftingMenu(1, inventory);
@@ -523,10 +523,10 @@ public final class GuiLintRun {
                         new ItemStack(net.minecraft.world.item.Items.PISTON), "item_crafted", true, ""), 0, 0, 0);
                 TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"recipe:minecraft:piston\"}", Optional.empty()));
             }
-            case "pin_blocks", "pin_materials" -> {
+            case "pin_blocks" -> {
                 SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.milestone(say("Basic Smelting", "Fonte de base")));
                 carry(inventory, name);
-                PinnedList.pinForTests("smelter", name.equals("pin_materials"));
+                PinnedList.pinForTests("smelter");
             }
             case "goal_line_choose" -> SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.choose());
             case "goal_line_tour" -> SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.tour());

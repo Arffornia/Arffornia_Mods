@@ -73,9 +73,9 @@ public final class PinnedList {
         leaveSite();
     }
 
-    public static void pinForTests(String machine, boolean isMaterials) {
+    public static void pinForTests(String machine) {
         clear();
-        MachineSheet.definition(machine).ifPresent(definition -> toggle(definition, isMaterials ? Kind.MATERIALS : Kind.BLOCKS));
+        MachineSheet.definition(machine).ifPresent(definition -> toggle(definition, Kind.BLOCKS));
     }
 
     private static void leaveSite() {

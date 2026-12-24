@@ -13,7 +13,7 @@ class GoalReminderTest {
     private static final ClientboundUpdateTargetNamePacket CHOOSE = ClientboundUpdateTargetNamePacket.choose();
     private static final ClientboundUpdateTargetNamePacket GOAL = ClientboundUpdateTargetNamePacket.milestone(Component.literal("Water power"));
     private static final Component TOWER = Component.literal("Tower 2/3"), QUAY = Component.literal("quay");
-    private static final GoalReminder.Share PAID = new GoalReminder.Share(null, 8, 8), SHORT = new GoalReminder.Share(null, 4, 16);
+    private static final GoalReminder.Share PAID = new GoalReminder.Share(null, 8, 8, 0), SHORT = new GoalReminder.Share(null, 4, 16, 12);
 
     private static GoalReminder near(ClientboundUpdateTargetNamePacket goal, GoalReminder.Site site) {
         return GoalReminder.of(goal, false, false, true, site, QUAY);
@@ -70,6 +70,21 @@ class GoalReminderTest {
 
         assertEquals(SHORT, shown.next());
         assertEquals(List.of(QUAY), shown.notes());
+    }
+
+    @Test
+    void saysHowToGetAnItemTheBagIsShortOf() {
+        GoalReminder shown = near(GOAL, new GoalReminder.Site(null, List.of(new GoalReminder.Share(null, 4, 16, 11)), null));
+
+        assertEquals(List.of(Component.translatable("hud.arffornia.target.how", Component.keybind("key.arffornia.help")), QUAY), shown.notes());
+    }
+
+    @Test
+    void keepsTheLessonToTakeAheadOfTheUnfinishedSite() {
+        GoalReminder shown = near(ClientboundUpdateTargetNamePacket.lesson(Component.literal("Your first line")), new GoalReminder.Site(TOWER, List.of(SHORT), null));
+
+        assertEquals("Your first line", shown.title().getString());
+        assertEquals(3, shown.notes().size());
     }
 
     @Test

@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.i18n.LanguageWatch;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,6 +46,10 @@ public final class TargetNameSync {
         Optional<ClientboundUpdateTargetNamePacket> tour = TutorialSandbox.goalOf(player, language);
         if (tour.isPresent()) {
             return tour.get();
+        }
+        Optional<Component> lesson = TutorialUi.dueLesson(player);
+        if (lesson.isPresent()) {
+            return ClientboundUpdateTargetNamePacket.lesson(lesson.get());
         }
         Optional<ProgressionSnapshot> progression = Progressions.find(player.server, Progressions.activeProgressionOf(player));
         if (progression.isEmpty()) {

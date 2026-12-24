@@ -491,7 +491,7 @@ def check(layout, image):
             elif b["kind"] in ("texture", "item") and b["order"] > a["order"] and intersection(a, b) > 4 and not is_backdrop(b, screen_w, screen_h):
                 report("text-overlap", a, f"covered by a later {b['kind']} {b.get('text', '')[:40]!r}")
 
-    if layout.get("screen") in ("hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "goal_line_deliver", "toast", "pin_blocks"):
+    if layout.get("screen") in ("hud", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_tour", "goal_line_deliver", "toast", "pin_blocks"):
         zone = {"x": 0.35 * screen_w, "y": 0.35 * screen_h, "w": 0.3 * screen_w, "h": 0.3 * screen_h}
         vanilla = {"x": screen_w / 2 - VANILLA_HUD_HALF, "y": screen_h - VANILLA_HUD_H, "w": 2 * VANILLA_HUD_HALF, "h": VANILLA_HUD_H}
         for b in boxes:

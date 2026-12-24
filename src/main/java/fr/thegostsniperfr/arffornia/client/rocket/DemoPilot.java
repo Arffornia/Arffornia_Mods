@@ -195,10 +195,13 @@ public final class DemoPilot {
         seeAt("third_seated", g -> g.seated() + 1.5);
         run("third_end", RocketCamera::leave, () -> !isFlying());
         see("third_rest", () -> stand(-24, -24, 22), () -> ticks > 60);
-        run("fourth_launched", () -> player().server.execute(() -> {
-            site().pad().setShow(RocketShow.at(RocketShow.Size.GOAL, site().level(), player().serverLevel().getGameTime()));
-            site().flightChanged();
-        }), DemoPilot::isFlying);
+        run("fourth_launched", () -> {
+            SpaceElevatorBlockEntity site = site();
+            player().server.execute(() -> {
+                site.pad().setShow(RocketShow.at(RocketShow.Size.GOAL, site.level(), site.getLevel().getGameTime()));
+                site.flightChanged();
+            });
+        }, DemoPilot::isFlying);
         run("fourth_camera", RocketCamera::join, RocketCamera::active);
         seeAt("fourth_liftoff", g -> g.liftoff + 2.5);
         seeAt("fourth_separation", g -> g.separation + 0.6);

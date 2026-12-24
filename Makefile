@@ -269,13 +269,15 @@ scene:
 	test -f $(MEKANISM_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(MEKANISM_JAR) $(MEKANISM_URL)
 	echo "$(MEKANISM_SHA1)  $(MEKANISM_JAR)" | sha1sum -c --quiet
 	if [ "$(SCENE)" = gifts ]; then \
+		test ! -f $(AE2_JAR).unused || mv $(AE2_JAR).unused $(AE2_JAR); \
 		test -f $(AE2_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(AE2_JAR) $(AE2_URL); \
 		echo "$(AE2_SHA1)  $(AE2_JAR)" | sha1sum -c --quiet; \
-	else rm -f $(AE2_JAR); fi
+	else test ! -f $(AE2_JAR) || mv $(AE2_JAR) $(AE2_JAR).unused; fi
 	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = hand_machines ] || [ "$(SCENE)" = machine_smelter ] || [ "$(SCENE)" = machine_assembler ] || [ "$(SCENE)" = gifts ] || [ "$(SCENE)" = rocket_demo ]; then \
+		test ! -f $(CREATE_JAR).unused || mv $(CREATE_JAR).unused $(CREATE_JAR); \
 		test -f $(CREATE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(CREATE_JAR) $(CREATE_URL); \
 		echo "$(CREATE_SHA1)  $(CREATE_JAR)" | sha1sum -c --quiet; \
-	else rm -f $(CREATE_JAR); fi
+	else test ! -f $(CREATE_JAR) || mv $(CREATE_JAR) $(CREATE_JAR).unused; fi
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(SCENE_DIR)/config/fml.toml
 	printf 'onboardAccessibility:false\nrenderDistance:$(SCENE_RENDER_DISTANCE)\nsimulationDistance:$(SCENE_RENDER_DISTANCE)\nmaxFps:260\nenableVsync:false\npauseOnLostFocus:false\ntutorialStep:none\nlang:$(SCENE_LANG)\n' > $(SCENE_DIR)/options.txt
 	cd tools/scene/recipe-pack && python3 -c "import sys,zipfile,pathlib; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(p) for p in sorted(pathlib.Path('.').rglob('*')) if p.is_file()]" $(CURDIR)/$(SCENE_DIR)/arffornia/recipe-pack.zip

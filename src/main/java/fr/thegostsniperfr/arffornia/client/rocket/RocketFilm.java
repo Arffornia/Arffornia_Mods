@@ -119,7 +119,7 @@ final class RocketFilm {
         }
         RocketMotion.Flight f = g.flight(1);
         double k = ramp(v, 0.8, 3.4), gap = 60 * Math.tanh((shipY - ry) / 60), cx = mix(0, rx + RocketMotion.BX / 16, k), heart = ry + (PAD + f.heart) / 16;
-        double cy = heart + gap * 0.3 * (1 - k), away = mix(mix(74, 96, ramp(v, 0, 0.8)), 46, k), stay = ramp(t, c - 4, c);
+        double cy = heart + gap * 0.3 * (1 - k), away = mix(mix(74, 96, ramp(v, 0, 0.8)), Math.max(46, f.heart / 5), k), stay = ramp(t, c - 4, c);
         double aside = (rx + RocketMotion.BX / 16) * 0.8 * (1 - ramp(t, c - 10, c - 4));
         shot(from, cx + f.backZ * away * mix(0.9, 1, k), cy + mix(-6, 9, k), rz - f.backX * away, cx, cy, rz, 56);
         shot(to, mix(16, sway * 2, stay) + aside, mix(heart + 2, gripped + 2, stay), 48, aside, mix(heart - 1, gripped - 5, stay), -4, 62);

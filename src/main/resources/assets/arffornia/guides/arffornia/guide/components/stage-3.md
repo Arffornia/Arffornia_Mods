@@ -20,7 +20,7 @@ Every input below can be made during stage 3. The flagship, <ItemLink id="arffor
 
 ## Pressure Frame
 
-Two Polymer Plates held in a riveted frame of 3 crucible steel ingots with a gunmetal fitting, in the Assembler (<ItemLink id="arffornia:assembler_controller" optional />). With PneumaticCraft, 2 <ItemLink id="pneumaticcraft:ingot_iron_compressed" optional /> and a steel ingot replace the crucible steel and gunmetal.
+Two Polymer Plates held in a riveted frame of 3 crucible steel ingots with a gunmetal fitting, in the Assembler (<ItemLink id="arffornia:assembler_controller" />). With PneumaticCraft, 2 Compressed Iron Ingots and a steel ingot replace the crucible steel and gunmetal.
 
 ## Logic Module
 
@@ -30,11 +30,11 @@ AE2 silicon and fluix crystal on a Create golden sheet, with a Drive Core.
 
 ## Power Pack
 
-Two Energy Lattices, an AE2 energy cell, 4 Waxed Wire and 2 crucible steel ingots for the case, in the Assembler (<ItemLink id="arffornia:assembler_controller" optional />). With Oritech and Just Dire Things, an <ItemLink id="oritech:advanced_battery" optional /> and a <ItemLink id="justdirethings:ferricore_ingot" optional /> replace the cell, wire and steel.
+Two Energy Lattices, an AE2 energy cell, 4 Waxed Wire and 2 crucible steel ingots for the case, in the Assembler (<ItemLink id="arffornia:assembler_controller" />). With Oritech and Just Dire Things, an Advanced Battery and a Ferricore Ingot replace the cell, wire and steel.
 
 ## Mob Matrix
 
-2 bones, 2 rotten flesh and 2 inferium essence bound to a crucible steel ingot in the Assembler (<ItemLink id="arffornia:assembler_controller" optional />). With Just Dire Things, a <ItemLink id="justdirethings:ferricore_ingot" optional /> replaces the steel; with 3 of each organic input it makes two.
+2 bones, 2 rotten flesh and 2 inferium essence bound to a crucible steel ingot in the Assembler (<ItemLink id="arffornia:assembler_controller" />). With Just Dire Things, a Ferricore Ingot replaces the steel; with 3 of each organic input it makes two.
 
 ## Control Frame
 
@@ -50,6 +50,6 @@ A Power Pack with a Mob Matrix.
 
 ## Matrix Core
 
-The stage 3 flagship: a Control Frame, a Living Core and one <ItemLink id="mekanism:clump_osmium" optional />. Only Mekanism's purification chamber makes it, so the Matrix Core waits for it.
+The stage 3 flagship: a Control Frame, a Living Core and one <ItemLink id="mekanism:clump_osmium" />. Only Mekanism's purification chamber makes it, so the Matrix Core waits for it.
 
 <RecipeFor id="arffornia:matrix_core" />

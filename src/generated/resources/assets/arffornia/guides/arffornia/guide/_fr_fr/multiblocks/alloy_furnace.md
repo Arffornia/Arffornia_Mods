@@ -5,11 +5,12 @@ navigation:
   icon: arffornia:alloy_crucible
 item_ids:
   - arffornia:alloy_crucible
+  - arffornia:gunmetal_ingot
 ---
 
 # Four à alliage
 
-Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:alloy_crucible" optional />, la Clé à molette en main.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:alloy_crucible" />, la Clé à molette en main.
 
 Le Four à alliage est un creuset alimenté par deux à quatre fours. Pose des Rigoles de métal fondu, toutes à la hauteur du creuset et 16 au plus, du creuset jusqu'à chaque four. Un Contrôleur de fonderie se place au milieu de l'avant de chaque four, contre sa rigole. Ne forme pas les fours : utilise la clé sur le creuset seulement.
 
@@ -19,15 +20,15 @@ Un four n'a pas la même disposition qu'une Fonderie : suis les couches ci-desso
 
 | Bloc | Quantité |
 |---|---|
-| <ItemLink id="minecraft:bricks" optional /> | 26 |
-| <ItemLink id="arffornia:machine_casing" optional /> | 18 |
-| <ItemLink id="arffornia:energy_input_port" optional /> | 2 |
-| <ItemLink id="arffornia:item_input_port" optional /> | 2 |
-| <ItemLink id="arffornia:item_output_port" optional /> | 2 |
-| <ItemLink id="arffornia:molten_channel" optional /> | 2 |
-| <ItemLink id="arffornia:smelter_controller" optional /> | 2 |
-| <ItemLink id="minecraft:magma_block" optional /> | 2 |
-| <ItemLink id="arffornia:alloy_crucible" optional /> | 1 |
+| <ItemLink id="minecraft:bricks" /> | 26 |
+| <ItemLink id="arffornia:machine_casing" /> | 18 |
+| <ItemLink id="arffornia:energy_input_port" /> | 2 |
+| <ItemLink id="arffornia:item_input_port" /> | 2 |
+| <ItemLink id="arffornia:item_output_port" /> | 2 |
+| <ItemLink id="arffornia:molten_channel" /> | 2 |
+| <ItemLink id="arffornia:smelter_controller" /> | 2 |
+| <ItemLink id="minecraft:magma_block" /> | 2 |
+| <ItemLink id="arffornia:alloy_crucible" /> | 1 |
 
 ## Structure complète
 
@@ -167,4 +168,4 @@ Un four n'a pas la même disposition qu'une Fonderie : suis les couches ci-desso
 
 ### Dernière étape
 
-Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:alloy_crucible" optional />. Les blocs deviennent la machine.
+Prends la <ItemLink id="arffornia:wrench" /> en main et fais un clic droit sur <ItemLink id="arffornia:alloy_crucible" />. Les blocs deviennent la machine.

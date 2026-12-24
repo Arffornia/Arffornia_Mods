@@ -446,6 +446,8 @@ neoForge.addModdingDependenciesTo(sourceSets.test)
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
+    // Pictures are read without a screen: outside the dev shell the JDK does not find the X11 libraries.
+    systemProperty 'java.awt.headless', 'true'
     // Forward -Darchunit.* (e.g. allowStoreCreation, refreeze) to the architecture guards.
     systemProperties System.properties.findAll { it.key.toString().startsWith('archunit.') }
 }

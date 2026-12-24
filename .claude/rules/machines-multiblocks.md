@@ -61,6 +61,11 @@ paths:
   in place when its structure forms (`FormsInPlace`) and powers crafts while it turns at 32 RPM or more (`KineticDrive`,
   4 SU per RPM). Power order: rotation, FE, fuel. The machine screen shows a fuel slot under a flame when the structure
   has fireboxes and a tank gauge for the fluid input or output (`MachineMenu.writeOpenData` flags).
+  The gas ports (`compat/mekanism/`, spec 035, registered only when Mekanism is loaded, data named as for Create) fit where a fluid
+  port does: beside them in the Settling Tank, in place of the fluid input port in the Assembler and the Injector, in place of a middle-layer
+  brick in the Smelter. A machine has one 4,000 mB tank, the `gas_tank` attachment of its master block, filled by the input port and
+  drained by the output port, by hand from either; radioactive chemicals are refused. No recipe uses gas yet. The models of the
+  formed Smelter and Assembler do not draw a gas port. GameTests: `GasPortGameTests`, through `MekanismTestSupport`.
   `arffornia:line` (`LineShape`): an entry, a straight run of 3x3 casing rings around an open centre (windows allowed
   in segment rings), then an exit block; ports sit in the end rings. The Tunnel Kiln (`machine/tunnel/`,
   `TunnelKilnGameTests`, 7x6x30 `platform_tunnel`) runs single-ingredient `arffornia:machine` recipes: each lot stays

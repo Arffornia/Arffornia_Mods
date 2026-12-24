@@ -88,8 +88,9 @@ public final class MekanismTestSupport {
         return stack;
     }
 
-    public static long held(ItemStack container) {
-        return Objects.requireNonNull(container.getCapability(Capabilities.CHEMICAL.item())).getChemicalInTank(0).getAmount();
+    /** Mekanism shows no gas on a stack of several containers. */
+    public static long held(ItemStack containers) {
+        return Objects.requireNonNull(containers.copyWithCount(1).getCapability(Capabilities.CHEMICAL.item())).getChemicalInTank(0).getAmount();
     }
 
     private static IChemicalHandler handler(ServerLevel level, BlockPos port, Direction face) {

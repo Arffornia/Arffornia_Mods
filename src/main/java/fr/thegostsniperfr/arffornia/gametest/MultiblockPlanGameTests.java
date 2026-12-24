@@ -165,6 +165,21 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
+    /** The plate over the machine hides the messages that say the same as it does, and no other. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void onlyTheProgressOfAStructureIsHiddenByItsPlate(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        Component toPlace = status(helper, CONTROLLER);
+        build(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        Component ready = status(helper, CONTROLLER);
+
+        List<String> hidden = Stream.of("port_side", "sneak_on_formed", "port_count", "incomplete").map(key -> "chat.arffornia.multiblock." + key)
+                .filter(key -> Multiblocks.isProgress(Component.translatable(key))).toList();
+        helper.assertTrue(Multiblocks.isProgress(toPlace) && Multiblocks.isProgress(ready), "The plate already says " + toPlace + " and " + ready);
+        helper.assertTrue(hidden.isEmpty(), "The player would never read " + hidden);
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void controllerSetOnTheGroundIsReportedAsBuried(GameTestHelper helper) {
         BlockPos onTheFloor = CONTROLLER.below();

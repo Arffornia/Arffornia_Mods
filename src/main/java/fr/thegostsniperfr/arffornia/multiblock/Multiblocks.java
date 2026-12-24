@@ -20,6 +20,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -37,6 +38,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Forms structures with the Wrench. A structure forms for the progression of the player who wrenches it, only while
@@ -45,6 +47,11 @@ import java.util.Optional;
 @EventBusSubscriber(modid = Arffornia.MODID)
 public final class Multiblocks {
     private static final long STATUS_COOLDOWN_MS = 250;
+    private static final String READY = "chat.arffornia.multiblock.ready";
+    private static final String STATUS = "chat.arffornia.multiblock.status";
+    private static final String STATUS_WRONG = "chat.arffornia.multiblock.status_wrong";
+    private static final String STATUS_BURIED = "chat.arffornia.multiblock.status_buried";
+    private static final Set<String> PROGRESS_KEYS = Set.of(READY, STATUS, STATUS_WRONG, STATUS_BURIED);
 
     public enum Result { FORMED, NO_PROGRESSION, NOT_SERVING, LOCKED, INCOMPLETE }
 
@@ -166,11 +173,16 @@ public final class Multiblocks {
         return trigger.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(Direction.NORTH);
     }
 
+    /** Whether a message only says how far a structure is, as {@link #status} does; a rule it breaks or a port's side is other news. */
+    public static boolean isProgress(Component message) {
+        return message.getContents() instanceof TranslatableContents contents && PROGRESS_KEYS.contains(contents.getKey());
+    }
+
     public static Component status(BlockGetter level, BlockPos pos, MultiblockDefinition definition) {
         MultiblockShape shape = definition.shape();
         Component machine = definition.master().getName();
         if (shape.match(level, pos).isPresent()) {
-            return Component.translatable("chat.arffornia.multiblock.ready", definition.trigger().getName()).withStyle(ChatFormatting.GREEN);
+            return Component.translatable(READY, definition.trigger().getName()).withStyle(ChatFormatting.GREEN);
         }
         BuildProgress progress = progress(level, pos, definition);
         if (progress.isComplete()) {
@@ -178,9 +190,9 @@ public final class Multiblocks {
                     .copy().withStyle(ChatFormatting.YELLOW);
         }
         if (progress.buried() > 0) {
-            return Component.translatable("chat.arffornia.multiblock.status_buried", progress.buried()).withStyle(ChatFormatting.YELLOW);
+            return Component.translatable(STATUS_BURIED, progress.buried()).withStyle(ChatFormatting.YELLOW);
         }
-        return Component.translatable(progress.wrong().isEmpty() ? "chat.arffornia.multiblock.status" : "chat.arffornia.multiblock.status_wrong",
+        return Component.translatable(progress.wrong().isEmpty() ? STATUS : STATUS_WRONG,
                 progress.toPlace(), progress.wrong().size()).withStyle(ChatFormatting.YELLOW);
     }
 

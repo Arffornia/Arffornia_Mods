@@ -37,7 +37,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
@@ -102,7 +101,6 @@ public final class MultiblockHologram {
     /** Lifts the hint over an action bar message, for as long as vanilla shows one. */
     private static final int MESSAGE_H = 16;
     private static final int MESSAGE_TICKS = 60;
-    private static final String STATUS_KEY = "chat.arffornia.multiblock.";
     /** A machine this far out of the window, in windows, loses its sign instead of leaving it at the edge. */
     private static final float OUT_OF_VIEW = 0.2F;
     private static final List<String> DRIVES = List.of("firebox", "energy_input_port", "kinetic_input_port");
@@ -258,7 +256,7 @@ public final class MultiblockHologram {
         if (!event.isOverlay() || level == null) {
             return;
         }
-        if (TARGET.isShown(level.getGameTime()) && event.getMessage().getContents() instanceof TranslatableContents contents && contents.getKey().startsWith(STATUS_KEY)) {
+        if (TARGET.isShown(level.getGameTime()) && Multiblocks.isProgress(event.getMessage())) {
             event.setCanceled(true);
         } else {
             messageUntil = level.getGameTime() + MESSAGE_TICKS;

@@ -15,6 +15,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
@@ -37,6 +38,7 @@ final class RocketCamera {
             GLFW.GLFW_KEY_K, "key.category.arffornia");
     private static final double OFFER_WITHIN = 200;
     private static final float JOIN_SECONDS = 1;
+    private static final int BOSS_BAR_HEIGHT = 5;
 
     private static final RocketFilm film = new RocketFilm();
     @Nullable
@@ -164,6 +166,11 @@ final class RocketCamera {
 
     private static void strip(GuiGraphics graphics) {
         LaunchStrip.render(graphics, scripted() ? null : eye != null ? watched : offer(Minecraft.getInstance()), eye != null);
+    }
+
+    @SubscribeEvent
+    static void onBossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
+        LaunchStrip.clearOfBossBar(event.getY() + BOSS_BAR_HEIGHT);
     }
 
     @SubscribeEvent

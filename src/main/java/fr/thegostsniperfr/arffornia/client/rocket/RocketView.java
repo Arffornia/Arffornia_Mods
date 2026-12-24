@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import java.util.Arrays;
@@ -37,6 +38,9 @@ final class RocketView {
     RocketMotion.Timing timing = RocketMotion.Grade.ORDINARY.at(0);
     double seconds;
     int phase;
+    /** The flight that leaves by itself once this one is over, or null. */
+    @Nullable
+    RocketMotion.Timing next;
     /** The lever was pulled, even if the crane still works. */
     private boolean isCommitted;
 
@@ -82,6 +86,7 @@ final class RocketView {
         timing = now.timing();
         seconds = now.seconds();
         isCommitted = elevator.pad().isBusy((long) tick);
+        next = elevator.pad().waiting() == null ? null : elevator.pad().waiting().grade().at(elevator.pad().level());
         phase = elevator.builtPhase();
         fill(elevator.wants());
         for (int i = 0; i < shares.length; i++) {

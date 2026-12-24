@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
+import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketTimeline;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -36,6 +37,8 @@ public final class LaunchStrip {
     private static long shownAt = -SHOWN_MS;
     private static float slide;
     private static long lastFrame;
+    /** How far down the boss bars of this frame go, or 0. */
+    private static int bossBars;
     @Nullable
     private static Shown pinned;
 
@@ -55,15 +58,19 @@ public final class LaunchStrip {
     static void render(GuiGraphics g, @Nullable RocketView seen, boolean isFollowed) {
         Minecraft mc = Minecraft.getInstance();
         if (pinned != null) {
-            draw(g, pinned, 1);
+            draw(g, pinned, 1, 0);
             return;
         }
+        int below = bossBars;
+        bossBars = 0;
         boolean isAllowed = !mc.options.hideGui && (mc.screen == null || mc.screen instanceof ChatScreen) && !TutorialCamera.active();
         long now = Util.getMillis();
         float elapsed = Math.min(100, now - lastFrame) / (float) SLIDE_MS;
         lastFrame = now;
-        if (seen == null || !isAllowed) {
+        if (seen == null) {
             flight = null;
+        }
+        if (seen == null || !isAllowed) {
             slide = 0;
             return;
         }
@@ -79,12 +86,30 @@ public final class LaunchStrip {
         if (slide == 0) {
             return;
         }
-        boolean isUp = seen.seconds >= seen.timing.liftoff;
-        boolean isAway = isUp && seen.seconds < seen.timing.seated();
-        double left = (isAway ? seen.timing.seated() : isUp ? seen.timing.end : seen.timing.liftoff) - seen.seconds;
+        Countdown countdown = countdown(seen.timing, seen.seconds, seen.next);
         draw(g, new Shown(name(seen.seconds < 0 ? "loading" : timeline.steps().get(current).name()),
-                Component.translatable("gui.arffornia.rocket." + (isAway ? "back_in" : isUp ? "ready_in" : "liftoff_in"), clock(left)),
-                timeline.steps().size(), current, timeline.progress(current, seen.seconds), isFollowed), TutorialPaint.easeOut(slide));
+                Component.translatable("gui.arffornia.rocket." + countdown.to(), clock(countdown.seconds())),
+                timeline.steps().size(), current, timeline.progress(current, seen.seconds), isFollowed), TutorialPaint.easeOut(slide), below);
+    }
+
+    /** What the strip counts down to, {@code liftoff_in}, {@code back_in} or {@code ready_in}, and how long it takes. */
+    record Countdown(String to, double seconds) {
+    }
+
+    /** @param next the flight that waits for this one: the rocket is then loaded and leaves again without being ready in between */
+    static Countdown countdown(RocketMotion.Timing timing, double seconds, @Nullable RocketMotion.Timing next) {
+        if (seconds < timing.liftoff) {
+            return new Countdown("liftoff_in", timing.liftoff - seconds);
+        }
+        if (seconds < timing.seated()) {
+            return new Countdown("back_in", timing.seated() - seconds);
+        }
+        return next == null ? new Countdown("ready_in", timing.end - seconds) : new Countdown("liftoff_in", timing.end - seconds + RocketMotion.LOADING + next.liftoff);
+    }
+
+    /** A boss bar is drawn down to {@code bottom} in this frame: the strip goes below it. */
+    static void clearOfBossBar(int bottom) {
+        bossBars = Math.max(bossBars, bottom);
     }
 
     private static Component name(String step) {
@@ -97,7 +122,7 @@ public final class LaunchStrip {
         return String.format(Locale.ROOT, "%d:%02d", left / 60, left % 60);
     }
 
-    private static void draw(GuiGraphics g, Shown shown, float in) {
+    private static void draw(GuiGraphics g, Shown shown, float in, int below) {
         var window = Minecraft.getInstance().getWindow();
         int current = Math.max(1, (int) window.getGuiScale()), room = (int) (window.getWidth() * 0.3F);
         int wide = Math.min(current, room / WIDE), narrow = Math.clamp(room / NARROW, 1, Math.min(3, current));
@@ -110,7 +135,7 @@ public final class LaunchStrip {
         g.pose().scale(fit, fit, 1);
         FitScale.enter(fit);
         try {
-            int x = Math.round(g.guiWidth() / fit - w) / 2, y = Math.round(-h + (h + TOP) * in);
+            int x = Math.round(g.guiWidth() / fit - w) / 2, y = Math.round(-h + (h + TOP + below / fit) * in);
             BrandPaint.cutBox(g, x, y, w, h, 5, BrandPaint.HUD_GLASS);
             BrandPaint.cutEdge(g, x, y, w, h, 5, BrandPaint.EDGE);
             GuiLint.box(g, "panel", x, y, w, h, BrandPaint.EDGE, 0, "", false);

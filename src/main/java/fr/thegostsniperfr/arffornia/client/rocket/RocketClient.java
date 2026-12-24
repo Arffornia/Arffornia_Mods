@@ -118,9 +118,11 @@ public final class RocketClient {
 
     private static void moments(double tick, float elapsed) {
         Set<SpaceElevatorBlockEntity> known = SpaceElevatorBlockEntity.clientElevators();
+        // The game drops a whole level without telling its block entities.
+        known.removeIf(elevator -> elevator.getLevel() != Minecraft.getInstance().level);
         sites.keySet().removeIf(elevator -> !known.contains(elevator));
         for (SpaceElevatorBlockEntity elevator : known) {
-            if (elevator.getLevel() == Minecraft.getInstance().level && elevator.builtPhase() > ElevatorPhases.KIT) {
+            if (elevator.builtPhase() > ElevatorPhases.KIT) {
                 RocketView site = sites.computeIfAbsent(elevator, at -> new RocketView(at.getBlockPos(), at.facing()));
                 double before = site.seconds;
                 site.moment(elevator, tick, clock(), elapsed);

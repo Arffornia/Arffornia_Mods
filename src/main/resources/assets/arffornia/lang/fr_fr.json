@@ -43,6 +43,7 @@
   "gui.arffornia.space_elevator.choose": "Choisis ton objectif",
   "gui.arffornia.space_elevator.refused": "Indisponible. Prends-en un autre.",
   "gui.arffornia.space_elevator.choose_body": "Aucun objectif n'est prêt pour ton équipe. Ouvre le graphe pour voir ce qui manque.",
+  "gui.arffornia.space_elevator.choose_body_no_graph": "Aucun objectif n'est prêt pour ton équipe et le graphe est illisible pour l'instant. Réessaie dans une minute.",
   "gui.arffornia.space_elevator.tour": "Suis la visite",
   "gui.arffornia.space_elevator.tour_body": "Ferme cet écran : le panneau de la visite, dans le coin, dit quoi faire ensuite.",
   "gui.arffornia.space_elevator.unavailable": "Objectif indisponible",

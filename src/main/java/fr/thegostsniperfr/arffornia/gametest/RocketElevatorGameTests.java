@@ -143,6 +143,17 @@ public final class RocketElevatorGameTests {
         helper.succeed();
     }
 
+    /** The game opens the menu of a block for a spectator without what the screen reads. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void thePostOffersNoMenuToASpectator(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 10));
+
+        helper.assertTrue(elevator.getBlockState().getMenuProvider(helper.getLevel(), elevator.getBlockPos()) == null, "no menu but the one the post opens itself");
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void aPlayerOfAnotherTeamCannotDeliverNorPullTheLever(GameTestHelper helper) {
         long team = GameTestIds.next();

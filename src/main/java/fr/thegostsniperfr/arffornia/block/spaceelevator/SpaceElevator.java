@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.block.spaceelevator;
 
+import fr.thegostsniperfr.arffornia.progression.TargetNameSync;
+import net.minecraft.world.MenuProvider;
 import com.mojang.serialization.MapCodec;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
@@ -126,6 +128,13 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
         if (level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
             elevator.tick();
         }
+    }
+
+    /** The post opens its screen itself, with the goal: the game would open it for a spectator without it. */
+    @Nullable
+    @Override
+    protected MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) {
+        return null;
     }
 
     @Nullable

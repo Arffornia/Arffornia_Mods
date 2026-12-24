@@ -26,6 +26,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -50,8 +51,8 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     private static final int LEFT_W = 140, SIDE_W = 176, PAD = 8, INNER_W = SIDE_W - 2 * PAD, SIDE = SpaceElevatorMenu.SIDE_X + PAD;
     private static final int TAB_Y = 3, NAME_Y = 22;
     private static final int CARDS_Y = 40, CARD_W = 154, CARD_H = 24, CARD_ROW = 26, CARD_ROWS = 2;
-    /** More things than cards fit are lines; one more than fits under the title takes its place. */
-    private static final int LINE_H = 16, LINE_ROW = 17, LINE_ROWS = 3;
+    /** More things than cards fit, or a name too long for its card, are lines; one more than fits under the title takes its place. */
+    private static final int LINE_H = 17, LINE_ROW = 18, LINE_ROWS = 3, LINE_LEADING = 9;
     private static final int NEXT_Y = 36, NEXT_ROW = 19, NEXT_ROWS = 3;
     private static final int BUTTON_Y = 94, BUTTON_H = 16, HALF_W = 78;
     private static final int LIST_Y = 21, LIST_BOTTOM = 202, GRID_COLUMNS = 6, NAMED_ROW = 18, NAMED_MAX = 9;
@@ -92,6 +93,8 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         super.init();
         this.topPos = ArfKit.clearOfSidebar(this.leftPos, this.topPos, this.imageHeight, this.height);
         this.laidOut = this.menu.goal();
+        // The buttons are made again, without their tooltips.
+        this.tooltipShowsClosed = false;
         int left = SIDE, right = SIDE + INNER_W - HALF_W;
         this.launchButton = button(left, "launch", ArfKit.Variant.PRIMARY, () -> {
             PacketDistributor.sendToServer(new ServerboundLaunchElevatorPacket(this.menu.blockEntity.getBlockPos()));
@@ -434,7 +437,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     }
 
     private static boolean areLines(List<Card> cards) {
-        return cards.size() > CARD_ROWS;
+        return cards.size() > CARD_ROWS || cards.stream().anyMatch(card -> ArfKit.width(card.name(), ArfKit.Font.LABEL, ArfKit.CAPTION) > CARD_W - 22 - 4 - 9);
     }
 
     /** The left panel already names the build step, so its last line need not hide behind a scroll bar. */
@@ -506,7 +509,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         if (isChoosing()) {
             title(g, Component.translatable("gui.arffornia.space_elevator." + (isRefused ? "refused" : "choose")), INNER_W);
             if (this.laidOut.next().isEmpty()) {
-                words(g, Component.translatable("gui.arffornia.space_elevator.choose_body"), CARDS_Y, 4);
+                words(g, Component.translatable("gui.arffornia.space_elevator." + (WebProgression.isAvailable() ? "choose_body" : "choose_body_no_graph")), CARDS_Y, 4);
             }
             nextRows.renderBar(g);
         } else if (buildTab) {
@@ -528,7 +531,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         }
         if (cards != null) {
             boolean isWhole = linesTakeTheTitle(cards), areLines = areLines(cards);
-            cardRows.place(SIDE, isWhole ? NAME_Y + 1 : CARDS_Y, INNER_W, isWhole ? LINE_ROWS + 1 : areLines ? LINE_ROWS : CARD_ROWS, areLines ? LINE_ROW : CARD_ROW, cards.size());
+            cardRows.place(SIDE, isWhole ? NAME_Y : CARDS_Y, INNER_W, isWhole ? LINE_ROWS + 1 : areLines ? LINE_ROWS : CARD_ROWS, areLines ? LINE_ROW : CARD_ROW, cards.size());
             for (int i = cardRows.first(); i < cardRows.end(); i++) {
                 if (areLines) {
                     renderLine(g, cards.get(i), cardRows.rowY(i));
@@ -550,8 +553,8 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         if (card.item() != null) {
             g.renderItem(new ItemStack(card.item()), SIDE, y);
         }
-        ArfKit.centredText(g, ArfKit.fit(card.name(), ArfKit.Font.BODY, ArfKit.CAPTION, width - 20 - 4 - countW), ArfKit.Font.BODY, ArfKit.CAPTION, SIDE + 20, y, LINE_H, ArfTokens.TEXT,
-                TutorialPaint.Align.LEFT);
+        List<FormattedText> name = ArfKit.wrap(card.name(), ArfKit.Font.BODY, ArfKit.CAPTION, width - 20 - 4 - countW, 2);
+        ArfKit.lines(g, name, ArfKit.CAPTION, LINE_LEADING, SIDE + 20, y + (LINE_ROW - name.size() * LINE_LEADING) / 2, ArfTokens.TEXT);
         ArfKit.centredText(g, count(card), ArfKit.Font.LABEL, ArfKit.CAPTION, SIDE + width, y, LINE_H, card.given() >= card.asked() ? ArfTokens.SECOND_TEXT : ArfTokens.TEXT,
                 TutorialPaint.Align.RIGHT);
     }

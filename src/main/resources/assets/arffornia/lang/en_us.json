@@ -43,6 +43,7 @@
   "gui.arffornia.space_elevator.choose": "Pick your next goal",
   "gui.arffornia.space_elevator.refused": "Not available. Pick another.",
   "gui.arffornia.space_elevator.choose_body": "No goal is ready for your team yet. Open the graph to see what is missing.",
+  "gui.arffornia.space_elevator.choose_body_no_graph": "No goal is ready for your team yet, and the graph cannot be read for now. Try again in a minute.",
   "gui.arffornia.space_elevator.tour": "Follow the tour",
   "gui.arffornia.space_elevator.tour_body": "Close this screen: the tour panel in the corner says what to do next.",
   "gui.arffornia.space_elevator.unavailable": "Goal unavailable",

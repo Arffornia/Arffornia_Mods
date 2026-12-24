@@ -1,89 +1,92 @@
 package fr.thegostsniperfr.arffornia.client.screen.title;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.function.ToIntFunction;
+import java.util.function.ToDoubleFunction;
 
 /**
- * The yellow splash (spec 007 D14, D15): vanilla's tilt, pulse and length scale, fitted into the free area between the
- * wordmark and the hex menu so that no MOTD, however long, touches them. Long lines wrap (up to {@value #MAX_LINES}
- * lines) and shrink; the size is fitted at the top of the pulse, so the pulse never pushes the text out. Sizes are in
- * the screen's 1920x1080 design pixels, so the fit holds at every GUI scale and window size.
+ * The yellow line under the title's last letter, tilted clockwise: how it is cut into lines and at which size. A long
+ * message of the day wraps, then shrinks, so that it touches neither the title nor the menu. Design pixels.
  */
-public final class SplashLayout {
-    static final int MAX_WIDTH = 380;
-    static final int MAX_LINES = 3;
-    static final int MAX_WORD = 16;
-    static final float ANGLE_DEGREES = 20;
-    static final float LINE_HEIGHT = 9.5f, GLYPH_HEIGHT = 9;
-    /** Design pixels of glyph height under which a longer line is wrapped once more. */
-    static final float COMFORTABLE_GLYPH = 20;
-    /** The GUI scale Minecraft picks at 1920x1080; vanilla's splash scale is in GUI pixels. */
-    static final int DESIGN_GUI_SCALE = 4;
-    private static final float PULSE_MAX = 1.8f;
+record SplashLayout(List<String> lines, float size, float textWidth) {
+    static final float ANGLE_DEGREES = 21, SIZE = 31, MIN_SIZE = 20, LINE_HEIGHT = 1.13f, PULSE = 0.045f;
+    static final float MAX_WIDTH = 290;
+    static final int MAX_LINES = 4;
+    static final int MAX_WORD = 23;
+    /** Between the title's letters and the line's raised end. */
+    static final float GAP = 5;
     private static final double COS = Math.cos(Math.toRadians(ANGLE_DEGREES)), SIN = Math.sin(Math.toRadians(ANGLE_DEGREES));
 
-    /** {@code scale} is design pixels per font pixel, pulse included; {@code width} x {@code height} bounds the tilted text at the pulse's peak. */
-    public record Layout(List<String> lines, float scale, float width, float height) {}
-
-    private SplashLayout() {}
-
-    public static float pulse(long millis) {
-        return PULSE_MAX - Math.abs((float) Math.sin((millis % 1000L) / 1000f * Math.PI * 2)) * 0.1f;
+    /** {@code widthAtSize1}: a line's width divided by its font size. */
+    static SplashLayout of(String text, ToDoubleFunction<String> widthAtSize1) {
+        List<String> words = words(text);
+        float size = SIZE;
+        List<String> lines = wrap(words, widthAtSize1, MAX_WIDTH / size);
+        while ((lines.size() > MAX_LINES || widest(lines, widthAtSize1) * size > MAX_WIDTH) && size > MIN_SIZE) {
+            size--;
+            lines = wrap(words, widthAtSize1, MAX_WIDTH / size);
+        }
+        return new SplashLayout(lines, size, (float) widest(lines, widthAtSize1) * size);
     }
 
-    /** {@code motd} cut at the spaces that make {@code count} lines with the narrowest widest line. */
-    static List<String> lines(String motd, int count, ToIntFunction<String> fontWidth) {
-        List<String> words = words(motd);
-        if (count <= 1 || words.size() < count) return List.of(String.join(" ", words));
-        List<String> best = null;
-        int bestWidth = Integer.MAX_VALUE;
-        int n = words.size();
-        for (int i = 1; i < n; i++) {
-            for (int j = count == 3 ? i + 1 : n; j <= n; j++) {
-                List<String> candidate = count == 3
-                        ? List.of(join(words, 0, i), join(words, i, j), join(words, j, n))
-                        : List.of(join(words, 0, i), join(words, i, n));
-                if (candidate.stream().anyMatch(String::isEmpty)) continue;
-                int widest = candidate.stream().mapToInt(fontWidth).max().orElse(0);
-                if (widest < bestWidth) {
-                    bestWidth = widest;
-                    best = candidate;
-                }
-                if (count != 3) break;
-            }
-        }
-        return best == null ? List.of(motd) : best;
+    private static double widest(List<String> lines, ToDoubleFunction<String> width) {
+        return lines.stream().mapToDouble(width).max().orElse(0);
+    }
+
+    float textHeight() {
+        return lines.size() * size * LINE_HEIGHT;
+    }
+
+    /** Distance from the bottom of the title's letters to the centre of the tilted text. */
+    float drop() {
+        return GAP + (float) (textWidth / 2 * SIN + textHeight() / 2 * COS);
+    }
+
+    /** Half the width of the box around the tilted text at the top of its pulse. */
+    float halfWidth() {
+        return (float) (textWidth / 2 * COS + textHeight() / 2 * SIN) * (1 + PULSE);
+    }
+
+    static float pulse(float seconds) {
+        return 1 + PULSE * (0.5f + 0.5f * (float) Math.sin(seconds * 3.2));
     }
 
     /** Words split on plain spaces (a no-break space keeps French punctuation attached); words too long to wrap are cut. */
-    static List<String> words(String motd) {
-        List<String> out = new java.util.ArrayList<>();
-        for (String word : motd.strip().split(" +")) {
+    static List<String> words(String text) {
+        List<String> out = new ArrayList<>();
+        for (String word : text.strip().split(" +")) {
             for (int i = 0; i < word.length(); i += MAX_WORD) out.add(word.substring(i, Math.min(word.length(), i + MAX_WORD)));
         }
         return out;
     }
 
-    private static String join(List<String> words, int from, int to) {
-        return String.join(" ", words.subList(from, to));
+    private static List<String> wrap(List<String> words, ToDoubleFunction<String> width, double room) {
+        List<String> lines = new ArrayList<>();
+        String line = "";
+        for (String word : words) {
+            String longer = line.isEmpty() ? word : line + " " + word;
+            if (!line.isEmpty() && width.applyAsDouble(longer) > room) {
+                lines.add(line);
+                line = word;
+            } else {
+                line = longer;
+            }
+        }
+        if (!line.isEmpty()) lines.add(line);
+        return lines.size() == 2 ? evenPair(words, width) : lines;
     }
 
-    /** The largest splash that fits a {@code maxWidth} x {@code maxHeight} box once tilted, never above vanilla's size. */
-    public static Layout layout(String motd, ToIntFunction<String> fontWidth, long millis, float maxWidth, float maxHeight) {
-        Layout best = null;
-        for (int count = 1; count <= MAX_LINES; count++) {
-            List<String> lines = lines(motd, count, fontWidth);
-            if (best != null && lines.size() <= best.lines().size()) break;
-            int widest = Math.max(1, lines.stream().mapToInt(fontWidth).max().orElse(1));
-            float height = GLYPH_HEIGHT + LINE_HEIGHT * (lines.size() - 1);
-            float boxW = (float) (widest * COS + height * SIN), boxH = (float) (widest * SIN + height * COS);
-            float vanilla = PULSE_MAX * 100f / (widest + 32) * DESIGN_GUI_SCALE;
-            float scale = Math.min(Math.min(vanilla, (float) MAX_WIDTH / widest), Math.min(maxWidth / boxW, maxHeight / boxH));
-            if (best == null || scale > best.scale()) best = new Layout(lines, scale, boxW * scale, boxH * scale);
-            // Fewer lines read more like vanilla's splash: wrap only while the text is still too small.
-            if (best.scale() * GLYPH_HEIGHT >= COMFORTABLE_GLYPH) break;
+    private static List<String> evenPair(List<String> words, ToDoubleFunction<String> width) {
+        List<String> best = List.of();
+        double narrowest = Double.MAX_VALUE;
+        for (int i = 1; i < words.size(); i++) {
+            List<String> pair = List.of(String.join(" ", words.subList(0, i)), String.join(" ", words.subList(i, words.size())));
+            double widest = widest(pair, width);
+            if (widest < narrowest) {
+                narrowest = widest;
+                best = pair;
+            }
         }
-        float pulse = pulse(millis) / PULSE_MAX;
-        return new Layout(best.lines(), best.scale() * pulse, best.width(), best.height());
+        return best;
     }
 }

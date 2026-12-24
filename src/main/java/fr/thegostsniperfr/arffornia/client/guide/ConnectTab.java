@@ -5,20 +5,26 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.machine.KineticDrive;
+import fr.thegostsniperfr.arffornia.machine.accelerator.DetectorBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
+import fr.thegostsniperfr.arffornia.multiblock.MachineWork;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /** What to bring to each port of the machine: what goes in, what makes it run, what comes out. */
@@ -26,6 +32,8 @@ final class ConnectTab {
     private static final int ROW = 31;
     private static final int LINES = 3;
     private static final int LINE = 10;
+    /** A sheet drawn at a smaller scale than it was laid out at has slightly wider text, which may wrap once more. */
+    private static final int WRAP_SLACK = 4;
     private static final List<PortKind> ORDER = List.of(PortKind.ITEM_INPUT, PortKind.FIREBOX, PortKind.ENERGY_INPUT, PortKind.FLUID_INPUT, PortKind.ITEM_OUTPUT, PortKind.FLUID_OUTPUT);
 
     private ConnectTab() {
@@ -41,17 +49,43 @@ final class ConnectTab {
         Block controller = sheet.plan().definition().trigger();
         List<Block> blocks = Stream.concat(sheet.ports().stream().map(port -> port.block().state().getBlock()).filter(block -> block != controller), sheet.extras().stream())
                 .distinct().sorted(Comparator.comparingInt(ConnectTab::order)).toList();
-        int y = screen.bodyY();
+        Component notice = notice(sheet);
+        int top = screen.bodyY();
+        draw(screen, notice, top);
+        int y = top + 4 + LINE * notice(notice, screen.sideWidth() - WRAP_SLACK).size();
+        Optional<MachineRecipe> example = MachineWork.first(Minecraft.getInstance().level.getRecipeManager(), sheet.plan().definition());
         for (Block block : blocks) {
-            Component how = how(sheet, block);
-            int height = ROW + LINE * Math.max(0, lines(how, screen.sideWidth()).size() - LINES + 1);
+            Component how = how(sheet, block, example);
+            int height = ROW + LINE * Math.max(0, lines(how, screen.sideWidth() - WRAP_SLACK).size() - LINES + 1);
             screen.add(new SheetButton(screen.sideX(), y, screen.sideWidth(), height, PortLabels.name(block, sheet.plan().definition()), (g, button, isLit) -> row(g, button, block, how, isLit || screen.isSelected(block)),
                     () -> screen.point(block)).lights(block));
             y += height + 1;
         }
     }
 
-    private static Component how(MachineSheet sheet, Block block) {
+    /** What comes before the ports: when to use them, or why they are of no use. */
+    private static Component notice(MachineSheet sheet) {
+        MultiblockDefinition machine = sheet.plan().definition();
+        return Component.translatable("gui.arffornia.guide.start" + (!MachineWork.hasWork(Minecraft.getInstance().level.getRecipeManager(), machine) ? ".no_recipe"
+                : machine.master() instanceof DetectorBlock ? ".detector" : ""));
+    }
+
+    private static List<FormattedText> notice(Component notice, int width) {
+        return ArfKit.wrap(notice, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, width, LINES);
+    }
+
+    private static void draw(MachineSheetScreen screen, Component notice, int top) {
+        screen.draw((g, mouseX, mouseY, partialTick) -> TutorialPaint.lines(g, notice(notice, screen.sideWidth()), ArfKit.CAPTION, LINE, screen.sideX(), top + 1, ArfPlate.TEXT,
+                TutorialPaint.Align.LEFT));
+    }
+
+    private static Component how(MachineSheet sheet, Block block, Optional<MachineRecipe> example) {
+        if (example.isPresent() && block instanceof PortBlock port && port.kind() == PortKind.ITEM_INPUT) {
+            return say(sheet, "put", list(example.get().ingredients().stream().map(ingredient -> MachineWork.known(ingredient.getItems())).toList()));
+        }
+        if (example.isPresent() && block instanceof PortBlock port && port.kind() == PortKind.ITEM_OUTPUT) {
+            return say(sheet, "get", list(example.get().results()));
+        }
         boolean isDrive = sheet.drive().filter(drive -> drive == block).isPresent();
         if (!isDrive) {
             return say(sheet, BuiltInRegistries.BLOCK.getKey(block).getPath());
@@ -76,6 +110,10 @@ final class ConnectTab {
     static Component optional(MachineSheet sheet, Block block) {
         String own = "gui.arffornia.guide.optional." + sheet.plan().definition().id().getPath() + "." + BuiltInRegistries.BLOCK.getKey(block).getPath();
         return Component.translatable(Language.getInstance().has(own) ? own : "gui.arffornia.guide.optional");
+    }
+
+    private static Component list(List<ItemStack> stacks) {
+        return ComponentUtils.formatList(stacks, stack -> Component.translatable("gui.arffornia.guide.start.count", stack.getCount(), stack.getHoverName()));
     }
 
     /** What the machine says of this port, or what holds for every machine. */

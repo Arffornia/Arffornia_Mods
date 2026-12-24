@@ -595,7 +595,7 @@
   "chat.arffornia.contract.completed": "rempli ! %s parts sur %s, faites ensemble. Tous ceux qui ont aidé ont la récompense.",
   "toast.arffornia.contract": "Contrat de la semaine",
   "toast.arffornia.contract.together": "Ensemble %s / %s",
-  "toast.arffornia.contract.first_share": "Récompense gagnée ! Tu peux refaire une part.",
+  "toast.arffornia.contract.first_share": "Récompense gagnée ! Tu peux continuer.",
   "toast.arffornia.contract.only_share": "Part faite : récompense gagnée !",
   "toast.arffornia.contract.share": "Une part de plus pour tout le monde !",
   "toast.arffornia.contract.share_limit": "C'était ta dernière part. Aux autres !",

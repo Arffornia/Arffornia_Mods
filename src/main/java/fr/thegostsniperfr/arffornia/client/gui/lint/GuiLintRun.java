@@ -42,6 +42,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.tutorial.TipToast;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCardScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.WelcomeScreen;
 import fr.thegostsniperfr.arffornia.client.web.WebProgressionScreen;
@@ -132,7 +133,7 @@ public final class GuiLintRun {
     private static final List<String> ONLY = List.of(System.getProperty("arffornia.guiLintOnly", "").split(","));
     private static final List<String> SCREENS = Stream.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "site_toast", "launch_strip", "launch_strip_followed", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "goal_line_deliver", "toast", "site_toast", "launch_strip", "launch_strip_followed", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong").filter(name -> ONLY.stream().anyMatch(name::startsWith)).toList();
     /**
@@ -303,6 +304,8 @@ public final class GuiLintRun {
         mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("site_toast") && !name.startsWith("launch_strip") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
+        TutorialHud.showDeliveryForTests(!name.equals("goal_line_deliver") ? null : ClientboundUpdateTargetNamePacket.milestone(say("First automation", "Première automatisation")),
+                ModItems.DRIVE_CORE.get(), 64, 128);
         LaunchStrip.showForTests(name.startsWith("launch_strip"), name.endsWith("_followed"));
         LockedCraftPreview.showForTests(null);
         if (!name.startsWith("hologram") && !mc.player.blockPosition().closerThan(base, 3)) {
@@ -480,6 +483,8 @@ public final class GuiLintRun {
                 TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"recipe:minecraft:piston\"}", Optional.empty()));
             }
             case "goal_line_choose" -> SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.choose());
+            case "goal_line_deliver" -> {
+            }
             case "goal_line_tour" -> SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.tour());
             case "hud" -> {
                 SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.milestone(say("Basic Smelting", "Fonte de base")));

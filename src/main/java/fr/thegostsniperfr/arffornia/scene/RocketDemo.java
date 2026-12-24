@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -26,6 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -159,6 +161,7 @@ public final class RocketDemo {
     }
 
     private static void supply(ServerLevel level, ServerPlayer player, Goal goal, boolean isFirst) {
+        SyncedProgressionState.setWhereToDeliver(isFirst || line == null ? null : Component.translatable("hud.arffornia.target.demo_chest"));
         for (String ask : goal.asks()) {
             String[] part = ask.split(" ");
             Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(part[0]));

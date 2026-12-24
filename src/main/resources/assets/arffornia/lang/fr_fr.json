@@ -1444,6 +1444,8 @@
   "gui.arffornia.rocket.moment.ship": "La fusée sera de retour au sol dans %s",
   "gui.arffornia.rocket.moment.lowering": "La fusée se pose dans %s",
   "gui.arffornia.rocket.moment.refuel": "Le prochain objectif pourra partir dans %s",
+  "gui.arffornia.rocket.altitude": "Alt. %s km",
+  "gui.arffornia.rocket.speed": "%s km/h",
   "gui.arffornia.rocket.clock": "%s",
   "gui.arffornia.rocket.moment.loading.module": "On charge le module, décollage dans %s",
   "gui.arffornia.rocket.moment.loading": "On charge l'objectif, décollage dans %s",

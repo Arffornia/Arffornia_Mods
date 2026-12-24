@@ -1105,7 +1105,7 @@
   "jei.arffornia.structure.guide.item": "To carry the guide: craft a book with a copper ingot",
   "gui.arffornia.report.button": "Report a problem",
   "gui.arffornia.report.title": "Report a problem",
-  "gui.arffornia.report.lead": "Say in one sentence what went wrong. The admins read every report.",
+  "gui.arffornia.report.lead": "Tell the admins in one sentence what went wrong.",
   "gui.arffornia.report.field": "What went wrong",
   "gui.arffornia.report.placeholder": "Example: my Smelter stopped and does not start again.",
   "gui.arffornia.report.typed": "%s",

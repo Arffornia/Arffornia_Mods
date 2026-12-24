@@ -27,6 +27,13 @@ class TextLinesTest {
     }
 
     @Test
+    void aPasteKeepsItsWordsApartAndFillsTheRoomLeft() {
+        assertEquals("one two", TextLines.pasted("one\ntwo", 50));
+        assertEquals("one", TextLines.pasted("one\ntwo", 3));
+        assertEquals("", TextLines.pasted("one", 0));
+    }
+
+    @Test
     void theCaretAtALineStartIsOnThatLine() {
         List<TextLines.Line> lines = TextLines.wrap("one two three", 8, String::length);
 

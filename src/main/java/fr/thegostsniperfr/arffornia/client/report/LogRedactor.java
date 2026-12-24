@@ -24,6 +24,9 @@ public final class LogRedactor {
                 + "(?:\\\\*\"[^\"]*\"|'[^']*'|[^\\s,;]+)", "$1" + HIDDEN);
         rule("[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+", "[email]");
         rule("(?<![\\d.])(?:\\d{1,3}\\.){3}\\d{1,3}(?!\\.?\\d)", "[address]");
+        rule("((?:Can't ping|Unknown host|UnknownHostException:)\\s+[\"']?)[\\w.-]+", "$1[address]");
+        // A name with a port, or in front of a resolved address; "LevelRenderer.java:1042" is a line of code.
+        rule("(?<![\\w.-])(?:[\\w-]+\\.)+(?!(?:java|kt|scala|groovy|js|json|jar|class)\\b)[a-z]{2,24}\\.?(?=:\\d{2,5}\\b|/\\[address\\])", "[address]");
         rule("((?:/home/|/Users/|[A-Z]:[\\\\/]+Users[\\\\/]+))(?:[^\\\\/:*?\"<>|\\r\\n]{1,64}(?=[\\\\/])|[^\\\\/:*?\"<>|\\r\\n(]{1,64}?(?=\\s*(?:[(:\"'\\r\\n]|$))|[^\\\\/\\s:\"']+)", "$1[user]");
         rule("(?<![\\w-])(?=[\\w-]*\\d)(?=[\\w-]*[A-Za-z])[\\w-]{40,}(?![\\w-])", HIDDEN);
     }

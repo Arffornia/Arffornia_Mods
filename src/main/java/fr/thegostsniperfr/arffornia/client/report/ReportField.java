@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.report;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
@@ -11,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.font.TextFieldHelper;
 import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringUtil;
@@ -34,9 +36,14 @@ final class ReportField extends AbstractWidget {
         this.text = initial;
         this.changed = changed;
         Minecraft mc = Minecraft.getInstance();
-        this.keys = new TextFieldHelper(() -> text, this::set, TextFieldHelper.createClipboardGetter(mc), TextFieldHelper.createClipboardSetter(mc),
+        this.keys = new TextFieldHelper(() -> text, this::set, this::clipboard, TextFieldHelper.createClipboardSetter(mc),
                 candidate -> candidate.length() <= ReportText.MAX_MESSAGE);
         this.keys.setCursorToEnd();
+    }
+
+    private String clipboard() {
+        int selected = Math.abs(keys.getCursorPos() - keys.getSelectionPos());
+        return TextLines.pasted(TextFieldHelper.getClipboardContents(Minecraft.getInstance()), ReportText.MAX_MESSAGE - text.length() + selected);
     }
 
     String text() {
@@ -103,13 +110,16 @@ final class ReportField extends AbstractWidget {
 
     @Override
     public void onClick(double mouseX, double mouseY) {
-        int row = Math.clamp((int) ((mouseY - getY() - INSET) / LINE) + firstLine(), 0, lines().size() - 1);
-        TextLines.Line line = lines().get(row);
+        moveCaret((int) ((mouseY - getY() - INSET) / LINE) + firstLine(), mouseX - getX() - INSET, false);
+    }
+
+    private void moveCaret(int row, double x, boolean keepsSelection) {
+        TextLines.Line line = lines().get(Math.clamp(row, 0, lines().size() - 1));
         int position = line.start();
-        while (position < line.end() && getX() + INSET + widthOf(text.substring(line.start(), position + 1)) <= mouseX) {
+        while (position < line.end() && widthOf(text.substring(line.start(), position + 1)) <= x) {
             position++;
         }
-        keys.setCursorPos(position, false);
+        keys.setCursorPos(position, keepsSelection);
     }
 
     @Override
@@ -119,7 +129,16 @@ final class ReportField extends AbstractWidget {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        return active && isFocused() && keys.keyPressed(keyCode);
+        if (!active || !isFocused()) {
+            return false;
+        }
+        if (keyCode == InputConstants.KEY_UP || keyCode == InputConstants.KEY_DOWN) {
+            int row = TextLines.lineOf(lines(), keys.getCursorPos());
+            double x = widthOf(text.substring(lines().get(row).start(), keys.getCursorPos()));
+            moveCaret(row + (keyCode == InputConstants.KEY_UP ? -1 : 1), x, Screen.hasShiftDown());
+            return true;
+        }
+        return keys.keyPressed(keyCode);
     }
 
     @Override

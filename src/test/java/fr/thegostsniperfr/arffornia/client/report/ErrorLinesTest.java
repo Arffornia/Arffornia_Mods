@@ -5,10 +5,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class ErrorLinesTest {
     private static final String ERROR = "[24Dec2026 21:00:01.123] [Render thread/ERROR] [arffornia/]: boom";
@@ -40,6 +42,13 @@ class ErrorLinesTest {
         Path log = Files.writeString(dir.resolve("latest.log"), "x".repeat(600_000) + "\n" + ERROR + "\n");
 
         assertEquals(List.of(ERROR), ErrorLines.read(log));
+    }
+
+    @Test
+    void aHugeLineCostsLittleAndIsCut() {
+        List<String> found = assertTimeoutPreemptively(Duration.ofSeconds(1), () -> ErrorLines.last(List.of(ERROR + "a".repeat(200_000), "a.".repeat(100_000))));
+
+        assertEquals(List.of(300), found.stream().map(String::length).toList());
     }
 
     @Test

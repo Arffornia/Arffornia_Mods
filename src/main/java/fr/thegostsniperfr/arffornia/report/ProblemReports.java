@@ -41,6 +41,8 @@ public final class ProblemReports {
 
     private static final Map<UUID, Upload> UPLOADS = new HashMap<>();
     private static final Set<UUID> SENDING = new HashSet<>();
+    /** Until when the website refuses each player's reports: no need to upload one more to hear it again. */
+    private static final Map<UUID, Long> LIMITED_UNTIL = new HashMap<>();
     @Nullable
     private static ReportDesk desk;
 
@@ -65,6 +67,12 @@ public final class ProblemReports {
 
     public static void receive(ServerPlayer player, ServerboundProblemReportPacket packet) {
         UPLOADS.remove(player.getUUID());
+        long limitedMs = LIMITED_UNTIL.getOrDefault(player.getUUID(), 0L) - Util.getMillis();
+        if (limitedMs > 0) {
+            answer(player, packet.id(), Reply.limit((int) Math.ceilDiv(limitedMs, 1000L)));
+            return;
+        }
+        LIMITED_UNTIL.remove(player.getUUID());
         if (SENDING.contains(player.getUUID()) || !ServerPayloadChecks.allowRequest(player, "problem_report", COOLDOWN_MS)) {
             answer(player, packet.id(), Reply.of(Status.WAIT));
             return;
@@ -148,6 +156,9 @@ public final class ProblemReports {
             return Reply.of(Status.FAILED);
         }).thenAcceptAsync(reply -> {
             SENDING.remove(playerId);
+            if (reply.status() == Status.LIMIT) {
+                LIMITED_UNTIL.put(playerId, Util.getMillis() + reply.value() * 60_000L);
+            }
             ServerPlayer online = server.getPlayerList().getPlayer(playerId);
             if (online == null) {
                 return;

@@ -1110,7 +1110,7 @@
   "gui.arffornia.report.placeholder": "Example: my Smelter stopped and does not start again.",
   "gui.arffornia.report.typed": "%s",
   "gui.arffornia.report.picture": "Add a picture of my screen, chat included",
-  "gui.arffornia.report.sent_with": "Sent with it: your name and position, the item in your hand, the block you look at, your current goal, the versions, your language, FPS and memory, and the last errors of the game without passwords or addresses. Deleted after 90 days.",
+  "gui.arffornia.report.sent_with": "Sent with it: your name and position, the item in your hand, the block you look at and its state, your current goal, the versions, your language, FPS and memory, and the last errors of the game without passwords or addresses. Deleted after 90 days.",
   "gui.arffornia.report.cancel": "Cancel",
   "gui.arffornia.report.close": "Close",
   "gui.arffornia.report.send": "Send",

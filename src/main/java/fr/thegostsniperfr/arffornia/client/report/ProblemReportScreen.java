@@ -84,7 +84,7 @@ public final class ProblemReportScreen extends FitScreen {
     protected void init() {
         fitInit();
         int buttonY = top() + H - PAD - ArfKit.BUTTON_H;
-        Component closeLabel = Component.translatable(phase == Phase.SENT ? "gui.arffornia.report.close" : "gui.arffornia.report.cancel");
+        Component closeLabel = Component.translatable(phase == Phase.WRITING ? "gui.arffornia.report.cancel" : "gui.arffornia.report.close");
         if (phase == Phase.SENT) {
             int w = ArfKit.buttonWidth(closeLabel);
             addRenderableWidget(new ArfButton(left() + W - PAD - w, buttonY, w, ArfKit.BUTTON_H, closeLabel, ArfKit.Variant.PRIMARY, b -> onClose()));
@@ -97,8 +97,17 @@ public final class ProblemReportScreen extends FitScreen {
         Component sendLabel = Component.translatable("gui.arffornia.report.send");
         int w = ArfKit.buttonWidth(sendLabel);
         send = addRenderableWidget(new ArfButton(left() + W - PAD - w, buttonY, w, ArfKit.BUTTON_H, sendLabel, ArfKit.Variant.PRIMARY, b -> submit()));
-        setInitialFocus(field);
         refresh();
+    }
+
+    /** Vanilla goes to the second widget after a Tab or an arrow key: here the box that adds the picture. */
+    @Override
+    protected void setInitialFocus() {
+        if (phase == Phase.SENT) {
+            super.setInitialFocus();
+        } else {
+            setInitialFocus(field);
+        }
     }
 
     private void typed() {
@@ -119,7 +128,8 @@ public final class ProblemReportScreen extends FitScreen {
         }
         phase = Phase.SENDING;
         notice = Component.translatable("gui.arffornia.report.sending");
-        refresh();
+        // "Cancel" would promise too much from here on.
+        rebuildWidgets();
         if (withPicture) {
             takesPicture = true;
         } else {
@@ -127,9 +137,10 @@ public final class ProblemReportScreen extends FitScreen {
         }
     }
 
-    void result(ClientboundProblemReportResultPacket packet) {
+    /** False when the answer is about another report. */
+    boolean result(ClientboundProblemReportResultPacket packet) {
         if (!packet.id().equals(reportId) || phase == Phase.SENT) {
-            return;
+            return false;
         }
         phase = packet.status() == Status.SENT ? Phase.SENT : Phase.WRITING;
         number = packet.value();
@@ -142,6 +153,7 @@ public final class ProblemReportScreen extends FitScreen {
         if (minecraft != null) {
             rebuildWidgets();
         }
+        return true;
     }
 
     @Override

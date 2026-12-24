@@ -169,12 +169,12 @@ public final class ProblemReportGameTests {
         ProblemReports.receive(player, packet("The first one", 0));
         ProblemReports.receive(player, packet("The second one", 0));
 
-        helper.runAfterDelay(10, () -> {
+        helper.succeedWhen(() -> {
+            // The desk answers at once, so the first can be sent before or after the second is refused.
             List<Status> statuses = answers(player).stream().map(ClientboundProblemReportResultPacket::status).toList();
-            helper.assertTrue(statuses.equals(List.of(Status.WAIT, Status.SENT)), "the second waits, the first is sent: " + statuses);
+            helper.assertTrue(statuses.size() == 2 && statuses.containsAll(List.of(Status.WAIT, Status.SENT)), "one is sent, one waits: " + statuses);
             helper.assertTrue(received(player).get("message").getAsString().equals("The first one"), "only the first is sent");
             leave(player);
-            helper.succeed();
         });
     }
 
@@ -189,5 +189,23 @@ public final class ProblemReportGameTests {
             helper.assertTrue(answers.size() == 1 && answers.getFirst().status() == Status.LIMIT && answers.getFirst().value() == 10, "ten minutes: " + answers);
             leave(player);
         });
+    }
+
+    @GameTest(template = "platform")
+    public static void aPlayerAtTheLimitIsRefusedWithoutAskingTheWebsiteAgain(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        ProblemReports.receive(player, packet(LIMITED, 0));
+
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(answers(player).size() == 1, "the website refuses the first"))
+                .thenExecute(() -> {
+                    RECEIVED.remove(player.getUUID().toString().replace("-", ""));
+                    ProblemReports.receive(player, packet("One more", 0));
+                })
+                .thenExecuteAfter(10, () -> {
+                    ClientboundProblemReportResultPacket last = answers(player).getLast();
+                    helper.assertTrue(answers(player).size() == 2 && last.status() == Status.LIMIT && last.value() == 10, "told to wait again: " + answers(player));
+                    helper.assertTrue(received(player) == null, "the second never reaches the desk");
+                    leave(player);
+                }).thenSucceed();
     }
 }

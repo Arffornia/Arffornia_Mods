@@ -30,6 +30,12 @@ final class TextLines {
         return lines;
     }
 
+    /** Clipboard text for one sentence: line breaks become spaces, and what does not fit is cut. */
+    static String pasted(String clipboard, int room) {
+        String oneLine = clipboard.replaceAll("\\s", " ");
+        return oneLine.substring(0, Math.min(oneLine.length(), room));
+    }
+
     static int lineOf(List<Line> lines, int position) {
         for (int i = 0; i < lines.size(); i++) {
             if (position < lines.get(i).end()) {

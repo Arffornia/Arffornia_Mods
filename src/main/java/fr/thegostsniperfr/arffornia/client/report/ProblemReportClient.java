@@ -47,9 +47,8 @@ public final class ProblemReportClient implements ReportClientHooks.Sink {
 
     @Override
     public void result(ClientboundProblemReportResultPacket packet) {
-        if (Minecraft.getInstance().screen instanceof ProblemReportScreen screen) {
-            screen.result(packet);
-        } else if (packet.status() != ReportDesk.Status.SENT && Minecraft.getInstance().player != null) {
+        boolean isShown = Minecraft.getInstance().screen instanceof ProblemReportScreen screen && screen.result(packet);
+        if (!isShown && packet.status() != ReportDesk.Status.SENT && Minecraft.getInstance().player != null) {
             // The screen was closed while sending; the server itself writes the number of a sent report in the chat.
             Minecraft.getInstance().player.displayClientMessage(Component.translatable("chat.arffornia.report.not_sent"), false);
         }
@@ -60,7 +59,10 @@ public final class ProblemReportClient implements ReportClientHooks.Sink {
         Minecraft mc = Minecraft.getInstance();
         Path log = mc.gameDirectory.toPath().resolve("logs/latest.log");
         ServerboundProblemReportPacket.ClientFacts facts = facts(mc);
-        CompletableFuture<List<String>> errors = CompletableFuture.supplyAsync(() -> ErrorLines.read(log), Util.ioPool());
+        CompletableFuture<List<String>> errors = CompletableFuture.supplyAsync(() -> ErrorLines.read(log), Util.ioPool()).exceptionally(error -> {
+            Arffornia.LOGGER.warn("Problem report: the log could not be read, sent without it", error);
+            return List.of();
+        });
         CompletableFuture<byte[]> jpeg = picture == null ? CompletableFuture.completedFuture(new byte[0])
                 : CompletableFuture.supplyAsync(() -> ScreenshotJpeg.encode(picture), Util.backgroundExecutor()).handle((bytes, error) -> {
                     if (bytes == null) {
@@ -101,8 +103,8 @@ public final class ProblemReportClient implements ReportClientHooks.Sink {
         }
         Component label = Component.translatable("gui.arffornia.report.button");
         int w = mc.font.width(label) + 16;
-        // The tutorial's own buttons take the two lower rows of this corner while one is followed.
-        int y = pause.height - (TutorialClient.INSTANCE.step() == null ? 26 : 70);
+        // While a tutorial is followed its own buttons take this corner, up to the vanilla column on a small window.
+        int y = TutorialClient.INSTANCE.step() == null ? pause.height - 26 : BUTTON_MARGIN;
         event.addListener(Button.builder(label, button -> mc.setScreen(new ProblemReportScreen("")))
                 .bounds(pause.width - BUTTON_MARGIN - w, y, w, 20).build());
     }

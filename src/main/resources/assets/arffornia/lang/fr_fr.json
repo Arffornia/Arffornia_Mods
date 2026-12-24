@@ -1110,7 +1110,7 @@
   "gui.arffornia.report.placeholder": "Exemple : mon four s'est arrêté et ne repart plus.",
   "gui.arffornia.report.typed": "%s",
   "gui.arffornia.report.picture": "Joindre une image de mon écran, chat compris",
-  "gui.arffornia.report.sent_with": "Envoyé avec : ton pseudo et ta position, l'objet en main, le bloc que tu regardes, ton objectif, les versions, ta langue, tes FPS et ta mémoire, et les dernières erreurs du jeu sans mot de passe ni adresse. Supprimé après 90 jours.",
+  "gui.arffornia.report.sent_with": "Envoyé avec : ton pseudo et ta position, l'objet en main, le bloc que tu regardes et son état, ton objectif, les versions, ta langue, tes FPS et ta mémoire, et les dernières erreurs du jeu sans mot de passe ni adresse. Supprimé après 90 jours.",
   "gui.arffornia.report.cancel": "Annuler",
   "gui.arffornia.report.close": "Fermer",
   "gui.arffornia.report.send": "Envoyer",

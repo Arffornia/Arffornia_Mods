@@ -319,7 +319,7 @@ public final class PlanView {
         pose.translate(plan.trigger().getX(), plan.trigger().getY(), plan.trigger().getZ());
         renderer.render(shown, partialTick, pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         pose.popPose();
-        plan.blocks().stream().filter(block -> isDrawnBesideTheModel(block.state())).forEach(block -> {
+        plan.blocks().stream().filter(block -> isDrawnBesideTheModel(shown.getBlockState(), block.state())).forEach(block -> {
             pose.pushPose();
             pose.translate(block.pos().getX(), block.pos().getY(), block.pos().getZ());
             BlockState state = block.state().hasProperty(PortBlock.WORKING) ? block.state().setValue(PortBlock.WORKING, true) : block.state();
@@ -328,9 +328,9 @@ public final class PlanView {
         });
     }
 
-    /** The model has a hole for these two drives: its renderer and Create's fill it from the world, where this machine is not. */
-    private static boolean isDrawnBesideTheModel(BlockState state) {
-        return state.is(ModBlocks.ENERGY_INPUT_PORT.get()) || state.hasProperty(BlockStateProperties.AXIS);
+    /** The model leaves these to its renderer and Create's, which read them from the world, where this machine is not. */
+    private static boolean isDrawnBesideTheModel(BlockState machine, BlockState state) {
+        return MultiblockMachineRenderer.isBesideTheModel(machine, state) || state.hasProperty(BlockStateProperties.AXIS);
     }
 
     private static Vector3f lit(PoseStack pose, Vector3f sun) {

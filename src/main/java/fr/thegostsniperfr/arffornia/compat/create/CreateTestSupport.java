@@ -45,7 +45,7 @@ public final class CreateTestSupport {
     }
 
     public static BlockState kineticPort(Direction front) {
-        return KineticInputPortBlock.withFront(kineticPort().defaultBlockState(), front);
+        return KineticInputPortBlock.withFront(kineticPort().defaultBlockState(), front).setValue(KineticInputPortBlock.EVERY_SIDE, false);
     }
 
     public static Direction.Axis shaftAxis(BlockState state) {

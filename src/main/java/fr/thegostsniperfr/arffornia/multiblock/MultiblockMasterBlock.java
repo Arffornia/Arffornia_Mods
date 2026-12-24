@@ -19,6 +19,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The block a structure's trigger becomes once formed. It holds the {@link MultiblockMachineBlockEntity}, is drawn by
@@ -99,5 +100,10 @@ public abstract class MultiblockMasterBlock extends MachineBlock {
         float own = super.getDestroyProgress(state, player, level, pos);
         return level.getBlockEntity(pos) instanceof MultiblockMachineBlockEntity machine
                 ? Multiblocks.destroyProgress(machine.original(), player, level, pos, own) : own;
+    }
+
+    /** The ports the machine's own model draws, each on the side the plan gives it. Any other port shows as the block it is. */
+    public Set<PortKind> modelledPorts() {
+        return Set.of();
     }
 }

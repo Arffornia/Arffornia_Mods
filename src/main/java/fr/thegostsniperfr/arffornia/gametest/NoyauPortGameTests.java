@@ -218,19 +218,21 @@ public final class NoyauPortGameTests {
         ServerLevel level = helper.getLevel();
         CompoundTag[] onDisk = new CompoundTag[1];
         List<Integer> writtenWhenSent = new CopyOnWriteArrayList<>();
-        website().whenEventsLeave(team, () -> writtenWhenSent.add(coresInRegionFile(level, elevator.getBlockPos())));
+        website().whenEventsLeave(team, () -> {
+            writtenWhenSent.add(coresInRegionFile(level, elevator.getBlockPos()));
+            // read now: once the answer is in, the game may save the settled chunk before the test looks
+            if (onDisk[0] == null) {
+                onDisk[0] = level.getChunkSource().chunkMap.read(new ChunkPos(elevator.getBlockPos())).join().orElseThrow().getList("block_entities", Tag.TAG_COMPOUND).stream()
+                        .map(CompoundTag.class::cast).filter(tag -> new BlockPos(tag.getInt("x"), tag.getInt("y"), tag.getInt("z")).equals(elevator.getBlockPos()))
+                        .findFirst().orElseThrow();
+            }
+        });
 
         helper.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> handler(helper, port(helper, elevator)).insertItem(0, new ItemStack(CORE, 3), false))
                 .thenWaitUntil(() -> helper.assertTrue(website().moduleDelivered(team) == 3, "the website counts 3"))
-                .thenExecute(() -> {
-                    CompoundTag chunk = level.getChunkSource().chunkMap.read(new ChunkPos(elevator.getBlockPos())).join().orElseThrow();
-                    onDisk[0] = chunk.getList("block_entities", 10).stream().map(CompoundTag.class::cast)
-                            .filter(tag -> BlockPos.of(BlockPos.asLong(tag.getInt("x"), tag.getInt("y"), tag.getInt("z"))).equals(elevator.getBlockPos()))
-                            .findFirst().orElseThrow();
-                    helper.assertTrue(writtenWhenSent.getFirst() == 3, "the region file held the 3 cores when they were sent, got " + writtenWhenSent);
-                })
+                .thenExecute(() -> helper.assertTrue(writtenWhenSent.getFirst() == 3, "the region file held the 3 cores when they were sent, got " + writtenWhenSent))
                 .thenWaitUntil(() -> helper.assertTrue(elevator.noyau().isEmpty(), "the answer settles it"))
                 .thenExecute(() -> {
                     elevator.loadWithComponents(onDisk[0], level.registryAccess());

@@ -39,9 +39,12 @@ paths:
   never the player, whatever blocks stand around it (a cuboid whose connected blocks put the controller in one side face takes that front; a structure built another way and one block short keeps its own); a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).
-  A port has a front (`PortBlock.FACING`, towards the player who placed it, on a side no full block covers; the kinetic one goes by Create's axis) that is only its look: matching compares blocks, never states,
-  and a port works from the same sides whatever its front. Every shown structure turns its ports outwards (`PortBlock.turnedOutwards`). The
-  kinetic port keeps Create's `axis` and adds `reversed`, so a port saved before it had a front keeps its shaft (`PortFrontGameTests`).
+  A port has a mouth (`PortMouth`, `PortBlock.FACING`, towards the player who placed it, on a side no full block covers; the kinetic one goes by Create's axis plus `reversed`),
+  the only side a pipe, a hopper, a funnel or a shaft works through; matching compares blocks, never states. By hand (bucket, fuel, gas) a port works from any side.
+  The property `every_side` is true only on a port saved before that rule (a missing property loads as the default, true): such a port keeps every side it had, and a formed part
+  keeps its saved `sides`. So `defaultBlockState()` is an old port: build new ones with `PortBlock.of(kind, side)`. On forming, `Multiblocks.turnPorts` turns a new port to where the machine's
+  model draws it (`MultiblockMasterBlock.modelledPorts`, `MultiblockShape.mouth`), else outwards; `MultiblockMachineRenderer` draws the ports the model does not have. The Wrench turns a loose
+  port and opens or closes one side of a formed one; on a hopper, pipe or belt against a closed side it opens that side (`MultiblockPartBlockEntity.closedPortBeside`). The look-at plate is `PortSight`. GameTests: `PortFacesGameTests`; pictures: `make scene SCENE=port_faces`.
   Fluid ports (`fluid_input`, `fluid_output`) reach `MultiblockMachineBlockEntity.fluidView`. A master refuses a
   definition past its code caps in `MultiblockMasterBlock.checkShape` (spec 022 caps rule). The Settling Tank
   (`machine/settling/`, `SettlingTankGameTests`, 12x11x12 `platform_tank`) sizes its tank from the interior volume.
@@ -62,7 +65,7 @@ paths:
   takes only fluids its recipes use. The Assembler (`machine/assembler/`, Mods#207,
   `AssemblerGameTests`) is a 5x2x3 template (`ASSEMBLER_LAYERS`) laid out like its model, with a 4,000 mB input tank behind
   its fluid input port. `AssemblerRenderer` lays the real items of the craft on the model's empty bones `item_slot_0..2` and
-  `item_out` (synced as `shownInputs`, `shownResult`, `shownOutput`) and draws an energy port in the firebox's place; the
+  `item_out` (synced as `shownInputs`, `shownResult`, `shownOutput`); the
   chimneys stand one block above the structure. A structure whose blocks move raises `layoutVersion()`: a machine saved
   with a lower one comes apart as the old Smelter does.
   The kinetic input port (`compat/create/`, registered only when Create is loaded; data names it through
@@ -74,8 +77,7 @@ paths:
   The gas ports (`compat/mekanism/`, spec 035, registered only when Mekanism is loaded, data named as for Create) fit where a fluid
   port does: beside them in the Settling Tank, in place of the fluid input port in the Assembler and the Injector, in place of a middle-layer
   brick in the Smelter. A machine has one 4,000 mB tank, the `gas_tank` attachment of its master block, filled by the input port and
-  drained by the output port, by hand from either; radioactive chemicals are refused. No recipe uses gas yet. The models of the
-  formed Smelter and Assembler do not draw a gas port. GameTests: `GasPortGameTests`, through `MekanismTestSupport`.
+  drained by the output port, by hand from either; radioactive chemicals are refused. No recipe uses gas yet. GameTests: `GasPortGameTests`, through `MekanismTestSupport`.
   `arffornia:line` (`LineShape`): an entry, a straight run of 3x3 casing rings around an open centre (windows allowed
   in segment rings), then an exit block; ports sit in the end rings. The Tunnel Kiln (`machine/tunnel/`,
   `TunnelKilnGameTests`, 7x6x30 `platform_tunnel`) runs single-ingredient `arffornia:machine` recipes: each lot stays

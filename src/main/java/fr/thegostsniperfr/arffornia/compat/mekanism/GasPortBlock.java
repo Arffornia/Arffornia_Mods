@@ -2,7 +2,6 @@ package fr.thegostsniperfr.arffornia.compat.mekanism;
 
 import com.mojang.serialization.MapCodec;
 import fr.thegostsniperfr.arffornia.item.ModItems;
-import fr.thegostsniperfr.arffornia.machine.SideMode;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
@@ -15,7 +14,6 @@ import mekanism.api.chemical.IChemicalHandler;
 import mekanism.api.chemical.IChemicalTank;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -70,7 +68,7 @@ public class GasPortBlock extends PortBlock {
 
     /** By hand, a container of gas empties into the tank, and an empty one fills from it, whatever the port's direction: no recipe would use up a gas put in by mistake. */
     @Override
-    public ItemInteractionResult useFormed(ItemStack stack, MultiblockPartBlockEntity part, Player player, Direction face) {
+    public ItemInteractionResult useFormed(ItemStack stack, MultiblockPartBlockEntity part, Player player) {
         if (stack.is(ModItems.WRENCH.get())) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -82,9 +80,7 @@ public class GasPortBlock extends PortBlock {
             return ItemInteractionResult.CONSUME_PARTIAL;
         }
         IChemicalTank tank = machine.getData(MekanismCompat.GAS_TANK);
-        if (part.side(face) != SideMode.NONE) {
-            exchangeOne(stack, tank, player);
-        }
+        exchangeOne(stack, tank, player);
         ChemicalStack gas = tank.getStack();
         tell(serverPlayer, gas.isEmpty() ? Component.translatable("chat.arffornia.gas_port.empty", tank.getCapacity())
                 : Component.translatable("chat.arffornia.gas_port.holds", gas.getTextComponent(), gas.getAmount(), tank.getCapacity()));

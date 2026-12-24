@@ -49,7 +49,7 @@ JEI montre toutes les recettes : appuie sur sa touche des utilisations (U par dÃ
   <Block id="arffornia:assembler_controller" x="2" y="0" z="0" />
   <Block id="arffornia:machine_casing" x="3" y="0" z="0" />
   <Block id="arffornia:machine_casing" x="4" y="0" z="0" />
-  <Block id="arffornia:fluid_input_port" x="0" y="0" z="1" p:facing="west" />
+  <Block id="arffornia:fluid_input_port" x="0" y="0" z="1" p:facing="south" />
   <Block id="arffornia:machine_casing" x="1" y="0" z="1" />
   <Block id="arffornia:machine_casing" x="2" y="0" z="1" />
   <Block id="arffornia:machine_casing" x="3" y="0" z="1" />
@@ -86,7 +86,7 @@ JEI montre toutes les recettes : appuie sur sa touche des utilisations (U par dÃ
   <Block id="arffornia:assembler_controller" x="2" y="0" z="0" />
   <Block id="arffornia:machine_casing" x="3" y="0" z="0" />
   <Block id="arffornia:machine_casing" x="4" y="0" z="0" />
-  <Block id="arffornia:fluid_input_port" x="0" y="0" z="1" p:facing="west" />
+  <Block id="arffornia:fluid_input_port" x="0" y="0" z="1" p:facing="south" />
   <Block id="arffornia:machine_casing" x="1" y="0" z="1" />
   <Block id="arffornia:machine_casing" x="2" y="0" z="1" />
   <Block id="arffornia:machine_casing" x="3" y="0" z="1" />

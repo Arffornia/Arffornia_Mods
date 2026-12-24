@@ -37,6 +37,12 @@ public final class SideConfig {
         return this;
     }
 
+    /** Leaves {@code face} in its first mode and puts every other face in its last. */
+    public SideConfig only(Direction face) {
+        modes.replaceAll((side, mode) -> side == face ? cycle.getFirst() : cycle.getLast());
+        return this;
+    }
+
     public SideMode cycle(Direction face) {
         int next = (cycle.indexOf(modes.get(face)) + 1) % cycle.size();
         modes.put(face, cycle.get(next));

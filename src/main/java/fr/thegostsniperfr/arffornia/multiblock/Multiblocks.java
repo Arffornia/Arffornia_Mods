@@ -206,6 +206,11 @@ public final class Multiblocks {
         return machine != null && mayConfigure(player, machine);
     }
 
+    /** The formed machine a block that stayed itself belongs to, for a player who may change it. */
+    public static boolean mayConfigure(ServerPlayer player, FormsInPlace part) {
+        return part.structure() != null && player.level().getBlockEntity(part.structure()) instanceof MultiblockMachineBlockEntity machine && mayConfigure(player, machine);
+    }
+
     /** Only a player on the progression a machine belongs to may change its faces. */
     public static boolean mayConfigure(ServerPlayer player, MachineBlockEntity machine) {
         return MachineProgressions.checkUse(player, machine.linkedProgressionId());
@@ -213,6 +218,7 @@ public final class Multiblocks {
 
     private static void form(ServerLevel level, MultiblockDefinition definition, Formation formation, long progressionId) {
         BlockState trigger = level.getBlockState(formation.trigger());
+        turnPorts(level, definition, formation);
         for (BlockPos pos : formation.positions()) {
             if (pos.equals(formation.trigger())) {
                 continue;
@@ -237,6 +243,24 @@ public final class Multiblocks {
         formation.positions().forEach(pos -> level.getBlockState(pos).updateNeighbourShapes(level, pos, Block.UPDATE_ALL));
         // Neighbours may have cached "no capability" while the parts were being placed, before the master existed.
         formation.positions().forEach(level::invalidateCapabilities);
+    }
+
+    /** A port opens where the machine shows it, and never into the machine. One that works from every side stays as it is. */
+    private static void turnPorts(ServerLevel level, MultiblockDefinition definition, Formation formation) {
+        Set<PortKind> modelled = definition.master() instanceof MultiblockMasterBlock master ? master.modelledPorts() : Set.of();
+        for (BlockPos pos : formation.positions()) {
+            BlockState state = level.getBlockState(pos);
+            if (!(state.getBlock() instanceof PortMouth port) || state.getValue(PortMouth.EVERY_SIDE)) {
+                continue;
+            }
+            Direction given = port.mouth(state);
+            boolean isModelled = port instanceof PortBlock block && modelled.contains(block.kind());
+            Direction side = (isModelled ? definition.shape().mouth(formation, pos) : Optional.<Direction>empty())
+                    .orElseGet(() -> PortMouth.outwards(formation.positions(), pos, given));
+            if (side != given) {
+                port.turn(level, pos, side);
+            }
+        }
     }
 
     /** A {@link FormsInPlace} block of the structure whose master is at {@code master} was removed: the structure comes apart. */

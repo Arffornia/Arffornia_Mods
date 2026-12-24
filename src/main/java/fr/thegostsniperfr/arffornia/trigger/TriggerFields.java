@@ -27,6 +27,7 @@ public final class TriggerFields {
             Map.entry("machine_unpowered", new Trigger(true, Map.of("machine", TEXT, "seconds", NUMBER))),
             Map.entry("recipe_locked", new Trigger(false, Map.of("machine", TEXT))),
             Map.entry("multiblock_formed", new Trigger(true, Map.of("multiblock", TEXT))),
+            Map.entry("port_opened", new Trigger(true, Map.of("block", TEXT))),
             Map.entry("milestone_targeted", new Trigger(false, Map.of("milestone", TEXT))),
             Map.entry("milestone_delivered", new Trigger(false, Map.of("milestone", TEXT, "all", FLAG))),
             Map.entry("stage_opened", new Trigger(false, Map.of("stage", NUMBER, "last", FLAG))),

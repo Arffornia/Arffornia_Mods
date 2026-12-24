@@ -152,9 +152,9 @@ public final class TutorialPlotProvider implements DataProvider {
                         case 'C' -> ModBlocks.MACHINE_CASING.get().defaultBlockState();
                         case 'B' -> Blocks.BRICKS.defaultBlockState();
                         case '#' -> Blocks.MAGMA_BLOCK.defaultBlockState();
-                        case 'I' -> PortBlock.of(PortKind.ITEM_INPUT, Direction.UP);
+                        case 'I' -> PortBlock.of(PortKind.ITEM_INPUT, controller == ModBlocks.SMELTER_CONTROLLER.get() ? Direction.UP : Direction.SOUTH);
                         case 'O' -> PortBlock.of(PortKind.ITEM_OUTPUT, controller == ModBlocks.SMELTER_CONTROLLER.get() ? Direction.EAST : Direction.SOUTH);
-                        case 'F' -> PortBlock.of(PortKind.FLUID_INPUT, Direction.EAST);
+                        case 'F' -> PortBlock.of(PortKind.FLUID_INPUT, Direction.NORTH);
                         case 'H' -> PortBlock.of(PortKind.FIREBOX, Direction.SOUTH);
                         case 'K' -> controller.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH);
                         default -> throw new IllegalStateException("machine key " + layers[y][z].charAt(x));

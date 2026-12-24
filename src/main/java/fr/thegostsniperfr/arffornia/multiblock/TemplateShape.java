@@ -68,6 +68,14 @@ public final class TemplateShape implements MultiblockShape {
     }
 
     @Override
+    public Optional<Direction> mouth(Formation formation, BlockPos pos) {
+        Orientation built = ORIENTATIONS.stream().filter(orientation -> orientation.facing() == formation.facing()
+                && (orientation.mirror() != Mirror.NONE) == formation.mirrored()).findFirst().orElseThrow();
+        return blocks.stream().filter(block -> block.state().getBlock() instanceof PortBlock && worldPos(formation.trigger(), block.pos(), built).equals(pos)).findFirst()
+                .map(block -> block.state().mirror(built.mirror()).rotate(built.rotation()).getValue(PortBlock.FACING));
+    }
+
+    @Override
     public List<BlockPlacement> missing(BlockGetter level, BlockPos trigger, Direction preferredFacing) {
         return missing(level, trigger, preferredFacing, ORIENTATIONS);
     }

@@ -507,8 +507,9 @@ public final class TutorialHud {
         Component progressLabel = !client.progress().isEmpty() && !RecipeProgress.isRecipe(client.progress())
                 ? Component.translatable("gui.arffornia.tutorial.progress", client.progress()) : null;
         int pw = progressLabel == null ? 0 : BrandPaint.badgeWidth(progressLabel);
-        Component header = Component.translatable("gui.arffornia.tutorial.tracker.header", step.title(), step.step(), step.total());
-        ArfKit.text(g, ArfKit.fit(header, ArfKit.Font.UI, BrandPaint.SIZE, headW - (pw > 0 ? pw + 4 : 0)), ArfKit.Font.UI, BrandPaint.SIZE, headX,
+        float countW = ArfKit.width(Component.translatable("gui.arffornia.tutorial.tracker.header", "", step.step(), step.total()), ArfKit.Font.UI, BrandPaint.SIZE);
+        Component title = ArfKit.fit(step.title(), ArfKit.Font.UI, BrandPaint.SIZE, headW - (pw > 0 ? pw + 4 : 0) - countW);
+        ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tracker.header", title, step.step(), step.total()), ArfKit.Font.UI, BrandPaint.SIZE, headX,
                 tileY, BrandPaint.ACCENT, TutorialPaint.Align.LEFT);
         if (progressLabel != null) {
             BrandPaint.badge(g, progressLabel, x + WIDTH - PAD - pw, tileY - 1, BrandPaint.TEAL, BrandPaint.TEAL);

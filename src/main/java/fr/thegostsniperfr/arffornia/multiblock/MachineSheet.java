@@ -3,9 +3,7 @@ package fr.thegostsniperfr.arffornia.multiblock;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -69,15 +67,7 @@ public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
 
     private static BlockState turned(Block block, Direction front) {
         BlockState state = block.defaultBlockState();
-        if (state.hasProperty(PortBlock.FACING)) {
-            return state.setValue(PortBlock.FACING, front);
-        }
-        if (!state.hasProperty(BlockStateProperties.AXIS)) {
-            return state;
-        }
-        // the front of Create's port is the positive end of its axis until it is turned round
-        BlockState along = state.setValue(BlockStateProperties.AXIS, front.getAxis());
-        return front.getAxisDirection() == Direction.AxisDirection.POSITIVE ? along : along.rotate(Rotation.CLOCKWISE_180);
+        return block instanceof PortMouth port ? port.turned(state, front) : state;
     }
 
     private static Direction front(BlockState state) {

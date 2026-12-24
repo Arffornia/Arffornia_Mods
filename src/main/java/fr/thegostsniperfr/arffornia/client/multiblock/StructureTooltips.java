@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
+import fr.thegostsniperfr.arffornia.multiblock.PortMouth;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
@@ -20,7 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Tells how to see a structure's plan on the items a player starts from: its controller and the Wrench. */
+/** Tells how to see a structure's plan on the items a player starts from, its controller and the Wrench, and by which side a port works. */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class StructureTooltips {
     private static final String JEI_USES_KEY = "key.jei.showUses";
@@ -39,6 +40,9 @@ public final class StructureTooltips {
         List<Component> lines = event.getToolTip();
         if (event.getItemStack().is(ModItems.WRENCH.get())) {
             lines.add(Component.translatable("tooltip.arffornia.wrench.form").withStyle(ChatFormatting.GRAY));
+        } else if (event.getItemStack().getItem() instanceof BlockItem item && item.getBlock() instanceof PortMouth) {
+            lines.add(1, Component.translatable("tooltip.arffornia.port.mouth").withStyle(ChatFormatting.GRAY));
+            lines.add(2, Component.translatable("tooltip.arffornia.port.wrench").withStyle(ChatFormatting.GRAY));
         } else if (event.getItemStack().getItem() instanceof BlockItem item && placing().containsKey(item.getBlock())) {
             if (ModList.get().isLoaded("jei")) {
                 lines.add(1, Component.translatable("tooltip.arffornia.controller.plan",

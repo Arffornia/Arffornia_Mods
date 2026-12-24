@@ -196,6 +196,10 @@
         },
         {
           "do": "use",
+          "target": "line:5,0,1"
+        },
+        {
+          "do": "use",
           "target": "line:6,2,0"
         },
         {

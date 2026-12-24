@@ -13,7 +13,6 @@ import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanView;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
-import fr.thegostsniperfr.arffornia.multiblock.MachineWork;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
@@ -401,9 +400,9 @@ public final class MachineSheetScreen extends FitScreen {
         return ArfPlate.buttonWidth(CLOSE);
     }
 
-    /** The machines the player can have, and the one they look at whatever led them to it. */
+    /** The machines the guide proposes, and the one the player looks at whatever led them to it. */
     private List<MultiblockDefinition> machines() {
-        return MachineWork.listed(MachineSheet.machines(), item -> item == sheet.plan().definition().trigger().asItem() || Stock.canHave(item));
+        return MachineSheet.machines().stream().filter(machine -> machine.id().equals(sheet.plan().definition().id()) || Stock.isOffered(machine)).toList();
     }
 
     private void addRail() {
@@ -620,7 +619,7 @@ public final class MachineSheetScreen extends FitScreen {
         tip(g, text, w -> switch (of.tipSide()) {
             case ABOVE -> of.getX() + (of.getWidth() - w) / 2;
             case LEFT -> of.getX() - w - 3;
-            case RIGHT -> of.getX() + of.getWidth() + 3;
+            case RIGHT -> of.getX() + of.getWidth() + 3F;
         }, of.tipSide() == SheetButton.TipSide.ABOVE ? of.getY() - TIP_H - 2 : of.getY() + (of.getHeight() - TIP_H) / 2);
     }
 

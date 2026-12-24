@@ -1,7 +1,6 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
-import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankBlock;
 import fr.thegostsniperfr.arffornia.recipe.AcceleratorRecipe;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
@@ -17,7 +16,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -26,8 +24,14 @@ public final class MachineWork {
     private MachineWork() {
     }
 
-    /** Every item a crafting table or a machine of this mod makes. Reads all recipes, so keep the answer until they change. */
-    public static Set<Item> made(RecipeManager recipes, HolderLookup.Provider registries) {
+    /** The machines worth building here, in the same order: a recipe makes the controller, and the machine has something to do. Reads all recipes, so keep the answer until they change. */
+    public static List<MultiblockDefinition> useful(List<MultiblockDefinition> machines, RecipeManager recipes, HolderLookup.Provider registries) {
+        Set<Item> made = made(recipes, registries);
+        return machines.stream().filter(machine -> made.contains(machine.trigger().asItem()) && hasWork(recipes, machine)).toList();
+    }
+
+    /** Every item a crafting table or a machine of this mod makes. */
+    private static Set<Item> made(RecipeManager recipes, HolderLookup.Provider registries) {
         Stream<ItemStack> crafted = recipes.getAllRecipesFor(RecipeType.CRAFTING).stream().map(holder -> holder.value().getResultItem(registries));
         return Stream.of(crafted, machined(recipes), recipes.getAllRecipesFor(ModRecipes.ACCELERATOR_TYPE.get()).stream().flatMap(holder -> holder.value().results().stream()))
                 .flatMap(stacks -> stacks).filter(stack -> !stack.isEmpty()).map(ItemStack::getItem).collect(Collectors.toUnmodifiableSet());
@@ -37,14 +41,9 @@ public final class MachineWork {
         return recipes.getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream().flatMap(holder -> holder.value().results().stream());
     }
 
-    /** The machines whose controller passes {@code canHave}, in the same order. */
-    public static List<MultiblockDefinition> listed(List<MultiblockDefinition> machines, Predicate<Item> canHave) {
-        return machines.stream().filter(machine -> canHave.test(machine.trigger().asItem())).toList();
-    }
-
-    /** Whether the machine has anything to do with these recipes; the Settling Tank needs none. */
+    /** Whether the machine has anything to do with these recipes. */
     public static boolean hasWork(RecipeManager recipes, MultiblockDefinition machine) {
-        return machine.master() instanceof SettlingTankBlock
+        return machine.master() instanceof MultiblockMasterBlock master && master.worksWithoutRecipes()
                 || recipes.getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream().anyMatch(holder -> holder.value().machine().equals(machine.id()))
                 || recipes.getAllRecipesFor(ModRecipes.ACCELERATOR_TYPE.get()).stream().anyMatch(holder -> isRunBy(holder.value(), machine));
     }

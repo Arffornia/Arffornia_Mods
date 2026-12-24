@@ -11,6 +11,7 @@ import fr.thegostsniperfr.arffornia.multiblock.Materials;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
+import fr.thegostsniperfr.arffornia.recipe.AcceleratorRecipe;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -24,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -197,46 +199,66 @@ public final class MachineSheetGameTests {
         helper.succeed();
     }
 
-    private static List<MultiblockDefinition> listed(GameTestHelper helper, RecipeManager recipes) {
-        Set<Item> made = MachineWork.made(recipes, helper.getLevel().registryAccess());
-        return MachineWork.listed(List.copyOf(MultiblockDefinitions.server()), made::contains);
+    private static Set<String> useful(GameTestHelper helper, RecipeManager recipes) {
+        return MachineWork.useful(List.copyOf(MultiblockDefinitions.server()), recipes, helper.getLevel().registryAccess()).stream().map(machine -> machine.id().getPath())
+                .collect(Collectors.toSet());
     }
 
-    private static RecipeManager only(GameTestHelper helper, Stream<RecipeHolder<?>> recipes) {
+    private static RecipeManager pack(GameTestHelper helper, Stream<RecipeHolder<?>> recipes) {
         RecipeManager manager = new RecipeManager(helper.getLevel().registryAccess());
         manager.replaceRecipes(recipes.toList());
         return manager;
     }
 
-    @GameTest(template = PLATFORM, batch = BATCH)
-    public static void everyShippedMachineIsListedWithTheShippedRecipes(GameTestHelper helper) {
-        List<MultiblockDefinition> listed = listed(helper, helper.getLevel().getRecipeManager());
+    private static Stream<RecipeHolder<?>> shipped(GameTestHelper helper) {
+        return helper.getLevel().getRecipeManager().getRecipes().stream();
+    }
 
-        helper.assertTrue(Set.copyOf(listed).equals(Set.copyOf(MultiblockDefinitions.server())), "Expected every machine, got " + listed.stream().map(MultiblockDefinition::id).toList());
+    private static MachineRecipe turningDirtInto(String machine, ItemLike product) {
+        return new MachineRecipe(id(machine), Optional.empty(), List.of(SizedIngredient.of(Items.DIRT, 1)), List.of(new ItemStack(product)), 0, 20);
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theShippedRecipesOfferOnlyMachinesWithSomethingToDo(GameTestHelper helper) {
+        Set<String> useful = useful(helper, helper.getLevel().getRecipeManager());
+
+        // the Alloy Furnace has work only where another mod brings tin and zinc
+        Set<String> always = useful.stream().filter(machine -> !machine.equals("alloy_furnace")).collect(Collectors.toSet());
+        helper.assertTrue(always.equals(Set.of("smelter", "assembler", "settling_tank")), "Got " + useful);
         helper.succeed();
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
-    public static void aMachineLeavesTheListInAPackWithoutItsControllerRecipe(GameTestHelper helper) {
-        Item kiln = ModBlocks.TUNNEL_KILN_ENTRY.get().asItem();
-        RecipeManager pack = only(helper, helper.getLevel().getRecipeManager().getRecipes().stream()
-                .filter(holder -> !(holder.value() instanceof CraftingRecipe crafted && crafted.getResultItem(helper.getLevel().registryAccess()).is(kiln))));
+    public static void aMachineIsOfferedAsSoonAsAPackGivesItARecipe(GameTestHelper helper) {
+        AcceleratorRecipe ring = new AcceleratorRecipe(Optional.empty(), List.of(SizedIngredient.of(Items.DIRT, 1)), Optional.empty(), id("spectrometer"), 1, 0,
+                List.of(new ItemStack(Items.DIAMOND)));
+        Set<String> before = useful(helper, helper.getLevel().getRecipeManager());
 
-        Set<String> gone = MultiblockDefinitions.server().stream().filter(machine -> !listed(helper, pack).contains(machine)).map(machine -> machine.id().getPath()).collect(Collectors.toSet());
+        Set<String> added = useful(helper, pack(helper, Stream.concat(shipped(helper), Stream.of(new RecipeHolder<>(id("test_kiln"), turningDirtInto("tunnel_kiln", Items.BRICK)),
+                new RecipeHolder<>(id("test_ring"), ring)))));
+        added.removeAll(before);
 
-        helper.assertTrue(gone.equals(Set.of("tunnel_kiln")), "Expected only the Tunnel Kiln to go, got " + gone);
+        helper.assertTrue(added.equals(Set.of("tunnel_kiln", "spectrometer", "particle_injector")), "Got " + added);
         helper.succeed();
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
-    public static void aControllerMadeByAMachineIsListed(GameTestHelper helper) {
-        MachineRecipe recipe = new MachineRecipe(id("assembler"), Optional.empty(), List.of(SizedIngredient.of(Items.DIRT, 1)),
-                List.of(new ItemStack(ModBlocks.TUNNEL_KILN_ENTRY.get())), 0, 20);
-        RecipeManager pack = only(helper, Stream.of(new RecipeHolder<>(id("test_kiln_entry"), recipe)));
+    public static void aMachineIsNotOfferedInAPackWithoutItsControllerRecipe(GameTestHelper helper) {
+        Item controller = ModBlocks.SMELTER_CONTROLLER.get().asItem();
+        Set<String> gone = useful(helper, helper.getLevel().getRecipeManager());
 
-        List<String> listed = listed(helper, pack).stream().map(machine -> machine.id().getPath()).toList();
+        gone.removeAll(useful(helper, pack(helper, shipped(helper)
+                .filter(holder -> !(holder.value() instanceof CraftingRecipe crafted && crafted.getResultItem(helper.getLevel().registryAccess()).is(controller))))));
 
-        helper.assertTrue(listed.equals(List.of("tunnel_kiln")), "Expected only the Tunnel Kiln, got " + listed);
+        helper.assertTrue(gone.equals(Set.of("smelter")), "Expected only the Smelter to go, got " + gone);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aControllerMadeByAMachineCounts(GameTestHelper helper) {
+        Set<String> useful = useful(helper, pack(helper, Stream.of(new RecipeHolder<>(id("test_controller"), turningDirtInto("assembler", ModBlocks.SETTLING_TANK_CONTROLLER.get())))));
+
+        helper.assertTrue(useful.equals(Set.of("settling_tank")), "Got " + useful);
         helper.succeed();
     }
 
@@ -258,7 +280,7 @@ public final class MachineSheetGameTests {
 
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void aMachineWithoutARecipeHasNoWork(GameTestHelper helper) {
-        RecipeManager none = only(helper, Stream.empty());
+        RecipeManager none = pack(helper, Stream.empty());
 
         Set<String> working = MultiblockDefinitions.server().stream().filter(machine -> MachineWork.hasWork(none, machine)).map(machine -> machine.id().getPath()).collect(Collectors.toSet());
         boolean smelts = MachineWork.hasWork(helper.getLevel().getRecipeManager(), sheet(helper, ModBlocks.SMELTER_CONTROLLER.get()).plan().definition());

@@ -232,6 +232,8 @@ final class RocketRenderer {
             site.goods.draw(site, mesh.model, camera, buffers);
         }
         buffers.endBatch();
+        // The game's own render types leave it off, and the smoke would then cover what stands in front of it.
+        RenderSystem.enableDepthTest();
         RocketTimers.end(Mark.MODEL);
         RocketTimers.begin(Mark.SMOKE);
         for (RocketView site : sites) {

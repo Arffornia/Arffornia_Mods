@@ -235,7 +235,7 @@ scene-gifs:
 	done
 	ls -la $(SCENE_GIFS)
 
-## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|hand_blocks|ports|hand_machines|machine_smelter|machine_assembler|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|hand_blocks|ports|hand_machines|machine_smelter|machine_assembler|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia

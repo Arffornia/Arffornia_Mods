@@ -362,9 +362,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (!(level instanceof ServerLevel server)) {
             return;
         }
-        boolean isGroundSeen = isGroundSeen(server);
         if (outdated) {
-            if (isGroundSeen) {
+            if (isGroundSeen(server)) {
                 takeDownOld();
             }
             return;
@@ -378,7 +377,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         } else {
             grow(null);
         }
-        justLoaded &= !isGroundSeen;
+        // Asked again: the site may just have grown towards ground that is not there.
+        justLoaded &= !isGroundSeen(server);
         refreshQuay();
     }
 
@@ -482,6 +482,10 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
             if (cell.isPart() && level.getBlockState(pos) != SpaceElevatorPartBlock.of(cell, facing()) && mayRaise(others, pos)) {
                 level.setBlock(pos, SpaceElevatorPartBlock.of(cell, facing()), Block.UPDATE_ALL);
             }
+        }
+        if (PlacedElevators.get(server.getServer()).isUnseenNear(server, worldPosition, 2 * ElevatorLayout.REACH)) {
+            // Its invisible blocks cannot be told from what another level of this site left.
+            return;
         }
         for (int other = 0; other <= RocketSite.LAST_LEVEL; other++) {
             for (ElevatorLayout.Cell cell : ElevatorLayout.upTo(other, ElevatorPhases.LAST)) {
@@ -947,7 +951,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
         pTag.put("inventory", itemHandler.serializeNBT(pRegistries));
         pTag.putLong("linkedProgressionId", linkedProgressionId);
-        pTag.putInt("layout", LAYOUT);
+        // An old tower that still waits for its ground is one for the next load too.
+        pTag.putInt("layout", outdated ? 0 : LAYOUT);
         pTag.put("rocket", RocketPad.CODEC.encodeStart(NbtOps.INSTANCE, pad).getOrThrow());
         pTag.putInt("phase", phase);
         pTag.putInt("paidPhases", paidPhases);

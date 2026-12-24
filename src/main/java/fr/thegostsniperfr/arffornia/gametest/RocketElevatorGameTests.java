@@ -576,6 +576,24 @@ public final class RocketElevatorGameTests {
         });
     }
 
+    /** It may be saved again before the ground it is taken down on is loaded. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aTowerOfTheOldShapeSavedBeforeItIsTakenDownStaysOne(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 1));
+        CompoundTag old = elevator.saveWithoutMetadata(helper.getLevel().registryAccess());
+        int layout = old.getInt("layout");
+        old.remove("layout");
+        SpaceElevatorBlockEntity waiting = new SpaceElevatorBlockEntity(elevator.getBlockPos(), elevator.getBlockState());
+        waiting.loadWithComponents(old, helper.getLevel().registryAccess());
+
+        int savedAgain = waiting.saveWithoutMetadata(helper.getLevel().registryAccess()).getInt("layout");
+
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.assertTrue(layout != 0 && savedAgain != layout, "still saved as an old tower, got layout " + savedAgain);
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void aFlightGoesOnAfterARestart(GameTestHelper helper) {
         long team = GameTestIds.next();

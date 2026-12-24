@@ -45,6 +45,9 @@ final class RocketView {
     int phase;
     /** Seconds since the last build step this player saw finished. */
     private double sinceBuilt = Double.POSITIVE_INFINITY;
+    @Nullable
+    private RocketMotion.Timing cuesOf;
+    private List<RocketCues.Cue> cues = List.of();
     /** The lever was pulled, even if the crane still works. */
     private boolean isCommitted;
 
@@ -122,6 +125,15 @@ final class RocketView {
             shares[i] = targets[i] < shares[i] ? targets[i] : Math.min(targets[i], shares[i] + elapsed * SHARE_SPEED);
         }
         RocketMotion.pose(pose, timing, seconds, shares, clock);
+    }
+
+    /** The sounds of this flight, worked out once for each kind of flight. */
+    List<RocketCues.Cue> cues() {
+        if (cuesOf != timing) {
+            cuesOf = timing;
+            cues = RocketCues.of(timing);
+        }
+        return cues;
     }
 
     /** A moment without a site behind it, for the benchmark. */

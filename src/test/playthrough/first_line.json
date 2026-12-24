@@ -369,7 +369,7 @@
       "budget_s": 30,
       "clues": [
         "build your own line",
-        "one block higher"
+        "each part and its height"
       ],
       "actions": [
         {
@@ -382,6 +382,25 @@
         {
           "do": "wait",
           "s": 1
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "TutorialCardScreen"
+        },
+        {
+          "do": "click_text",
+          "text": "gui.arffornia.guide.line.open"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "LineScreen"
+        },
+        {
+          "do": "wait",
+          "s": 2
         },
         {
           "do": "escape"

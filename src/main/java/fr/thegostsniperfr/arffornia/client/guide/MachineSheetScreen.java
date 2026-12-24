@@ -122,6 +122,7 @@ public final class MachineSheetScreen extends FitScreen {
         open(machine, null);
         if (Minecraft.getInstance().screen instanceof MachineSheetScreen screen) {
             switch (state) {
+                case "line" -> LineScreen.open(screen);
                 case "card_extra" -> screen.select(ModBlocks.FLUID_OUTPUT_PORT.get());
                 case "layer" -> screen.showLayer(1);
                 case "apart" -> screen.show(PlanView.Mode.APART);
@@ -389,6 +390,8 @@ public final class MachineSheetScreen extends FitScreen {
         } else if (tab == Tab.RECIPES) {
             add(pushed(sideX(), y, sideWidth(), FOOT - 1, Component.translatable("gui.arffornia.guide.unlocks"), false,
                     () -> JeiLookup.uses(JeiLookup.products(sheet.plan().definition().id()))));
+        } else if (LineScreen.uses(sheet.plan().definition().trigger())) {
+            add(pushed(sideX(), y, sideWidth(), FOOT - 1, Component.translatable("gui.arffornia.guide.line.open"), false, () -> LineScreen.open(this)));
         }
     }
 

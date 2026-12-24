@@ -229,7 +229,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         this.depositButton.active = holdsWanted();
         this.changeButton.visible = !buildTab && !isChanging && this.laidOut.kind() != ElevatorGoal.Kind.CHOOSE && !this.laidOut.next().isEmpty();
         this.chooseButton.visible = choosing && picked != null;
-        this.otherButton.visible = choosing;
+        this.otherButton.visible = choosing && (isChanging || WebProgression.isAvailable());
         this.surplusButton.visible = this.menu.hasSurplus();
         for (int i = 0; i < nextGoals.size(); i++) {
             NextGoalButton row = nextGoals.get(i);

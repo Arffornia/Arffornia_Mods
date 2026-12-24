@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
+import fr.thegostsniperfr.arffornia.client.web.WebProgression;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket.Kind;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -44,7 +45,7 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
         return Component.translatable("hud.arffornia.target." + key, args);
     }
 
-    static GoalReminder of(ClientboundUpdateTargetNamePacket goal, boolean isStepShown, boolean holdsKit, @Nullable Site site, Component whereToDeliver) {
+    static GoalReminder of(ClientboundUpdateTargetNamePacket goal, boolean isStepShown, boolean holdsKit, boolean hasGraph, @Nullable Site site, Component whereToDeliver) {
         boolean isChoosing = goal.kind() == Kind.CHOOSE;
         GoalReminder plain = new GoalReminder(goal.kind() == Kind.MILESTONE ? text("label") : null, goal.targetName(), isChoosing, null, List.of());
         // A tutorial step on screen says itself what to do.
@@ -55,9 +56,11 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
             return isChoosing && holdsKit ? new GoalReminder(null, Component.translatable("gui.arffornia.next.place_elevator"), false, null, List.of()) : plain;
         }
         if (isChoosing) {
+            // The key would open an error page; the launch post lists the goals too.
+            GoalReminder choose = new GoalReminder(null, goal.targetName(), hasGraph, null, List.of());
             return site.buildStep() != null ? new GoalReminder(text("build"), site.buildStep(), false, null, List.of(text("at_post")))
-                    : site.backIn() == null ? plain
-                    : plain.with(null, text("in_flight"), Component.translatable("gui.arffornia.rocket.back_in", site.backIn()));
+                    : site.backIn() == null ? hasGraph ? choose : choose.with(null, text("at_post"))
+                    : choose.with(null, text("in_flight"), Component.translatable("gui.arffornia.rocket.back_in", site.backIn()));
         }
         if (site.goal().isEmpty()) {
             return plain;
@@ -76,7 +79,7 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
         }
         Minecraft mc = Minecraft.getInstance();
         boolean holdsKit = mc.player != null && mc.player.getInventory().contains(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
-        return of(goal, isStepShown, holdsKit, site(mc), SyncedProgressionState.whereToDeliver());
+        return of(goal, isStepShown, holdsKit, WebProgression.isAvailable(), site(mc), SyncedProgressionState.whereToDeliver());
     }
 
     @Nullable
@@ -98,6 +101,6 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
 
     /** Pins a delivery for screenshots, or nothing. */
     static void pin(@Nullable ClientboundUpdateTargetNamePacket goal, Share share) {
-        pinned = goal == null ? null : of(goal, false, false, new Site(null, List.of(share), null), SyncedProgressionState.whereToDeliver());
+        pinned = goal == null ? null : of(goal, false, false, true, new Site(null, List.of(share), null), SyncedProgressionState.whereToDeliver());
     }
 }

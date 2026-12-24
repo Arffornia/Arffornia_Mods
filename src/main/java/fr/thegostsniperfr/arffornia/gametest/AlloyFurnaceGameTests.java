@@ -21,8 +21,11 @@ import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -34,6 +37,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
@@ -510,6 +514,17 @@ public final class AlloyFurnaceGameTests {
             }
         });
         helper.assertItemEntityPresent(Items.COPPER_INGOT, CRUCIBLE, 2.0);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aControllerSavedBeforeItHadALitStateStillPlays(GameTestHelper helper) {
+        CompoundTag saved = NbtUtils.writeBlockState(ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState());
+        saved.getCompound("Properties").remove("lit");
+
+        BlockState loaded = NbtUtils.readBlockState(helper.getLevel().holderLookup(Registries.BLOCK), saved);
+
+        helper.assertTrue(loaded.getValue(SmelterControllerBlock.LIT), "It loads as " + loaded);
         helper.succeed();
     }
 }

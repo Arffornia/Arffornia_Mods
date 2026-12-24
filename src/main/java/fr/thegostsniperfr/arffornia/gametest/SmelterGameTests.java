@@ -1069,6 +1069,8 @@ public final class SmelterGameTests {
         client.loadWithComponents(update, helper.getLevel().registryAccess());
 
         helper.assertTrue(client.parts().size() == 26 && client.parts().equals(machine.parts()), "The client knows " + client.parts());
+        helper.assertTrue(!update.contains("parts") && machine.saveWithId(helper.getLevel().registryAccess()).contains("parts"),
+                "The update packs the blocks, the save keeps its format");
         helper.succeed();
     }
 

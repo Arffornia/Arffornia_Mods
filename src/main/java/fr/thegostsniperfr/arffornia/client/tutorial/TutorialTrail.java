@@ -358,7 +358,7 @@ public final class TutorialTrail {
         }
         float pulse = 0.75f + 0.25f * (float) Math.sin(Util.getMillis() / 220.0);
         int alpha = (int) (255 * shown * pulse);
-        if (stand != null && Math.abs(Math.cos(angle)) > 0.7) {
+        if (standOf(seen, target) != null && Math.abs(Math.cos(angle)) > 0.7) {
             cx = turnPlate(g, cx, cy, Math.cos(angle) < 0, tracker);
         }
         g.pose().pushPose();
@@ -371,7 +371,7 @@ public final class TutorialTrail {
     }
 
     /**
-     * The plate that says to turn, under an arrow that leads round something: on a bare machine panel the arrow alone
+     * The plate that says to turn, under the arrow of a target with a place to stand: on a bare machine panel the arrow alone
      * reads as "this panel". Returns the arrow's x.
      */
     private static float turnPlate(GuiGraphics g, float cx, float cy, boolean left, @Nullable ToastClearance.Area tracker) {

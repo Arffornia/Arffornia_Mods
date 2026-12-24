@@ -1487,7 +1487,7 @@
   "tutorial.arffornia.first_line.form_assembler.objective": "Press %key:key.use% on the %item:arffornia:assembler_controller% with the %item:arffornia:wrench%",
   "tutorial.arffornia.first_line.form_assembler.hint": "Its controller is at the front, low in the middle.",
   "tutorial.arffornia.first_line.open_port.objective": "Press %key:key.use% on the %item:minecraft:hopper% with the %item:arffornia:wrench%",
-  "tutorial.arffornia.first_line.open_port.hint": "The port above is closed on this side. The Wrench opens it: charcoal falls into the hopper.",
+  "tutorial.arffornia.first_line.open_port.hint": "Under the Smelter, left of the Assembler. The port above it is closed: the Wrench opens it.",
   "tutorial.arffornia.first_line.flow.objective": "Look: the charcoal feeds the Firebox",
   "tutorial.arffornia.first_line.flow.hint": "It falls into the hopper, then into the Firebox. You no longer carry it by hand.",
   "tutorial.arffornia.first_line.flow.toast": "Linked! The Smelter's charcoal now runs the Assembler.",

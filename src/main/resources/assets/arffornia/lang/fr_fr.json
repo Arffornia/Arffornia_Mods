@@ -1487,7 +1487,7 @@
   "tutorial.arffornia.first_line.form_assembler.objective": "Fais %key:key.use% sur le %item:arffornia:assembler_controller% avec la %item:arffornia:wrench%",
   "tutorial.arffornia.first_line.form_assembler.hint": "Son contrôleur est devant, en bas au milieu.",
   "tutorial.arffornia.first_line.open_port.objective": "Fais %key:key.use% sur l'%item:minecraft:hopper% avec la %item:arffornia:wrench%",
-  "tutorial.arffornia.first_line.open_port.hint": "Le port au-dessus est fermé de ce côté. La clé l'ouvre : le charbon tombe dans l'entonnoir.",
+  "tutorial.arffornia.first_line.open_port.hint": "Sous la fonderie, à gauche de l'Assembleuse. Le port au-dessus est fermé : la clé l'ouvre.",
   "tutorial.arffornia.first_line.flow.objective": "Regarde : le charbon nourrit le Foyer",
   "tutorial.arffornia.first_line.flow.hint": "Il tombe dans l'entonnoir, puis dans le Foyer. Plus besoin de le porter à la main.",
   "tutorial.arffornia.first_line.flow.toast": "Reliées ! Le charbon de la fonderie fait tourner l'Assembleuse.",

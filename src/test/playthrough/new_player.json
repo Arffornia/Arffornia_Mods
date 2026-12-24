@@ -53,7 +53,7 @@
       "about": "Goes back one step first (pause menu): the plot is rebuilt to just after the craft, the goal is picked again, then the delivery goes on.",
       "target_s": 75,
       "budget_s": 180,
-      "clues": ["glowing barrel", "glowing Space Elevator", "Click the outlined items to put them on the quay", "Press Launch", "Previous step"],
+      "clues": ["glowing barrel", "glowing launch post", "Click the outlined items to put them on the quay", "Press Launch", "Previous step"],
       "actions": [
         {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.previous_step", "expect_step": 2},
         {"do": "key", "key": "key.arffornia.open_graph"},
@@ -148,7 +148,7 @@
       "id": "launch",
       "target_s": 20,
       "budget_s": 40,
-      "clues": ["Space Elevator"],
+      "clues": ["launch post"],
       "actions": [
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},

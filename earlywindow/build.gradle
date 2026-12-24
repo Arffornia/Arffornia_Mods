@@ -147,3 +147,7 @@ tasks.register('visualTest') {
     description = 'Renders the early window at fixed times in EN and FR into build/screens/ (needs a display)'
     dependsOn 'visualTest_en_us', 'visualTest_fr_fr', 'handOverTest'
 }
+
+// One at a time: on a fresh machine two of them would unpack LWJGL's libraries into the same directory at once.
+tasks.named('visualTest_fr_fr') { mustRunAfter 'visualTest_en_us' }
+tasks.named('handOverTest') { mustRunAfter 'visualTest_en_us', 'visualTest_fr_fr' }

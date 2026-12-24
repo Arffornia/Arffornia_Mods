@@ -26,6 +26,7 @@ final class EarlyScene implements AutoCloseable {
     private static final AtomicReference<Shot> SHOT = new AtomicReference<>();
     /** Test hook: told the start and end (nanoTime) of every paint. */
     static volatile java.util.function.BiConsumer<Long, Long> paintProbe;
+    private static final String NAME = "ARFFORNIA";
     private static final float BAR_WIDTH = 760, PADDING = 20, FILL_INSET = 4, SPLASH_MEASURE = 48;
 
     private record Shot(Path file, CompletableFuture<Path> done) {}
@@ -50,7 +51,7 @@ final class EarlyScene implements AutoCloseable {
         this.still = options.still();
         this.eyebrow = strings.get("gui.arffornia.brand.eyebrow", EarlyStrings.season());
         this.pictures = new EarlyPictures(options.place());
-        this.pen = new EarlyPen(strings.alphabet(eyebrow, motd));
+        this.pen = new EarlyPen(strings.alphabet(eyebrow, motd, NAME));
     }
 
     /** Test hook: the next painted frame is written to {@code file} as PNG. */
@@ -80,6 +81,9 @@ final class EarlyScene implements AutoCloseable {
         TitleScenery.veil(pen, layout, t);
         TitleScenery.column(pen, () -> {
             TitleScenery.brand(pen, layout, eyebrow, pictures.word(), pictures);
+            if (pictures.id(TitleScenery.WORD) == 0) {
+                pen.text(NAME, TitlePen.DISPLAY, 124, 0, TitleLayout.MARGIN, TitleLayout.COLUMN_TOP + 91, TitleScenery.AMBER, TitlePen.Align.LEFT);
+            }
             if (splash != null) {
                 pen.splash(splash, TitleScenery.splashX(pictures.word()), TitleScenery.splashY(splash), still ? 1 : SplashLayout.pulse(t));
             }

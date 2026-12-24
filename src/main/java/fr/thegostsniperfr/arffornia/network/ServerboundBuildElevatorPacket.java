@@ -22,6 +22,8 @@ public record ServerboundBuildElevatorPacket(BlockPos pos) implements CustomPack
             ServerboundBuildElevatorPacket::new
     );
 
+    private static final long COOLDOWN_MS = 500;
+
     public static void handle(final ServerboundBuildElevatorPacket packet, final IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) {
@@ -37,6 +39,10 @@ public record ServerboundBuildElevatorPacket(BlockPos pos) implements CustomPack
      * @return true if the build was handed to the block entity.
      */
     public static boolean processOnServer(ServerPlayer player, ServerboundBuildElevatorPacket packet) {
+        // First, so that refused requests are limited too: each one writes a log line.
+        if (!ServerPayloadChecks.allowRequest(player, "build_elevator", COOLDOWN_MS)) {
+            return false;
+        }
         if (player.containerMenu instanceof SpaceElevatorMenu menu && !ServerPayloadChecks.mayUseMachine(player, menu.blockEntity, packet.pos(), menu.blockEntity.getLinkedProgressionId())) {
             Arffornia.LOGGER.warn("Rejected Space Elevator build from {} at {}: the machine is not usable by this player (another team's, or unlinked, loading or retired).",
                     player.getName().getString(), packet.pos());

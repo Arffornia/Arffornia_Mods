@@ -39,6 +39,10 @@ public record ServerboundDeliverModulePacket(BlockPos pos) implements CustomPack
      * @return true if the delivery was handed to the block entity.
      */
     public static boolean processOnServer(ServerPlayer player, ServerboundDeliverModulePacket packet) {
+        // First, so that refused requests are limited too: each one writes a log line.
+        if (!ServerPayloadChecks.allowRequest(player, "deliver_module", COOLDOWN_MS)) {
+            return false;
+        }
         if (player.containerMenu instanceof SpaceElevatorMenu menu && !ServerPayloadChecks.mayUseMachine(player, menu.blockEntity, packet.pos(), menu.blockEntity.getLinkedProgressionId())) {
             Arffornia.LOGGER.warn("Rejected Noyau delivery from {} at {}: the machine is not usable by this player (another team's, or unlinked, loading or retired).",
                     player.getName().getString(), packet.pos());
@@ -48,9 +52,6 @@ public record ServerboundDeliverModulePacket(BlockPos pos) implements CustomPack
                 || !ServerPayloadChecks.isInteractingWith(player, menu, menu.blockEntity, packet.pos())) {
             Arffornia.LOGGER.warn("Rejected Noyau delivery from {} at {}: menu not open or out of reach.",
                     player.getName().getString(), packet.pos());
-            return false;
-        }
-        if (!ServerPayloadChecks.allowRequest(player, "deliver_module", COOLDOWN_MS)) {
             return false;
         }
         menu.blockEntity.noyauHandler().feedAll(player);

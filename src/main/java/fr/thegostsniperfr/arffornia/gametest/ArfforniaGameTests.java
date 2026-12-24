@@ -23,6 +23,7 @@ import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
@@ -388,6 +389,7 @@ public final class ArfforniaGameTests {
 
         ServerboundLaunchElevatorPacket packet = new ServerboundLaunchElevatorPacket(be.getBlockPos());
         ServerboundLaunchElevatorPacket.processOnServer(owner, packet);
+        ServerPayloadChecks.forget(owner.getUUID());
         ServerboundLaunchElevatorPacket.processOnServer(owner, packet);
         helper.succeedWhen(() -> {
             long calls = fake().receivedEvents(id).size();
@@ -409,6 +411,7 @@ public final class ArfforniaGameTests {
 
         helper.succeedWhen(() -> {
             // Same tick as the success: the follow-up refresh has not answered yet.
+            ServerPayloadChecks.forget(owner.getUUID());
             ServerboundLaunchElevatorPacket.processOnServer(owner, packet);
             helper.assertTrue(be.countItems(Items.IRON_INGOT) == 4, "Requirements consumed once, left=" + be.countItems(Items.IRON_INGOT));
         });

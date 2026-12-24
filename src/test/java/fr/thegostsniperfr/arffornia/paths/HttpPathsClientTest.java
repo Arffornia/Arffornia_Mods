@@ -49,7 +49,7 @@ class HttpPathsClientTest {
         server.createContext("/api/paths", exchange -> {
             catalogueReads.incrementAndGet();
             respond(exchange, 200, """
-                {"paths": [{"key": "workshop", "levels": [{"level": 1, "contents": [
+                {"paths": [{"key": "workshop", "levels": [{"level": 1, "name": {"en": "Tinkerer", "fr": "Bricoleur"}, "contents": [
                   {"type": "item", "item": "create:cogwheel", "count": 8}, {"type": "cosmetic", "key": "arffornia:title/tinkerer"}]}]}]}""");
         });
         server.createContext(ROUTE, exchange -> respond(exchange, stateStatus, "{\"active_path\": null, \"paths\": []}"));
@@ -89,10 +89,11 @@ class HttpPathsClientTest {
     }
 
     @Test
-    void showsTheItemsOfEachFirstKitToAPlayerWithoutAPath() {
+    void showsTheFirstKitAndTheLevelNamesToAPlayerWithoutAPath() {
         PathsClient.Meeting meeting = client.meet(PLAYER).join();
 
-        assertEquals(new PathsClient.Meeting(PathState.EMPTY, Map.of("workshop", List.of(new PathsClient.KitItem("create:cogwheel", 8)))), meeting);
+        assertEquals(new PathsClient.Meeting(PathState.EMPTY, Map.of("workshop", new PathsClient.Offer(
+                List.of(new PathsClient.KitItem("create:cogwheel", 8)), List.of(Map.of("en", "Tinkerer", "fr", "Bricoleur"))))), meeting);
     }
 
     @Test

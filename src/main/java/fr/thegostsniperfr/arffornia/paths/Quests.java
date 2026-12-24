@@ -6,6 +6,9 @@ import fr.thegostsniperfr.arffornia.achievement.AchievementState;
 import fr.thegostsniperfr.arffornia.achievement.Achievements;
 import fr.thegostsniperfr.arffornia.achievement.GoalEvaluator;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.trigger.Conditions;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
@@ -18,14 +21,18 @@ import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +49,8 @@ public final class Quests {
     private static final int FLUSH_TICKS = 20 * 20;
     private static final int CATCH_UP_TICKS = 20 * 5;
     private static final int REFRESH_TICKS = 20 * 60 * 5;
+    private static final int SHOWN = 3;
+    private static final List<String> BANDS = List.of("early", "mid", "late");
     private static final long MAX_AGE_MS = 14L * 24 * 3600 * 1000;
 
     private static QuestCatalogue catalogue = QuestCatalogue.EMPTY;
@@ -166,6 +175,7 @@ public final class Quests {
     private static void clear(ServerPlayer player) {
         player.setData(ModAttachments.QUESTS, AchievementState.EMPTY);
         player.setData(ModAttachments.PATHS, PathState.EMPTY);
+        player.refreshTabListName();
     }
 
     /** Takes the website's answer on a player's paths. */
@@ -177,6 +187,12 @@ public final class Quests {
         if (now.gainedLevelOver(before)) {
             kitWaiting.accept(player);
         }
+        boolean samePath = now.active().isPresent() && now.active().equals(before.active());
+        if (samePath && now.levelOf(now.active().get()) > before.levelOf(now.active().get())) {
+            PathTitles.of(player).ifPresent(title -> toast(player, ClientboundAchievementToastPacket.Kind.LEVEL,
+                    PlayerPath.of(now.active().get()).map(PlayerPath::icon).orElse(ItemStack.EMPTY), title, Component.empty()));
+        }
+        player.refreshTabListName();
         if (!now.active().equals(before.active())) {
             catchUp(player);
         }
@@ -189,6 +205,52 @@ public final class Quests {
         AchievementState state = player.getData(ModAttachments.QUESTS);
         return player.getData(ModAttachments.PATHS).active().map(catalogue::of).orElse(List.of()).stream()
                 .filter(quest -> !state.has(quest.id(), QuestDef.DONE) && isOpen(player, quest)).toList();
+    }
+
+    /** The few quests worth showing: the most advanced first, then the easiest. */
+    public static List<QuestDef> next(ServerPlayer player) {
+        return open(player).stream().sorted(Comparator.comparingDouble((QuestDef quest) -> -(double) progress(player, quest) / quest.target())
+                .thenComparingInt(quest -> BANDS.indexOf(quest.band()))).limit(SHOWN).toList();
+    }
+
+    /** Where the player stands on {@code path}, their active one, for its screen. */
+    static ClientboundPathsPacket.Standing standing(ServerPlayer player, String path) {
+        PathState paths = player.getData(ModAttachments.PATHS);
+        PathState.Standing standing = paths.standings().getOrDefault(path, new PathState.Standing(0, 1, 0, Map.of()));
+        long switchIn = Math.max(0, paths.nextSwitchAt() - System.currentTimeMillis()) / 1000;
+        return new ClientboundPathsPacket.Standing(PathTitles.of(player).orElse(Component.empty()), standing.level(), standing.xp(), standing.nextLevelXp(),
+                (int) Math.min(Integer.MAX_VALUE, switchIn), next(player).stream().map(quest -> new ClientboundPathsPacket.Quest(icon(player.server, quest),
+                PathTitles.text(quest.name()), PathTitles.text(quest.description()), (int) progress(player, quest), (int) Math.min(Integer.MAX_VALUE, quest.target()),
+                new ClientboundPathsPacket.Gain(quest.xp(), quest.arffs()))).toList());
+    }
+
+    /** The item that says what the quest is about. */
+    public static ItemStack icon(MinecraftServer server, QuestDef quest) {
+        ItemStack named = named(server, quest);
+        return !named.isEmpty() ? named : new ItemStack(switch (quest.trigger()) {
+            case "biomes_explored" -> Items.FILLED_MAP;
+            case "machine_output" -> ModBlocks.SMELTER_CONTROLLER.get();
+            case "milestone_delivered", "stage_opened" -> ModBlocks.SPACE_ELEVATOR.get();
+            default -> Items.WRITABLE_BOOK;
+        });
+    }
+
+    private static ItemStack named(MinecraftServer server, QuestDef quest) {
+        if (argument(quest, "advancement") != null) {
+            AdvancementHolder advancement = advancement(server, quest);
+            return advancement == null ? ItemStack.EMPTY : advancement.value().display().map(display -> display.getIcon().copy()).orElse(ItemStack.EMPTY);
+        }
+        for (String field : List.of("item", "block", "multiblock")) {
+            ResourceLocation id = argument(quest, field) == null ? null : ResourceLocation.tryParse(argument(quest, field));
+            if (id != null) {
+                return field.equals("item") ? new ItemStack(BuiltInRegistries.ITEM.get(id)) : new ItemStack(BuiltInRegistries.BLOCK.get(id));
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static void toast(ServerPlayer player, ClientboundAchievementToastPacket.Kind kind, ItemStack icon, Component title, Component detail) {
+        TutorialUi.sendTo(player, new ClientboundAchievementToastPacket(kind, icon, kind == ClientboundAchievementToastPacket.Kind.LEVEL ? "gold" : "bronze", title, detail));
     }
 
     /** How far the player is, at most the target. */
@@ -249,7 +311,10 @@ public final class Quests {
             player.setData(ModAttachments.QUESTS, outcome.state());
         }
         for (GoalEvaluator.Reached<QuestDef> reached : outcome.reached()) {
-            QuestOutbox.get(player.server).add(player.getUUID(), reached.goal().id(), reached.goal().path(), now);
+            QuestDef quest = reached.goal();
+            QuestOutbox.get(player.server).add(player.getUUID(), quest.id(), quest.path(), now);
+            toast(player, ClientboundAchievementToastPacket.Kind.QUEST, icon(player.server, quest), PathTitles.text(quest.name()),
+                    Component.translatable("toast.arffornia.quest.gain", quest.xp(), quest.arffs()));
         }
         if (!outcome.reached().isEmpty()) {
             flush(player.server, player.getUUID());

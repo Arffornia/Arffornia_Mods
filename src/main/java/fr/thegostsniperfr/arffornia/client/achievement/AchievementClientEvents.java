@@ -2,6 +2,8 @@ package fr.thegostsniperfr.arffornia.client.achievement;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.network.ServerboundOpenAchievementsPacket;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
+import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -35,5 +37,7 @@ public final class AchievementClientEvents {
         event.addListener(Button.builder(Component.translatable("gui.arffornia.achievements.button"),
                         button -> PacketDistributor.sendToServer(new ServerboundOpenAchievementsPacket()))
                 .bounds(6, event.getScreen().height - 26, 110, 20).build());
+        event.addListener(Button.builder(Component.translatable("gui.arffornia.paths.button"), button -> TutorialClient.request(Request.PATHS, ""))
+                .bounds(6, event.getScreen().height - 50, 110, 20).build());
     }
 }

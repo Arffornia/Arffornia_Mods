@@ -15,13 +15,13 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * One achievement toast (spec 024): an unlock, a secret found, the half-way progress of a counter, or the single
- * summary of backfilled badges. {@code title} and {@code detail} are already in the player's language.
+ * summary of backfilled badges; also a path quest done and a path level reached (spec 027). {@code title} and {@code detail} are already in the player's language.
  */
 public record ClientboundAchievementToastPacket(Kind kind, ItemStack icon, String tier, Component title, Component detail) implements CustomPacketPayload {
     public static final Type<ClientboundAchievementToastPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "achievement_toast"));
 
     public enum Kind {
-        UNLOCKED, SECRET, PROGRESS, BACKFILL;
+        UNLOCKED, SECRET, PROGRESS, BACKFILL, QUEST, LEVEL;
 
         static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(i -> values()[Math.floorMod(i, values().length)], Kind::ordinal);
     }

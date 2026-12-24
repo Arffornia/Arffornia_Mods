@@ -9,6 +9,7 @@ import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -146,10 +147,14 @@ public final class PathMeeting {
     }
 
     private static void show(ServerPlayer player, PathsClient.Meeting meeting, Status status) {
-        Map<String, List<PathsClient.KitItem>> kits = meeting == null ? Map.of() : meeting.firstKits();
-        List<ClientboundPathsPacket.Offer> offers = Arrays.stream(PlayerPath.values())
-                .map(path -> new ClientboundPathsPacket.Offer(path.key(), stacks(kits.getOrDefault(path.key(), List.of())))).toList();
-        TutorialUi.sendTo(player, new ClientboundPathsPacket(status, known(player).map(PlayerPath::key).orElse(""), offers));
+        Map<String, PathsClient.Offer> offers = meeting == null ? Map.of() : meeting.offers();
+        List<ClientboundPathsPacket.Offer> shown = Arrays.stream(PlayerPath.values()).map(path -> {
+            PathsClient.Offer offer = offers.getOrDefault(path.key(), PathsClient.Offer.NONE);
+            return new ClientboundPathsPacket.Offer(path.key(), stacks(offer.kit()), offer.levelNames().stream().<Component>map(PathTitles::text).toList());
+        }).toList();
+        String active = known(player).map(PlayerPath::key).orElse("");
+        Optional<ClientboundPathsPacket.Standing> standing = active.isEmpty() ? Optional.empty() : Optional.of(Quests.standing(player, active));
+        TutorialUi.sendTo(player, new ClientboundPathsPacket(status, active, shown, standing));
     }
 
     private static List<ItemStack> stacks(List<PathsClient.KitItem> kit) {

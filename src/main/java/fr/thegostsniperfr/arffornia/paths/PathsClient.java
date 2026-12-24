@@ -13,8 +13,13 @@ public interface PathsClient {
     record KitItem(String item, int count) {
     }
 
-    /** What the player meets: where they stand, and the first kit of each path by key. */
-    record Meeting(PathState state, Map<String, List<KitItem>> firstKits) {
+    /** The first kit of a path, and the name of each of its levels by language. */
+    record Offer(List<KitItem> kit, List<Map<String, String>> levelNames) {
+        static final Offer NONE = new Offer(List.of(), List.of());
+    }
+
+    /** What the player meets: where they stand, and what each path offers by key. */
+    record Meeting(PathState state, Map<String, Offer> offers) {
     }
 
     enum Choice { CHOSEN, TOO_SOON, FAILED }

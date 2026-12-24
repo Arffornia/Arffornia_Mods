@@ -49,13 +49,13 @@ class AchievementLogicTest {
     }
 
     @Test
-    void the_bundled_catalogue_parses_all_43_entries() throws Exception {
+    void the_bundled_catalogue_parses_all_46_entries() throws Exception {
         String json = Files.readString(Path.of("src/main/resources/assets/arffornia/achievements/catalogue.json"), StandardCharsets.UTF_8);
         JsonObject file = JsonParser.parseString(json).getAsJsonObject();
 
         AchievementCatalogue catalogue = AchievementCatalogue.parse(file.toString());
 
-        assertEquals(43, catalogue.achievements().size());
+        assertEquals(46, catalogue.achievements().size());
     }
 
     @Test

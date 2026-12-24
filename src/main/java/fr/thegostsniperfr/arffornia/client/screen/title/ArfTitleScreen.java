@@ -291,7 +291,7 @@ public class ArfTitleScreen extends Screen {
         SplashLayout splash = prepareSplash(g);
 
         TitleCanvas c = new TitleCanvas(g, layout.k());
-        float slideWidth = still() ? 0 : c.width(tr("gui.arffornia.title.place.slideshow"), TitleCanvas.BODY, 19, small(11)) + 62;
+        float slideWidth = still() ? 0 : c.width(tr("gui.arffornia.title.place.slideshow"), TitleCanvas.BODY, 19, small(11)) + (layout.small() ? 76 : 62);
         bar = layout.bar(widestPlaceName(c) + 32, slideWidth);
         ease(dt);
         c.rect(0, 0, layout.width(), layout.height(), 0xff000000 | NIGHT);

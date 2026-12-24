@@ -54,7 +54,7 @@ public final class TutorialClientEvents {
             "AchievementsScreen", "achievements",
             "InventoryScreen", "inventory",
             "CraftingScreen", "crafting_table",
-            "RecipesGui", "recipes");
+            "MachineSheetScreen", "machine_sheet");
 
     private static int hintHeld;
     private static boolean skipSent;

@@ -23,7 +23,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -173,7 +176,7 @@ public final class FirstLineGameTests {
     }
 
     @GameTest(template = "platform", timeoutTicks = 900, batch = "first_line")
-    public static void takingTheFirstPartClosesTheMachineSoTheTitleIsSeen(GameTestHelper helper) {
+    public static void theTitleOfTheFirstPartClosesTheOpenScreenThatWouldHideIt(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");
 
@@ -182,8 +185,8 @@ public final class FirstLineGameTests {
                 .thenExecute(() -> Tutorials.goTo(player, "first_part"))
                 .thenIdle(5)
                 .thenExecute(() -> {
-                    ((MachineBlockEntity) player.serverLevel().getBlockEntity(session(player).origin().offset(ASSEMBLER))).openMenu(player);
-                    helper.assertTrue(player.containerMenu != player.inventoryMenu, "the Assembler is open");
+                    player.openMenu(new SimpleMenuProvider((id, inventory, who) -> ChestMenu.threeRows(id, inventory), Component.literal("open")));
+                    helper.assertTrue(player.containerMenu != player.inventoryMenu, "a screen is open");
                     player.getInventory().add(new ItemStack(ModItems.TARRED_PLANK.get()));
                 })
                 .thenWaitUntil(() -> helper.assertTrue("sheet".equals(session(player).step().id()), "the part ends the step"))

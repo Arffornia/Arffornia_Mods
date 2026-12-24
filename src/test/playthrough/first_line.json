@@ -359,7 +359,7 @@
         },
         {
           "do": "wait_screen",
-          "screen": "RecipesGui"
+          "screen": "MachineSheetScreen"
         }
       ]
     },

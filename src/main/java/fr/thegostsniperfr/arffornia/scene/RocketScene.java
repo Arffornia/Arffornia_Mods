@@ -121,13 +121,15 @@ public final class RocketScene {
         List<Shot> shots = new ArrayList<>();
         for (int size : new int[] {0, RocketSite.LAST_LEVEL}) {
             String name = "rocket_details_" + size + "_";
+            // The tower grows with the rocket.
+            int up = size * 8;
             shots.add(shot(base, size, name + "1_left_full", -0.001, NOON, -20, 6, 26, -10, 3, 15));
             shots.add(shot(base, size, name + "2_right_full", -0.001, NOON, 20, 6, 26, 10, 3, 15));
-            shots.add(shot(base, size, name + "3_top_day_full", -0.001, NOON, 16, 70, 14, 0, 60, -8));
-            shots.add(shot(base, size, name + "4_top_night_full", -0.001, NIGHT, 16, 70, 14, 0, 60, -8));
-            shots.add(shot(base, size, name + "5_back_night_full", -0.001, NIGHT, -20, 60, -34, 0, 52, -6));
+            shots.add(shot(base, size, name + "3_top_day_full", -0.001, NOON, 16, 70 + up, 14, 0, 60 + up, -8));
+            shots.add(shot(base, size, name + "4_top_night_full", -0.001, NIGHT, 16, 70 + up, 14, 0, 60 + up, -8));
+            shots.add(shot(base, size, name + "5_back_night_full", -0.001, NIGHT, -20, 60 + up, -34, 0, 52 + up, -6));
             for (int seconds : new int[] {-30, -24, -18, -12, -6}) {
-                shots.add(shot(base, size, name + "6_crane_night_" + -seconds + "_full", seconds, NIGHT, 34, 40, 44, 0, 42, 0));
+                shots.add(shot(base, size, name + "6_crane_night_" + -seconds + "_full", seconds, NIGHT, 34, 40 + up, 44, 0, 42 + up, 0));
             }
         }
         for (int phase = ElevatorPhases.FOUNDATION; phase < ElevatorPhases.LAST; phase++) {

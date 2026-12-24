@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import fr.thegostsniperfr.arffornia.compat.create.QuayLine;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
@@ -164,8 +165,6 @@ public final class DemoPilot {
             stand(-16, -14, 14);
         }, () -> ticks > 100);
         fly("first", false);
-        see("line", () -> stand(line().getX() - site().getBlockPos().getX(), line().getZ() - site().getBlockPos().getZ() - 6, -20), mc.levelRenderer::hasRenderedAllSections);
-        see("line_running", () -> stand(line().getX() - site().getBlockPos().getX(), line().getZ() - site().getBlockPos().getZ() - 5, -20), () -> ticks > 70);
         fly("second", true);
         see("grown", () -> stand(-24, -24, 22), () -> site().level() == 2);
         see("grown_all", () -> { }, () -> ticks > 60 && mc.levelRenderer.hasRenderedAllSections());
@@ -184,6 +183,8 @@ public final class DemoPilot {
         see("second_picked_screen", () -> { }, () -> true);
         run("second_chosen", () -> click("target"), DemoPilot::hasTarget);
         run("second_closed", () -> mc.player.closeContainer(), () -> true);
+        see("line", DemoPilot::besideTheLine, () -> mc.levelRenderer.hasRenderedAllSections());
+        see("line_running", () -> { }, () -> ticks > 60);
     }
 
     /** Waits for the crane, presses Launch, then looks at the strip, the camera, and the landing. */
@@ -312,11 +313,21 @@ public final class DemoPilot {
         };
     }
 
-    /** From the launch post in world axes, looking at a point {@code up} above the site's middle, or at the post when negative. */
+    /** From the launch post in world axes, looking at a point {@code up} above the site's middle, or at the chest of the line when negative. */
     private static void stand(int east, int south, int up) {
         SpaceElevatorBlockEntity site = site();
         Vec3 post = Vec3.atBottomCenterOf(site.getBlockPos()), at = post.add(east, 0, south);
         Vec3 aim = up < 0 ? Vec3.atCenterOf(line()) : Vec3.atBottomCenterOf(site.getBlockPos().relative(site.facing().getOpposite(), 9)).add(0, up, 0);
+        lookFrom(at, aim);
+    }
+
+    /** Where the belt, the mouth it enters and the pallet are all in sight. */
+    private static void besideTheLine() {
+        QuayLine line = RocketDemo.linesOf(site()).getFirst();
+        lookFrom(Vec3.atBottomCenterOf(line.chest().below().relative(line.out()).relative(line.drive().getOpposite(), 3)), Vec3.atCenterOf(line.port().relative(line.out())));
+    }
+
+    private static void lookFrom(Vec3 at, Vec3 aim) {
         Vec3 way = aim.subtract(at.add(0, 1.62, 0));
         go(at, (float) Math.toDegrees(Math.atan2(-way.x, way.z)), (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
     }

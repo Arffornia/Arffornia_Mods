@@ -14,6 +14,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.List;
+
 public class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Arffornia.MODID);
@@ -58,8 +60,9 @@ public class ModCreativeTabs {
                         ModItems.COMPONENTS.forEach(component -> output.accept(component.get()));
                         output.accept(ModBlocks.FIREBOX.get());
                         output.accept(ModBlocks.ASSEMBLER_CONTROLLER.get());
-                        BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "kinetic_input_port"))
-                                .ifPresent(output::accept);
+                        for (String optional : List.of("kinetic_input_port", "gas_input_port", "gas_output_port")) {
+                            BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, optional)).ifPresent(output::accept);
+                        }
                         output.accept(ModItems.WOOD_TAR_BUCKET.get());
                         ModItems.MATERIALS.forEach(material -> output.accept(material.get()));
                     })

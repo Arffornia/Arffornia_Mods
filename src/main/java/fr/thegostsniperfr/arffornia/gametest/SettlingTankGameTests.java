@@ -56,7 +56,7 @@ public final class SettlingTankGameTests {
     }
 
     /** Where the blocks of a {@code width x height x depth} tank go. */
-    private record Tank(int width, int height, int depth) {
+    record Tank(int width, int height, int depth) {
         BlockPos low() {
             return new BlockPos(1, 1, 1);
         }
@@ -114,7 +114,7 @@ public final class SettlingTankGameTests {
         blocks.forEach(helper::setBlock);
     }
 
-    private static FakePlayer player(GameTestHelper helper, int id) {
+    static FakePlayer player(GameTestHelper helper, int id) {
         ProgressionBackends.fake().createProgression(id);
         Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(), null, false));
         FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tank" + id));
@@ -126,14 +126,18 @@ public final class SettlingTankGameTests {
         return Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(tank.controller()), player(helper, GameTestIds.next())).orElseThrow();
     }
 
-    private static SettlingTankBlockEntity formed(GameTestHelper helper, Tank tank, Map<BlockPos, Block> overrides) {
+    static SettlingTankBlockEntity formed(GameTestHelper helper, Tank tank, Map<BlockPos, Block> overrides) {
+        return formedBy(helper, tank, overrides, player(helper, GameTestIds.next()));
+    }
+
+    static SettlingTankBlockEntity formedBy(GameTestHelper helper, Tank tank, Map<BlockPos, Block> overrides, FakePlayer player) {
         build(helper, tank, overrides);
-        Multiblocks.Result result = wrench(helper, tank);
+        Multiblocks.Result result = Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(tank.controller()), player).orElseThrow();
         helper.assertTrue(result == Multiblocks.Result.FORMED, "The " + tank + " should form, got " + result);
         return (SettlingTankBlockEntity) helper.getBlockEntity(tank.controller());
     }
 
-    private static SettlingTankBlockEntity formed(GameTestHelper helper, Tank tank) {
+    static SettlingTankBlockEntity formed(GameTestHelper helper, Tank tank) {
         return formed(helper, tank, Map.of());
     }
 

@@ -43,6 +43,14 @@
     {
       "id": "arffornia:kinetic_input_port",
       "required": false
+    },
+    {
+      "id": "arffornia:gas_input_port",
+      "required": false
+    },
+    {
+      "id": "arffornia:gas_output_port",
+      "required": false
     }
   ]
 }

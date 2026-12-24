@@ -64,6 +64,7 @@ public class ArfforniaClient {
         ProgressionWebHooks.set(ProgressionWebSession.INSTANCE);
         fr.thegostsniperfr.arffornia.station.TetherClientHooks.set(fr.thegostsniperfr.arffornia.client.station.TetherCapsules::launch);
         fr.thegostsniperfr.arffornia.tutorial.TutorialClientHooks.set(fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient.INSTANCE);
+        fr.thegostsniperfr.arffornia.report.ReportClientHooks.set(fr.thegostsniperfr.arffornia.client.report.ProblemReportClient.INSTANCE);
         WebProgression.init();
         fr.thegostsniperfr.arffornia.client.ponder.ArfforniaPonder.register();
         fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient.registerAction("scene",

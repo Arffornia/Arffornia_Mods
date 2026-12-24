@@ -25,6 +25,14 @@
         "max": 2,
         "min": 1
       },
+      "gas_input": {
+        "max": 1,
+        "min": 0
+      },
+      "gas_output": {
+        "max": 1,
+        "min": 0
+      },
       "item_output": {
         "max": 1,
         "min": 1

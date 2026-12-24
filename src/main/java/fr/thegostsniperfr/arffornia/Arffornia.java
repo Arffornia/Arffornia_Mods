@@ -42,6 +42,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import fr.thegostsniperfr.arffornia.compat.create.CreateCompat;
+import fr.thegostsniperfr.arffornia.compat.mekanism.MekanismCompat;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -90,6 +91,9 @@ public class Arffornia {
         ModBlockEntities.register(modEventBus);
         if (ModList.get().isLoaded(CreateCompat.MOD_ID)) {
             CreateCompat.register(modEventBus);
+        }
+        if (ModList.get().isLoaded(MekanismCompat.MOD_ID)) {
+            MekanismCompat.register(modEventBus);
         }
         ModMenuTypes.register(modEventBus);
         ModAttachments.register(modEventBus);

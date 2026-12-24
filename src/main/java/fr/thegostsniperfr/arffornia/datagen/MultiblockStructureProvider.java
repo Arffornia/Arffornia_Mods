@@ -132,6 +132,22 @@ public final class MultiblockStructureProvider implements DataProvider {
         port.addProperty("layer", 1);
         port.addProperty("max", 1);
         substitutes.add(port);
+        JsonObject gas = substitute("minecraft:bricks", "arffornia:gas_input_port");
+        gas.getAsJsonArray("with").add("arffornia:gas_output_port");
+        gas.addProperty("layer", 1);
+        gas.addProperty("max", 2);
+        substitutes.add(gas);
+        return substitutes;
+    }
+
+    /** Spec 035: with Mekanism, a gas input port fits where a fixed structure has its fluid input port. */
+    private static JsonObject gasForFluidPort() {
+        return substitute("arffornia:fluid_input_port", "arffornia:gas_input_port");
+    }
+
+    private static JsonArray injectorSubstitutes() {
+        JsonArray substitutes = new JsonArray();
+        substitutes.add(gasForFluidPort());
         return substitutes;
     }
 
@@ -188,6 +204,7 @@ public final class MultiblockStructureProvider implements DataProvider {
     private static JsonArray assemblerSubstitutes() {
         JsonArray substitutes = new JsonArray();
         substitutes.add(drivesForEnergyPort());
+        substitutes.add(gasForFluidPort());
         return substitutes;
     }
 
@@ -255,7 +272,8 @@ public final class MultiblockStructureProvider implements DataProvider {
                         smelterSubstitutes(), SMELTER_NOTES),
                 new Multiblock("assembler", "arffornia:assembler_controller", "arffornia:assembler", ASSEMBLER_LAYERS, assemblerKeys(),
                         assemblerSubstitutes(), ASSEMBLER_NOTES),
-                new Multiblock("particle_injector", "arffornia:injector_controller", "arffornia:particle_injector", INJECTOR_LAYERS, injectorKeys()),
+                new Multiblock("particle_injector", "arffornia:injector_controller", "arffornia:particle_injector", INJECTOR_LAYERS, injectorKeys(),
+                        injectorSubstitutes(), Map.of()),
                 new Multiblock("spectrometer", "arffornia:spectrometer_core", "arffornia:spectrometer", DETECTOR_LAYERS, detectorKeys(ModBlocks.SPECTROMETER_CORE.get())),
                 new Multiblock("calorimeter", "arffornia:calorimeter_core", "arffornia:calorimeter", DETECTOR_LAYERS, detectorKeys(ModBlocks.CALORIMETER_CORE.get())),
                 new Multiblock("quantum_trap", "arffornia:quantum_trap_core", "arffornia:quantum_trap", DETECTOR_LAYERS, detectorKeys(ModBlocks.QUANTUM_TRAP_CORE.get())),
@@ -360,6 +378,8 @@ public final class MultiblockStructureProvider implements DataProvider {
         ports.add("fluid_input", range(1, 2));
         ports.add("fluid_output", range(1, 2));
         ports.add("item_output", range(1, 1));
+        ports.add("gas_input", range(0, 1));
+        ports.add("gas_output", range(0, 1));
         shape.add("ports", ports);
         JsonObject json = new JsonObject();
         json.add("shape", shape);

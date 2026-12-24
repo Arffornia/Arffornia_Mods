@@ -79,6 +79,12 @@ public class MultiblockPartBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part) || part.machine() == null || part.port().isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (part.original().getBlock() instanceof PortBlock port) {
+            ItemInteractionResult own = port.useFormed(stack, part, player, hit.getDirection());
+            if (own != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+                return own;
+            }
+        }
         PortKind kind = part.port().get();
         boolean refuel = kind == PortKind.FIREBOX && MultiblockMachineBlockEntity.isFuel(stack);
         boolean bucket = kind.carriesFluids() && FluidUtil.getFluidHandler(stack).isPresent();

@@ -167,6 +167,11 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return count;
     }
 
+    /** Whether recipes take a fluid that nothing can bring in: a gas port may stand where the only fluid input port goes. */
+    public boolean lacksFluidInputPort() {
+        return fluidView(SideMode.INPUT) != null && countPorts(PortKind.FLUID_INPUT) == 0;
+    }
+
     /** The tank of recipe fluid results once built with a fluid output port, in mB; 0 for a machine that makes no fluid. */
     protected int fluidOutputCapacity() {
         return 0;

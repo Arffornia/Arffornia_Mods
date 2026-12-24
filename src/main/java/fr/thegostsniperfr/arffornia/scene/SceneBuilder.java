@@ -47,6 +47,7 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
@@ -104,7 +105,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "hand_machines", "machine_smelter", "machine_assembler", "perf", "rocket", "rocket_levels", "rocket_fps", "rocket_live", "rocket_play", "rocket_film", "rocket_bench", "rocket_bench_quick", "smelter_screen", "gifts", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "hand_machines", "machine_smelter", "machine_assembler", "perf", "rocket", "rocket_levels", "rocket_fps", "rocket_live", "rocket_play", "rocket_film", "rocket_bench", "rocket_bench_quick", "smelter_screen", "gifts", "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -165,6 +166,9 @@ public final class SceneBuilder {
         }
         if (scene.equals("hand_blocks")) {
             shots.addAll(HandBlocksScene.build(level, origin));
+        }
+        if (scene.equals("ports")) {
+            shots.addAll(PortsScene.build(level, player, origin));
         }
         if (scene.equals("hand_machines")) {
             shots.addAll(HandMachinesScene.build(server, level, player, origin));
@@ -425,6 +429,11 @@ public final class SceneBuilder {
      * screen. The controller faces south, towards the camera.
      */
     static List<Shot> settlingTank(ServerLevel level, ServerPlayer player, BlockPos ground) {
+        return settlingTank(level, player, ground, Map.of());
+    }
+
+    /** With other blocks at some places of its shell, given from {@code ground}. */
+    static List<Shot> settlingTank(ServerLevel level, ServerPlayer player, BlockPos ground, Map<BlockPos, BlockState> others) {
         BlockPos low = ground.offset(-2, 1, -2);
         BlockPos high = low.offset(4, 4, 4);
         BlockPos controller = new BlockPos(low.getX() + 2, low.getY() + 2, high.getZ());
@@ -441,6 +450,7 @@ public final class SceneBuilder {
         level.setBlock(controller.relative(Direction.NORTH, 4), PortBlock.of(PortKind.FLUID_INPUT, Direction.NORTH), Block.UPDATE_ALL);
         level.setBlock(new BlockPos(low.getX(), low.getY() + 2, low.getZ() + 2), PortBlock.of(PortKind.FLUID_OUTPUT, Direction.WEST), Block.UPDATE_ALL);
         level.setBlock(new BlockPos(high.getX(), low.getY() + 1, low.getZ() + 1), PortBlock.of(PortKind.ITEM_OUTPUT, Direction.EAST), Block.UPDATE_ALL);
+        others.forEach((offset, state) -> level.setBlock(ground.offset(offset), state, Block.UPDATE_ALL));
         SettlingTankBlockEntity tank = (SettlingTankBlockEntity) form(level, player, controller);
         tank.tank().fill(new FluidStack(Fluids.LAVA, tank.tank().getCapacity() * 3 / 5), IFluidHandler.FluidAction.EXECUTE);
         Predicate<MinecraftServer> settling = server -> server.overworld().getBlockEntity(controller) instanceof SettlingTankBlockEntity machine

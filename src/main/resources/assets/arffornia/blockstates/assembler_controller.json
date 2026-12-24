@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=north": {
-      "model": "arffornia:block/assembler_controller"
+      "model": "arffornia:block/assembler_controller_working"
     },
     "facing=east": {
-      "model": "arffornia:block/assembler_controller",
+      "model": "arffornia:block/assembler_controller_working",
       "y": 90
     },
     "facing=south": {
-      "model": "arffornia:block/assembler_controller",
+      "model": "arffornia:block/assembler_controller_working",
       "y": 180
     },
     "facing=west": {
-      "model": "arffornia:block/assembler_controller",
+      "model": "arffornia:block/assembler_controller_working",
       "y": 270
     }
   }

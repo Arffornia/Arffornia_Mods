@@ -61,6 +61,11 @@ paths:
   in place when its structure forms (`FormsInPlace`) and powers crafts while it turns at 32 RPM or more (`KineticDrive`,
   4 SU per RPM). Power order: rotation, FE, fuel. The machine screen shows a fuel slot under a flame when the structure
   has fireboxes and a tank gauge for the fluid input or output (`MachineMenu.writeOpenData` flags).
+  The gas ports (`compat/mekanism/`, spec 035, registered only when Mekanism is loaded, data named as for Create) fit where a fluid
+  port does: beside them in the Settling Tank, in place of the fluid input port in the Assembler and the Injector, in place of a middle-layer
+  brick in the Smelter. A machine has one 4,000 mB tank, the `gas_tank` attachment of its master block, filled by the input port and
+  drained by the output port, by hand from either; radioactive chemicals are refused. No recipe uses gas yet. The models of the
+  formed Smelter and Assembler do not draw a gas port. GameTests: `GasPortGameTests`, through `MekanismTestSupport`.
   `arffornia:line` (`LineShape`): an entry, a straight run of 3x3 casing rings around an open centre (windows allowed
   in segment rings), then an exit block; ports sit in the end rings. The Tunnel Kiln (`machine/tunnel/`,
   `TunnelKilnGameTests`, 7x6x30 `platform_tunnel`) runs single-ingredient `arffornia:machine` recipes: each lot stays
@@ -122,10 +127,11 @@ paths:
   it was built from (channels molten while working, and
   the ports with `PortBlock.WORKING`, a state only this renderer sets: a port placed in the world never moves).
 - Hand-placed blocks: walls of the same block join through the model loader `arffornia:connected` (`client/model/ConnectedModel`,
-  5 tiles of 4 quarters). Models and textures are exported by Arffornia_Assets `node concepts/hand-blocks/v3/export.mjs` and copied
-  in; never edit them by hand. Every face of a connected model needs a `cullface` (`ShippedConnectedModelsTest`). A block with a mechanism
+  5 tiles of 4 quarters). Models and textures are exported by Arffornia_Assets `node concepts/hand-blocks/v3/export.mjs` (`v4/export.mjs` for the
+  energy and fluid ports and the Smelter and Assembler controllers) and copied in; never edit them by hand, except to drop a box without a
+  face, which makes Minecraft refuse the model (`PortLooksTest`). The window of a controller plays from the moment it is placed, since most formed machines hide it; the Alloy Furnace draws its Smelter controllers, so theirs play even when it is cold. Every face of a connected model needs a `cullface` (`ShippedConnectedModelsTest`). A block with a mechanism
   in front has a shape half a texel short (`FrontShape`) so the game lights the mechanism from outside: build it with `FrontShape.solid` and
-  override the support shape and pathfinding, or it stops carrying torches and redstone (`PortFrontGameTests`). Look at them with `make scene SCENE=hand_blocks`.
+  override the support shape and pathfinding, or it stops carrying torches and redstone (`PortFrontGameTests`). Look at them with `make scene SCENE=hand_blocks`, and with `SCENE=ports` for the ports in hand, by night and with pipes on formed machines.
 - Space Elevator (`block/spaceelevator/`, `rocket/`, `client/rocket/`): a rocket on a quay. The kit (`SpaceElevatorItem`)
   places a controller facing the player, the launch post; the quay is in front of it, the rocket and its tower behind.
   Everything about the shape comes from one file, `src/main/resources/arffornia/rocket/site.txt` (`RocketSite`: levels,

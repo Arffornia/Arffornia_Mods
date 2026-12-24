@@ -136,8 +136,11 @@ public final class DemoPilot {
             run("paid_" + phase, () -> click("deposit"), () -> site().stillNeeded().isEmpty());
             film("built_" + phase, () -> {
                 click("build");
-                mc.player.closeContainer();
-                stand(-16, -14, 10);
+                // Later: the server refuses a click from someone already out of reach.
+                afterMove = () -> {
+                    mc.player.closeContainer();
+                    stand(-16, -14, 10);
+                };
             }, () -> ticks > 100 && site().phase() == built);
             see("notice_" + phase, () -> mc.player.closeContainer(), () -> true);
             see("sign_" + phase, () -> {

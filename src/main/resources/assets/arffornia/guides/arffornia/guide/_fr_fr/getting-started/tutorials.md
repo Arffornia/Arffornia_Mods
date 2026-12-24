@@ -37,6 +37,14 @@ Après la visite, après la page des règles ou quand tu fermes la carte d'accue
 monde jusqu'à ton premier vrai objectif livré : fabrique un ascenseur spatial, pose-le, bâtis ses fondations, cible le premier objectif,
 livre. Une équipe qui a déjà un ascenseur spatial passe les premières étapes.
 
+## Ta première ligne
+
+Environ 6 minutes, dans une salle privée. Tu relies une fonderie à une Assembleuse : le goudron au seau, le charbon de bois
+à l'entonnoir. Tu apprends à faire la <ItemLink id="arffornia:tarred_plank" />, que demandent les objectifs après **Première énergie**. La
+même ligne continue ensuite dans ton monde, bâtie à ta façon.
+
+<CommandLink command="/tutorial begin first_line">Commencer la leçon</CommandLink> : `/tutorial begin first_line`
+
 ## Le guide de terrain
 
 La première fois qu'une chose nouvelle arrive (une recette bloquée, une machine sans énergie, une équipe rejointe),

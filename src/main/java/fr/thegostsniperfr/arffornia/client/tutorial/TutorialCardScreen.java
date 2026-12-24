@@ -291,6 +291,9 @@ public class TutorialCardScreen extends Screen {
     public void removed() {
         if (!answered && kind == Kind.ROOM_READY) {
             TutorialClient.request(Request.QUEUE_LATER, "");
+        } else if (!answered && kind == Kind.CONFIRM) {
+            // Nothing offers this card again: closing it with Escape must not leave the step without an end.
+            TutorialClient.report("confirm", "");
         }
     }
 

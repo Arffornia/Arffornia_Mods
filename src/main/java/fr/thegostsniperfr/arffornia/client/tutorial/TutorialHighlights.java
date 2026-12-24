@@ -109,7 +109,13 @@ public final class TutorialHighlights {
         if (screen == null) {
             return null;
         }
-        return TutorialClient.INSTANCE.highlights().stream().filter(highlight -> highlight.kind() == TutorialClient.Kind.WIDGET)
+        List<TutorialClient.Highlight> highlights = TutorialClient.INSTANCE.highlights();
+        // Without this the panel vanishes when a step ends inside a machine whose screen has nothing to do with the next one.
+        if (screen instanceof AbstractContainerScreen<?> container && container.getMenu() instanceof MachineMenu && !highlights.isEmpty()
+                && highlights.stream().allMatch(highlight -> highlight.kind() == TutorialClient.Kind.BLOCK)) {
+            return Component.translatable("gui.arffornia.tutorial.machine.leave");
+        }
+        return highlights.stream().filter(highlight -> highlight.kind() == TutorialClient.Kind.WIDGET)
                 .map(highlight -> guidance(screen, highlight).hint()).filter(Objects::nonNull).findFirst().orElse(null);
     }
 

@@ -112,6 +112,42 @@ public final class RocketScene {
         return shots;
     }
 
+    /** What each part hangs on, seen close: the lamps and their halos, the quay, and the goods of a goal that asks one item. */
+    static List<Shot> details(ServerLevel level, ServerPlayer player, BlockPos base) {
+        ElevatorScene.place(level, player, controller(base), Direction.SOUTH, ElevatorPhases.LAST);
+        List<Shot> shots = new ArrayList<>();
+        for (int size : new int[] {0, RocketSite.LAST_LEVEL}) {
+            String name = "rocket_details_" + size + "_";
+            shots.add(shot(base, size, name + "1_left_full", -0.001, NOON, -20, 6, 26, -10, 3, 15));
+            shots.add(shot(base, size, name + "2_right_full", -0.001, NOON, 20, 6, 26, 10, 3, 15));
+            shots.add(shot(base, size, name + "3_top_day_full", -0.001, NOON, 16, 70, 14, 0, 60, -8));
+            shots.add(shot(base, size, name + "4_top_night_full", -0.001, NIGHT, 16, 70, 14, 0, 60, -8));
+            shots.add(shot(base, size, name + "5_back_night_full", -0.001, NIGHT, -20, 60, -34, 0, 52, -6));
+            for (int seconds : new int[] {-30, -24, -18, -12, -6}) {
+                shots.add(shot(base, size, name + "6_crane_night_" + -seconds + "_full", seconds, NIGHT, 34, 40, 44, 0, 42, 0));
+            }
+        }
+        for (int phase = ElevatorPhases.FOUNDATION; phase < ElevatorPhases.LAST; phase++) {
+            int built = phase;
+            shots.add(play(base, "details_step_" + phase + "_full", 30, 22, 44, 0, 18, 0, server -> {
+                elevator(server, base).resize(0);
+                elevator(server, base).pad().setShow(null);
+                elevator(server, base).assumeBuilt(built);
+                server.overworld().setDayTime(NOON);
+            }, pad -> true));
+        }
+        shots.add(play(base, "details_one_item_1_asked_full", 0, 4, 27, 0, 2, 10, server -> {
+            elevator(server, base).assumeBuilt(ElevatorPhases.LAST);
+            goal(server, base, "one", "copper_ingot 16");
+        }, pad -> true));
+        shots.add(play(base, "details_one_item_2_line_full", -13, 3, 21, -9.5, 1, 14.5, server -> hopper(server, base, 0, new ItemStack(Items.COPPER_INGOT, 16)), RocketPad::isLoading));
+        for (int seconds : new int[] {-29, -26, -23, -20, -17, -14, -11}) {
+            shots.add(play(base, "details_one_item_3_crane_" + -seconds + "_full", 9, 14, 34, 0, 16, 4, server -> { }, pad -> seconds(server(level), base) > seconds));
+        }
+        shots.add(play(base, "details_one_item_4_ready_full", 0, 4, 27, 0, 2, 10, server -> { }, pad -> seconds(server(level), base) > -0.01));
+        return shots;
+    }
+
     static List<Shot> timings(ServerLevel level, ServerPlayer player, BlockPos base) {
         place(level, player, base);
         Timing g = Grade.GOAL.at(LEVEL);
@@ -241,8 +277,7 @@ public final class RocketScene {
     /** A hopper against the port of a stand, where a player would end a line. */
     private static void hopper(MinecraftServer server, BlockPos base, int stand, ItemStack... content) {
         BlockPos port = base.offset(stand == 0 ? -10 : 9, 0, 14);
-        Direction side = Direction.Plane.HORIZONTAL.stream().filter(way -> server.overworld().getBlockState(port.relative(way)).isAir()
-                || server.overworld().getBlockState(port.relative(way)).is(Blocks.HOPPER)).findFirst().orElseThrow();
+        Direction side = elevator(server, base).portFront(port).orElseThrow();
         BlockPos at = port.relative(side);
         server.overworld().setBlockAndUpdate(at, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, side.getOpposite()));
         for (int i = 0; i < content.length; i++) {

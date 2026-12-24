@@ -197,11 +197,11 @@ public final class RocketDemo {
                 + (server.overworld().getBlockEntity(line.chest()) instanceof ChestBlockEntity chest ? chest.getItem(0) : "gone")).join();
     }
 
-    /** The belts that fit beside the quay ports, at whatever level the site is or will be. */
+    /** The belts that fit before the quay ports, at whatever level the site is or will be. */
     public static List<QuayLine> linesOf(SpaceElevatorBlockEntity elevator) {
         BlockPos post = elevator.getBlockPos();
         return ElevatorLayout.itemPorts(elevator.level()).stream().map(port -> ElevatorLayout.toWorld(post, elevator.facing(), port))
-                .flatMap(port -> Direction.Plane.HORIZONTAL.stream().flatMap(out -> Stream.of(out.getClockWise(), out.getCounterClockWise()).map(drive -> new QuayLine(port, out, drive))))
+                .flatMap(port -> elevator.portFront(port).stream().flatMap(out -> Stream.of(out.getClockWise(), out.getCounterClockWise()).map(drive -> new QuayLine(port, out, drive))))
                 .filter(line -> line.cells().stream().map(cell -> ElevatorLayout.toLocal(post, elevator.facing(), cell)).allMatch(RocketDemo::isOnlyFloor)).toList();
     }
 

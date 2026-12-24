@@ -181,6 +181,9 @@ public final class SceneBuilder {
         if (scene.equals("rocket")) {
             shots.addAll(RocketScene.pictures(level, player, origin));
         }
+        if (scene.equals("rocket_details")) {
+            shots.addAll(RocketScene.details(level, player, origin));
+        }
         if (scene.equals("rocket_levels")) {
             shots.addAll(RocketScene.levels(level, player, origin));
         }

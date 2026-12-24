@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ElevatorLayoutTest {
@@ -74,5 +75,40 @@ class ElevatorLayoutTest {
             }
             assertEquals(ElevatorLayout.itemPorts(0), ElevatorLayout.itemPorts(level.index()), "the docks of level " + level.index());
         }
+    }
+
+    /** The mouth is drawn towards the front of the site, where the ground stays free. */
+    @Test
+    void everyDockOpensToTheFrontOfTheSite() {
+        for (RocketSite.Level level : RocketSite.LEVELS) {
+            for (BlockPos port : ElevatorLayout.itemPorts(level.index())) {
+                for (Direction facing : Direction.Plane.HORIZONTAL) {
+                    assertEquals(facing, ElevatorLayout.portFront(level.index(), port, facing).orElseThrow(), "level " + level.index() + " port " + port);
+                }
+                assertFalse(ElevatorLayout.isPart(level.index(), ElevatorPhases.LAST, port.south(-1)), "nothing stands before the port " + port);
+            }
+        }
+    }
+
+    @Test
+    void wantsGoRoundTheStands() {
+        List<String> wants = List.of("iron", "gold", "quartz");
+
+        assertEquals(List.of("iron", "quartz"), ElevatorLayout.ofStand(wants, 0, 2));
+        assertEquals(List.of("gold"), ElevatorLayout.ofStand(wants, 1, 2));
+    }
+
+    /** Brian, 2026-12-24: he brought one item, and the other stand showed a cable reel he never had. */
+    @Test
+    void aGoalOfOneItemShowsThatItemOnBothStands() {
+        List<String> wants = List.of("alloy");
+
+        assertEquals(List.of("alloy"), ElevatorLayout.ofStand(wants, 0, 2));
+        assertEquals(List.of("alloy"), ElevatorLayout.ofStand(wants, 1, 2));
+    }
+
+    @Test
+    void aQuayThatAsksNothingShowsNothing() {
+        assertEquals(List.of(), ElevatorLayout.ofStand(List.of(), 1, 2));
     }
 }

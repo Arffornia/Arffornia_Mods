@@ -21,34 +21,11 @@ public class CapabilityRegistration {
     @SubscribeEvent
     public static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
         // --- Space Elevator Capabilities  ---
-        event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
-                ModBlockEntities.SPACE_ELEVATOR_BE.get(),
-                (blockEntity, side) -> blockEntity.intake()
-        );
-
         event.registerBlock(
                 Capabilities.ItemHandler.BLOCK,
-                (level, pos, state, be, side) -> {
-                    if (state.getValue(SpaceElevatorPartBlock.LOOK) == PartLook.PORT) {
-                        SpaceElevatorBlockEntity elevator = SpaceElevatorPartBlock.controllerOf(level, pos).orElse(null);
-                        if (elevator != null) {
-                            BlockPos local = ElevatorLayout.toLocal(elevator.getBlockPos(), elevator.facing(), pos);
-                            return ElevatorLayout.isItemPort(elevator.level(), local) ? elevator.intake() : null;
-                        }
-                        return null;
-                    }
-                    if (side == Direction.UP) {
-                        return null;
-                    }
-
-                    BlockPos mainBlockPos = pos.below();
-                    if (level.getBlockEntity(mainBlockPos) instanceof SpaceElevatorBlockEntity mainBe) {
-                        return mainBe.intake();
-                    }
-
-                    return null;
-                },
+                (level, pos, state, be, side) -> state.getValue(SpaceElevatorPartBlock.LOOK) != PartLook.PORT ? null
+                        : SpaceElevatorPartBlock.controllerOf(level, pos).filter(elevator -> elevator.portFront(pos).filter(front -> front == side).isPresent())
+                        .map(SpaceElevatorBlockEntity::intake).orElse(null),
                 ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get()
         );
 

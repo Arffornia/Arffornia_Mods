@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -34,7 +35,7 @@ public final class ElevatorLayout {
     }
 
     /** One size of site: its cells by build phase, its box, its ports. */
-    private record Plan(List<List<Cell>> phases, Map<BlockPos, Integer> phaseAt, Map<BlockPos, Integer> partAt, Map<BlockPos, String> ports, BlockPos low, BlockPos high) {
+    private record Plan(List<List<Cell>> phases, Map<BlockPos, Integer> phaseAt, Map<BlockPos, Integer> partAt, Map<BlockPos, RocketSite.Port> ports, BlockPos low, BlockPos high) {
     }
 
     private static final List<Plan> PLANS = RocketSite.LEVELS.stream().map(level -> plan(level.index())).toList();
@@ -50,10 +51,10 @@ public final class ElevatorLayout {
         for (int phase = ElevatorPhases.KIT; phase <= ElevatorPhases.LAST; phase++) {
             phases.add(new ArrayList<>());
         }
-        Map<BlockPos, String> ports = new HashMap<>();
+        Map<BlockPos, RocketSite.Port> ports = new HashMap<>();
         for (RocketSite.Port port : RocketSite.ports(level)) {
             BlockPos at = new BlockPos(-port.x(), port.y(), POST_Z - port.z());
-            ports.put(at, port.name());
+            ports.put(at, port);
             phases.get(ElevatorPhases.FOUNDATION).add(new Cell(at, 255, PartLook.PORT));
         }
         for (RocketSite.Cell cell : RocketSite.cells(level)) {
@@ -113,8 +114,13 @@ public final class ElevatorLayout {
     }
 
     public static boolean isItemPort(int level, BlockPos local) {
-        String name = PLANS.get(level).ports().get(local);
-        return name != null && isStand(name);
+        RocketSite.Port port = PLANS.get(level).ports().get(local);
+        return port != null && isStand(port);
+    }
+
+    /** Which way the quay port at {@code local} opens when the controller faces {@code facing}; the model faces south. */
+    public static Optional<Direction> portFront(int level, BlockPos local, Direction facing) {
+        return isItemPort(level, local) ? Optional.of(Direction.from2DDataValue(PLANS.get(level).ports().get(local).front().get2DDataValue() + facing.get2DDataValue())) : Optional.empty();
     }
 
     /**
@@ -123,7 +129,7 @@ public final class ElevatorLayout {
      */
     public static Optional<BlockPos> standPort(int level, BlockPos local) {
         return itemPorts(level).stream().filter(port -> {
-            RocketSite.Stand stand = RocketSite.STANDS.get(PLANS.get(level).ports().get(port).charAt(0) - '0');
+            RocketSite.Stand stand = RocketSite.STANDS.get(PLANS.get(level).ports().get(port).name().charAt(0) - '0');
             double middleX = -stand.x() / 16, middleZ = -stand.z() / 16 + FRONT;
             return local.getY() <= STAND_TOP && (isWithin(local, port.getX(), port.getZ(), 1) || isWithin(local, middleX, middleZ, STAND_REACH));
         }).min(Comparator.comparingDouble(port -> port.distSqr(local)));
@@ -133,8 +139,20 @@ public final class ElevatorLayout {
         return Math.abs(local.getX() - x) <= reach && Math.abs(local.getZ() - z) <= reach;
     }
 
-    private static boolean isStand(String port) {
-        return Character.isDigit(port.charAt(0));
+    private static boolean isStand(RocketSite.Port port) {
+        return Character.isDigit(port.name().charAt(0));
+    }
+
+    /**
+     * What the stand at {@code place} of {@code stands} shows: wants go round the stands, and a stand left without one helps
+     * with another's, so that none waits empty or shows something nobody brought.
+     */
+    public static <T> List<T> ofStand(List<T> wants, int place, int stands) {
+        if (wants.isEmpty()) {
+            return List.of();
+        }
+        return place >= wants.size() ? List.of(wants.get(place % wants.size()))
+                : IntStream.iterate(place, i -> i < wants.size(), i -> i + stands).mapToObj(wants::get).toList();
     }
 
     /** The block above the controller, placed with it. */

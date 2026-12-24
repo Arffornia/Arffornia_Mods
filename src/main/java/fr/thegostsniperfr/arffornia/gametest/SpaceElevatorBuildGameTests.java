@@ -359,7 +359,7 @@ public final class SpaceElevatorBuildGameTests {
         elevator.buildNextPhase(player);
         BlockPos capsule = world(helper, elevator, ElevatorLayout.itemPorts(0).getLast());
 
-        IItemHandler port = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, capsule, Direction.EAST);
+        IItemHandler port = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, capsule, elevator.facing());
         ItemStack left = port == null ? ItemStack.EMPTY : ItemHandlerHelper.insertItemStacked(port, new ItemStack(Items.COPPER_BLOCK, 3), false);
 
         helper.assertTrue(helper.getLevel().getBlockState(capsule).getValue(SpaceElevatorPartBlock.LOOK) == PartLook.PORT, "the quay port stands");

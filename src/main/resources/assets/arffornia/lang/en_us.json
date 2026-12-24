@@ -90,7 +90,7 @@
   "gui.arffornia.space_elevator.module_done": "Delivered. Finish goals.",
   "gui.arffornia.space_elevator.module_complete": "Delivered. Nothing left to add.",
   "gui.arffornia.space_elevator.deliver": "Deliver",
-  "gui.arffornia.space_elevator.deliver_tooltip": "Takes the module items from your inventory and the Elevator storage. The quay takes them too, by hand or by pipe.",
+  "gui.arffornia.space_elevator.deliver_tooltip": "Takes the module items from your inventory and the Elevator storage. The quay takes them too, by hand or by a pipe at the open front of its ports.",
   "chat.arffornia.space_elevator.land_claimed": "A launch site cannot stand in another team's claim, at %1$s %2$s %3$s",
   "chat.arffornia.space_elevator.land_protected": "A launch site cannot stand in the protected station, at %1$s %2$s %3$s",
   "toast.arffornia.site_blocked.title": "Your launch site cannot grow yet",

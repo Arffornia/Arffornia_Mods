@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.rocket;
 
+import net.minecraft.core.Direction;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,6 +13,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * What the model says about the site, baked by {@code tools/rocket/bake.py} into {@value #RESOURCE}: where the stands
@@ -38,7 +41,8 @@ public final class RocketSite {
     public record Cell(int step, int x, int y, int z, int solid, boolean isHull) {
     }
 
-    public record Port(String name, int x, int y, int z) {
+    /** @param front the side its mouth opens to, the only one it works from */
+    public record Port(String name, int x, int y, int z, Direction front) {
     }
 
     private record Data(List<Stand> stands, List<Level> levels, List<List<Cell>> cells, List<List<Port>> ports) {
@@ -92,7 +96,7 @@ public final class RocketSite {
                     data.cells().add(new ArrayList<>());
                     data.ports().add(new ArrayList<>());
                 }
-                case "port" -> data.ports().get(Integer.parseInt(w[1])).add(new Port(w[2], Integer.parseInt(w[3]), Integer.parseInt(w[4]), Integer.parseInt(w[5])));
+                case "port" -> data.ports().get(Integer.parseInt(w[1])).add(new Port(w[2], Integer.parseInt(w[3]), Integer.parseInt(w[4]), Integer.parseInt(w[5]), Objects.requireNonNull(Direction.byName(w[6]))));
                 case "cell", "hull" -> {
                     for (int x = Integer.parseInt(w[5]); x <= Integer.parseInt(w[6]); x++) {
                         data.cells().get(Integer.parseInt(w[1])).add(new Cell(Integer.parseInt(w[2]), x, Integer.parseInt(w[3]), Integer.parseInt(w[4]), Integer.parseInt(w[7]), w[0].equals("hull")));

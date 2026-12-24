@@ -151,6 +151,11 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return noyauPort;
     }
 
+    /** The side the quay port at {@code port} opens to, the only one pipes, hoppers and belts reach it through. */
+    public Optional<Direction> portFront(BlockPos port) {
+        return ElevatorLayout.portFront(pad.level(), ElevatorLayout.toLocal(worldPosition, facing(), port), facing());
+    }
+
     /** Where the quay takes items, in the world. */
     public List<BlockPos> itemPorts() {
         return ElevatorLayout.itemPorts(pad.level()).stream().map(port -> ElevatorLayout.toWorld(worldPosition, facing(), port)).toList();

@@ -62,6 +62,7 @@ FACES = {
     "up": lambda a, b: [(a[0], b[1], a[2]), (b[0], b[1], a[2]), (a[0], b[1], b[2]), (b[0], b[1], b[2])],
     "down": lambda a, b: [(a[0], a[1], b[2]), (b[0], a[1], b[2]), (a[0], a[1], a[2]), (b[0], a[1], a[2])],
 }
+AHEAD = {"south": (0, 0, 1), "north": (0, 0, -1), "east": (1, 0, 0), "west": (-1, 0, 0)}
 IDENTITY = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0))
 
 
@@ -278,11 +279,13 @@ def main():
             cell = tuple(int(v) for v in np.floor((middle.min(0) + middle.max(0)) / 32))
             taken[cell] = name
             lines.append(f"port {level} {name[4:]} {cell[0]} {cell[1]} {cell[2]} {fronts[name]}")
+        # The bollard beside a port leans a hair into the place before its mouth, where a hopper or a belt goes.
+        mouths = {tuple(a + b for a, b in zip(cell, AHEAD[fronts[name]])) for cell, name in taken.items()}
         rows = {}
         for cell, (step, clouds, _) in cells.items():
             if cell == CONTROLLER or cell == (CONTROLLER[0], 1, CONTROLLER[2]) or cell[1] < 0 or cell in taken or not (GROUND[0] <= cell[0] < GROUND[1] and GROUND[2] <= cell[2] < GROUND[3]):
                 continue
-            mask = octants(np.concatenate(clouds))
+            mask = 0 if cell in mouths else octants(np.concatenate(clouds))
             if mask or cell[1] == 0:
                 rows.setdefault((step, cell[1], cell[2]), {})[cell[0]] = mask
         lines += runs(f"cell {level}", rows)

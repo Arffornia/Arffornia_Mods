@@ -102,13 +102,11 @@ public final class NoyauPortGameTests {
     }
 
     private static Direction outward(SpaceElevatorBlockEntity elevator) {
-        return Direction.Plane.HORIZONTAL.stream()
-                .filter(side -> !ElevatorLayout.isPart(elevator.level(), ElevatorPhases.LAST,
-                        ElevatorLayout.toLocal(elevator.getBlockPos(), elevator.facing(), elevator.itemPorts().getFirst().relative(side)))).findFirst().orElseThrow();
+        return elevator.portFront(elevator.itemPorts().getFirst()).orElseThrow();
     }
 
     private static IItemHandler handler(GameTestHelper helper, BlockPos port) {
-        return helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port, Direction.UP);
+        return helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port, Direction.NORTH);
     }
 
     private static int openStage(GameTestHelper helper, long team) {
@@ -449,7 +447,7 @@ public final class NoyauPortGameTests {
         FakePlayer player = builder(helper, team);
         SpaceElevatorBlockEntity elevator = placed(helper, player);
         BlockCapabilityCache<IItemHandler, Direction> pipe = BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK, helper.getLevel(),
-                world(helper, elevator, ElevatorLayout.itemPorts(0).getFirst()), Direction.UP);
+                world(helper, elevator, ElevatorLayout.itemPorts(0).getFirst()), Direction.NORTH);
         boolean absentBefore = pipe.getCapability() == null;
         stock(elevator, ElevatorPhases.FOUNDATION);
         elevator.buildNextPhase(player);

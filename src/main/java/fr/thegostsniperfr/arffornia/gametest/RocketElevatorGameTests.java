@@ -139,13 +139,15 @@ public final class RocketElevatorGameTests {
         FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
         SpaceElevatorBlockEntity elevator = withGoal(helper, player, team, asks("iron_ingot", 10));
         ItemStack iron = new ItemStack(Items.IRON_INGOT, 64);
-        BlockPos inFront = port(helper, elevator, 0).relative(elevator.facing());
+        BlockPos ahead = port(helper, elevator, 0).relative(elevator.facing());
+        BlockPos beside = Direction.Plane.HORIZONTAL.stream().map(ahead::relative)
+                .filter(at -> !at.equals(port(helper, elevator, 0)) && !helper.getLevel().getBlockState(at).isAir()).findFirst().orElseThrow();
 
-        useOn(helper, player, inFront, iron);
-        helper.assertTrue(iron.getCount() == 54, "the block in front of the port takes the 10 asked, left " + iron.getCount());
+        useOn(helper, player, beside, iron);
+        helper.assertTrue(iron.getCount() == 54, "the bollard beside the port takes the 10 asked, left " + iron.getCount());
 
         ItemStack sticks = new ItemStack(Items.STICK, 5);
-        useOn(helper, player, inFront, sticks);
+        useOn(helper, player, beside, sticks);
         helper.assertTrue(sticks.getCount() == 5, "what nobody asks for stays in the hand");
         SpaceElevatorBuildGameTests.forget(helper, elevator);
         helper.succeed();
@@ -181,7 +183,7 @@ public final class RocketElevatorGameTests {
         long team = GameTestIds.next();
         SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 70), asks("gold_ingot", 5));
         for (int i = 0; i < ElevatorLayout.itemPorts(0).size(); i++) {
-            IItemHandler handler = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port(helper, elevator, i), Direction.NORTH);
+            IItemHandler handler = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port(helper, elevator, i), elevator.facing());
 
             helper.assertTrue(handler != null, "port " + i + " takes pipes");
             helper.assertTrue(left(handler, Items.IRON_INGOT, 35) == 0, "port " + i + " takes its half of the iron");
@@ -195,10 +197,25 @@ public final class RocketElevatorGameTests {
         helper.succeed();
     }
 
-    /** The first free side of a port, where a player can put a hopper or a funnel. */
-    private static Direction freeSide(GameTestHelper helper, BlockPos port) {
-        return Direction.Plane.HORIZONTAL.stream().filter(side -> helper.getLevel().getBlockState(port.relative(side)).isAir()).findFirst()
-                .orElseThrow(() -> new IllegalStateException("no free side at " + port));
+    /** Pipes, hoppers and belts reach a port through its visible mouth only (owner, 2026-12-24). */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aQuayPortTakesItemsThroughItsMouthOnlyAndThePostThroughNoSide(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 70));
+        for (BlockPos port : elevator.itemPorts()) {
+            for (Direction side : Direction.values()) {
+                boolean isOpen = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port, side) != null;
+                helper.assertTrue(isOpen == (side == elevator.facing()), "port " + port + " is " + (isOpen ? "open" : "closed") + " to the " + side);
+            }
+            helper.assertTrue(helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port, null) == null, "nobody gets round the mouth by naming no side");
+            helper.assertTrue(helper.getLevel().getBlockState(port.relative(elevator.facing())).isAir(), "there is room for a hopper before the mouth");
+        }
+        for (Direction side : Direction.values()) {
+            helper.assertTrue(helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, elevator.getBlockPos(), side) == null
+                    && helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, elevator.getBlockPos().above(), side) == null, "the launch post shows no way in, " + side);
+        }
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
     }
 
     /** A player with an elytra hits the rocket on its pad, and flies through the place it left. */
@@ -225,7 +242,7 @@ public final class RocketElevatorGameTests {
         FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
         SpaceElevatorBlockEntity elevator = withGoal(helper, player, team, asks("iron_ingot", 4));
         BlockPos port = port(helper, elevator, 0);
-        Direction side = freeSide(helper, port);
+        Direction side = elevator.portFront(port).orElseThrow();
         BlockPos hopper = port.relative(side);
         helper.getLevel().setBlockAndUpdate(hopper, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, side.getOpposite()));
         ((HopperBlockEntity) helper.getLevel().getBlockEntity(hopper)).setItem(0, new ItemStack(Items.IRON_INGOT, 6));
@@ -258,7 +275,7 @@ public final class RocketElevatorGameTests {
         long team = GameTestIds.next();
         SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 4));
         BlockPos port = port(helper, elevator, 0);
-        Direction side = freeSide(helper, port);
+        Direction side = elevator.portFront(port).orElseThrow();
         Block funnel = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:andesite_funnel"));
         BlockState state = funnel.defaultBlockState();
         for (var property : state.getProperties()) {
@@ -286,7 +303,7 @@ public final class RocketElevatorGameTests {
         long team = GameTestIds.next();
         SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 4));
         BlockPos port = port(helper, elevator, 0);
-        Direction side = freeSide(helper, port);
+        Direction side = elevator.portFront(port).orElseThrow();
 
         Ae2ExportLine.build(helper.getLevel(), port.relative(side), side.getOpposite(), Items.IRON_INGOT);
 
@@ -396,7 +413,7 @@ public final class RocketElevatorGameTests {
         for (int i = 0; i < 2; i++) {
             BlockPos port = port(helper, elevator, i);
             helper.assertTrue(helper.getLevel().getBlockState(port).getBlock() instanceof SpaceElevatorPartBlock
-                    && helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port, null) != null, "port " + i + " of two works");
+                    && helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port, elevator.facing()) != null, "port " + i + " of two works");
         }
         SpaceElevatorBuildGameTests.forget(helper, elevator);
         helper.succeed();
@@ -649,7 +666,7 @@ public final class RocketElevatorGameTests {
         elevator.resize(0);
         target(helper, elevator, team, asks("iron_ingot", 5), asks("gold_ingot", 7));
         List<QuayLine> lines = List.of(RocketDemo.linesOf(elevator).getFirst(), RocketDemo.linesOf(elevator).getLast());
-        helper.assertTrue(lines.getFirst().out() == lines.getLast().out().getOpposite(), "one line on each side of the quay");
+        helper.assertTrue(!lines.getFirst().port().equals(lines.getLast().port()) && lines.stream().allMatch(line -> line.out() == elevator.facing()), "one line before each port");
         lines.forEach(line -> line.build(helper.getLevel()));
         ((ChestBlockEntity) helper.getLevel().getBlockEntity(lines.getFirst().chest())).setItem(0, new ItemStack(Items.IRON_INGOT, 5));
         ((ChestBlockEntity) helper.getLevel().getBlockEntity(lines.getLast().chest())).setItem(0, new ItemStack(Items.GOLD_INGOT, 7));

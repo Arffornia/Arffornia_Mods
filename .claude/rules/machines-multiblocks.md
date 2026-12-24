@@ -148,7 +148,8 @@ paths:
   stands, ports, collision by eighths of a block), and `assets/arffornia/rocket/level<n>.bin`, both baked from the
   Arffornia_Assets model by `make rocket-model ASSETS=<checkout>` with the reference motion of `RocketMotionTest`. Never
   edit them by hand; the same command swaps the model (`ROCKET_REF=<commit>` pins it, `tools/rocket/model-commit.txt` says
-  which one is in). A new lamp class or a lost moving bone stops the export. A film: `make scene-gpu SCENE=rocket_film`. `ElevatorLayout` turns them into cells by level and build phase.
+  which one is in). `RocketModelTest` checks, at every level and build step, that no part, solid cell or halo stands alone
+  in the air: halos follow the lit cubes of the model, never written positions. A new lamp class or a lost moving bone stops the export. A film: `make scene-gpu SCENE=rocket_film`. `ElevatorLayout` turns them into cells by level and build phase.
 - Every level stands on the same 24 x 30 blocks (`GROUND` in `bake.py`, `ElevatorLayoutTest`): a level only grows upwards.
 - Levels: a finished site (three phases of `ElevatorPhases`, paid from its storage) follows the team's stage
   (`SpaceElevatorBlockEntity.grow`: stage 1 is level 0, stage 4 and later level 3), never under a flying rocket, and only when
@@ -156,12 +157,15 @@ paths:
   waits while a neighbour's post nearby is not loaded: invisible blocks look alike. A claim counts as the team's
   own by its last seen roster (`StageKeys.membersOf`), so a site also grows with nobody online.
 - Quay: `Want.of` lists what the goal then the next build phase still ask, on the server. Every port of a stand takes any
-  of it, by pipe (`QuayIntake`, a plain item handler: hoppers, Create, AE2) or by hand (`QuayHand`), never more than asked,
+  of it, by pipe through its visible mouth only (`QuayIntake`, a plain item handler: hoppers, Create, AE2;
+  `ElevatorLayout.portFront`, baked with the model) or by hand from anywhere (`QuayHand`), never more than asked,
   and gives nothing back. What the goal does not ask goes on to `NoyauPort`, the
   stage module's intake, which has no block of its own: threshold and module come from the website's state (`StageModule`), never from
   constants. What it took waits in the Elevator's NBT (`NoyauLedger`); `NoyauDeliveries` sends it through the progression
   outbox only once the chunks around the port and the feeding player's file are on the disk, and under one event id until
   answered: sending earlier would count items a crash gives back.
+- Goods: `QuayGoods` draws the brought items themselves on the pallets, under the crane and in the hold; the sample goods of
+  the model are not baked. `ElevatorLayout.ofStand` says which wants a stand shows.
 - Flight: `RocketPad` (saved, sent in the update tag) holds the level, the last `RocketShow` (size, level, lever tick), since
   when the crane loads, and the flight that waits. One goal per flight: `LaunchState` says why the console's Launch button waits,
   and the server refuses a launch while the rocket is out. A right click on the post only opens the screen. It changes only on events; every pose is `RocketMotion.pose` of the world
@@ -185,5 +189,5 @@ paths:
   not `phase()`, says what stands. A controller saved before the rocket (no `layout` in its NBT) takes its tower down once
   somebody of its team is near, and drops the kit and materials.
 - GameTests: `RocketElevatorGameTests`, `SpaceElevatorBuildGameTests`, `SpaceElevatorSafetyGameTests` (templates written by
-  `tools/elevator/platform.py`, which reads `site.txt`). Pictures: `make scene SCENE=elevator|rocket|rocket_play|rocket_live`.
+  `tools/elevator/platform.py`, which reads `site.txt`). Pictures: `make scene SCENE=elevator|rocket|rocket_details|rocket_play|rocket_live`.
   Operators: `/arffornia rocket launch|jump|hold|resume` acts on the nearest site.

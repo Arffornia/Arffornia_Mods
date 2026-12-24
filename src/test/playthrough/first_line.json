@@ -292,7 +292,7 @@
         },
         {
           "do": "wait_screen",
-          "screen": "AssemblerScreen"
+          "screen": "MachineScreen"
         },
         {
           "do": "expect_guide",

@@ -5,6 +5,14 @@ final class EarlyClock {
     static final String TEST_CLOCK = "arffornia.earlywindow.testClock";
     private final long start = System.nanoTime();
 
+    EarlyClock() {
+        System.setProperty(TitleScenery.CLOCK_START, Long.toString(start));
+    }
+
+    static boolean frozen() {
+        return System.getProperty(TEST_CLOCK) != null;
+    }
+
     float seconds() {
         String frozen = System.getProperty(TEST_CLOCK);
         if (frozen != null) {

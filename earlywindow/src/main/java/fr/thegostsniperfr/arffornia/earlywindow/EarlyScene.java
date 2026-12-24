@@ -7,49 +7,50 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
-import net.neoforged.fml.earlydisplay.ElementShader;
+import javax.annotation.Nullable;
 import net.neoforged.fml.earlydisplay.RenderElement;
-import net.neoforged.fml.earlydisplay.SimpleBufferBuilder;
 import net.neoforged.fml.loading.progress.StartupNotificationManager;
-import org.lwjgl.BufferUtils;
 import org.lwjgl.stb.STBImageWrite;
+import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The round 4b early window of spec 007 (Assets `early/window-line.html`): night backdrop, the
- * assembly line drawn live from baked layers ({@link EarlyFactory}), the baked logo and wordmark, then every line a player reads
- * drawn live in their language. Coordinates are the mock-up's 854x480 CSS pixels.
+ * The title screen before its menu: the same place, veil, brand and line of the day at the same pixels
+ * ({@link TitleScenery}), and a progress block where the menu puts its place switch. When the title screen opens behind
+ * this window, only the block goes and the plates come.
  */
-final class EarlyScene {
+final class EarlyScene implements AutoCloseable {
     static final String FIRST_FRAME_MARKER = "[arffornia-earlywindow] FIRST_FRAME";
     private static final Logger LOGGER = LoggerFactory.getLogger("ArfforniaEarlyWindow");
     private static final AtomicReference<Shot> SHOT = new AtomicReference<>();
     /** Test hook: told the start and end (nanoTime) of every paint. */
     static volatile java.util.function.BiConsumer<Long, Long> paintProbe;
-    // Above the 12 units Minecraft's GlStateManager tracks, so the overlay phase cannot clobber them.
-    private static final int UNIT = 20;
-    private static final float LINE_X = 187, LINE_Y = 20, LINE_W = 480, LINE_H = 288;
-    private static final float BAR_X = 252, BAR_Y = 416, BAR_W = 350, BAR_H = 4;
-    private static final float MOTD_MAX_WIDTH = 760;
+    private static final float BAR_WIDTH = 760, FILL_INSET = 6, SPLASH_MEASURE = 48;
 
     private record Shot(Path file, CompletableFuture<Path> done) {}
 
     private final EarlyStrings strings;
     private final String motd;
     private final String eyebrow;
+    private final boolean still;
     private final EarlyClock clock = new EarlyClock();
     private final LoadingProgress progress = new LoadingProgress();
-    private final SimpleBufferBuilder bb = new SimpleBufferBuilder(1);
-    private EarlyTexture backdrop, overlay;
-    private EarlyFactory line;
-    private EarlyFont small, legal, motdFont, motdFontSmall;
+    private final EarlyPictures pictures;
+    private final EarlyPen pen;
+    @Nullable private TitleLayout layout;
+    @Nullable private SplashLayout splash;
+    private int width, height;
+    private float shown = LoadingProgress.LAUNCHER_SHARE, lastPaint;
     private boolean firstFrameAnnounced;
 
-    EarlyScene(EarlyStrings strings, String motd) {
+    EarlyScene(EarlyStrings strings, EarlyOptions options, String motd) {
         this.strings = strings;
         this.motd = motd;
+        this.still = options.still();
         this.eyebrow = strings.get("gui.arffornia.brand.eyebrow", EarlyStrings.season());
+        this.pictures = new EarlyPictures(options.place());
+        this.pen = new EarlyPen(strings.alphabet(eyebrow, motd));
     }
 
     /** Test hook: the next painted frame is written to {@code file} as PNG. */
@@ -59,56 +60,36 @@ final class EarlyScene {
         return shot.done();
     }
 
-    private void init(int scale) {
-        String suffix = scale >= 2 ? "@2x" : "";
-        backdrop = EarlyTexture.load("backdrop" + suffix + ".png");
-        overlay = EarlyTexture.load("overlay" + (scale >= 3 ? "@4x" : suffix) + ".png", true, false);
-        line = new EarlyFactory("factory");
-        ByteBuffer ttf = EarlyTexture.resource("ChakraPetch-Medium.ttf");
-        small = new EarlyFont(ttf, 10.5f, scale);
-        legal = new EarlyFont(ttf, 10f, scale);
-        motdFont = new EarlyFont(ttf, 14f, scale);
-        motdFontSmall = new EarlyFont(ttf, 12f, scale);
+    String place() {
+        return pictures.name();
     }
 
     void paint(RenderElement.DisplayContext ctx) {
         long started = System.nanoTime();
-        int s = ctx.scale();
-        if (backdrop == null) {
-            init(s);
+        int unit = glGetInteger(GL_ACTIVE_TEXTURE);
+        pen.begin(ctx.elementShader(), Math.min(ctx.scaledWidth() / 1920f, ctx.scaledHeight() / 1080f));
+        if (ctx.scaledWidth() != width || ctx.scaledHeight() != height) {
+            fit(ctx.scaledWidth(), ctx.scaledHeight());
         }
-        float t = clock.seconds();
-        var snap = progress.update(bars(), t);
-        ElementShader shader = ctx.elementShader();
-        int alpha = 255;
+        float now = clock.seconds(), t = still ? TitleScenery.STILL_AT : now;
 
-        image(shader, backdrop, 0, 0, 854, 480, 0, 0, 1, 1, s, white(alpha));
-        float k = LINE_W / line.width();
-        line.draw((texture, xy, u0, v0, u1, v1, colour) -> quad(shader, texture, xy, LINE_X, LINE_Y, k, u0, v0, u1, v1, s, colour), t, alpha);
-        image(shader, overlay, 0, 0, 854, 480, 0, 0, 1, 1, s, white(alpha));
-
-        bar(shader, snap.fraction(), s, alpha);
-
-        text(shader, small, eyebrow, centred(small, eyebrow, 1.9f), 318, 1.9f, rgba(0xff, 0xb3, 0x6b, alpha));
-        EarlyFont mf = motdFont.width(motd, 0) <= MOTD_MAX_WIDTH ? motdFont : motdFontSmall;
-        text(shader, mf, motd, centred(mf, motd, 0), 385, 0, rgba(0xe6, 0xec, 0xef, (int) (alpha * 0.9f)));
-        int statusColour = rgba(0x8d, 0xa0, 0xab, alpha);
-        text(shader, small, strings.get(snap.stage().key()), BAR_X, 427, 0.2f, statusColour);
-        if (snap.total() > 0) {
-            String count = snap.current() + " / " + snap.total();
-            text(shader, small, count, BAR_X + BAR_W - small.width(count, 0.2f), 427, 0.2f, statusColour);
+        TitleScenery.night(pen, layout);
+        if (pictures.place() != null) {
+            TitleScenery.place(pen, layout, pictures.name(), pictures.place(), pictures, 0, 0, still, t, 1);
         }
-        String disclaimer = strings.get("gui.arffornia.brand.disclaimer");
-        text(shader, legal, disclaimer, centred(legal, disclaimer, 0.4f), 457, 0.4f, rgba(0xff, 0xff, 0xff, (int) (alpha * 0.55f)));
-        glActiveTexture(GL_TEXTURE0);
+        TitleScenery.veil(pen, layout, t);
+        TitleScenery.column(pen, () -> {
+            TitleScenery.brand(pen, layout, eyebrow, pictures.word(), pictures);
+            if (splash != null) {
+                pen.splash(splash, TitleScenery.splashX(pictures.word()), TitleScenery.splashY(splash), still ? 1 : SplashLayout.pulse(t));
+            }
+        });
+        loading(progress.update(bars(), now), now);
+        TitleScenery.disclaimer(pen, layout, strings.get("gui.arffornia.title.disclaimer"));
+        pen.end();
+        glActiveTexture(unit);
+        announceFirstFrame();
 
-        if (!firstFrameAnnounced) {
-            firstFrameAnnounced = true;
-            // The launcher splash watches the game's stdout for this exact line (spec 007 item 9).
-            System.out.println(FIRST_FRAME_MARKER);
-            System.out.flush();
-            LOGGER.info("First frame drawn ({}x scale, language {})", s, strings.language());
-        }
         var probe = paintProbe;
         if (probe != null) {
             glFinish();
@@ -120,99 +101,65 @@ final class EarlyScene {
         }
     }
 
+    private void fit(int w, int h) {
+        if (layout == null) pictures.upload();
+        width = w;
+        height = h;
+        layout = TitleLayout.of(w, h);
+        pen.forgetFonts();
+        splash = motd.isEmpty() ? null : SplashLayout.of(motd, s -> pen.width(s, TitlePen.DISPLAY, (int) SPLASH_MEASURE) / SPLASH_MEASURE);
+    }
+
+    private void loading(LoadingProgress.Snapshot snap, float now) {
+        shown = still || EarlyClock.frozen() ? snap.fraction() : shown + (snap.fraction() - shown) * (1 - (float) Math.exp((lastPaint - now) * 8));
+        lastPaint = now;
+        TitleLayout.Bar place = layout.bar(0, 0);
+        float x = place.x(), y = place.y(), h = place.h(), fill = (BAR_WIDTH - 2 * FILL_INSET) * shown, line = y - (layout.small() ? 34 : 28);
+        String stage = strings.get(snap.stage().key());
+        if (snap.total() > 0) stage = strings.get("gui.arffornia.loading.count", stage, snap.current(), snap.total());
+        pen.text(stage, TitlePen.DISPLAY, 26, layout.atLeast(14), x, line, TitleScenery.INK, TitlePen.Align.LEFT);
+        pen.text(strings.get("gui.arffornia.loading.percent", (int) (shown * 100 + 0.5f)), TitlePen.DISPLAY, 26, layout.atLeast(14), x + BAR_WIDTH, line,
+                TitleScenery.AMBER, TitlePen.Align.RIGHT);
+        TitleScenery.block(pen, x, y, BAR_WIDTH, h, TitleScenery.KEY);
+        pen.rect(x + FILL_INSET, y + FILL_INSET, BAR_WIDTH - 2 * FILL_INSET, h - 2 * FILL_INSET, TitleScenery.KEY[0]);
+        if (fill * pen.k >= 2) TitleScenery.block(pen, x + FILL_INSET, y + FILL_INSET, fill, h - 2 * FILL_INSET, TitleScenery.LIT);
+    }
+
+    private void announceFirstFrame() {
+        if (firstFrameAnnounced) return;
+        firstFrameAnnounced = true;
+        // The launcher splash watches the game's stdout for this exact line (spec 007 item 9).
+        System.out.println(FIRST_FRAME_MARKER);
+        System.out.flush();
+        LOGGER.info("First frame drawn ({}x{}, {} s after the start of the window, language {})", width, height, clock.seconds(), strings.language());
+    }
+
     private static List<LoadingProgress.Bar> bars() {
         return StartupNotificationManager.getCurrentProgress().stream()
                 .map(pm -> new LoadingProgress.Bar(pm.name(), pm.steps(), pm.current()))
                 .toList();
     }
 
-    private void image(ElementShader shader, EarlyTexture tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1, int s, int colour) {
-        image(shader, tex.id(), x, y, w, h, u0, v0, u1, v1, s, colour);
-    }
-
-    private void image(ElementShader shader, int texture, float x, float y, float w, float h, float u0, float v0, float u1, float v1, int s, int colour) {
-        glActiveTexture(GL_TEXTURE0 + UNIT);
-        glBindTexture(GL_TEXTURE_2D, texture);
-        shader.updateTextureUniform(UNIT);
-        shader.updateRenderTypeUniform(ElementShader.RenderType.TEXTURE);
-        bb.begin(SimpleBufferBuilder.Format.POS_TEX_COLOR, SimpleBufferBuilder.Mode.QUADS);
-        bb.pos(x * s, y * s).tex(u0, v0).colour(colour).endVertex();
-        bb.pos((x + w) * s, y * s).tex(u1, v0).colour(colour).endVertex();
-        bb.pos(x * s, (y + h) * s).tex(u0, v1).colour(colour).endVertex();
-        bb.pos((x + w) * s, (y + h) * s).tex(u1, v1).colour(colour).endVertex();
-        bb.draw();
-    }
-
-    /** A quad from scene px corners (top-left, top-right, bottom-left, bottom-right), placed at x, y in window px. */
-    private void quad(ElementShader shader, int texture, float[] xy, float x, float y, float k, float u0, float v0, float u1, float v1, int s, int colour) {
-        glActiveTexture(GL_TEXTURE0 + UNIT);
-        glBindTexture(GL_TEXTURE_2D, texture);
-        shader.updateTextureUniform(UNIT);
-        shader.updateRenderTypeUniform(ElementShader.RenderType.TEXTURE);
-        bb.begin(SimpleBufferBuilder.Format.POS_TEX_COLOR, SimpleBufferBuilder.Mode.QUADS);
-        bb.pos((x + xy[0] * k) * s, (y + xy[1] * k) * s).tex(u0, v0).colour(colour).endVertex();
-        bb.pos((x + xy[2] * k) * s, (y + xy[3] * k) * s).tex(u1, v0).colour(colour).endVertex();
-        bb.pos((x + xy[4] * k) * s, (y + xy[5] * k) * s).tex(u0, v1).colour(colour).endVertex();
-        bb.pos((x + xy[6] * k) * s, (y + xy[7] * k) * s).tex(u1, v1).colour(colour).endVertex();
-        bb.draw();
-    }
-
-    private void bar(ElementShader shader, float fraction, int s, int alpha) {
-        float w = BAR_W * fraction;
-        if (w < 1) return;
-        int from = rgba(0xff, 0xb3, 0x6b, alpha);
-        int to = lerp(from, rgba(0xe0, 0x70, 0x3c, alpha), fraction);
-        shader.updateTextureUniform(0);
-        shader.updateRenderTypeUniform(ElementShader.RenderType.BAR);
-        bb.begin(SimpleBufferBuilder.Format.POS_TEX_COLOR, SimpleBufferBuilder.Mode.QUADS);
-        bb.pos(BAR_X * s, BAR_Y * s).tex(0, 0).colour(from).endVertex();
-        bb.pos((BAR_X + w) * s, BAR_Y * s).tex(0, 0).colour(to).endVertex();
-        bb.pos(BAR_X * s, (BAR_Y + BAR_H) * s).tex(0, 0).colour(from).endVertex();
-        bb.pos((BAR_X + w) * s, (BAR_Y + BAR_H) * s).tex(0, 0).colour(to).endVertex();
-        bb.draw();
-    }
-
-    private void text(ElementShader shader, EarlyFont font, String text, float x, float top, float tracking, int colour) {
-        glActiveTexture(GL_TEXTURE0 + UNIT);
-        glBindTexture(GL_TEXTURE_2D, font.texture());
-        shader.updateTextureUniform(UNIT);
-        shader.updateRenderTypeUniform(ElementShader.RenderType.FONT);
-        bb.begin(SimpleBufferBuilder.Format.POS_TEX_COLOR, SimpleBufferBuilder.Mode.QUADS);
-        font.draw(bb, text, x, top, tracking, colour);
-        bb.draw();
-    }
-
-    private static float centred(EarlyFont font, String text, float tracking) {
-        return (854 - font.width(text, tracking)) / 2f;
-    }
-
-    /** FML's vertex colour is packed little-endian RGBA. */
-    static int rgba(int r, int g, int b, int a) {
-        return (a & 0xff) << 24 | (b & 0xff) << 16 | (g & 0xff) << 8 | (r & 0xff);
-    }
-
-    private static int white(int alpha) {
-        return rgba(255, 255, 255, alpha);
-    }
-
-    private static int lerp(int a, int b, float k) {
-        int out = 0;
-        for (int shift = 0; shift < 32; shift += 8) {
-            int ca = (a >>> shift) & 0xff, cb = (b >>> shift) & 0xff;
-            out |= Math.round(ca + (cb - ca) * k) << shift;
-        }
-        return out;
+    /** Gives back every picture and glyph. The window's context is current. */
+    @Override
+    public void close() {
+        pictures.close();
+        pen.close();
     }
 
     private static void writeShot(Shot shot, RenderElement.DisplayContext ctx) {
         int w = ctx.scaledWidth(), h = ctx.scaledHeight();
-        ByteBuffer pixels = BufferUtils.createByteBuffer(w * h * 4);
-        glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-        // The early framebuffer is presented flipped, so its first row is the top of the picture.
-        if (STBImageWrite.stbi_write_png(shot.file().toString(), w, h, 4, pixels, w * 4)) {
-            shot.done().complete(shot.file());
-        } else {
-            shot.done().completeExceptionally(new IllegalStateException("stbi_write_png failed for " + shot.file()));
+        ByteBuffer pixels = MemoryUtil.memAlloc(w * h * 4);
+        try {
+            glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+            // The early framebuffer is presented flipped, so its first row is the top of the picture.
+            if (STBImageWrite.stbi_write_png(shot.file().toString(), w, h, 4, pixels, w * 4)) {
+                shot.done().complete(shot.file());
+            } else {
+                shot.done().completeExceptionally(new IllegalStateException("stbi_write_png failed for " + shot.file()));
+            }
+        } finally {
+            MemoryUtil.memFree(pixels);
         }
     }
 }

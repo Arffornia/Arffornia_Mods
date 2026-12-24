@@ -40,7 +40,7 @@ final class TitleTextures {
     private static final Map<String, Integer> IDS = new HashMap<>();
     private static final Map<String, CompletableFuture<Pixels>> DECODING = new HashMap<>();
     @Nullable private static TitleArt art;
-    private static boolean uploadedThisFrame;
+    private static boolean uploadedThisFrame, all;
 
     private record Pixels(ByteBuffer data, int w, int h) {}
 
@@ -51,16 +51,37 @@ final class TitleTextures {
         return art;
     }
 
-    static void newFrame() {
+    /** {@code everything}: upload whatever is decoded at once, while the loading window still hides a slow frame. */
+    static void newFrame(boolean everything) {
         uploadedThisFrame = false;
+        all = everything;
+    }
+
+    /** Starts to decode the pictures of one place and of the menu. */
+    static void prepare(String place) {
+        TitleArt.Place p = art().places().get(place);
+        decoding(place + ".jpg");
+        for (int i = 0; i < p.regions().size(); i++) decoding(place + "_" + i + ".jpg");
+        if (p.near() != null) decoding(place + "_near.png");
+        decoding(TitleScenery.WORD);
+        decoding(PLATES);
+        art().stages().forEach((name, stage) -> {
+            decoding("stage_" + name + ".png");
+            if (stage.anim() != null) decoding("stage_" + name + "_anim.png");
+        });
+    }
+
+    @Nullable
+    private static CompletableFuture<Pixels> decoding(String file) {
+        return IDS.containsKey(file) ? null : DECODING.computeIfAbsent(file, f -> CompletableFuture.supplyAsync(() -> decode(f), Util.backgroundExecutor()));
     }
 
     /** The GL texture of {@code file}, or 0 while it is on its way (or cannot be read). Render thread. */
     static int id(String file) {
         Integer id = IDS.get(file);
         if (id != null) return id;
-        CompletableFuture<Pixels> decoding = DECODING.computeIfAbsent(file, f -> CompletableFuture.supplyAsync(() -> decode(f), Util.backgroundExecutor()));
-        if (uploadedThisFrame || !decoding.isDone()) return 0;
+        CompletableFuture<Pixels> decoding = decoding(file);
+        if (uploadedThisFrame && !all || !decoding.isDone()) return 0;
         DECODING.remove(file);
         int uploaded = 0;
         try {

@@ -11,8 +11,8 @@ import net.neoforged.fml.loading.progress.StartupNotificationManager;
 /**
  * Layer 1 of the spec 007 screen tests: the real provider, outside Minecraft, with a frozen clock and
  * a scripted progress feed. Writes {@code loading.<locale>.<t>.png} for each scripted moment.
- * usage: EarlyWindowShots <outDir> <locale> [motdDir], where motdDir holds {@code motd.<en|fr>.txt} as the title screen
- * caches them.
+ * usage: EarlyWindowShots <outDir> <locale> <width>x<height> <place> [motdDir], where motdDir holds {@code motd.<en|fr>.txt}
+ * as the title screen caches them.
  */
 public final class EarlyWindowShots {
     private static final float[] TIMES = { 0.5f, 6f, 13.5f };
@@ -22,20 +22,21 @@ public final class EarlyWindowShots {
         String locale = args[1];
         Path game = Files.createTempDirectory("arffornia-early-");
         Files.writeString(game.resolve("options.txt"), "lang:" + locale + "\n");
-        if (args.length > 2) {
+        String[] size = args[2].split("x");
+        Files.writeString(Files.createDirectories(game.resolve("config")).resolve("arffornia-client.toml"), "[title]\n\tplace = \"" + args[3] + "\"\n");
+        if (args.length > 4) {
             Path cache = Files.createDirectories(game.resolve(MotdCache.DIRECTORY));
             for (String language : new String[] { "en", "fr" }) {
-                Path line = Path.of(args[2]).resolve("motd." + language + ".txt");
+                Path line = Path.of(args[4]).resolve("motd." + language + ".txt");
                 if (Files.exists(line)) Files.copy(line, cache.resolve(line.getFileName()));
             }
         }
         FMLPaths.loadAbsolutePaths(game);
         FMLConfig.load();
-        FMLConfig.updateConfig(FMLConfig.ConfigValue.EARLY_WINDOW_FBSCALE, 2);
         System.setProperty(EarlyClock.TEST_CLOCK, "0");
 
         Runnable tick = new ArfforniaEarlyWindow().initialize(new String[] {
-                "--fml.mcVersion", "1.21.1", "--fml.neoForgeVersion", "21.1.172", "--width", "854", "--height", "480" });
+                "--fml.mcVersion", "1.21.1", "--fml.neoForgeVersion", "21.1.172", "--width", size[0], "--height", size[1] });
         ProgressMeter early = StartupNotificationManager.addProgressBar("EARLY", 0);
         ProgressMeter construction = null, minecraft = null;
         int failures = 0;

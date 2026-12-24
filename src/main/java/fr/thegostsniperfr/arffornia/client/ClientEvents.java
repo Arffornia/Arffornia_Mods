@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import fr.thegostsniperfr.arffornia.client.web.ProgressionWebSession;
 import fr.thegostsniperfr.arffornia.client.web.WebProgression;
 import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
+import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -39,6 +40,9 @@ public class ClientEvents {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
-        ProgressionWebSession.INSTANCE.tick();
+        // Between two servers of the proxy there is nobody to ask.
+        if (Minecraft.getInstance().getConnection() != null) {
+            ProgressionWebSession.INSTANCE.tick();
+        }
     }
 }

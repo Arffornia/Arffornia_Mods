@@ -40,7 +40,7 @@
   "gui.arffornia.energy.kfe": "%s kFE",
   "gui.arffornia.energy.tooltip": "%s / %s",
   "gui.arffornia.space_elevator.launch": "Launch",
-  "gui.arffornia.space_elevator.launch.away": "Ready in %s",
+  "gui.arffornia.space_elevator.launch.away": "Away %s",
   "gui.arffornia.space_elevator.launch.loading": "Loading %s",
   "gui.arffornia.space_elevator.launch_tooltip.away": "The rocket is out: one goal per flight. Prepare the next one now, it launches once the rocket is back and fuelled.",
   "gui.arffornia.space_elevator.launch_tooltip.loading": "Everything is delivered. The crane loads the rocket.",

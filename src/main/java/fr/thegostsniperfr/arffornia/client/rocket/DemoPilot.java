@@ -189,6 +189,7 @@ public final class DemoPilot {
         seeAt("third_separation", g -> g.separation + 0.6);
         seeAt("third_flip", g -> g.separation + 3.5);
         seeAt("third_boostback", g -> g.separation + 7);
+        seeAt("third_fins", g -> g.separation + RocketMotion.UPRIGHT[1] + 1.2);
         run("third_camera_left", RocketCamera::leave, () -> !RocketCamera.active());
         see("third_from_the_ground", () -> stand(-40, 60, 40), () -> seconds() >= site().pad().show().timing().boostersCaught - 4);
         run("third_other_world", () -> travel(Level.NETHER), () -> ticks > 60 && RocketClient.nearest(false) == null);

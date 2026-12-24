@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
+import fr.thegostsniperfr.arffornia.client.guide.PinnedList;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
@@ -105,6 +106,7 @@ public final class MultiblockHologram {
     private static final int MESSAGE_TICKS = 60;
     /** A machine this far out of the window, in windows, loses its sign instead of leaving it at the edge. */
     private static final float OUT_OF_VIEW = 0.2F;
+    private static final int LISTING_TICKS = 5;
     private static final List<String> DRIVES = List.of("firebox", "energy_input_port", "kinetic_input_port");
 
     private static final HologramTarget TARGET = new HologramTarget();
@@ -133,6 +135,7 @@ public final class MultiblockHologram {
     @Nullable
     private static BuildSign.LaidAim laidAim;
     private static long messageUntil = Long.MIN_VALUE;
+    private static long listedUntil = Long.MIN_VALUE;
     /** The last structure seen complete: when its controller turns into the machine, the sign says how to feed it. */
     @Nullable
     private static Complete complete;
@@ -167,6 +170,12 @@ public final class MultiblockHologram {
         pinned = trigger;
     }
 
+    /** Whether the plate of a machine close by tells the blocks left one by one, in sight or just out of it. */
+    public static boolean isListingParts() {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && level.getGameTime() < listedUntil;
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -177,6 +186,7 @@ public final class MultiblockHologram {
             complete = null;
             formedUntil = Long.MIN_VALUE;
             messageUntil = Long.MIN_VALUE;
+            listedUntil = Long.MIN_VALUE;
         }
         if (level == null) {
             return;
@@ -388,6 +398,7 @@ public final class MultiblockHologram {
             suggest(player, front);
         }
         cachedSign = sign(definition, level, cachedProgress);
+        PinnedList.built(level, trigger, definition, isReady ? Map.of() : cachedProgress.remaining());
         formation.ifPresent(formed -> {
             complete = new Complete(trigger, definition, cachedBounds, DRIVES.stream().filter(drive -> formed.positions().stream()
                     .anyMatch(pos -> BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getPath().equals(drive))).findFirst());
@@ -457,6 +468,9 @@ public final class MultiblockHologram {
         }
         if (sign == null) {
             return;
+        }
+        if (!sign.parts().isEmpty() && BuildSign.Reach.of(distance) != BuildSign.Reach.FAR) {
+            listedUntil = level.getGameTime() + LISTING_TICKS;
         }
         Vec2 at = onScreen(event, minecraft, top(cachedBounds, SIGN_LIFT));
         if (at != null) {

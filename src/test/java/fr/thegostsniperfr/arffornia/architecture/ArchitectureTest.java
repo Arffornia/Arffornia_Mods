@@ -155,6 +155,7 @@ class ArchitectureTest {
     static final Map<String, Set<String>> OTHER_USES = Map.of(
             BASE + ".client.screen.smelter.SmelterScreen", Set.of("COAL", "GUNPOWDER", "REDSTONE", "REDSTONE_TORCH"),
             BASE + ".client.guide.RecipeTab", Set.of("COAL"),
+            BASE + ".client.guide.MachineSheetScreen", Set.of("CHEST"),
             BASE + ".client.ponder.ArfforniaScenes", Set.of("COAL", "WOOD_TAR_BUCKET"));
 
     @Test

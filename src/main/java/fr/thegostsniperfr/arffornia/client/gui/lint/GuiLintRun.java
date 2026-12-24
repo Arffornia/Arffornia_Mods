@@ -38,6 +38,8 @@ import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
 import fr.thegostsniperfr.arffornia.client.guide.MachineSheetScreen;
+import fr.thegostsniperfr.arffornia.client.guide.PinnedList;
+import fr.thegostsniperfr.arffornia.client.guide.SeenChests;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.tutorial.TipToast;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCardScreen;
@@ -111,6 +113,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -137,7 +140,9 @@ public final class GuiLintRun {
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
             "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
-            "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler");
+            "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler",
+            "machine_sheet_materials_assembler", "pin_blocks");
+    private static final String PIN = "pin_";
     private static final String SHEET = "machine_sheet_";
     /** Set with -PguiLintOnly: only the screens whose name starts with it, for a quick look; the full run leaves it empty. */
     private static final String ONLY = System.getProperty("arffornia.guiLint.only", "");
@@ -174,6 +179,8 @@ public final class GuiLintRun {
     /** Unformed Smelter controllers for the hologram shots, one block above the ground but the buried one. */
     private static final BlockPos LONE = new BlockPos(20, 1, 0);
     private static final BlockPos HALF_BUILT = new BlockPos(30, 1, 0);
+    /** A barrel under the ground, for the counts of the chests seen. */
+    private static final BlockPos STORE = new BlockPos(0, -2, 0);
     private static final BlockPos BURIED = new BlockPos(40, 0, 0);
 
     private GuiLintRun() {
@@ -295,6 +302,7 @@ public final class GuiLintRun {
             // or the first bricks in hand bring vanilla's recipe toast into the shot
             server.getPlayerList().getPlayers().getFirst().awardRecipes(server.getRecipeManager().getRecipes());
             level.setBlockAndUpdate(base.offset(-2, 0, -6), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
+            level.setBlockAndUpdate(STORE.offset(base), Blocks.BARREL.defaultBlockState());
             level.setBlockAndUpdate(LONE.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
             level.setBlockAndUpdate(BURIED.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
             BlockPos half = HALF_BUILT.offset(base);
@@ -346,18 +354,28 @@ public final class GuiLintRun {
                 : new ClientboundPathsPacket.Contract(new ItemStack(Items.BREAD), say("Craft 16 loaves of bread", "Fabriquer 16 pains"), 4, 16, 8, 20)));
     }
 
-    /** The sheet of a player who carries part of the blocks, or all of them. */
+    /** The sheet of a player who carries part of the blocks, or has all of them with a barrel they opened. */
     private static void sheet(Minecraft mc, Inventory inventory, String state) {
+        carry(inventory, state);
+        if (state.equals("full")) {
+            List<ItemStack> stored = new ArrayList<>(Collections.nCopies(27, ItemStack.EMPTY));
+            stored.set(0, new ItemStack(Items.BRICKS, 40));
+            stored.set(1, new ItemStack(Items.MAGMA_BLOCK));
+            SeenChests.rememberForTests(STORE.offset(base), stored);
+        }
+        MachineSheetScreen.openForTests(state);
+    }
+
+    private static void carry(Inventory inventory, String state) {
         inventory.clearContent();
         List<ItemStack> carried = state.equals("full")
                 ? List.of(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), new ItemStack(Items.BRICKS, 20), new ItemStack(ModBlocks.MACHINE_CASING.get(), 8), new ItemStack(ModBlocks.FIREBOX.get()),
-                        new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), new ItemStack(ModBlocks.ITEM_OUTPUT_PORT.get()), new ItemStack(Items.MAGMA_BLOCK))
+                        new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), new ItemStack(ModBlocks.ITEM_OUTPUT_PORT.get()))
                 : List.of(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), new ItemStack(ModBlocks.ASSEMBLER_CONTROLLER.get()), new ItemStack(Items.BRICKS, 12),
                         new ItemStack(ModBlocks.MACHINE_CASING.get(), 18), new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), new ItemStack(ModBlocks.ENERGY_INPUT_PORT.get()));
         for (int slot = 0; slot < carried.size(); slot++) {
             inventory.setItem(slot, carried.get(slot));
         }
-        MachineSheetScreen.openForTests(state);
     }
 
     private static Component say(String en, String fr) {
@@ -368,10 +386,12 @@ public final class GuiLintRun {
         mc.setScreen(null);
         Keybindings.OPEN_GRAPH_KEY.setToDefault();
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("quest_toasts") && !name.equals("contract_toasts") && !UNDER_TOASTS.contains(name);
+        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith(PIN) && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("quest_toasts") && !name.equals("contract_toasts") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         LockedCraftPreview.showForTests(null);
+        PinnedList.clear();
+        SeenChests.forgetForTests();
         if (!name.startsWith("hologram") && !mc.player.blockPosition().closerThan(base, 3)) {
             stand(mc, base, homeYaw, homePitch, ItemStack.EMPTY);
         }
@@ -493,7 +513,8 @@ public final class GuiLintRun {
             case "hologram_half_built" -> lookAtController(mc, HALF_BUILT, 3, new ItemStack(Items.BRICKS));
             case "hologram_buried" -> lookAtController(mc, BURIED, 18, new ItemStack(ModItems.WRENCH.get()));
             case "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full",
-                    "machine_sheet_card", "machine_sheet_card_assembler", "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler" ->
+                    "machine_sheet_card", "machine_sheet_card_assembler", "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler",
+                    "machine_sheet_materials_assembler" ->
                     sheet(mc, inventory, name.substring(SHEET.length()));
             case "crafting_locked" -> {
                 CraftingMenu menu = new CraftingMenu(1, inventory);
@@ -563,6 +584,11 @@ public final class GuiLintRun {
                         say("Craft a piston", "Fabrique un piston"), Optional.of(say("The tracker lists what is missing.", "Le suivi liste ce qui manque.")),
                         new ItemStack(net.minecraft.world.item.Items.PISTON), "item_crafted", true, ""), 0, 0, 0);
                 TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"recipe:minecraft:piston\"}", Optional.empty()));
+            }
+            case "pin_blocks" -> {
+                SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.milestone(say("Basic Smelting", "Fonte de base")));
+                carry(inventory, name);
+                PinnedList.pinForTests("smelter");
             }
             case "goal_line_choose" -> SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.choose());
             case "goal_line_tour" -> SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.tour());

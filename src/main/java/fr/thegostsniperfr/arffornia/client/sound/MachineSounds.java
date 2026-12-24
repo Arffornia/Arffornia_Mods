@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.sound;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
+import fr.thegostsniperfr.arffornia.sound.ArfSound;
 import fr.thegostsniperfr.arffornia.sound.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -30,12 +31,14 @@ public final class MachineSounds {
     private static final int QUIET_AT_LEAST = 400, QUIET_AT_MOST = 900;
 
     /** @param fadeIn ticks the loop takes to rise under the end of the start sound */
-    private record Kind(ModSounds.Machine sounds, MachineCycle.Lengths lengths, int fadeIn) {
+    private record Kind(ArfSound idle, ArfSound start, ArfSound working, ArfSound stop, MachineCycle.Lengths lengths, int fadeIn) {
     }
 
-    private static final Kind SMELTER = new Kind(ModSounds.SMELTER, new MachineCycle.Lengths(24, 70, 140), 36);
+    private static final Kind SMELTER = new Kind(ArfSound.SMELTER_IDLE, ArfSound.SMELTER_START, ArfSound.SMELTER_WORKING, ArfSound.SMELTER_STOP,
+            new MachineCycle.Lengths(24, 70, 140), 36);
     /** Its start clip already makes the strokes of the working one, so the loop begins with it. */
-    private static final Kind ASSEMBLER = new Kind(ModSounds.ASSEMBLER, new MachineCycle.Lengths(0, 60, 120), 50);
+    private static final Kind ASSEMBLER = new Kind(ArfSound.ASSEMBLER_IDLE, ArfSound.ASSEMBLER_START, ArfSound.ASSEMBLER_WORKING, ArfSound.ASSEMBLER_STOP,
+            new MachineCycle.Lengths(0, 60, 120), 50);
 
     private static final Map<MultiblockMachineBlockEntity, Voice> voices = new HashMap<>();
 
@@ -106,10 +109,10 @@ public final class MachineSounds {
         void tick(ClientLevel level) {
             MachineCycle.Moment moment = cycle.tick(machine.working());
             if (moment == MachineCycle.Moment.REST) {
-                Minecraft.getInstance().getSoundManager().play(new MachineSound(machine, kind.sounds().idle().get(), false, 10, kind.lengths().rest() - 10));
+                Minecraft.getInstance().getSoundManager().play(new MachineSound(machine, kind.idle(), false, 10, kind.lengths().rest() - 10));
             } else if (moment != null) {
                 Vec3 at = machine.bounds().getCenter();
-                SoundEvent sound = (moment == MachineCycle.Moment.START ? kind.sounds().start() : kind.sounds().stop()).get();
+                SoundEvent sound = ModSounds.get(moment == MachineCycle.Moment.START ? kind.start() : kind.stop());
                 level.playLocalSound(at.x, at.y, at.z, sound, SoundSource.BLOCKS, 1, 1, false);
             }
             if (cycle.isLooping()) {
@@ -121,7 +124,7 @@ public final class MachineSounds {
             if (loop != null && (!loop.isStopped() && tick - askedAt < RETRY_TICKS || Minecraft.getInstance().getSoundManager().isActive(loop))) {
                 return;
             }
-            loop = new MachineSound(machine, kind.sounds().working().get(), true, kind.fadeIn(), Integer.MAX_VALUE);
+            loop = new MachineSound(machine, kind.working(), true, kind.fadeIn(), Integer.MAX_VALUE);
             askedAt = tick;
             Minecraft.getInstance().getSoundManager().play(loop);
         }
@@ -132,8 +135,8 @@ public final class MachineSounds {
         private final MultiblockMachineBlockEntity machine;
         private int ticksLeft;
 
-        MachineSound(MultiblockMachineBlockEntity machine, SoundEvent sound, boolean working, int fadeIn, int ticks) {
-            super(sound, working, fadeIn);
+        MachineSound(MultiblockMachineBlockEntity machine, ArfSound sound, boolean working, int fadeIn, int ticks) {
+            super(ModSounds.get(sound), working, fadeIn);
             this.machine = machine;
             ticksLeft = ticks;
             moveTo(position());

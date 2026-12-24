@@ -3,15 +3,13 @@ package fr.thegostsniperfr.arffornia.sound;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.sounds.SoundEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -30,24 +28,9 @@ class SoundFilesTest {
         return JsonParser.parseString(Files.readString(ASSETS.resolve(file))).getAsJsonObject();
     }
 
-    private static Set<String> registered() throws IllegalAccessException {
-        Set<String> names = new TreeSet<>();
-        for (Field field : ModSounds.class.getDeclaredFields()) {
-            field.setAccessible(true);
-            Object value = field.get(null);
-            if (value instanceof DeferredHolder<?, ?> holder) {
-                names.add(holder.getId().getPath());
-            } else if (value instanceof ModSounds.Machine machine) {
-                Stream.<DeferredHolder<SoundEvent, SoundEvent>>of(machine.idle(), machine.start(), machine.working(), machine.stop())
-                        .forEach(holder -> names.add(holder.getId().getPath()));
-            }
-        }
-        return names;
-    }
-
     @Test
-    void everyRegisteredSound_hasItsEntryAndNoOther() throws Exception {
-        assertEquals(registered(), new TreeSet<>(json("sounds.json").keySet()));
+    void everyRegisteredSound_hasItsEntryAndNoOther() throws IOException {
+        assertEquals(Arrays.stream(ArfSound.values()).map(ArfSound::path).collect(Collectors.toCollection(TreeSet::new)), new TreeSet<>(json("sounds.json").keySet()));
     }
 
     @Test

@@ -7,14 +7,12 @@ import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Grade;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
-import fr.thegostsniperfr.arffornia.sound.ModSounds;
+import fr.thegostsniperfr.arffornia.sound.ArfSound;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundEvent;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -29,11 +27,11 @@ class RocketCuesTest {
         return site;
     }
 
-    private static List<Supplier<SoundEvent>> looping(RocketView site, double distance) {
-        return RocketCues.LOOPS.stream().filter(loop -> loop.volume().at(site, distance) > 0).<Supplier<SoundEvent>>map(Loop::sound).toList();
+    private static List<ArfSound> looping(RocketView site, double distance) {
+        return RocketCues.LOOPS.stream().filter(loop -> loop.volume().at(site, distance) > 0).map(Loop::sound).toList();
     }
 
-    private static long count(RocketMotion.Timing timing, Supplier<SoundEvent> sound) {
+    private static long count(RocketMotion.Timing timing, ArfSound sound) {
         return RocketCues.of(timing).stream().filter(cue -> cue.sound() == sound).count();
     }
 
@@ -55,8 +53,8 @@ class RocketCuesTest {
         RocketMotion.Timing with = Grade.GOAL.at(RocketSite.LAST_LEVEL), without = Grade.ORDINARY.at(RocketSite.LAST_LEVEL);
 
         assertTrue(with.boosters && !without.boosters, "setup");
-        assertEquals(List.of(1L, 2L), List.of(count(with, ModSounds.SEPARATION), count(with, ModSounds.SONIC_KNOCK)));
-        assertEquals(List.of(0L, 1L), List.of(count(without, ModSounds.SEPARATION), count(without, ModSounds.SONIC_KNOCK)));
+        assertEquals(List.of(1L, 2L), List.of(count(with, ArfSound.SEPARATION), count(with, ArfSound.SONIC_KNOCK)));
+        assertEquals(List.of(0L, 1L), List.of(count(without, ArfSound.SEPARATION), count(without, ArfSound.SONIC_KNOCK)));
         assertTrue(RocketCues.of(without).stream().noneMatch(cue -> cue.from() == From.BOOSTERS));
     }
 
@@ -75,10 +73,10 @@ class RocketCuesTest {
     void theEngines_areHeardOnlyWhileTheyBurn() {
         RocketMotion.Timing timing = Grade.STAGE.at(RocketSite.LAST_LEVEL);
 
-        List<Supplier<SoundEvent>> liftoff = looping(at(RocketShow.Size.STAGE, RocketSite.LAST_LEVEL, timing.liftoff + 1), NEAR);
-        List<Supplier<SoundEvent>> falling = looping(at(RocketShow.Size.STAGE, RocketSite.LAST_LEVEL, timing.shipCaught - 30), NEAR);
+        List<ArfSound> liftoff = looping(at(RocketShow.Size.STAGE, RocketSite.LAST_LEVEL, timing.liftoff + 1), NEAR);
+        List<ArfSound> falling = looping(at(RocketShow.Size.STAGE, RocketSite.LAST_LEVEL, timing.shipCaught - 30), NEAR);
 
-        assertEquals(List.of(ModSounds.ROAR_NEAR, ModSounds.ROAR_DEEP, ModSounds.ROAR_CRACKLE), liftoff);
+        assertEquals(List.of(ArfSound.ROAR_NEAR, ArfSound.ROAR_DEEP, ArfSound.ROAR_CRACKLE), liftoff);
         assertEquals(List.of(), falling);
     }
 
@@ -86,15 +84,15 @@ class RocketCuesTest {
     void theFarRoar_isOnlyForWhoeverIsFar() {
         RocketView site = at(RocketShow.Size.ORDINARY, 0, Grade.ORDINARY.at(0).liftoff + 1);
 
-        assertFalse(looping(site, NEAR).contains(ModSounds.ROAR_FAR));
-        assertTrue(looping(site, 120).contains(ModSounds.ROAR_FAR));
+        assertFalse(looping(site, NEAR).contains(ArfSound.ROAR_FAR));
+        assertTrue(looping(site, 120).contains(ArfSound.ROAR_FAR));
     }
 
     @Test
     void thePumps_runOnlyWhileTheTanksFill() {
         RocketMotion.Timing timing = Grade.ORDINARY.at(0);
 
-        assertEquals(List.of(ModSounds.PUMP_LOOP), looping(at(RocketShow.Size.ORDINARY, 0, (timing.refuel() + timing.refuelled()) / 2), NEAR));
+        assertEquals(List.of(ArfSound.PUMP_LOOP), looping(at(RocketShow.Size.ORDINARY, 0, (timing.refuel() + timing.refuelled()) / 2), NEAR));
         assertEquals(List.of(), looping(at(RocketShow.Size.ORDINARY, 0, timing.refuelled() + 0.1), NEAR));
     }
 }

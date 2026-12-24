@@ -8,6 +8,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundElevatorModulePacket;
 import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.StageModule;
+import fr.thegostsniperfr.arffornia.sound.ArfSound;
 import fr.thegostsniperfr.arffornia.sound.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -164,7 +165,7 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
     }
 
     private void landed(ServerPlayer player) {
-        player.level().playSound(null, blockEntity.getBlockPos(), ModSounds.DELIVERY_CLUNK.get(), SoundSource.BLOCKS, 1, 1);
+        player.level().playSound(null, blockEntity.getBlockPos(), ModSounds.get(ArfSound.DELIVERY_CLUNK), SoundSource.BLOCKS, 1, 1);
     }
 
     /** What the quay waits for: the server's own list, or on the client the same worked out from what this screen was told. */

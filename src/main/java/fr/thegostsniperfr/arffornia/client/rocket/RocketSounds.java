@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.client.sound.FadingSound;
 import fr.thegostsniperfr.arffornia.rocket.RocketBone;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketPose;
+import fr.thegostsniperfr.arffornia.sound.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.sounds.SoundManager;
@@ -52,7 +53,7 @@ final class RocketSounds {
         for (RocketCues.Cue cue : site.cues()) {
             if (before < cue.at() && now >= cue.at()) {
                 Vec3 from = position(site, cue.from());
-                level.playLocalSound(from.x, from.y, from.z, cue.sound().get(), SoundSource.BLOCKS, cue.volume(), cue.pitch(), false);
+                level.playLocalSound(from.x, from.y, from.z, ModSounds.get(cue.sound()), SoundSource.BLOCKS, cue.volume(), cue.pitch(), false);
             }
         }
     }
@@ -93,7 +94,7 @@ final class RocketSounds {
         private final long askedAt;
 
         LoopSound(Playing playing, long tick) {
-            super(playing.loop().sound().get(), true, FADE_IN_TICKS);
+            super(ModSounds.get(playing.loop().sound()), true, FADE_IN_TICKS);
             this.playing = playing;
             askedAt = tick;
             pitch = wantedPitch();

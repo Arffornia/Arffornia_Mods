@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
+import fr.thegostsniperfr.arffornia.sound.ArfSound;
 import fr.thegostsniperfr.arffornia.sound.ModSounds;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -123,7 +124,7 @@ public final class LaunchPostGameTests {
 
     private static boolean hearsTheClunk(ServerPlayer player) {
         return ClientPackets.vanillaSentTo(player, ClientboundSoundPacket.class)
-                .anyMatch(packet -> packet.getSound().value() == ModSounds.DELIVERY_CLUNK.get() && packet.getSource() == SoundSource.BLOCKS);
+                .anyMatch(packet -> packet.getSound().value() == ModSounds.get(ArfSound.DELIVERY_CLUNK) && packet.getSource() == SoundSource.BLOCKS);
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)

@@ -9,17 +9,17 @@ item_ids:
 
 # Injector
 
-Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:injector_controller" optional />, the Wrench in hand.
+Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:injector_controller" />, the Wrench in hand.
 
 ## Blocks needed
 
 | Block | Count |
 |---|---|
-| <ItemLink id="arffornia:machine_casing" optional /> | 23 |
-| <ItemLink id="arffornia:energy_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:fluid_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:injector_controller" optional /> | 1 |
-| <ItemLink id="arffornia:item_input_port" optional /> | 1 |
+| <ItemLink id="arffornia:machine_casing" /> | 23 |
+| <ItemLink id="arffornia:energy_input_port" /> | 1 |
+| <ItemLink id="arffornia:fluid_input_port" /> | 1 |
+| <ItemLink id="arffornia:injector_controller" /> | 1 |
+| <ItemLink id="arffornia:item_input_port" /> | 1 |
 
 ## Whole structure
 
@@ -99,4 +99,4 @@ Build the structure, then finish with the last step: right-click the <ItemLink i
 
 ### Last step
 
-Hold the <ItemLink id="arffornia:wrench" optional /> and right-click the <ItemLink id="arffornia:injector_controller" optional />. The blocks become the machine.
+Hold the <ItemLink id="arffornia:wrench" /> and right-click the <ItemLink id="arffornia:injector_controller" />. The blocks become the machine.

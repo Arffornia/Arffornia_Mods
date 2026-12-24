@@ -1,11 +1,16 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.help.NextStep;
 import fr.thegostsniperfr.arffornia.help.NextStep.Show;
 import fr.thegostsniperfr.arffornia.help.NextSteps;
 import fr.thegostsniperfr.arffornia.network.ClientboundNextStepsPacket;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialProgress;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialState;
+import fr.thegostsniperfr.arffornia.progression.TargetNameSync;
+import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -154,6 +159,77 @@ public final class NextStepsGameTests {
                     helper.assertTrue(NextSteps.of(player).stream().noneMatch(step -> step.show() == Show.PATHS), "not offered again");
                     leaveServer(player);
                 })
+                .thenSucceed();
+    }
+
+    private static String goalLine(ServerPlayer player) {
+        TargetNameSync.send(player);
+        return lastGoalLine(player);
+    }
+
+    private static String lastGoalLine(ServerPlayer player) {
+        return ClientPackets.sentTo(player, ClientboundUpdateTargetNamePacket.class).reduce((before, after) -> after).map(goal -> goal.kind().name()).orElse("nothing sent");
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void theLineLessonStaysOnScreenAfterFirstPowerUntilItIsPutOff(GameTestHelper helper) {
+        ServerPlayer newcomer = playerOn(helper);
+        ServerPlayer player = playerOn(helper, "tutorial/first_power");
+
+        String before = goalLine(newcomer);
+        String due = goalLine(player);
+        TutorialUi.request(player, Request.LESSON_LATER, "");
+        String putOff = goalLine(player);
+
+        leaveServer(newcomer);
+        leaveServer(player);
+        helper.assertTrue(!before.equals("LESSON") && due.equals("LESSON") && !putOff.equals("LESSON"), "before First power " + before + ", after " + due + ", put off " + putOff);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void theLineLessonLeavesTheScreenOnceFinishedButNotWhenLeft(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper, "tutorial/first_power");
+        TutorialState state = player.getData(ModAttachments.TUTORIALS);
+        String lesson = TutorialUi.FIRST_LINE.toString();
+        TutorialProgress begun = state.progress(lesson).begin(1, "", 1);
+
+        player.setData(ModAttachments.TUTORIALS, state.with(lesson, begun.paused()));
+        String left = goalLine(player);
+        player.setData(ModAttachments.TUTORIALS, state.with(lesson, begun.completed(1)));
+        String finished = goalLine(player);
+
+        leaveServer(player);
+        helper.assertTrue(left.equals("LESSON") && !finished.equals("LESSON"), "left " + left + ", finished " + finished);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void theLineLessonLeavesTheScreenWhenSkippedFromTheMenu(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper, "tutorial/first_power");
+        TutorialState state = player.getData(ModAttachments.TUTORIALS);
+        String lesson = TutorialUi.FIRST_LINE.toString();
+        player.setData(ModAttachments.TUTORIALS, state.with(lesson, state.progress(lesson).begin(1, "", 1).paused()));
+        String left = goalLine(player);
+
+        TutorialUi.request(player, Request.SKIP_TUTORIAL, lesson);
+        String skipped = lastGoalLine(player);
+
+        leaveServer(player);
+        helper.assertTrue(left.equals("LESSON") && !skipped.equals("LESSON"), "left " + left + ", skipped " + skipped);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void theGoalLineAsksForTheModuleOnceTheStageHasItsMilestones(GameTestHelper helper) {
+        ServerPlayer player = withoutTheTour(helper);
+        long team = player.getData(ModAttachments.ACTIVE_PROGRESSION);
+        ProgressionBackends.fake().createProgression(team).linkPlayer(player.getUUID(), team).setStage(team, 1, 6, 6, 1, "arffornia:seed_core", 16);
+        Progressions.refreshPlayer(player);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(goalLine(player).equals("MODULE"), "the line says " + goalLine(player)))
+                .thenExecute(() -> leaveServer(player))
                 .thenSucceed();
     }
 }

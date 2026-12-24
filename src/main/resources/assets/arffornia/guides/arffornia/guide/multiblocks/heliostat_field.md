@@ -11,8 +11,8 @@ item_ids:
 
 # Heliostat Field
 
-Mirrors on the ground bounce sunlight onto a <ItemLink id="arffornia:heliostat_receiver" optional /> at the top of a tower.
-The receiver boils water into steam, and a <ItemLink id="arffornia:steam_turbine" optional /> turns the steam into FE.
+Mirrors on the ground bounce sunlight onto a <ItemLink id="arffornia:heliostat_receiver" /> at the top of a tower.
+The receiver boils water into steam, and a <ItemLink id="arffornia:steam_turbine" /> turns the steam into FE.
 
 <GameScene zoom="3">
   <Block id="arffornia:machine_casing" x="3" y="0" z="3" />
@@ -34,8 +34,8 @@ The receiver boils water into steam, and a <ItemLink id="arffornia:steam_turbine
 ## Build it
 
 1. Put the receiver at the top of a tower and pipe water into it.
-2. Place <ItemLink id="arffornia:heliostat_mirror" optional /> blocks around the tower, at most 16 blocks from the receiver.
-3. Use the <ItemLink id="arffornia:wrench" optional /> on a mirror, then on the receiver, to link them. A mirror serves one receiver.
+2. Place <ItemLink id="arffornia:heliostat_mirror" /> blocks around the tower, at most 16 blocks from the receiver.
+3. Use the <ItemLink id="arffornia:wrench" /> on a mirror, then on the receiver, to link them. A mirror serves one receiver.
 4. Pipe the steam from the receiver into a steam turbine. The receiver also pushes steam into a turbine that touches it.
 
 Right-click the receiver to see how many mirrors are in the sun, its heat and its tanks.

@@ -15,7 +15,7 @@ Six règles qu'aucun autre modpack n'a. Lis-les en une minute.
 <ItemImage id="arffornia:space_elevator" scale="2" />
 
 Chaque équipe en a besoin, et d'un seul. Fabrique le kit à la table de craft, pose-le là où son aperçu vert
-tient (24 sur 30 blocs, 64 de haut, le quai de ton côté), puis bâtis-le en trois phases de pierre et de métal. Les livraisons ouvrent
+tient (24 sur 30 blocs, 64 de haut, le quai de ton côté ; la terre comble les creux jusqu'à 3 blocs), puis bâtis-le en trois phases de pierre et de métal. Les livraisons ouvrent
 avec les fondations.
 
 ## Objectifs

@@ -16,7 +16,7 @@ public final class RocketMotion {
     private static final double[] DIVERT = {1.8, 8.8}, PUSHED = {0, 1};
     private static final double PUSH = 9, LOW = 170, EDGE = 0.35;
     /** Radius of the ship and of a booster, as in {@code c5_spec.mjs}. */
-    static final double SHIP_RADIUS = 36, BOOSTER_RADIUS = 30;
+    static final double SHIP_RADIUS = 44, BOOSTER_RADIUS = 26;
     /** How far a clamp and an open hand slide back. */
     private static final double CLAMP = (BX - SHIP_RADIUS - BOOSTER_RADIUS) / 3, FREE = -18;
     /** The crane loads the hold for this long before the lever. */
@@ -25,7 +25,9 @@ public final class RocketMotion {
     private static final double[] DOCK = {Math.atan2(BX - HX, -HZ), Math.hypot(BX - HX, HZ)};
     private static final double[] WIDE = {84 * RAD, 138};
     private static final double[] NEAR = {Math.atan2(BX + 30 - HX, -HZ), Math.hypot(BX + 30 - HX, HZ)};
-    private static final double CTOP = GRIP + 135, TOWER = 1040, BOOM_Y = 1112, HOLD_Y = PAD + 244, PARK_Z = 200, INSIDE = -24, TROLLEY_Z = GZ + 400;
+    /** The lowest floor of the hold, before the level's own height. */
+    public static final double HOLD_Y = PAD + 244;
+    private static final double CTOP = GRIP + 135, TOWER = 1040, BOOM_Y = 1112, PARK_Z = 200, INSIDE = -24, TROLLEY_Z = GZ + 400;
     private static final double HOOK_REST = BOOM_Y - 116, ROPE_LENGTH = 100, SLING_LENGTH = 31, WHEEL_RATIO = 47.0 / 8;
     private static final double[] REST = solve(DOCK[0], DOCK[1]);
 
@@ -492,7 +494,7 @@ public final class RocketMotion {
         cradle(o, 0);
         stands(o, level, shares);
         for (int q = 0; q < trips; q++) {
-            o.show(PAL0.then(level.stands().get(q)), q >= (done ? trips : busy ? i + (u >= 0.86 ? 1 : 0) : 0));
+            o.show(PAL0.then(level.stands().get(q)), q >= (done ? trips : busy ? i : 0));
         }
         if (busy) {
             int id = level.stands().get(i);
@@ -503,12 +505,16 @@ public final class RocketMotion {
             double z = u < 0.3 ? mix(i > 0 ? at : PARK_Z, reach, ramp(u, 0, 0.1)) : mix(reach, at, ramp(u, 0.64, 0.82));
             double turned = ramp(u, 0, 0.1) - ramp(u, 0.46, 0.63), slew = angle * turned, yaw = stand.yaw() * turned;
             crane(o, level, 0, y, z, slew, yaw - slew, 0);
-            boolean grab = u >= 0.31 && u < 0.86;
+            boolean grab = u >= 0.31;
             o.show(SLING, grab);
             if (grab) {
                 double q = slew * RAD, d = z - GZ;
                 o.move(PAL0.then(id), d * Math.sin(q) - sx, y - low, GZ + d * Math.cos(q) - sz);
                 o.turn(PAL0.then(id), 0, yaw - stand.yaw(), 0);
+            }
+            // At the door the goods slide off the pallet, which the crane then takes away empty.
+            for (int unit = 0; unit < 3 && u >= 0.86; unit++) {
+                o.show(UNIT0_0.then(id * 3 + unit), false);
             }
         } else {
             crane(o, level, 0, HOOK_REST + 46 + level.tow(), done ? 74 : PARK_Z, 0, 0, Math.sin(time * 0.9) * 0.5);

@@ -21,7 +21,7 @@ Chaque pièce de base a deux voies : l'établi, toujours disponible, et une mach
 
 De l'alliage d'andésite de Create autour d'une plaque de fer. La pièce mobile de base de toute construction d'Arffornia.
 
-Pas encore de presse ? Deux lingots de fer et la <ItemLink id="arffornia:wrench" /> donnent une <ItemLink id="create:iron_sheet" optional /> à l'établi. La clé reste.
+Pas encore de presse ? Deux lingots de fer et la <ItemLink id="arffornia:wrench" /> donnent une <ItemLink id="create:iron_sheet" /> à l'établi. La clé reste.
 
 <RecipeFor id="arffornia:drive_core" />
 

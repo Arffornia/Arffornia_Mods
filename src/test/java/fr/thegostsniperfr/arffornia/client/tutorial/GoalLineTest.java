@@ -26,4 +26,9 @@ class GoalLineTest {
     void pickingAGoalIsAskedWhenNoTutorialShows() {
         assertFalse(GoalLine.hidden(Kind.CHOOSE, false, ""));
     }
+
+    @Test
+    void theLessonToTakeIsNotAskedDuringAStep() {
+        assertTrue(GoalLine.hidden(Kind.LESSON, true, "item_crafted"));
+    }
 }

@@ -7,8 +7,8 @@ final class GoalLine {
     private GoalLine() {
     }
 
-    /** "Pick your next goal" is an action: under a step that asks for something else, the player would see two. */
+    /** "Pick your next goal" a lesson to take and a module to deliver are actions: under a step that asks for something else, the player would see two. */
     static boolean hidden(ClientboundUpdateTargetNamePacket.Kind goal, boolean stepShown, String stepWaitsOn) {
-        return goal == ClientboundUpdateTargetNamePacket.Kind.CHOOSE && stepShown && !stepWaitsOn.equals("milestone_targeted");
+        return stepShown && (goal == ClientboundUpdateTargetNamePacket.Kind.LESSON || goal == ClientboundUpdateTargetNamePacket.Kind.MODULE || goal == ClientboundUpdateTargetNamePacket.Kind.CHOOSE && !stepWaitsOn.equals("milestone_targeted"));
     }
 }

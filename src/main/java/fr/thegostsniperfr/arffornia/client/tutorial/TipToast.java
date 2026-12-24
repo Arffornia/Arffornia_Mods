@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.achievement.AchievementToasts;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
@@ -18,11 +19,13 @@ import org.joml.Vector3f;
 import java.util.List;
 
 /**
- * A field guide tip (spec 023): an icon and one or two lines, shown at least 8 s and kept in the tips log. While a
+ * A field guide tip (spec 023): an icon and one or two lines, shown at least 12 s and kept in the tips log. While a
  * screen frees the mouse, a click on it closes it. A notice uses the same card with a quieter edge.
  */
 public final class TipToast implements Toast {
     public static final long DISPLAY_MS = 8000;
+    /** A tip says what to do next: it comes after the news of the moment and stays longer than any of them. */
+    static final long TIP_DISPLAY_MS = 12_000;
     /** A tip is an aside: small enough to read around (owner, 2026-12-23). */
     static final int MAX_WIDTH = 172;
     private static final float SIZE = BrandPaint.SIZE;
@@ -106,7 +109,8 @@ public final class TipToast implements Toast {
         int h = height();
         long now = Util.getMillis();
         // Over the menu or the film the tip waits, its time stopped, until they close.
-        boolean placed = Minecraft.getInstance().screen instanceof TutorialMenuScreen || TutorialCamera.active() ? ToastClearance.held(g) : ToastClearance.place(g, w, h);
+        boolean placed = Minecraft.getInstance().screen instanceof TutorialMenuScreen || TutorialCamera.active() ? ToastClearance.held(g)
+                : waitsForNews() ? ToastClearance.held(g) : ToastClearance.place(g, w, h);
         if (placed && !expired && lastFrameMs >= 0) {
             shownMs += now - lastFrameMs;
         }
@@ -130,7 +134,7 @@ public final class TipToast implements Toast {
                     TutorialPaint.Align.CENTER);
         }
         TutorialPaint.lines(g, lines, SIZE, LINE, TEXT_X, (h - 1 - lines.size() * LINE) / 2f, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
-        long shown = (long) (DISPLAY_MS * toasts.getNotificationDisplayTimeMultiplier());
+        long shown = (long) ((notice ? DISPLAY_MS : TIP_DISPLAY_MS) * toasts.getNotificationDisplayTimeMultiplier());
         float left = Math.clamp(1 - shownMs / (float) shown, 0, 1);
         g.fill(0, h - 2, (int) ((w - 5) * left), h, notice ? BrandPaint.MUTED : BrandPaint.TEAL);
         if (!played && !expired && shownMs > 0) {
@@ -141,6 +145,10 @@ public final class TipToast implements Toast {
             return expire();
         }
         return Visibility.SHOW;
+    }
+
+    private boolean waitsForNews() {
+        return !notice && shownMs == 0 && AchievementToasts.isBusy();
     }
 
     /** Once hidden, never shown again (a SHOW would stop vanilla's slide-out); it is still drawn while sliding out. */

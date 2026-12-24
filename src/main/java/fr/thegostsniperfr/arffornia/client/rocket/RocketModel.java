@@ -23,8 +23,8 @@ final class RocketModel {
     record Quad(float size, int part, int lamp, float nx, float ny, float nz, float[] corners) {
     }
 
-    /** The middle of a lit cube, in the axes of the part that carries it. */
-    record LampAt(int part, int lamp, Vector3f middle) {
+    /** The middle of a lit cube and the way it shines, zero for all round, in the axes of the part that carries it. */
+    record LampAt(int part, int lamp, Vector3f middle, Vector3f shines) {
     }
 
     final List<Quad> fixed;
@@ -151,17 +151,26 @@ final class RocketModel {
         while (!left.isEmpty()) {
             Quad first = left.removeFirst();
             Set<Vector3f> corners = new HashSet<>(corners(first));
+            Vector3f shines = facing(first);
             List<Quad> touching;
             do {
                 touching = left.stream().filter(quad -> quad.part() == first.part() && corners(quad).stream().anyMatch(corners::contains)).toList();
-                touching.forEach(quad -> corners.addAll(corners(quad)));
+                touching.forEach(quad -> {
+                    corners.addAll(corners(quad));
+                    shines.add(facing(quad));
+                });
                 left.removeAll(touching);
             } while (!touching.isEmpty());
             Vector3f middle = new Vector3f();
             corners.forEach(middle::add);
-            lamps.add(new LampAt(first.part(), lamp, middle.div(corners.size())));
+            lamps.add(new LampAt(first.part(), lamp, middle.div(corners.size()), shines.length() < 0.01F ? shines.zero() : shines.normalize()));
         }
         return List.copyOf(lamps);
+    }
+
+    /** A cube's drawn faces cancel out, but for the one the model leaves out against its housing. */
+    private static Vector3f facing(Quad quad) {
+        return new Vector3f(quad.nx(), quad.ny(), quad.nz()).mul(quad.size() * quad.size());
     }
 
     private static List<Vector3f> corners(Quad quad) {

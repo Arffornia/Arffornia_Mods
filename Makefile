@@ -259,7 +259,7 @@ rocket-demo:
 rocket-demo-check:
 	ARF_GPU_WIDTH=$(SCENE_WIDTH) ARF_GPU_HEIGHT=$(SCENE_HEIGHT) $(MAKE) rocket-demo SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) DEMO_DISPLAY=$(CURDIR)/tools/perf/gpu-run.sh GRADLE_ARGS="$(GRADLE_ARGS) -PscenePilot=true"
 
-## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|machine_brick|rocket|rocket_details|rocket_fps|rocket_live|rocket_play|rocket_film|rocket_bench|stage_opening|hand_blocks|ports|port_faces|hand_machines|machine_smelter|machine_assembler|first_open|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|machine_brick|rocket|rocket_details|rocket_night|rocket_fps|rocket_live|rocket_play|rocket_film|rocket_bench|stage_opening|hand_blocks|ports|port_faces|hand_machines|machine_smelter|machine_assembler|first_open|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia

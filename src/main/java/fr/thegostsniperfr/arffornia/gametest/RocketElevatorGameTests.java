@@ -583,6 +583,21 @@ public final class RocketElevatorGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aKitIsRefusedWhereItsEarthWouldFillAProtectedZone(GameTestHelper helper) {
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, GameTestIds.next());
+        BlockPos hollow = SpaceElevatorBuildGameTests.FLOOR.offset(0, 0, 8);
+        helper.setBlock(hollow, Blocks.AIR);
+        ResourceLocation zone = protect(helper, helper.absolutePos(hollow));
+
+        SpaceElevatorBuildGameTests.useKit(helper, player);
+
+        PlacedZones.get(helper.getLevel().getServer()).forget(zone);
+        helper.assertTrue(helper.getBlockState(SpaceElevatorBuildGameTests.CONTROLLER).isAir(), "the kit is not placed");
+        helper.assertBlockPresent(Blocks.AIR, hollow);
+        helper.succeed();
+    }
+
     private static ResourceLocation protect(GameTestHelper helper, BlockPos at) {
         ResourceLocation zone = ResourceLocation.fromNamespaceAndPath("arffornia_test", "site_" + GameTestIds.next());
         PlacedZones.get(helper.getLevel().getServer()).put(new PlacedZones.Placed(zone, helper.getLevel().dimension(), at, at, 0, new BoundingBox(at)));

@@ -105,9 +105,14 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private LaunchState.Kind explained;
     private int goalTabX, goalTabW, buildTabX, buildTabW, tabY;
 
+    /** A goal the quay can take comes before the rest of the build: it is what the goal line sends the player here for. */
+    static boolean opensOnBuild(int phase, boolean hasGoal) {
+        return phase < ElevatorPhases.DELIVERY_PHASE || phase < ElevatorPhases.LAST && !hasGoal;
+    }
+
     public SpaceElevatorScreen(SpaceElevatorMenu pMenu, Inventory pPlayerInventory, Component pTitle) {
         super(pMenu, pPlayerInventory, pTitle);
-        this.buildTab = pMenu.blockEntity.phase() < ElevatorPhases.LAST;
+        this.buildTab = opensOnBuild(pMenu.blockEntity.phase(), pMenu.details() != null);
     }
 
     @Override

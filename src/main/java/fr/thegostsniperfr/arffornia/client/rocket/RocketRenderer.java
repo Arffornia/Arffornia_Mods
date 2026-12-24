@@ -68,7 +68,14 @@ final class RocketRenderer {
     private static final Vector3f[] SUNLIGHT = {new Vector3f(0.2F, 1, -0.7F).normalize(), new Vector3f(-0.2F, 1, 0.7F).normalize()};
     /** Half the widest site, and its height. */
     private static final double HALF = 44, HEIGHT = 92;
+    /** How much of the floodlights the smoke around the deck catches. */
+    private static final float SITE_LIGHT = 0.6F;
     private static float night;
+
+    /** What the flames of a night flight light around each site, while they burn. */
+    private static final Map<RocketView, RocketGround> grounds = new HashMap<>();
+    @Nullable
+    private static ShaderInstance groundShader;
 
     /** Draws the model this many times over, to measure what a heavier one would cost. */
     static int copies = 1;
@@ -86,6 +93,7 @@ final class RocketRenderer {
         event.registerShader(new ShaderInstance(resources, id("rocket_model"), DefaultVertexFormat.NEW_ENTITY), shader -> modelShader = shader);
         event.registerShader(new ShaderInstance(resources, id("rocket_puffs"), DefaultVertexFormat.POSITION), shader -> smokeShader = shader);
         event.registerShader(new ShaderInstance(resources, id("rocket_glow"), DefaultVertexFormat.NEW_ENTITY), shader -> glowShader = shader);
+        event.registerShader(new ShaderInstance(resources, id("rocket_ground"), DefaultVertexFormat.POSITION), shader -> groundShader = shader);
     }
 
     private static ResourceLocation id(String path) {
@@ -94,6 +102,8 @@ final class RocketRenderer {
 
     static void close() {
         closeSmoke();
+        grounds.values().forEach(RocketGround::close);
+        grounds.clear();
         for (int i = 0; i < meshes.length; i++) {
             if (meshes[i] != null) {
                 meshes[i].close();
@@ -193,6 +203,13 @@ final class RocketRenderer {
         if (texture == 0) {
             load();
         }
+        grounds.entrySet().removeIf(entry -> {
+            boolean isOver = !sites.contains(entry.getKey()) || !entry.getKey().lights.burning;
+            if (isOver) {
+                entry.getValue().close();
+            }
+            return isOver;
+        });
         RocketQuality quality = RocketQuality.current();
         night = 1 - Math.clamp((level.getSkyDarken(partial) - 0.2F) / 0.8F, 0, 1);
         for (RocketView site : sites) {
@@ -215,8 +232,15 @@ final class RocketRenderer {
             site.goods.draw(site, mesh.model, camera, buffers);
         }
         buffers.endBatch();
+        // The game's own render types leave it off, and the smoke would then cover what stands in front of it.
+        RenderSystem.enableDepthTest();
         RocketTimers.end(Mark.MODEL);
         RocketTimers.begin(Mark.SMOKE);
+        for (RocketView site : sites) {
+            if (site.phase >= ElevatorPhases.LAST && site.lights.burning && night > 0.05F && groundShader != null && !RocketShaderPacks.inUse()) {
+                ground(site, projection);
+            }
+        }
         for (RocketView site : sites) {
             if (site.phase >= ElevatorPhases.LAST) {
                 smoke(level, site, projection, frustum, partial, clock, quality);
@@ -284,15 +308,13 @@ final class RocketRenderer {
         ShaderInstance shader = modelShader;
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, mc.getWindow());
         haze(shader);
-        shader.safeGetUniform("GlowColor").set(lights.glow);
+        lit(shader, lights);
         shader.safeGetUniform("Ghost").set(ghost);
         for (int i = 0; i < SUNLIGHT.length; i++) {
             shader.safeGetUniform("Light" + i + "_Direction").set(site.directionToModel(SUNLIGHT[i].x, SUNLIGHT[i].y, SUNLIGHT[i].z).toVector3f());
         }
         shader.apply();
-        mesh.uploadMatrices(GL20.glGetUniformLocation(shader.getId(), "Bones"));
-        GL20.glUniform1fv(GL20.glGetUniformLocation(shader.getId(), "Lamps"), lights.lamps);
-        GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Lights"), lights.lights);
+        upload(shader, mesh, lights);
         for (int i = 0; i < copies; i++) {
             if (isGroundSeen) {
                 draw(mesh.fixed, mesh.fixed.atLeast(smallest));
@@ -301,6 +323,23 @@ final class RocketRenderer {
         }
         shader.clear();
         mc.gameRenderer.lightTexture().turnOffLightLayer();
+    }
+
+    /** Before the shader is applied. */
+    private static void lit(ShaderInstance shader, RocketLights lights) {
+        shader.safeGetUniform("GlowColor").set(lights.glow);
+        shader.safeGetUniform("FlameReach").set(lights.flameReach);
+        shader.safeGetUniform("FlameSoftness").set(lights.flameSoftness);
+        shader.safeGetUniform("FloodCount").set((float) lights.floodCount);
+        shader.safeGetUniform("FloodColor").set(RocketLights.FLOOD_COLOR);
+    }
+
+    /** Once the shader is applied: arrays are not in the game's own list of uniforms. */
+    private static void upload(ShaderInstance shader, RocketMesh mesh, RocketLights lights) {
+        mesh.uploadMatrices(GL20.glGetUniformLocation(shader.getId(), "Bones"));
+        GL20.glUniform1fv(GL20.glGetUniformLocation(shader.getId(), "Lamps"), lights.lamps);
+        GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Lights"), lights.lights);
+        GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Floods"), lights.floods);
     }
 
     /**
@@ -339,15 +378,13 @@ final class RocketRenderer {
         ShaderInstance shader = modelShader;
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, Minecraft.getInstance().getWindow());
         shader.safeGetUniform("HazeMost").set(0F);
-        shader.safeGetUniform("GlowColor").set(site.lights.glow);
+        lit(shader, site.lights);
         shader.safeGetUniform("Ghost").set(ghost);
         for (int i = 0; i < SUNLIGHT.length; i++) {
             shader.safeGetUniform("Light" + i + "_Direction").set(SUNLIGHT[i]);
         }
         shader.apply();
-        mesh.uploadMatrices(GL20.glGetUniformLocation(shader.getId(), "Bones"));
-        GL20.glUniform1fv(GL20.glGetUniformLocation(shader.getId(), "Lamps"), site.lights.lamps);
-        GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Lights"), site.lights.lights);
+        upload(shader, mesh, site.lights);
         draw(mesh.fixed, mesh.fixed.sizes.length);
         draw(mesh.moving, mesh.moving.sizes.length);
         shader.clear();
@@ -395,6 +432,10 @@ final class RocketRenderer {
         float day = 1 - night;
         double sun = level.getSunAngle(partial);
         shader.safeGetUniform("GlowColor").set(lights.glow);
+        shader.safeGetUniform("FlameReach").set(lights.flameReach);
+        shader.safeGetUniform("FlameSoftness").set(lights.flameSoftness);
+        float spill = night * SITE_LIGHT;
+        shader.safeGetUniform("SiteLight").set(RocketLights.FLOOD_COLOR[0] * spill, RocketLights.FLOOD_COLOR[1] * spill, RocketLights.FLOOD_COLOR[2] * spill);
         shader.safeGetUniform("Teal").set(timing.grade == RocketMotion.Grade.STAGE ? 1F : 0F);
         shader.safeGetUniform("Ambient").set(0.1F + 0.74F * day, 0.12F + 0.75F * day, 0.18F + 0.74F * day);
         shader.safeGetUniform("Sun").set(0.05F + 0.42F * day, 0.06F + 0.4F * day, 0.09F + 0.34F * day);
@@ -436,6 +477,31 @@ final class RocketRenderer {
         puffsDrawn += end - first;
     }
 
+    /** Multiplies what is already on the screen, so that grass, sand and stone keep their own colours: before the smoke, which it would tint. */
+    private static void ground(RocketView site, Matrix4f projection) {
+        RocketGround ground = grounds.computeIfAbsent(site, at -> new RocketGround(Minecraft.getInstance().level, at));
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.disableCull();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.DST_COLOR, GlStateManager.DestFactor.ONE);
+        ShaderInstance shader = groundShader;
+        shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, Minecraft.getInstance().getWindow());
+        shader.safeGetUniform("GlowColor").set(site.lights.glow);
+        shader.safeGetUniform("Night").set(night);
+        shader.apply();
+        GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Lights"), site.lights.lights);
+        for (int pass = 0; pass < RocketGround.PASSES; pass++) {
+            ground.draw();
+            drawCalls++;
+        }
+        shader.clear();
+        RenderSystem.enableCull();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
+    }
+
     /** Flames and halos, after everything opaque and translucent. */
     static void drawGlow(RocketView site, Matrix4f projection, double clock) {
         RocketLights lights = site.lights;
@@ -454,8 +520,8 @@ final class RocketRenderer {
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
         RenderSystem.disableCull();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
         ShaderInstance shader = glowShader;
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, Minecraft.getInstance().getWindow());
         shader.safeGetUniform("Clock").set((float) (clock % 100));

@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -34,7 +35,9 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
     private static final float LINE_PIXELS = 9;
     private static final String SIGN = "sign.arffornia.site.";
     private static final int AMBER = 0xFFFFA040, SIGN_ICON = 12, SIGN_ROW = 14, SIGN_WITHIN = 40;
-    private static final float SIGN_SCALE = 1 / 48F, SIGN_FOOT = 2.05F;
+    private static final float SIGN_SCALE = 1 / 48F, SIGN_FOOT = 2.05F, SIGN_FOOT_BESIDE = 0.6F, SIGN_GAP = 0.7F;
+    /** From where the sign starts to go down beside the console, and where it is there. */
+    private static final double SIGN_LEAVES = 9, SIGN_IS_BESIDE = 6;
 
     private final Font font;
 
@@ -81,12 +84,18 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
         pose.popPose();
     }
 
-    /** Over the console of a site that is not finished: the step it waits for and what to bring, turned to the player. */
+    /**
+     * By the console of a site that is not finished: the step it waits for and what to bring, turned to the player. Over
+     * it from far away; beside it for who stands there, since over it the sign would leave the screen by the top, behind
+     * the name of the block other mods write there. Closer still, it shrinks so that it stays as large on the screen.
+     */
     private void unfinished(SpaceElevatorBlockEntity elevator, PoseStack pose, MultiBufferSource buffers) {
         Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        if (eye.distanceToSqr(Vec3.atCenterOf(elevator.getBlockPos())) > SIGN_WITHIN * SIGN_WITHIN) {
+        double distance = eye.distanceTo(Vec3.atCenterOf(elevator.getBlockPos()));
+        if (distance > SIGN_WITHIN) {
             return;
         }
+        float beside = besideShare(distance), scale = SIGN_SCALE * (float) Math.min(1, distance / SIGN_IS_BESIDE);
         int next = elevator.phase() + 1;
         List<Want> parts = elevator.wants().stream().filter(want -> !want.isGoal()).toList();
         boolean isAllThere = parts.stream().allMatch(want -> want.missing() == 0);
@@ -95,10 +104,10 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
         int width = Math.max(Math.max(font.width(title), font.width(line)), parts.stream().mapToInt(want -> SIGN_ICON + 4 + font.width(count(want))).max().orElse(0)) + 12;
         int height = 30 + (isAllThere ? 0 : parts.size() * SIGN_ROW);
         pose.pushPose();
-        pose.translate(0.5, SIGN_FOOT, 0.5);
+        pose.translate(0.5, Mth.lerp(beside, SIGN_FOOT, SIGN_FOOT_BESIDE), 0.5);
         pose.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
-        pose.scale(SIGN_SCALE, -SIGN_SCALE, SIGN_SCALE);
-        pose.translate(-width / 2F, -height, 0);
+        pose.scale(scale, -scale, scale);
+        pose.translate(-width / 2F - beside * (width / 2F + SIGN_GAP / scale), -height, 0);
         VertexConsumer paper = buffers.getBuffer(RenderType.textBackground());
         for (float[] corner : new float[][] {{0, 0}, {0, height}, {width, height}, {width, 0}}) {
             paper.addVertex(pose.last(), corner[0], corner[1], 0).setColor(PAPER).setLight(LightTexture.FULL_BRIGHT);
@@ -117,6 +126,10 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
             signLine(count(want), 10 + SIGN_ICON, top + 3, want.missing() == 0 ? DONE : INK, pose, buffers);
         }
         pose.popPose();
+    }
+
+    static float besideShare(double distance) {
+        return (float) Math.clamp((SIGN_LEAVES - distance) / (SIGN_LEAVES - SIGN_IS_BESIDE), 0, 1);
     }
 
     private static Component count(Want want) {

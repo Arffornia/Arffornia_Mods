@@ -23,7 +23,7 @@ item_ids:
 
 # Multiblocks
 
-Larger machines built from several blocks. Build the pattern, then use the <ItemLink id="arffornia:wrench" optional /> on the controller to form it.
+Larger machines built from several blocks. Build the pattern, then use the <ItemLink id="arffornia:wrench" /> on the controller to form it.
 
 Each page lists the blocks to gather and shows the structure layer by layer.
 
@@ -33,10 +33,10 @@ Each page lists the blocks to gather and shows the structure layer by layer.
 - **In a menu:** point at the controller in a slot and press JEI's uses key (U by default): the machine sheet shows the machine in 3D, layer by layer. On a casing or a port, the same key opens JEI, where the Structure tab does it.
 - **In this guide:** pick a machine below.
 
-When every block is in place, hold the <ItemLink id="arffornia:wrench" optional /> and right-click the controller. The blocks become the machine.
+When every block is in place, hold the <ItemLink id="arffornia:wrench" /> and right-click the controller. The blocks become the machine.
 
 ## Gas
 
-With Mekanism, a <ItemLink id="arffornia:gas_input_port" optional /> or a <ItemLink id="arffornia:gas_output_port" optional /> fits where a machine takes a fluid port. The machine gets one tank of 4,000 mB: fill it through the input port, empty it through the output port, or click either port with a gas tank in hand. Right-click a port to see what is inside. No recipe uses gas yet. In the Assembler and the Injector it takes the place of the fluid port, so recipes that need a fluid cannot run.
+With Mekanism, a <ItemLink id="arffornia:gas_input_port" /> or a <ItemLink id="arffornia:gas_output_port" /> fits where a machine takes a fluid port. The machine gets one tank of 4,000 mB: fill it through the input port, empty it through the output port, or click either port with a gas tank in hand. Right-click a port to see what is inside. No recipe uses gas yet. In the Assembler and the Injector it takes the place of the fluid port, so recipes that need a fluid cannot run.
 
 <SubPages />

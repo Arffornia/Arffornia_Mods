@@ -994,7 +994,13 @@ public final class PlaythroughRun {
                 }
             }
             case "type" -> hands.type(text(action.get("text")));
-            case "click_text" -> hands.clickText(text(action.get("text")), 5000);
+            case "click_text" -> {
+                if (action.has("row")) {
+                    hands.clickTextBeside(text(action.get("row")), text(action.get("text")));
+                } else {
+                    hands.clickText(text(action.get("text")), 5000);
+                }
+            }
             case "expect_guide" -> expectGuide(hands, action);
             case "click_widget" -> hands.clickWidget(action.get("id").getAsString());
             case "expect_widget" -> {
@@ -1287,10 +1293,10 @@ public final class PlaythroughRun {
     private BlockPos lineController;
     private Direction lineFront;
 
-    /** A place of the machine sheet's picture of a whole line ({@link FirstLine}), from where the player put its Smelter Controller. */
+    /** A place of the machine sheet's picture of a whole line ({@link FirstLine}), from where the player put its Assembler Controller, the first part to build. */
     private BlockPos linePlace(Hands hands, BlockPos inPicture) {
         if (lineController == null) {
-            lineController = target(hands, "block:arffornia:smelter_controller");
+            lineController = target(hands, "block:arffornia:assembler_controller");
             lineFront = hands.client(() -> Minecraft.getInstance().level.getBlockState(lineController).getValue(ControllerBlock.FACING));
         }
         Rotation turn = switch (lineFront) {
@@ -1299,7 +1305,7 @@ public final class PlaythroughRun {
             case WEST -> Rotation.COUNTERCLOCKWISE_90;
             default -> Rotation.NONE;
         };
-        return lineController.offset(inPicture.subtract(FirstLine.SMELTER_CONTROLLER).rotate(turn));
+        return lineController.offset(inPicture.subtract(FirstLine.ASSEMBLER_CONTROLLER).rotate(turn));
     }
 
     private static BlockPos offset(String numbers) {

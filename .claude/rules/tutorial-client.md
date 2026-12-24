@@ -32,7 +32,7 @@ paths:
   container clicks through the client game mode, walking along a path of visible blocks, text found where it is drawn
   (`ScreenText`, fed by `GuiGraphicsTextMixin` only during a run) and on the viewer page (`PlaythroughWeb`, read-only).
   The player solution is `src/test/playthrough/<id>.json` (actions, clues that must have been on screen, budgets of
-  twice the spec targets; a target `line:x,y,z` is a place of the `FirstLine` picture, counted from the Smelter Controller the player placed; `fixtures` only stand for play the tutorial assumes: `chest`, `progression` (the website
+  twice the spec targets; a target `line:x,y,z` is a place of the `FirstLine` picture, counted from the Assembler Controller the player placed; `fixtures` only stand for play the tutorial assumes: `chest`, `progression` (the website
   account), `model_snapshot` (milestones with their real cost from the committed model snapshot), `page_state` (the
   page gets the player's state from the dev backend, since the website's state endpoint needs a real token)). `start.after_escape` checks
   the closed welcome card: tip on screen, tracker on the HUD, choices back within `max_inputs`. A failed step is skipped

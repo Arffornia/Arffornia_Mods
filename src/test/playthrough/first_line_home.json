@@ -1,6 +1,6 @@
 {
   "tutorial": "arffornia:first_line_home",
-  "about": "A player back from the lesson builds the line of the machine sheet's picture in their own world: every place is read from the picture (line:x,y,z), from where they put the Smelter Controller.",
+  "about": "A player back from the lesson builds the line of the machine sheet's picture in their own world, in its order: every place is read from the picture (line:x,y,z), from where they put the Assembler Controller.",
   "fixtures": {
     "progression": 1,
     "chest": {
@@ -33,7 +33,8 @@
       },
       {
         "do": "click_text",
-        "text": "tutorial.arffornia.first_line_home.title"
+        "text": "gui.arffornia.tutorial.menu.start",
+        "row": "tutorial.arffornia.first_line_home.title"
       }
     ]
   },
@@ -46,6 +47,7 @@
         "Build a Smelter",
         "Fluid Output Port",
         "whole line",
+        "from 1 to 6",
         "key:key.jei.showUses"
       ],
       "actions": [
@@ -115,23 +117,60 @@
         },
         {
           "do": "place",
-          "item": "minecraft:polished_deepslate_wall",
-          "target": "ahead:9,0"
-        },
-        {
-          "do": "place",
-          "item": "minecraft:cobblestone",
-          "target": "block:minecraft:polished_deepslate_wall+0,0,-1"
+          "item": "arffornia:assembler_controller",
+          "target": "ahead:6,0"
         },
         {
           "do": "place",
           "item": "arffornia:firebox",
-          "target": "block:minecraft:polished_deepslate_wall+0,1,0"
+          "target": "line:4,0,1"
+        },
+        {
+          "do": "place",
+          "item": "minecraft:hopper",
+          "target": "line:5,0,1",
+          "against": "line:4,0,1"
+        },
+        {
+          "do": "walk_to",
+          "target": "line:2,0,-2",
+          "within": 0.8
+        },
+        {
+          "do": "select",
+          "item": "arffornia:machine_casing"
+        },
+        {
+          "do": "build",
+          "target": "line:2,0,0"
+        },
+        {
+          "do": "select",
+          "item": "arffornia:wrench"
+        },
+        {
+          "do": "use",
+          "target": "line:2,0,0"
+        },
+        {
+          "do": "place",
+          "item": "minecraft:polished_deepslate_wall",
+          "target": "line:6,0,0"
+        },
+        {
+          "do": "place",
+          "item": "minecraft:cobblestone",
+          "target": "line:6,0,-1"
+        },
+        {
+          "do": "place",
+          "item": "arffornia:firebox",
+          "target": "line:6,1,0"
         },
         {
           "do": "place",
           "item": "arffornia:smelter_controller",
-          "target": "block:minecraft:polished_deepslate_wall+0,2,0"
+          "target": "line:6,2,0"
         },
         {
           "do": "place",
@@ -193,43 +232,6 @@
       "actions": [
         {
           "do": "escape"
-        },
-        {
-          "do": "walk_to",
-          "target": "line:2,0,-3",
-          "within": 0.8
-        },
-        {
-          "do": "place",
-          "item": "arffornia:assembler_controller",
-          "target": "line:2,0,0"
-        },
-        {
-          "do": "place",
-          "item": "arffornia:firebox",
-          "target": "line:4,0,1"
-        },
-        {
-          "do": "place",
-          "item": "minecraft:hopper",
-          "target": "line:5,0,1",
-          "against": "line:4,0,1"
-        },
-        {
-          "do": "select",
-          "item": "arffornia:machine_casing"
-        },
-        {
-          "do": "build",
-          "target": "line:2,0,0"
-        },
-        {
-          "do": "select",
-          "item": "arffornia:wrench"
-        },
-        {
-          "do": "use",
-          "target": "line:2,0,0"
         },
         {
           "do": "select",

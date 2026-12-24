@@ -50,13 +50,13 @@ public final class LineScreen extends FitScreen {
     private static final float ZOOM_STEP = 1.12F;
     private static final int RULER = 0xFFFFD9A0;
 
-    /** A numbered part of the line, in the order to build it; its texts are {@code gui.arffornia.guide.line.<id>}. */
-    private record Mark(String id, BlockPos pos, boolean isBehind) {
+    /** A numbered part of the line, in the order to build it, with where its number stands so that the part stays in view; its texts are {@code gui.arffornia.guide.line.<id>}. */
+    private record Mark(String id, BlockPos pos, boolean isBehind, int aside, int below) {
     }
 
-    private static final List<Mark> MARKS = List.of(new Mark("assembler", FirstLine.ASSEMBLER_CONTROLLER, false), new Mark("firebox", FirstLine.FIREBOX, true),
-            new Mark("hopper", FirstLine.HOPPER, true), new Mark("smelter", FirstLine.SMELTER_CONTROLLER, false), new Mark("tar_out", FirstLine.TAR_OUT, false),
-            new Mark("tar_in", FirstLine.TAR_IN, true));
+    private static final List<Mark> MARKS = List.of(new Mark("assembler", FirstLine.ASSEMBLER_CONTROLLER, false, 0, 15), new Mark("firebox", FirstLine.FIREBOX, true, -8, 17),
+            new Mark("hopper", FirstLine.HOPPER, true, 8, 17), new Mark("smelter", FirstLine.SMELTER_CONTROLLER, false, -10, -14), new Mark("tar_out", FirstLine.TAR_OUT, false, 10, -14),
+            new Mark("tar_in", FirstLine.TAR_IN, true, 0, 15));
 
     @Nullable
     private final Screen parent;
@@ -229,7 +229,8 @@ public final class LineScreen extends FitScreen {
                 Mark mark = MARKS.get(i);
                 if (mark.isBehind() == isBehind && (layer == 0 || mark.pos().getY() < layer)) {
                     Vec2 at = view.project(mark.pos(), Vec3.atCenterOf(mark.pos()));
-                    badge(g, i + 1, at.x, at.y, mark == lit);
+                    ArfKit.stroke(g, RULER, at.x, at.y, at.x + mark.aside(), at.y + mark.below(), 1);
+                    badge(g, i + 1, at.x + mark.aside(), at.y + mark.below(), mark == lit);
                 }
             }
             g.pose().popPose();

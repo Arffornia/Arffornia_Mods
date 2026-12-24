@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
 import fr.thegostsniperfr.arffornia.client.web.PlaythroughWeb;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlock;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -544,7 +545,8 @@ final class Hands {
         for (int attempt = 0; attempt < 3 && !sees(eye(), pos, null); attempt++) {
             goWhereVisible(pos, null);
         }
-        aimAt(pos, block);
+        // Every part of a formed machine is the same block, but only the port itself takes a bucket.
+        aimAt(pos, block instanceof MultiblockPartBlock ? null : block);
         run.shot("aim");
         press("key.use");
         sleep(HUMAN_PAUSE_MS);

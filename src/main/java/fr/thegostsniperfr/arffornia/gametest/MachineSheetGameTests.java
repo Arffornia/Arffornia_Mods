@@ -5,10 +5,14 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.compat.create.KineticInputPortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
+import fr.thegostsniperfr.arffornia.multiblock.Materials;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -65,6 +69,49 @@ public final class MachineSheetGameTests {
 
         helper.assertTrue(sheet.extras().equals(List.of(ModBlocks.FLUID_OUTPUT_PORT.get())) && sheet.options(Blocks.BRICKS).isEmpty(),
                 "Expected the fluid output port as an extra and no choice for bricks, got " + sheet.extras() + " and " + sheet.options(Blocks.BRICKS));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void smelterMaterialsAreThoseOfItsRecipes(GameTestHelper helper) {
+        assertMaterials(helper, ModBlocks.SMELTER_CONTROLLER.get(), Map.of(), Map.of(Items.BRICK, 108, Items.IRON_INGOT, 15, Items.STONE, 12, Items.MAGMA_CREAM, 4,
+                Items.BLAST_FURNACE, 1, Items.FURNACE, 1, Items.REDSTONE, 1, Items.HOPPER, 1, Items.DROPPER, 1));
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void assemblerMaterialsAreThoseOfItsRecipes(GameTestHelper helper) {
+        assertMaterials(helper, ModBlocks.ASSEMBLER_CONTROLLER.get(), Map.of(), Map.of(Items.IRON_INGOT, 37, Items.STONE, 32, Items.COPPER_INGOT, 2, Items.PISTON, 1,
+                Items.CRAFTING_TABLE, 1, Items.HOPPER, 1, Items.DROPPER, 1, Items.BUCKET, 1, Items.REDSTONE_BLOCK, 1));
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void materialsLeaveOutTheBlocksThePlayerHas(GameTestHelper helper) {
+        assertMaterials(helper, ModBlocks.SMELTER_CONTROLLER.get(), Map.of(ModBlocks.SMELTER_CONTROLLER.get().asItem(), 1, Items.BRICKS, 20, ModBlocks.MACHINE_CASING.get().asItem(), 9,
+                Items.MAGMA_BLOCK, 1), Map.of(Items.IRON_INGOT, 3, Items.FURNACE, 1, Items.HOPPER, 1, Items.DROPPER, 1));
+    }
+
+    private static void assertMaterials(GameTestHelper helper, Block controller, Map<Item, Integer> stock, Map<Item, Integer> expected) {
+        MachineSheet sheet = sheet(helper, controller);
+        ServerLevel level = helper.getLevel();
+
+        Map<Item, Integer> needed = Materials.of(sheet, sheet.needs(0), item -> stock.getOrDefault(item, 0),
+                block -> Materials.recipe(level.getRecipeManager(), level.registryAccess(), block), level.registryAccess());
+
+        helper.assertTrue(needed.equals(expected), "Expected " + expected + ", got " + needed);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = CHOICE_BATCH)
+    public static void whatIsLeftToPlaceFollowsTheChosenDrive(GameTestHelper helper) {
+        Block energy = ModBlocks.ENERGY_INPUT_PORT.get();
+        Block firebox = ModBlocks.FIREBOX.get();
+        MachineSheet sheet = sheet(helper, ModBlocks.ASSEMBLER_CONTROLLER.get());
+
+        sheet.choose(firebox);
+        Map<Block, Integer> left = sheet.chosen(Map.of(energy, 1, ModBlocks.MACHINE_CASING.get(), 3));
+        sheet.choose(energy);
+
+        helper.assertTrue(left.equals(Map.of(firebox, 1, ModBlocks.MACHINE_CASING.get(), 3)), "Expected a firebox and 3 casings, got " + left);
         helper.succeed();
     }
 

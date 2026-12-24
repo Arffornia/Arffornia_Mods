@@ -50,6 +50,7 @@
   "gui.arffornia.space_elevator.open_graph": "All goals",
   "gui.arffornia.space_elevator.stage": "Stage %s",
   "gui.arffornia.space_elevator.requirements": "Asks for",
+  "gui.arffornia.space_elevator.asked": "%1$s %2$s",
   "gui.arffornia.space_elevator.unlocks": "Unlocks",
   "gui.arffornia.space_elevator.stage_number": "%s",
   "gui.arffornia.space_elevator.tab.goal": "Goal",

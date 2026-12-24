@@ -50,6 +50,7 @@
   "gui.arffornia.space_elevator.open_graph": "Tous",
   "gui.arffornia.space_elevator.stage": "Étape %s",
   "gui.arffornia.space_elevator.requirements": "Demande",
+  "gui.arffornia.space_elevator.asked": "%1$s %2$s",
   "gui.arffornia.space_elevator.unlocks": "Débloque",
   "gui.arffornia.space_elevator.stage_number": "%s",
   "gui.arffornia.space_elevator.tab.goal": "Objectif",

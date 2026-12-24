@@ -49,14 +49,19 @@ import java.util.stream.Stream;
 public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMenu> implements TutorialWidgetHost {
     private static final int LEFT_W = 140, SIDE_W = 176, PAD = 8, INNER_W = SIDE_W - 2 * PAD, SIDE = SpaceElevatorMenu.SIDE_X + PAD;
     private static final int TAB_Y = 3, NAME_Y = 22;
-    private static final int CARDS_Y = 40, CARD_W = 76, CARD_H = 24, CARD_ROW = 26, CARD_ROWS = 2;
+    private static final int CARDS_Y = 40, CARD_W = 154, CARD_H = 24, CARD_ROW = 26, CARD_ROWS = 2;
+    /** More things than cards fit are lines; one more than fits under the title takes its place. */
+    private static final int LINE_H = 16, LINE_ROW = 17, LINE_ROWS = 3;
     private static final int NEXT_Y = 36, NEXT_ROW = 19, NEXT_ROWS = 3;
     private static final int BUTTON_Y = 94, BUTTON_H = 16, HALF_W = 78;
     private static final int LIST_Y = 21, LIST_BOTTOM = 202, GRID_COLUMNS = 6, NAMED_ROW = 18, NAMED_MAX = 9;
-    private static final int ASKS_PER_ROW = 3, ASKS_PITCH = 41, SURPLUS_H = 20;
+    private static final int ASKS_PER_ROW = 3, ASKS_PITCH = 41, ASKS_NAMED = 3, SURPLUS_H = 20;
 
-    /** One thing asked for; {@code place} says where it goes, or its own name while there is no quay. */
-    private record Card(@Nullable Item item, int given, int asked, Component place) {
+    /** One thing asked for; {@code place} says where it goes, or null while there is no quay. */
+    private record Card(@Nullable Item item, int given, int asked, @Nullable Component place) {
+        Component name() {
+            return item == null ? Component.empty() : item.getDescription();
+        }
     }
 
     private final ScrollList unlocks = new ScrollList(), cardRows = new ScrollList(), nextRows = new ScrollList();
@@ -377,10 +382,9 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
             return new Guidance(stacks, Component.translatable("gui.arffornia.space_elevator.guide.put_in"));
         }
         List<int[]> missing = new ArrayList<>();
-        int columns = cardColumns(cards);
-        for (int i = cardRows.first() * columns; i < Math.min(cards.size(), cardRows.end() * columns); i++) {
+        for (int i = cardRows.first(); i < Math.min(cards.size(), cardRows.end()); i++) {
             if (cards.get(i).given() < cards.get(i).asked()) {
-                missing.add(new int[] {leftPos + cardX(i, columns), topPos + cardRows.rowY(i / columns), cardW(columns), CARD_H});
+                missing.add(new int[] {leftPos + SIDE, topPos + cardRows.rowY(i), CARD_W, areLines(cards) ? LINE_H : CARD_H});
             }
         }
         return new Guidance(missing, Component.translatable(withoutItems));
@@ -426,20 +430,16 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     }
 
     private static Card named(@Nullable Item item, int given, int asked) {
-        return new Card(item, Math.min(given, asked), asked, item == null ? Component.empty() : item.getDescription());
+        return new Card(item, Math.min(given, asked), asked, null);
     }
 
-    /** One wide column for a lone card and for the stage module, whose parts have long names. */
-    private int cardColumns(List<Card> cards) {
-        return cards.size() == 1 || buildTab && this.menu.module() != null ? 1 : 2;
+    private static boolean areLines(List<Card> cards) {
+        return cards.size() > CARD_ROWS;
     }
 
-    private static int cardX(int index, int columns) {
-        return SIDE + index % columns * (CARD_W + 2);
-    }
-
-    private static int cardW(int columns) {
-        return columns == 1 ? 2 * CARD_W + 2 : CARD_W;
+    /** The left panel already names the build step, so its last line need not hide behind a scroll bar. */
+    private boolean linesTakeTheTitle(@Nullable List<Card> cards) {
+        return buildTab && isBuilding() && cards != null && cards.size() == LINE_ROWS + 1;
     }
 
     @Override
@@ -511,9 +511,11 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
             nextRows.renderBar(g);
         } else if (buildTab) {
             int next = this.menu.blockEntity.phase() + 1;
-            title(g, this.menu.module() != null ? Component.translatable("gui.arffornia.space_elevator.module", this.menu.module().stage())
-                    : isBuilding() ? Component.translatable("gui.arffornia.space_elevator.phase_title", ElevatorPhases.name(next), next, ElevatorPhases.LAST)
-                    : Component.translatable("gui.arffornia.space_elevator.complete"), INNER_W);
+            if (!linesTakeTheTitle(cards)) {
+                title(g, this.menu.module() != null ? Component.translatable("gui.arffornia.space_elevator.module", this.menu.module().stage())
+                        : isBuilding() ? Component.translatable("gui.arffornia.space_elevator.phase_title", ElevatorPhases.name(next), next, ElevatorPhases.LAST)
+                        : Component.translatable("gui.arffornia.space_elevator.complete"), INNER_W);
+            }
             if (cards == null) {
                 words(g, Component.translatable("gui.arffornia.space_elevator.complete_body"), CARDS_Y, 4);
             }
@@ -525,29 +527,51 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
             words(g, Component.translatable(key + "_body"), CARDS_Y, 4);
         }
         if (cards != null) {
-            int columns = cardColumns(cards);
-            cardRows.place(SIDE, CARDS_Y, INNER_W, CARD_ROWS, CARD_ROW, (cards.size() + columns - 1) / columns);
-            for (int i = cardRows.first() * columns; i < Math.min(cards.size(), cardRows.end() * columns); i++) {
-                renderCard(g, cards.get(i), cardX(i, columns), cardRows.rowY(i / columns), cardW(columns));
+            boolean isWhole = linesTakeTheTitle(cards), areLines = areLines(cards);
+            cardRows.place(SIDE, isWhole ? NAME_Y + 1 : CARDS_Y, INNER_W, isWhole ? LINE_ROWS + 1 : areLines ? LINE_ROWS : CARD_ROWS, areLines ? LINE_ROW : CARD_ROW, cards.size());
+            for (int i = cardRows.first(); i < cardRows.end(); i++) {
+                if (areLines) {
+                    renderLine(g, cards.get(i), cardRows.rowY(i));
+                } else {
+                    renderCard(g, cards.get(i), cardRows.rowY(i));
+                }
             }
             cardRows.renderBar(g);
         }
     }
 
-    private void renderCard(GuiGraphics g, Card card, int x, int y, int width) {
-        boolean isDone = card.given() >= card.asked();
-        ArfKit.framed(g, x, y, width, CARD_H, ArfKit.CUT, 0, ArfKit.CUT, 0, ArfTokens.BORDER, ArfTokens.SURFACE_RAISED);
+    private static Component count(Card card) {
+        return Component.translatable("gui.arffornia.progress_count", card.given(), card.asked());
+    }
+
+    private void renderLine(GuiGraphics g, Card card, int y) {
+        int width = cardRows.scrolls() ? CARD_W : INNER_W;
+        float countW = ArfKit.width(count(card), ArfKit.Font.LABEL, ArfKit.CAPTION);
         if (card.item() != null) {
-            g.renderItem(new ItemStack(card.item()), x + 3, y + 4);
+            g.renderItem(new ItemStack(card.item()), SIDE, y);
         }
-        int textX = x + 22, room = width - 22 - 4;
-        ArfKit.text(g, ArfKit.fit(card.place(), ArfKit.Font.LABEL, ArfKit.CAPTION, isDone ? room - 9 : room), ArfKit.Font.LABEL, ArfKit.CAPTION, textX, y + 1, ArfTokens.TEXT_MUTED,
+        ArfKit.centredText(g, ArfKit.fit(card.name(), ArfKit.Font.BODY, ArfKit.CAPTION, width - 20 - 4 - countW), ArfKit.Font.BODY, ArfKit.CAPTION, SIDE + 20, y, LINE_H, ArfTokens.TEXT,
                 TutorialPaint.Align.LEFT);
-        ArfKit.text(g, ArfKit.fit(Component.translatable("gui.arffornia.progress_count", card.given(), card.asked()), ArfKit.Font.LABEL, ArfKit.CAPTION, room), ArfKit.Font.LABEL,
-                ArfKit.CAPTION, textX, y + 10, isDone ? ArfTokens.SECOND_TEXT : ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+        ArfKit.centredText(g, count(card), ArfKit.Font.LABEL, ArfKit.CAPTION, SIDE + width, y, LINE_H, card.given() >= card.asked() ? ArfTokens.SECOND_TEXT : ArfTokens.TEXT,
+                TutorialPaint.Align.RIGHT);
+    }
+
+    private void renderCard(GuiGraphics g, Card card, int y) {
+        boolean isDone = card.given() >= card.asked();
+        ArfKit.framed(g, SIDE, y, CARD_W, CARD_H, ArfKit.CUT, 0, ArfKit.CUT, 0, ArfTokens.BORDER, ArfTokens.SURFACE_RAISED);
+        if (card.item() != null) {
+            g.renderItem(new ItemStack(card.item()), SIDE + 3, y + 4);
+        }
+        int textX = SIDE + 22, room = CARD_W - 22 - 4;
+        ArfKit.text(g, ArfKit.fit(card.name(), ArfKit.Font.LABEL, ArfKit.CAPTION, isDone ? room - 9 : room), ArfKit.Font.LABEL, ArfKit.CAPTION, textX, y + 1, ArfTokens.TEXT,
+                TutorialPaint.Align.LEFT);
+        ArfKit.text(g, count(card), ArfKit.Font.LABEL, ArfKit.CAPTION, textX, y + 10, isDone ? ArfTokens.SECOND_TEXT : ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+        if (card.place() != null) {
+            ArfKit.text(g, card.place(), ArfKit.Font.LABEL, ArfKit.CAPTION, textX + room, y + 10, ArfTokens.TEXT_MUTED, TutorialPaint.Align.RIGHT);
+        }
         BrandPaint.bar(g, textX, y + 20, room, 2, card.asked() == 0 ? 1 : card.given() / (float) card.asked(), isDone);
         if (isDone) {
-            ArfKit.check(g, x + width - 8, y + 6, 7, ArfTokens.SECOND_TEXT);
+            ArfKit.check(g, SIDE + CARD_W - 8, y + 6, 7, ArfTokens.SECOND_TEXT);
         }
     }
 
@@ -565,8 +589,12 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
                 .map(asked -> new ItemStack(SpaceElevatorBlockEntity.requiredItem(asked.getKey()), Math.max(1, asked.getValue()))).limit(2 * ASKS_PER_ROW).toList();
     }
 
+    private static int asksPerRow(List<ItemStack> asked) {
+        return asked.size() <= ASKS_NAMED ? 1 : ASKS_PER_ROW;
+    }
+
     private static int asksHeight(List<ItemStack> asked) {
-        return asked.isEmpty() ? 0 : 16 + (asked.size() + ASKS_PER_ROW - 1) / ASKS_PER_ROW * ArfKit.SLOT;
+        return asked.isEmpty() ? 0 : 16 + (asked.size() + asksPerRow(asked) - 1) / asksPerRow(asked) * ArfKit.SLOT;
     }
 
     private int listBottom() {
@@ -609,9 +637,16 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         unlocks.renderBar(g);
         if (!asked.isEmpty()) {
             ArfKit.label(g, Component.translatable("gui.arffornia.space_elevator.requirements"), PAD, bottom + 3, width);
+            int perRow = asksPerRow(asked);
             for (int i = 0; i < asked.size(); i++) {
-                int x = PAD + i % ASKS_PER_ROW * ASKS_PITCH, y = bottom + 16 + i / ASKS_PER_ROW * ArfKit.SLOT;
+                int x = PAD + i % perRow * ASKS_PITCH, y = bottom + 16 + i / perRow * ArfKit.SLOT;
                 g.renderItem(asked.get(i), x, y);
+                if (perRow == 1) {
+                    var name = ArfKit.wrap(Component.translatable("gui.arffornia.space_elevator.asked", asked.get(i).getCount(), asked.get(i).getHoverName()), ArfKit.Font.BODY,
+                            ArfKit.CAPTION, width - 20, 2);
+                    ArfKit.lines(g, name, ArfKit.CAPTION, 9, x + 20, y + (name.size() == 1 ? 3 : -1), ArfTokens.TEXT);
+                    continue;
+                }
                 ArfKit.centredText(g, Component.translatable("gui.arffornia.space_elevator.stage_number", asked.get(i).getCount()), ArfKit.Font.LABEL, ArfKit.CAPTION, x + 18, y, 16,
                         ArfTokens.TEXT, TutorialPaint.Align.LEFT);
             }
@@ -664,15 +699,17 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
             return index >= 0 && index < items.size() ? items.get(index) : ItemStack.EMPTY;
         }
         List<ItemStack> asked = buildTab ? List.of() : askedByPicked();
-        int askedY = listBottom() - asksHeight(asked) + 16, over = (y - askedY) / ArfKit.SLOT * ASKS_PER_ROW + (x - PAD) / ASKS_PITCH;
+        int askedY = listBottom() - asksHeight(asked) + 16, over = (y - askedY) / ArfKit.SLOT * asksPerRow(asked) + (asksPerRow(asked) == 1 ? 0 : (x - PAD) / ASKS_PITCH);
         if (y >= askedY && x >= PAD && x < LEFT_W - PAD && over < asked.size()) {
             return asked.get(over).copyWithCount(1);
         }
         List<Card> cards = shownCards();
         if (cards != null && cardRows.contains(x, y)) {
-            int columns = cardColumns(cards);
-            int index = (cardRows.first() + (y - CARDS_Y) / CARD_ROW) * columns + (columns == 2 && x >= cardX(1, columns) ? 1 : 0);
-            if (index < cards.size() && x < cardX(index, columns) + cardW(columns) && cards.get(index).item() != null) {
+            int index = cardRows.first();
+            while (index < cardRows.end() - 1 && y >= cardRows.rowY(index + 1)) {
+                index++;
+            }
+            if (index < cards.size() && x < SIDE + CARD_W && cards.get(index).item() != null) {
                 return new ItemStack(cards.get(index).item());
             }
         }

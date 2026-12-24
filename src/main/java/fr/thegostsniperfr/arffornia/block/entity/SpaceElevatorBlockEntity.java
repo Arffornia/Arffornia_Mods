@@ -22,6 +22,8 @@ import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import fr.thegostsniperfr.arffornia.compat.ftbchunks.SiteClaims;
+import fr.thegostsniperfr.arffornia.crate.StageKeys;
+import fr.thegostsniperfr.arffornia.network.ClientboundAchievementFireworkPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
 import fr.thegostsniperfr.arffornia.progression.NoyauDeliveries;
 import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
@@ -394,9 +396,10 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
             List<BlockPos> places = changed.stream().map(this::worldOf).toList();
             List<SpaceElevatorBlockEntity> others = otherElevatorsNear();
             List<BlockPos> blocked = places.stream().filter(pos -> !mayRaise(others, pos)).toList();
-            Set<ServerPlayer> builders = new HashSet<>(team());
+            Set<UUID> builders = new HashSet<>(StageKeys.membersOf(server.getServer(), linkedProgressionId));
+            team().forEach(mate -> builders.add(mate.getUUID()));
             if (asker != null) {
-                builders.add(asker);
+                builders.add(asker.getUUID());
             }
             Optional<BlockPos> claimed = SiteClaims.foreign(server, worldPosition, builders, places);
             Component problem = null;

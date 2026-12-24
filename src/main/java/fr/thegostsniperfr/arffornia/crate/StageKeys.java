@@ -54,7 +54,7 @@ public final class StageKeys {
         }
         rememberRoster(server, progressionId);
         StageKeyLedger ledger = StageKeyLedger.get(server);
-        Set<UUID> members = ledger.roster(progressionId).map(StageKeys::currentMembers).orElse(Set.of());
+        Set<UUID> members = membersOf(server, progressionId);
         if (members.isEmpty()) {
             Arffornia.LOGGER.warn("Progression {} completed stage(s) {}..{} but none of its players is known: no Stage Crate key", progressionId, fromOpen, toOpen - 1);
             return;
@@ -142,6 +142,11 @@ public final class StageKeys {
         }
         Optional<UUID> party = votes.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
         return Optional.of(new StageKeyLedger.Roster(party, uuids));
+    }
+
+    /** The team's players as last seen, online or not; empty for one nobody was seen in. */
+    public static Set<UUID> membersOf(MinecraftServer server, long progressionId) {
+        return StageKeyLedger.get(server).roster(progressionId).map(StageKeys::currentMembers).orElse(Set.of());
     }
 
     private static Set<UUID> currentMembers(StageKeyLedger.Roster roster) {

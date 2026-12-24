@@ -14,6 +14,7 @@ import mekanism.common.item.ItemConfigurator;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.crate.StageKeyLedger;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,6 +34,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.lang.reflect.Proxy;
+import java.util.Comparator;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
@@ -115,6 +119,26 @@ public final class WrenchClaimGameTests {
         }
         elevator.grow(player);
         helper.assertTrue(elevator.level() == 1, "it grows once the claim is gone, got " + elevator.level());
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    /** The end of a flight finds nobody online and the post on land nobody claimed: the claim beside it is still the team's. */
+    @GameTest(template = "platform_elevator_grown", batch = "elevator_own_claim")
+    public static void aSiteGrowsIntoItsOwnTeamsClaimWithNobodyOnline(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = RocketElevatorGameTests.grownSite(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, 2);
+        BlockPos added = ElevatorLayout.upTo(1, ElevatorPhases.LAST).stream().filter(cell -> cell.isPart() && !ElevatorLayout.isCell(0, ElevatorPhases.LAST, cell.local()))
+                .map(ElevatorLayout.Cell::local).max(Comparator.comparingInt(BlockPos::getZ)).orElseThrow();
+        Claim claim = Claim.of(helper, "site_owner", SpaceElevatorBuildGameTests.world(helper, elevator, added));
+        StageKeyLedger.get(helper.getLevel().getServer()).remember(team, new StageKeyLedger.Roster(Optional.empty(), Set.of(claim.owner().getUUID())));
+        try {
+            elevator.grow(null);
+        } finally {
+            claim.release();
+        }
+
+        helper.assertTrue(elevator.level() == 1, "it grows, got level " + elevator.level());
         SpaceElevatorBuildGameTests.forget(helper, elevator);
         helper.succeed();
     }

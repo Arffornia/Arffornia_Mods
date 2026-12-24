@@ -79,7 +79,7 @@
   "gui.arffornia.space_elevator.guide.build_tab": "Ouvre l'onglet Chantier.",
   "gui.arffornia.space_elevator.guide.put_in": "Clique sur les objets encadrés pour les déposer sur le quai.",
   "gui.arffornia.space_elevator.guide.get_items": "Tu n'as pas les objets encadrés. Va les chercher, ou laisse l'équipier qui les a les déposer.",
-  "gui.arffornia.space_elevator.guide.gather": "Rassemble ce que demandent les cartes encadrées, puis dépose-le ici.",
+  "gui.arffornia.space_elevator.guide.gather": "Rassemble les objets encadrés, puis dépose-les ici.",
   "gui.arffornia.space_elevator.guide.launch": "Tout est dedans. Clique sur Lancer.",
   "gui.arffornia.space_elevator.guide.other_goal": "Cette étape a un autre objectif. Ferme cet écran, puis cible-le dans le graphe.",
   "gui.arffornia.space_elevator.guide.build": "Tout est dedans. Clique sur Bâtir.",

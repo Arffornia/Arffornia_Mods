@@ -41,6 +41,11 @@ public record PartChoice(List<Alternative> alternatives, List<Block> elsewhere, 
         return alternatives.stream().anyMatch(alternative -> alternative.block() == block);
     }
 
+    /** Without the substitutes a structure takes in a limited number: they add something to it, they do not replace the block. */
+    public PartChoice withoutExtras() {
+        return new PartChoice(alternatives.stream().filter(alternative -> alternative.max().isEmpty()).toList(), elsewhere, freedom);
+    }
+
     public List<Component> lines() {
         List<Component> lines = new ArrayList<>();
         for (Alternative alternative : alternatives) {

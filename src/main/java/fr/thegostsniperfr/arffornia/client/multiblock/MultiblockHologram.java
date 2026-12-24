@@ -663,7 +663,7 @@ public final class MultiblockHologram {
         int carried = carried(player, placement);
         Component line = isWrong ? Component.translatable("gui.arffornia.plan.replace")
                 : carried == 0 ? Component.translatable("gui.arffornia.plan.have_none") : Component.translatable("gui.arffornia.plan.have", carried);
-        return new BuildSign.Aim(new ItemStack(block), PartNames.of(block), line, isWrong, choice(placement).lines());
+        return new BuildSign.Aim(new ItemStack(block), PartNames.of(block), line, isWrong, choice(placement).withoutExtras().lines());
     }
 
     /** The ghost or wrong block under the crosshair, unless a real block hides it. */

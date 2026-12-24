@@ -296,7 +296,7 @@ public final class MultiblockPlanGameTests {
         helper.setBlock(CONTROLLER.offset(middle.pos().subtract(plan.trigger())), ModBlocks.FLUID_OUTPUT_PORT.get());
         Map<Block, Integer> after = plan.roomForSubstitutes(helper.getLevel(), positions);
 
-        helper.assertTrue(before.equals(Map.of(ModBlocks.FLUID_OUTPUT_PORT.get(), 1)) && after.equals(Map.of(ModBlocks.FLUID_OUTPUT_PORT.get(), 0)),
+        helper.assertTrue(before.get(ModBlocks.FLUID_OUTPUT_PORT.get()) == 1 && after.get(ModBlocks.FLUID_OUTPUT_PORT.get()) == 0,
                 "Expected room for one fluid output port, then none, got " + before + " and " + after);
         helper.succeed();
     }

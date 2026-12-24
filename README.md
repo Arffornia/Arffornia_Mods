@@ -12,7 +12,7 @@ Architecture docs (coming soon): https://arffornia.github.io/docs/
 ## Requirements
 - JDK 21 (Temurin recommended). Gradle is provided by the wrapper.
 - ~2 GB of RAM for Gradle; the first build downloads and decompiles Minecraft (several minutes).
-- Optional at runtime: FTB Teams (team sync), JEI (recipe view), SophisticatedStorage (Space Elevator recipe).
+- Optional at runtime: FTB Teams (team sync), JEI (recipe view).
 
 ## Quickstart
 ```sh
@@ -53,7 +53,8 @@ With empty credentials the authenticated API calls stay disabled (logged at star
 
 ## Rewards
 Shop, vote and daily-streak rewards come from the website API (`/api/rewards/*`, service account with the
-`reward_service` role) as typed entries: `item`, `permission`, `rank`, `lucky_box`. Nothing is run as a command.
+`reward_service` role) as typed entries: `item`, `permission`, `rank`, `lucky_box`, `key` (crate keys); `currency`
+and `cosmetic` entries are already applied by the website. Nothing is run as a command.
 The mod lists a player's pending rewards, claims each one with an idempotency key, then delivers it: items go to the
 inventory (overflow drops at the player's feet), LuckPerms changes go through its API, and a lucky box `ns:path`
 rolls the loot table `data/ns/loot_table/lucky_box/path.json` (default `arffornia:streak` ships with the mod; a

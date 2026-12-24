@@ -125,14 +125,14 @@ paths:
   output is full; the fire is a controller of its own (`light`, `fire`, `die`, `cold`), registered last so it wins on shared
   bones. Steam puffs are `particle_effects` keys of the clip whose locator is `x y z` in the model. The bone `drive_firebox`
   is hidden when the structure has no firebox. A master block with `LIT` gives light while it is hot. Look at a model with
-  `make scene SCENE=machine_smelter`.
+  `make scene SCENE=machine_smelter`. `make scene-gpu SCENE=first_open` writes the time of each frame of a first opening in `opening.txt`.
   A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
   it was built from (channels molten while working, and
   the ports with `PortBlock.WORKING`, a state only this renderer sets: a port placed in the world never moves).
 - Hand-placed blocks: walls of the same block join through the model loader `arffornia:connected` (`client/model/ConnectedModel`,
   5 tiles of 4 quarters). Models and textures are exported by Arffornia_Assets `node concepts/hand-blocks/v3/export.mjs` (`v4/export.mjs` for the
   energy and fluid ports and the Smelter and Assembler controllers) and copied in; never edit them by hand, except to drop a box without a
-  face, which makes Minecraft refuse the model (`PortLooksTest`). The window of a controller plays from the moment it is placed, since most formed machines hide it; the Alloy Furnace draws its Smelter controllers, so theirs play even when it is cold. Every face of a connected model needs a `cullface` (`ShippedConnectedModelsTest`). A block with a mechanism
+  face, which makes Minecraft refuse the model (`PortLooksTest`). The window of a controller plays from the moment it is placed, since most formed machines hide it; the Alloy Furnace draws its own blocks, through `MultiblockMachineBlockEntity.lookOf`: its Smelter controllers are `lit` and its firebox burns only while there is fire. `firebox_still.png` is the one texture drawn here by hand, without flames. Every face of a connected model needs a `cullface` (`ShippedConnectedModelsTest`). A block with a mechanism
   in front has a shape half a texel short (`FrontShape`) so the game lights the mechanism from outside: build it with `FrontShape.solid` and
   override the support shape and pathfinding, or it stops carrying torches and redstone (`PortFrontGameTests`). Look at them with `make scene SCENE=hand_blocks`, and with `SCENE=ports` for the ports in hand, by night and with pipes on formed machines.
 - Space Elevator (spec 025, amendment 2026-12-08, `block/spaceelevator/`): the kit (`SpaceElevatorItem`, recipe chest +

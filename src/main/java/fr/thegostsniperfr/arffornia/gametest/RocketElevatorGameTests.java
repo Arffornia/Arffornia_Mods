@@ -446,7 +446,7 @@ public final class RocketElevatorGameTests {
 
         elevator.onLoad();
 
-        helper.runAfterDelay(10, () -> {
+        helper.runAfterDelay(30, () -> {
             boolean isTold = ClientPackets.vanillaSentTo(mate, ClientboundSystemChatPacket.class)
                     .anyMatch(line -> line.content().getContents() instanceof TranslatableContents words && words.getKey().endsWith("grow_blocked"));
             mate.server.getPlayerList().remove(mate);
@@ -566,7 +566,7 @@ public final class RocketElevatorGameTests {
         elevator.loadWithComponents(saved, helper.getLevel().registryAccess());
         elevator.onLoad();
 
-        helper.runAfterDelay(5, () -> {
+        helper.runAfterDelay(30, () -> {
             helper.assertTrue(helper.getLevel().getBlockState(at).isAir(), "the controller is gone");
             helper.assertTrue(helper.getLevel().getBlockState(oldMast).isAir(), "and the old mast");
             int bricks = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(5)).stream()

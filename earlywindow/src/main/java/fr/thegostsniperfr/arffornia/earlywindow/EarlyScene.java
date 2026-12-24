@@ -27,7 +27,7 @@ final class EarlyScene implements AutoCloseable {
     /** Test hook: told the start and end (nanoTime) of every paint. */
     static volatile java.util.function.BiConsumer<Long, Long> paintProbe;
     private static final String NAME = "ARFFORNIA";
-    private static final float BAR_WIDTH = 760, PADDING = 20, FILL_INSET = 4, SPLASH_MEASURE = 48;
+    private static final float BAR_WIDTH = 760, PADDING = 20, FILL_INSET = 4, TEXT = 25, READY_SHOWN = 0.5f, LEAVING = 0.35f, SPLASH_MEASURE = 48;
 
     private record Shot(Path file, CompletableFuture<Path> done) {}
 
@@ -88,7 +88,8 @@ final class EarlyScene implements AutoCloseable {
                 pen.splash(splash, TitleScenery.splashX(pictures.word()), TitleScenery.splashY(splash), still ? 1 : SplashLayout.pulse(t));
             }
         });
-        loading(progress.update(bars(), now), now);
+        long ready = Long.getLong(TitleScenery.MENU_READY, 0);
+        loading(progress.update(bars(), now), now, ready == 0 ? 0 : (System.nanoTime() - ready) / 1e9f);
         TitleScenery.disclaimer(pen, layout, strings.get("gui.arffornia.title.disclaimer"));
         pen.end();
         glActiveTexture(unit);
@@ -114,18 +115,24 @@ final class EarlyScene implements AutoCloseable {
         splash = motd.isEmpty() ? null : SplashLayout.of(motd, s -> pen.width(s, TitlePen.DISPLAY, (int) SPLASH_MEASURE) / SPLASH_MEASURE);
     }
 
-    private void loading(LoadingProgress.Snapshot snap, float now) {
-        shown = still || EarlyClock.frozen() ? snap.fraction() : shown + (snap.fraction() - shown) * (1 - (float) Math.exp((lastPaint - now) * 8));
+    /** {@code ready}: seconds since the menu waits behind. The plate then says so and leaves before the place switch comes up in its place. */
+    private void loading(LoadingProgress.Snapshot snap, float now, float ready) {
+        if (ready > 0) snap = new LoadingProgress.Snapshot(LoadingProgress.Stage.READY, 1, 0, 0);
+        float leaving = TitleScenery.clamp((ready - READY_SHOWN) / LEAVING, 0, 1);
+        if (leaving == 1) return;
+        shown = still || EarlyClock.frozen() || ready > 0 ? snap.fraction() : shown + (snap.fraction() - shown) * (1 - (float) Math.exp((lastPaint - now) * 8));
         lastPaint = now;
         TitleLayout.Bar place = layout.bar(0, 0);
         // A plate that stands on the place switch's lower edge: the texts stay readable over any machine behind.
-        float x = place.x(), bottom = place.y() + place.h(), h = 2 * place.h(), y = bottom - h, line = y + h * 0.32f;
-        float groove = h * 0.3f, grooveX = x + PADDING, grooveY = bottom - PADDING * 0.8f - groove, room = BAR_WIDTH - 2 * PADDING, fill = (room - 2 * FILL_INSET) * shown;
+        float x = place.x(), bottom = place.y() + place.h(), h = 2 * place.h();
+        if (!still) bottom += Math.round(leaving * leaving * (layout.height() - bottom + h) * layout.k()) / layout.k();
+        float capitals = 0.7f * Math.max(TEXT, layout.atLeast(13) / layout.k()), groove = h * 0.3f, padding = (h * 0.56f - capitals) / 2, y = bottom - h, line = y + padding + capitals / 2;
+        float grooveX = x + PADDING, grooveY = bottom - padding - groove, room = BAR_WIDTH - 2 * PADDING, fill = (room - 2 * FILL_INSET) * shown;
         String stage = strings.get(snap.stage().key());
         if (snap.total() > 0) stage = strings.get("gui.arffornia.loading.count", stage, snap.current(), snap.total());
         TitleScenery.block(pen, x, y, BAR_WIDTH, h, TitleScenery.KEY);
-        pen.text(stage, TitlePen.DISPLAY, 25, layout.atLeast(13), grooveX, line, TitleScenery.INK, TitlePen.Align.LEFT);
-        pen.text(strings.get("gui.arffornia.loading.percent", (int) (shown * 100 + 0.5f)), TitlePen.DISPLAY, 25, layout.atLeast(13), grooveX + room, line,
+        pen.text(stage, TitlePen.DISPLAY, TEXT, layout.atLeast(13), grooveX, line, TitleScenery.INK, TitlePen.Align.LEFT);
+        pen.text(strings.get("gui.arffornia.loading.percent", (int) (shown * 100 + 0.5f)), TitlePen.DISPLAY, TEXT, layout.atLeast(13), grooveX + room, line,
                 TitleScenery.AMBER, TitlePen.Align.RIGHT);
         pen.rect(grooveX, grooveY, room, groove, TitleScenery.KEY[0]);
         if (fill * pen.k >= 2) TitleScenery.block(pen, grooveX + FILL_INSET, grooveY + FILL_INSET, fill, groove - 2 * FILL_INSET, TitleScenery.LIT);

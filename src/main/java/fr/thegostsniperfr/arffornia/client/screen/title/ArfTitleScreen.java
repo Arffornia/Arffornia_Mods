@@ -118,6 +118,9 @@ public class ArfTitleScreen extends Screen {
         bar = null;
         // The loading window stays a second longer: long enough to have the place ready when it fades.
         TitleTextures.prepare(file(place));
+        if (minecraft.getOverlay() != null && System.getProperty(TitleScenery.MENU_READY) == null) {
+            System.setProperty(TitleScenery.MENU_READY, Long.toString(System.nanoTime()));
+        }
     }
 
     @Override
@@ -377,13 +380,19 @@ public class ArfTitleScreen extends Screen {
     private void drawMenu(TitleCanvas c, long now, float t, float opened) {
         List<Tile> tiles = layout.tiles();
         float u = layout.unit();
-        for (Tile tile : tiles) plate(c, size(tile) + "_shadow", tile.x() - tile.w() / 2, tile.y() - tile.h() / 2 + 8 * u);
+        for (Tile tile : tiles) {
+            if (arrival(tiles.indexOf(tile), opened) > 0) plate(c, size(tile) + "_shadow", tile.x() - tile.w() / 2, tile.y() - tile.h() / 2 + 8 * u);
+        }
         List<Tile> order = new ArrayList<>(tiles);
         order.sort(Comparator.<Tile, Boolean>comparing(tile -> tile.id().equals(current)).thenComparing(Tile::y));
         for (Tile tile : order) {
-            float arrival = instant() ? 1 : TitleScenery.clamp((opened - 0.15f - tiles.indexOf(tile) * 0.055f) / 0.32f, 0, 1);
+            float arrival = arrival(tiles.indexOf(tile), opened);
             if (arrival > 0) drawTile(c, tile, now, t, arrival);
         }
+    }
+
+    private float arrival(int index, float opened) {
+        return instant() ? 1 : TitleScenery.clamp((opened - 0.15f - index * 0.055f) / 0.32f, 0, 1);
     }
 
     private void drawTile(TitleCanvas c, Tile tile, long now, float t, float arrival) {

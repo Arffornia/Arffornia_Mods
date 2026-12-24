@@ -10,6 +10,8 @@ import fr.thegostsniperfr.arffornia.client.screen.title.TitlePen.Align;
 final class TitleScenery {
     /** System property: {@code System.nanoTime()} of the loading window's first picture, the clock of everything that moves by itself. */
     static final String CLOCK_START = "arffornia.earlywindow.start";
+    /** System property: {@code System.nanoTime()} when the title screen is ready behind the loading window, a second before that one fades. */
+    static final String MENU_READY = "arffornia.earlywindow.ready";
     /** The second at which a player who turned movement off sees the place. */
     static final float STILL_AT = 7.3f;
     static final int NIGHT = 0x0f0a10, INK = 0xfff2eaef, MUTED = 0xffd3c6d0, ORANGE = 0xffff7300, AMBER = 0xffff9a3c;

@@ -24,17 +24,13 @@ import java.util.Locale;
 public final class LaunchStrip {
     /** One line with the key beside it, or stacked, in a window where one line would take over 30 % of the width. */
     private static final int WIDE = 288, WIDE_H = 25, NARROW = 128, NARROW_H = 45, TOP = 4;
-    private static final long SHOWN_MS = 8000, SLIDE_MS = 260;
+    private static final long SLIDE_MS = 260;
     private static final int IDLE_SEGMENT = 0xFF4A3A50;
 
     /** @param steps how many steps the flight has, {@code progress} how much of step {@code index} is over */
     private record Shown(Component name, Component clock, int steps, int index, float progress, boolean isFollowed) {
     }
 
-    @Nullable
-    private static RocketView flight;
-    private static int step;
-    private static long shownAt = -SHOWN_MS;
     private static float slide;
     private static long lastFrame;
     /** How far down the boss bars of this frame go, or 0. */
@@ -43,11 +39,6 @@ public final class LaunchStrip {
     private static Shown pinned;
 
     private LaunchStrip() {
-    }
-
-    /** Shows the strip again: the player just used its key. */
-    static void call() {
-        shownAt = Util.getMillis();
     }
 
     /** Pins a strip for screenshots, or none. */
@@ -67,25 +58,13 @@ public final class LaunchStrip {
         long now = Util.getMillis();
         float elapsed = Math.min(100, now - lastFrame) / (float) SLIDE_MS;
         lastFrame = now;
-        if (seen == null) {
-            flight = null;
-        }
         if (seen == null || !isAllowed) {
             slide = 0;
             return;
         }
         RocketTimeline timeline = RocketTimeline.of(seen.timing);
         int current = timeline.index(seen.seconds);
-        if (seen != flight || current != step) {
-            flight = seen;
-            step = current;
-            shownAt = now;
-        }
-        boolean isWanted = seen.seconds < seen.timing.liftoff || now - shownAt < SHOWN_MS;
-        slide = Math.clamp(slide + (isWanted ? elapsed : -elapsed), 0, 1);
-        if (slide == 0) {
-            return;
-        }
+        slide = Math.min(1, slide + elapsed);
         Countdown countdown = countdown(seen.timing, seen.seconds);
         draw(g, new Shown(name(seen.seconds < 0 ? "loading" : timeline.steps().get(current).name()),
                 Component.translatable("gui.arffornia.rocket." + countdown.to(), clock(countdown.seconds())),

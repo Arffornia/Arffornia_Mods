@@ -94,6 +94,11 @@ public final class RocketClient {
         return RocketCamera.active();
     }
 
+    /** The player pressed Launch: they watch the flight as soon as the server lets it go. */
+    public static void watchNextLaunch() {
+        RocketCamera.joinNextLaunch();
+    }
+
     static void playLocally(@Nullable RocketView shown) {
         local = shown;
     }

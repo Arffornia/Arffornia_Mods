@@ -162,6 +162,8 @@ public final class DemoPilot {
         run(name + "_ready", () -> { }, () -> site().isReady());
         run(name + "_post", DemoPilot::openPost, DemoPilot::isOpen);
         run(name + "_launched", () -> click("launch"), DemoPilot::isFlying);
+        see(name + "_watching", () -> { }, () -> ticks > 60 && RocketCamera.active());
+        run(name + "_watching_left", RocketCamera::leave, () -> !RocketCamera.active());
         see(name + "_strip", () -> stand(-12, -20, -8), () -> ticks > 60);
         see(name + "_liftoff", () -> { }, () -> seconds() > 5);
         see(name + "_camera", RocketCamera::join, () -> ticks > 60);

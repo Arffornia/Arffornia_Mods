@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.rocket;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,8 +29,8 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The guided view: it reads the show's clock and never drives it. Never starts by itself; one key joins it from
- * wherever the player stands and leaves it at once, as many times as wanted, while the flight goes on.
+ * The guided view: it reads the show's clock and never drives it. It starts by itself only for the player who pressed
+ * Launch; one key joins it from wherever the player stands and leaves it at once, as many times as wanted.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 final class RocketCamera {
@@ -38,6 +39,8 @@ final class RocketCamera {
             GLFW.GLFW_KEY_K, "key.category.arffornia");
     private static final double OFFER_WITHIN = 200;
     private static final float JOIN_SECONDS = 1;
+    /** The server may first have to hand the goal in to the website. */
+    private static final long LAUNCH_ANSWER_MS = 10_000;
     private static final int BOSS_BAR_HEIGHT = 5;
 
     private static final RocketFilm film = new RocketFilm();
@@ -47,6 +50,7 @@ final class RocketCamera {
     @Nullable
     private static RocketView watched;
     private static long joinedAt;
+    private static long awaitsLaunchUntil;
     private static Vec3 joinedFrom = Vec3.ZERO;
     private static float joinedYaw;
     private static float joinedPitch;
@@ -78,6 +82,10 @@ final class RocketCamera {
 
     static boolean active() {
         return eye != null;
+    }
+
+    static void joinNextLaunch() {
+        awaitsLaunchUntil = Util.getMillis() + LAUNCH_ANSWER_MS;
     }
 
     static void join() {
@@ -144,8 +152,14 @@ final class RocketCamera {
         while (KEY.consumeClick()) {
             pressed = true;
         }
+        boolean hasLaunched = Util.getMillis() < awaitsLaunchUntil && mc.screen == null && offered(mc);
+        if (pressed || hasLaunched) {
+            awaitsLaunchUntil = 0;
+        }
         if (pressed) {
             toggle();
+        } else if (hasLaunched) {
+            join();
         } else if (eye != null && (!RocketClient.sites().contains(watched) || !scripted() && !watched.launching() || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0)) {
             leave();
         }
@@ -157,7 +171,6 @@ final class RocketCamera {
         } else if (offered(Minecraft.getInstance())) {
             join();
         }
-        LaunchStrip.call();
     }
 
     private static boolean offered(Minecraft mc) {

@@ -22,6 +22,7 @@ import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.LaunchState;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
+import fr.thegostsniperfr.arffornia.client.rocket.RocketClient;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -107,6 +108,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
             PacketDistributor.sendToServer(new ServerboundLaunchElevatorPacket(this.menu.blockEntity.getBlockPos()));
             this.isLaunchSent = true;
             if (!TutorialSandbox.isSandboxId(this.menu.blockEntity.getLinkedProgressionId())) {
+                RocketClient.watchNextLaunch();
                 onClose();
             }
         });

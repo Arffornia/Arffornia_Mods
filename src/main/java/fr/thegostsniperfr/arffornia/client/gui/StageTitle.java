@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.gui;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.rocket.StageCountdown;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
@@ -27,6 +28,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.Consumer;
 
 /**
  * The countdown of the biggest flight, then the title of the stage that opened and one sentence under it: what is new and what to do. On the left, the one side no
@@ -38,11 +40,11 @@ public final class StageTitle {
     private static final long STILL_LIFTING_MS = 4000;
     private static final long SHOWN_MS = 12_000, SLIDE_MS = 500;
     private static final float TITLE = 34, SMALL = 9;
-    private static final int LINE = 12, WIDTH = 156, PAD = 9;
+    private static final int LINE = 12, WIDEST = 156, PAD = 9, MOST_LINES = 9;
     /** From the card's top: the title leaves room for the accent of a capital, the sentence for the title. */
     private static final int TITLE_TOP = 24, TEXT_TOP = 66;
     /** Of the window: how far from its edge, and how high. */
-    private static final float LEFT = 0.03F, TOP = 0.2F;
+    private static final float LEFT = 0.03F, TOP = 0.2F, MOST_OF_WINDOW = 0.3F;
     /** Clear of the flight banner, whose height is fixed. */
     private static final int UNDER_BANNER = 58;
 
@@ -51,6 +53,8 @@ public final class StageTitle {
     private static long shownMs;
     private static long toldAt;
     private static long lastFrame;
+    @Nullable
+    private static Consumer<GuiGraphics> pinned;
 
     private StageTitle() {
     }
@@ -69,6 +73,17 @@ public final class StageTitle {
         static void onLayers(RegisterGuiLayersEvent event) {
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "stage_title"), (graphics, delta) -> render(graphics));
         }
+    }
+
+    /** Pins the title, or the countdown when {@code news} is null, for screenshots. */
+    public static void showForTests(boolean isShown, @Nullable ClientboundStageOpenedPacket news) {
+        pinned = !isShown ? null : g -> {
+            if (news == null) {
+                countdown(g, 10);
+            } else {
+                title(g, news, 1);
+            }
+        };
     }
 
     public static void show(ClientboundStageOpenedPacket news) {
@@ -109,13 +124,17 @@ public final class StageTitle {
         long now = Util.getMillis(), elapsed = Math.min(100, now - lastFrame);
         lastFrame = now;
         Minecraft mc = Minecraft.getInstance();
+        if (pinned != null) {
+            pinned.accept(g);
+            return;
+        }
         if (!hasRoom(mc)) {
             return;
         }
         if (shown == null) {
             OptionalInt left = StageCountdown.secondsLeft();
             if (left.isPresent()) {
-                card(g, text("countdown"), text("countdown.seconds", left.getAsInt()), List.of(), 1);
+                countdown(g, left.getAsInt());
             }
             return;
         }
@@ -130,19 +149,39 @@ public final class StageTitle {
             shown = null;
             return;
         }
-        card(g, text(shown.isLiftingOff() ? "liftoff" : "eyebrow"), text("title", shown.stage()), ArfKit.wrap(sentence(shown), ArfKit.Font.STRONG, SMALL, WIDTH - 2 * PAD, 6),
-                TutorialPaint.easeOut(TutorialPaint.clamp01(Math.min(shownMs, SHOWN_MS - shownMs) / (float) SLIDE_MS)));
+        title(g, shown, TutorialPaint.easeOut(TutorialPaint.clamp01(Math.min(shownMs, SHOWN_MS - shownMs) / (float) SLIDE_MS)));
+    }
+
+    private static void countdown(GuiGraphics g, int seconds) {
+        card(g, text("countdown"), text("countdown.seconds", seconds), null, 1);
+    }
+
+    private static void title(GuiGraphics g, ClientboundStageOpenedPacket news, float in) {
+        card(g, text(news.isLiftingOff() ? "liftoff" : "eyebrow"), text("title", news.stage()), sentence(news), in);
+    }
+
+    static int widthIn(int window) {
+        return Math.min(WIDEST, (int) (window * MOST_OF_WINDOW));
     }
 
     /** {@code in} is 0 beyond the edge of the window, 1 in place. */
-    private static void card(GuiGraphics g, Component over, Component title, List<FormattedText> lines, float in) {
-        int h = TEXT_TOP + lines.size() * LINE + (lines.isEmpty() ? 0 : PAD - 2);
+    private static void card(GuiGraphics g, Component over, Component title, @Nullable Component sentence, float in) {
+        int width = widthIn(g.guiWidth()), room = width - 2 * PAD;
+        List<FormattedText> lines = sentence == null ? List.of() : ArfKit.wrap(sentence, ArfKit.Font.STRONG, SMALL, room, MOST_LINES);
+        List<FormattedText> overLines = ArfKit.wrap(over, ArfKit.Font.UI, SMALL, room, 2);
+        int lower = (overLines.size() - 1) * LINE, h = TEXT_TOP + lower + lines.size() * LINE + (lines.isEmpty() ? 0 : PAD - 2);
         float left = g.guiWidth() * LEFT;
-        int x = Math.round(left - (1 - in) * (WIDTH + left)), y = Math.max(UNDER_BANNER, Math.round(g.guiHeight() * TOP));
-        BrandPaint.panel(g, x, y, WIDTH, h, BrandPaint.HUD_GLASS);
-        BrandPaint.eyebrow(g, over, x + PAD, y + PAD - 1, BrandPaint.ACCENT, true);
+        int x = Math.round(left - (1 - in) * (width + left)), y = Math.max(UNDER_BANNER, Math.round(g.guiHeight() * TOP));
+        BrandPaint.panel(g, x, y, width, h, BrandPaint.HUD_GLASS);
+        GuiLint.box(g, "panel", x, y, width, h, BrandPaint.EDGE, 0, "", false);
+        if (BrandPaint.eyebrowWidth(over, true) <= room) {
+            BrandPaint.eyebrow(g, over, x + PAD, y + PAD - 1, BrandPaint.ACCENT, true);
+        } else {
+            ArfKit.lines(g, overLines, SMALL, LINE, x + PAD, y + PAD - 1, BrandPaint.ACCENT);
+        }
         // Flat: the wordmark's shading does not reach the accent of a capital nor the tail of a letter.
-        ArfKit.text(g, title, ArfKit.Font.DISPLAY, TITLE, x + PAD, y + TITLE_TOP, BrandPaint.GOLD, TutorialPaint.Align.LEFT);
-        TutorialPaint.lines(g, lines, SMALL, LINE, x + PAD, y + TEXT_TOP, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        float size = Math.min(TITLE, TITLE * room / ArfKit.width(title, ArfKit.Font.DISPLAY, TITLE));
+        ArfKit.text(g, title, ArfKit.Font.DISPLAY, size, x + PAD, y + lower + TITLE_TOP + (TITLE - size) / 2, BrandPaint.GOLD, TutorialPaint.Align.LEFT);
+        TutorialPaint.lines(g, lines, SMALL, LINE, x + PAD, y + lower + TEXT_TOP, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
     }
 }

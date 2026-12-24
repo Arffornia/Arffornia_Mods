@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.AdvancementToast;
+import net.minecraft.client.gui.components.toasts.RecipeToast;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
@@ -20,7 +21,7 @@ import java.util.List;
 /**
  * The game's own toasts and our screens. An advancement and the notice about unsigned chat wait until our screen or our
  * tutorial step leaves the corner they would cover. The game's first-steps lessons ("Move with W, A, S and D") never
- * show: the welcome card and the tour teach the same. Our toasts keep clear by themselves, see {@link ToastClearance}.
+ * show: the welcome card and the tour teach the same. "New recipes" is dropped there too, the recipe book marks them. Our toasts keep clear by themselves, see {@link ToastClearance}.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class HeldToasts {
@@ -33,7 +34,8 @@ public final class HeldToasts {
 
     @SubscribeEvent
     static void onToast(ToastAddEvent event) {
-        if (event.getToast() instanceof TutorialToast || isHeldBack(event.getToast()) && hold(event.getToast(), isCornerTaken(Minecraft.getInstance()))) {
+        if (event.getToast() instanceof TutorialToast || event.getToast() instanceof RecipeToast && isCornerTaken(Minecraft.getInstance())
+                || isHeldBack(event.getToast()) && hold(event.getToast(), isCornerTaken(Minecraft.getInstance()))) {
             event.setCanceled(true);
         }
     }

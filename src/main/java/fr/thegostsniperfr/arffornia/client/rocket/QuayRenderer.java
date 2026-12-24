@@ -87,7 +87,7 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
     /**
      * By the console of a site that is not finished: the step it waits for and what to bring, turned to the player. Over
      * it from far away; beside it for who stands there, since over it the sign would leave the screen by the top, behind
-     * the name of the block other mods write there.
+     * the name of the block other mods write there. Closer still, it shrinks so that it stays as large on the screen.
      */
     private void unfinished(SpaceElevatorBlockEntity elevator, PoseStack pose, MultiBufferSource buffers) {
         Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
@@ -95,7 +95,7 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
         if (distance > SIGN_WITHIN) {
             return;
         }
-        float beside = besideShare(distance);
+        float beside = besideShare(distance), scale = SIGN_SCALE * (float) Math.min(1, distance / SIGN_IS_BESIDE);
         int next = elevator.phase() + 1;
         List<Want> parts = elevator.wants().stream().filter(want -> !want.isGoal()).toList();
         boolean isAllThere = parts.stream().allMatch(want -> want.missing() == 0);
@@ -106,8 +106,8 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
         pose.pushPose();
         pose.translate(0.5, Mth.lerp(beside, SIGN_FOOT, SIGN_FOOT_BESIDE), 0.5);
         pose.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
-        pose.scale(SIGN_SCALE, -SIGN_SCALE, SIGN_SCALE);
-        pose.translate(-width / 2F - beside * (width / 2F + SIGN_GAP / SIGN_SCALE), -height, 0);
+        pose.scale(scale, -scale, scale);
+        pose.translate(-width / 2F - beside * (width / 2F + SIGN_GAP / scale), -height, 0);
         VertexConsumer paper = buffers.getBuffer(RenderType.textBackground());
         for (float[] corner : new float[][] {{0, 0}, {0, height}, {width, height}, {width, 0}}) {
             paper.addVertex(pose.last(), corner[0], corner[1], 0).setColor(PAPER).setLight(LightTexture.FULL_BRIGHT);

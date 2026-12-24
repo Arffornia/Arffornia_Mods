@@ -17,6 +17,8 @@ import java.util.List;
  */
 final class RocketLights {
     static final int HALOS = 24, FLAMES = 5;
+    /** In model pixels above its lowest floor. */
+    private static final double HOLD_MIDDLE = 48;
     private static final int COUNTDOWN = 20, TOWER = 30;
     /** Lamp classes of tools/rocket/bake.py, from 1. */
     enum Lamp { NONE, RED, FL, ARM, CA, LEVER, HOUSE, DOCK, SIGN, GUIDE, STAND, YARD, PLOT, GAUGE, CAP, BAY, GO, WARN, OTHER }
@@ -77,13 +79,23 @@ final class RocketLights {
         } else if (pose.heat > 0.01F) {
             light(5, 0, 17, 0, pose.heat * 0.9F);
         }
+        float open = holdOpen(pose);
+        if (open * night > 0.01F && lights[5 * 4 + 3] == 0) {
+            RocketSmoke.place(pose, RocketBone.SHIP, 0, RocketMotion.HOLD_Y + timing.level.top() + HOLD_MIDDLE, 24, at);
+            light(5, at[0], at[1], at[2], 0.8F * open * night);
+        }
         lamps(pose, clock, night, flight && t < timing.liftoff + 12);
         float flood = Math.max(pose.flood * 0.9F, night > 0.45F ? 1 : 0) * (0.25F + 0.75F * night);
         if (night > 0.05F) {
-            halos(model, model.floods, eye, 5, 0.7F * flood, 1, 0.91F, 0.77F);
+            halos(model, model.floods, eye, 3.5, 0.7F * flood, 1, 0.91F, 0.77F);
             halos(model, model.beacons, eye, 3, lamps[Lamp.RED.ordinal()] * 0.8F * night, 1, 0.2F, 0.12F);
         }
         shining = halo > 0;
+    }
+
+    /** How far the doors of the hold are open, from 0 to 1. */
+    static float holdOpen(RocketPose pose) {
+        return Math.min(1, pose.get(RocketBone.DOOR_R, RocketPose.TURN_Y) / 90);
     }
 
     private static RocketBone bone(int flame) {

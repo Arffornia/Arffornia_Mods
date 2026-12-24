@@ -115,16 +115,17 @@ public final class RocketScene {
         }, pad -> elevator(server(level), base).wants().stream().allMatch(want -> want.missing() == 0)));
         for (RocketSite.Level size : RocketSite.LEVELS) {
             Timing g = Grade.GOAL.at(size.index());
-            double tip = size.tip() / 16, hold = (RocketMotion.HOLD_Y + size.top()) / 16 + 3;
+            double tip = (RocketMotion.PAD + size.tip()) / 16, hold = (RocketMotion.HOLD_Y + size.top()) / 16 + 3;
             for (int time : new int[] {NOON, NIGHT}) {
                 String name = "rocket_level_" + size.index() + (time == NOON ? "_day_" : "_night_");
                 shots.add(shot(base, size.index(), name + "1_quay_full", -0.001, time, -5, 1.7, 27, 0, tip * 0.45, 0));
-                shots.add(shot(base, size.index(), name + "2_foot_full", -0.001, time, 7, 1.7, 17, 0, tip * 0.6, 0));
-                shots.add(shot(base, size.index(), name + "3_whole_full", -0.001, time, tip * 0.75, 9, tip * 1.25, 0, tip * 0.55, 0));
+                shots.add(shot(base, size.index(), name + "2_foot_full", -0.001, time, 2.5, 1.7, 19, 0, tip * 0.6, 0));
+                shots.add(shot(base, size.index(), name + "3_whole_full", -0.001, time, tip * 0.55, 9, tip * 0.95, 0, tip * 0.52, 0));
                 shots.add(shot(base, size.index(), name + "4_crane_full", -23.5, time, 17, hold + 4, 20, 0, hold - 2, 3));
+                shots.add(shot(base, size.index(), name + "4b_unload_full", -19.6, time, 7, hold + 2, 15, 0, hold - 2, 3));
                 shots.add(shot(base, size.index(), name + "5_door_full", -0.6, time, 4, hold + 1.5, 13, 0, hold, 0));
-                shots.add(shot(base, size.index(), name + "6_above_full", -0.001, time, 9, tip + 11, 13, 0, tip - 6, 0));
-                shots.add(shot(base, size.index(), name + "7_liftoff_full", g.liftoff + 2.5, time, -tip * 0.8, 5, tip * 1.3, 0, tip * 0.8, 0));
+                shots.add(shot(base, size.index(), name + "6_above_full", -0.001, time, 10, tip + 9, 14, 0, tip - 5, 0));
+                shots.add(shot(base, size.index(), name + "7_liftoff_full", g.liftoff + 2.5, time, -tip * 0.6, 5, tip, 0, tip * 0.7, 0));
                 if (size.boosters()) {
                     shots.add(shot(base, size.index(), name + "8_booster_return_full", g.boostersCaught - 3, time, 30, 30, 62, 0, 52, 0));
                     shots.add(shot(base, size.index(), name + "9_booster_catch_full", g.boostersCaught + 1, time, 26, 40, 46, 0, 46, 0));

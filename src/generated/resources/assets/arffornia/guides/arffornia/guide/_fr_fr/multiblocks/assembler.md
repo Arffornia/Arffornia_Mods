@@ -5,11 +5,18 @@ navigation:
   icon: arffornia:assembler_controller
 item_ids:
   - arffornia:assembler_controller
+  - arffornia:tarred_plank
+  - arffornia:bushed_hub
+  - arffornia:steel_gear
+  - arffornia:waxed_wire
+  - arffornia:thermopile
+  - arffornia:crusher_jaw
+  - arffornia:crystal_detector
 ---
 
 # Assembleuse
 
-Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:assembler_controller" optional />, la Clé à molette en main.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:assembler_controller" />, la Clé à molette en main.
 
 L'Assembleuse réunit jusqu'à quatre objets et un fluide en une pièce, une pièce à la fois. Mets les objets dans le Port d'entrée d'objets, en haut à gauche, et le goudron de bois dans le Port d'entrée de fluide, derrière l'extrémité droite, avec un seau ou un tuyau. Les pièces avancent sur la ligne et sortent par le Port de sortie d'objets, en bas à droite de la façade.
 
@@ -19,14 +26,14 @@ Le bloc moteur, en bas de l'extrémité gauche, l'alimente. Choisis-en un : le P
 
 | Mets | Reçois |
 |---|---|
-| 4 <ItemLink id="minecraft:oak_planks" optional />, 100 mB <ItemLink id="arffornia:wood_tar_bucket" optional /> | 4 <ItemLink id="arffornia:tarred_plank" optional /> |
-| 1 <ItemLink id="minecraft:copper_ingot" optional />, 1 <ItemLink id="minecraft:string" optional />, 1 <ItemLink id="minecraft:honeycomb" optional /> | 4 <ItemLink id="arffornia:waxed_wire" optional /> |
-| 2 <ItemLink id="arffornia:waxed_wire" optional />, 1 <ItemLink id="minecraft:iron_ingot" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:thermopile" optional /> |
-| 2 <ItemLink id="arffornia:crucible_steel_ingot" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:crusher_jaw" optional /> |
-| 1 <ItemLink id="arffornia:galena_crystal" optional />, 1 <ItemLink id="arffornia:waxed_wire" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:crystal_detector" optional /> |
-| 3 <ItemLink id="minecraft:paper" optional />, 100 mB <ItemLink id="arffornia:wood_tar_bucket" optional /> | 1 <ItemLink id="arffornia:polymer_plate" optional /> |
-| 6 <ItemLink id="minecraft:bone_meal" optional />, 2 <ItemLink id="minecraft:wheat" optional />, 1 <ItemLink id="arffornia:charged_lens" optional /> | 1 <ItemLink id="arffornia:growth_matrix" optional /> |
-| 2 <ItemLink id="arffornia:polymer_plate" optional />, 3 <ItemLink id="arffornia:crucible_steel_ingot" optional />, 1 <ItemLink id="arffornia:gunmetal_ingot" optional /> | 1 <ItemLink id="arffornia:pressure_frame" optional /> |
+| 4 <ItemLink id="minecraft:oak_planks" />, 100 mB <ItemLink id="arffornia:wood_tar_bucket" /> | 4 <ItemLink id="arffornia:tarred_plank" /> |
+| 1 <ItemLink id="minecraft:copper_ingot" />, 1 <ItemLink id="minecraft:string" />, 1 <ItemLink id="minecraft:honeycomb" /> | 4 <ItemLink id="arffornia:waxed_wire" /> |
+| 2 <ItemLink id="arffornia:waxed_wire" />, 1 <ItemLink id="minecraft:iron_ingot" />, 1 <ItemLink id="arffornia:gunmetal_ingot" /> | 1 <ItemLink id="arffornia:thermopile" /> |
+| 2 <ItemLink id="arffornia:crucible_steel_ingot" />, 1 <ItemLink id="arffornia:gunmetal_ingot" /> | 1 <ItemLink id="arffornia:crusher_jaw" /> |
+| 1 <ItemLink id="arffornia:galena_crystal" />, 1 <ItemLink id="arffornia:waxed_wire" />, 1 <ItemLink id="arffornia:gunmetal_ingot" /> | 1 <ItemLink id="arffornia:crystal_detector" /> |
+| 3 <ItemLink id="minecraft:paper" />, 100 mB <ItemLink id="arffornia:wood_tar_bucket" /> | 1 <ItemLink id="arffornia:polymer_plate" /> |
+| 6 <ItemLink id="minecraft:bone_meal" />, 2 <ItemLink id="minecraft:wheat" />, 1 <ItemLink id="arffornia:charged_lens" /> | 1 <ItemLink id="arffornia:growth_matrix" /> |
+| 2 <ItemLink id="arffornia:polymer_plate" />, 3 <ItemLink id="arffornia:crucible_steel_ingot" />, 1 <ItemLink id="arffornia:gunmetal_ingot" /> | 1 <ItemLink id="arffornia:pressure_frame" /> |
 
 JEI montre toutes les recettes : appuie sur sa touche des utilisations (U par défaut) sur le contrôleur.
 
@@ -34,12 +41,12 @@ JEI montre toutes les recettes : appuie sur sa touche des utilisations (U par d�
 
 | Bloc | Quantité |
 |---|---|
-| <ItemLink id="arffornia:machine_casing" optional /> | 25 |
-| <ItemLink id="arffornia:assembler_controller" optional /> | 1 |
-| <ItemLink id="arffornia:energy_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:fluid_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:item_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:item_output_port" optional /> | 1 |
+| <ItemLink id="arffornia:machine_casing" /> | 25 |
+| <ItemLink id="arffornia:assembler_controller" /> | 1 |
+| <ItemLink id="arffornia:energy_input_port" /> | 1 |
+| <ItemLink id="arffornia:fluid_input_port" /> | 1 |
+| <ItemLink id="arffornia:item_input_port" /> | 1 |
+| <ItemLink id="arffornia:item_output_port" /> | 1 |
 
 ## Structure complète
 
@@ -125,4 +132,4 @@ JEI montre toutes les recettes : appuie sur sa touche des utilisations (U par d�
 
 ### Dernière étape
 
-Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:assembler_controller" optional />. Les blocs deviennent la machine.
+Prends la <ItemLink id="arffornia:wrench" /> en main et fais un clic droit sur <ItemLink id="arffornia:assembler_controller" />. Les blocs deviennent la machine.

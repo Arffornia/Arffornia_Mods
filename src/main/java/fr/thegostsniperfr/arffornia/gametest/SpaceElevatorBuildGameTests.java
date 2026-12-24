@@ -35,6 +35,9 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -56,6 +59,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import java.util.Collections;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -199,16 +204,61 @@ public final class SpaceElevatorBuildGameTests {
     public static void theKitIsRefusedWhenTooMuchOfTheBaseHangsOverNothing(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);
-        for (int x = 0; x < 18; x++) {
-            for (int z = 0; z < 42; z++) {
-                helper.setBlock(new BlockPos(x, FLOOR.getY(), z), Blocks.AIR);
-            }
-        }
+        List<BlockPos> hole = BlockPos.betweenClosedStream(new BlockPos(0, FLOOR.getY() - ElevatorSite.MAX_FILL, 0), new BlockPos(17, FLOOR.getY(), 41)).map(BlockPos::immutable).toList();
+        Map<BlockPos, BlockState> ground = hole.stream().collect(Collectors.toMap(pos -> pos, helper::getBlockState));
+        hole.forEach(pos -> helper.setBlock(pos, Blocks.AIR));
 
         InteractionResult result = useKit(helper, player);
+        ground.forEach(helper::setBlock);
 
         helper.assertTrue(result == InteractionResult.FAIL, "half the site over nothing must be refused, got " + result);
         helper.assertBlockNotPresent(ModBlocks.SPACE_ELEVATOR.get(), CONTROLLER);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theKitGoesUpASlopeOnEarthThatFillsTheHollowsUnderIt(GameTestHelper helper) {
+        FakePlayer player = builder(helper, GameTestIds.next());
+        List<BlockPos> slope = ElevatorLayout.all().stream().filter(cell -> cell.isPart() && cell.local().getY() == 0 && cell.local().getX() < 0)
+                .map(cell -> CONTROLLER.offset(cell.local())).toList();
+        slope.forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+        ArmorStand standing = helper.spawn(EntityType.ARMOR_STAND, CONTROLLER.offset(0, 0, 8));
+
+        InteractionResult result = useKit(helper, player);
+
+        helper.assertTrue(result.consumesAction(), "one step of slope is no reason to refuse, got " + result + ": " + refusal(helper, player));
+        helper.assertBlockPresent(ModBlocks.SPACE_ELEVATOR.get(), CONTROLLER.above());
+        helper.assertBlockPresent(Blocks.DIRT, CONTROLLER);
+        helper.assertBlockPresent(Blocks.DIRT, CONTROLLER.offset(0, 0, 8));
+        helper.assertBlockPresent(Blocks.STONE, slope.getFirst());
+        helper.assertTrue(standing.getY() >= helper.absolutePos(CONTROLLER.above()).getY(), "who stood in the hollow stands on the earth, at " + standing.getY());
+        forget(helper, (SpaceElevatorBlockEntity) helper.getBlockEntity(CONTROLLER.above()));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void oneBlockToClearDoesNotRaiseTheSite(GameTestHelper helper) {
+        FakePlayer player = builder(helper, GameTestIds.next());
+        helper.setBlock(CONTROLLER.offset(CORNER.getX(), 0, CORNER.getZ()), Blocks.STONE);
+
+        InteractionResult result = useKit(helper, player);
+
+        helper.assertTrue(result == InteractionResult.FAIL, "refused until the block is cleared, got " + result);
+        helper.assertBlockPresent(Blocks.AIR, CONTROLLER);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aRefusedKitFillsNothing(GameTestHelper helper) {
+        FakePlayer player = builder(helper, GameTestIds.next());
+        BlockPos hollow = FLOOR.offset(0, 0, 8);
+        helper.setBlock(hollow, Blocks.AIR);
+        helper.setBlock(CONTROLLER.offset(top().local()), Blocks.STONE);
+
+        InteractionResult result = useKit(helper, player);
+
+        helper.assertTrue(result == InteractionResult.FAIL, "refused, got " + result);
+        helper.assertBlockPresent(Blocks.AIR, hollow);
         helper.succeed();
     }
 

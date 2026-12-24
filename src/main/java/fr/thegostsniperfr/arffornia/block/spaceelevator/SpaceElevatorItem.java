@@ -19,10 +19,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * The Space Elevator kit. Placing it needs room for the whole finished Elevator and a team without one; a refusal says
- * why in the action bar. In a tutorial plot the compact tour Elevator stands on its pad, so neither rule applies there.
+ * why in the action bar. On uneven ground it goes where {@link ElevatorSite#spot} says, on earth filled under it. In a tutorial plot the compact tour Elevator stands on its pad, so neither rule applies there.
  */
 public class SpaceElevatorItem extends BlockItem {
     public SpaceElevatorItem(Block block, Properties properties) {
@@ -38,7 +39,15 @@ public class SpaceElevatorItem extends BlockItem {
             }
             return InteractionResult.FAIL;
         }
-        return super.place(context);
+        if (isTourPlot(context.getLevel()) || context.getPlayer() instanceof ServerPlayer player && TutorialSandbox.isSandboxId(Progressions.activeProgressionOf(player))) {
+            return super.place(context);
+        }
+        ElevatorSite.Spot spot = ElevatorSite.spot(context.getLevel(), context.getClickedPos(), facingFor(context));
+        InteractionResult placed = super.place(spot.lift() == 0 ? context : BlockPlaceContext.at(context, spot.controller(), Direction.UP));
+        if (placed.consumesAction() && context.getLevel() instanceof ServerLevel level) {
+            SiteGround.fill(level, spot);
+        }
+        return placed;
     }
 
     /** Why the kit cannot go where {@code context} aims, or empty when it can. The client only knows the site rules. */
@@ -64,10 +73,12 @@ public class SpaceElevatorItem extends BlockItem {
                 return Optional.of(Component.translatable("chat.arffornia.space_elevator.team_has_one", pos.getX(), pos.getY(), pos.getZ()));
             }
         }
-        Optional<Component> problem = ElevatorSite.check(level, context.getClickedPos(), facingFor(context)).problem();
+        ElevatorSite.Spot spot = ElevatorSite.spot(level, context.getClickedPos(), facingFor(context));
+        Optional<Component> problem = spot.check().problem();
         if (problem.isEmpty() && level instanceof ServerLevel server && context.getPlayer() instanceof ServerPlayer player) {
             return SiteLand.problem(server, Progressions.activeProgressionOf(player), player,
-                    ElevatorLayout.all().stream().map(cell -> ElevatorLayout.toWorld(context.getClickedPos(), facingFor(context), cell.local())).toList());
+                    Stream.concat(spot.check().fill().stream(), ElevatorLayout.all().stream()
+                            .map(cell -> ElevatorLayout.toWorld(spot.controller(), facingFor(context), cell.local()))).toList());
         }
         return problem;
     }

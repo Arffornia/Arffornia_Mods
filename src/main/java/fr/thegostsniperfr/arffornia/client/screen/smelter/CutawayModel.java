@@ -37,14 +37,16 @@ import java.util.Map;
  * The pose of each {@code loc_*} bone is read during the same pass, where the screen draws real items and pins labels.
  */
 final class CutawayModel {
-    /** A bone's pose for one frame: position in px, scale, hidden. */
+    /** A bone's pose for one frame: position in px, turn in radians from the pose it is modelled in, scale, hidden. */
     static final class Pose {
         float x, y, z;
+        float rx, ry, rz;
         float sx = 1, sy = 1, sz = 1;
         boolean hidden;
 
         void reset() {
             x = y = z = 0;
+            rx = ry = rz = 0;
             sx = sy = sz = 1;
             hidden = false;
         }
@@ -102,6 +104,12 @@ final class CutawayModel {
                 pose.x = (float) at(position.xKeyframes(), ticks, 0);
                 pose.y = (float) at(position.yKeyframes(), ticks, 0);
                 pose.z = (float) at(position.zKeyframes(), ticks, 0);
+            }
+            var rotation = bone.rotationKeyFrames();
+            if (!rotation.xKeyframes().isEmpty()) {
+                pose.rx = (float) at(rotation.xKeyframes(), ticks, 0);
+                pose.ry = (float) at(rotation.yKeyframes(), ticks, 0);
+                pose.rz = (float) at(rotation.zKeyframes(), ticks, 0);
             }
             var scale = bone.scaleKeyFrames();
             if (!scale.xKeyframes().isEmpty()) {
@@ -204,6 +212,9 @@ final class CutawayModel {
             } else if (pose != null) {
                 bone.updatePosition(pose.x, pose.y, pose.z);
                 bone.updateScale(pose.sx, pose.sy, pose.sz);
+                bone.saveInitialSnapshot();
+                var modelled = bone.getInitialSnapshot();
+                bone.updateRotation(modelled.getRotX() + pose.rx, modelled.getRotY() + pose.ry, modelled.getRotZ() + pose.rz);
                 bone.setHidden(pose.hidden);
             }
             if (!isReRender && !shellPass && bone.getName().startsWith("loc_")) {

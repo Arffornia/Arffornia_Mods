@@ -9,16 +9,16 @@ item_ids:
 
 # Calorimeter
 
-Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:calorimeter_core" optional />, the Wrench in hand.
+Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:calorimeter_core" />, the Wrench in hand.
 
 ## Blocks needed
 
 | Block | Count |
 |---|---|
-| <ItemLink id="arffornia:machine_casing" optional /> | 94 |
-| <ItemLink id="arffornia:calorimeter_core" optional /> | 1 |
-| <ItemLink id="arffornia:energy_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:item_output_port" optional /> | 1 |
+| <ItemLink id="arffornia:machine_casing" /> | 94 |
+| <ItemLink id="arffornia:calorimeter_core" /> | 1 |
+| <ItemLink id="arffornia:energy_input_port" /> | 1 |
+| <ItemLink id="arffornia:item_output_port" /> | 1 |
 
 ## Whole structure
 
@@ -248,4 +248,4 @@ Build the structure, then finish with the last step: right-click the <ItemLink i
 
 ### Last step
 
-Hold the <ItemLink id="arffornia:wrench" optional /> and right-click the <ItemLink id="arffornia:calorimeter_core" optional />. The blocks become the machine.
+Hold the <ItemLink id="arffornia:wrench" /> and right-click the <ItemLink id="arffornia:calorimeter_core" />. The blocks become the machine.

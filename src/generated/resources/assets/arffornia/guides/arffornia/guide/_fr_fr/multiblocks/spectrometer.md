@@ -9,16 +9,16 @@ item_ids:
 
 # Spectromètre
 
-Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:spectrometer_core" optional />, la Clé à molette en main.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:spectrometer_core" />, la Clé à molette en main.
 
 ## Blocs nécessaires
 
 | Bloc | Quantité |
 |---|---|
-| <ItemLink id="arffornia:machine_casing" optional /> | 94 |
-| <ItemLink id="arffornia:energy_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:item_output_port" optional /> | 1 |
-| <ItemLink id="arffornia:spectrometer_core" optional /> | 1 |
+| <ItemLink id="arffornia:machine_casing" /> | 94 |
+| <ItemLink id="arffornia:energy_input_port" /> | 1 |
+| <ItemLink id="arffornia:item_output_port" /> | 1 |
+| <ItemLink id="arffornia:spectrometer_core" /> | 1 |
 
 ## Structure complète
 
@@ -248,4 +248,4 @@ Construis la structure, puis termine par la dernière étape : un clic droit sur
 
 ### Dernière étape
 
-Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:spectrometer_core" optional />. Les blocs deviennent la machine.
+Prends la <ItemLink id="arffornia:wrench" /> en main et fais un clic droit sur <ItemLink id="arffornia:spectrometer_core" />. Les blocs deviennent la machine.

@@ -9,7 +9,7 @@ item_ids:
 
 # Bassin de décantation
 
-Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:settling_tank_controller" optional />, la Clé à molette en main.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:settling_tank_controller" />, la Clé à molette en main.
 
 N'importe quelle boîte creuse de Carcasse de bassin de décantation, de 3x3x3 à 9x9x9, convient. Le verre peut remplacer la carcasse au milieu d'une face, jamais sur une arête. Il faut un ou deux Ports d'entrée de fluide, un ou deux Ports de sortie de fluide et un Port de sortie d'objets pour les scories.
 
@@ -19,12 +19,12 @@ Chaque bloc d'air à l'intérieur contient 16 seaux : un bassin de 3x3x3 contien
 
 | Bloc | Quantité |
 |---|---|
-| <ItemLink id="arffornia:settling_tank_casing" optional /> | 21 |
-| <ItemLink id="arffornia:fluid_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:fluid_output_port" optional /> | 1 |
-| <ItemLink id="arffornia:item_output_port" optional /> | 1 |
-| <ItemLink id="arffornia:settling_tank_controller" optional /> | 1 |
-| <ItemLink id="minecraft:glass" optional /> | 1 |
+| <ItemLink id="arffornia:settling_tank_casing" /> | 21 |
+| <ItemLink id="arffornia:fluid_input_port" /> | 1 |
+| <ItemLink id="arffornia:fluid_output_port" /> | 1 |
+| <ItemLink id="arffornia:item_output_port" /> | 1 |
+| <ItemLink id="arffornia:settling_tank_controller" /> | 1 |
+| <ItemLink id="minecraft:glass" /> | 1 |
 
 ## Structure complète
 
@@ -102,4 +102,4 @@ Chaque bloc d'air à l'intérieur contient 16 seaux : un bassin de 3x3x3 contien
 
 ### Dernière étape
 
-Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:settling_tank_controller" optional />. Les blocs deviennent la machine.
+Prends la <ItemLink id="arffornia:wrench" /> en main et fais un clic droit sur <ItemLink id="arffornia:settling_tank_controller" />. Les blocs deviennent la machine.

@@ -323,7 +323,7 @@ final class RocketRenderer {
     }
 
     private static void guiPass(RocketView site, RocketMesh mesh, Matrix4f projection, int phase, float ghost) {
-        mesh.pose(site.pose, phase);
+        mesh.pose(site.pose, phase, 0);
         RenderSystem.setShaderTexture(0, texture);
         RenderSystem.setShaderTexture(2, WHITE);
         ShaderInstance shader = modelShader;

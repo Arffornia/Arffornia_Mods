@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.ponder;
 import fr.thegostsniperfr.arffornia.particle.ModParticles;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
+import fr.thegostsniperfr.arffornia.fluid.ModFluids;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineBlock;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
@@ -10,6 +11,7 @@ import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import fr.thegostsniperfr.arffornia.recipe.MachineNeeds;
+import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import net.createmod.catnip.gui.element.ScreenElement;
 import net.createmod.catnip.math.Pointing;
@@ -29,13 +31,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidType;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * The Arffornia Ponder storyboards. Ponder reads each text from {@code arffornia.ponder.<scene>.text_<n>} in the lang
@@ -204,7 +208,7 @@ final class ArfforniaScenes {
 
         Vec3 input = util.vector().topOf(inputPort);
         Vec3 output = util.vector().blockSurface(outputPort, Direction.WEST);
-        Optional<MachineNeeds> example = exampleOf(MachineTypes.SMELTER.id());
+        Optional<MachineNeeds> example = exampleOf(MachineTypes.SMELTER.id(), false, recipe -> true);
         example.map(needs -> needs.shown(List.of()).getFirst()).ifPresent(first -> scene.overlay().showControls(input, Pointing.DOWN, 40).withItem(first));
         scene.overlay().showText(90).text("A hopper on the input port feeds it the ingredients. They melt, and the result comes out of the output port.")
                 .pointAt(input).placeNearTarget().attachKeyFrame();
@@ -226,11 +230,11 @@ final class ArfforniaScenes {
         scene.markAsFinished();
     }
 
-    /** A recipe of the machine to show at work, as the world has it now. */
-    private static Optional<MachineNeeds> exampleOf(ResourceLocation machine) {
+    /** A recipe of the machine to show at work, as the world has it now: a {@code wanted} one if there is any. */
+    private static Optional<MachineNeeds> exampleOf(ResourceLocation machine, boolean hasTank, Predicate<MachineRecipe> wanted) {
         var level = Minecraft.getInstance().level;
-        return level == null ? Optional.empty() : MachineNeeds.of(level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()), machine, false,
-                List.of(), List.of(), recipe -> true);
+        return level == null ? Optional.empty() : MachineNeeds.of(level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()), machine, hasTank,
+                List.of(), List.of(), wanted);
     }
 
     static void assembler(SceneBuilder scene, SceneBuildingUtil util) {
@@ -285,16 +289,20 @@ final class ArfforniaScenes {
 
         Vec3 input = util.vector().blockSurface(util.grid().at(5, 3, 2), Direction.NORTH);
         Vec3 output = util.vector().blockSurface(util.grid().at(1, 1, 2), Direction.NORTH);
-        scene.overlay().showControls(input, Pointing.DOWN, 40).withItem(new ItemStack(Items.OAK_PLANKS, 4));
+        FluidStack tar = new FluidStack(ModFluids.WOOD_TAR.get(), FluidType.BUCKET_VOLUME);
+        Optional<MachineNeeds> example = exampleOf(MachineTypes.ASSEMBLER.id(), true,
+                recipe -> recipe.fluidIngredients().stream().anyMatch(fluid -> fluid.ingredient().test(tar)));
+        List<ItemStack> ingredients = example.map(needs -> needs.shown(List.of())).orElse(List.of());
+        ingredients.stream().findFirst().ifPresent(first -> scene.overlay().showControls(input, Pointing.DOWN, 40).withItem(first));
         scene.overlay().showText(80).text("Items go in the input port. The part comes out of the output port.")
                 .pointAt(input).placeNearTarget().attachKeyFrame();
         scene.world().modifyBlockEntityNBT(util.select().position(controller), MultiblockMachineBlockEntity.class, tag -> {
             tag.putBoolean("working", true);
             tag.putBoolean("burning", true);
             ListTag inputs = new ListTag();
-            inputs.add(shown(Items.OAK_PLANKS));
+            ingredients.forEach(stack -> inputs.add(shown(stack)));
             tag.put("shownInputs", inputs);
-            tag.put("shownResult", shown(ModItems.TARRED_PLANK.get()));
+            example.ifPresent(needs -> tag.put("shownResult", shown(needs.recipe().value().mainResult())));
         });
         // The chimneys of the formed model, as in AssemblerBlock.animateTick for a north-facing Assembler.
         for (Vec3 chimney : List.of(util.vector().of(3.5 + 34 / 16.0, 1 + 58.5 / 16.0, 3 + 10.3 / 16.0), util.vector().of(3.5 + 16 / 16.0, 1 + 58.5 / 16.0, 3 - 3.5 / 16.0))) {
@@ -304,16 +312,16 @@ final class ArfforniaScenes {
         scene.overlay().showText(80).text("Each part is heated, forged, pressed and dipped before it leaves the line.")
                 .pointAt(util.vector().topOf(3, 1, 2)).placeNearTarget().attachKeyFrame();
         scene.idle(150);
-        scene.world().createItemEntity(output.add(0, 0, -0.2), new Vec3(0, 0.1, -0.1), new ItemStack(ModItems.TARRED_PLANK.get(), 4));
+        example.ifPresent(needs -> scene.world().createItemEntity(output.add(0, 0, -0.2), new Vec3(0, 0.1, -0.1), needs.recipe().value().mainResult().copy()));
         scene.idle(40);
         scene.world().modifyEntities(ItemEntity.class, ItemEntity::discard);
         scene.markAsFinished();
     }
 
     /** An item as {@code ItemStack.save} writes it. */
-    private static CompoundTag shown(ItemLike item) {
+    private static CompoundTag shown(ItemStack stack) {
         CompoundTag tag = new CompoundTag();
-        tag.putString("id", BuiltInRegistries.ITEM.getKey(item.asItem()).toString());
+        tag.putString("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         tag.putInt("count", 1);
         return tag;
     }

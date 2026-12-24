@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import fr.thegostsniperfr.arffornia.machine.alloy.MoltenChannelBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
-import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -37,7 +36,7 @@ import java.util.WeakHashMap;
 
 /**
  * Draws a formed structure whose shape varies as the blocks it was built from, since no single model fits every size.
- * While the machine works, molten channels are drawn full and glowing and the ports move. Each part's block is drawn every frame without the
+ * Each part shows whether the machine works or burns ({@link MultiblockMachineBlockEntity#lookOf}). Each part's block is drawn every frame without the
  * sides its neighbours cover, joined like it was before the structure formed; a showpiece gets a baked model instead (spec 022).
  */
 public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> implements BlockEntityRenderer<T> {
@@ -59,7 +58,7 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
             return;
         }
         for (Piece piece : pieces(machine, level)) {
-            draw(poseStack, buffers, level, machine.getBlockPos(), piece, machine.working());
+            draw(poseStack, buffers, level, machine.getBlockPos(), piece, machine.lookOf(piece.state()));
         }
     }
 
@@ -104,16 +103,10 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
         }).toList();
     }
 
-    private static void draw(PoseStack poseStack, MultiBufferSource buffers, Level level, BlockPos origin, Piece piece, boolean working) {
+    private static void draw(PoseStack poseStack, MultiBufferSource buffers, Level level, BlockPos origin, Piece piece, BlockState state) {
         BlockPos pos = piece.pos();
-        BlockState state = piece.state();
-        int light = LevelRenderer.getLightColor(level, pos);
-        if (state.getBlock() instanceof MoltenChannelBlock && working) {
-            state = state.setValue(MoltenChannelBlock.MOLTEN, true);
-            light = LightTexture.FULL_BRIGHT;
-        } else if (state.getBlock() instanceof PortBlock) {
-            state = state.setValue(PortBlock.WORKING, working);
-        }
+        boolean isMolten = state.getBlock() instanceof MoltenChannelBlock && state.getValue(MoltenChannelBlock.MOLTEN);
+        int light = isMolten ? LightTexture.FULL_BRIGHT : LevelRenderer.getLightColor(level, pos);
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         poseStack.pushPose();
         poseStack.translate(pos.getX() - origin.getX(), pos.getY() - origin.getY(), pos.getZ() - origin.getZ());

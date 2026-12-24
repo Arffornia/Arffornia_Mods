@@ -46,8 +46,7 @@ final class HandMachinesScene {
     private HandMachinesScene() {
     }
 
-    static List<Shot> build(MinecraftServer server, ServerLevel level, ServerPlayer player, BlockPos ground) {
-        SceneBuilder.registerSmelterRecipe(server);
+    static List<Shot> build(ServerLevel level, ServerPlayer player, BlockPos ground) {
         List<Shot> shots = new ArrayList<>();
         shots.addAll(machine(level, player, ground.above(), ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.FIREBOX.get(), "smelter"));
         shots.addAll(machine(level, player, ground.offset(APART, 1, 0), ModBlocks.ASSEMBLER_CONTROLLER.get(), ModBlocks.FIREBOX.get(), "assembler_fire"));
@@ -123,7 +122,11 @@ final class HandMachinesScene {
         if (machine instanceof AssemblerBlockEntity assembler) {
             assembler.fluidInput().fill(new FluidStack(ModFluids.WOOD_TAR.get(), 4_000), IFluidHandler.FluidAction.EXECUTE);
         }
-        ItemStack input = new ItemStack(machine instanceof AssemblerBlockEntity ? Items.OAK_PLANKS : Items.RAW_IRON, 64);
+        if (!(machine instanceof AssemblerBlockEntity)) {
+            SceneBuilder.chargeSmelter(machine.itemView(SideMode.INPUT));
+            return;
+        }
+        ItemStack input = new ItemStack(Items.OAK_PLANKS, 64);
         if (drive == ModBlocks.ENERGY_INPUT_PORT.get()) {
             SceneBuilder.feed(machine, input);
         } else if (!ItemHandlerHelper.insertItem(machine.itemView(SideMode.INPUT), input, false).isEmpty()) {

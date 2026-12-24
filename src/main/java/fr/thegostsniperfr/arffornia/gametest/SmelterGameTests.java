@@ -1059,6 +1059,21 @@ public final class SmelterGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = PLATFORM)
+    public static void theClientLearnsEveryBlockOfTheSmelterFromItsUpdate(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        MultiblockMachineBlockEntity machine = formed(helper, id, id);
+        CompoundTag update = machine.getUpdateTag(helper.getLevel().registryAccess());
+
+        MultiblockMachineBlockEntity client = (MultiblockMachineBlockEntity) machine.getType().create(machine.getBlockPos(), machine.getBlockState());
+        client.loadWithComponents(update, helper.getLevel().registryAccess());
+
+        helper.assertTrue(client.parts().size() == 26 && client.parts().equals(machine.parts()), "The client knows " + client.parts());
+        helper.assertTrue(!update.contains("parts") && machine.saveWithId(helper.getLevel().registryAccess()).contains("parts"),
+                "The update packs the blocks, the save keeps its format");
+        helper.succeed();
+    }
+
     private static void power(GameTestHelper helper, MultiblockMachineBlockEntity machine) {
         helper.getLevel().setBlockAndUpdate(machine.getBlockPos().north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
     }

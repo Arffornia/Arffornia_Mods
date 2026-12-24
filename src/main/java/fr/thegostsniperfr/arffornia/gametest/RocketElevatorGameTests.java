@@ -423,15 +423,13 @@ public final class RocketElevatorGameTests {
 
     /** Ground paint of one level that the next level fills: the chest there is the player's, whatever the paint said. */
     @GameTest(template = GROWN, batch = BATCH)
-    public static void aChestOnPaintThatTheNextLevelFillsStopsTheGrowth(GameTestHelper helper) {
+    public static void aChestWhereTheNextLevelRisesStopsTheGrowth(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
         SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 3);
         elevator.resize(1);
-        Set<BlockPos> next = parts(2);
-        BlockPos painted = ElevatorLayout.upTo(1, ElevatorPhases.LAST).stream().filter(cell -> !cell.isPart() && next.contains(cell.local()))
-                .map(ElevatorLayout.Cell::local).findFirst().orElseThrow();
-        BlockPos chest = SpaceElevatorBuildGameTests.world(helper, elevator, painted);
+        BlockPos above = parts(2).stream().filter(local -> !ElevatorLayout.isCell(1, ElevatorPhases.LAST, local)).findFirst().orElseThrow();
+        BlockPos chest = SpaceElevatorBuildGameTests.world(helper, elevator, above);
         helper.getLevel().setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
 
         elevator.grow(player);

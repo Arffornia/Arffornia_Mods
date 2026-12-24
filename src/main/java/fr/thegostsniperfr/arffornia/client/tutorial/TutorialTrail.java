@@ -24,13 +24,15 @@ import org.joml.Matrix4f;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
  * The guidance trail of a block highlight: glowing motes drifting along the walk from the player to the target, so a
  * player who cannot see the beam still knows which way to go. One target at a time, in the step's order: once the
  * player has been near a target, the trail moves on to the next. It fades out within {@link #NEAR} blocks of a
- * target on the player's screen or while they look at it, and comes back when they turn away.
+ * target on the player's screen or while they look at it, and comes back when they turn away. When the step names a
+ * place to stand, the trail and the arrow lead there first, then to the target.
  */
 public final class TutorialTrail {
     static final double NEAR = 3.0;
@@ -48,6 +50,8 @@ public final class TutorialTrail {
     /** How far along the trail the pointer leads when a wall hides the target, in blocks. */
     private static final double WAY_AHEAD = 4;
     private static final double FACING_DEGREES = 20;
+    /** How far a hand reaches, in blocks: from there a target in plain sight needs no detour by the place to stand. */
+    static final double REACH = 4.5;
 
     private static List<TutorialClient.Highlight> seen = List.of();
     private static final Set<AABB> reached = new HashSet<>();
@@ -63,6 +67,9 @@ public final class TutorialTrail {
     private static boolean pointerShown;
     /** Whether blocks stand between the player and the whole target: it is then not in view, wherever they look. */
     private static boolean hidden;
+    /** Where the player must stand first, while they are not there and cannot reach the target from where they are. */
+    @Nullable
+    private static BlockPos stand;
     private static long lastFrameAt;
 
     private TutorialTrail() {
@@ -89,6 +96,12 @@ public final class TutorialTrail {
         return hidden;
     }
 
+    /** The block to stand in first, while the trail and the arrow lead there instead of to the target. */
+    @Nullable
+    public static BlockPos stand() {
+        return stand;
+    }
+
     /** Motes drawn in the last frame, for the playthrough's comprehension check. */
     public static int lastDrawn() {
         return lastDrawn;
@@ -104,6 +117,7 @@ public final class TutorialTrail {
             target = null;
             path = List.of();
             shown = 0;
+            stand = null;
         }
         if (player == null || level == null || TutorialCamera.active()) {
             wanted = false;
@@ -128,22 +142,51 @@ public final class TutorialTrail {
         }
         if (target == null) {
             wanted = false;
+            stand = null;
             return;
         }
-        hidden = pointsInSight(player, target).isEmpty();
+        BlockPos before = stand;
+        stand = standFirst(standOf(highlights, target), player.blockPosition(), withinReach(player, target));
+        if (!Objects.equals(before, stand)) {
+            path = List.of();
+            repathIn = 0;
+        }
+        hidden = stand != null || pointsInSight(player, target).isEmpty();
         wanted = hidden || !lookingAt(player, target) && !closeInView(player, target);
         BlockPos feet = player.blockPosition();
         if (--repathIn <= 0 && (path.isEmpty() || !feet.equals(pathFrom))) {
             repathIn = REPATH_TICKS;
             pathFrom = feet;
-            AABB box = target;
+            AABB box = stand == null ? target : new AABB(stand);
             path = TrailPath.find((x, y, z) -> standable(level, x, y, z), feet.getX(), feet.getY(), feet.getZ(),
-                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, 1.3, RADIUS);
+                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, stand == null ? 1.3 : 0, RADIUS);
             if (path.isEmpty()) {
                 path = List.of(new TrailPath.Point(player.getX(), player.getY(), player.getZ()),
                         new TrailPath.Point(box.getCenter().x, box.minY, box.getCenter().z));
             }
         }
+    }
+
+    /** {@code place}, or null once the player is there or already has the target within reach from elsewhere. */
+    @Nullable
+    static BlockPos standFirst(@Nullable BlockPos place, BlockPos feet, boolean targetWithinReach) {
+        boolean isThere = place != null && feet.getX() == place.getX() && feet.getZ() == place.getZ() && Math.abs(feet.getY() - place.getY()) <= 1;
+        return targetWithinReach || isThere ? null : place;
+    }
+
+    @Nullable
+    private static BlockPos standOf(List<TutorialClient.Highlight> highlights, AABB box) {
+        return highlights.stream().filter(h -> h.box() == box).map(TutorialClient.Highlight::stand).filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    /** Whether the middle of {@code box} is close and in plain sight: a corner seen past a wall is not enough to click it. */
+    private static boolean withinReach(LocalPlayer player, AABB box) {
+        return player.getEyePosition().distanceTo(box.getCenter()) <= REACH && inSight(player, box, box.getCenter());
+    }
+
+    private static boolean inSight(LocalPlayer player, AABB box, Vec3 point) {
+        var hit = player.level().clip(new ClipContext(player.getEyePosition(), point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+        return hit.getType() == HitResult.Type.MISS || box.inflate(0.01).contains(hit.getLocation());
     }
 
     private static boolean standable(ClientLevel level, int x, int y, int z) {
@@ -172,11 +215,7 @@ public final class TutorialTrail {
 
     /** The points of {@code box} with nothing between them and the player's eyes, wherever they look. */
     private static List<Vec3> pointsInSight(LocalPlayer player, AABB box) {
-        Vec3 eye = player.getEyePosition();
-        return pointsOf(box).stream().filter(point -> {
-            var hit = player.level().clip(new ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
-            return hit.getType() == HitResult.Type.MISS || box.inflate(0.01).contains(hit.getLocation());
-        }).toList();
+        return pointsOf(box).stream().filter(point -> inSight(player, box, point)).toList();
     }
 
     /** Whether a close target needs no guide: a part of it is on the player's screen, not behind a wall. */
@@ -343,5 +382,6 @@ public final class TutorialTrail {
         wanted = false;
         pointerShown = false;
         hidden = false;
+        stand = null;
     }
 }

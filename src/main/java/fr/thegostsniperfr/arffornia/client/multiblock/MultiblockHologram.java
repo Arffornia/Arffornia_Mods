@@ -477,7 +477,7 @@ public final class MultiblockHologram {
         if (at != null) {
             BuildSign.Reach reach = BuildSign.Reach.of(distance);
             overlay = new Overlay(sign, reach, at, aimed == null || isToldBySign(progress, aimed) ? null : aimOverlay(event, minecraft, player, aimed, progress.wrong().contains(aimed)),
-                    step != null && reach == BuildSign.Reach.NEAR && !isTutorialGuiding() ? hint(minecraft, player, step, isAt(minecraft.hitResult, trigger) && GuidedBuild.takesUse(level, trigger, player)) : null);
+                    step != null && reach == BuildSign.Reach.NEAR && !isTutorialGuiding() ? hint(minecraft, player, step, isAt(minecraft.hitResult, trigger), GuidedBuild.takesUse(level, trigger, player)) : null);
         }
     }
 
@@ -526,9 +526,10 @@ public final class MultiblockHologram {
     }
 
     /** The key of a step; the help when the player carries no block for it, since it says how to get one. */
-    private static Hint hint(Minecraft minecraft, LocalPlayer player, BuildStep step, boolean buildsOnUse) {
-        if (buildsOnUse && (step.action() == BuildStep.Action.PLACE || step.action() == BuildStep.Action.TAKE)) {
-            return new Hint(ArfPlate.keyName(minecraft.options.keyUse), Component.translatable("gui.arffornia.plan.do.build"));
+    private static Hint hint(Minecraft minecraft, LocalPlayer player, BuildStep step, boolean isAtController, boolean takesUse) {
+        boolean hasWrench = player.isHolding(ModItems.WRENCH.get());
+        if (isAtController && (takesUse || hasWrench) && (step.action() == BuildStep.Action.PLACE || step.action() == BuildStep.Action.TAKE)) {
+            return new Hint(ArfPlate.keyName(minecraft.options.keyUse), Component.translatable("gui.arffornia.plan.do.build" + (hasWrench ? ".wrench" : "")));
         }
         KeyMapping key = switch (step.action()) {
             case USE_WRENCH, PLACE -> minecraft.options.keyUse;

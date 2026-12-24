@@ -2,9 +2,13 @@ package fr.thegostsniperfr.arffornia.client.guide;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
+import fr.thegostsniperfr.arffornia.multiblock.MachineWork;
 import fr.thegostsniperfr.arffornia.multiblock.Materials;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.level.block.Block;
@@ -12,18 +16,25 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
 
 /** What a list of the guide asks for and what the player has of it, on them or in the chests they opened. */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class Stock {
     /** A pack has thousands of recipes, too many to search for every refresh of a list. */
     private static final Map<Block, Optional<CraftingRecipe>> RECIPES = new HashMap<>();
+
+    /** What the loaded recipes make; null until asked for, and again when the server sends other recipes. */
+    @Nullable
+    private static Set<Item> made;
 
     /** One line of a list. */
     record Need(Item item, int wanted, int carried, int inChests) {
@@ -75,8 +86,29 @@ public final class Stock {
         return level == null ? Optional.empty() : RECIPES.computeIfAbsent(block, asked -> Materials.recipe(level.getRecipeManager(), level.registryAccess(), asked));
     }
 
+    /** Asks for the statistics {@link #canHave} reads; the answer comes a moment later. */
+    static void askWhatWasHad() {
+        if (Minecraft.getInstance().getConnection() != null) {
+            Minecraft.getInstance().getConnection().send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.REQUEST_STATS));
+        }
+    }
+
+    /** Whether the player can get {@code item} here: a recipe makes it, they have or had it, or they are in creative. */
+    static boolean canHave(Item item) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return false;
+        }
+        if (made == null) {
+            made = MachineWork.made(player.connection.getRecipeManager(), player.level().registryAccess());
+        }
+        return made.contains(item) || player.isCreative() || carried(item) + SeenChests.count(item) > 0
+                || Stream.of(Stats.ITEM_USED, Stats.ITEM_PICKED_UP, Stats.ITEM_CRAFTED).anyMatch(kind -> player.getStats().getValue(kind.get(item)) > 0);
+    }
+
     @SubscribeEvent
     public static void onRecipesUpdated(RecipesUpdatedEvent event) {
         RECIPES.clear();
+        made = null;
     }
 }

@@ -2,12 +2,14 @@ package fr.thegostsniperfr.arffornia.client.help;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.FitScale;
 import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket.Contract;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket.Quest;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket.Standing;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket.Status;
@@ -32,7 +34,7 @@ public final class PathScreen extends FitScreen {
     private static final int GAP = 4;
     private static final int PAD = 8;
     private static final int W = 4 * CARD_W + 3 * GAP + 2 * PAD;
-    private static final int H = 230;
+    private static final int BASE_H = 230;
     private static final int CARDS_Y = 42;
     private static final int CARD_H = 152;
     private static final int BUTTON_H = 20;
@@ -44,6 +46,7 @@ public final class PathScreen extends FitScreen {
     private static final int QUEST_GAP = 2;
     private static final int QUEST_LINES = 3;
     private static final int GAIN_W = 74;
+    private static final int CONTRACT_H = 26;
 
     private ClientboundPathsPacket data;
     private String selected = "";
@@ -81,7 +84,24 @@ public final class PathScreen extends FitScreen {
 
     @Override
     protected int naturalHeight() {
-        return H + 8;
+        return h() + 8;
+    }
+
+    /** Taller by the contract's strip where the window allows; elsewhere the strip takes the third quest's place. */
+    private int h() {
+        return BASE_H + (contract().isPresent() && hasRoomForAll() ? CONTRACT_H + QUEST_GAP : 0);
+    }
+
+    private static boolean hasRoomForAll() {
+        return FitScale.of(W + 8, BASE_H + CONTRACT_H + QUEST_GAP + 8) >= FitScale.of(W + 8, BASE_H + 8);
+    }
+
+    private int shownQuests(Standing mine) {
+        return Math.min(mine.quests().size(), contract().isPresent() && !hasRoomForAll() ? 2 : 3);
+    }
+
+    private Optional<Contract> contract() {
+        return standing().isEmpty() ? Optional.empty() : data.contract();
     }
 
     private int left() {
@@ -89,12 +109,12 @@ public final class PathScreen extends FitScreen {
     }
 
     private int top() {
-        return (height - H) / 2;
+        return (height - h()) / 2;
     }
 
     @Override
     protected ToastClearance.Area panel() {
-        return new ToastClearance.Area(left(), top(), W, H);
+        return new ToastClearance.Area(left(), top(), W, h());
     }
 
     private Optional<Standing> standing() {
@@ -137,11 +157,11 @@ public final class PathScreen extends FitScreen {
 
     private int[] primaryBox(Component label) {
         int w = BrandPaint.buttonWidth(label);
-        return new int[] {left() + W - PAD - w, top() + H - 8 - BUTTON_H, w, BUTTON_H};
+        return new int[] {left() + W - PAD - w, top() + h() - 8 - BUTTON_H, w, BUTTON_H};
     }
 
     private int[] secondaryBox() {
-        return new int[] {left() + PAD, top() + H - 8 - BUTTON_H, BrandPaint.buttonWidth(secondary()), BUTTON_H};
+        return new int[] {left() + PAD, top() + h() - 8 - BUTTON_H, BrandPaint.buttonWidth(secondary()), BUTTON_H};
     }
 
     private static boolean inside(double x, double y, int[] box) {
@@ -151,7 +171,7 @@ public final class PathScreen extends FitScreen {
     @Override
     protected void fitRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.fitRender(g, mouseX, mouseY, partialTick);
-        BrandPaint.panel(g, left(), top(), W, H, BrandPaint.PANEL);
+        BrandPaint.panel(g, left(), top(), W, h(), BrandPaint.PANEL);
         ItemStack tooltip = ItemStack.EMPTY;
         if (standing().isPresent()) {
             drawStanding(g, standing().get());
@@ -266,12 +286,13 @@ public final class PathScreen extends FitScreen {
 
         ArfKit.text(g, Component.translatable(mine.quests().isEmpty() ? "gui.arffornia.paths.no_quest" : chosen() ? mine.xp() > 0 ? "gui.arffornia.paths.lead_chosen_ahead" : "gui.arffornia.paths.lead_chosen" : "gui.arffornia.paths.quests"),
                 ArfKit.Font.LABEL, BrandPaint.SIZE, x, top() + 50, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
-        for (int i = 0; i < mine.quests().size(); i++) {
+        for (int i = 0; i < shownQuests(mine); i++) {
             drawQuest(g, mine.quests().get(i), x, top() + QUESTS_Y + i * (QUEST_H + QUEST_GAP), i == 0);
         }
+        contract().ifPresent(contract -> drawContract(g, contract, x, top() + QUESTS_Y + (hasRoomForAll() ? 3 : 2) * (QUEST_H + QUEST_GAP)));
         if (!chosen() && (mine.switchInSeconds() > 0 || data.status() == Status.UNAVAILABLE)) {
             Component note = data.status() == Status.UNAVAILABLE ? Component.translatable("gui.arffornia.paths.unavailable_short") : changeIn(mine.switchInSeconds());
-            ArfKit.centredText(g, note, ArfKit.Font.BODY, BrandPaint.SIZE, right, top() + H - 8 - BUTTON_H, BUTTON_H, BrandPaint.MUTED,
+            ArfKit.centredText(g, note, ArfKit.Font.BODY, BrandPaint.SIZE, right, top() + h() - 8 - BUTTON_H, BUTTON_H, BrandPaint.MUTED,
                     TutorialPaint.Align.RIGHT);
         }
     }
@@ -317,6 +338,22 @@ public final class PathScreen extends FitScreen {
             float barW = GAIN_W - ArfKit.width(count, ArfKit.Font.BODY, BrandPaint.SIZE) - 6;
             BrandPaint.bar(g, right - GAIN_W, y + 32, barW, 4, quest.progress() / (float) quest.target(), false);
         }
+    }
+
+    private static void drawContract(GuiGraphics g, Contract contract, int x, int y) {
+        int w = W - 2 * PAD;
+        BrandPaint.row(g, x, y, w, CONTRACT_H, false, false);
+        BrandPaint.tile(g, x + 6, y + (CONTRACT_H - 20) / 2f, 20, false, contract.icon());
+        int textX = x + 34;
+        int right = x + w - 8;
+        Component together = Component.translatable("gui.arffornia.paths.contract.together", contract.delivered(), contract.goal());
+        Component mine = contract.progress() == contract.target() ? Component.translatable("gui.arffornia.paths.contract.done")
+                : Component.translatable("gui.arffornia.paths.contract.share", contract.progress(), contract.target());
+        float textW = right - textX - 8 - Math.max(ArfKit.width(together, ArfKit.Font.BODY, BrandPaint.SIZE), ArfKit.width(mine, ArfKit.Font.BODY, BrandPaint.SIZE));
+        ArfKit.text(g, Component.translatable("gui.arffornia.paths.contract"), ArfKit.Font.LABEL, BrandPaint.SIZE, textX, y + 3, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+        ArfKit.text(g, ArfKit.fit(contract.task(), ArfKit.Font.STRONG, 10, (int) textW), ArfKit.Font.STRONG, 10, textX, y + 13, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        ArfKit.text(g, together, ArfKit.Font.BODY, BrandPaint.SIZE, right, y + 3, BrandPaint.MUTED, TutorialPaint.Align.RIGHT);
+        ArfKit.text(g, mine, ArfKit.Font.BODY, BrandPaint.SIZE, right, y + 14, BrandPaint.TEXT, TutorialPaint.Align.RIGHT);
     }
 
     // ------------------------------------------------------------------ input

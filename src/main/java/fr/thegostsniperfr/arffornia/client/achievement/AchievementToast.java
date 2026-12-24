@@ -47,8 +47,9 @@ public final class AchievementToast implements Toast {
         this.lines = ArfKit.wrap(second(), ArfKit.Font.UI, ArfKit.BODY, width - TEXT_X - 6, 2);
     }
 
+    /** Shorter and quieter than something won. */
     private boolean isProgress() {
-        return packet.kind() == ClientboundAchievementToastPacket.Kind.PROGRESS;
+        return packet.kind() == ClientboundAchievementToastPacket.Kind.PROGRESS || packet.kind() == ClientboundAchievementToastPacket.Kind.CONTRACT;
     }
 
     /** A second figure on the header's line. */
@@ -65,7 +66,7 @@ public final class AchievementToast implements Toast {
     }
 
     public long displayMs() {
-        return packet.kind() == ClientboundAchievementToastPacket.Kind.PROGRESS ? 4000 : DISPLAY_MS;
+        return isProgress() ? 4000 : DISPLAY_MS;
     }
 
     @Override
@@ -85,6 +86,7 @@ public final class AchievementToast implements Toast {
             case PROGRESS -> Component.translatable("toast.arffornia.achievement.progress_header");
             case BACKFILL -> packet.title();
             case QUEST -> Component.translatable("toast.arffornia.quest.done");
+            case CONTRACT -> Component.translatable("toast.arffornia.contract");
             case LEVEL -> Component.translatable("toast.arffornia.quest.level");
         };
     }
@@ -116,7 +118,7 @@ public final class AchievementToast implements Toast {
 
         if (!playedSound && !expired && shownMs > 0) {
             playedSound = true;
-            var sound = packet.kind() == ClientboundAchievementToastPacket.Kind.PROGRESS ? SoundEvents.EXPERIENCE_ORB_PICKUP
+            var sound = isProgress() ? SoundEvents.EXPERIENCE_ORB_PICKUP
                     : tier.isHigh() ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP;
             toasts.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(sound, 1.0F, 0.6F));
         }

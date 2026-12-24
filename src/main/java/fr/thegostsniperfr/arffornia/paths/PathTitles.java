@@ -29,7 +29,7 @@ public final class PathTitles {
     }
 
     /** A website text every reader sees in their own language: the lang files pick one of the two. */
-    static MutableComponent text(Map<String, String> languages) {
+    public static MutableComponent text(Map<String, String> languages) {
         String english = languages.getOrDefault("en", "");
         return ServerLang.translatable("arffornia.text.pick", english, languages.getOrDefault("fr", english));
     }

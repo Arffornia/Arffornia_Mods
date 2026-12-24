@@ -16,8 +16,12 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import java.util.List;
 import java.util.Optional;
 
-/** The four paths, where the player stands on theirs, and what became of their choice; {@code active} is empty without a path. */
-public record ClientboundPathsPacket(Status status, String active, List<Offer> offers, Optional<Standing> standing) implements CustomPacketPayload {
+/**
+ * The four paths, where the player stands on theirs, and what became of their choice; {@code active} is empty without a
+ * path, {@code contract} when none is running.
+ */
+public record ClientboundPathsPacket(Status status, String active, List<Offer> offers, Optional<Standing> standing,
+                                     Optional<Contract> contract) implements CustomPacketPayload {
     public static final Type<ClientboundPathsPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "paths"));
 
     /** {@code CHOSEN}: a path picked for the first time, its kit waits; {@code RETURNED}: back on a path already started. */
@@ -64,11 +68,24 @@ public record ClientboundPathsPacket(Status status, String active, List<Offer> o
                 Quest::new);
     }
 
+    /** The contract of the week. {@code progress} equals {@code target} when the player has nothing left to do. */
+    public record Contract(ItemStack icon, Component task, int progress, int target, int delivered, int goal) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Contract> STREAM_CODEC = StreamCodec.composite(
+                ItemStack.OPTIONAL_STREAM_CODEC, Contract::icon,
+                ComponentSerialization.STREAM_CODEC, Contract::task,
+                ByteBufCodecs.VAR_INT, Contract::progress,
+                ByteBufCodecs.VAR_INT, Contract::target,
+                ByteBufCodecs.VAR_INT, Contract::delivered,
+                ByteBufCodecs.VAR_INT, Contract::goal,
+                Contract::new);
+    }
+
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundPathsPacket> STREAM_CODEC = StreamCodec.composite(
             Status.STREAM_CODEC, ClientboundPathsPacket::status,
             ByteBufCodecs.STRING_UTF8, ClientboundPathsPacket::active,
             Offer.STREAM_CODEC.apply(ByteBufCodecs.list()), ClientboundPathsPacket::offers,
             ByteBufCodecs.optional(Standing.STREAM_CODEC), ClientboundPathsPacket::standing,
+            ByteBufCodecs.optional(Contract.STREAM_CODEC), ClientboundPathsPacket::contract,
             ClientboundPathsPacket::new);
 
     public static void handle(ClientboundPathsPacket packet, IPayloadContext context) {

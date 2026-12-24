@@ -126,7 +126,7 @@ public final class DemoPilot {
         for (int phase = ElevatorPhases.FOUNDATION; phase <= ElevatorPhases.LAST; phase++) {
             int built = phase;
             see("build_" + phase, DemoPilot::openPost, DemoPilot::isOpen);
-            run("tab_" + phase, () -> ((SpaceElevatorScreen) mc.screen).showBuildTab(true), () -> true);
+            run("tab_" + phase, () -> { }, () -> ((SpaceElevatorScreen) mc.screen).showsBuildTab());
             run("paid_" + phase, () -> click("deposit"), () -> site().stillNeeded().isEmpty());
             run("built_" + phase, () -> click("build"), () -> site().phase() == built);
             see("notice_" + phase, () -> mc.player.closeContainer(), () -> true);

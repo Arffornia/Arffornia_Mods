@@ -513,6 +513,30 @@ public final class RocketElevatorGameTests {
         });
     }
 
+    @GameTest(template = GROWN, batch = "elevator_create", timeoutTicks = 600)
+    public static void aLineEmptiedAfterAChangeOfGoalCarriesTheNewItems(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 1);
+        elevator.resize(0);
+        target(helper, elevator, team, asks("gold_ingot", 7));
+        QuayLine line = RocketDemo.linesOf(elevator).getFirst();
+        line.build(helper.getLevel());
+        ChestBlockEntity chest = (ChestBlockEntity) helper.getLevel().getBlockEntity(line.chest());
+        chest.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+
+        helper.runAfterDelay(100, () -> {
+            line.empty(helper.getLevel());
+            chest.setItem(0, new ItemStack(Items.GOLD_INGOT, 7));
+        });
+
+        helper.onEachTick(() -> line.keepTurning(helper.getLevel()));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(elevator.countItems(Items.GOLD_INGOT) == 7, "the belt brings the 7 gold ingots: " + line.describe(helper.getLevel()));
+            SpaceElevatorBuildGameTests.forget(helper, elevator);
+        });
+    }
+
     // ------------------------------------------------------------------ towers of before
 
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)

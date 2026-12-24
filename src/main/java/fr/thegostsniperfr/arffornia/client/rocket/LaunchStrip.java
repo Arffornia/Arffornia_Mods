@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 
 /**
- * The thin strip of a launch, top middle: the step, how long until lift-off or until the rocket is ready again, the
+ * The thin strip of a launch, top middle: the step, how long until lift-off, until the rocket is back or until it is ready again, the
  * steps as a line, and the key of the camera. It slides in for the countdown and at each new step, then goes by itself.
  */
 public final class LaunchStrip {
@@ -49,7 +49,7 @@ public final class LaunchStrip {
 
     /** Pins a strip for screenshots, or none. */
     public static void showForTests(boolean isShown, boolean isFollowed) {
-        pinned = !isShown ? null : new Shown(name("boosters"), Component.translatable("gui.arffornia.rocket.ready_in", clock(252)), 6, 2, 0.4F, isFollowed);
+        pinned = !isShown ? null : new Shown(name("boosters"), Component.translatable("gui.arffornia.rocket.back_in", clock(252)), 6, 2, 0.4F, isFollowed);
     }
 
     static void render(GuiGraphics g, @Nullable RocketView seen, boolean isFollowed) {
@@ -80,9 +80,10 @@ public final class LaunchStrip {
             return;
         }
         boolean isUp = seen.seconds >= seen.timing.liftoff;
-        double left = (isUp ? seen.timing.end : seen.timing.liftoff) - seen.seconds;
+        boolean isAway = isUp && seen.seconds < seen.timing.seated();
+        double left = (isAway ? seen.timing.seated() : isUp ? seen.timing.end : seen.timing.liftoff) - seen.seconds;
         draw(g, new Shown(name(seen.seconds < 0 ? "loading" : timeline.steps().get(current).name()),
-                Component.translatable(isUp ? "gui.arffornia.rocket.ready_in" : "gui.arffornia.rocket.liftoff_in", clock(left)),
+                Component.translatable("gui.arffornia.rocket." + (isAway ? "back_in" : isUp ? "ready_in" : "liftoff_in"), clock(left)),
                 timeline.steps().size(), current, timeline.progress(current, seen.seconds), isFollowed), TutorialPaint.easeOut(slide));
     }
 
@@ -90,7 +91,8 @@ public final class LaunchStrip {
         return Component.translatable("gui.arffornia.rocket.moment." + step);
     }
 
-    private static String clock(double seconds) {
+    /** {@code 1:11}, rounded up. */
+    public static String clock(double seconds) {
         int left = (int) Math.ceil(Math.max(0, seconds));
         return String.format(Locale.ROOT, "%d:%02d", left / 60, left % 60);
     }

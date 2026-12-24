@@ -18,7 +18,7 @@ Chaque équipe en a besoin, et d'un seul. Fabrique le kit à la table de craft, 
 tient (34 sur 38 blocs, 65 de haut, le quai de ton côté), puis bâtis-le en trois phases de pierre et de métal. Les livraisons ouvrent
 avec les fondations.
 
-## Objectifs (jalons)
+## Objectifs
 
 <ItemImage id="minecraft:target" scale="2" />
 

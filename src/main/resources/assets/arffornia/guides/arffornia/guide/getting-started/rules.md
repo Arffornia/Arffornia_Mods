@@ -18,7 +18,7 @@ Every team needs one, and only one. Craft the kit at a crafting table, place it 
 (34 by 38 blocks, 65 high, the quay on your side), then build it in three phases from stone and metal. Deliveries open with the
 foundation.
 
-## Goals (milestones)
+## Goals
 
 <ItemImage id="minecraft:target" scale="2" />
 

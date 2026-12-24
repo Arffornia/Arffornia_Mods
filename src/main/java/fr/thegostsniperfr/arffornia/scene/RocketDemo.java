@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -26,6 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -52,7 +54,7 @@ public final class RocketDemo {
     /** From the clearing towards the water. */
     private static final Direction FRONT = Direction.SOUTH;
     private static final int LATE_AFTERNOON = 12_100, CHECK_TICKS = 10, STAGE_AFTER = 2, OPENED_STAGE = 3;
-    private static final int HALF_WIDE = 42, HALF_DEEP = 22, STAND_AHEAD = 12;
+    private static final int HALF_WIDE = 45, HALF_DEEP = 45, STAND_AHEAD = 12;
 
     /** As the website publishes it; {@code asks} and {@code unlocks} are item ids, the first with a count. */
     private record Goal(String key, int stage, String en, String fr, List<String> requires, List<String> asks, List<String> unlocks) {
@@ -159,6 +161,10 @@ public final class RocketDemo {
     }
 
     private static void supply(ServerLevel level, ServerPlayer player, Goal goal, boolean isFirst) {
+        if (line != null) {
+            line.empty(level);
+        }
+        SyncedProgressionState.setWhereToDeliver(isFirst || line == null ? null : Component.translatable("hud.arffornia.target.demo_chest"));
         for (String ask : goal.asks()) {
             String[] part = ask.split(" ");
             Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(part[0]));

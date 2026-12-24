@@ -80,6 +80,11 @@ public final class WebProgression {
         return WebBrowser.usable();
     }
 
+    /** Whether opening the page now would show it, or still load it, rather than an error. */
+    public static boolean isAvailable() {
+        return usable() && state(0) != ProgressionViewState.UNAVAILABLE;
+    }
+
     public static void open() {
         Minecraft.getInstance().setScreen(new WebProgressionScreen());
     }

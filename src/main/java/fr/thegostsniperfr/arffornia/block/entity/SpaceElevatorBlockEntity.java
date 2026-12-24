@@ -480,15 +480,15 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
     /**
      * Makes the site's own blocks match its level again after a stop in the middle of a growth: what is missing is put
-     * back wherever nothing else took its place, and what another level left is cleared.
+     * back wherever nothing else took its place and no other team claimed the land, and what another level left is cleared.
      */
     private void repair(ServerLevel server) {
         List<SpaceElevatorBlockEntity> others = otherElevatorsNear();
         List<ElevatorLayout.Cell> missing = ElevatorLayout.upTo(pad.level(), phase).stream()
                 .filter(cell -> cell.isPart() && level.getBlockState(worldOf(cell)) != SpaceElevatorPartBlock.of(cell, facing()) && mayRaise(others, worldOf(cell))).toList();
-        if (SiteLand.problem(server, linkedProgressionId, null, missing.stream().map(this::worldOf).toList()).isEmpty()) {
-            missing.forEach(cell -> level.setBlock(worldOf(cell), SpaceElevatorPartBlock.of(cell, facing()), Block.UPDATE_ALL));
-        }
+        boolean isAllOurs = SiteLand.problem(server, linkedProgressionId, null, missing.stream().map(this::worldOf).toList()).isEmpty();
+        missing.stream().filter(cell -> isAllOurs || SiteLand.problem(server, linkedProgressionId, null, List.of(worldOf(cell))).isEmpty())
+                .forEach(cell -> level.setBlock(worldOf(cell), SpaceElevatorPartBlock.of(cell, facing()), Block.UPDATE_ALL));
         for (int other = 0; other <= RocketSite.LAST_LEVEL; other++) {
             for (ElevatorLayout.Cell cell : ElevatorLayout.upTo(other, ElevatorPhases.LAST)) {
                 BlockPos pos = worldOf(cell);

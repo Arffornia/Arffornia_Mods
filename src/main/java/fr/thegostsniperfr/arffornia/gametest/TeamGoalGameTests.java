@@ -30,7 +30,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -232,6 +235,8 @@ public final class TeamGoalGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(elevator.getCachedMilestoneDetails() != null, "The Elevator knows the target"))
                 .thenExecute(() -> {
                     backend().forgetMilestone(key("first", id));
+                    // Another language is another read: the last one is still fresh.
+                    courier.player().updateOptions(new ClientInformation("fr_fr", 2, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false));
                     ElevatorGoals.refreshOpen(server, id);
                 })
                 .thenExecuteAfter(5, () -> {

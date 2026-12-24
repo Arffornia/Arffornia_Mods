@@ -169,6 +169,9 @@ public final class WrenchClaimGameTests {
     public static void aLoadedSitePutsNothingBackIntoAnotherTeamsClaim(GameTestHelper helper) {
         long team = GameTestIds.next();
         SpaceElevatorBlockEntity elevator = RocketElevatorGameTests.grownSite(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, 1);
+        BlockPos ours = ElevatorLayout.cells(ElevatorPhases.FOUNDATION).stream().filter(ElevatorLayout.Cell::isPart)
+                .map(cell -> SpaceElevatorBuildGameTests.world(helper, elevator, cell.local())).filter(pos -> new ChunkPos(pos).equals(new ChunkPos(elevator.getBlockPos())))
+                .filter(pos -> !pos.equals(elevator.getBlockPos().above())).findFirst().orElseThrow();
         BlockPos missing = SpaceElevatorBuildGameTests.world(helper, elevator, farthest());
         helper.getLevel().setBlockAndUpdate(missing, Blocks.AIR.defaultBlockState());
         Claim claim = Claim.of(helper, "repair_neighbour", missing);
@@ -176,10 +179,10 @@ public final class WrenchClaimGameTests {
         elevator.onLoad();
 
         helper.runAfterDelay(30, () -> {
-            boolean isEmpty = helper.getLevel().getBlockState(missing).isAir();
+            boolean isEmpty = helper.getLevel().getBlockState(missing).isAir(), isOursBack = !helper.getLevel().getBlockState(ours).isAir();
             claim.release();
             SpaceElevatorBuildGameTests.forget(helper, elevator);
-            helper.assertTrue(isEmpty, "the claim stays as it is");
+            helper.assertTrue(isEmpty && isOursBack, "the claim stays as it is, the rest is repaired: " + isEmpty + ", " + isOursBack);
             helper.succeed();
         });
     }

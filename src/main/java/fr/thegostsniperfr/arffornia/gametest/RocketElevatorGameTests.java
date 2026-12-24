@@ -546,11 +546,14 @@ public final class RocketElevatorGameTests {
         mate.updateOptions(new ClientInformation("fr_fr", 2, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false));
         ElevatorGoals.open(mate, elevator);
         ElevatorGoals.open(player, elevator);
+        boolean isEnglishKept = !String.valueOf(elevator.getCachedMilestoneDetails()).contains("Asked again");
+        mate.updateOptions(new ClientInformation("de_de", 2, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false));
+        ElevatorGoals.open(mate, elevator);
         mate.server.getPlayerList().remove(mate);
 
         String shown = String.valueOf(elevator.getCachedMilestoneDetails());
         SpaceElevatorBuildGameTests.forget(helper, elevator);
-        helper.assertFalse(shown.contains("Asked again"), "the goal read a moment ago is still good");
+        helper.assertTrue(isEnglishKept && !shown.contains("Asked again"), "the goal read a moment ago is still good");
         helper.succeed();
     }
 
@@ -668,6 +671,10 @@ public final class RocketElevatorGameTests {
         helper.runAfterDelay(30, () -> {
             helper.assertFalse(helper.getLevel().getBlockState(at).isAir(), "it waits for somebody to give the refund to");
             mate[0] = TeamGoalGameTests.join(helper, team);
+            mate[0].teleportTo(helper.getLevel(), at.getX() + 0.5, at.getY() + 40, at.getZ() - 6.5, 0, 0);
+        });
+        helper.runAfterDelay(45, () -> {
+            helper.assertFalse(helper.getLevel().getBlockState(at).isAir(), "too far away to pick anything up");
             mate[0].teleportTo(helper.getLevel(), at.getX() + 0.5, at.getY() + 8, at.getZ() - 6.5, 0, 0);
         });
         helper.runAfterDelay(60, () -> {

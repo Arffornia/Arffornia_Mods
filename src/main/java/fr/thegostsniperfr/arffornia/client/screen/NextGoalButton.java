@@ -4,7 +4,7 @@ import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
-import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
+import fr.thegostsniperfr.arffornia.client.gui.PixelText;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 
 /** One milestone the team can target next: its icon and its name. A click shows what it unlocks and asks for. */
 class NextGoalButton extends AbstractButton {
-    static final int H = 18;
+    static final int H = 20;
     private static final int NAME_X = 21;
     private final ElevatorGoal.Next next;
     private final ItemStack icon;
@@ -37,10 +37,6 @@ class NextGoalButton extends AbstractButton {
         return WebsiteText.of(next.name());
     }
 
-    private float nameWidth() {
-        return width - NAME_X - ArfTokens.SPACE_2;
-    }
-
     @Override
     public void onPress() {
         onPick.accept(next);
@@ -50,9 +46,9 @@ class NextGoalButton extends AbstractButton {
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         ArfKit.framed(g, getX(), getY(), width, height, ArfKit.CUT, 0, ArfKit.CUT, 0, isPicked ? ArfTokens.ACCENT : ArfKit.CONTROL_BORDER,
                 isPicked || isHoveredOrFocused() ? ArfTokens.SURFACE_RAISED : ArfTokens.SURFACE);
-        g.renderItem(icon, getX() + 2, getY() + 1);
-        ArfKit.centredText(g, ArfKit.fit(name(), ArfKit.Font.LABEL, ArfKit.BODY, nameWidth()), ArfKit.Font.LABEL, ArfKit.BODY, getX() + NAME_X, getY(),
-                height, active ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+        g.renderItem(icon, getX() + 2, getY() + 2);
+        var lines = PixelText.wrap(name(), width - NAME_X - ArfTokens.SPACE_1, 2);
+        PixelText.lines(g, lines, getX() + NAME_X, getY() + (lines.size() == 1 ? 6 : 1), active ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED);
     }
 
     @Override

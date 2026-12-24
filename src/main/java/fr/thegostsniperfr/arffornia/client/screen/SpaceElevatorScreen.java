@@ -8,7 +8,14 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.client.gui.ArfButton;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
-import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
+import fr.thegostsniperfr.arffornia.client.gui.KitContainerScreen;
+import fr.thegostsniperfr.arffornia.client.gui.MachineFrame;
+import fr.thegostsniperfr.arffornia.client.gui.MachineFrame.Rect;
+import fr.thegostsniperfr.arffornia.client.gui.PixelButton;
+import fr.thegostsniperfr.arffornia.client.gui.PixelText;
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
+import fr.thegostsniperfr.arffornia.client.mixin.SlotPositionAccessor;
+import fr.thegostsniperfr.arffornia.client.rocket.RocketMiniature;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
 import fr.thegostsniperfr.arffornia.client.web.ProgressionWebSession;
@@ -17,14 +24,13 @@ import fr.thegostsniperfr.arffornia.network.ServerboundBuildElevatorPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundDeliverModulePacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
 import fr.thegostsniperfr.arffornia.progression.StageModule;
-import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
+import fr.thegostsniperfr.arffornia.screen.LaunchState;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.entity.player.Inventory;
@@ -38,33 +44,42 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Stream;
 
 /**
- * The launch post. On the left, everything the goal unlocks. On the right two tabs over the player's inventory: the goal,
- * with what each quay still waits for and Launch, and the site, with what the next build step waits for and Build (once
- * built, the Noyau module). Choosing a goal shows what it unlocks and asks for before anything is decided. Two kit panels
- * sized to the 320x240 GUI canvas; the slots are where {@link SpaceElevatorMenu} puts them.
+ * The launch console, on the Smelter's plan ({@link ConsoleLayout}): the goal and what it unlocks, the site in 3D as it
+ * stands, what is still to load, and one main button that builds, launches or chooses. Two tabs, the goal's and the
+ * site's. Choosing a goal shows what it unlocks and asks for before anything is decided.
  */
-public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMenu> implements TutorialWidgetHost {
-    private static final int LEFT_W = 140, SIDE_W = 176, PAD = 8, INNER_W = SIDE_W - 2 * PAD, SIDE = SpaceElevatorMenu.SIDE_X + PAD;
-    private static final int TAB_Y = 3, NAME_Y = 22;
-    private static final int CARDS_Y = 40, CARD_W = 154, CARD_H = 24, CARD_ROW = 26, CARD_ROWS = 2;
-    /** More things than cards fit, or a name too long for its card, are lines; one more than fits under the title takes its place. */
-    private static final int LINE_H = 17, LINE_ROW = 18, LINE_ROWS = 3, LINE_LEADING = 9;
-    private static final int NEXT_Y = 36, NEXT_ROW = 19, NEXT_ROWS = 3;
-    private static final int BUTTON_Y = 94, BUTTON_H = 16, HALF_W = 78;
-    private static final int LIST_Y = 21, LIST_BOTTOM = 202, GRID_COLUMNS = 6, NAMED_ROW = 18, NAMED_MAX = 9;
-    private static final int ASKS_PER_ROW = 3, ASKS_PITCH = 41, ASKS_NAMED = 3, SURPLUS_H = 20;
+public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> implements TutorialWidgetHost {
+    private static final int INSET = 6, GOAL_ROW = NextGoalButton.H + 1, SLOT_GRID = ArfKit.SLOT, MAX_ASKED = 10, TOOLTIP_UNLOCKS = 8;
+    private static final int SIDEBAR_CLEARANCE = 72, PAD_RIGHT = 8;
 
-    /** One thing asked for; {@code place} says where it goes, or null while there is no quay. */
-    private record Card(@Nullable Item item, int given, int asked, @Nullable Component place) {
+    /** One thing asked for. */
+    private record Card(@Nullable Item item, int given, int asked) {
         Component name() {
             return item == null ? Component.empty() : item.getDescription();
         }
+
+        boolean isDone() {
+            return given >= asked;
+        }
+
+        float share() {
+            return asked == 0 ? 1 : given / (float) asked;
+        }
     }
 
+    /** How far the shown tab is, in words and as a bar. */
+    private record Status(Component text, int colour, float share) {
+    }
+
+    /** An item drawn outside the slots, for its tooltip; {@code at} in panel coordinates. */
+    private record Spot(Rect at, ItemStack stack) {
+    }
+
+    private final RocketMiniature miniature = new RocketMiniature();
+    private final List<Spot> spots = new ArrayList<>();
+    private ConsoleLayout L;
     private final ScrollList unlocks = new ScrollList(), cardRows = new ScrollList(), nextRows = new ScrollList();
     private final List<NextGoalButton> nextGoals = new ArrayList<>();
     private ArfButton launchButton, buildButton, deliverButton, depositButton, changeButton, chooseButton, otherButton, surplusButton;
@@ -77,67 +92,106 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     private boolean isRefused;
     private boolean buildTab;
     private boolean tooltipShowsClosed;
-    private int goalTabX, goalTabW, buildTabX, buildTabW;
+    private int goalTabX, goalTabW, buildTabX, buildTabW, tabY;
 
     public SpaceElevatorScreen(SpaceElevatorMenu pMenu, Inventory pPlayerInventory, Component pTitle) {
         super(pMenu, pPlayerInventory, pTitle);
-        this.imageWidth = SpaceElevatorMenu.SIDE_X + SIDE_W;
-        this.imageHeight = 208;
-        this.inventoryLabelX = SIDE;
-        this.inventoryLabelY = SpaceElevatorMenu.PLAYER_INVENTORY_Y - 12;
         this.buildTab = pMenu.blockEntity.phase() < ElevatorPhases.LAST;
     }
 
     @Override
     protected void init() {
+        this.L = ConsoleLayout.fit(width, height);
+        this.imageWidth = L.width();
+        this.imageHeight = L.height();
         super.init();
         this.topPos = ArfKit.clearOfSidebar(this.leftPos, this.topPos, this.imageHeight, this.height);
+        if (topPos < SIDEBAR_CLEARANCE / 2 && leftPos < SIDEBAR_CLEARANCE && width - imageWidth >= SIDEBAR_CLEARANCE) {
+            // too tall to sit under the corner icons: sit beside them instead
+            leftPos = SIDEBAR_CLEARANCE;
+        }
+        placeInventory();
         this.laidOut = this.menu.goal();
         // The buttons are made again, without their tooltips.
         this.tooltipShowsClosed = false;
-        int left = SIDE, right = SIDE + INNER_W - HALF_W;
-        this.launchButton = button(left, "launch", ArfKit.Variant.PRIMARY, () -> {
+        this.launchButton = button(L.primary(), "launch", ArfKit.Variant.PRIMARY, () -> {
             PacketDistributor.sendToServer(new ServerboundLaunchElevatorPacket(this.menu.blockEntity.getBlockPos()));
             this.isLaunchSent = true;
             if (!TutorialSandbox.isSandboxId(this.menu.blockEntity.getLinkedProgressionId())) {
                 onClose();
             }
         });
-        this.buildButton = button(left, "build", ArfKit.Variant.PRIMARY,
+        this.buildButton = button(L.primary(), "build", ArfKit.Variant.PRIMARY,
                 () -> PacketDistributor.sendToServer(new ServerboundBuildElevatorPacket(this.menu.blockEntity.getBlockPos())));
-        this.deliverButton = button(left, "deliver", ArfKit.Variant.PRIMARY,
+        this.deliverButton = button(L.primary(), "deliver", ArfKit.Variant.PRIMARY,
                 () -> PacketDistributor.sendToServer(new ServerboundDeliverModulePacket(this.menu.blockEntity.getBlockPos())));
         this.deliverButton.setTooltip(Tooltip.create(Component.translatable("gui.arffornia.space_elevator.deliver_tooltip")));
-        this.depositButton = button(right, "deposit", ArfKit.Variant.SECONDARY, () -> press(SpaceElevatorMenu.DEPOSIT_ALL));
+        this.chooseButton = button(L.primary(), "target", ArfKit.Variant.PRIMARY, this::choose);
+        this.depositButton = button(L.secondary(), "deposit", ArfKit.Variant.SECONDARY, () -> press(SpaceElevatorMenu.DEPOSIT_ALL));
         this.depositButton.setTooltip(Tooltip.create(Component.translatable("gui.arffornia.space_elevator.deposit_tooltip")));
-        this.chooseButton = button(left, "target", ArfKit.Variant.PRIMARY, this::choose);
-        this.otherButton = button(right, isChanging ? "keep" : "open_graph", ArfKit.Variant.SECONDARY, this::keepOrOpenGraph);
-        Component change = Component.translatable("gui.arffornia.space_elevator.change");
-        int changeW = ArfKit.buttonWidth(change);
-        this.changeButton = addRenderableWidget(new ArfButton(leftPos + SIDE + INNER_W - changeW, topPos + NAME_Y - 2, changeW, 15, change, ArfKit.Variant.SECONDARY,
-                pressed -> change(true)));
-        this.surplusButton = addRenderableWidget(new ArfButton(leftPos + PAD, topPos + LIST_BOTTOM - 16, LEFT_W - 2 * PAD, 16,
-                Component.translatable("gui.arffornia.space_elevator.take_back"), ArfKit.Variant.SECONDARY, pressed -> press(SpaceElevatorMenu.TAKE_BACK)));
+        this.surplusButton = button(L.secondary(), "take_back", ArfKit.Variant.SECONDARY, () -> press(SpaceElevatorMenu.TAKE_BACK));
         this.surplusButton.setTooltip(Tooltip.create(Component.translatable("gui.arffornia.space_elevator.take_back_tooltip")));
+        this.otherButton = button(L.secondary(), isChanging ? "keep" : "open_graph", ArfKit.Variant.SECONDARY, this::keepOrOpenGraph);
+        this.changeButton = button(changeBounds(), "change", ArfKit.Variant.SECONDARY, () -> change(true));
         this.laidOutStage = moduleStage();
         this.nextGoals.clear();
         List<ElevatorGoal.Next> next = this.laidOut.next();
         if (picked == null || next.stream().noneMatch(goal -> goal.key().equals(picked.key()))) {
             picked = next.isEmpty() ? null : next.getFirst();
         }
-        int rowW = INNER_W - (next.size() > NEXT_ROWS ? ScrollList.BAR_W + 3 : 0);
-        next.forEach(goal -> this.nextGoals.add(addRenderableWidget(new NextGoalButton(leftPos + SIDE, topPos + NEXT_Y, rowW, goal, this::pick))));
-        this.nextRows.place(SIDE, NEXT_Y, INNER_W, NEXT_ROWS, NEXT_ROW, next.size());
-        this.goalTabX = SIDE;
-        this.goalTabW = ArfKit.tabWidth(goalTabLabel());
-        this.buildTabX = this.goalTabX + this.goalTabW;
-        this.buildTabW = ArfKit.tabWidth(buildTabLabel());
+        Rect list = listArea();
+        int rows = L.listRows(GOAL_ROW), rowW = list.w() - (next.size() > rows ? ScrollList.BAR_W + 3 : 0);
+        next.forEach(goal -> this.nextGoals.add(addRenderableWidget(new NextGoalButton(leftPos + list.x(), topPos + list.y(), rowW, goal, this::pick))));
+        this.nextRows.place(list.x(), list.y(), list.w(), rows, GOAL_ROW, next.size());
+        this.goalTabW = tabWidth(goalTabLabel());
+        this.buildTabW = tabWidth(buildTabLabel());
+        this.buildTabX = L.width() - PAD_RIGHT - buildTabW;
+        this.goalTabX = buildTabX - goalTabW;
+        this.tabY = L.header() + 1 - ArfKit.TAB_H;
         sync();
     }
 
-    private ArfButton button(int x, String key, ArfKit.Variant variant, Runnable action) {
-        return addRenderableWidget(new ArfButton(leftPos + x, topPos + BUTTON_Y, HALF_W, BUTTON_H, Component.translatable("gui.arffornia.space_elevator." + key),
-                variant, pressed -> action.run()));
+    private ArfButton button(Rect at, String key, ArfKit.Variant variant, Runnable action) {
+        return addRenderableWidget(new PixelButton(leftPos + at.x(), topPos + at.y(), at.w(), at.h(), Component.translatable("gui.arffornia.space_elevator." + key), variant,
+                pressed -> action.run()));
+    }
+
+    private static int tabWidth(Component label) {
+        return ArfKit.snap(PixelText.width(label) + 2 * ArfTokens.SPACE_2);
+    }
+
+    /** The inventory goes into the drawer; only this client's copy of the slots moves. */
+    private void placeInventory() {
+        int first = this.menu.slots.size() - Inventory.INVENTORY_SIZE;
+        for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+            SlotPositionAccessor slot = (SlotPositionAccessor) this.menu.slots.get(first + i);
+            slot.arffornia$setX(L.inventoryX() + i % 9 * ArfKit.SLOT);
+            slot.arffornia$setY(L.inventoryY() + (i < 27 ? i / 9 * ArfKit.SLOT : 58));
+        }
+    }
+
+    private Rect listArea() {
+        return new Rect(L.main().x() + INSET, L.listY(), L.main().w() - 2 * INSET, L.main().bottom() - L.listY());
+    }
+
+    /** Under the goal's name in its card; without that card, at the end of the list's title. */
+    private Rect changeBounds() {
+        Rect side = L.side();
+        if (side == null) {
+            int w = PixelText.width(Component.translatable("gui.arffornia.space_elevator.change")) + 10;
+            return new Rect(L.main().right() - 3 - w, L.main().y() + 2, w, 14);
+        }
+        return new Rect(side.x() + INSET, side.y() + 18 + goalNameLines().size() * PixelText.LINE + 2, side.w() - 2 * INSET, 15);
+    }
+
+    private List<FormattedText> goalNameLines() {
+        ArfforniaApiDtos.MilestoneDetails details = this.menu.details();
+        Component name = details != null ? WebsiteText.of(details.name()) : Component.translatable("gui.arffornia.space_elevator." + switch (this.menu.goal().kind()) {
+            case TOUR -> "tour";
+            case UNAVAILABLE -> "unavailable";
+            default -> "none";
+        });
+        return PixelText.wrap(name, 112 - 2 * INSET, 4);
     }
 
     private void press(int id) {
@@ -218,7 +272,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
 
     private void sync() {
         boolean isOpen = this.menu.blockEntity.deliveriesOpen(), choosing = isChoosing();
-        this.launchButton.visible = showsGoal();
+        this.launchButton.visible = !buildTab && !choosing;
         this.launchButton.active = canLaunch();
         if (this.tooltipShowsClosed == isOpen) {
             this.tooltipShowsClosed = !isOpen;
@@ -228,12 +282,13 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         this.buildButton.visible = buildTab && isBuilding();
         this.buildButton.active = this.menu.blockEntity.stillNeeded().isEmpty();
         this.deliverButton.visible = buildTab && canDeliver();
-        this.depositButton.visible = this.launchButton.visible || this.buildButton.visible;
         this.depositButton.active = holdsWanted();
+        boolean loads = this.launchButton.visible || this.buildButton.visible;
+        this.surplusButton.visible = loads && !this.depositButton.active && this.menu.hasSurplus();
+        this.depositButton.visible = loads && !this.surplusButton.visible;
         this.changeButton.visible = !buildTab && !isChanging && this.laidOut.kind() != ElevatorGoal.Kind.CHOOSE && !this.laidOut.next().isEmpty();
         this.chooseButton.visible = choosing && picked != null;
         this.otherButton.visible = choosing && (isChanging || WebProgression.isAvailable());
-        this.surplusButton.visible = this.menu.hasSurplus();
         for (int i = 0; i < nextGoals.size(); i++) {
             NextGoalButton row = nextGoals.get(i);
             int y = nextRows.rowY(i);
@@ -285,7 +340,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double x = mouseX - leftPos, y = mouseY - topPos;
         if (button == 0) {
-            if (y >= TAB_Y && y < TAB_Y + ArfKit.TAB_H && x >= goalTabX && x < buildTabX + buildTabW) {
+            if (y >= tabY && y < tabY + ArfKit.TAB_H && x >= goalTabX && x < buildTabX + buildTabW) {
                 showBuildTab(x >= buildTabX);
                 return true;
             }
@@ -344,7 +399,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         if (goal == null && milestone != null && this.laidOut.kind() == ElevatorGoal.Kind.CHOOSE) {
             return new Guidance(List.of(), Component.translatable("gui.arffornia.space_elevator.guide.other_goal"));
         }
-        if (goal == null || isChanging || this.isLaunchSent || !this.menu.blockEntity.deliveriesOpen()) {
+        if (goal == null || isChanging || this.isLaunchSent || !this.menu.blockEntity.deliveriesOpen() || isWaitingForTheRocket()) {
             return Guidance.NONE;
         }
         if (buildTab) {
@@ -377,8 +432,8 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         List<Card> cards = shownCards() == null ? List.of() : shownCards();
         List<int[]> stacks = new ArrayList<>();
         for (Slot slot : this.menu.slots) {
-            if (slot.container instanceof Inventory && cards.stream().anyMatch(card -> card.item() != null && card.given() < card.asked() && slot.getItem().is(card.item()))) {
-                stacks.add(new int[] {leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18});
+            if (slot.container instanceof Inventory && cards.stream().anyMatch(card -> card.item() != null && !card.isDone() && slot.getItem().is(card.item()))) {
+                stacks.add(new int[] {leftPos + slot.x - 1, topPos + slot.y - 1, ArfKit.SLOT + 1, ArfKit.SLOT + 1});
             }
         }
         if (!stacks.isEmpty()) {
@@ -386,70 +441,129 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         }
         List<int[]> missing = new ArrayList<>();
         for (int i = cardRows.first(); i < Math.min(cards.size(), cardRows.end()); i++) {
-            if (cards.get(i).given() < cards.get(i).asked()) {
-                missing.add(new int[] {leftPos + SIDE, topPos + cardRows.rowY(i), CARD_W, areLines(cards) ? LINE_H : CARD_H});
+            if (!cards.get(i).isDone()) {
+                missing.add(new int[] {leftPos + listArea().x(), topPos + cardRows.rowY(i), listArea().w(), ConsoleLayout.ROW - 2});
             }
         }
         return new Guidance(missing, Component.translatable(withoutItems));
     }
 
     private boolean canLaunch() {
-        return this.menu.blockEntity.deliveriesOpen() && !this.isLaunchSent && this.menu.blockEntity.areRequirementsMet(this.menu.details());
+        return !this.isLaunchSent && this.menu.launchState().kind() == LaunchState.Kind.READY;
+    }
+
+    /** Everything is delivered or nothing can fly yet: there is nothing for the player to do but wait. */
+    private boolean isWaitingForTheRocket() {
+        LaunchState.Kind kind = this.menu.launchState().kind();
+        return kind == LaunchState.Kind.AWAY || kind == LaunchState.Kind.LOADING;
     }
 
     private int[] tabBounds(int x, int w) {
-        return new int[] {leftPos + x, topPos + TAB_Y, w, ArfKit.TAB_H};
+        return new int[] {leftPos + x, topPos + tabY, w, ArfKit.TAB_H};
     }
 
     private static int[] bounds(ArfButton button) {
         return new int[] {button.getX(), button.getY(), button.getWidth(), button.getHeight()};
     }
 
-    /** What the shown tab asks for, or null when it asks for nothing to put in. */
+    /** What the shown tab asks for, what lacks first, or null when it asks for nothing to put in. */
     @Nullable
     private List<Card> shownCards() {
+        List<Card> cards = asked();
+        return cards == null ? null : cards.stream().sorted(Comparator.comparing(Card::isDone)).toList();
+    }
+
+    @Nullable
+    private List<Card> asked() {
         if (buildTab && this.menu.module() != null) {
-            return this.menu.moduleWithStorage().parts().stream().sorted(Comparator.comparing(part -> part.missing() == 0))
-                    .map(part -> named(SpaceElevatorBlockEntity.requiredItem(part.item()), part.delivered(), part.count())).toList();
+            return this.menu.moduleWithStorage().parts().stream().map(part -> card(SpaceElevatorBlockEntity.requiredItem(part.item()), part.delivered(), part.count())).toList();
         }
         if (buildTab && !isBuilding() || !buildTab && !showsGoal()) {
             return null;
         }
         if (!this.menu.blockEntity.deliveriesOpen()) {
             return buildTab ? ElevatorPhases.cost(this.menu.blockEntity.phase() + 1).stream()
-                    .map(cost -> named(cost.item(), this.menu.blockEntity.countItems(cost.item()), cost.count())).toList()
-                    : this.menu.details().requirements().stream().map(asked -> named(SpaceElevatorBlockEntity.requiredItem(asked.itemId()), 0, asked.amount())).toList();
+                    .map(cost -> card(cost.item(), this.menu.blockEntity.countItems(cost.item()), cost.count())).toList()
+                    : this.menu.details().requirements().stream().map(asked -> card(SpaceElevatorBlockEntity.requiredItem(asked.itemId()), 0, asked.amount())).toList();
         }
-        List<Want> wants = this.menu.wants();
-        int stands = RocketSite.level(this.menu.blockEntity.level()).stands().size();
-        List<Card> cards = new ArrayList<>();
-        for (int i = 0; i < wants.size(); i++) {
-            Want want = wants.get(i);
-            if (want.isGoal() != buildTab) {
-                cards.add(new Card(want.item(), want.given(), want.asked(), Component.translatable("gui.arffornia.space_elevator.quay", i % stands + 1)));
+        return this.menu.wants().stream().filter(want -> want.isGoal() != buildTab).map(want -> card(want.item(), want.given(), want.asked())).toList();
+    }
+
+    private static Card card(@Nullable Item item, int given, int asked) {
+        return new Card(item, Math.min(given, asked), asked);
+    }
+
+    private static float share(@Nullable List<Card> cards) {
+        return cards == null || cards.isEmpty() ? 0 : (float) cards.stream().mapToDouble(Card::share).average().orElse(0);
+    }
+
+    private static Component say(String key, Object... with) {
+        return Component.translatable("gui.arffornia.space_elevator." + key, with);
+    }
+
+    /** Minutes and seconds, as a launch clock reads. */
+    private static String clock(int seconds) {
+        return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+    }
+
+    /** Never 100 before the last item: rounding must not promise a launch. */
+    private static int percent(float share) {
+        return share >= 1 ? 100 : Math.min(99, (int) (share * 100));
+    }
+
+    private Status status(@Nullable List<Card> cards) {
+        float share = share(cards);
+        if (isChoosing()) {
+            return new Status(say("status.pick"), ArfTokens.TEXT_MUTED, 0);
+        }
+        if (buildTab) {
+            if (cards == null) {
+                return new Status(say("status.built"), ArfTokens.SECOND_TEXT, 1);
             }
+            return share >= 1 ? new Status(say(isBuilding() ? "status.build_ready" : "status.module_ready"), ArfTokens.SECOND_TEXT, 1)
+                    : new Status(say("status.added", percent(share)), ArfKit.GOLD, share);
         }
-        return cards;
+        LaunchState state = this.menu.launchState();
+        return switch (state.kind()) {
+            case NO_GOAL -> new Status(say("status.no_goal"), ArfTokens.TEXT_MUTED, 0);
+            case NOT_BUILT -> new Status(say("status.not_built"), ArfKit.GOLD, 0);
+            case AWAY -> new Status(say("status.away", clock(state.secondsLeft())), ArfKit.GOLD, share);
+            case MISSING -> new Status(say("status.loaded", percent(share)), ArfKit.GOLD, share);
+            case LOADING -> new Status(say("status.loading", clock(state.secondsLeft())), ArfKit.GOLD, 1);
+            case READY -> new Status(say("status.ready"), ArfTokens.SECOND_TEXT, 1);
+        };
     }
 
-    private static Card named(@Nullable Item item, int given, int asked) {
-        return new Card(item, Math.min(given, asked), asked, null);
-    }
-
-    private static boolean areLines(List<Card> cards) {
-        return cards.size() > CARD_ROWS || cards.stream().anyMatch(card -> ArfKit.width(card.name(), ArfKit.Font.LABEL, ArfKit.CAPTION) > CARD_W - 22 - 4 - 9);
-    }
-
-    /** The left panel already names the build step, so its last line need not hide behind a scroll bar. */
-    private boolean linesTakeTheTitle(@Nullable List<Card> cards) {
-        return buildTab && isBuilding() && cards != null && cards.size() == LINE_ROWS + 1;
+    private Component chip() {
+        if (buildTab) {
+            return say(isBuilding() ? "chip.building" : "chip.built");
+        }
+        return say("chip." + (isChoosing() ? "no_goal" : this.menu.launchState().kind().name().toLowerCase(java.util.Locale.ROOT)));
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-        ArfKit.panel(g, leftPos, topPos, LEFT_W, imageHeight);
-        ArfKit.panel(g, leftPos + SpaceElevatorMenu.SIDE_X, topPos, SIDE_W, imageHeight);
-        ArfKit.slots(g, leftPos, topPos, menu.slots);
+        g.pose().pushPose();
+        g.pose().translate(leftPos, topPos, 0);
+        MachineFrame.body(g, L.width(), L.bodyHeight(), L.header(), PAD_RIGHT, PixelText.width(say("title")), L.drawer());
+        if (L.side() != null) {
+            MachineFrame.card(g, L.side(), false);
+        }
+        MachineFrame.card(g, L.main(), false);
+        MachineFrame.card(g, L.strip(), false);
+        if (showsGoalCardOverTheSite()) {
+            MachineFrame.card(g, L.view(), false);
+        } else {
+            MachineFrame.view(g, L.view());
+            miniature.draw(g, this.menu.blockEntity, L.view(), partialTick);
+        }
+        ArfKit.slots(g, 0, 0, menu.slots);
+        g.pose().popPose();
+    }
+
+    /** Without room for a goal card of its own, what a goal unlocks takes the site's place while the player chooses. */
+    private boolean showsGoalCardOverTheSite() {
+        return L.compact() && isChoosing();
     }
 
     /** The world stays sharp behind the post, as beside any machine. */
@@ -461,124 +575,146 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         sync();
         super.render(g, mouseX, mouseY, partialTick);
-        ItemStack pointed = pointedAt(mouseX - leftPos, mouseY - topPos);
-        if (pointed.isEmpty()) {
-            this.renderTooltip(g, mouseX, mouseY);
-        } else {
+        int x = mouseX - leftPos, y = mouseY - topPos;
+        ItemStack pointed = spots.stream().filter(spot -> spot.at().contains(x, y)).map(Spot::stack).findFirst().orElse(ItemStack.EMPTY);
+        if (!pointed.isEmpty()) {
             g.renderTooltip(this.font, pointed, mouseX, mouseY);
+        } else if (L.compact() && showsGoal() && x >= L.main().x() && x < changeBounds().x() && y >= L.main().y() && y < L.listY()) {
+            g.renderComponentTooltip(this.font, goalTooltip(), mouseX, mouseY);
+        } else {
+            this.renderTooltip(g, mouseX, mouseY);
         }
+    }
+
+    private List<Component> goalTooltip() {
+        List<Component> lines = new ArrayList<>();
+        lines.add(WebsiteText.of(this.menu.details().name()));
+        List<ItemStack> items = unlocked();
+        lines.add(items.isEmpty() ? say("no_unlocks") : say("unlocks"));
+        items.stream().limit(TOOLTIP_UNLOCKS).map(ItemStack::getHoverName).forEach(lines::add);
+        if (items.size() > TOOLTIP_UNLOCKS) {
+            lines.add(say("more", items.size() - TOOLTIP_UNLOCKS));
+        }
+        return lines;
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        ArfKit.label(g, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, INNER_W);
-        ArfKit.tabRule(g, SIDE, TAB_Y, INNER_W);
-        ArfKit.tab(g, goalTabX, TAB_Y, goalTabW, goalTabLabel(), !buildTab, isHovering(goalTabX, TAB_Y, goalTabW, ArfKit.TAB_H, mouseX, mouseY));
-        ArfKit.tab(g, buildTabX, TAB_Y, buildTabW, buildTabLabel(), buildTab, isHovering(buildTabX, TAB_Y, buildTabW, ArfKit.TAB_H, mouseX, mouseY));
-        renderTab(g);
-        if (buildTab) {
-            renderSite(g);
-        } else {
-            renderUnlocks(g);
-        }
-    }
-
-    private void title(GuiGraphics g, Component text, int width) {
-        Optional<Float> size = Stream.of(ArfKit.TITLE, ArfKit.BODY).filter(fits -> ArfKit.width(text, ArfKit.Font.DISPLAY, fits) <= width).findFirst();
-        if (size.isPresent()) {
-            ArfKit.text(g, text, ArfKit.Font.DISPLAY, size.get(), SIDE, NAME_Y + (ArfKit.TITLE - size.get()) / 2, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
-        } else {
-            ArfKit.lines(g, ArfKit.wrap(text, ArfKit.Font.STRONG, ArfKit.CAPTION, width, 2), ArfKit.CAPTION, 9, SIDE, NAME_Y - 1, ArfTokens.ACCENT_TEXT);
-        }
-    }
-
-    private void words(GuiGraphics g, Component text, int y, int maxLines) {
-        ArfKit.lines(g, ArfKit.wrap(text, ArfKit.Font.BODY, ArfKit.CAPTION, INNER_W, maxLines), ArfKit.CAPTION, 12, SIDE, y, ArfTokens.TEXT);
-    }
-
-    private void renderTab(GuiGraphics g) {
-        ArfforniaApiDtos.MilestoneDetails details = this.menu.details();
-        if (!buildTab && details != null && details.stageNumber() != null) {
-            Component stage = Component.translatable("gui.arffornia.space_elevator.stage", details.stageNumber());
-            int badgeX = SIDE + INNER_W - ArfKit.badgeWidth(stage);
-            if (badgeX >= buildTabX + buildTabW + 4) {
-                ArfKit.badge(g, stage, badgeX, TAB_Y + 2, ArfTokens.SECOND);
-            }
-        }
+        spots.clear();
         List<Card> cards = shownCards();
-        if (isChoosing()) {
-            title(g, Component.translatable("gui.arffornia.space_elevator." + (isRefused ? "refused" : "choose")), INNER_W);
-            if (this.laidOut.next().isEmpty()) {
-                words(g, Component.translatable("gui.arffornia.space_elevator." + (WebProgression.isAvailable() ? "choose_body" : "choose_body_no_graph")), CARDS_Y, 4);
-            }
-            nextRows.renderBar(g);
-        } else if (buildTab) {
-            int next = this.menu.blockEntity.phase() + 1;
-            if (!linesTakeTheTitle(cards)) {
-                title(g, this.menu.module() != null ? Component.translatable("gui.arffornia.space_elevator.module", this.menu.module().stage())
-                        : isBuilding() ? Component.translatable("gui.arffornia.space_elevator.phase_title", ElevatorPhases.name(next), next, ElevatorPhases.LAST)
-                        : Component.translatable("gui.arffornia.space_elevator.complete"), INNER_W);
-            }
-            if (cards == null) {
-                words(g, Component.translatable("gui.arffornia.space_elevator.complete_body"), CARDS_Y, 4);
-            }
-        } else if (details != null) {
-            title(g, WebsiteText.of(details.name()), changeButton.visible ? INNER_W - changeButton.getWidth() - 4 : INNER_W);
+        Status status = status(cards);
+        PixelText.text(g, say("title"), PAD_RIGHT, (L.header() - 7) / 2 + 1, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+        chip(g, status);
+        tab(g, goalTabX, goalTabW, goalTabLabel(), !buildTab, mouseX, mouseY);
+        tab(g, buildTabX, buildTabW, buildTabLabel(), buildTab, mouseX, mouseY);
+        PixelText.text(g, this.playerInventoryTitle, L.inventoryX(), L.inventoryLabelY(), ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+        renderStatus(g, status);
+        renderList(g, cards);
+        if (showsGoalCardOverTheSite()) {
+            renderGoalCard(g, L.view());
+        } else if (L.side() != null && buildTab) {
+            renderSite(g, L.side());
+        } else if (L.side() != null) {
+            renderGoalCard(g, L.side());
         } else {
-            String key = "gui.arffornia.space_elevator." + (this.laidOut.kind() == ElevatorGoal.Kind.TOUR ? "tour" : "unavailable");
-            title(g, Component.translatable(key), changeButton.visible ? INNER_W - changeButton.getWidth() - 4 : INNER_W);
-            words(g, Component.translatable(key + "_body"), CARDS_Y, 4);
+            unlocks.place(0, 0, 0, 1, 1, 0);
         }
-        if (cards != null) {
-            boolean isWhole = linesTakeTheTitle(cards), areLines = areLines(cards);
-            cardRows.place(SIDE, isWhole ? NAME_Y : CARDS_Y, INNER_W, isWhole ? LINE_ROWS + 1 : areLines ? LINE_ROWS : CARD_ROWS, areLines ? LINE_ROW : CARD_ROW, cards.size());
+    }
+
+    private void tab(GuiGraphics g, int x, int w, Component label, boolean isShown, int mouseX, int mouseY) {
+        int colour = ArfKit.tabPlate(g, x, tabY, w, label, isShown, isHovering(x, tabY, w, ArfKit.TAB_H, mouseX, mouseY));
+        PixelText.centred(g, label, x, tabY, w, ArfKit.TAB_H - 1, colour);
+    }
+
+    /** The state beside the title, where the header has room for it; the strip says it at every size. */
+    private void chip(GuiGraphics g, Status status) {
+        Component text = chip();
+        int x = PAD_RIGHT + PixelText.width(say("title")) + 12, w = PixelText.width(text) + 20, h = 15, y = (L.header() - h) / 2 + 1;
+        if (x + w > goalTabX - 8) {
+            return;
+        }
+        ArfKit.framed(g, x, y, w, h, 2, 0, 2, 0, ArfTokens.BORDER, ArfTokens.SURFACE);
+        GuiLint.box(g, "badge", x, y, w, h, ArfTokens.TEXT, ArfTokens.SURFACE, "", false);
+        ArfKit.chamfer(g, x + 5, y + 5, 5, 5, 2.5F, 2.5F, 2.5F, 2.5F, status.colour());
+        PixelText.centred(g, text, x + 7, y, w - 7, h, ArfTokens.TEXT);
+    }
+
+    private void renderStatus(GuiGraphics g, Status status) {
+        Rect at = L.status();
+        PixelText.text(g, status.text(), at.x(), at.y(), status.colour(), TutorialPaint.Align.LEFT);
+        if (!isChoosing()) {
+            bar(g, at.x(), at.y() + 12, at.w(), 4, status.share());
+        }
+    }
+
+    private static void bar(GuiGraphics g, int x, int y, int w, int h, float share) {
+        g.fill(x, y, x + w, y + h, ArfTokens.PLUM_700);
+        int inset = h > 3 ? 1 : 0, filled = Math.round((w - 2 * inset) * Math.min(1, share));
+        if (inset > 0) {
+            g.fill(x + 1, y + 1, x + w - 1, y + h - 1, ArfKit.WELL);
+        }
+        g.fill(x + inset, y + inset, x + inset + filled, y + h - inset, share >= 1 ? ArfTokens.SECOND : ArfTokens.ACCENT);
+        GuiLint.box(g, "progress", x, y, w, h, ArfTokens.PLUM_700, ArfTokens.SURFACE, "", false);
+    }
+
+    /** The list's title: what to do with it, or without a goal card the goal's own name. */
+    private Component listTitle(@Nullable List<Card> cards) {
+        if (isChoosing()) {
+            return say(isRefused ? "refused" : "choose");
+        }
+        if (buildTab) {
+            return this.menu.module() != null ? say("module", this.menu.module().stage())
+                    : !isBuilding() ? say("complete")
+                    : say(share(cards) >= 1 ? "step_ready" : "step_add", ElevatorPhases.name(this.menu.blockEntity.phase() + 1));
+        }
+        if (cards == null) {
+            return say(this.laidOut.kind() == ElevatorGoal.Kind.TOUR ? "tour" : "unavailable");
+        }
+        return L.compact() ? WebsiteText.of(this.menu.details().name()) : say(share(cards) >= 1 ? "all_loaded" : "to_load");
+    }
+
+    private void renderList(GuiGraphics g, @Nullable List<Card> cards) {
+        Rect list = listArea();
+        int titleW = L.compact() && changeButton.visible ? changeBounds().x() - 4 - list.x() : list.w();
+        PixelText.text(g, PixelText.fit(listTitle(cards), titleW), list.x(), L.main().y() + 5, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+        if (isChoosing()) {
+            nextRows.renderBar(g);
+            if (this.laidOut.next().isEmpty()) {
+                words(g, say(WebProgression.isAvailable() ? "choose_body" : "choose_body_no_graph"), list.y());
+            }
+        } else if (cards == null) {
+            words(g, say(buildTab ? "complete_body" : this.laidOut.kind() == ElevatorGoal.Kind.TOUR ? "tour_body" : "unavailable_body"), list.y());
+        } else {
+            cardRows.place(list.x(), list.y(), list.w(), L.listRows(ConsoleLayout.ROW), ConsoleLayout.ROW, cards.size());
             for (int i = cardRows.first(); i < cardRows.end(); i++) {
-                if (areLines) {
-                    renderLine(g, cards.get(i), cardRows.rowY(i));
-                } else {
-                    renderCard(g, cards.get(i), cardRows.rowY(i));
-                }
+                renderRow(g, cards.get(i), list.x(), cardRows.rowY(i), list.w() - (cardRows.scrolls() ? ScrollList.BAR_W + 3 : 0));
             }
             cardRows.renderBar(g);
+            if (L.compact() && this.menu.module() != null && buildTab && cards.size() == 1) {
+                words(g, moduleState(), list.y() + ConsoleLayout.ROW + 3);
+            }
         }
     }
 
-    private static Component count(Card card) {
-        return Component.translatable("gui.arffornia.progress_count", card.given(), card.asked());
+    private void words(GuiGraphics g, Component text, int y) {
+        PixelText.lines(g, PixelText.wrap(text, listArea().w(), 7), listArea().x(), y, ArfTokens.TEXT);
     }
 
-    private void renderLine(GuiGraphics g, Card card, int y) {
-        int width = cardRows.scrolls() ? CARD_W : INNER_W;
-        float countW = ArfKit.width(count(card), ArfKit.Font.LABEL, ArfKit.CAPTION);
+    private void renderRow(GuiGraphics g, Card card, int x, int y, int w) {
+        Component count = Component.translatable("gui.arffornia.progress_count", card.given(), card.asked());
+        int textX = x + 20, countW = PixelText.width(count);
         if (card.item() != null) {
-            g.renderItem(new ItemStack(card.item()), SIDE, y);
+            ItemStack stack = new ItemStack(card.item());
+            g.renderItem(stack, x, y);
+            spots.add(new Spot(new Rect(x, y, w, ConsoleLayout.ROW - 2), stack));
         }
-        List<FormattedText> name = ArfKit.wrap(card.name(), ArfKit.Font.BODY, ArfKit.CAPTION, width - 20 - 4 - countW, 2);
-        ArfKit.lines(g, name, ArfKit.CAPTION, LINE_LEADING, SIDE + 20, y + (LINE_ROW - name.size() * LINE_LEADING) / 2, ArfTokens.TEXT);
-        ArfKit.centredText(g, count(card), ArfKit.Font.LABEL, ArfKit.CAPTION, SIDE + width, y, LINE_H, card.given() >= card.asked() ? ArfTokens.SECOND_TEXT : ArfTokens.TEXT,
-                TutorialPaint.Align.RIGHT);
+        List<FormattedText> name = PixelText.wrap(card.name(), w - 20 - countW - 6, 2);
+        PixelText.lines(g, name, textX, y + (name.size() == 1 ? 5 : 0), ArfTokens.TEXT);
+        PixelText.text(g, count, x + w, y + 5, card.isDone() ? ArfTokens.SECOND_TEXT : ArfKit.GOLD, TutorialPaint.Align.RIGHT);
+        bar(g, textX, y + 18, w - 20, 2, card.share());
     }
 
-    private void renderCard(GuiGraphics g, Card card, int y) {
-        boolean isDone = card.given() >= card.asked();
-        ArfKit.framed(g, SIDE, y, CARD_W, CARD_H, ArfKit.CUT, 0, ArfKit.CUT, 0, ArfTokens.BORDER, ArfTokens.SURFACE_RAISED);
-        if (card.item() != null) {
-            g.renderItem(new ItemStack(card.item()), SIDE + 3, y + 4);
-        }
-        int textX = SIDE + 22, room = CARD_W - 22 - 4;
-        ArfKit.text(g, ArfKit.fit(card.name(), ArfKit.Font.LABEL, ArfKit.CAPTION, isDone ? room - 9 : room), ArfKit.Font.LABEL, ArfKit.CAPTION, textX, y + 1, ArfTokens.TEXT,
-                TutorialPaint.Align.LEFT);
-        ArfKit.text(g, count(card), ArfKit.Font.LABEL, ArfKit.CAPTION, textX, y + 10, isDone ? ArfTokens.SECOND_TEXT : ArfTokens.TEXT, TutorialPaint.Align.LEFT);
-        if (card.place() != null) {
-            ArfKit.text(g, card.place(), ArfKit.Font.LABEL, ArfKit.CAPTION, textX + room, y + 10, ArfTokens.TEXT_MUTED, TutorialPaint.Align.RIGHT);
-        }
-        BrandPaint.bar(g, textX, y + 20, room, 2, card.asked() == 0 ? 1 : card.given() / (float) card.asked(), isDone);
-        if (isDone) {
-            ArfKit.check(g, SIDE + CARD_W - 8, y + 6, 7, ArfTokens.SECOND_TEXT);
-        }
-    }
-
-    /** What the left panel lists: the items of the goal, or of the one picked in the list. */
+    /** What the goal card lists: the items of the goal, or of the one picked in the list. */
     private List<ItemStack> unlocked() {
         List<String> ids = isChoosing() ? picked == null ? List.of() : picked.unlocks()
                 : this.menu.details() == null || this.menu.details().unlocks() == null ? List.of()
@@ -587,135 +723,94 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     }
 
     private List<ItemStack> askedByPicked() {
-        return !isChoosing() || picked == null ? List.of() : picked.deliver().entrySet().stream().sorted(Map.Entry.comparingByKey())
+        return picked == null ? List.of() : picked.deliver().entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .filter(asked -> SpaceElevatorBlockEntity.requiredItem(asked.getKey()) != null)
-                .map(asked -> new ItemStack(SpaceElevatorBlockEntity.requiredItem(asked.getKey()), Math.max(1, asked.getValue()))).limit(2 * ASKS_PER_ROW).toList();
+                .map(asked -> new ItemStack(SpaceElevatorBlockEntity.requiredItem(asked.getKey()), Math.max(1, asked.getValue()))).limit(MAX_ASKED).toList();
     }
 
-    private static int asksPerRow(List<ItemStack> asked) {
-        return asked.size() <= ASKS_NAMED ? 1 : ASKS_PER_ROW;
-    }
-
-    private static int asksHeight(List<ItemStack> asked) {
-        return asked.isEmpty() ? 0 : 16 + (asked.size() + asksPerRow(asked) - 1) / asksPerRow(asked) * ArfKit.SLOT;
-    }
-
-    private int listBottom() {
-        return LIST_BOTTOM - (surplusButton.visible ? SURPLUS_H : 0);
-    }
-
-    private void leftTitle(GuiGraphics g, Component text, @Nullable Component aside) {
-        float asideW = aside == null ? 0 : ArfKit.width(aside, ArfKit.Font.LABEL, ArfKit.CAPTION) + 4;
-        ArfKit.containerTitle(g, text, PAD, 5, Math.round(LEFT_W - 2 * PAD - asideW));
-        if (aside != null) {
-            ArfKit.text(g, aside, ArfKit.Font.LABEL, ArfKit.CAPTION, LEFT_W - PAD, 6, ArfTokens.TEXT_MUTED, TutorialPaint.Align.RIGHT);
-        }
-    }
-
-    private void renderUnlocks(GuiGraphics g) {
-        List<ItemStack> items = unlocked(), asked = askedByPicked();
-        int width = LEFT_W - 2 * PAD, bottom = listBottom() - asksHeight(asked);
-        leftTitle(g, Component.translatable("gui.arffornia.space_elevator.unlocks"),
-                items.isEmpty() ? null : Component.translatable("gui.arffornia.space_elevator.unlock_count" + (items.size() == 1 ? ".one" : ""), items.size()));
-        if (items.isEmpty()) {
-            ArfKit.lines(g, ArfKit.wrap(Component.translatable("gui.arffornia.space_elevator." + (this.menu.details() == null && picked == null ? "no_goal_unlocks" : "no_unlocks")),
-                    ArfKit.Font.BODY, ArfKit.CAPTION, width, 6), ArfKit.CAPTION, 12, PAD, LIST_Y, ArfTokens.TEXT_MUTED);
-            unlocks.place(PAD, LIST_Y, width, 1, ArfKit.SLOT, 0);
-        } else if (isNamed(items)) {
-            unlocks.place(PAD, LIST_Y, width, (bottom - LIST_Y) / NAMED_ROW, NAMED_ROW, items.size());
-            int room = width - 20 - (unlocks.scrolls() ? ScrollList.BAR_W + 2 : 0);
-            for (int i = unlocks.first(); i < unlocks.end(); i++) {
-                g.renderItem(items.get(i), PAD, unlocks.rowY(i));
-                ArfKit.centredText(g, ArfKit.fit(items.get(i).getHoverName(), ArfKit.Font.BODY, ArfKit.CAPTION, room), ArfKit.Font.BODY, ArfKit.CAPTION, PAD + 20,
-                        unlocks.rowY(i), 16, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+    /** The goal's name and what it unlocks; while the player chooses, what the picked one asks for and unlocks. */
+    private void renderGoalCard(GuiGraphics g, Rect card) {
+        int x = card.x() + INSET, w = card.w() - 2 * INSET, y = card.y() + 5;
+        if (isChoosing()) {
+            List<ItemStack> asked = askedByPicked();
+            if (!asked.isEmpty()) {
+                PixelText.text(g, say("requirements"), x, y, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+                y += 11 + grid(g, asked, 0, asked.size(), x, y + 11, w / SLOT_GRID) + 4;
             }
         } else {
-            unlocks.place(PAD, LIST_Y, width, (bottom - LIST_Y) / ArfKit.SLOT, ArfKit.SLOT, (items.size() + GRID_COLUMNS - 1) / GRID_COLUMNS);
-            for (int i = unlocks.first() * GRID_COLUMNS; i < Math.min(items.size(), unlocks.end() * GRID_COLUMNS); i++) {
-                int x = PAD + 1 + i % GRID_COLUMNS * ArfKit.SLOT, y = unlocks.rowY(i / GRID_COLUMNS) + 1;
-                ArfKit.slot(g, x, y);
-                g.renderItem(items.get(i), x, y);
+            ArfforniaApiDtos.MilestoneDetails details = this.menu.details();
+            PixelText.text(g, goalTabLabel(), x, y, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+            if (details != null && details.stageNumber() != null) {
+                PixelText.text(g, say("stage", details.stageNumber()), x + w, y, ArfTokens.SECOND_TEXT, TutorialPaint.Align.RIGHT);
             }
+            PixelText.lines(g, goalNameLines(), x, y + 12, ArfTokens.ACCENT_TEXT);
+            y = changeBounds().y() + (changeButton.visible ? changeBounds().h() + 7 : 5);
         }
-        unlocks.renderBar(g);
-        if (!asked.isEmpty()) {
-            ArfKit.label(g, Component.translatable("gui.arffornia.space_elevator.requirements"), PAD, bottom + 3, width);
-            int perRow = asksPerRow(asked);
-            for (int i = 0; i < asked.size(); i++) {
-                int x = PAD + i % perRow * ASKS_PITCH, y = bottom + 16 + i / perRow * ArfKit.SLOT;
-                g.renderItem(asked.get(i), x, y);
-                if (perRow == 1) {
-                    var name = ArfKit.wrap(Component.translatable("gui.arffornia.space_elevator.asked", asked.get(i).getCount(), asked.get(i).getHoverName()), ArfKit.Font.BODY,
-                            ArfKit.CAPTION, width - 20, 2);
-                    ArfKit.lines(g, name, ArfKit.CAPTION, 9, x + 20, y + (name.size() == 1 ? 3 : -1), ArfTokens.TEXT);
-                    continue;
-                }
-                ArfKit.centredText(g, Component.translatable("gui.arffornia.space_elevator.stage_number", asked.get(i).getCount()), ArfKit.Font.LABEL, ArfKit.CAPTION, x + 18, y, 16,
-                        ArfTokens.TEXT, TutorialPaint.Align.LEFT);
-            }
-        }
-    }
-
-    private static boolean isNamed(List<ItemStack> items) {
-        return items.size() <= NAMED_MAX;
-    }
-
-    /** Beside the build: its three steps and what each opens; beside the module: how far the stage is. */
-    private void renderSite(GuiGraphics g) {
-        int width = LEFT_W - 2 * PAD;
-        unlocks.place(PAD, LIST_Y, width, 1, ArfKit.SLOT, 0);
-        StageModule module = this.menu.module();
-        if (module != null) {
-            leftTitle(g, Component.translatable("gui.arffornia.space_elevator.milestones"),
-                    Component.translatable("gui.arffornia.progress_count", Math.min(module.done(), module.milestonesNeeded()), module.milestonesNeeded()));
-            ArfKit.progress(g, PAD, LIST_Y, width, 4, module.milestonesNeeded() == 0 ? 1 : Math.min(1, module.done() / (float) module.milestonesNeeded()));
-            String state = canDeliver() ? "module_opens" : module.milestonesMissing() > 0 ? "module_done" : "module_complete";
-            ArfKit.lines(g, ArfKit.wrap(Component.translatable("gui.arffornia.space_elevator." + state), ArfKit.Font.BODY, ArfKit.CAPTION, width, 6), ArfKit.CAPTION, 12, PAD,
-                    LIST_Y + 11, ArfTokens.TEXT);
+        List<ItemStack> items = unlocked();
+        PixelText.text(g, say("unlocks"), x, y, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+        y += 11;
+        if (items.isEmpty()) {
+            unlocks.place(x, y, w, 1, SLOT_GRID, 0);
+            PixelText.lines(g, PixelText.wrap(say(picked == null && this.menu.details() == null ? "no_goal_unlocks" : "no_unlocks"), w, 6), x, y, ArfTokens.TEXT);
             return;
         }
-        int built = this.menu.blockEntity.phase();
-        leftTitle(g, Component.translatable("gui.arffornia.space_elevator.steps"), Component.translatable("gui.arffornia.progress_count", built, ElevatorPhases.LAST));
-        int y = LIST_Y;
-        for (int step = 1; step <= ElevatorPhases.LAST; step++) {
-            boolean isBuilt = step <= built, isNext = step == built + 1;
-            if (isBuilt) {
-                ArfKit.check(g, PAD + 5, y + 6, 8, ArfTokens.SECOND_TEXT);
-            } else {
-                ArfKit.text(g, Component.translatable("gui.arffornia.space_elevator.stage_number", step), ArfKit.Font.LABEL, ArfKit.BODY, PAD + 2, y, isNext ? ArfTokens.ACCENT_TEXT : ArfTokens.TEXT_MUTED,
-                        TutorialPaint.Align.LEFT);
-            }
-            ArfKit.text(g, ArfKit.fit(ElevatorPhases.name(step), ArfKit.Font.LABEL, ArfKit.BODY, width - 14), ArfKit.Font.LABEL, ArfKit.BODY, PAD + 14, y,
-                    isNext ? ArfTokens.ACCENT_TEXT : isBuilt ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
-            var opens = ArfKit.wrap(Component.translatable("gui.arffornia.space_elevator.opens." + step), ArfKit.Font.BODY, ArfKit.CAPTION, width - 14, 3);
-            ArfKit.lines(g, opens, ArfKit.CAPTION, 11, PAD + 14, y + 13, ArfTokens.TEXT_MUTED);
-            y += 13 + opens.size() * 11 + 8;
-        }
+        int columns = w / SLOT_GRID, rows = Math.max(1, (card.bottom() - 4 - y) / SLOT_GRID);
+        unlocks.place(x, y, w, rows, SLOT_GRID, Math.ceilDiv(items.size(), columns));
+        grid(g, items, unlocks.first() * columns, Math.min(items.size(), unlocks.end() * columns), x, y, columns);
+        unlocks.renderBar(g);
     }
 
-    /** The item drawn at ({@code x}, {@code y}) outside the slots, for its tooltip. */
-    private ItemStack pointedAt(int x, int y) {
-        if (!buildTab && unlocks.contains(x, y)) {
-            List<ItemStack> items = unlocked();
-            int row = unlocks.first() + (y - LIST_Y) / ArfKit.SLOT, column = (x - PAD) / ArfKit.SLOT;
-            int index = isNamed(items) ? row : column < GRID_COLUMNS ? row * GRID_COLUMNS + column : -1;
-            return index >= 0 && index < items.size() ? items.get(index) : ItemStack.EMPTY;
+    /** Items {@code from} to {@code end} in slots, {@code columns} to a row. Returns the height they take. */
+    private int grid(GuiGraphics g, List<ItemStack> items, int from, int end, int x, int y, int columns) {
+        for (int i = from; i < end; i++) {
+            int left = x + 1 + (i - from) % columns * SLOT_GRID, top = y + 1 + (i - from) / columns * SLOT_GRID;
+            ArfKit.slot(g, left, top);
+            g.renderItem(items.get(i), left, top);
+            g.renderItemDecorations(this.font, items.get(i), left, top);
+            spots.add(new Spot(new Rect(left, top, SLOT_GRID - 1, SLOT_GRID - 1), items.get(i).copyWithCount(1)));
         }
-        List<ItemStack> asked = buildTab ? List.of() : askedByPicked();
-        int askedY = listBottom() - asksHeight(asked) + 16, over = (y - askedY) / ArfKit.SLOT * asksPerRow(asked) + (asksPerRow(asked) == 1 ? 0 : (x - PAD) / ASKS_PITCH);
-        if (y >= askedY && x >= PAD && x < LEFT_W - PAD && over < asked.size()) {
-            return asked.get(over).copyWithCount(1);
-        }
-        List<Card> cards = shownCards();
-        if (cards != null && cardRows.contains(x, y)) {
-            int index = cardRows.first();
-            while (index < cardRows.end() - 1 && y >= cardRows.rowY(index + 1)) {
-                index++;
+        return Math.ceilDiv(end - from, columns) * SLOT_GRID + 1;
+    }
+
+    private Component moduleState() {
+        return say(canDeliver() ? "module_opens" : this.menu.module().milestonesMissing() > 0 ? "module_done" : "module_complete");
+    }
+
+    /** Beside the build, its three steps and what the next one opens; beside the module, how far the stage is. The goal stays named under them. */
+    private void renderSite(GuiGraphics g, Rect card) {
+        int x = card.x() + INSET, w = card.w() - 2 * INSET, y = card.y() + 5;
+        unlocks.place(x, y, w, 1, SLOT_GRID, 0);
+        StageModule module = this.menu.module();
+        if (module != null) {
+            int done = Math.min(module.done(), module.milestonesNeeded());
+            PixelText.lines(g, PixelText.wrap(say("milestones"), w - 30, 2), x, y, ArfTokens.TEXT_MUTED);
+            PixelText.text(g, Component.translatable("gui.arffornia.progress_count", done, module.milestonesNeeded()), x + w, y, ArfTokens.TEXT, TutorialPaint.Align.RIGHT);
+            bar(g, x, y + 21, w, 4, module.milestonesNeeded() == 0 ? 1 : done / (float) module.milestonesNeeded());
+            PixelText.lines(g, PixelText.wrap(moduleState(), w, 6), x, y + 31, ArfTokens.TEXT);
+        } else {
+            PixelText.text(g, say("steps"), x, y, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+            y += 14;
+            int built = this.menu.blockEntity.phase();
+            for (int step = 1; step <= ElevatorPhases.LAST; step++) {
+                boolean isBuilt = step <= built, isNext = step == built + 1;
+                int colour = isNext ? ArfTokens.ACCENT_TEXT : isBuilt ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED;
+                if (isBuilt) {
+                    ArfKit.check(g, x + 3, y + 4, 7, ArfTokens.SECOND_TEXT);
+                } else {
+                    PixelText.text(g, say("stage_number", step), x, y, colour, TutorialPaint.Align.LEFT);
+                }
+                y += PixelText.lines(g, PixelText.wrap(ElevatorPhases.name(step), w - 11, 2), x + 11, y, colour) + 2;
+                if (isNext) {
+                    y += PixelText.lines(g, PixelText.wrap(say("opens." + step), w - 11, 3), x + 11, y, ArfTokens.TEXT) + 2;
+                }
+                y += 3;
             }
-            if (index < cards.size() && x < SIDE + CARD_W && cards.get(index).item() != null) {
-                return new ItemStack(cards.get(index).item());
-            }
         }
-        return ItemStack.EMPTY;
+        if (this.menu.details() != null) {
+            List<FormattedText> name = goalNameLines();
+            int top = card.bottom() - 5 - name.size() * PixelText.LINE;
+            PixelText.text(g, goalTabLabel(), x, top - 11, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+            PixelText.lines(g, name, x, top, ArfTokens.TEXT);
+        }
     }
 }

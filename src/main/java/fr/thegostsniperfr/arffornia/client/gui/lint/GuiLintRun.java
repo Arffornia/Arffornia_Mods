@@ -134,7 +134,7 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "space_elevator_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "team_news", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "problem_report", "problem_report_limit", "problem_report_sent", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "goal_line_deliver", "toast", "site_toast", "launch_strip", "launch_strip_followed", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
@@ -345,13 +345,13 @@ public final class GuiLintRun {
         var inventory = mc.player.getInventory();
         switch (name) {
             case "space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step",
-                 "space_elevator_step_ready" -> {
+                 "space_elevator_step_ready", "space_elevator_ready" -> {
                 boolean build = name.equals("space_elevator_build");
-                boolean ready = name.equals("space_elevator_step_ready");
+                boolean ready = name.endsWith("_ready");
                 boolean noyau = name.equals("space_elevator_noyau"), isLong = name.equals("space_elevator_long");
                 BlockPos pos = base.offset(-2, 0, -6);
                 if (mc.level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
-                    elevator.assumeBuilt(noyau || isLong ? ElevatorPhases.LAST : build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
+                    elevator.assumeBuilt(noyau || isLong || name.equals("space_elevator_ready") ? ElevatorPhases.LAST : build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
                     elevator.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 64));
                     elevator.itemHandler.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT, ready ? 32 : 20));
                     elevator.itemHandler.setStackInSlot(2, ready ? new ItemStack(Items.REDSTONE, 16) : new ItemStack(Items.IRON_BLOCK, build ? 8 : 0));
@@ -361,7 +361,7 @@ public final class GuiLintRun {
                 SpaceElevatorMenu.writeOpenData(buf, pos, switch (name) {
                     case "space_elevator_next" -> ElevatorGoal.choose(demoNextGoals());
                     case "space_elevator_tour" -> ElevatorGoal.tour();
-                    case "space_elevator_change" -> ElevatorGoal.target(demoMilestone(), demoNextGoals());
+                    case "space_elevator_change", "space_elevator_ready" -> ElevatorGoal.target(demoMilestone(), demoNextGoals());
                     case "space_elevator_long" -> ElevatorGoal.target(longMilestone(), demoNextGoals());
                     default -> ElevatorGoal.target(demoMilestone());
                 });

@@ -44,6 +44,7 @@ import java.util.Map;
 /** Draws the sites around: at most five draw calls for each, whatever the moment. */
 final class RocketRenderer {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/rocket/site.png");
+    private static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
     private static final int TUBE_SIDES = 12, TUBE_RINGS = 10;
     @Nullable
     private static ShaderInstance modelShader;
@@ -290,6 +291,56 @@ final class RocketRenderer {
         }
         shader.clear();
         mc.gameRenderer.lightTexture().turnOffLightLayer();
+    }
+
+    /**
+     * The site small, in the open screen's own light: neither the world's haze nor its night reach it. What is not built
+     * yet stands behind as dots in {@code tint}'s colour. {@code site.matrix} is already set.
+     */
+    static void drawInGui(RocketView site, Matrix4f projection, float clock, Vector3f tint) {
+        if (modelShader == null) {
+            return;
+        }
+        if (texture == 0) {
+            load();
+        }
+        site.lights.update(site.pose, site.timing, site.seconds, clock, 0, new Vec3(60, 50, 60), RocketQuality.current());
+        RocketMesh mesh = mesh(site.level().index());
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        guiPass(site, mesh, projection, site.phase, 0);
+        if (site.phase < ElevatorPhases.LAST) {
+            // the built parts are in both passes: at the same depth they must stay solid
+            RenderSystem.depthFunc(GL11.GL_LESS);
+            modelShader.safeGetUniform("GhostTint").set(tint.x, tint.y, tint.z);
+            guiPass(site, mesh, projection, ElevatorPhases.LAST, 1);
+        }
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        VertexBuffer.unbind();
+    }
+
+    private static void guiPass(RocketView site, RocketMesh mesh, Matrix4f projection, int phase, float ghost) {
+        mesh.pose(site.pose, phase);
+        RenderSystem.setShaderTexture(0, texture);
+        RenderSystem.setShaderTexture(2, WHITE);
+        ShaderInstance shader = modelShader;
+        shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, Minecraft.getInstance().getWindow());
+        shader.safeGetUniform("HazeMost").set(0F);
+        shader.safeGetUniform("GlowColor").set(site.lights.glow);
+        shader.safeGetUniform("Ghost").set(ghost);
+        for (int i = 0; i < SUNLIGHT.length; i++) {
+            shader.safeGetUniform("Light" + i + "_Direction").set(SUNLIGHT[i]);
+        }
+        shader.apply();
+        mesh.uploadMatrices(GL20.glGetUniformLocation(shader.getId(), "Bones"));
+        GL20.glUniform1fv(GL20.glGetUniformLocation(shader.getId(), "Lamps"), site.lights.lamps);
+        GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Lights"), site.lights.lights);
+        draw(mesh.fixed, mesh.fixed.sizes.length);
+        draw(mesh.moving, mesh.moving.sizes.length);
+        shader.clear();
     }
 
     private static double square(double v) {

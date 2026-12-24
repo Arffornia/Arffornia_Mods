@@ -161,6 +161,9 @@ public final class RocketDemo {
     }
 
     private static void supply(ServerLevel level, ServerPlayer player, Goal goal, boolean isFirst) {
+        if (line != null) {
+            line.empty(level);
+        }
         SyncedProgressionState.setWhereToDeliver(isFirst || line == null ? null : Component.translatable("hud.arffornia.target.demo_chest"));
         for (String ask : goal.asks()) {
             String[] part = ask.split(" ");

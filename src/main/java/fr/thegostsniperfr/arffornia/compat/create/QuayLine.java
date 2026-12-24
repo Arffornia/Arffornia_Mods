@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
@@ -80,6 +81,19 @@ public record QuayLine(BlockPos port, Direction out, Direction drive) {
         for (BlockPos start : List.of(at(2).below(), at(4))) {
             if (level.getBlockEntity(start) instanceof BeltBlockEntity belt && belt.getSpeed() != 0 && belt.getMovementFacing() == out) {
                 motor(level, start).ifPresent(rpm -> rpm.setValue(-rpm.getValue()));
+            }
+        }
+    }
+
+    /** Takes away what the chest and the belts hold: the quay refuses what no goal asks for, and it would block the rest. */
+    public void empty(ServerLevel level) {
+        if (level.getBlockEntity(chest()) instanceof ChestBlockEntity chest) {
+            chest.clearContent();
+        }
+        for (BlockPos start : List.of(at(2).below(), at(4))) {
+            if (level.getBlockEntity(start) instanceof BeltBlockEntity belt && belt.getControllerBE() != null && belt.getInventory() != null) {
+                belt.getInventory().getTransportedItems().clear();
+                belt.getControllerBE().notifyUpdate();
             }
         }
     }

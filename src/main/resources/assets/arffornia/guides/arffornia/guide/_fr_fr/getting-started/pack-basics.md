@@ -28,8 +28,8 @@ Mets la souris sur un objet, dans ton inventaire ou dans la liste de droite :
 
 ## Après une mort
 
-Ce que tu portais reste dans une tombe, là où tu es mort, et la carte marque l'endroit. Accroupis-toi sur la tombe
-pour tout reprendre.
+Ce que tu portais reste dans une tombe, là où tu es mort, et la carte marque l'endroit. Casse la tombe, ou
+accroupis-toi dessus, pour tout reprendre.
 
 ## Ton équipe
 

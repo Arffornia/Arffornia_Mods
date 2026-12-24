@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A field guide tip (spec 023): an icon and one or two lines, shown at least 12 s and kept in the tips log. While a
@@ -75,12 +76,20 @@ public final class TipToast implements Toast {
         LIVE.add(this);
     }
 
+    private static Optional<TipToast> basicsTip() {
+        return LIVE.stream().filter(toast -> toast.screenX >= 0 && !toast.known.isEmpty()).findFirst();
+    }
+
+    /** Whether the hint key now answers a tip on the basics, and not the lesson card. */
+    static boolean takesHintKey() {
+        return basicsTip().isPresent();
+    }
+
     /** Switches off the category of the basics tip on screen; false when there is none. */
     static boolean dismissKnown() {
-        return LIVE.stream().filter(toast -> toast.screenX >= 0 && !toast.known.isEmpty()).findFirst().map(toast -> {
-            toast.dismissCategory();
-            return true;
-        }).orElse(false);
+        Optional<TipToast> tip = basicsTip();
+        tip.ifPresent(TipToast::dismissCategory);
+        return tip.isPresent();
     }
 
     private void dismissCategory() {
@@ -114,7 +123,10 @@ public final class TipToast implements Toast {
 
     @Override
     public int width() {
-        return Math.min(MAX_WIDTH, TutorialHud.stackWidth(Minecraft.getInstance().getWindow().getGuiScaledWidth()));
+        // Beside the lesson card there is room to be wide, and a narrow tip would be too tall to clear the crosshair.
+        ToastClearance.Area tracker = TutorialHud.trackerArea();
+        return tracker != null && tracker.x() > MAX_WIDTH * 1.5f ? MAX_WIDTH
+                : Math.min(MAX_WIDTH, TutorialHud.stackWidth(Minecraft.getInstance().getWindow().getGuiScaledWidth()));
     }
 
     private List<FormattedText> lines() {

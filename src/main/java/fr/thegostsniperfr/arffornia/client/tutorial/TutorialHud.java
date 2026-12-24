@@ -667,7 +667,8 @@ public final class TutorialHud {
         Component key = TutorialKeys.HINT.getTranslatedKeyMessage();
         float y2 = y + 15;
         BrandPaint.kbd(g, key, (int) x, (int) y2, BrandPaint.ACCENT);
-        Component tap = Component.translatable(holdProgress > 0 ? "gui.arffornia.tutorial.tracker.skipping" : "gui.arffornia.tutorial.tracker.keys");
+        Component tap = Component.translatable(holdProgress > 0 ? "gui.arffornia.tutorial.tracker.skipping"
+                : TipToast.takesHintKey() ? "gui.arffornia.tutorial.tip_known" : "gui.arffornia.tutorial.tracker.keys");
         ArfKit.centredText(g, ArfKit.fit(tap, ArfKit.Font.BODY, BrandPaint.SIZE, textW() - keyColumn() - 4), ArfKit.Font.BODY, BrandPaint.SIZE, labelX, y2,
                 13, holdProgress > 0 ? BrandPaint.ACCENT : BrandPaint.MUTED, TutorialPaint.Align.LEFT);
         float y3 = y2 + 15;

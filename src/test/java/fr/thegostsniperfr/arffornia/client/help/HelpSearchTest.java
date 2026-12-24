@@ -62,6 +62,7 @@ class HelpSearchTest {
             "fr_fr | mon jeu rame | gui.arffornia.howto.slow",
             "fr_fr | poser un repère sur la carte | gui.arffornia.howto.map",
             "fr_fr | le son est trop fort | gui.arffornia.howto.sound",
+            "fr_fr | baisser le son | gui.arffornia.howto.sound",
             "fr_fr | parler à mon équipe | gui.arffornia.howto.chat",
             "en_us | I died where is my stuff | gui.arffornia.howto.grave",
             "en_us | the game is laggy | gui.arffornia.howto.slow",

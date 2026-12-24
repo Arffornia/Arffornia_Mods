@@ -98,7 +98,7 @@ class ShippedTutorialsTest {
 
         for (String key : List.of("hint", "open")) {
             String told = lang.get("tutorial.arffornia.first_steps.deliver_goal." + key);
-            assertTrue(told.contains("%item:immersiveengineering:hammer%"), told);
+            assertTrue(told.contains("%item:arffornia:wrench%"), told);
         }
     }
 

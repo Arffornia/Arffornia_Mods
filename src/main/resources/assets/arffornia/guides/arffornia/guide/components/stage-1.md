@@ -21,6 +21,8 @@ Each basic part has two routes: the crafting table, always available, and a mach
 
 Andesite alloy from Create around an iron plate. The basic moving part of every Arffornia build.
 
+No press yet? Two iron ingots and the <ItemLink id="arffornia:wrench" /> make an <ItemLink id="create:iron_sheet" optional /> in the crafting grid. The Wrench stays.
+
 <RecipeFor id="arffornia:drive_core" />
 
 Cheaper by machine: a Create mixer over a basin turns 3 andesite alloy and 2 iron plates into 2 Drive Cores.

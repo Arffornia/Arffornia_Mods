@@ -42,7 +42,8 @@ the way to make <ItemLink id="arffornia:tarred_plank" />, which the goals after 
 own world, built your way.
 
 At home the Smelter takes the most gathering: 27 blocks of clay for its bricks, and one <ItemLink id="minecraft:magma_block" />.
-Look for magma on the ocean floor, around a ruined portal or in the Nether. Go for both while the first goal is under way.
+The first time you finish the lesson, you receive that magma block. Dig the clay while the first goal is under way.
+For more magma, look on the ocean floor, around a ruined portal or in the Nether.
 
 <CommandLink command="/tutorial begin first_line">Start the lesson</CommandLink>: `/tutorial begin first_line`
 

@@ -146,7 +146,7 @@ public final class GuiLintRun {
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_wrench", "hologram_half_built", "hologram_buried", "machine_sheet_firebox_assembler", "machine_sheet_connect_of_spectrometer",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
             "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
-            "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler",
+            "machine_sheet_card_extra", "machine_sheet_line", "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler",
             "machine_sheet_materials_assembler", "machine_sheet_of_alloy_furnace", "machine_sheet_of_spectrometer", "pin_blocks");
     private static final String PIN = "pin_";
     private static final String SHEET = "machine_sheet_";

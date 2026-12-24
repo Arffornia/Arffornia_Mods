@@ -101,6 +101,17 @@ final class ConnectTab {
                 : say(sheet, "energy", RecipeTab.number(recipes.stream().mapToInt(MachineRecipe::energy).min().orElseThrow()));
     }
 
+    /** What {@code block} is for in this machine. */
+    static Component about(MachineSheet sheet, Block block) {
+        return say(sheet, BuiltInRegistries.BLOCK.getKey(block).getPath());
+    }
+
+    /** That the machine does without {@code block}, and what it adds where the machine says so. */
+    static Component optional(MachineSheet sheet, Block block) {
+        String own = "gui.arffornia.guide.optional." + sheet.plan().definition().id().getPath() + "." + BuiltInRegistries.BLOCK.getKey(block).getPath();
+        return Component.translatable(Language.getInstance().has(own) ? own : "gui.arffornia.guide.optional");
+    }
+
     private static Component list(List<ItemStack> stacks) {
         return ComponentUtils.formatList(stacks, stack -> Component.translatable("gui.arffornia.guide.start.count", stack.getCount(), stack.getHoverName()));
     }

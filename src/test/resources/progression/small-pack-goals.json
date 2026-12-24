@@ -1,0 +1,684 @@
+{
+ "goals": [
+  {
+   "key": "tutorial/first_power",
+   "stage": 1,
+   "requires": [],
+   "deliver": {
+    "arffornia:drive_core": 4,
+    "create:andesite_alloy": 32
+   },
+   "unlocks": [
+    "create:hand_crank"
+   ]
+  },
+  {
+   "key": "tutorial/water_power",
+   "stage": 1,
+   "requires": [
+    "tutorial/first_power"
+   ],
+   "deliver": {
+    "arffornia:tarred_plank": 16,
+    "create:shaft": 4
+   },
+   "unlocks": [
+    "create:water_wheel"
+   ]
+  },
+  {
+   "key": "tutorial/first_automation",
+   "stage": 1,
+   "requires": [
+    "tutorial/water_power"
+   ],
+   "deliver": {
+    "arffornia:drive_core": 8,
+    "arffornia:osmium_lattice": 8,
+    "create:shaft": 1
+   },
+   "unlocks": [
+    "create:mechanical_press",
+    "create:mechanical_mixer"
+   ]
+  },
+  {
+   "key": "tutorial/first_electricity",
+   "stage": 1,
+   "requires": [
+    "tutorial/first_automation"
+   ],
+   "deliver": {
+    "arffornia:osmium_lattice": 12,
+    "arffornia:charged_lens": 12,
+    "create:iron_sheet": 32
+   },
+   "unlocks": [
+    "mekanismgenerators:heat_generator"
+   ]
+  },
+  {
+   "key": "tutorial/first_farm",
+   "stage": 1,
+   "requires": [
+    "tutorial/first_automation"
+   ],
+   "deliver": {
+    "arffornia:charged_lens": 16,
+    "arffornia:drive_core": 16,
+    "mysticalagriculture:inferium_essence": 32
+   },
+   "unlocks": [
+    "mysticalagriculture:infusion_altar"
+   ]
+  },
+  {
+   "key": "tutorial/ore_doubling",
+   "stage": 1,
+   "requires": [
+    "tutorial/first_electricity"
+   ],
+   "deliver": {
+    "arffornia:drive_core": 16,
+    "arffornia:osmium_lattice": 16,
+    "mekanism:ingot_osmium": 64
+   },
+   "unlocks": [
+    "mekanism:metallurgic_infuser",
+    "mekanism:steel_casing",
+    "mekanism:enrichment_chamber"
+   ]
+  },
+  {
+   "key": "tutorial/first_storage",
+   "stage": 1,
+   "requires": [
+    "tutorial/ore_doubling"
+   ],
+   "deliver": {
+    "arffornia:osmium_lattice": 16,
+    "arffornia:charged_lens": 16,
+    "mekanism:dust_osmium": 64
+   },
+   "unlocks": [
+    "ae2:charger",
+    "ae2:inscriber",
+    "ae2:annihilation_core",
+    "ae2:cell_component_1k",
+    "ae2:fluix_glass_cable",
+    "ae2:formation_core",
+    "ae2:drive",
+    "ae2:item_storage_cell_1k",
+    "ae2:terminal"
+   ]
+  },
+  {
+   "key": "create/crushing_wheel",
+   "stage": 2,
+   "requires": [
+    "tutorial/first_automation"
+   ],
+   "deliver": {
+    "arffornia:energy_lattice": 1,
+    "arffornia:machine_core_pack": 1,
+    "create:andesite_alloy": 128
+   },
+   "unlocks": [
+    "create:crushing_wheel",
+    "create:sand_paper",
+    "create:item_drain",
+    "create:millstone"
+   ]
+  },
+  {
+   "key": "create/encased_fan",
+   "stage": 2,
+   "requires": [
+    "create/crushing_wheel"
+   ],
+   "deliver": {
+    "arffornia:machine_core_pack": 1,
+    "create:crushed_raw_iron": 64
+   },
+   "unlocks": [
+    "create:encased_fan"
+   ]
+  },
+  {
+   "key": "create/electron_tube",
+   "stage": 2,
+   "requires": [
+    "create/crushing_wheel"
+   ],
+   "deliver": {
+    "arffornia:polymer_plate": 4,
+    "arffornia:energy_lattice": 1,
+    "create:polished_rose_quartz": 12
+   },
+   "unlocks": [
+    "create:electron_tube",
+    "create:mechanical_saw",
+    "create:transmitter",
+    "create:chute"
+   ]
+  },
+  {
+   "key": "create/fluid_pipe",
+   "stage": 2,
+   "requires": [
+    "create/crushing_wheel"
+   ],
+   "deliver": {
+    "arffornia:polymer_plate": 4,
+    "arffornia:energy_lattice": 1,
+    "create:copper_casing": 16
+   },
+   "unlocks": [
+    "create:fluid_pipe"
+   ]
+  },
+  {
+   "key": "ae2/crafting_terminal",
+   "stage": 2,
+   "requires": [
+    "tutorial/first_storage"
+   ],
+   "deliver": {
+    "arffornia:polymer_plate": 7,
+    "arffornia:growth_matrix": 2,
+    "ae2:fluix_crystal": 32
+   },
+   "unlocks": [
+    "ae2:crafting_terminal"
+   ]
+  },
+  {
+   "key": "ae2/interface",
+   "stage": 2,
+   "requires": [
+    "tutorial/first_storage"
+   ],
+   "deliver": {
+    "arffornia:energy_lattice": 2,
+    "arffornia:machine_core_pack": 2,
+    "ae2:logic_processor": 16
+   },
+   "unlocks": [
+    "ae2:interface",
+    "ae2:storage_monitor",
+    "ae2:fluix_smart_cable"
+   ]
+  },
+  {
+   "key": "ars_nouveau/imbuement_chamber",
+   "stage": 2,
+   "requires": [
+    "tutorial/first_automation"
+   ],
+   "deliver": {
+    "arffornia:polymer_plate": 7,
+    "arffornia:energy_lattice": 1,
+    "ars_nouveau:source_berry_roll": 8
+   },
+   "unlocks": [
+    "ars_nouveau:imbuement_chamber"
+   ]
+  },
+  {
+   "key": "ars_nouveau/source_jar",
+   "stage": 2,
+   "requires": [
+    "ars_nouveau/imbuement_chamber"
+   ],
+   "deliver": {
+    "arffornia:machine_core_pack": 1,
+    "arffornia:growth_matrix": 2,
+    "ars_nouveau:source_gem": 8
+   },
+   "unlocks": [
+    "ars_nouveau:source_jar"
+   ]
+  },
+  {
+   "key": "ars_nouveau/basic_spell_turret",
+   "stage": 2,
+   "requires": [
+    "ars_nouveau/source_jar"
+   ],
+   "deliver": {
+    "arffornia:polymer_plate": 7,
+    "arffornia:energy_lattice": 1,
+    "ars_nouveau:source_gem_block": 8
+   },
+   "unlocks": [
+    "ars_nouveau:basic_spell_turret",
+    "ars_nouveau:spell_prism"
+   ]
+  },
+  {
+   "key": "farmersdelight/cutting_board",
+   "stage": 2,
+   "requires": [],
+   "deliver": {
+    "arffornia:growth_matrix": 2,
+    "arffornia:polymer_plate": 7,
+    "farmersdelight:milk_bottle": 20
+   },
+   "unlocks": [
+    "farmersdelight:cutting_board",
+    "farmersdelight:cooking_pot",
+    "farmersdelight:pie_crust"
+   ]
+  },
+  {
+   "key": "farmersdelight/canvas",
+   "stage": 2,
+   "requires": [
+    "farmersdelight/cutting_board",
+    "tutorial/first_automation"
+   ],
+   "deliver": {
+    "arffornia:growth_matrix": 2,
+    "arffornia:polymer_plate": 7,
+    "farmersdelight:straw": 20
+   },
+   "unlocks": [
+    "farmersdelight:canvas",
+    "farmersdelight:safety_net"
+   ]
+  },
+  {
+   "key": "mysticalagriculture/awakening_altar",
+   "stage": 2,
+   "requires": [
+    "tutorial/first_automation"
+   ],
+   "deliver": {
+    "arffornia:polymer_plate": 7,
+    "arffornia:energy_lattice": 1,
+    "mysticalagriculture:upgrade_base": 5
+   },
+   "unlocks": [
+    "mysticalagriculture:awakening_altar"
+   ]
+  },
+  {
+   "key": "create/spout",
+   "stage": 3,
+   "requires": [
+    "create/fluid_pipe"
+   ],
+   "deliver": {
+    "arffornia:pressure_frame": 2,
+    "create:blaze_cake_base": 32
+   },
+   "unlocks": [
+    "create:spout"
+   ]
+  },
+  {
+   "key": "create/deployer",
+   "stage": 3,
+   "requires": [
+    "create/electron_tube",
+    "create/fluid_pipe"
+   ],
+   "deliver": {
+    "arffornia:machine_core_pack": 2,
+    "create:brass_casing": 32
+   },
+   "unlocks": [
+    "create:deployer",
+    "create:mechanical_crafter"
+   ]
+  },
+  {
+   "key": "create/steam_engine",
+   "stage": 3,
+   "requires": [
+    "create/fluid_pipe"
+   ],
+   "deliver": {
+    "arffornia:pressure_frame": 6,
+    "create:fluid_tank": 16
+   },
+   "unlocks": [
+    "create:steam_engine"
+   ]
+  },
+  {
+   "key": "create/mechanical_arm",
+   "stage": 3,
+   "requires": [
+    "create/deployer"
+   ],
+   "deliver": {
+    "arffornia:machine_core_pack": 4,
+    "arffornia:pressure_frame": 4,
+    "create:precision_mechanism": 16
+   },
+   "unlocks": [
+    "create:mechanical_arm",
+    "create:rotation_speed_controller"
+   ]
+  },
+  {
+   "key": "ae2/energy_acceptor",
+   "stage": 3,
+   "requires": [
+    "ae2/interface"
+   ],
+   "deliver": {
+    "arffornia:pressure_frame": 8,
+    "arffornia:logic_module": 8,
+    "ae2:engineering_processor": 8
+   },
+   "unlocks": [
+    "ae2:controller"
+   ]
+  },
+  {
+   "key": "ae2/vibration_chamber",
+   "stage": 3,
+   "requires": [
+    "ae2/energy_acceptor",
+    "ae2/crafting_terminal"
+   ],
+   "deliver": {
+    "arffornia:power_pack": 4,
+    "arffornia:logic_module": 16,
+    "ae2:calculation_processor": 16
+   },
+   "unlocks": [
+    "ae2:pattern_provider",
+    "ae2:crafting_unit",
+    "ae2:1k_crafting_storage",
+    "ae2:vibration_chamber"
+   ]
+  },
+  {
+   "key": "ae2/fluid_storage_cell_1k",
+   "stage": 3,
+   "requires": [
+    "ae2/vibration_chamber"
+   ],
+   "deliver": {
+    "arffornia:polymer_plate": 64,
+    "arffornia:pressure_frame": 16,
+    "ae2:logic_processor": 16
+   },
+   "unlocks": [
+    "ae2:fluid_storage_cell_1k",
+    "ae2:portable_fluid_cell_1k",
+    "ae2:portable_item_cell_1k"
+   ]
+  },
+  {
+   "key": "ars_nouveau/sourcestone",
+   "stage": 3,
+   "requires": [
+    "ars_nouveau/basic_spell_turret",
+    "tutorial/first_farm",
+    "tutorial/first_storage"
+   ],
+   "deliver": {
+    "arffornia:power_pack": 2,
+    "arffornia:mob_matrix": 9,
+    "ars_nouveau:source_gem": 70
+   },
+   "unlocks": [
+    "ars_nouveau:sourcestone"
+   ]
+  },
+  {
+   "key": "ars_nouveau/enchanting_apparatus",
+   "stage": 3,
+   "requires": [
+    "ars_nouveau/sourcestone"
+   ],
+   "deliver": {
+    "arffornia:pressure_frame": 6,
+    "arffornia:logic_module": 3,
+    "ars_nouveau:earth_essence": 8
+   },
+   "unlocks": [
+    "ars_nouveau:enchanting_apparatus",
+    "ars_nouveau:relay"
+   ]
+  },
+  {
+   "key": "ars_nouveau/magebloom_block",
+   "stage": 3,
+   "requires": [
+    "ars_nouveau/enchanting_apparatus"
+   ],
+   "deliver": {
+    "arffornia:power_pack": 2,
+    "arffornia:growth_matrix": 4,
+    "ars_nouveau:magebloom": 32
+   },
+   "unlocks": [
+    "ars_nouveau:magebloom_fiber",
+    "ars_nouveau:apprentice_spell_book"
+   ]
+  },
+  {
+   "key": "ars_nouveau/ritual_brazier",
+   "stage": 3,
+   "requires": [
+    "ars_nouveau/enchanting_apparatus"
+   ],
+   "deliver": {
+    "arffornia:power_pack": 2,
+    "arffornia:machine_core_pack": 4,
+    "ars_nouveau:starbuncle_charm": 2
+   },
+   "unlocks": [
+    "ars_nouveau:ritual_brazier"
+   ]
+  },
+  {
+   "key": "mekanism/purification_chamber",
+   "stage": 3,
+   "requires": [
+    "tutorial/ore_doubling"
+   ],
+   "deliver": {
+    "arffornia:pressure_frame": 4,
+    "arffornia:mob_matrix": 4,
+    "mekanism:advanced_control_circuit": 8
+   },
+   "unlocks": [
+    "mekanism:purification_chamber"
+   ]
+  },
+  {
+   "key": "create/display_board",
+   "stage": 4,
+   "requires": [
+    "create/deployer",
+    "create/fluid_pipe"
+   ],
+   "deliver": {
+    "arffornia:polymer_plate": 24,
+    "create:cardboard": 128
+   },
+   "unlocks": [
+    "create:display_board",
+    "create:stock_link"
+   ]
+  },
+  {
+   "key": "create/track_station",
+   "stage": 4,
+   "requires": [
+    "create/mechanical_arm",
+    "create/spout"
+   ],
+   "deliver": {
+    "arffornia:pressure_frame": 12,
+    "create:track": 256
+   },
+   "unlocks": [
+    "create:track_station",
+    "create:track_signal"
+   ]
+  },
+  {
+   "key": "create/factory_gauge",
+   "stage": 4,
+   "requires": [
+    "create/display_board",
+    "create/mechanical_arm"
+   ],
+   "deliver": {
+    "arffornia:machine_core_pack": 12,
+    "arffornia:energy_lattice": 12,
+    "create:precision_mechanism": 32
+   },
+   "unlocks": [
+    "create:factory_gauge"
+   ]
+  },
+  {
+   "key": "create/flywheel",
+   "stage": 4,
+   "requires": [
+    "create/factory_gauge",
+    "create/track_station",
+    "create/steam_engine"
+   ],
+   "deliver": {
+    "arffornia:pressure_frame": 48,
+    "arffornia:machine_core_pack": 32,
+    "create:precision_mechanism": 128
+   },
+   "unlocks": [
+    "create:flywheel"
+   ]
+  },
+  {
+   "key": "ae2/me_p2p_tunnel",
+   "stage": 4,
+   "requires": [
+    "ae2/energy_acceptor"
+   ],
+   "deliver": {
+    "arffornia:control_frame": 16,
+    "ae2:fluix_smart_dense_cable": 16
+   },
+   "unlocks": [
+    "ae2:me_p2p_tunnel"
+   ]
+  },
+  {
+   "key": "ae2/cell_component_4k",
+   "stage": 4,
+   "requires": [
+    "ae2/vibration_chamber"
+   ],
+   "deliver": {
+    "arffornia:control_frame": 16,
+    "ae2:cell_component_1k": 16
+   },
+   "unlocks": [
+    "ae2:cell_component_4k",
+    "ae2:4k_crafting_storage"
+   ]
+  },
+  {
+   "key": "ae2/dense_energy_cell",
+   "stage": 4,
+   "requires": [
+    "ae2/vibration_chamber"
+   ],
+   "deliver": {
+    "arffornia:living_core": 8,
+    "ae2:energy_cell": 16
+   },
+   "unlocks": [
+    "ae2:dense_energy_cell",
+    "ae2:crafting_accelerator"
+   ]
+  },
+  {
+   "key": "ae2/spatial_io_port",
+   "stage": 4,
+   "requires": [
+    "ae2/vibration_chamber"
+   ],
+   "deliver": {
+    "arffornia:living_core": 16,
+    "ae2:fluix_pearl": 16
+   },
+   "unlocks": [
+    "ae2:spatial_io_port"
+   ]
+  },
+  {
+   "key": "ae2/condenser",
+   "stage": 4,
+   "requires": [
+    "ae2/cell_component_4k",
+    "ae2/me_p2p_tunnel",
+    "mekanism/purification_chamber"
+   ],
+   "deliver": {
+    "arffornia:matrix_core": 8,
+    "ae2:cell_component_4k": 8
+   },
+   "unlocks": [
+    "ae2:condenser",
+    "ae2:quantum_ring"
+   ]
+  },
+  {
+   "key": "ars_nouveau/archmage_spell_book",
+   "stage": 4,
+   "requires": [
+    "ars_nouveau/magebloom_block",
+    "ars_nouveau/ritual_brazier"
+   ],
+   "deliver": {
+    "arffornia:control_frame": 4,
+    "arffornia:living_core": 4,
+    "ars_nouveau:wilden_tribute": 1
+   },
+   "unlocks": [
+    "ars_nouveau:archmage_spell_book"
+   ]
+  },
+  {
+   "key": "ars_nouveau/ritual_flight",
+   "stage": 4,
+   "requires": [
+    "ars_nouveau/archmage_spell_book"
+   ],
+   "deliver": {
+    "arffornia:living_core": 8,
+    "ars_nouveau:source_gem_block": 64,
+    "ars_nouveau:magebloom": 32,
+    "ars_nouveau:manipulation_essence": 16
+   },
+   "unlocks": [
+    "ars_nouveau:ritual_flight"
+   ]
+  },
+  {
+   "key": "mekanism/jetpack",
+   "stage": 4,
+   "requires": [
+    "mekanism/purification_chamber",
+    "tutorial/first_storage"
+   ],
+   "deliver": {
+    "arffornia:control_frame": 4,
+    "arffornia:living_core": 4,
+    "mekanism:basic_chemical_tank": 4
+   },
+   "unlocks": [
+    "mekanism:jetpack"
+   ]
+  }
+ ]
+}

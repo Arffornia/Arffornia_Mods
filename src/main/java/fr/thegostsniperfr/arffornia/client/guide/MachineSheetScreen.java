@@ -52,6 +52,7 @@ public final class MachineSheetScreen extends FitScreen {
     private static final int HEAD = 27;
     private static final int TAB_H = 19;
     private static final int FOOT = 25;
+    private static final int SHORT_FOOT = 21;
     private static final int RAIL_ROW = 27;
     /** With more machines than rows this high, the list scrolls. */
     private static final int LOWEST_RAIL_ROW = 18;
@@ -59,6 +60,7 @@ public final class MachineSheetScreen extends FitScreen {
     private static final List<PlanView.Mode> VIEWS = List.of(PlanView.Mode.MACHINE, PlanView.Mode.APART);
     /** Under this height the text of two rows would touch. */
     private static final int LOWEST_ROW = 13;
+    private static final int EXTRA_ROW = 23;
     private static final int VIEW_FILL = 0xFF17101A;
     private static final int VIEW_EDGE = 0xFF57465C;
     private static final int TIP_DEPTH = 400;
@@ -131,6 +133,8 @@ public final class MachineSheetScreen extends FitScreen {
                 screen.select(null);
             }
             switch (state) {
+                case "line" -> LineScreen.open(screen);
+                case "card_extra" -> screen.select(ModBlocks.FLUID_OUTPUT_PORT.get());
                 case "layer" -> screen.showLayer(1);
                 case "apart" -> screen.show(PlanView.Mode.APART);
                 case "card" -> screen.select(ModBlocks.FIREBOX.get());
@@ -334,7 +338,11 @@ public final class MachineSheetScreen extends FitScreen {
     }
 
     int bodyBottom() {
-        return panelY + panelH - GAP - FOOT;
+        return panelY + panelH - GAP - foot();
+    }
+
+    private int foot() {
+        return isTall() ? FOOT : SHORT_FOOT;
     }
 
     boolean isTall() {
@@ -387,15 +395,17 @@ public final class MachineSheetScreen extends FitScreen {
 
     /** What the tab leads to: the list goes with the player, the recipes to all that is made from their products. */
     private void addFoot() {
-        int y = panelY + panelH - GAP - FOOT + 1;
+        int y = panelY + panelH - GAP - foot() + 1;
         pinButton = null;
         if (tab == Tab.BLOCKS) {
-            pinButton = new SheetButton(sideX(), y, sideWidth(), FOOT - 1, pinName(), (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(),
+            pinButton = new SheetButton(sideX(), y, sideWidth(), foot() - 1, pinName(), (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(),
                     button.getHeight(), button.getMessage(), PinnedList.isPinned(sheet.plan().definition(), kind()), isLit), this::togglePin);
             add(pinButton);
         } else if (tab == Tab.RECIPES) {
-            add(pushed(sideX(), y, sideWidth(), FOOT - 1, Component.translatable("gui.arffornia.guide.unlocks"), false,
+            add(pushed(sideX(), y, sideWidth(), foot() - 1, Component.translatable("gui.arffornia.guide.unlocks"), false,
                     () -> JeiLookup.uses(JeiLookup.products(sheet.plan().definition().id()))));
+        } else if (LineScreen.uses(sheet.plan().definition().trigger())) {
+            add(pushed(sideX(), y, sideWidth(), foot() - 1, Component.translatable("gui.arffornia.guide.line.open"), false, () -> LineScreen.open(this)));
         }
     }
 
@@ -536,11 +546,29 @@ public final class MachineSheetScreen extends FitScreen {
         draw((g, mouseX, mouseY, partialTick) -> TutorialPaint.lines(g, titleLines(title, titleWidth), ArfKit.CAPTION, 11, sideX(), top + 2, titleColour,
                 TutorialPaint.Align.LEFT));
         int y = top + 4 + 11 * titleLines(title, titleWidth).size();
-        int height = Math.max(LOWEST_ROW, Math.min(rowHeight(), (bodyBottom() - y) / Math.max(1, listed.size())));
+        List<Block> extras = isRaw || layer > 0 ? List.of() : sheet.extras();
+        int height = Math.max(LOWEST_ROW, Math.min(rowHeight(), (bodyBottom() - y - extras.size() * EXTRA_ROW) / Math.max(1, listed.size())));
         for (Stock.Need need : listed) {
             addNeed(need, y, height);
             y += height;
         }
+        for (Block extra : extras) {
+            addExtra(extra, y);
+            y += EXTRA_ROW;
+        }
+    }
+
+    /** A block the machine does without: its name and, in the place of a count, what it is for. */
+    private void addExtra(Block block, int y) {
+        Component use = ConnectTab.optional(sheet, block);
+        add(new SheetButton(sideX(), y, sideWidth(), EXTRA_ROW, PartNames.of(block), (g, self, isLit) -> {
+            g.fill(self.getX(), y, self.getX() + self.getWidth(), y + EXTRA_ROW, isLit ? ROW_LIT : ROW_FILL);
+            float icon = PlanIcons.itemSize(15);
+            TutorialPaint.item(g, new ItemStack(block), self.getX() + 2 + icon / 2, y + EXTRA_ROW / 2F, icon);
+            float left = self.getX() + 6 + icon;
+            ArfKit.text(g, self.getMessage(), ArfKit.Font.TEXT, ArfKit.CAPTION, left, y + 2, ArfPlate.TEXT, TutorialPaint.Align.LEFT);
+            ArfKit.text(g, use, ArfKit.Font.TEXT, ArfKit.CAPTION, left, y + 12, QUIET, TutorialPaint.Align.LEFT);
+        }, () -> select(block)));
     }
 
     /** Wrapped again at each draw: the lines carry the font of the scale they are wrapped at, and the sheet may be drawn at a smaller one. */

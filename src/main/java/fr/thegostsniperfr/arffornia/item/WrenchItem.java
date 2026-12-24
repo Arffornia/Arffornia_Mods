@@ -34,11 +34,21 @@ import java.util.List;
  * Forms a structure when used on its trigger block, links a heliostat mirror to a receiver (mirror first), links the
  * nodes of a Particle Accelerator ring (sneaking: opens a pylon's screen, or checks the Injector's ring), and switches
  * a formed port's or a single-block machine's face. Sneaking with it picks an unformed multiblock block back up, and changes nothing on a formed one. Runs before the block's own interaction, so wrenching a formed part
- * does not open the machine.
+ * does not open the machine. It also flattens iron at a crafting table, and stays in the grid.
  */
 public class WrenchItem extends Item {
     public WrenchItem() {
         super(new Item.Properties().stacksTo(1));
+    }
+
+    @Override
+    public boolean hasCraftingRemainingItem(ItemStack stack) {
+        return true;
+    }
+
+    @Override
+    public ItemStack getCraftingRemainingItem(ItemStack stack) {
+        return stack.copy();
     }
 
     @Override

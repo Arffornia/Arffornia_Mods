@@ -60,6 +60,8 @@ final class RocketView {
     double playedCargo;
     /** The lever was pulled, even if the crane still works. */
     private boolean isCommitted;
+    /** The flight is a stage's: it takes the module up, and the goal stays on the quay. */
+    boolean carriesModule;
 
     RocketView(BlockPos controller, Direction facing) {
         post = controller;
@@ -122,6 +124,7 @@ final class RocketView {
         timing = now.timing();
         seconds = now.seconds();
         isCommitted = elevator.pad().isBusy((long) tick);
+        carriesModule = !elevator.pad().aboard().isEmpty();
         sinceBuilt += elapsed;
         if (phase > 0 && elevator.builtPhase() > phase) {
             built();

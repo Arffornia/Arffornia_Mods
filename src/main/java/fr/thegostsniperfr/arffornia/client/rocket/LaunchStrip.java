@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 /**
@@ -39,6 +40,8 @@ public final class LaunchStrip {
     /** Half the hull's width in blocks, and in how many places along the hull it is looked for. */
     private static final double HULL_HALF = 2.75;
     private static final int HULL_POINTS = 12;
+    /** The steps whose sentence says what flies. */
+    private static final Set<String> NAMES_CARGO = Set.of("loading", "countdown", "ascent");
     private static final int IDLE_SEGMENT = 0xFF4A3A50;
 
     /** @param steps how many steps the flight has, {@code progress} how much of step {@code index} is over */
@@ -86,7 +89,8 @@ public final class LaunchStrip {
         if (slide == 0) {
             return;
         }
-        draw(g, new Shown(said(seen.seconds < 0 ? "loading" : timeline.steps().get(current).name(), secondsLeft(seen.timing, seen.seconds)),
+        String step = seen.seconds < 0 ? "loading" : timeline.steps().get(current).name();
+        draw(g, new Shown(said(seen.carriesModule && NAMES_CARGO.contains(step) ? step + ".module" : step, secondsLeft(seen.timing, seen.seconds)),
                 timeline.steps().size(), current, timeline.progress(current, seen.seconds), isFollowed), TutorialPaint.easeOut(slide), below);
     }
 

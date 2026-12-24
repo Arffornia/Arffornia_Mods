@@ -104,13 +104,13 @@ final class BuildSign {
         return sign.item().isEmpty() && Minecraft.getInstance().getResourceManager().getResource(machineTexture(sign.machine(), MACHINE_ICONS[0])).isPresent();
     }
 
-    private static float iconSize(Content sign, float size) {
-        return hasMachineIcon(sign) ? (float) (machineIcon(size) / FitScale.pixelScale()) : itemSize(size);
+    private static float iconSize(boolean hasMachineIcon, float size) {
+        return hasMachineIcon ? (float) (machineIcon(size) / FitScale.pixelScale()) : itemSize(size);
     }
 
     /** The finished machine, or the block that starts it when no picture of it exists. */
-    private static void icon(GuiGraphics g, Content sign, float x, float y, float size) {
-        if (!hasMachineIcon(sign)) {
+    private static void icon(GuiGraphics g, Content sign, boolean hasMachineIcon, float x, float y, float size) {
+        if (!hasMachineIcon) {
             TutorialPaint.item(g, sign.item().isEmpty() ? new ItemStack(sign.machine().trigger()) : sign.item(), x + size / 2, y + size / 2, size);
             return;
         }
@@ -125,6 +125,7 @@ final class BuildSign {
     /** A sign laid out for one distance, ready to be put somewhere. */
     static final class Laid {
         private final Content sign;
+        private final Reach asked;
         private final Reach reach;
         private final Component title;
         private final float icon;
@@ -132,18 +133,27 @@ final class BuildSign {
         private final int columns;
         private final float[] columnWidths;
         private final Component lacking;
+        private final boolean hasMachineIcon;
+        private final double pixels = FitScale.pixelScale();
         final float width;
         final float height;
 
+        /** Whether this layout still holds: another sign, distance or GUI scale needs a new one. */
+        boolean isFor(Content sign, Reach reach) {
+            return this.sign == sign && asked == reach && pixels == FitScale.pixelScale();
+        }
+
         Laid(Content sign, Reach reach) {
             this.sign = sign;
+            asked = reach;
+            hasMachineIcon = hasMachineIcon(sign);
             this.reach = sign.parts().isEmpty() && sign.swaps().isEmpty() && reach != Reach.FAR || sign.tone() == Tone.DONE ? Reach.NEAR : reach;
             title = switch (this.reach) {
                 case NEAR -> sign.title();
                 case MIDDLE -> sign.shortTitle();
                 case FAR -> sign.farTitle();
             };
-            icon = iconSize(sign, switch (this.reach) {
+            icon = iconSize(hasMachineIcon, switch (this.reach) {
                 case NEAR -> 24;
                 case MIDDLE -> 18;
                 case FAR -> 15;
@@ -201,7 +211,7 @@ final class BuildSign {
             float top = y + (reach == Reach.NEAR ? 5 : 3);
             boolean near = reach == Reach.NEAR;
             float head = near ? Math.max(icon, TITLE_H + LINE_H) : Math.max(icon, TITLE_H);
-            icon(g, sign, ArfKit.pixel(left), ArfKit.pixel(top + (head - icon) / 2), icon);
+            icon(g, sign, hasMachineIcon, ArfKit.pixel(left), ArfKit.pixel(top + (head - icon) / 2), icon);
             float textX = left + icon + GAP;
             if (near) {
                 float textTop = top + (head - TITLE_H - LINE_H) / 2;

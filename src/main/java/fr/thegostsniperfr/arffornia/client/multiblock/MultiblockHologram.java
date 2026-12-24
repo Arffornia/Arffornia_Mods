@@ -34,6 +34,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
@@ -50,6 +51,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -92,6 +94,12 @@ public final class MultiblockHologram {
     /** The key hint stands right over vanilla's hearts and item name. */
     private static final int HINT_BOTTOM = 60;
     private static final int AIM_GAP = 3;
+    /** Lifts the hint over an action bar message, for as long as vanilla shows one. */
+    private static final int MESSAGE_H = 16;
+    private static final int MESSAGE_TICKS = 60;
+    private static final String STATUS_KEY = "chat.arffornia.multiblock.";
+    /** A machine this far out of the window, in windows, loses its sign instead of leaving it at the edge. */
+    private static final float OUT_OF_VIEW = 0.2F;
     private static final List<String> DRIVES = List.of("firebox", "energy_input_port", "kinetic_input_port");
 
     private static final HologramTarget TARGET = new HologramTarget();
@@ -108,8 +116,21 @@ public final class MultiblockHologram {
     private static boolean isReady;
     private static AABB cachedBounds = new AABB(BlockPos.ZERO);
     private static List<BuildSign.Part> cachedParts = List.of();
+    private static Map<Block, Integer> cachedRoom = Map.of();
+    @Nullable
+    private static BuildSign.Content cachedSign;
     @Nullable
     private static BlockPlacement cachedNext;
+    @Nullable
+    private static Hint cachedHint;
+    private static ItemStack cachedHeld = ItemStack.EMPTY;
+    @Nullable
+    private static BuildSign.Laid laidSign;
+    @Nullable
+    private static BlockPlacement laidAimAt;
+    @Nullable
+    private static BuildSign.LaidAim laidAim;
+    private static long messageUntil = Long.MIN_VALUE;
     /** The last structure seen complete: when its controller turns into the machine, the sign says how to feed it. */
     @Nullable
     private static Complete complete;
@@ -131,7 +152,7 @@ public final class MultiblockHologram {
     }
 
     /** The tag of the aimed place goes over it, or under it when the sign is there. */
-    private record AimOverlay(BuildSign.Aim aim, Vec2 over, Vec2 under) {
+    private record AimOverlay(BuildSign.LaidAim aim, Vec2 over, Vec2 under) {
     }
 
     private record Hint(Component key, Component action) {
@@ -153,14 +174,16 @@ public final class MultiblockHologram {
             TARGET.clear();
             complete = null;
             formedUntil = Long.MIN_VALUE;
+            messageUntil = Long.MIN_VALUE;
         }
         if (level == null) {
             return;
         }
-        if (complete != null && level.isLoaded(complete.trigger()) && formedUntil < level.getGameTime() && definition(level, complete.trigger()).isEmpty()) {
-            if (formedUntil == Long.MIN_VALUE && level.getBlockEntity(complete.trigger()) instanceof MultiblockMachineBlockEntity) {
+        if (complete != null && level.isLoaded(complete.trigger()) && definition(level, complete.trigger()).isEmpty()) {
+            boolean isMachine = level.getBlockEntity(complete.trigger()) instanceof MultiblockMachineBlockEntity;
+            if (isMachine && formedUntil == Long.MIN_VALUE) {
                 formedUntil = level.getGameTime() + FORMED_TICKS;
-            } else {
+            } else if (!isMachine || formedUntil < level.getGameTime()) {
                 complete = null;
                 formedUntil = Long.MIN_VALUE;
             }
@@ -198,24 +221,42 @@ public final class MultiblockHologram {
             render(event, minecraft, level, player, pinned);
             return;
         }
-        if (complete != null && level.getGameTime() < formedUntil) {
+        if (!showTarget(event, minecraft, level, player) && complete != null && level.getGameTime() < formedUntil) {
             showFormed(event, minecraft, player, complete);
-            return;
         }
+    }
+
+    private static boolean showTarget(RenderLevelStageEvent event, Minecraft minecraft, ClientLevel level, LocalPlayer player) {
         BlockPos trigger = TARGET.active();
         if (trigger == null || !level.isLoaded(trigger)) {
-            return;
+            return false;
         }
         Optional<MultiblockDefinition> definition = definition(level, trigger);
         if (definition.isEmpty()) {
-            return;
+            return false;
         }
         if (isTool(player.getMainHandItem(), definition.get()) || isTool(player.getOffhandItem(), definition.get())) {
             TARGET.hold(level.getGameTime());
         }
         missing(level, trigger);
-        if (TARGET.isShown(level.getGameTime()) && distance(player, cachedBounds) <= SIGN_REACH) {
-            render(event, minecraft, level, player, trigger);
+        if (!TARGET.isShown(level.getGameTime()) || distance(player, cachedBounds) > SIGN_REACH) {
+            return false;
+        }
+        render(event, minecraft, level, player, trigger);
+        return true;
+    }
+
+    /** The sign says how far the plan is, so the same news over the hotbar would only cover its key hint; other messages lift the hint. */
+    @SubscribeEvent
+    public static void onMessage(ClientChatReceivedEvent.System event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (!event.isOverlay() || level == null) {
+            return;
+        }
+        if (TARGET.isShown(level.getGameTime()) && event.getMessage().getContents() instanceof TranslatableContents contents && contents.getKey().startsWith(STATUS_KEY)) {
+            event.setCanceled(true);
+        } else {
+            messageUntil = level.getGameTime() + MESSAGE_TICKS;
         }
     }
 
@@ -233,20 +274,24 @@ public final class MultiblockHologram {
             return;
         }
         GuiGraphics graphics = event.getGuiGraphics();
-        BuildSign.Laid sign = new BuildSign.Laid(shown.sign(), shown.reach());
+        if (laidSign == null || !laidSign.isFor(shown.sign(), shown.reach())) {
+            laidSign = new BuildSign.Laid(shown.sign(), shown.reach());
+        }
+        BuildSign.Laid sign = laidSign;
+        int hintBottom = HINT_BOTTOM + (minecraft.level != null && minecraft.level.getGameTime() < messageUntil ? MESSAGE_H : 0);
         float x = BuildSign.inside(shown.at().x, sign.width, graphics.guiWidth());
         float y = BuildSign.inside(shown.at().y - sign.height / 2, sign.height, graphics.guiHeight());
         sign.draw(graphics, x, y);
         if (shown.aim() != null) {
-            BuildSign.LaidAim aim = new BuildSign.LaidAim(shown.aim().aim());
+            BuildSign.LaidAim aim = shown.aim().aim();
             float aimX = BuildSign.inside(shown.aim().over().x, aim.width, graphics.guiWidth());
             float aimY = BuildSign.inside(shown.aim().over().y - aim.height / 2, aim.height, graphics.guiHeight());
             boolean hitsSign = aimX < x + sign.width && x < aimX + aim.width && aimY < y + sign.height && y < aimY + aim.height;
-            float free = shown.hint() == null ? graphics.guiHeight() : graphics.guiHeight() - HINT_BOTTOM - ArfPlate.HINT_H - AIM_GAP;
+            float free = shown.hint() == null ? graphics.guiHeight() : graphics.guiHeight() - hintBottom - ArfPlate.HINT_H - AIM_GAP;
             aim.draw(graphics, aimX, Math.min(free - aim.height, hitsSign ? BuildSign.inside(shown.aim().under().y + aim.height / 2, aim.height, graphics.guiHeight()) : aimY));
         }
         if (shown.hint() != null) {
-            ArfPlate.hint(graphics, shown.hint().key(), shown.hint().action(), graphics.guiHeight() - HINT_BOTTOM);
+            ArfPlate.hint(graphics, shown.hint().key(), shown.hint().action(), graphics.guiHeight() - hintBottom);
         }
     }
 
@@ -259,11 +304,13 @@ public final class MultiblockHologram {
         Vector4f clip = new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix())
                 .transform(new Vector4f((float) seen.x, (float) seen.y, (float) seen.z, 1));
         if (clip.w > 0.05F) {
-            return new Vec2((clip.x / clip.w + 1) / 2 * width, (1 - clip.y / clip.w) / 2 * height);
+            float x = (clip.x / clip.w + 1) / 2, y = (1 - clip.y / clip.w) / 2;
+            return x < -OUT_OF_VIEW || x > 1 + OUT_OF_VIEW || y > 1 + OUT_OF_VIEW ? null : new Vec2(x * width, y * height);
         }
         // A point over the head of a player who looks down is behind the camera: the sign waits at the top, on its side.
         double turn = Math.toRadians(Mth.wrapDegrees(Math.toDegrees(Math.atan2(-seen.x, seen.z)) - event.getCamera().getYRot()));
-        return Math.abs(turn) > Math.PI / 3 ? null : new Vec2((float) (width * (1 + Math.tan(turn) * event.getProjectionMatrix().m00()) / 2), 0);
+        double x = (1 + Math.tan(turn) * event.getProjectionMatrix().m00()) / 2;
+        return Math.abs(turn) > Math.PI / 3 || x < -OUT_OF_VIEW || x > 1 + OUT_OF_VIEW ? null : new Vec2((float) (width * x), 0);
     }
 
     private static Optional<MultiblockDefinition> definition(ClientLevel level, BlockPos pos) {
@@ -301,7 +348,10 @@ public final class MultiblockHologram {
             isReady = false;
             cachedParts = List.of();
             cachedNext = null;
+            cachedHint = null;
+            cachedSign = null;
             cachedChoices = Map.of();
+            cachedRoom = Map.of();
             definition(level, trigger).ifPresent(definition -> refresh(level, trigger, definition));
         }
         return cachedMissing;
@@ -316,17 +366,18 @@ public final class MultiblockHologram {
                 placement -> definition.shape().choice(placement.state(), placement.pos().getY() - trigger.getY())));
         Optional<Formation> formation = definition.shape().match(level, trigger);
         isReady = formation.isPresent();
-        cachedBounds = bounds(trigger, formation.map(Formation::positions).orElseGet(() -> Stream.concat(
+        List<BlockPos> positions = formation.map(Formation::positions).orElseGet(() -> Stream.concat(
                 definition.shape().missing(new PlanGrid(List.of(new BlockPlacement(trigger, controller))), trigger, front).stream(),
-                cachedMissing.stream()).map(BlockPlacement::pos).toList()));
+                cachedMissing.stream()).map(BlockPlacement::pos).distinct().toList());
+        cachedBounds = bounds(trigger, positions);
+        cachedRoom = plan(definition).roomForSubstitutes(level, positions);
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
             cachedParts = cachedProgress.remaining().entrySet().stream()
                     .map(entry -> new BuildSign.Part(new ItemStack(entry.getKey()), entry.getValue(), carried(player, entry.getKey()))).toList();
-            Block held = player.getMainHandItem().getItem() instanceof BlockItem item ? item.getBlock() : Blocks.AIR;
-            cachedNext = cachedProgress.suggestion(front, List.of(placement -> accepts(placement, held),
-                    placement -> carried(player, placement.state().getBlock()) > 0)).orElse(null);
+            suggest(player, front);
         }
+        cachedSign = sign(definition, level, cachedProgress);
         formation.ifPresent(formed -> {
             complete = new Complete(trigger, definition, cachedBounds, DRIVES.stream().filter(drive -> formed.positions().stream()
                     .anyMatch(pos -> BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getPath().equals(drive))).findFirst());
@@ -335,6 +386,13 @@ public final class MultiblockHologram {
         if (formation.isEmpty() && complete != null && complete.trigger().equals(trigger)) {
             complete = null;
         }
+    }
+
+    /** What to place next with the block in hand, and the key that does it. */
+    private static void suggest(LocalPlayer player, Direction front) {
+        cachedHeld = player.getMainHandItem().copy();
+        cachedNext = cachedProgress.suggestion(front, List.of(placement -> fits(cachedHeld, placement), placement -> carried(player, placement) > 0)).orElse(null);
+        cachedHint = hint(Minecraft.getInstance(), player, cachedProgress, isReady);
     }
 
     private static AABB bounds(BlockPos trigger, List<BlockPos> positions) {
@@ -346,15 +404,22 @@ public final class MultiblockHologram {
     }
 
     private static boolean accepts(BlockPlacement placement, Block block) {
-        return placement.state().is(block) || choice(placement).accepts(block);
+        return placement.state().is(block) || choice(placement).accepts(block) && cachedRoom.getOrDefault(block, 1) > 0;
     }
 
     /** How many of a planned block the player has on them, with what the structure takes in its place. */
     private static int carried(LocalPlayer player, Block block) {
-        Stream<PartChoice.Alternative> alternatives = cachedChoices.entrySet().stream().filter(entry -> entry.getKey().state().is(block))
-                .flatMap(entry -> entry.getValue().alternatives().stream()).distinct();
-        return player.getInventory().countItem(block.asItem()) + alternatives
-                .mapToInt(alternative -> Math.min(alternative.max().orElse(Integer.MAX_VALUE), player.getInventory().countItem(alternative.block().asItem()))).sum();
+        return carried(player, block, cachedChoices.entrySet().stream().filter(entry -> entry.getKey().state().is(block))
+                .flatMap(entry -> entry.getValue().alternatives().stream()).map(PartChoice.Alternative::block).distinct());
+    }
+
+    private static int carried(LocalPlayer player, BlockPlacement placement) {
+        return carried(player, placement.state().getBlock(), choice(placement).alternatives().stream().map(PartChoice.Alternative::block));
+    }
+
+    private static int carried(LocalPlayer player, Block block, Stream<Block> substitutes) {
+        return player.getInventory().countItem(block.asItem()) + substitutes
+                .mapToInt(substitute -> Math.min(cachedRoom.getOrDefault(substitute, Integer.MAX_VALUE), player.getInventory().countItem(substitute.asItem()))).sum();
     }
 
     private static void render(RenderLevelStageEvent event, Minecraft minecraft, ClientLevel level, LocalPlayer player, BlockPos trigger) {
@@ -363,7 +428,10 @@ public final class MultiblockHologram {
             return;
         }
         BuildProgress progress = cachedProgress;
-        BuildSign.Content sign = sign(definition.get(), level, progress);
+        if (!ItemStack.isSameItem(cachedHeld, player.getMainHandItem())) {
+            suggest(player, Multiblocks.planFacing(level.getBlockState(trigger)));
+        }
+        BuildSign.Content sign = cachedSign;
         double distance = distance(player, cachedBounds);
         BlockPlacement aimed = null;
         if (distance <= GHOST_REACH) {
@@ -389,7 +457,7 @@ public final class MultiblockHologram {
         if (at != null) {
             BuildSign.Reach reach = BuildSign.Reach.of(distance);
             overlay = new Overlay(sign, reach, at, aimed == null || isToldBySign(progress, aimed) ? null : aimOverlay(event, minecraft, player, aimed, progress.wrong().contains(aimed)),
-                    reach == BuildSign.Reach.NEAR ? hint(minecraft, player, progress, isReady) : null);
+                    reach == BuildSign.Reach.NEAR && !isTutorialGuiding() ? cachedHint : null);
         }
     }
 
@@ -422,7 +490,14 @@ public final class MultiblockHologram {
         Vec3 centre = Vec3.atCenterOf(aimed.pos());
         Vec2 over = onScreen(event, minecraft, centre.add(0, 0.6, 0));
         Vec2 under = onScreen(event, minecraft, centre.add(0, -0.6, 0));
-        return over == null || under == null ? null : new AimOverlay(describe(aimed, isWrong, player), over, under);
+        if (over == null || under == null) {
+            return null;
+        }
+        if (laidAim == null || aimed != laidAimAt) {
+            laidAimAt = aimed;
+            laidAim = new BuildSign.LaidAim(describe(aimed, isWrong, player));
+        }
+        return new AimOverlay(laidAim, over, under);
     }
 
     /** A tutorial step says itself what to press; two instructions at once would compete. */
@@ -432,9 +507,6 @@ public final class MultiblockHologram {
 
     @Nullable
     private static Hint hint(Minecraft minecraft, LocalPlayer player, BuildProgress progress, boolean isReady) {
-        if (isTutorialGuiding()) {
-            return null;
-        }
         if (isReady) {
             return new Hint(ArfPlate.keyName(minecraft.options.keyUse), Component.translatable("gui.arffornia.plan.do.wrench"));
         }
@@ -549,11 +621,19 @@ public final class MultiblockHologram {
                     mustBeFree ? Component.translatable("gui.arffornia.plan.nothing") : PartNames.of(first.state().getBlock()));
             return new BuildSign.Content(BuildSign.Tone.WRONG, ItemStack.EMPTY, definition, machine, wrong, wrong, wrong, -1, List.of(), List.of(swap));
         }
-        int total = Math.max(plan(definition).blocks().size(), left + 1);
+        int total = left + Math.max(1, standing(level, definition));
         Component count = left == 1 ? Component.translatable("gui.arffornia.plan.left_one") : Component.translatable("gui.arffornia.plan.left", left);
         Component far = left == 1 ? Component.translatable("gui.arffornia.plan.blocks_one") : Component.translatable("gui.arffornia.plan.blocks", left);
         return new BuildSign.Content(BuildSign.Tone.PLAIN, ItemStack.EMPTY, definition, machine,
                 left == total - 1 ? Component.translatable("gui.arffornia.plan.to_place", left) : count, count, far, 1 - (float) left / total, cachedParts, List.of());
+    }
+
+    /** The blocks of the structure already in place, its controller included, whatever size the player gives it. */
+    private static int standing(ClientLevel level, MultiblockDefinition definition) {
+        plan(definition);
+        AABB box = cachedBounds.deflate(0.5);
+        return (int) BlockPos.betweenClosedStream(BlockPos.containing(box.getMinPosition()), BlockPos.containing(box.getMaxPosition()))
+                .filter(pos -> plannedBlocks.contains(level.getBlockState(pos).getBlock())).count();
     }
 
     private static BuildSign.Aim describe(BlockPlacement placement, boolean isWrong, LocalPlayer player) {
@@ -562,7 +642,7 @@ public final class MultiblockHologram {
                     true, List.of());
         }
         Block block = placement.state().getBlock();
-        int carried = player.getInventory().countItem(block.asItem());
+        int carried = carried(player, placement);
         Component line = isWrong ? Component.translatable("gui.arffornia.plan.replace")
                 : carried == 0 ? Component.translatable("gui.arffornia.plan.have_none") : Component.translatable("gui.arffornia.plan.have", carried);
         return new BuildSign.Aim(new ItemStack(block), PartNames.of(block), line, isWrong, choice(placement).lines());

@@ -271,6 +271,36 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theFirstPreferenceThatFitsWinsOverTheNext(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        BlockPos trigger = helper.absolutePos(CONTROLLER);
+        MultiblockDefinition smelter = definition(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        BuildProgress progress = BuildProgress.of(helper.getLevel(), trigger, smelter.shape().missing(helper.getLevel(), trigger, Direction.NORTH),
+                MultiblockPlan.of(smelter));
+
+        BlockPlacement suggested = progress.suggestion(Direction.NORTH, List.of(placement -> placement.state().is(ModBlocks.ITEM_OUTPUT_PORT.get()),
+                placement -> placement.state().is(ModBlocks.MACHINE_CASING.get()))).orElseThrow();
+
+        helper.assertTrue(suggested.state().is(ModBlocks.ITEM_OUTPUT_PORT.get()), "Expected the held output port before the carried casing, got " + suggested);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aSubstituteWithALimitHasNoRoomLeftOnceItStands(GameTestHelper helper) {
+        MultiblockPlan plan = build(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        List<BlockPos> positions = plan.blocks().stream().map(block -> helper.absolutePos(CONTROLLER.offset(block.pos().subtract(plan.trigger())))).toList();
+        Map<Block, Integer> before = plan.roomForSubstitutes(helper.getLevel(), positions);
+        BlockPlacement middle = plan.blocks().stream().filter(block -> block.state().is(Blocks.BRICKS) && !plan.choice(block).alternatives().isEmpty()).findFirst().orElseThrow();
+
+        helper.setBlock(CONTROLLER.offset(middle.pos().subtract(plan.trigger())), ModBlocks.FLUID_OUTPUT_PORT.get());
+        Map<Block, Integer> after = plan.roomForSubstitutes(helper.getLevel(), positions);
+
+        helper.assertTrue(before.equals(Map.of(ModBlocks.FLUID_OUTPUT_PORT.get(), 1)) && after.equals(Map.of(ModBlocks.FLUID_OUTPUT_PORT.get(), 0)),
+                "Expected room for one fluid output port, then none, got " + before + " and " + after);
+        helper.succeed();
+    }
+
     /** A player who writes down every message; each one is new, since a player gets one answer per cooldown. */
     private static FakePlayer reader(GameTestHelper helper, List<Component> answers) {
         return new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "plan_reader")) {

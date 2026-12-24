@@ -2,10 +2,13 @@ package fr.thegostsniperfr.arffornia.multiblock;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -79,5 +82,20 @@ public record MultiblockPlan(MultiblockDefinition definition, List<BlockPlacemen
             accepted.addAll(choice.elsewhere());
         }
         return accepted;
+    }
+
+    /** How many more of each substitute that has a limit the structure takes, with the blocks that stand at {@code positions}. */
+    public Map<Block, Integer> roomForSubstitutes(BlockGetter level, Collection<BlockPos> positions) {
+        Map<Block, Integer> planned = counts();
+        Map<Block, Integer> room = new HashMap<>();
+        for (BlockPlacement block : blocks) {
+            for (PartChoice.Alternative alternative : choice(block).alternatives()) {
+                alternative.max().ifPresent(max -> room.computeIfAbsent(alternative.block(), substitute -> {
+                    int standing = (int) positions.stream().filter(pos -> level.getBlockState(pos).is(substitute)).count();
+                    return Math.max(0, max - Math.max(0, standing - planned.getOrDefault(substitute, 0)));
+                }));
+            }
+        }
+        return room;
     }
 }

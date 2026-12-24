@@ -68,10 +68,15 @@ public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
                 : state.hasProperty(ControllerBlock.FACING) ? state.getValue(ControllerBlock.FACING) : Direction.NORTH;
     }
 
+    /** Gas ports are left out: no recipe of a machine with a sheet uses gas, and one in the place of the fluid input stops the tar recipes. */
+    private Stream<PartChoice.Alternative> alternatives(BlockPlacement block) {
+        return pattern.choice(block).alternatives().stream().filter(alternative -> !(alternative.block() instanceof PortBlock port && port.kind().carriesGas()));
+    }
+
     /** The blocks of which one is enough, {@code asked} first. A substitute with a limit adds something, so it is no such choice. */
     private List<Block> group(Block asked) {
         return Stream.concat(Stream.of(asked), pattern.blocks().stream().filter(block -> block.state().is(asked)).findFirst().stream()
-                .flatMap(block -> pattern.choice(block).alternatives().stream()).filter(alternative -> alternative.max().isEmpty())
+                .flatMap(this::alternatives).filter(alternative -> alternative.max().isEmpty())
                 .map(PartChoice.Alternative::block)).toList();
     }
 
@@ -89,7 +94,7 @@ public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
 
     /** What the machine also accepts, in a limited number, without needing it. */
     public List<Block> extras() {
-        return pattern.blocks().stream().flatMap(block -> pattern.choice(block).alternatives().stream()).filter(alternative -> alternative.max().isPresent())
+        return pattern.blocks().stream().flatMap(this::alternatives).filter(alternative -> alternative.max().isPresent())
                 .map(PartChoice.Alternative::block).distinct().toList();
     }
 

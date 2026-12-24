@@ -105,7 +105,11 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
     public void periodicTick() {
         if (paintTurn.isOver()) {
             long window = read("window");
-            if (!fits(window)) fitFramebuffer(window);
+            if (!fits(window)) {
+                fitFramebuffer(window);
+                write("fbWidth", context().width());
+                write("fbHeight", context().height());
+            }
         }
         super.periodicTick();
     }
@@ -171,13 +175,12 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("FML EarlyFramebuffer changed: update the Arffornia early window", e);
         } finally {
-            GL32C.glBindTexture(GL32C.GL_TEXTURE_2D, bound);
+            // The overlay's last texture was the old framebuffer's, now deleted; it binds the new one in this same frame.
+            GL32C.glBindTexture(GL32C.GL_TEXTURE_2D, GL32C.glIsTexture(bound) ? bound : 0);
             GL32C.glActiveTexture(unit);
             GL32C.glBindFramebuffer(GL32C.GL_DRAW_FRAMEBUFFER, drawn);
             GL32C.glBindFramebuffer(GL32C.GL_READ_FRAMEBUFFER, readFrom);
         }
-        write("fbWidth", size[0]);
-        write("fbHeight", size[1]);
         write("context", fitted);
     }
 

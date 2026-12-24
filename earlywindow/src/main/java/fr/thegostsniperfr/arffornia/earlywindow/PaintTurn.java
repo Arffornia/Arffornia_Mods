@@ -6,7 +6,8 @@ package fr.thegostsniperfr.arffornia.earlywindow;
  * driver crashes. Here the last paint ends first and no other starts.
  */
 final class PaintTurn {
-    private boolean over;
+    /** Read without the lock: loading must not wait for a paint to end. */
+    private volatile boolean over;
 
     synchronized void run(Runnable work) {
         if (!over) work.run();
@@ -16,7 +17,7 @@ final class PaintTurn {
         over = true;
     }
 
-    synchronized boolean isOver() {
+    boolean isOver() {
         return over;
     }
 }

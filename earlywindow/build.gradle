@@ -132,8 +132,18 @@ tasks.register('motionTest', JavaExec) {
     outputs.upToDateWhen { false }
 }
 
+// The window handed over as Minecraft takes it, then resized (see EarlyWindowHandOver)
+tasks.register('handOverTest', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'fr.thegostsniperfr.arffornia.earlywindow.EarlyWindowHandOver'
+    workingDir = layout.buildDirectory.dir('visual-test').get().asFile
+    doFirst { workingDir.mkdirs() }
+    outputs.upToDateWhen { false }
+}
+
 tasks.register('visualTest') {
     group = 'verification'
     description = 'Renders the early window at fixed times in EN and FR into build/screens/ (needs a display)'
-    dependsOn 'visualTest_en_us', 'visualTest_fr_fr'
+    dependsOn 'visualTest_en_us', 'visualTest_fr_fr', 'handOverTest'
 }

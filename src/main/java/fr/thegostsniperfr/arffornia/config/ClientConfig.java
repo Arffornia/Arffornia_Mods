@@ -14,6 +14,15 @@ public final class ClientConfig {
     public static final ModConfigSpec.EnumValue<MachineMotion> MACHINE_MOTION;
     public static final ModConfigSpec.BooleanValue MACHINE_AUTO_STATIC;
 
+    public static final ModConfigSpec.EnumValue<TitlePlace> TITLE_PLACE;
+    public static final ModConfigSpec.BooleanValue TITLE_SLIDESHOW;
+    public static final ModConfigSpec.LongValue TITLE_NEWS_SEEN;
+
+    /** The places behind the title screen, in the order of its slideshow. */
+    public enum TitlePlace {
+        LINE, BEEHIVE, MILL, CAVE
+    }
+
     /** How much an open-machine screen moves: everything, only state changes (no arrival), or a still picture. */
     public enum MachineMotion {
         FULL, REDUCED, STATIC
@@ -54,6 +63,17 @@ public final class ClientConfig {
         MACHINE_AUTO_STATIC = builder
                 .comment("Switch to a still picture by itself when frames take longer than 50 ms for 3 seconds.")
                 .define("autoStatic", true);
+        builder.pop();
+        builder.push("title");
+        TITLE_PLACE = builder
+                .comment("The place behind the title screen when the game starts (the title screen's own switch sets it).")
+                .defineEnum("place", TitlePlace.LINE);
+        TITLE_SLIDESHOW = builder
+                .comment("The four places take turns, 20 s each. Minecraft's panorama speed at 0 stops every movement of the title screen.")
+                .define("slideshow", true);
+        TITLE_NEWS_SEEN = builder
+                .comment("Id of the last news opened from the title screen: only a later one is marked as new.")
+                .defineInRange("newsSeen", 0L, 0L, Long.MAX_VALUE);
         builder.pop();
         SPEC = builder.build();
     }

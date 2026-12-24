@@ -409,6 +409,9 @@ dependencies {
 
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
 
+    // The name bubble on the launch post; the pack ships this exact file (Provisioning modList, fileId 6291517).
+    compileOnly("curse.maven:jade-324717:6291517") { transitive = false }
+
     // QIO crafting windows and Integrated Terminals crafting tab hold the milestone lock: the pack's exact files.
     compileOnly("curse.maven:mekanism-268560:6486993") { transitive = false }
     compileOnly("curse.maven:integrated-terminals-295910:6550623") { transitive = false }

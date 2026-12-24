@@ -26,18 +26,27 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * While the player holds the Space Elevator kit and aims at the ground, draws the finished Elevator there as a ghost
- * (machines plan v2 section 7.3): tinted green when the kit fits, red when it does not; blocks in the way outlined in
- * red, base cells over nothing outlined in orange, the footprint outlined in the verdict's colour.
+ * While the player holds the Space Elevator kit and aims at the ground, near or far, draws the finished Elevator there
+ * as a ghost (machines plan v2 section 7.3): tinted green when the kit fits, red when it does not; blocks in the way
+ * outlined in red through the ground, base cells over nothing in orange, hollows earth will fill in brown, the footprint
+ * in the verdict's colour. The action bar says the same in words, with how many blocks are left to clear.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class ElevatorPreview {
     private static final int REFRESH_TICKS = 10;
-    private static final int MAX_OUTLINES = 256;
+    private static final int MAX_OUTLINES = 1024;
+    /** From how far the ghost shows: a whole site is only seen from a distance. */
+    private static final double SIGHT = 64;
+    /** How long the server's answer to a click stays in the action bar. */
+    private static final int ANSWER_TICKS = 60;
 
     private record Site(BlockPos controller, Direction facing) {
     }
@@ -46,7 +55,8 @@ public final class ElevatorPreview {
     private static Site cachedSite;
     private static long cachedAt = Long.MIN_VALUE;
     @Nullable
-    private static ElevatorSite.Check cachedCheck;
+    private static ElevatorSite.Spot cachedSpot;
+    private static long quietUntil;
     /** A site shown without the kit in hand, for the screenshot harness. */
     @Nullable
     private static Site pinned;
@@ -74,20 +84,51 @@ public final class ElevatorPreview {
             return;
         }
         long now = level.getGameTime();
-        if (!site.equals(cachedSite) || cachedCheck == null || now - cachedAt >= REFRESH_TICKS || now < cachedAt) {
+        if (!site.equals(cachedSite) || cachedSpot == null || now - cachedAt >= REFRESH_TICKS || now < cachedAt) {
             cachedSite = site;
             cachedAt = now;
-            cachedCheck = ElevatorSite.check(level, site.controller(), site.facing());
+            cachedSpot = ElevatorSite.spot(level, site.controller(), site.facing());
+            if (pinned == null && (now >= quietUntil || now < quietUntil - ANSWER_TICKS)) {
+                player.displayClientMessage(verdict(cachedSpot, minecraft.hitResult != null && minecraft.hitResult.getType() == HitResult.Type.BLOCK), true);
+            }
         }
-        RocketClient.ghost(event, site.controller(), site.facing(), cachedCheck.fits());
-        render(event.getPoseStack(), event.getCamera().getPosition(), minecraft, site, cachedCheck);
+        RocketClient.ghost(event, cachedSpot.controller(), site.facing(), cachedSpot.check().fits());
+        render(event.getPoseStack(), event.getCamera().getPosition(), minecraft, new Site(cachedSpot.controller(), site.facing()), cachedSpot.check());
+    }
+
+    @SubscribeEvent
+    public static void onUse(InputEvent.InteractionKeyMappingTriggered event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (event.isUseItem() && level != null) {
+            quietUntil = level.getGameTime() + ANSWER_TICKS;
+        }
+    }
+
+    /** Short: at GUI scale 3 the goal line takes the right third of the row the action bar is on. */
+    static Component verdict(ElevatorSite.Spot spot, boolean isInReach) {
+        ElevatorSite.Check check = spot.check();
+        if (!check.blocked().isEmpty()) {
+            return (check.blocked().size() == 1 ? line("blocked_one") : line("blocked", check.blocked().size())).withStyle(ChatFormatting.RED);
+        }
+        if (!check.supported()) {
+            return line("hollow").withStyle(ChatFormatting.GOLD);
+        }
+        return (isInReach ? line("place", Component.keybind("key.use")) : line("closer")).withStyle(ChatFormatting.GREEN);
+    }
+
+    private static MutableComponent line(String key, Object... args) {
+        return Component.translatable("hud.arffornia.elevator_site." + key, args);
     }
 
     @Nullable
     private static Site aimedSite(Minecraft minecraft, LocalPlayer player) {
         InteractionHand hand = player.getMainHandItem().is(ModBlocks.SPACE_ELEVATOR.get().asItem()) ? InteractionHand.MAIN_HAND
                 : player.getOffhandItem().is(ModBlocks.SPACE_ELEVATOR.get().asItem()) ? InteractionHand.OFF_HAND : null;
-        if (hand == null || !(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+        if (hand == null) {
+            return null;
+        }
+        HitResult aimed = minecraft.hitResult != null && minecraft.hitResult.getType() == HitResult.Type.BLOCK ? minecraft.hitResult : player.pick(SIGHT, 1, false);
+        if (!(aimed instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
             return null;
         }
         ItemStack stack = player.getItemInHand(hand);
@@ -108,12 +149,8 @@ public final class ElevatorPreview {
         AABB footprint = whole.setMaxY(whole.minY + 1).inflate(0.01);
         LevelRenderer.renderLineBox(poseStack, lines, footprint, red, green, blue, 1.0F);
         LevelRenderer.renderLineBox(poseStack, lines, whole, red, green, blue, 0.35F);
-        int outlines = 0;
-        for (BlockPos pos : check.blocked()) {
-            if (outlines++ >= MAX_OUTLINES) {
-                break;
-            }
-            LevelRenderer.renderLineBox(poseStack, lines, new AABB(pos).inflate(0.002), 1.0F, 0.2F, 0.2F, 1.0F);
+        for (BlockPos pos : check.fill()) {
+            LevelRenderer.renderLineBox(poseStack, lines, new AABB(pos).inflate(0.002), 0.72F, 0.5F, 0.3F, 0.6F);
         }
         if (!check.supported()) {
             for (BlockPos pos : check.unsupported()) {
@@ -121,6 +158,15 @@ public final class ElevatorPreview {
             }
         }
         buffers.endBatch(RenderType.lines());
+        VertexConsumer seeThrough = buffers.getBuffer(SeeThroughLines.TYPE);
+        int outlines = 0;
+        for (BlockPos pos : check.blocked()) {
+            if (outlines++ >= MAX_OUTLINES) {
+                break;
+            }
+            LevelRenderer.renderLineBox(poseStack, seeThrough, new AABB(pos).inflate(0.002), 1.0F, 0.2F, 0.2F, 0.9F);
+        }
+        buffers.endBatch(SeeThroughLines.TYPE);
         poseStack.popPose();
     }
 }

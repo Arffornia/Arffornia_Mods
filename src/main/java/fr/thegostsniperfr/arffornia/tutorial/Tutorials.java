@@ -332,6 +332,11 @@ public final class Tutorials {
         return TutorialRegistry.get(id).isPresent();
     }
 
+    /** The player does not want the lesson the goal line proposes: it stays in the menu, never opened or not. */
+    static void putOff(ServerPlayer player, ResourceLocation id) {
+        TutorialRegistry.get(id).ifPresent(def -> setProgress(player, def, progress(player, id).putOff()));
+    }
+
     /**
      * {@code /tutorial skip}, the held hint key, the menu: the current step is done for the party with its effect (its
      * solution is played for the player, see {@link TutorialBot#playForSkip}), and its {@code on_complete} actions run.

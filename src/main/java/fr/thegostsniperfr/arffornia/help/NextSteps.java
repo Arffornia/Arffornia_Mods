@@ -104,11 +104,8 @@ public final class NextSteps {
 
     /** Once First power is delivered the next goals ask for parts of two linked machines, which nothing else teaches. */
     private static Optional<NextStep> firstLine(ServerPlayer player) {
-        boolean firstPowerDelivered = Progressions.find(player.server, Progressions.activeProgressionOf(player))
-                .map(progression -> progression.isCompleted("tutorial/first_power")).orElse(false);
         boolean lineRuns = player.getInventory().contains(new ItemStack(ModItems.TARRED_PLANK.get()));
-        boolean met = player.getData(ModAttachments.TUTORIALS).progress(TutorialUi.FIRST_LINE.toString()).status() != TutorialStatus.NOT_STARTED;
-        return !firstPowerDelivered || lineRuns || met || Tutorials.sessionOf(player.getUUID()).isPresent() ? Optional.empty()
+        return lineRuns || TutorialUi.dueLesson(player).isEmpty() ? Optional.empty()
                 : Optional.of(new NextStep(new ItemStack(ModItems.TARRED_PLANK.get()), text("first_line"), text("first_line.why"), Show.TUTORIAL,
                 TutorialUi.FIRST_LINE.toString()));
     }

@@ -29,4 +29,10 @@ class HeldToastsTest {
     void areLeftToTheGameWithNoLaunchPostOpen() {
         assertFalse(HeldToasts.hold(toast(), false));
     }
+
+    @Test
+    void knowOurScreensFromTheGamesAndOtherMods() {
+        assertTrue(HeldToasts.isOurs(fr.thegostsniperfr.arffornia.client.gui.ArfKit.class));
+        assertFalse(HeldToasts.isOurs(net.minecraft.client.gui.screens.ChatScreen.class));
+    }
 }

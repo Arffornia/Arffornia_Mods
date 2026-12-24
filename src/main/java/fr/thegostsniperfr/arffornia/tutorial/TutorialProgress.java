@@ -52,6 +52,11 @@ public record TutorialProgress(TutorialStatus status, String step, int version, 
         return status == TutorialStatus.IN_PROGRESS || status == TutorialStatus.PAUSED ? with(TutorialStatus.SKIPPED) : this;
     }
 
+    /** A lesson the goal line proposes, refused by the player, who may never have opened it. */
+    public TutorialProgress putOff() {
+        return status == TutorialStatus.NOT_STARTED ? with(TutorialStatus.SKIPPED) : skipped();
+    }
+
     public TutorialProgress atStep(String stepId) {
         return new TutorialProgress(status, stepId, version, startedAt, completedAt, attempts, rewarded);
     }

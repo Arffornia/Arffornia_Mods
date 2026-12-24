@@ -148,7 +148,8 @@ public final class TutorialSandbox {
     private static ClientboundUpdateTargetNamePacket goal(TutorialSession session, String language) {
         return openTarget(session)
                 .map(milestone -> ClientboundUpdateTargetNamePacket.milestone(WebsiteText.of(milestone.title(language))))
-                .orElseGet(ClientboundUpdateTargetNamePacket::tour);
+                .orElseGet(() -> session.def().id().equals(TutorialUi.NEW_PLAYER) ? ClientboundUpdateTargetNamePacket.tour()
+                        : ClientboundUpdateTargetNamePacket.plot(session.def().title().render(language)));
     }
 
     /** The session's target while it is not delivered. */

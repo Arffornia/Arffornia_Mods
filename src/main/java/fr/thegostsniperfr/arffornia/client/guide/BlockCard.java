@@ -20,7 +20,9 @@ import java.util.Optional;
 /** One block of the plan: how many to place, how to craft it, and what may stand in its place. */
 final class BlockCard {
     private static final int GRID = 3;
-    private static final int CELL = 16;
+    /** Cells side by side share one border line, as the slots of a crafting table do. */
+    private static final int PITCH = 17;
+    private static final int CELL = PITCH + 1;
     private static final int RESULT = 24;
 
     private BlockCard() {
@@ -59,7 +61,7 @@ final class BlockCard {
         Optional<CraftingRecipe> recipe = Stock.recipe(block);
         if (recipe.isPresent()) {
             addGrid(screen, recipe.get(), block, x, y);
-            y += GRID * (CELL + 1) + 5;
+            y += GRID * PITCH + 5;
         } else {
             screen.add(MachineSheetScreen.link(x, y, Component.translatable("gui.arffornia.guide.in_jei"), () -> JeiLookup.recipe(new ItemStack(block))));
             y += 19;
@@ -71,17 +73,17 @@ final class BlockCard {
         for (int row = 0; row < GRID; row++) {
             for (int column = 0; column < GRID; column++) {
                 Ingredient ingredient = cell(recipe, column, row);
-                int left = x + column * (CELL + 1), top = y + row * (CELL + 1);
+                int left = x + column * PITCH, top = y + row * PITCH;
                 if (ingredient.isEmpty()) {
-                    screen.draw((g, mouseX, mouseY, partialTick) -> ArfPlate.slot(g, left, top, CELL, false));
+                    screen.draw((g, mouseX, mouseY, partialTick) -> ArfPlate.gridCell(g, left, top, CELL, false));
                 } else {
                     ItemStack shown = RecipeTab.first(ingredient.getItems());
-                    screen.add(MachineSheetScreen.slot(left, top, CELL, shown, 1, false, () -> JeiLookup.recipe(shown)));
+                    screen.add(MachineSheetScreen.gridCell(left, top, CELL, shown, () -> JeiLookup.recipe(shown)));
                 }
             }
         }
-        int right = x + GRID * (CELL + 1) + 4;
-        int middle = y + (GRID * (CELL + 1) - 1) / 2;
+        int right = x + GRID * PITCH + 4;
+        int middle = y + (GRID * PITCH - 1) / 2;
         screen.draw((g, mouseX, mouseY, partialTick) -> ArfPlate.arrow(g, right + 3, middle));
         ItemStack result = new ItemStack(block);
         int made = recipe.getResultItem(Minecraft.getInstance().level.registryAccess()).getCount();

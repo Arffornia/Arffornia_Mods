@@ -64,7 +64,7 @@
       "id": "build_foundation",
       "target_s": 60,
       "budget_s": 120,
-      "clues": ["Build your Space Elevator's quay and launch pad", "Build 0/3", "Quay and pad 1/3", "Click the outlined items to put them on the quay", "Press Build"],
+      "clues": ["Build your Space Elevator's quay and launch pad", "Build 0/3", "Quay and pad: add this", "Click the outlined items to put them on the quay", "Press Build"],
       "actions": [
         {"do": "expect_guide", "hint": "tutorial.arffornia.first_steps.build_foundation.open", "at": "arffornia:space_elevator"},
         {"do": "use", "target": "block:arffornia:space_elevator"},

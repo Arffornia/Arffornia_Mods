@@ -1,6 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.screen.smelter;
 
-import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterLayout.Rect;
+import fr.thegostsniperfr.arffornia.client.gui.MachineFrame.Rect;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 

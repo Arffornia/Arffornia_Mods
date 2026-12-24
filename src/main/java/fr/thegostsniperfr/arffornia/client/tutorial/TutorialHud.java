@@ -44,6 +44,8 @@ public final class TutorialHud {
     public static final int TARGET_H = 15;
     public static final int GAP = 3;
     private static final int COMPACT_H = 24;
+    /** The strip in a corner too narrow for two lines of objective. */
+    private static final int CORNER_STRIP_H = 34;
     /** Room kept around the tracker beside an open screen. */
     private static final int SCREEN_EDGE = 4;
     /** Vanilla's bottom HUD block: hotbar with offhand slot and attack indicator, XP bar, hearts, food, armor, air. */
@@ -329,7 +331,7 @@ public final class TutorialHud {
     /**
      * The tracker while a container screen is open, clear of its panel ({@code left}..{@code bottom}, GUI px): beside it
      * on the HUD's side or else the other, at the largest whole scale of 2 or more that fits; else in the free
-     * {@code corner} the panel leaves; else as a strip under or over it; else not at all, since the outlined control of the step is what matters there.
+     * {@code corner} the panel leaves; else as a strip under or over it, or in that corner; else not at all, since the outlined control of the step is what matters there.
      */
     public static void renderBeside(GuiGraphics g, int left, int top, int right, int bottom, @Nullable Rect2i corner) {
         ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
@@ -362,15 +364,16 @@ public final class TutorialHud {
                 }
             }
         }
+        boolean isCornerRight = corner != null && corner.getX() > 0;
         for (boolean l : new boolean[] {false, true}) {
             for (int s = current; corner != null && s >= smallest; s--) {
                 int w = columnWidth(corner.getWidth() * current, s);
                 if (w >= NARROW && (stackHeight(w, s, l, current) + 2 * SCREEN_EDGE) * s <= corner.getHeight() * current) {
-                    column = new Rect2i(right, 0, g.guiWidth() - right, g.guiHeight());
+                    column = isCornerRight ? new Rect2i(right, 0, g.guiWidth() - right, g.guiHeight()) : new Rect2i(0, 0, left, g.guiHeight());
                     columnAt = Util.getMillis();
                     int h = stackHeight(w, s, l, current);
                     enter(g, w, s, l, current);
-                    pinned = new int[] {vw - w - SCREEN_EDGE, vh - h - SCREEN_EDGE};
+                    pinned = new int[] {isCornerRight ? vw - w - SCREEN_EDGE : SCREEN_EDGE, vh - h - SCREEN_EDGE};
                     drawPinned(g, compact());
                     return;
                 }
@@ -383,6 +386,15 @@ public final class TutorialHud {
                 enter(g, WIDE, s, false, current);
                 // On the right of the panel: other mods keep their buttons in the top left corner.
                 pinned = new int[] {Math.min(vw - SCREEN_EDGE, Math.round(right / scale)) - WIDE, under ? Math.round(bottom / scale) + SCREEN_EDGE : Math.round(top / scale) - COMPACT_H - SCREEN_EDGE};
+                drawPinned(g, true);
+                return;
+            }
+        }
+        for (int s = current; corner != null && s >= smallest; s--) {
+            int w = columnWidth(corner.getWidth() * current, s);
+            if (w >= NARROW && w < WIDE && (CORNER_STRIP_H + 2 * SCREEN_EDGE) * s <= corner.getHeight() * current) {
+                enter(g, w, s, false, current);
+                pinned = new int[] {isCornerRight ? vw - w - SCREEN_EDGE : SCREEN_EDGE, vh - CORNER_STRIP_H - SCREEN_EDGE};
                 drawPinned(g, true);
                 return;
             }
@@ -534,7 +546,7 @@ public final class TutorialHud {
         for (int i = 0; i < grid.size(); i++) {
             int cx = x + (i % 3) * GRID_CELL;
             int cy = y + (i / 3) * GRID_CELL;
-            ArfKit.slot(g, cx, cy);
+            ArfKit.slot(g, cx + 1, cy + 1);
             if (!grid.get(i).isEmpty()) {
                 g.renderItem(grid.get(i), cx + 1, cy + 1);
             }
@@ -673,7 +685,8 @@ public final class TutorialHud {
     private static void compactTracker(GuiGraphics g, TutorialClient client, ClientboundTutorialStepPacket step, float holdProgress) {
         Component counter = Component.translatable("gui.arffornia.tutorial.tracker.counter", step.step(), step.total());
         float counterW = ArfKit.width(counter, ArfKit.Font.UI, BrandPaint.SIZE);
-        int h = COMPACT_H;
+        boolean isCornerStrip = pinned != null && WIDTH < WIDE;
+        int h = isCornerStrip ? CORNER_STRIP_H : COMPACT_H;
         int[] at = place(g, WIDTH, h);
         int x = at[0];
         int y = at[1];
@@ -682,7 +695,7 @@ public final class TutorialHud {
         BrandPaint.tile(g, x + 3, y + 3, TILE, true, client.icon());
         float lineW = WIDTH - 3 - TILE - 5 - counterW - 4 - PAD;
         if (pinned != null && ArfKit.width(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE) > lineW) {
-            ArfKit.lines(g, ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW, 2), BrandPaint.SIZE, 10, x + 3 + TILE + 5, y + 2, BrandPaint.TEXT);
+            ArfKit.lines(g, ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW, isCornerStrip ? 3 : 2), BrandPaint.SIZE, 10, x + 3 + TILE + 5, y + 2, BrandPaint.TEXT);
         } else {
             ArfKit.centredText(g, ArfKit.fit(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW), ArfKit.Font.DISPLAY, BrandPaint.SIZE,
                     x + 3 + TILE + 5, y, h, BrandPaint.TEXT, TutorialPaint.Align.LEFT);

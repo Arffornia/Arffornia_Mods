@@ -2,12 +2,12 @@ package fr.thegostsniperfr.arffornia.client.screen;
 
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.KitContainerScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankMenu;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.material.Fluids;
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
  * The Settling Tank screen, drawn by the component kit like {@link MachineScreen}: a tank gauge filled with the stored
  * fluid, what it holds out of its capacity, the tank's size, and the slag slot with the settling progress.
  */
-public class SettlingTankScreen extends AbstractContainerScreen<SettlingTankMenu> {
+public class SettlingTankScreen extends KitContainerScreen<SettlingTankMenu> {
     private static final int ARROW_WIDTH = 24;
     private static final int ARROW_X = SettlingTankMenu.SLAG_X - ARROW_WIDTH - 4;
     private static final int GAUGE_X = 9;

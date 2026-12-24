@@ -54,7 +54,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:signed_delivered",
-      "version": 1,
+      "version": 2,
       "category": "progression",
       "source": "game",
       "name": {
@@ -62,8 +62,8 @@
         "fr": "Colis livré"
       },
       "description": {
-        "en": "Deliver your first milestone",
-        "fr": "Livre ton premier jalon"
+        "en": "Deliver your first goal",
+        "fr": "Livre ton premier objectif"
       },
       "icon": {
         "item": "minecraft:bundle"
@@ -78,7 +78,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:goal_getter",
-      "version": 1,
+      "version": 2,
       "category": "progression",
       "source": "game",
       "name": {
@@ -86,8 +86,8 @@
         "fr": "Chasseur d'objectifs"
       },
       "description": {
-        "en": "Your team delivers %target% milestones while you are in it",
-        "fr": "Ton équipe livre %target% jalons pendant que tu en fais partie"
+        "en": "Your team delivers %target% goals while you are in it",
+        "fr": "Ton équipe livre %target% objectifs pendant que tu en fais partie"
       },
       "icon": {
         "item": "minecraft:target"
@@ -127,7 +127,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:core_business",
-      "version": 2,
+      "version": 3,
       "category": "progression",
       "source": "game",
       "name": {
@@ -136,7 +136,7 @@
       },
       "description": {
         "en": "Your team opens stage 2",
-        "fr": "Ton équipe ouvre le palier 2"
+        "fr": "Ton équipe ouvre l'étape 2"
       },
       "icon": {
         "item": "arffornia:machine_core_pack"
@@ -160,7 +160,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:sky_high",
-      "version": 2,
+      "version": 3,
       "category": "progression",
       "source": "game",
       "name": {
@@ -169,7 +169,7 @@
       },
       "description": {
         "en": "Your team opens the last stage",
-        "fr": "Ton équipe ouvre le dernier palier"
+        "fr": "Ton équipe ouvre la dernière étape"
       },
       "icon": {
         "item": "minecraft:elytra"
@@ -193,7 +193,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:trailblazer",
-      "version": 2,
+      "version": 3,
       "category": "progression",
       "source": "game",
       "name": {
@@ -202,7 +202,7 @@
       },
       "description": {
         "en": "Your team is the first on the server to open a stage",
-        "fr": "Ton équipe est la première du serveur à ouvrir un palier"
+        "fr": "Ton équipe est la première du serveur à ouvrir une étape"
       },
       "icon": {
         "item": "minecraft:compass"
@@ -279,7 +279,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:never_sleeps",
-      "version": 2,
+      "version": 3,
       "category": "factory",
       "source": "game",
       "name": {
@@ -479,7 +479,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:unboxing",
-      "version": 1,
+      "version": 2,
       "category": "fun",
       "source": "game",
       "name": {
@@ -488,7 +488,7 @@
       },
       "description": {
         "en": "Open your first crate at spawn",
-        "fr": "Ouvre ta première caisse au spawn"
+        "fr": "Ouvre ton premier coffre au spawn"
       },
       "icon": {
         "item": "arffornia:crate"
@@ -529,7 +529,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:night_shift",
-      "version": 1,
+      "version": 2,
       "category": "fun",
       "source": "game",
       "name": {
@@ -537,8 +537,8 @@
         "fr": "Équipe de nuit"
       },
       "description": {
-        "en": "Deliver a milestone in the middle of the night",
-        "fr": "Livre un jalon en pleine nuit"
+        "en": "Deliver a goal in the middle of the night",
+        "fr": "Livre un objectif en pleine nuit"
       },
       "icon": {
         "item": "minecraft:lantern"
@@ -719,6 +719,99 @@
     },
     {
       "format": "arffornia.achievement/1",
+      "id": "arffornia:winter_lights_2026_lanterns",
+      "version": 1,
+      "category": "event",
+      "source": "game",
+      "name": {
+        "en": "Winter Lights: Lanterns",
+        "fr": "Lumières d'hiver : lanternes"
+      },
+      "description": {
+        "en": "Place %target% lanterns in different spots, 20 December to 4 January",
+        "fr": "Pose %target% lanternes à des endroits différents, du 20 décembre au 4 janvier"
+      },
+      "icon": {
+        "item": "minecraft:lantern"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "place_block",
+        "block": "minecraft:lantern",
+        "count": true,
+        "distinct_positions": true
+      },
+      "tier": "bronze",
+      "target": 20,
+      "available": {
+        "from": "2026-12-20T18:00:00+01:00",
+        "until": "2027-01-04T23:59:59+01:00"
+      }
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:winter_lights_2026_candles",
+      "version": 1,
+      "category": "event",
+      "source": "game",
+      "name": {
+        "en": "Winter Lights: Candles",
+        "fr": "Lumières d'hiver : bougies"
+      },
+      "description": {
+        "en": "Place %target% plain candles in different spots, 20 December to 4 January",
+        "fr": "Pose %target% bougies simples à des endroits différents, du 20 décembre au 4 janvier"
+      },
+      "icon": {
+        "item": "minecraft:candle"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "place_block",
+        "block": "minecraft:candle",
+        "count": true,
+        "distinct_positions": true
+      },
+      "tier": "bronze",
+      "target": 10,
+      "available": {
+        "from": "2026-12-20T18:00:00+01:00",
+        "until": "2027-01-04T23:59:59+01:00"
+      }
+    },
+    {
+      "format": "arffornia.achievement/1",
+      "id": "arffornia:winter_lights_2026_cake",
+      "version": 1,
+      "category": "event",
+      "source": "game",
+      "name": {
+        "en": "Winter Lights: Cake",
+        "fr": "Lumières d'hiver : gâteau"
+      },
+      "description": {
+        "en": "Bake a cake between 20 December and 4 January",
+        "fr": "Prépare un gâteau entre le 20 décembre et le 4 janvier"
+      },
+      "icon": {
+        "item": "minecraft:cake"
+      },
+      "visibility": "visible",
+      "announce": "server",
+      "criteria": {
+        "trigger": "item_crafted",
+        "item": "minecraft:cake"
+      },
+      "tier": "bronze",
+      "available": {
+        "from": "2026-12-20T18:00:00+01:00",
+        "until": "2027-01-04T23:59:59+01:00"
+      }
+    },
+    {
+      "format": "arffornia.achievement/1",
       "id": "arffornia:champion",
       "version": 2,
       "category": "event",
@@ -850,7 +943,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:completionist",
-      "version": 1,
+      "version": 2,
       "category": "progression",
       "source": "game",
       "name": {
@@ -858,8 +951,8 @@
         "fr": "Jusqu'au dernier"
       },
       "description": {
-        "en": "Your team delivers every milestone of the progression",
-        "fr": "Ton équipe livre tous les jalons de la progression"
+        "en": "Your team delivers every goal of the progression",
+        "fr": "Ton équipe livre tous les objectifs de la progression"
       },
       "icon": {
         "item": "minecraft:conduit"
@@ -882,7 +975,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:halfway_there",
-      "version": 1,
+      "version": 2,
       "category": "progression",
       "source": "game",
       "name": {
@@ -891,7 +984,7 @@
       },
       "description": {
         "en": "Your team opens stage 6",
-        "fr": "Ton équipe ouvre le palier 6"
+        "fr": "Ton équipe ouvre l'étape 6"
       },
       "icon": {
         "item": "minecraft:recovery_compass"
@@ -1296,7 +1389,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:jackpot",
-      "version": 1,
+      "version": 2,
       "category": "fun",
       "source": "game",
       "name": {
@@ -1305,7 +1398,7 @@
       },
       "description": {
         "en": "Win a legendary reward from a crate",
-        "fr": "Gagne une récompense légendaire dans une caisse"
+        "fr": "Gagne une récompense légendaire dans un coffre"
       },
       "icon": {
         "item": "minecraft:gold_block"

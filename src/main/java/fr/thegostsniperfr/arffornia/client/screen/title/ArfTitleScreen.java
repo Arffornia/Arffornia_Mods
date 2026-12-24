@@ -499,6 +499,12 @@ public class ArfTitleScreen extends Screen {
         return p != null && p.completed().isEmpty();
     }
 
+    /** Only what the website knows: it has nothing on a newcomer, and may not answer. */
+    private boolean hasPlayed() {
+        ArfforniaApiDtos.ProgressionState p = status.progression();
+        return p != null && !p.completed().isEmpty();
+    }
+
     /** What the selected tile does, one entry a paragraph. */
     private List<String> help(String id) {
         return switch (id) {
@@ -507,7 +513,7 @@ public class ArfTitleScreen extends Screen {
                     case 0 -> tr("gui.arffornia.title.help.play.nobody");
                     case 1 -> tr("gui.arffornia.title.help.play.one");
                     default -> tr("gui.arffornia.title.help.play.many", status.onlinePlayers());
-                }, tr(firstVisit() ? "gui.arffornia.title.help.play.first" : "gui.arffornia.title.help.play.base"));
+                }, tr(hasPlayed() ? "gui.arffornia.title.help.play.base" : "gui.arffornia.title.help.play.first"));
                 case CHECKING -> List.of(tr("gui.arffornia.title.help.play.checking"));
                 case OFFLINE -> List.of(tr("gui.arffornia.title.help.play.offline"), tr("gui.arffornia.title.help.play.solo"));
                 case NONE -> List.of(tr("gui.arffornia.title.help.play.choose"));

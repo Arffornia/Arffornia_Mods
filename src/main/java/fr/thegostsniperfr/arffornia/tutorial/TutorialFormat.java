@@ -70,6 +70,7 @@ public final class TutorialFormat {
     public static final Map<String, Action> ACTIONS = Map.ofEntries(
             Map.entry("message", new Action(Args.of(Set.of("text"), NONE), false, false)),
             Map.entry("title", new Action(Args.of(Set.of("text"), Set.of("subtitle")), false, false)),
+            Map.entry("close_screen", new Action(Args.of(NONE, NONE), false, false)),
             Map.entry("toast", new Action(Args.of(Set.of("text"), Set.of("icon")), true, false)),
             Map.entry("hud", new Action(Args.of(NONE, Set.of("icon", "text", "progress")), true, false)),
             Map.entry("highlight", new Action(Args.of(Set.of("target"), Set.of("when", "text")), true, false)),

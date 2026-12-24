@@ -269,7 +269,7 @@ public final class FirstLineGameTests {
     }
 
     @GameTest(template = "platform", timeoutTicks = 900, batch = "first_line")
-    public static void theTitleOfTheFirstPartClosesTheOpenScreenThatWouldHideIt(GameTestHelper helper) {
+    public static void theFirstPartClosesTheMachineSoThatTheNextStepStartsInTheWorld(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");
 

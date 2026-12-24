@@ -1245,6 +1245,8 @@
   "gui.arffornia.guide.port.firebox": "Firebox",
   "gui.arffornia.guide.port.kinetic_input_port": "Rotation",
   "gui.arffornia.guide.port.assembler.fluid_input_port": "Tar",
+  "gui.arffornia.guide.port.settling_tank.fluid_input_port": "Lava in",
+  "gui.arffornia.guide.port.settling_tank.fluid_output_port": "Lava out",
   "gui.arffornia.guide.port.smelter.fluid_output_port": "Tar",
   "jei.arffornia.structure": "Structure",
   "jei.arffornia.structure.size": "%s x %s x %s blocks",

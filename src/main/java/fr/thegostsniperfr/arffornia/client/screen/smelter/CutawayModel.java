@@ -28,7 +28,6 @@ import software.bernie.geckolib.util.RenderUtil;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * The screen model of a machine ({@code geo/gui/<machine>.geo.json}, Arffornia_Assets {@code <machine>_cutaway.mjs}), drawn
@@ -38,9 +37,6 @@ import java.util.Set;
  * The pose of each {@code loc_*} bone is read during the same pass, where the screen draws real items and pins labels.
  */
 final class CutawayModel {
-    /** The moving parts outside the machine: its screen model has them, and its world model's clips move them. */
-    static final Set<String> OUTSIDE = Set.of("ore_belt", "ore_ride", "heat_needle", "tap_valve_wheel");
-
     /** A bone's pose for one frame: position in px, turn in radians from the pose it is modelled in, scale, hidden. */
     static final class Pose {
         float x, y, z;
@@ -59,7 +55,6 @@ final class CutawayModel {
     private final String name;
     private final ResourceLocation geo;
     private final ResourceLocation animations;
-    private final ResourceLocation worldAnimations;
     private final ResourceLocation texture;
     private final Map<String, Pose> poses = new HashMap<>();
     private final Map<String, Vector3f> locators = new HashMap<>();
@@ -73,7 +68,6 @@ final class CutawayModel {
         this.name = name;
         this.geo = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "geo/gui/" + name + ".geo.json");
         this.animations = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "animations/gui/" + name + ".animation.json");
-        this.worldAnimations = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "animations/block/" + name + ".animation.json");
         this.texture = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "textures/gui/cutaway/" + name + ".png");
         this.renderer = new Renderer(new Model());
     }
@@ -111,39 +105,17 @@ final class CutawayModel {
                 pose.y = (float) at(position.yKeyframes(), ticks, 0);
                 pose.z = (float) at(position.zKeyframes(), ticks, 0);
             }
-            var scale = bone.scaleKeyFrames();
-            if (!scale.xKeyframes().isEmpty()) {
-                pose.sx = (float) at(scale.xKeyframes(), ticks, 1);
-                pose.sy = (float) at(scale.yKeyframes(), ticks, 1);
-                pose.sz = (float) at(scale.zKeyframes(), ticks, 1);
-            }
-        }
-    }
-
-    /** Moves the {@link #OUTSIDE} parts as the machine in the world does {@code seconds} into its clip {@code animation}. */
-    void sampleOutside(String animation, double seconds) {
-        BakedAnimations baked = GeckoLibCache.getBakedAnimations().get(worldAnimations);
-        Animation anim = baked == null ? null : baked.getAnimation("animation." + name + "." + animation);
-        if (anim == null) {
-            return;
-        }
-        double ticks = Math.max(0, Math.min(seconds * 20, anim.length()));
-        for (BoneAnimation bone : anim.boneAnimations()) {
-            if (!OUTSIDE.contains(bone.boneName())) {
-                continue;
-            }
-            Pose pose = pose(bone.boneName());
-            var position = bone.positionKeyFrames();
-            if (!position.xKeyframes().isEmpty()) {
-                pose.x = (float) at(position.xKeyframes(), ticks, 0);
-                pose.y = (float) at(position.yKeyframes(), ticks, 0);
-                pose.z = (float) at(position.zKeyframes(), ticks, 0);
-            }
             var rotation = bone.rotationKeyFrames();
             if (!rotation.xKeyframes().isEmpty()) {
                 pose.rx = (float) at(rotation.xKeyframes(), ticks, 0);
                 pose.ry = (float) at(rotation.yKeyframes(), ticks, 0);
                 pose.rz = (float) at(rotation.zKeyframes(), ticks, 0);
+            }
+            var scale = bone.scaleKeyFrames();
+            if (!scale.xKeyframes().isEmpty()) {
+                pose.sx = (float) at(scale.xKeyframes(), ticks, 1);
+                pose.sy = (float) at(scale.yKeyframes(), ticks, 1);
+                pose.sz = (float) at(scale.zKeyframes(), ticks, 1);
             }
         }
     }
@@ -240,11 +212,9 @@ final class CutawayModel {
             } else if (pose != null) {
                 bone.updatePosition(pose.x, pose.y, pose.z);
                 bone.updateScale(pose.sx, pose.sy, pose.sz);
-                if (OUTSIDE.contains(bone.getName())) {
-                    bone.saveInitialSnapshot();
-                    var modelled = bone.getInitialSnapshot();
-                    bone.updateRotation(modelled.getRotX() + pose.rx, modelled.getRotY() + pose.ry, modelled.getRotZ() + pose.rz);
-                }
+                bone.saveInitialSnapshot();
+                var modelled = bone.getInitialSnapshot();
+                bone.updateRotation(modelled.getRotX() + pose.rx, modelled.getRotY() + pose.ry, modelled.getRotZ() + pose.rz);
                 bone.setHidden(pose.hidden);
             }
             if (!isReRender && !shellPass && bone.getName().startsWith("loc_")) {

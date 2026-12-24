@@ -134,8 +134,8 @@ paths:
   output is full; the fire is a controller of its own (`light`, `fire`, `die`, `cold`), registered last so it wins on shared
   bones. Steam puffs are `particle_effects` keys of the clip whose locator is `x y z` in the model. The bone `drive_firebox`
   is hidden when the structure has no firebox. A master block with `LIT` gives light while it is hot. Look at a model with
-  `make scene SCENE=machine_smelter`. The belt, needle and valve are bones of these clips; the Smelter's screen model has the same bones but no keys for
-  them, so `CutawayModel.sampleOutside` plays the world clips on them (`MachineModelsTest`). `make scene-gpu SCENE=first_open` writes the time of each frame of a first opening in `opening.txt`.
+  `make scene SCENE=machine_smelter`. The belt, needle and valve are bones of these clips
+  (`MachineModelsTest`); the Smelter's screen has its own clips, sampled by `CutawayModel`, and no gauge: it hangs on the wall the screen takes away. `make scene-gpu SCENE=first_open` writes the time of each frame of a first opening in `opening.txt`.
   A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
   it was built from (channels molten while working, and
   the ports with `PortBlock.WORKING`, a state only this renderer sets: a port placed in the world never moves).

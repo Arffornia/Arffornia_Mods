@@ -3,7 +3,6 @@ package fr.thegostsniperfr.arffornia.multiblock;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -48,13 +47,18 @@ class MachineModelsTest {
         assertTrue(!moves(machine, clip, bone));
     }
 
-    @Test
-    void theScreenOfTheSmelterHasThePartsThatMoveOutsideIt() throws IOException {
-        assertTrue(bones("gui/smelter").containsAll(Set.of("ore_belt", "ore_ride", "heat_needle", "tap_valve_wheel")));
+    @ParameterizedTest
+    @ValueSource(strings = {"ore_belt", "ore_ride", "tap_valve_wheel"})
+    void theScreenOfTheSmelterMovesThePartToo(String bone) throws IOException {
+        assertTrue(moves(clips("gui/smelter").get("animation.smelter_cutaway.working"), bone));
     }
 
     private static boolean moves(String machine, String clip, String bone) throws IOException {
-        JsonObject tracks = clips("block/" + machine).get("animation." + machine + "." + clip).getAsJsonObject().getAsJsonObject("bones").getAsJsonObject(bone);
+        return moves(clips("block/" + machine).get("animation." + machine + "." + clip), bone);
+    }
+
+    private static boolean moves(JsonElement clip, String bone) {
+        JsonObject tracks = clip.getAsJsonObject().getAsJsonObject("bones").getAsJsonObject(bone);
         return tracks != null && tracks.entrySet().stream().anyMatch(track -> new HashSet<>(track.getValue().getAsJsonObject().asMap().values()).size() > 1);
     }
 

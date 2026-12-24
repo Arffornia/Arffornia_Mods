@@ -193,6 +193,7 @@ neoForge {
             programArgument('--username=SceneTest')
             // frame-time scenes (make scene-gpu) time a 1080p window unless told otherwise
             systemProperty 'arffornia.scene.pilot', providers.gradleProperty('scenePilot').getOrElse('false')
+            systemProperty 'arffornia.scene.creative', providers.gradleProperty('sceneCreative').getOrElse('false')
             if (providers.gradleProperty('sceneFpsFrames').present) {
                 systemProperty 'arffornia.scene.fpsFrames', providers.gradleProperty('sceneFpsFrames').get()
                 programArguments.addAll "--width=${providers.gradleProperty('sceneWidth').getOrElse('1920')}", "--height=${providers.gradleProperty('sceneHeight').getOrElse('1080')}"

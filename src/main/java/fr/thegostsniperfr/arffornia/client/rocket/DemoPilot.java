@@ -49,11 +49,14 @@ import java.util.function.ToDoubleFunction;
 public final class DemoPilot {
     private static final boolean IS_ON = Boolean.getBoolean("arffornia.scene.pilot");
     private static final long STEP_MS = 420_000;
-    private static final int REST = 25, MOVE = 10, NETHER_ROOF = 128;
+    private static final int REST = 25, MOVE = 10, NETHER_ROOF = 128, FILM_TICKS = 10;
     private static final String GUI = "gui.arffornia.space_elevator.";
 
-    /** @param shot whether a picture is taken once {@code until} holds */
-    private record Step(String name, Runnable act, BooleanSupplier until, boolean shot) {
+    /**
+     * @param shot whether a picture is taken once {@code until} holds
+     * @param film whether one is taken every {@link #FILM_TICKS} until then
+     */
+    private record Step(String name, Runnable act, BooleanSupplier until, boolean shot, boolean film) {
     }
 
     private static final List<Step> steps = new ArrayList<>();
@@ -100,6 +103,9 @@ public final class DemoPilot {
             afterMove.run();
             afterMove = null;
         }
+        if (step.film() && ticks % FILM_TICKS == 0) {
+            shoot(mc, String.format("film_%s_%03d", step.name(), ticks / FILM_TICKS));
+        }
         if (ticks < REST || !step.until().getAsBoolean()) {
             return;
         }
@@ -128,7 +134,11 @@ public final class DemoPilot {
             see("build_" + phase, DemoPilot::openPost, DemoPilot::isOpen);
             run("tab_" + phase, () -> { }, () -> ((SpaceElevatorScreen) mc.screen).showsBuildTab());
             run("paid_" + phase, () -> click("deposit"), () -> site().stillNeeded().isEmpty());
-            run("built_" + phase, () -> click("build"), () -> site().phase() == built);
+            film("built_" + phase, () -> {
+                click("build");
+                mc.player.closeContainer();
+                stand(-16, -14, 10);
+            }, () -> ticks > 100 && site().phase() == built);
             see("notice_" + phase, () -> mc.player.closeContainer(), () -> true);
             see("sign_" + phase, () -> {
                 BlockPos from = site().getBlockPos().relative(site().facing(), 7);
@@ -139,9 +149,17 @@ public final class DemoPilot {
         see("choose_first", DemoPilot::openPost, DemoPilot::isOpen);
         run("first_chosen", () -> click("target"), () -> hasTarget() && isOpen());
         see("first_goal", () -> { }, () -> true);
+        film("nothing_given", () -> {
+            mc.player.closeContainer();
+            stand(-16, -14, 14);
+        }, () -> ticks > 100);
+        run("first_post_again", DemoPilot::openPost, DemoPilot::isOpen);
         run("first_paid", () -> click("deposit"), () -> true);
         see("first_paid_screen", () -> { }, () -> true);
-        run("closed", () -> mc.player.closeContainer(), () -> true);
+        film("loading", () -> {
+            mc.player.closeContainer();
+            stand(-16, -14, 14);
+        }, () -> ticks > 100);
         fly("first", false);
         see("line", () -> stand(line().getX() - site().getBlockPos().getX(), line().getZ() - site().getBlockPos().getZ() - 6, -20), mc.levelRenderer::hasRenderedAllSections);
         see("choose_second", DemoPilot::openPost, DemoPilot::isOpen);
@@ -177,6 +195,10 @@ public final class DemoPilot {
             see("other_world_without_a_rocket", () -> travel(Level.NETHER), () -> ticks > 100 && mc.level.dimension() == Level.NETHER && RocketClient.nearest(false) == null);
             see("back_with_the_rocket", () -> travel(Level.OVERWORLD), () -> ticks > 100 && mc.level.dimension() == Level.OVERWORLD && RocketClient.nearest(true) != null);
         }
+        if (!opensStage) {
+            run("descent_begins", () -> stand(-24, -24, 22), () -> seconds() >= site().pad().show().timing().lowering() - 1);
+            film("descent", () -> { }, () -> seconds() >= site().pad().show().timing().seated() + 1);
+        }
         see(name + "_home", () -> { }, () -> opensStage ? site().level() == 2 : !site().pad().isBusy(player().serverLevel().getGameTime()));
     }
 
@@ -200,7 +222,7 @@ public final class DemoPilot {
         seeAt("third_docking", g -> RocketMotion.mix(g.hugFrom, g.hugTo, 0.6));
         seeAt("third_clamped", g -> g.hugTo + 3.5);
         seeAt("third_hands_open", g -> g.lowering() - 0.5);
-        seeAt("third_lowering", g -> RocketMotion.mix(g.lowering(), g.seated(), 0.5));
+        film("third_lowering", () -> { }, () -> seconds() >= site().pad().show().timing().seated());
         seeAt("third_seated", g -> g.seated() + 1.5);
         run("third_end", RocketCamera::leave, () -> !isFlying());
         see("third_rest", () -> stand(-24, -24, 22), () -> ticks > 60);
@@ -236,11 +258,15 @@ public final class DemoPilot {
     }
 
     private static void run(String name, Runnable act, BooleanSupplier until) {
-        steps.add(new Step(name, act, until, false));
+        steps.add(new Step(name, act, until, false, false));
     }
 
     private static void see(String name, Runnable act, BooleanSupplier until) {
-        steps.add(new Step(name, act, until, true));
+        steps.add(new Step(name, act, until, true, false));
+    }
+
+    private static void film(String name, Runnable act, BooleanSupplier until) {
+        steps.add(new Step(name, act, until, false, true));
     }
 
     private static ServerPlayer player() {
@@ -270,7 +296,9 @@ public final class DemoPilot {
         Vec3 at = Vec3.atBottomCenterOf(site.getBlockPos().relative(site.facing(), 2));
         go(at, site.facing().getOpposite().toYRot(), 20);
         afterMove = () -> {
-            hold(ItemStack::isEmpty);
+            if (!Minecraft.getInstance().player.isCreative()) {
+                hold(ItemStack::isEmpty);
+            }
             use(site.getBlockPos(), site.facing());
         };
     }

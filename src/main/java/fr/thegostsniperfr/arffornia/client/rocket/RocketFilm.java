@@ -133,7 +133,7 @@ final class RocketFilm {
             return;
         }
         RocketMotion.Flight f = g.flight(1);
-        double cx = rx + RocketMotion.BX / 16, heart = ry + (PAD + f.heart) / 16, fins = ry + FINS, stay = ramp(t, c - 4, c);
+        double cx = rx + RocketMotion.BX / 16, heart = ry + (PAD + f.heart) / 16, fins = ry + FINS + Math.max(0, g.level.top()) / 16, stay = ramp(t, c - 4, c);
         double aside = (rx + RocketMotion.BX / 16) * 0.8 * (1 - ramp(t, c - 10, c - 4));
         shot(from, cx + 9, fins + 4, rz + 15, cx, fins - 1.5, rz, 52);
         shot(to, mix(16, sway * 2, stay) + aside, mix(heart + 2, gripped + 2, stay), 48, aside, mix(heart - 1, gripped - 5, stay), -4, 62);

@@ -99,7 +99,7 @@ public final class RocketDemo {
         BlockPos spot = level.getHeightmapPos(Heightmap.Types.OCEAN_FLOOR, new BlockPos(SPOT_X, 0, SPOT_Z));
         DemoGround.level(level, spot, FRONT, HALF_WIDE, HALF_DEEP);
         BlockPos stand = spot.relative(FRONT, STAND_AHEAD);
-        player.setGameMode(GameType.SURVIVAL);
+        player.setGameMode(Boolean.getBoolean("arffornia.scene.creative") ? GameType.CREATIVE : GameType.SURVIVAL);
         player.teleportTo(level, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, FRONT.getOpposite().toYRot(), 0);
         player.setRespawnPosition(level.dimension(), stand, FRONT.getOpposite().toYRot(), true, false);
         player.getInventory().clearContent();

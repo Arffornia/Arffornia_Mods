@@ -233,7 +233,16 @@ public final class TutorialHud {
 
     private static int targetHeight(GoalReminder shown) {
         int more = wantHeight(shown) + noteLines(shown).size() * NAME_LINE;
-        return TARGET_H + (more == 0 ? 0 : more + 3);
+        return titleHeight(shown) + (more == 0 ? 0 : more + 3);
+    }
+
+    /** Beside its key the title stays on one line. */
+    private static List<FormattedText> titleLines(GoalReminder shown) {
+        return shown.opensGraph() ? List.of(shown.title()) : ArfKit.wrap(shown.title(), ArfKit.Font.LABEL, BrandPaint.SIZE, WIDTH - 12, 2);
+    }
+
+    private static int titleHeight(GoalReminder shown) {
+        return TARGET_H + (titleLines(shown).size() - 1) * NAME_LINE;
     }
 
     private static int wantHeight(GoalReminder shown) {
@@ -272,14 +281,20 @@ public final class TutorialHud {
         } else if (shown.lead() != null && ArfKit.width(shown.lead(), ArfKit.Font.UI, BrandPaint.SIZE) + 4 + ArfKit.width(shown.title(), ArfKit.Font.LABEL, BrandPaint.SIZE) <= WIDTH - 12) {
             leadW = ArfKit.centredText(g, shown.lead(), ArfKit.Font.UI, BrandPaint.SIZE, x + 6, y, TARGET_H, BrandPaint.ACCENT, TutorialPaint.Align.LEFT) + 4;
         }
-        ArfKit.centredText(g, ArfKit.fit(shown.title(), ArfKit.Font.LABEL, BrandPaint.SIZE, WIDTH - 12 - leadW), ArfKit.Font.LABEL, BrandPaint.SIZE,
-                x + 6 + leadW, y, TARGET_H, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        List<FormattedText> title = titleLines(shown);
+        int under = y + titleHeight(shown);
+        if (title.size() > 1) {
+            ArfKit.lines(g, title, BrandPaint.SIZE, NAME_LINE, x + 6, y + 3, BrandPaint.TEXT);
+        } else {
+            ArfKit.centredText(g, ArfKit.fit(shown.title(), ArfKit.Font.LABEL, BrandPaint.SIZE, WIDTH - 12 - leadW), ArfKit.Font.LABEL, BrandPaint.SIZE,
+                    x + 6 + leadW, y, TARGET_H, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        }
         if (shown.next() != null) {
             List<FormattedText> lines = wantLines(shown);
-            g.renderItem(new ItemStack(shown.next().item()), x + 6, y + TARGET_H);
-            ArfKit.lines(g, lines, BrandPaint.SIZE, NAME_LINE, x + 6 + WANT_ICON, y + TARGET_H + Math.max(0, (NEED_ROW - lines.size() * NAME_LINE) / 2), BrandPaint.TEXT);
+            g.renderItem(new ItemStack(shown.next().item()), x + 6, under);
+            ArfKit.lines(g, lines, BrandPaint.SIZE, NAME_LINE, x + 6 + WANT_ICON, under + Math.max(0, (NEED_ROW - lines.size() * NAME_LINE) / 2), BrandPaint.TEXT);
         }
-        ArfKit.lines(g, noteLines(shown), BrandPaint.SIZE, NAME_LINE, x + 6, y + TARGET_H + wantHeight(shown), BrandPaint.MUTED);
+        ArfKit.lines(g, noteLines(shown), BrandPaint.SIZE, NAME_LINE, x + 6, under + wantHeight(shown), BrandPaint.MUTED);
     }
 
     private static void tookPlace(int x, int y, int h) {

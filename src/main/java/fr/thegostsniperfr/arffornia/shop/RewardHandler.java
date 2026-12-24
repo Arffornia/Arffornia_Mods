@@ -98,6 +98,18 @@ public class RewardHandler {
                 });
     }
 
+    /** The website queued something for a player already here: the keys that fit are given, the rest is announced. */
+    public CompletableFuture<Void> announceWaiting(ServerPlayer player) {
+        UUID uuid = player.getUUID();
+        return client.fetchPending(uuid)
+                .thenComposeAsync(pending -> claimKeysOnJoin(uuid, pending), server)
+                .thenAcceptAsync(outcome -> announce(uuid, new JoinNotice(null, outcome)), server)
+                .exceptionally(error -> {
+                    Arffornia.LOGGER.error("Rewards waiting for {} could not be announced", uuid, error);
+                    return null;
+                });
+    }
+
     private record JoinState(@Nullable Integer streakDay, RewardsClient.PendingResult pending) {
     }
 

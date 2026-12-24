@@ -83,7 +83,7 @@ public record AchievementCatalogue(int version, List<AchievementDef> achievement
             Files.writeString(tmp, json, StandardCharsets.UTF_8);
             Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
-            Arffornia.LOGGER.error("Could not write the achievement catalogue cache {}: {}", file, e.getMessage());
+            Arffornia.LOGGER.error("Could not write the catalogue cache {}: {}", file, e.getMessage());
         }
     }
 

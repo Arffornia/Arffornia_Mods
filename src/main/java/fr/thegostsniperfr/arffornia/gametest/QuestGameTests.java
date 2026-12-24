@@ -1,0 +1,296 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.achievement.AchievementState;
+import fr.thegostsniperfr.arffornia.paths.InMemoryPathsClient;
+import fr.thegostsniperfr.arffornia.paths.PathMeeting;
+import fr.thegostsniperfr.arffornia.paths.PathState;
+import fr.thegostsniperfr.arffornia.paths.QuestCatalogue;
+import fr.thegostsniperfr.arffornia.paths.QuestDef;
+import fr.thegostsniperfr.arffornia.paths.QuestOutbox;
+import fr.thegostsniperfr.arffornia.paths.Quests;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.leaveServer;
+import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.playerOn;
+
+/** The quests of a path: counted by the game, given by the website, each once whatever happens on the way. */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class QuestGameTests {
+    private static final String BATCH = "quests";
+    private static final String COGS = "arffornia:workshop/test_cogs";
+    private static final String ADVANCEMENT = "arffornia:workshop/test_advancement";
+    private static final String PIPES = "arffornia:workshop/test_pipes";
+
+    private QuestGameTests() {
+    }
+
+    private static String quest(String key, int target, String criteria) {
+        return """
+                {"key": "%s", "path": "workshop", "band": "early", "xp": 50, "arffs": 30, "version": 1,
+                 "name": {"en": "Test", "fr": "Essai"}, "target": %d, "criteria": %s}""".formatted(key, target, criteria);
+    }
+
+    @BeforeBatch(batch = BATCH)
+    public static void publish(ServerLevel level) {
+        Quests.useCatalogue(QuestCatalogue.parse("{\"version\": \"test\", \"quests\": [" + String.join(",",
+                quest("arffornia:workshop/test_future_trigger", 5, "{\"trigger\": \"market_delivered\", \"count\": true}"),
+                quest("arffornia:workshop/test_future_condition", 1, "{\"trigger\": \"item_crafted\", \"conditions\": [{\"type\": \"distance_from_home\", \"min\": 200}]}"),
+                quest("arffornia:workshop/test_future_argument", 1, "{\"trigger\": \"interact_block\", \"block_prefix\": \"comforts:\"}"),
+                quest(COGS, 3, "{\"trigger\": \"item_crafted\", \"item\": \"minecraft:clock\", \"count\": true}"),
+                quest(ADVANCEMENT, 1, "{\"trigger\": \"advancement_earned\", \"advancement\": \"minecraft:story/root\"}"),
+                quest(PIPES, 2, "{\"trigger\": \"place_block\", \"block\": \"minecraft:stone\", \"count\": true, \"distinct_positions\": true}"),
+                quest("arffornia:workshop/test_later", 1,
+                        "{\"trigger\": \"item_crafted\", \"item\": \"minecraft:clock\", \"conditions\": [{\"type\": \"stage_at_least\", \"n\": 2}]}"),
+                quest("arffornia:workshop/test_missing_mod", 1, "{\"trigger\": \"item_crafted\", \"item\": \"not_installed:gear\"}")) + "]}"));
+    }
+
+    @AfterBatch(batch = BATCH)
+    public static void unpublish(ServerLevel level) {
+        Quests.useCatalogue(QuestCatalogue.EMPTY);
+    }
+
+    private static InMemoryPathsClient website() {
+        return (InMemoryPathsClient) PathMeeting.client();
+    }
+
+    private static ServerPlayer onWorkshopPath(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        website().switchTo(player.getUUID(), "workshop");
+        Quests.onJoin(player);
+        return player;
+    }
+
+    private static void craftClocks(ServerPlayer player, int count) {
+        TriggerBus.fire(player, TriggerEvent.of("item_crafted", Map.of("item", "minecraft:clock")).withAmount(count));
+    }
+
+    private static boolean isDone(ServerPlayer player, String quest) {
+        return player.getData(ModAttachments.QUESTS).has(quest, QuestDef.DONE);
+    }
+
+    private static List<QuestOutbox.Entry> unsent(ServerPlayer player) {
+        return QuestOutbox.get(player.server).of(player.getUUID());
+    }
+
+    private static int xp(ServerPlayer player) {
+        return website().xpOf(player.getUUID(), "workshop");
+    }
+
+    private static List<String> reports(ServerPlayer player) {
+        return website().reportsOf(player.getUUID());
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aQuestCountsToItsTargetAndIsSentOnce(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+
+        craftClocks(player, 2);
+        boolean early = isDone(player, COGS);
+        craftClocks(player, 1);
+        craftClocks(player, 64);
+        Quests.onJoin(player);
+        craftClocks(player, 64);
+
+        helper.assertTrue(!early, "2 of 3 is not done");
+        helper.assertTrue(isDone(player, COGS), "3 of 3 is done");
+        helper.assertTrue(reports(player).equals(List.of(COGS)), "sent once, also after coming back, got " + reports(player));
+        helper.assertTrue(xp(player) == 50 && player.getData(ModAttachments.PATHS).standings().get("workshop").xp() == 50, "its points are on both sides");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aQuestDoneDuringAnOutageIsSentAfterARestart(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        website().goDownFor(player.getUUID());
+        craftClocks(player, 3);
+
+        CompoundTag saved = QuestOutbox.get(player.server).save(new CompoundTag(), player.registryAccess());
+        List<QuestOutbox.Entry> reloaded = QuestOutbox.load(saved, player.registryAccess()).of(player.getUUID());
+        List<QuestOutbox.Entry> waiting = unsent(player);
+        website().answerAgainFor(player.getUUID());
+        Quests.flush(player.server, player.getUUID());
+
+        helper.assertTrue(waiting.size() == 1 && reloaded.equals(waiting), "the world keeps what was not sent, got " + reloaded);
+        helper.assertTrue(xp(player) == 50 && unsent(player).isEmpty(), "sent once the website answers");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    /** The player file is saved without the world's: a crash in between forgets the entry but not the quest. */
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aQuestLostFromTheOutboxByACrashIsSentAtTheNextJoin(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        website().goDownFor(player.getUUID());
+        craftClocks(player, 3);
+        QuestOutbox.get(player.server).forget(player.getUUID());
+        website().answerAgainFor(player.getUUID());
+
+        Quests.onJoin(player);
+
+        helper.assertTrue(xp(player) == 50 && unsent(player).isEmpty(), "sent at the join, got " + xp(player));
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aRetryAfterALostAnswerDoesNotCountTwice(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        website().loseAnswersFor(player.getUUID());
+        craftClocks(player, 3);
+        int waiting = unsent(player).size();
+        website().answerAgainFor(player.getUUID());
+
+        Quests.flush(player.server, player.getUUID());
+
+        helper.assertTrue(waiting == 1, "kept while no answer came");
+        helper.assertTrue(reports(player).equals(List.of(COGS, COGS)), "sent again, got " + reports(player));
+        helper.assertTrue(xp(player) == 50 && unsent(player).isEmpty(), "counted once, got " + xp(player));
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void onlyTheQuestsThisServerCanFollowAreShown(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+
+        List<String> shown = Quests.open(player).stream().map(QuestDef::id).toList();
+        craftClocks(player, 1);
+
+        helper.assertTrue(shown.equals(List.of(COGS, ADVANCEMENT, PIPES)), "nothing unreadable, locked or from a missing mod, got " + shown);
+        helper.assertTrue(reports(player).isEmpty(), "and none of those is finished by accident, got " + reports(player));
+        helper.assertTrue(Quests.open(player).stream().filter(quest -> quest.id().equals(COGS)).mapToLong(quest -> Quests.progress(player, quest)).sum() == 1,
+                "the others still count");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void anAdvancementEarnedBeforeThePickFinishesItsQuest(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        AdvancementHolder root = player.server.getAdvancements().get(ResourceLocation.withDefaultNamespace("story/root"));
+        root.value().criteria().keySet().forEach(criterion -> player.getAdvancements().award(root, criterion));
+        boolean before = isDone(player, ADVANCEMENT);
+
+        PathMeeting.choose(player, "workshop");
+
+        helper.assertTrue(!before, "no quest without a path");
+        helper.assertTrue(isDone(player, ADVANCEMENT) && xp(player) == 50, "finished by the pick, got " + xp(player));
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aQuestOfAnotherPathWaitsForThePlayerToComeBackToIt(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        website().switchTo(player.getUUID(), "arcane");
+        craftClocks(player, 3);
+        List<QuestOutbox.Entry> kept = unsent(player);
+        Quests.flush(player.server, player.getUUID());
+        int reportsWhileAway = reports(player).size();
+        website().switchTo(player.getUUID(), "workshop");
+
+        Quests.onJoin(player);
+
+        helper.assertTrue(kept.size() == 1 && kept.getFirst().held(), "kept, got " + kept);
+        helper.assertTrue(reportsWhileAway == 1, "not sent again while away, got " + reportsWhileAway);
+        helper.assertTrue(xp(player) == 50 && unsent(player).isEmpty(), "counted once back, got " + xp(player));
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aQuestTheWebsiteNoLongerKnowsIsDropped(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        // Placed blocks: no other test of this batch finishes this quest.
+        website().retire(PIPES);
+        TriggerBus.fire(player, TriggerEvent.of("place_block", Map.of("block", "minecraft:stone")).at(new BlockPos(1, 1, 1)));
+        TriggerBus.fire(player, TriggerEvent.of("place_block", Map.of("block", "minecraft:stone")).at(new BlockPos(1, 1, 1)));
+        boolean samePlaceTwice = isDone(player, PIPES);
+        TriggerBus.fire(player, TriggerEvent.of("place_block", Map.of("block", "minecraft:stone")).at(new BlockPos(2, 1, 1)));
+
+        Quests.onJoin(player);
+
+        helper.assertTrue(!samePlaceTwice && isDone(player, PIPES), "a place counts once");
+        helper.assertTrue(reports(player).equals(List.of(PIPES)) && unsent(player).isEmpty(), "asked once, then forgotten, got " + reports(player));
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void whatIsDoneGoesOutBeforeAnotherPathIsAsked(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        website().goDownFor(player.getUUID());
+        craftClocks(player, 3);
+        website().answerAgainFor(player.getUUID());
+
+        PathMeeting.choose(player, "arcane");
+
+        helper.assertTrue(xp(player) == 50 && unsent(player).isEmpty(), "sent with the choice, got " + xp(player));
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void theTourGivesItsPointsOnceEvenBeforeThePick(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        TriggerEvent done = TriggerEvent.of("tutorial_completed", Map.of("tutorial", TutorialUi.NEW_PLAYER.toString(), "party", 1));
+
+        TriggerBus.fire(player, done);
+        TriggerBus.fire(player, done);
+        PathMeeting.choose(player, "workshop");
+
+        helper.assertTrue(xp(player) == 100 && unsent(player).isEmpty(), "100 points wait for the pick, got " + xp(player));
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aCreativePlayerFinishesNothing(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        player.setGameMode(GameType.CREATIVE);
+
+        craftClocks(player, 3);
+
+        helper.assertTrue(!isDone(player, COGS) && reports(player).isEmpty(), "nothing counts in creative");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void resettingThePathsForgetsTheQuests(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        UUID id = player.getUUID();
+        website().goDownFor(id);
+        craftClocks(player, 3);
+
+        Quests.forget(player.server, id);
+
+        helper.assertTrue(unsent(player).isEmpty() && player.getData(ModAttachments.QUESTS).equals(AchievementState.EMPTY)
+                && player.getData(ModAttachments.PATHS).equals(PathState.EMPTY), "a first join again");
+        leaveServer(player);
+        helper.succeed();
+    }
+}

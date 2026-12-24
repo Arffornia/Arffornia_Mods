@@ -1,6 +1,8 @@
 package fr.thegostsniperfr.arffornia.trigger;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -91,12 +93,22 @@ public final class TriggerEvents {
         if (event.getEntity() instanceof ServerPlayer player
                 && event.getProgressType() == AdvancementEvent.AdvancementProgressEvent.ProgressType.GRANT
                 && ADVENTURING_TIME.equals(event.getAdvancement().id()) && TriggerBus.listens("biomes_explored")) {
-            int discovered = 0;
-            for (String ignored : event.getAdvancementProgress().getCompletedCriteria()) {
-                discovered++;
-            }
-            TriggerBus.fire(player, TriggerEvent.of("biomes_explored", Map.of("value", discovered)));
+            TriggerBus.fire(player, TriggerEvent.of("biomes_explored", Map.of("value", countOf(event.getAdvancementProgress()))));
         }
+    }
+
+    /** The overworld biomes the player already discovered. */
+    public static int biomesExplored(ServerPlayer player) {
+        AdvancementHolder advancement = player.server.getAdvancements().get(ADVENTURING_TIME);
+        return advancement == null ? 0 : countOf(player.getAdvancements().getOrStartProgress(advancement));
+    }
+
+    private static int countOf(AdvancementProgress progress) {
+        int completed = 0;
+        for (String ignored : progress.getCompletedCriteria()) {
+            completed++;
+        }
+        return completed;
     }
 
     @SubscribeEvent

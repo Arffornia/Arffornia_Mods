@@ -62,6 +62,16 @@ public final class ModAttachments {
             () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.achievement.AchievementState.EMPTY)
                     .serialize(fr.thegostsniperfr.arffornia.achievement.AchievementState.CODEC).copyOnDeath().build());
 
+    /** Spec 027: the player's quest counters and finished quests, in the achievements' terms (a quest is one level). */
+    public static final Supplier<AttachmentType<fr.thegostsniperfr.arffornia.achievement.AchievementState>> QUESTS = ATTACHMENT_TYPES.register("quests",
+            () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.achievement.AchievementState.EMPTY)
+                    .serialize(fr.thegostsniperfr.arffornia.achievement.AchievementState.CODEC).copyOnDeath().build());
+
+    /** Spec 027: the player's path and levels, a copy of the website's. */
+    public static final Supplier<AttachmentType<fr.thegostsniperfr.arffornia.paths.PathState>> PATHS = ATTACHMENT_TYPES.register("paths",
+            () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.paths.PathState.EMPTY)
+                    .serialize(fr.thegostsniperfr.arffornia.paths.PathState.CODEC).copyOnDeath().build());
+
     /** Spec 023: the player's tutorials, tips and welcome choice. */
     public static final Supplier<AttachmentType<fr.thegostsniperfr.arffornia.tutorial.TutorialState>> TUTORIALS = ATTACHMENT_TYPES.register("tutorials",
             () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.tutorial.TutorialState.EMPTY)

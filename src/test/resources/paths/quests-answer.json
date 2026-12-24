@@ -1,0 +1,2504 @@
+{
+ "version": "website-317",
+ "unchanged": false,
+ "quests": [
+  {
+   "key": "arffornia:workshop/small_gears",
+   "path": "workshop",
+   "band": "early",
+   "name": {
+    "en": "Small gears",
+    "fr": "Petits rouages"
+   },
+   "description": {
+    "en": "Craft 16 Cogwheels. Every Create machine turns on them.",
+    "fr": "Fabrique 16 roues dentées. Toutes les machines de Create tournent grâce à elles."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "create:cogwheel",
+    "count": true
+   },
+   "target": 16,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/first_batch",
+   "path": "workshop",
+   "band": "early",
+   "name": {
+    "en": "First batch",
+    "fr": "Première fournée"
+   },
+   "description": {
+    "en": "Complete 16 recipes in Arffornia machines. The Smelter is a good start, and your team’s machines count too.",
+    "fr": "Termine 16 recettes dans des machines Arffornia. La fonderie est un bon début, et les machines de ton équipe comptent aussi."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "machine_output",
+    "count": true
+   },
+   "target": 16,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/turning_wheels",
+   "path": "workshop",
+   "band": "early",
+   "name": {
+    "en": "Turning wheels",
+    "fr": "Roues qui tournent"
+   },
+   "description": {
+    "en": "Place a Water Wheel in a stream and let the river do the work.",
+    "fr": "Pose une roue à eau dans un courant et laisse la rivière travailler."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "create:water_wheel",
+    "conditions": [
+     {
+      "type": "team_has",
+      "milestone": "tutorial/water_power"
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:workshop/alloy_run",
+   "path": "workshop",
+   "band": "early",
+   "name": {
+    "en": "Alloy run",
+    "fr": "Série d’alliage"
+   },
+   "description": {
+    "en": "Craft 32 Andesite Alloy. Your first milestone asks for it as well.",
+    "fr": "Fabrique 32 alliages d’andésite. Ton premier jalon en demande aussi."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "create:andesite_alloy",
+    "count": true
+   },
+   "target": 32,
+   "version": 2
+  },
+  {
+   "key": "arffornia:workshop/plumbing",
+   "path": "workshop",
+   "band": "mid",
+   "name": {
+    "en": "Plumbing",
+    "fr": "Plomberie"
+   },
+   "description": {
+    "en": "Place 16 Item Pipes and let your items travel alone.",
+    "fr": "Pose 16 tuyaux d’item et laisse tes objets voyager seuls."
+   },
+   "xp": 75,
+   "arffs": 40,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "pipez:item_pipe",
+    "count": true,
+    "distinct_positions": true
+   },
+   "target": 16,
+   "version": 2
+  },
+  {
+   "key": "arffornia:workshop/steel_age",
+   "path": "workshop",
+   "band": "mid",
+   "name": {
+    "en": "Steel age",
+    "fr": "L’âge de l’acier"
+   },
+   "description": {
+    "en": "Craft a Steel Casing, the shell of most Mekanism machines.",
+    "fr": "Fabrique un boîtier en acier, la coque de la plupart des machines de Mekanism."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "mekanism:steel_casing",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 1
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:workshop/press_the_circuits",
+   "path": "workshop",
+   "band": "mid",
+   "name": {
+    "en": "Press the circuits",
+    "fr": "Presser les circuits"
+   },
+   "description": {
+    "en": "Place an Inscriber to print your first processors.",
+    "fr": "Pose une presse d’Applied Energistics pour graver tes premiers processeurs."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "ae2:inscriber",
+    "conditions": [
+     {
+      "type": "team_has",
+      "milestone": "tutorial/first_storage"
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:workshop/all_in_one_place",
+   "path": "workshop",
+   "band": "mid",
+   "name": {
+    "en": "All in one place",
+    "fr": "Tout au même endroit"
+   },
+   "description": {
+    "en": "Place an ME Drive and put your storage cells in it.",
+    "fr": "Pose un range-disque ME et mets-y tes cellules de stockage."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "ae2:drive",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/coke_and_fire",
+   "path": "workshop",
+   "band": "mid",
+   "name": {
+    "en": "Coke and fire",
+    "fr": "Coke et feu"
+   },
+   "description": {
+    "en": "Build an Immersive Engineering coke oven.",
+    "fr": "Construis un four à coke d’Immersive Engineering."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "immersiveengineering:main/mb_cokeoven"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:workshop/line_runner",
+   "path": "workshop",
+   "band": "mid",
+   "name": {
+    "en": "Line runner",
+    "fr": "Chef de ligne"
+   },
+   "description": {
+    "en": "Complete 1,000 recipes in Arffornia machines. Your team’s machines count too.",
+    "fr": "Termine 1 000 recettes dans des machines Arffornia. Les machines de ton équipe comptent aussi."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "machine_output",
+    "count": true
+   },
+   "target": 1000,
+   "version": 2
+  },
+  {
+   "key": "arffornia:workshop/pocket_brain",
+   "path": "workshop",
+   "band": "mid",
+   "name": {
+    "en": "Pocket brain",
+    "fr": "Cerveau de poche"
+   },
+   "description": {
+    "en": "Craft a Pocket Computer and write your first program.",
+    "fr": "Fabrique un ordinateur de poche et écris ton premier programme."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "computercraft:pocket_computer_normal",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:workshop/mechanical_hands",
+   "path": "workshop",
+   "band": "late",
+   "name": {
+    "en": "Mechanical hands",
+    "fr": "Mains mécaniques"
+   },
+   "description": {
+    "en": "Place 8 Mechanical Crafters.",
+    "fr": "Pose 8 établis mécaniques."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "create:mechanical_crafter",
+    "count": true,
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 3
+     }
+    ],
+    "distinct_positions": true
+   },
+   "target": 8,
+   "version": 3
+  },
+  {
+   "key": "arffornia:workshop/orb_of_power",
+   "path": "workshop",
+   "band": "late",
+   "name": {
+    "en": "Orb of power",
+    "fr": "Orbe d’énergie"
+   },
+   "description": {
+    "en": "Place an Energizing Orb.",
+    "fr": "Pose un orbe énergisant."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "powah:energizing_orb",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 4
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:workshop/deep_miner",
+   "path": "workshop",
+   "band": "late",
+   "name": {
+    "en": "Deep miner",
+    "fr": "Mineur des profondeurs"
+   },
+   "description": {
+    "en": "Place a Digital Miner and tell it what to look for.",
+    "fr": "Pose un mineur digital et dis-lui quoi chercher."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "mekanism:digital_miner",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 5
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:workshop/team_player",
+   "path": "workshop",
+   "band": "late",
+   "name": {
+    "en": "Team player",
+    "fr": "Esprit d’équipe"
+   },
+   "description": {
+    "en": "Deliver 3 milestones to the Space Elevator yourself.",
+    "fr": "Livre toi-même 3 jalons à l’ascenseur spatial."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "milestone_delivered",
+    "count": true
+   },
+   "target": 3,
+   "version": 2
+  },
+  {
+   "key": "arffornia:workshop/rail_baron",
+   "path": "workshop",
+   "band": "late",
+   "name": {
+    "en": "Rail baron",
+    "fr": "Baron du rail"
+   },
+   "description": {
+    "en": "Take a train and leave your seat more than 5,000 blocks away from where you sat down.",
+    "fr": "Prends un train et quitte ton siège à plus de 5 000 blocs de l’endroit où tu t’es assis."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "create:long_travel",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 4
+     }
+    ]
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:workshop/cardboard_ninja",
+   "path": "workshop",
+   "band": "mid",
+   "name": {
+    "en": "Cardboard ninja",
+    "fr": "Ninja en carton"
+   },
+   "description": {
+    "en": "Put on a full suit of Create’s cardboard armor and sneak. Nobody looks twice at a box.",
+    "fr": "Enfile une armure en carton complète de Create et accroupis-toi. Personne ne se méfie d’un carton."
+   },
+   "xp": 100,
+   "arffs": 60,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "create:cardboard_armor",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 1
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/human_cannonball",
+   "path": "workshop",
+   "band": "mid",
+   "name": {
+    "en": "Human cannonball",
+    "fr": "Boulet humain"
+   },
+   "description": {
+    "en": "Get thrown more than 30 blocks by a Weighted Ejector. Think about the landing first.",
+    "fr": "Fais-toi projeter à plus de 30 blocs par un éjecteur. Pense d’abord à l’atterrissage."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "create:ejector_maxed",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 1
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/deep_breath",
+   "path": "workshop",
+   "band": "mid",
+   "name": {
+    "en": "Deep breath",
+    "fr": "Grande inspiration"
+   },
+   "description": {
+    "en": "Fill a Copper Backtank with air on a turning shaft, put it on with a Copper Diving Helmet and jump into the water.",
+    "fr": "Remplis d’air un réservoir dorsal en cuivre sur un arbre qui tourne, enfile-le avec le casque de plongée et saute à l’eau."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "create:diving_suit"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/moving_machine",
+   "path": "workshop",
+   "band": "mid",
+   "name": {
+    "en": "It moves!",
+    "fr": "Ça bouge !"
+   },
+   "description": {
+    "en": "Build a contraption that moves with drills, saws or harvesters on board.",
+    "fr": "Construis un engin qui bouge avec des perceuses, des scies ou des récolteurs à bord."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "create:contraption_actors"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/windmill",
+   "path": "workshop",
+   "band": "late",
+   "name": {
+    "en": "Sails in the wind",
+    "fr": "Voiles au vent"
+   },
+   "description": {
+    "en": "Build a windmill and let it turn your machines. Make it one your friends see from afar.",
+    "fr": "Construis un moulin à vent et laisse-le entraîner tes machines. Fais-le assez beau pour qu’on le voie de loin."
+   },
+   "xp": 250,
+   "arffs": 110,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "create:windmill"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/fallen_from_the_sky",
+   "path": "workshop",
+   "band": "late",
+   "name": {
+    "en": "Fallen from the sky",
+    "fr": "Tombé du ciel"
+   },
+   "description": {
+    "en": "Follow a Meteorite Compass to a crater, dig to its heart and bring back the four presses.",
+    "fr": "Suis une boussole à météorite jusqu’à un cratère, creuse jusqu’au cœur et rapporte les quatre presses."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "ae2:main/presses",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 1
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/tame_the_fire",
+   "path": "workshop",
+   "band": "late",
+   "name": {
+    "en": "Tame the fire",
+    "fr": "Dompter le feu"
+   },
+   "description": {
+    "en": "Catch a Blaze from a Nether fortress in an Empty Blaze Burner and bring it home.",
+    "fr": "Capture un Blaze d’une forteresse du Nether dans un brûleur à Blaze vide et ramène-le chez toi."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "create:burner"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/launch_day",
+   "path": "workshop",
+   "band": "late",
+   "name": {
+    "en": "Launch day",
+    "fr": "Jour de lancement"
+   },
+   "description": {
+    "en": "Be online when your team opens a new stage. Finish the last delivery together.",
+    "fr": "Sois en ligne quand ton équipe ouvre une nouvelle étape. Terminez la dernière livraison ensemble."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "stage_opened"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/wheels_of_destruction",
+   "path": "workshop",
+   "band": "late",
+   "name": {
+    "en": "Stone eaters",
+    "fr": "Mangeuses de pierre"
+   },
+   "description": {
+    "en": "Set two Crushing Wheels side by side and give them power. Keep your fingers out.",
+    "fr": "Installe deux roues de concassage côte à côte et fais-les tourner. Garde tes doigts loin."
+   },
+   "xp": 250,
+   "arffs": 110,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "create:crushing_wheel",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:workshop/small_network",
+   "path": "workshop",
+   "band": "late",
+   "name": {
+    "en": "Everyone on the network",
+    "fr": "Tout le monde en réseau"
+   },
+   "description": {
+    "en": "Connect 8 devices that use a channel to the same ME network.",
+    "fr": "Relie 8 appareils qui utilisent un canal au même réseau ME."
+   },
+   "xp": 200,
+   "arffs": 100,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "ae2:main/network1",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/first_grimoire",
+   "path": "arcane",
+   "band": "early",
+   "name": {
+    "en": "First grimoire",
+    "fr": "Premier grimoire"
+   },
+   "description": {
+    "en": "Craft a Novice Spell Book from a book and four iron tools.",
+    "fr": "Fabrique un livre de sorts novice avec un livre et quatre outils en fer."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "ars_nouveau:novice_spell_book"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:arcane/berry_picker",
+   "path": "arcane",
+   "band": "early",
+   "name": {
+    "en": "Berry picker",
+    "fr": "Cueilleur de baies"
+   },
+   "description": {
+    "en": "Pick 8 Sourceberries. The bushes grow wild in cool forests.",
+    "fr": "Cueille 8 baies de source. Les buissons poussent à l’état sauvage dans les forêts fraîches."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "item_obtained",
+    "item": "ars_nouveau:sourceberry_bush",
+    "count": true
+   },
+   "target": 8,
+   "version": 2
+  },
+  {
+   "key": "arffornia:arcane/dowser",
+   "path": "arcane",
+   "band": "early",
+   "name": {
+    "en": "Water, or something like it",
+    "fr": "De l’eau, ou presque"
+   },
+   "description": {
+    "en": "Craft a Dowsing Rod from archwood planks and gold. It shows the magic hidden around you.",
+    "fr": "Fabrique une baguette de radiesthésie avec des planches d’archwood et de l’or. Elle montre la magie cachée autour de toi."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "ars_nouveau:dowsing_rod"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/archwood_stock",
+   "path": "arcane",
+   "band": "early",
+   "name": {
+    "en": "Good timber",
+    "fr": "Du bon bois"
+   },
+   "description": {
+    "en": "Craft 32 Archwood Planks. The Imbuement Chamber and the Source Jar are built from them.",
+    "fr": "Fabrique 32 planches Archwood. La chambre d’imprégnation et le pot source sont construits avec."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "ars_nouveau:archwood_planks",
+    "count": true
+   },
+   "target": 32,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/source_block",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "Light in a block",
+    "fr": "De la lumière en bloc"
+   },
+   "description": {
+    "en": "Craft a Source Gem Block from four Source Gems. The Imbuement Chamber makes the gems from lapis or amethyst.",
+    "fr": "Fabrique un bloc de gemme source avec quatre gemmes source. La chambre d’imprégnation crée les gemmes avec du lapis ou de l’améthyste."
+   },
+   "xp": 100,
+   "arffs": 60,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "ars_nouveau:source_gem_block",
+    "conditions": [
+     {
+      "type": "team_has",
+      "milestone": "ars_nouveau/imbuement_chamber"
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/spirit_lexicon",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "Spirit lexicon",
+    "fr": "Lexique des esprits"
+   },
+   "description": {
+    "en": "Craft the Dictionary of Spirits, the guide to Occultism.",
+    "fr": "Fabrique le dictionnaire des esprits, le guide d’Occultism."
+   },
+   "xp": 75,
+   "arffs": 40,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "occultism:dictionary_of_spirits"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:arcane/dream_flower",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "Dream flower",
+    "fr": "Fleur de rêve"
+   },
+   "description": {
+    "en": "Grow Demon’s Dream and pick up 8 of its flowers.",
+    "fr": "Fais pousser du rêve du démon et ramasse 8 de ses fleurs."
+   },
+   "xp": 75,
+   "arffs": 40,
+   "criteria": {
+    "trigger": "item_obtained",
+    "item": "occultism:datura",
+    "count": true
+   },
+   "target": 8,
+   "version": 2
+  },
+  {
+   "key": "arffornia:arcane/copper_tome",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "Copper tome",
+    "fr": "Tome de cuivre"
+   },
+   "description": {
+    "en": "Craft a Flimsy Journal, your first book for Iron’s Spells.",
+    "fr": "Fabrique un Flimsy Journal, ton premier livre pour Iron’s Spells."
+   },
+   "xp": 75,
+   "arffs": 40,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "irons_spellbooks:copper_spell_book"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:arcane/scribe",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "Scribe",
+    "fr": "Scribe"
+   },
+   "description": {
+    "en": "Place a Scribe’s Table and write your own spells.",
+    "fr": "Pose une table de scribe et écris tes propres sorts."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "ars_nouveau:scribes_table",
+    "conditions": [
+     {
+      "type": "team_has",
+      "milestone": "ars_nouveau/imbuement_chamber"
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:arcane/first_infusion",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "First infusion",
+    "fr": "Première infusion"
+   },
+   "description": {
+    "en": "Place an Imbuement Chamber. It turns lapis and amethyst into Source Gems.",
+    "fr": "Pose une chambre d’imprégnation. Elle change le lapis et l’améthyste en gemmes source."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "ars_nouveau:imbuement_chamber",
+    "conditions": [
+     {
+      "type": "team_has",
+      "milestone": "ars_nouveau/imbuement_chamber"
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/living_source",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "Living Source",
+    "fr": "Source vivante"
+   },
+   "description": {
+    "en": "Place an Agronomic Sourcelink next to your crops. They give Source as they grow.",
+    "fr": "Pose un lien de source agronomique près de tes cultures. Elles donnent de la Source en poussant."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "ars_nouveau:agronomic_sourcelink",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/attuned",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "Attuned",
+    "fr": "Harmonisé"
+   },
+   "description": {
+    "en": "Throw a diamond into spiritfire and pick up the Spirit Attuned Gem.",
+    "fr": "Jette un diamant dans le feu de l’esprit et ramasse la gemme accordée à l’esprit."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "item_obtained",
+    "item": "occultism:spirit_attuned_gem"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:arcane/cauldron",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "Cauldron",
+    "fr": "Chaudron"
+   },
+   "description": {
+    "en": "Place an Alchemist Cauldron and brew your first ink.",
+    "fr": "Pose un chaudron d’alchimiste et prépare ta première encre."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "irons_spellbooks:alchemist_cauldron",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:arcane/calcination",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "Calcination",
+    "fr": "Calcination"
+   },
+   "description": {
+    "en": "Place a Calcination Oven, the first step of Theurgy.",
+    "fr": "Pose un four de calcination, la première étape de Theurgy."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "theurgy:calcination_oven",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:arcane/ritualist",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "Ritualist",
+    "fr": "Ritualiste"
+   },
+   "description": {
+    "en": "Place a Ritual Brazier and prepare a ritual.",
+    "fr": "Pose un brasero rituel et prépare un rituel."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "ars_nouveau:ritual_brazier",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 3
+     }
+    ]
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:arcane/forge_of_hephaestus",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "Forge of Hephaestus",
+    "fr": "Forge d’Héphaïstos"
+   },
+   "description": {
+    "en": "Place a Hephaestus Forge.",
+    "fr": "Pose une forge d’Héphaïstos."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "forbidden_arcanus:hephaestus_forge_tier_1",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 3
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:arcane/familiar",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "Familiar",
+    "fr": "Familier"
+   },
+   "description": {
+    "en": "Make a Familiar Ring in a ritual and pick it up, to carry your familiar with you.",
+    "fr": "Crée un anneau familial lors d’un rituel et ramasse-le, pour emmener ton familier avec toi."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "item_obtained",
+    "item": "occultism:familiar_ring",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:arcane/archmages_book",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "Archmage’s book",
+    "fr": "Livre de l’archimage"
+   },
+   "description": {
+    "en": "Craft an Archmage Spell Book.",
+    "fr": "Fabrique un livre de sorts d’archimage."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "ars_nouveau:archmage_spell_book",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 4
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:arcane/spirit_storage",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "Spirit storage",
+    "fr": "Stockage spirituel"
+   },
+   "description": {
+    "en": "Place a Dimensional Storage Actuator and let the spirits keep your items.",
+    "fr": "Pose un actionneur de stockage dimensionnel et confie tes objets aux esprits."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "occultism:storage_controller",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:arcane/first_enchantment",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "First enchantment",
+    "fr": "Premier enchantement"
+   },
+   "description": {
+    "en": "Enchant an item at an Enchanting Table.",
+    "fr": "Enchante un objet à la table d’enchantement."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:story/enchant_item"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/first_brew",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "First brew",
+    "fr": "Premier breuvage"
+   },
+   "description": {
+    "en": "Bring back blaze rods from the Nether and brew a potion.",
+    "fr": "Rapporte des bâtons de Blaze du Nether et prépare une potion."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:nether/brew_potion"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/spell_turret",
+   "path": "arcane",
+   "band": "mid",
+   "name": {
+    "en": "Guardian of the door",
+    "fr": "Gardienne de la porte"
+   },
+   "description": {
+    "en": "Place a Basic Spell Turret. It casts the spell you teach it.",
+    "fr": "Pose une tourelle de sorts de base. Elle lance le sort que tu lui apprends."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "ars_nouveau:basic_spell_turret",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/golden_nugget",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "A nugget between friends",
+    "fr": "Une pépite entre amis"
+   },
+   "description": {
+    "en": "Find a wild Starbuncle, throw it a Gold Nugget and wait to see what it leaves you.",
+    "fr": "Trouve une Estoirboucle sauvage, lance-lui une pépite d’or et attends de voir ce qu’elle te laisse."
+   },
+   "xp": 200,
+   "arffs": 100,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "ars_nouveau:poof_mob"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/second_life",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "A second life",
+    "fr": "Une seconde vie"
+   },
+   "description": {
+    "en": "Fill a Respawn Anchor with glowstone up to its fourth charge. It works only in the Nether.",
+    "fr": "Remplis une ancre de réapparition de pierre lumineuse jusqu’à sa quatrième charge. Elle ne sert que dans le Nether."
+   },
+   "xp": 200,
+   "arffs": 100,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:nether/charge_respawn_anchor"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/voices_below",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "Voices below",
+    "fr": "Les voix d’en bas"
+   },
+   "description": {
+    "en": "Beat a creature next to a Sculk Catalyst in the deep dark, and watch the sculk spread.",
+    "fr": "Bats une créature près d’un catalyseur de sculk, dans les abîmes, et regarde le sculk s’étendre."
+   },
+   "xp": 200,
+   "arffs": 100,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:adventure/kill_mob_near_sculk_catalyst"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/village_healer",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "Village healer",
+    "fr": "Guérisseur du village"
+   },
+   "description": {
+    "en": "Cure a zombie villager: a splash potion of weakness, a golden apple and some patience.",
+    "fr": "Guéris un zombie-villageois : une potion jetable de faiblesse, une pomme dorée et de la patience."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:story/cure_zombie_villager"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/freed_spirit",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "Freed spirit",
+    "fr": "Esprit libéré"
+   },
+   "description": {
+    "en": "Free an Allay from a pillager outpost, give it an item and let it bring you more.",
+    "fr": "Libère un Allay d’un avant-poste de pillards, donne-lui un objet et laisse-le t’en rapporter."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:husbandry/allay_deliver_item_to_player"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/cheating_death",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "Not today",
+    "fr": "Pas aujourd’hui"
+   },
+   "description": {
+    "en": "Take a Totem of Undying from an Evoker, and let it save your life.",
+    "fr": "Prends un totem d’immortalité à un évocateur et laisse-le te sauver la vie."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:adventure/totem_of_undying"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/bent_light",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "Bent light",
+    "fr": "Lumière courbée"
+   },
+   "description": {
+    "en": "Send one spell through four Spell Prisms in a row.",
+    "fr": "Fais passer un seul sort par quatre prismes des sorts à la suite."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "ars_nouveau:prismatic",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:arcane/light_in_the_sky",
+   "path": "arcane",
+   "band": "late",
+   "name": {
+    "en": "A light in the sky",
+    "fr": "Une lumière dans le ciel"
+   },
+   "description": {
+    "en": "Beat the Wither with your friends, far from your base, then light a Beacon at home.",
+    "fr": "Bats le Wither avec tes amis, loin de votre base, puis allume une balise chez toi."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:nether/create_beacon",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:grower/tomato_season",
+   "path": "grower",
+   "band": "early",
+   "name": {
+    "en": "Tomato season",
+    "fr": "Saison des tomates"
+   },
+   "description": {
+    "en": "Grow tomatoes and pick up 16 of them.",
+    "fr": "Fais pousser des tomates et ramasses-en 16."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "item_obtained",
+    "item": "farmersdelight:tomato",
+    "count": true
+   },
+   "target": 16,
+   "version": 2
+  },
+  {
+   "key": "arffornia:grower/straw",
+   "path": "grower",
+   "band": "early",
+   "name": {
+    "en": "Straw",
+    "fr": "Paille"
+   },
+   "description": {
+    "en": "Pick up 16 Straw. Cut tall grass, wheat or rice with a knife.",
+    "fr": "Ramasse 16 pailles. Coupe des hautes herbes, du blé ou du riz avec un couteau."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "item_obtained",
+    "item": "farmersdelight:straw",
+    "count": true
+   },
+   "target": 16,
+   "version": 2
+  },
+  {
+   "key": "arffornia:grower/first_salad",
+   "path": "grower",
+   "band": "early",
+   "name": {
+    "en": "First salad",
+    "fr": "Première salade"
+   },
+   "description": {
+    "en": "Make a Mixed Salad: a cabbage leaf, a tomato, a beetroot and a bowl.",
+    "fr": "Prépare une salade composée : une feuille de chou, une tomate, une betterave et un bol."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "farmersdelight:mixed_salad"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:grower/hot_pan",
+   "path": "grower",
+   "band": "early",
+   "name": {
+    "en": "Hot pan",
+    "fr": "Poêle chaude"
+   },
+   "description": {
+    "en": "Craft a Skillet. Hold it near a fire to cook without a furnace.",
+    "fr": "Fabrique une poêle à frire. Tiens-la près d’un feu pour cuisiner sans four."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "farmersdelight:skillet"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:grower/orchard",
+   "path": "grower",
+   "band": "mid",
+   "name": {
+    "en": "Orchard",
+    "fr": "Verger"
+   },
+   "description": {
+    "en": "Plant 4 Alder Saplings in different spots.",
+    "fr": "Plante 4 pousses d’aulne à des endroits différents."
+   },
+   "xp": 75,
+   "arffs": 40,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "productivetrees:alder_sapling",
+    "count": true,
+    "distinct_positions": true
+   },
+   "target": 4,
+   "version": 3
+  },
+  {
+   "key": "arffornia:grower/sap",
+   "path": "grower",
+   "band": "mid",
+   "name": {
+    "en": "Sap",
+    "fr": "Sève"
+   },
+   "description": {
+    "en": "Place a Tap on a tree and collect its sap.",
+    "fr": "Pose un robinet sur un arbre et récolte sa sève."
+   },
+   "xp": 75,
+   "arffs": 40,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "treetap:tap"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:grower/stew_pot",
+   "path": "grower",
+   "band": "mid",
+   "name": {
+    "en": "Stew pot",
+    "fr": "Marmite"
+   },
+   "description": {
+    "en": "Place a Cooking Pot over a fire. Soups and stews start here.",
+    "fr": "Pose une marmite sur un feu. Les soupes et les ragoûts commencent ici."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "farmersdelight:cooking_pot",
+    "conditions": [
+     {
+      "type": "team_has",
+      "milestone": "farmersdelight/cutting_board"
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:grower/kitchen",
+   "path": "grower",
+   "band": "mid",
+   "name": {
+    "en": "Kitchen",
+    "fr": "Cuisine"
+   },
+   "description": {
+    "en": "Place a Cooking Table. It is the heart of a shared kitchen.",
+    "fr": "Pose un établi culinaire. C’est le cœur d’une cuisine partagée."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "cookingforblockheads:cooking_table"
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:grower/essence",
+   "path": "grower",
+   "band": "mid",
+   "name": {
+    "en": "Essence",
+    "fr": "Essence"
+   },
+   "description": {
+    "en": "Grow Inferium and pick up 64 essences.",
+    "fr": "Fais pousser de l’inférium et ramasse 64 essences."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "item_obtained",
+    "item": "mysticalagriculture:inferium_essence",
+    "count": true
+   },
+   "target": 64,
+   "version": 2
+  },
+  {
+   "key": "arffornia:grower/sushi_chef",
+   "path": "grower",
+   "band": "mid",
+   "name": {
+    "en": "Sushi chef",
+    "fr": "Chef sushi"
+   },
+   "description": {
+    "en": "Place a Rice Cooker. Good sushi starts with good rice.",
+    "fr": "Pose un cuiseur à riz. Un bon sushi commence par un bon riz."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "sushigocrafting:rice_cooker"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:grower/altar",
+   "path": "grower",
+   "band": "mid",
+   "name": {
+    "en": "Altar",
+    "fr": "Autel"
+   },
+   "description": {
+    "en": "Place an Infusion Altar to make seeds that grow resources.",
+    "fr": "Pose un autel d’infusion pour créer des graines qui donnent des ressources."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "mysticalagriculture:infusion_altar",
+    "conditions": [
+     {
+      "type": "team_has",
+      "milestone": "tutorial/first_farm"
+     }
+    ]
+   },
+   "target": 1,
+   "version": 3
+  },
+  {
+   "key": "arffornia:grower/prudentium",
+   "path": "grower",
+   "band": "late",
+   "name": {
+    "en": "Prudentium",
+    "fr": "Prudentium"
+   },
+   "description": {
+    "en": "Grow Prudentium and pick up 256 essences.",
+    "fr": "Fais pousser du prudentium et ramasse 256 essences."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "item_obtained",
+    "item": "mysticalagriculture:prudentium_essence",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 3
+     }
+    ],
+    "count": true
+   },
+   "target": 256,
+   "version": 3
+  },
+  {
+   "key": "arffornia:grower/feast",
+   "path": "grower",
+   "band": "late",
+   "name": {
+    "en": "Feast",
+    "fr": "Festin"
+   },
+   "description": {
+    "en": "Place a Shepherd’s Pie on the table and share it.",
+    "fr": "Pose un pâté chinois sur la table et partage-le."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "farmersdelight:shepherds_pie_block"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:grower/soul_jar",
+   "path": "grower",
+   "band": "late",
+   "name": {
+    "en": "Soul jar",
+    "fr": "Bocal à âme"
+   },
+   "description": {
+    "en": "Craft a Soul Jar.",
+    "fr": "Fabrique une jar à âme."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "mysticalagriculture:soul_jar"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:grower/golden_fields",
+   "path": "grower",
+   "band": "late",
+   "name": {
+    "en": "Golden fields",
+    "fr": "Champs dorés"
+   },
+   "description": {
+    "en": "Harvest and pick up 1,000 wheat.",
+    "fr": "Récolte et ramasse 1 000 blés."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "item_obtained",
+    "item": "minecraft:wheat",
+    "count": true
+   },
+   "target": 1000,
+   "version": 1
+  },
+  {
+   "key": "arffornia:grower/rice_terraces",
+   "path": "grower",
+   "band": "late",
+   "name": {
+    "en": "Rice terraces",
+    "fr": "Rizières en terrasses"
+   },
+   "description": {
+    "en": "Harvest and pick up 512 Rice Panicles.",
+    "fr": "Récolte et ramasse 512 panicules de riz."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "item_obtained",
+    "item": "farmersdelight:rice_panicle",
+    "count": true
+   },
+   "target": 512,
+   "version": 1
+  },
+  {
+   "key": "arffornia:grower/living_soil",
+   "path": "grower",
+   "band": "mid",
+   "name": {
+    "en": "Living soil",
+    "fr": "Terre vivante"
+   },
+   "description": {
+    "en": "Place Organic Compost, let it turn into Rich Soil, then pick it up.",
+    "fr": "Pose du compost organique, laisse-le devenir de la terre fertile, puis ramasse-la."
+   },
+   "xp": 100,
+   "arffs": 60,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "farmersdelight:main/get_rich_soil"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:grower/smiling_axolotl",
+   "path": "grower",
+   "band": "mid",
+   "name": {
+    "en": "The smile of the caves",
+    "fr": "Le sourire des grottes"
+   },
+   "description": {
+    "en": "Catch an Axolotl in a water bucket, in a lush cave, and give it a pond at home.",
+    "fr": "Attrape un axolotl dans un seau d’eau, dans une grotte luxuriante, et offre-lui un bassin chez toi."
+   },
+   "xp": 100,
+   "arffs": 60,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:husbandry/axolotl_in_a_bucket"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:grower/calm_bees",
+   "path": "grower",
+   "band": "mid",
+   "name": {
+    "en": "Calm bees",
+    "fr": "Abeilles tranquilles"
+   },
+   "description": {
+    "en": "Light a campfire under a bee nest and fill a bottle with honey without a sting.",
+    "fr": "Allume un feu de camp sous un nid d’abeilles et remplis une fiole de miel sans te faire piquer."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:husbandry/safely_harvest_honey"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:grower/bad_audience",
+   "path": "grower",
+   "band": "late",
+   "name": {
+    "en": "Tough audience",
+    "fr": "Mauvais public"
+   },
+   "description": {
+    "en": "Throw a Rotten Tomato at a pillager. A few of the tomatoes you pick come out rotten.",
+    "fr": "Lance une tomate pourrie sur un pillard. Quelques tomates de tes récoltes sont pourries."
+   },
+   "xp": 200,
+   "arffs": 100,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "farmersdelight:main/hit_raider_with_rotten_tomato"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:grower/egg_of_another_age",
+   "path": "grower",
+   "band": "late",
+   "name": {
+    "en": "Egg from another age",
+    "fr": "L’œuf d’un autre âge"
+   },
+   "description": {
+    "en": "Brush the suspicious sand of a warm ocean ruin and find a Sniffer Egg.",
+    "fr": "Brosse le sable suspect d’une ruine d’océan chaud et trouve un œuf de renifleur."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:husbandry/obtain_sniffer_egg",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:grower/birthday_party",
+   "path": "grower",
+   "band": "late",
+   "name": {
+    "en": "Birthday party",
+    "fr": "Fête d’anniversaire"
+   },
+   "description": {
+    "en": "Bake two cakes. Hand one to an Allay, play a Note Block, then drop the other nearby. The Allay carries it to the music.",
+    "fr": "Prépare deux gâteaux. Donne le premier à un Allay, joue d’un bloc musical, puis jette l’autre tout près. L’Allay l’apporte à la musique."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:husbandry/allay_deliver_cake_to_note_block",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/wanderer",
+   "path": "frontier",
+   "band": "early",
+   "name": {
+    "en": "Wanderer",
+    "fr": "Vagabond"
+   },
+   "description": {
+    "en": "Discover 6 biomes. Those you have already visited count; some biomes added by mods do not.",
+    "fr": "Découvre 6 biomes. Ceux que tu as déjà visités comptent ; certains biomes ajoutés par des mods ne comptent pas."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "biomes_explored"
+   },
+   "target": 6,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/a_night_away",
+   "path": "frontier",
+   "band": "early",
+   "name": {
+    "en": "A good night",
+    "fr": "Une bonne nuit"
+   },
+   "description": {
+    "en": "Sleep in a bed. The road is better after some rest.",
+    "fr": "Dors dans un lit. La route est plus belle après un peu de repos."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:adventure/sleep_in_bed"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/fair_trade",
+   "path": "frontier",
+   "band": "early",
+   "name": {
+    "en": "Fair trade",
+    "fr": "Marché conclu"
+   },
+   "description": {
+    "en": "Find a village and trade with a villager.",
+    "fr": "Trouve un village et fais un échange avec un villageois."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:adventure/trade"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/other_side",
+   "path": "frontier",
+   "band": "early",
+   "name": {
+    "en": "The other side",
+    "fr": "De l’autre côté"
+   },
+   "description": {
+    "en": "Build a portal and step into the Nether.",
+    "fr": "Construis un portail et entre dans le Nether."
+   },
+   "xp": 50,
+   "arffs": 30,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:story/enter_the_nether"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/waypoint",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Waypoint",
+    "fr": "Point de passage"
+   },
+   "description": {
+    "en": "Find a grey stone Waystone, in a plains village or a forest, and touch it. The sand, moss and Nether ones do not count.",
+    "fr": "Trouve une Waystone en pierre grise, dans un village des plaines ou une forêt, et touche-la. Celles en sable, couvertes de mousse ou du Nether ne comptent pas."
+   },
+   "xp": 75,
+   "arffs": 40,
+   "criteria": {
+    "trigger": "interact_block",
+    "block": "waystones:waystone"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/looter",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Looter",
+    "fr": "Pilleur"
+   },
+   "description": {
+    "en": "Open 10 loot chests in ruins and dungeons. Each player finds their own loot.",
+    "fr": "Ouvre 10 coffres à butin dans les ruines et les donjons. Chaque joueur y trouve son propre butin."
+   },
+   "xp": 75,
+   "arffs": 40,
+   "criteria": {
+    "trigger": "interact_block",
+    "block": "lootr:lootr_chest",
+    "count": true,
+    "distinct_positions": true
+   },
+   "target": 10,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/north_is_that_way",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "North is that way",
+    "fr": "Le nord, c’est par là"
+   },
+   "description": {
+    "en": "Craft a Nature’s Compass and choose the biome you want to see.",
+    "fr": "Fabrique une boussole de la nature et choisis le biome que tu veux voir."
+   },
+   "xp": 75,
+   "arffs": 40,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "naturescompass:naturescompass"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/into_the_twilight",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Into the twilight",
+    "fr": "Dans le crépuscule"
+   },
+   "description": {
+    "en": "Enter the Twilight Forest.",
+    "fr": "Entre dans la Twilight Forest."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "twilightforest:root"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/fortress",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Dark walls",
+    "fr": "Sombres murailles"
+   },
+   "description": {
+    "en": "Find a Nether fortress and step inside.",
+    "fr": "Trouve une forteresse du Nether et entre dedans."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:nether/find_fortress"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/bastion",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Old gold",
+    "fr": "Vieil or"
+   },
+   "description": {
+    "en": "Find a bastion in the Nether and step inside.",
+    "fr": "Trouve un bastion dans le Nether et entre dedans."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:nether/find_bastion"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/naga",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Naga",
+    "fr": "Naga"
+   },
+   "description": {
+    "en": "Beat the Naga of the Twilight Forest. The final blow has to be yours.",
+    "fr": "Bats la Naga de la Twilight Forest. Le dernier coup doit venir de toi."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "entity_killed",
+    "entity": "twilightforest:naga"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/globetrotter",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Globetrotter",
+    "fr": "Globe-trotteur"
+   },
+   "description": {
+    "en": "Discover 30 biomes. Those you have already visited count.",
+    "fr": "Découvre 30 biomes. Ceux que tu as déjà visités comptent."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "biomes_explored"
+   },
+   "target": 30,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/ruin_seeker",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Ruin seeker",
+    "fr": "Chercheur de ruines"
+   },
+   "description": {
+    "en": "Craft a Structure Compass and choose the ruin you want to find.",
+    "fr": "Fabrique une boussole à structures et choisis la ruine que tu veux trouver."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "structurecompass:structure_compass",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/the_lich",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "The Lich",
+    "fr": "La Liche"
+   },
+   "description": {
+    "en": "Beat the Lich of the Twilight Forest. The final blow has to be yours.",
+    "fr": "Bats la Liche de la Twilight Forest. Le dernier coup doit venir de toi."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "entity_killed",
+    "entity": "twilightforest:lich"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/firebrand",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "Firebrand",
+    "fr": "Tison"
+   },
+   "description": {
+    "en": "Beat Ignis and pick up an Ignitium Ingot.",
+    "fr": "Bats Ignis et ramasse un lingot d’ignitium."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "item_obtained",
+    "item": "cataclysm:ignitium_ingot"
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/cartographer_of_worlds",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "Cartographer of worlds",
+    "fr": "Cartographe des mondes"
+   },
+   "description": {
+    "en": "Discover 45 biomes. Those you have already visited count.",
+    "fr": "Découvre 45 biomes. Ceux que tu as déjà visités comptent."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "biomes_explored"
+   },
+   "target": 45,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/lift_off",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "Lift-off",
+    "fr": "Décollage"
+   },
+   "description": {
+    "en": "Build a rocket and land on the Moon.",
+    "fr": "Construis une fusée et pose-toi sur la Lune."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "stellaris:moon_land",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 3
+     }
+    ]
+   },
+   "target": 1,
+   "version": 2
+  },
+  {
+   "key": "arffornia:frontier/network_of_stones",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "Network of stones",
+    "fr": "Réseau de pierres"
+   },
+   "description": {
+    "en": "Place 5 Waystones in different spots to link your places.",
+    "fr": "Pose 5 Waystones à des endroits différents pour relier tes lieux."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "place_block",
+    "block": "waystones:waystone",
+    "count": true,
+    "distinct_positions": true,
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 5,
+   "version": 3
+  },
+  {
+   "key": "arffornia:frontier/odd_crew",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Odd crew",
+    "fr": "Drôle d’équipage"
+   },
+   "description": {
+    "en": "Take a mountain goat for a boat ride. A boat with a chest has no seat for it.",
+    "fr": "Emmène une chèvre des montagnes en bateau. Un bateau avec coffre n’a pas de place pour elle."
+   },
+   "xp": 100,
+   "arffs": 60,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:husbandry/ride_a_boat_with_a_goat"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/lost_pottery",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Lost pottery",
+    "fr": "Poterie perdue"
+   },
+   "description": {
+    "en": "Brush the suspicious sand or gravel of a ruin and bring back a Pottery Sherd.",
+    "fr": "Brosse le sable ou le gravier suspect d’une ruine et rapporte un tesson de poterie."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:adventure/salvage_sherd"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/return_to_sender",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Return to sender",
+    "fr": "Retour à l’envoyeur"
+   },
+   "description": {
+    "en": "Hit a Ghast’s fireball back at it. The Ghast must fall to its own fire.",
+    "fr": "Renvoie sa boule de feu à un Ghast. Il doit tomber sous son propre feu."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:nether/return_to_sender"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/copper_halls",
+   "path": "frontier",
+   "band": "mid",
+   "name": {
+    "en": "Copper halls",
+    "fr": "Les salles de cuivre"
+   },
+   "description": {
+    "en": "Find a trial chamber deep underground and step inside. A village cartographer sells the map.",
+    "fr": "Trouve une chambre des épreuves sous terre et entre dedans. Le cartographe d’un village en vend la carte."
+   },
+   "xp": 150,
+   "arffs": 80,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:adventure/minecraft_trials_edition"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/the_right_key",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "The right key",
+    "fr": "La bonne clé"
+   },
+   "description": {
+    "en": "Win a Trial Key in a trial chamber and open one of its vaults.",
+    "fr": "Gagne une clé des épreuves dans une chambre des épreuves et ouvre l’un de ses coffres-forts."
+   },
+   "xp": 200,
+   "arffs": 100,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:adventure/under_lock_and_key"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/village_heroes",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "Heroes of the village",
+    "fr": "Les héros du village"
+   },
+   "description": {
+    "en": "Win a raid on a village, together. Beat at least one raider yourself.",
+    "fr": "Repoussez ensemble l’invasion d’un village. Bats au moins un envahisseur toi-même."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:adventure/hero_of_the_village"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/the_shortcut",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "The shortcut",
+    "fr": "Le raccourci"
+   },
+   "description": {
+    "en": "Go in by one portal and come out by another, 7,000 blocks further in the Overworld. In the Nether, that is 875.",
+    "fr": "Entre par un portail et ressors par un autre, 7 000 blocs plus loin à la surface. Dans le Nether, cela fait 875 blocs."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:nether/fast_travel"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/city_of_silence",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "The city of silence",
+    "fr": "La cité du silence"
+   },
+   "description": {
+    "en": "Find 8 Echo Shards in an ancient city and craft a Recovery Compass. Walk softly.",
+    "fr": "Trouve 8 éclats d’écho dans une cité antique et fabrique une boussole de récupération. Marche sans bruit."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "item_crafted",
+    "item": "minecraft:recovery_compass"
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/hot_country",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "Five hot countries",
+    "fr": "Cinq pays brûlants"
+   },
+   "description": {
+    "en": "Visit the five biomes of the Nether. Those you have already seen count.",
+    "fr": "Visite les cinq biomes du Nether. Ceux que tu as déjà vus comptent."
+   },
+   "xp": 300,
+   "arffs": 120,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:nether/explore_nether",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/follow_the_eye",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "Follow the eye",
+    "fr": "Suis l’œil"
+   },
+   "description": {
+    "en": "Throw Eyes of Ender and follow them to the stronghold.",
+    "fr": "Lance des yeux de l’Ender et suis-les jusqu’au fort."
+   },
+   "xp": 200,
+   "arffs": 100,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:story/follow_ender_eye",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  },
+  {
+   "key": "arffornia:frontier/the_dragon",
+   "path": "frontier",
+   "band": "late",
+   "name": {
+    "en": "The dragon",
+    "fr": "Le dragon"
+   },
+   "description": {
+    "en": "Go to the End with your friends and beat the Ender Dragon. The final blow has to be yours.",
+    "fr": "Va dans l’End avec tes amis et bats l’Ender Dragon. Le dernier coup doit venir de toi."
+   },
+   "xp": 400,
+   "arffs": 150,
+   "criteria": {
+    "trigger": "advancement_earned",
+    "advancement": "minecraft:end/kill_dragon",
+    "conditions": [
+     {
+      "type": "stage_at_least",
+      "n": 2
+     }
+    ]
+   },
+   "target": 1,
+   "version": 1
+  }
+ ]
+}

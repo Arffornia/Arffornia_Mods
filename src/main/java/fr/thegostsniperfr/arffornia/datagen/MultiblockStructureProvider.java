@@ -14,6 +14,7 @@ import fr.thegostsniperfr.arffornia.multiblock.MultiblockShapes;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Direction;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
+import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
@@ -198,7 +199,8 @@ public final class MultiblockStructureProvider implements DataProvider {
                 'I', ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState(),
                 'O', ModBlocks.ITEM_OUTPUT_PORT.get().defaultBlockState(),
                 'D', ModBlocks.ENERGY_INPUT_PORT.get().defaultBlockState(),
-                'F', ModBlocks.FLUID_INPUT_PORT.get().defaultBlockState());
+                // the model has its valve at the back, the corner could open at the end too
+                'F', PortBlock.of(PortKind.FLUID_INPUT, Direction.SOUTH));
     }
 
     private static JsonArray assemblerSubstitutes() {

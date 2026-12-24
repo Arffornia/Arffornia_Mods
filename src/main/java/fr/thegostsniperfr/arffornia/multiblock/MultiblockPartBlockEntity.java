@@ -43,11 +43,21 @@ public class MultiblockPartBlockEntity extends BlockEntity {
         this.original = original;
         this.master = master;
         this.port = original.getBlock() instanceof PortBlock portBlock ? portBlock.kind() : null;
-        this.sides = port != null ? new SideConfig(port.sideCycle()) : null;
+        this.sides = sidesOf(original);
         setChanged();
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
+    }
+
+    /** The mouth of a port is open, its other sides are not; a port from before ports had a mouth is open all round. */
+    @Nullable
+    private static SideConfig sidesOf(BlockState original) {
+        if (!(original.getBlock() instanceof PortBlock port)) {
+            return null;
+        }
+        SideConfig sides = new SideConfig(port.kind().sideCycle());
+        return original.getValue(PortBlock.EVERY_SIDE) ? sides : sides.only(port.mouth(original));
     }
 
     public BlockState original() {
@@ -75,6 +85,9 @@ public class MultiblockPartBlockEntity extends BlockEntity {
         setChanged();
         if (level != null) {
             level.invalidateCapabilities(worldPosition);
+            // a pipe draws its joint when its neighbour changes, and players see which sides are open
+            level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
         return Optional.of(mode);
     }
@@ -105,6 +118,18 @@ public class MultiblockPartBlockEntity extends BlockEntity {
         return port != null && port.carriesFluids() && mode != SideMode.NONE ? new PortFluidHandler(this, mode) : null;
     }
 
+    /** The fuel slot or the tank behind this port for a player who uses it: a hand reaches a port from any side, as on the quay. */
+    @Nullable
+    IItemHandler itemsByHand() {
+        return port != null && port.carriesItems() ? new PortItemHandler(this, port, port.sideCycle().getFirst()) : null;
+    }
+
+    /** See {@link #itemsByHand()}. */
+    @Nullable
+    IFluidHandler fluidsByHand() {
+        return port != null && port.carriesFluids() ? new PortFluidHandler(this, port.sideCycle().getFirst()) : null;
+    }
+
     /** The master this part belongs to, when it is loaded and still lists this part. Never loads a chunk. */
     @Nullable
     public MultiblockMachineBlockEntity machine() {
@@ -133,6 +158,9 @@ public class MultiblockPartBlockEntity extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         tag.put("original", NbtUtils.writeBlockState(original));
         tag.put("master", NbtUtils.writeBlockPos(master));
+        if (sides != null) {
+            tag.put("sides", sides.save());
+        }
         return tag;
     }
 
@@ -147,7 +175,7 @@ public class MultiblockPartBlockEntity extends BlockEntity {
         original = NbtUtils.readBlockState(registries.lookupOrThrow(Registries.BLOCK), tag.getCompound("original"));
         master = NbtUtils.readBlockPos(tag, "master").orElse(BlockPos.ZERO);
         port = original.getBlock() instanceof PortBlock portBlock ? portBlock.kind() : null;
-        sides = port != null ? new SideConfig(port.sideCycle()) : null;
+        sides = sidesOf(original);
         if (sides != null) {
             sides.load(tag.getCompound("sides"));
         }

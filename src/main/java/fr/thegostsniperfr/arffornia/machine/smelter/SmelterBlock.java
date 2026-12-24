@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.machine.smelter;
 import com.mojang.serialization.MapCodec;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMasterBlock;
+import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -21,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.Set;
+
 /** The formed Smelter: a 3x3x3 coal-fired kiln (Arffornia_Assets {@code smelter_beehive_s3}) that runs {@code arffornia:machine} recipes whose machine is {@code arffornia:smelter}. */
 public class SmelterBlock extends MultiblockMasterBlock {
     public static final MapCodec<SmelterBlock> CODEC = simpleCodec(SmelterBlock::new);
@@ -35,6 +38,11 @@ public class SmelterBlock extends MultiblockMasterBlock {
         this(Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5F, 6.0F).sound(SoundType.STONE)
                 .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK).lightLevel(state -> state.getValue(LIT) ? 13 : 0));
         registerDefaultState(defaultBlockState().setValue(LIT, false));
+    }
+
+    @Override
+    public Set<PortKind> modelledPorts() {
+        return Set.of(PortKind.ITEM_INPUT, PortKind.ITEM_OUTPUT, PortKind.FIREBOX);
     }
 
     @Override

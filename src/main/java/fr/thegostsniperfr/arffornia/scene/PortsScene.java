@@ -83,6 +83,7 @@ final class PortsScene {
         BlockPos controller = ground.above();
         MachineModelsScene.assemblerDriven(level, player, controller, PortKind.ENERGY_INPUT);
         pipe(level, "basic_universal_cable", controller.offset(-3, 0, -1), Direction.WEST);
+        pipe(level, "basic_mechanical_pipe", controller.offset(2, 0, -2), Direction.NORTH);
         pipe(level, "basic_mechanical_pipe", controller.offset(3, 0, -1), Direction.EAST);
         Vec3 floor = Vec3.atBottomCenterOf(controller);
         Predicate<MinecraftServer> working = server -> ((MultiblockMachineBlockEntity) level.getBlockEntity(controller)).working();
@@ -93,7 +94,7 @@ final class PortsScene {
         };
         return List.of(
                 new Shot("ports_assembler_energy", floor.add(-5, EYE, 2), floor.add(-2, 0.6, -1), Optional.empty(), working, at(NOON).andThen(run), false),
-                new Shot("ports_assembler_fluid", floor.add(5, EYE, 2), floor.add(2, 0.6, -1), Optional.empty(), working, at(NOON), false),
+                new Shot("ports_assembler_fluid", floor.add(5, EYE, -4), floor.add(2, 0.6, -1), Optional.empty(), working, at(NOON), false),
                 new Shot("ports_assembler_energy_night", floor.add(-5, EYE, 2), floor.add(-2, 0.6, -1), Optional.empty(), working, at(MIDNIGHT), false),
                 new Shot("ports_assembler_far", floor.add(-5, EYE, 9), floor.add(0, 1, 0), Optional.empty(), working, at(NOON), false));
     }

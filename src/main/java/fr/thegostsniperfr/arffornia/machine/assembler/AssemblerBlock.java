@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.machine.assembler;
 import com.mojang.serialization.MapCodec;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMasterBlock;
+import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -21,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.Set;
+
 /**
  * The formed Assembler (spec 028): runs {@code arffornia:machine} recipes whose machine is {@code arffornia:assembler}.
  * Its model is Arffornia_Assets {@code assembler}: a 5x2x3 forge line whose chimneys stand one block above the structure.
@@ -38,6 +41,11 @@ public class AssemblerBlock extends MultiblockMasterBlock {
         this(Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)
                 .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK).lightLevel(state -> state.getValue(LIT) ? 13 : 0));
         registerDefaultState(defaultBlockState().setValue(LIT, false));
+    }
+
+    @Override
+    public Set<PortKind> modelledPorts() {
+        return Set.of(PortKind.ITEM_INPUT, PortKind.ITEM_OUTPUT, PortKind.FLUID_INPUT, PortKind.FIREBOX);
     }
 
     @Override

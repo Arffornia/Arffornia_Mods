@@ -4,13 +4,22 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockMasterBlock;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.cache.texture.AutoGlowingTexture;
 import software.bernie.geckolib.model.DefaultedBlockGeoModel;
@@ -41,7 +50,30 @@ public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachin
                        int packedLight, int packedOverlay) {
         if (!machine.parts().isEmpty()) {
             super.render(machine, partialTick, poseStack, buffers, packedLight, packedOverlay);
+            portsBesideTheModel(machine, poseStack, buffers);
         }
+    }
+
+    /** A port the model does not draw shows as the block it is, so that the player finds its mouth. */
+    private static void portsBesideTheModel(MultiblockMachineBlockEntity machine, PoseStack poseStack, MultiBufferSource buffers) {
+        Level level = machine.getLevel();
+        if (level == null) {
+            return;
+        }
+        BlockPos master = machine.getBlockPos();
+        for (BlockPos pos : machine.parts()) {
+            if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && isBesideTheModel(machine.getBlockState(), part.original())) {
+                poseStack.pushPose();
+                poseStack.translate(pos.getX() - master.getX(), pos.getY() - master.getY(), pos.getZ() - master.getZ());
+                Minecraft.getInstance().getBlockRenderer().renderSingleBlock(machine.lookOf(part.original()), poseStack, buffers,
+                        LevelRenderer.getLightColor(level, pos), OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+                poseStack.popPose();
+            }
+        }
+    }
+
+    static boolean isBesideTheModel(BlockState machine, BlockState built) {
+        return built.getBlock() instanceof PortBlock port && machine.getBlock() instanceof MultiblockMasterBlock master && !master.modelledPorts().contains(port.kind());
     }
 
     /** The model's firebox gives way to the port that took its place, which stays a block of its own (Create). */

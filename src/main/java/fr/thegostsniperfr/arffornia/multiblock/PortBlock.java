@@ -27,13 +27,15 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * A block placed in a structure where items or energy go in or out. Inert until the structure is formed. Its front looks
- * at the player who placed it, on a side no full block covers; that is only its look: it works from the same sides and a structure accepts it turned any way.
+ * at the player who placed it, on a side no full block covers, and is the side that works ({@link PortMouth}). A structure
+ * accepts it turned any way and turns it outwards when it forms.
  */
-public class PortBlock extends DirectionalBlock {
-    private static final List<Direction> FRONT_FIRST = List.of(Direction.NORTH, Direction.WEST, Direction.EAST, Direction.SOUTH, Direction.UP, Direction.DOWN);
+public class PortBlock extends DirectionalBlock implements PortMouth {
+    static final List<Direction> FRONT_FIRST = List.of(Direction.NORTH, Direction.WEST, Direction.EAST, Direction.SOUTH, Direction.UP, Direction.DOWN);
 
     /** Flames, rollers and drip move. Never set in the world: a placed port is still, and only the renderer of a formed machine asks for it. */
     public static final BooleanProperty WORKING = BooleanProperty.create("working");
@@ -43,7 +45,7 @@ public class PortBlock extends DirectionalBlock {
     public PortBlock(PortKind kind, Properties properties) {
         super(properties);
         this.kind = kind;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WORKING, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WORKING, false).setValue(EVERY_SIDE, true));
     }
 
     private static volatile Map<PortKind, Block> byKind;
@@ -60,19 +62,33 @@ public class PortBlock extends DirectionalBlock {
     }
 
     public static BlockState of(PortKind kind, Direction front) {
-        return of(kind).defaultBlockState().setValue(FACING, front);
+        return facing(of(kind).defaultBlockState(), front);
     }
 
-    /** The same structure, front to the north, with each port turned to a side that leads out of it, its front if it can. */
+    private static BlockState facing(BlockState state, Direction front) {
+        return state.setValue(FACING, front).setValue(EVERY_SIDE, false);
+    }
+
+    @Override
+    public Direction mouth(BlockState state) {
+        return state.getValue(FACING);
+    }
+
+    @Override
+    public BlockState turned(BlockState state, Direction side) {
+        return facing(state, side);
+    }
+
+    /** The same structure, front to the north, with each port turned to a side that leads out of it: the one it has if it can, else the front. */
     public static List<BlockPlacement> turnedOutwards(List<BlockPlacement> structure) {
         List<BlockPos> taken = structure.stream().filter(block -> !block.state().isAir()).map(BlockPlacement::pos).toList();
         return structure.stream().map(block -> !(block.state().getBlock() instanceof PortBlock) ? block
-                : FRONT_FIRST.stream().filter(side -> leadsOut(taken, block.pos(), side)).findFirst()
-                .map(side -> new BlockPlacement(block.pos(), block.state().setValue(FACING, side))).orElse(block)).toList();
+                : Stream.concat(Stream.of(block.state().getValue(FACING)), FRONT_FIRST.stream()).filter(side -> leadsOut(taken, block.pos(), side)).findFirst()
+                .map(side -> new BlockPlacement(block.pos(), facing(block.state(), side))).orElse(block)).toList();
     }
 
     /** Whether the structure has nothing ahead of {@code from}: a hollow one has free places that lead nowhere. */
-    private static boolean leadsOut(List<BlockPos> taken, BlockPos from, Direction side) {
+    static boolean leadsOut(List<BlockPos> taken, BlockPos from, Direction side) {
         return taken.stream().noneMatch(pos -> {
             int ahead = pos.subtract(from).get(side.getAxis()) * side.getAxisDirection().getStep();
             return ahead > 0 && pos.equals(from.relative(side, ahead));
@@ -84,7 +100,7 @@ public class PortBlock extends DirectionalBlock {
     }
 
     /** A use of this port by hand once its structure is formed, on both sides; passing it on opens the machine's menu. */
-    public ItemInteractionResult useFormed(ItemStack stack, MultiblockPartBlockEntity part, Player player, Direction face) {
+    public ItemInteractionResult useFormed(ItemStack stack, MultiblockPartBlockEntity part, Player player) {
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
@@ -95,7 +111,7 @@ public class PortBlock extends DirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, WORKING);
+        builder.add(FACING, WORKING, EVERY_SIDE);
     }
 
     @Override
@@ -107,7 +123,7 @@ public class PortBlock extends DirectionalBlock {
         if (towardsPlayer.get(1).getAxis().isVertical()) {
             Collections.swap(towardsPlayer, 1, 2);
         }
-        return defaultBlockState().setValue(FACING, towardsPlayer.stream().filter(side -> !isCovered(context, side)).findFirst().orElse(towardsPlayer.getFirst()));
+        return facing(defaultBlockState(), towardsPlayer.stream().filter(side -> !isCovered(context, side)).findFirst().orElse(towardsPlayer.getFirst()));
     }
 
     /** From an angle a player looks along a wall more than at it: the nearest side is then the next block of the wall. */

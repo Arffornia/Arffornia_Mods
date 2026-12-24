@@ -208,7 +208,7 @@ public final class GasPortGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void aFaceSwitchedOffTakesNoContainer(GameTestHelper helper) {
+    public static void aContainerEmptiesByHandIntoAFaceSwitchedOffForPipes(GameTestHelper helper) {
         FakePlayer player = SettlingTankGameTests.player(helper, GameTestIds.next());
         SettlingTankGameTests.formedBy(helper, TANK, Map.of(INPUT, port("input")), player);
         ((MultiblockPartBlockEntity) helper.getBlockEntity(INPUT)).cycleSide(FACE);
@@ -216,7 +216,8 @@ public final class GasPortGameTests {
 
         use(helper, player, full);
 
-        assertAmount(helper, "Oxygen kept in the container", 500, MekanismTestSupport.held(full));
+        helper.assertFalse(MekanismTestSupport.exposesGas(helper.getLevel(), helper.absolutePos(INPUT), FACE), "The face is off for pipes");
+        assertAmount(helper, "Oxygen left in the container", 0, MekanismTestSupport.held(full));
         helper.succeed();
     }
 

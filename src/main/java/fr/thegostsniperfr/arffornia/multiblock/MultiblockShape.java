@@ -25,6 +25,11 @@ public interface MultiblockShape {
      */
     List<BlockPlacement> missing(BlockGetter level, BlockPos trigger, Direction preferredFacing);
 
+    /** The side the plan opens the port at {@code pos} of a structure it matched; empty when it expects no port there. */
+    default Optional<Direction> mouth(Formation formation, BlockPos pos) {
+        return Optional.empty();
+    }
+
     /** Why the structure does not form, for the player, when the count of missing blocks does not say it. */
     default Optional<Component> problem(BlockGetter level, BlockPos trigger, Component machine) {
         return Optional.empty();

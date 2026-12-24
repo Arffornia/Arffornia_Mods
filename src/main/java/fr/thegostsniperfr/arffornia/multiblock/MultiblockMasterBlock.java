@@ -19,6 +19,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The block a structure's trigger becomes once formed. It holds the {@link MultiblockMachineBlockEntity}, is drawn by
@@ -34,6 +35,11 @@ public abstract class MultiblockMasterBlock extends MachineBlock {
      * may lower a cap, never raise it). Throws {@link IllegalArgumentException} with the reason.
      */
     public void checkShape(MultiblockShape shape) {
+    }
+
+    /** The ports the machine's own model draws, each on the side the plan gives it. Any other port shows as the block it is. */
+    public Set<PortKind> modelledPorts() {
+        return Set.of();
     }
 
     /** One {@code animateTick} of smoke from a chimney's mouth. */

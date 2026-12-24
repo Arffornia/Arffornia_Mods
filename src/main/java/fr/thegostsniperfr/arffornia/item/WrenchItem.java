@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.item;
 
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.SideMode;
 import fr.thegostsniperfr.arffornia.machine.accelerator.AcceleratorLinks;
 import fr.thegostsniperfr.arffornia.machine.accelerator.InjectorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.accelerator.PylonBlock;
@@ -14,7 +15,9 @@ import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
+import fr.thegostsniperfr.arffornia.multiblock.PortMouth;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,7 +36,7 @@ import java.util.List;
 /**
  * Forms a structure when used on its trigger block, links a heliostat mirror to a receiver (mirror first), links the
  * nodes of a Particle Accelerator ring (sneaking: opens a pylon's screen, or checks the Injector's ring), and switches
- * a formed port's or a single-block machine's face. Sneaking with it picks an unformed multiblock block back up, and changes nothing on a formed one. Runs before the block's own interaction, so wrenching a formed part
+ * a formed port's or a single-block machine's face, or turns a port that is not formed yet. Sneaking with it picks an unformed multiblock block back up, and changes nothing on a formed one. Runs before the block's own interaction, so wrenching a formed part
  * does not open the machine.
  */
 public class WrenchItem extends Item {
@@ -93,10 +96,13 @@ public class WrenchItem extends Item {
         }
         if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.port().isPresent()) {
             if (context.getPlayer() instanceof ServerPlayer player && Multiblocks.mayConfigure(player, part)) {
-                part.cycleSide(context.getClickedFace()).ifPresent(mode -> player.displayClientMessage(Component.translatable(
-                        "chat.arffornia.multiblock.port_side",
-                        Component.translatable("gui.arffornia.machine.face." + context.getClickedFace().getSerializedName()),
-                        Component.translatable(mode.translationKey())), true));
+                part.cycleSide(context.getClickedFace()).ifPresent(mode -> tellSide(player, context.getClickedFace(), mode));
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
+        if (level.getBlockState(pos).getBlock() instanceof PortMouth port) {
+            if (context.getPlayer() instanceof ServerPlayer player) {
+                wrenchPort(level, pos, player, port, context.getClickedFace());
             }
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
@@ -116,6 +122,24 @@ public class WrenchItem extends Item {
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
         return InteractionResult.PASS;
+    }
+
+    /** A loose port turns its mouth to the side clicked, or away from it; one that stayed itself in a machine opens or closes that side. */
+    private static void wrenchPort(Level level, BlockPos pos, ServerPlayer player, PortMouth port, Direction side) {
+        if (!Multiblocks.isLoosePart(level, pos)) {
+            if (level.getBlockEntity(pos) instanceof FormsInPlace part && Multiblocks.mayConfigure(player, part)) {
+                port.cycleSide(level, pos, side).ifPresent(mode -> tellSide(player, side, mode));
+            }
+            return;
+        }
+        if (level.mayInteract(player, pos)) {
+            port.turn(level, pos, port.mouth(level.getBlockState(pos)) == side ? side.getOpposite() : side);
+        }
+    }
+
+    private static void tellSide(ServerPlayer player, Direction side, SideMode mode) {
+        player.displayClientMessage(Component.translatable("chat.arffornia.multiblock.port_side",
+                Component.translatable("gui.arffornia.machine.face." + side.getSerializedName()), Component.translatable(mode.translationKey())), true);
     }
 
     /** Breaks the block like a player would, so protections have their say, and hands it over. */

@@ -87,6 +87,7 @@ Topic gotchas live in path-scoped rules, loaded when you touch matching files:
 | `.claude/rules/gui.md` | GUI design system, gui-lint, title screen, screenshot tests |
 | `.claude/rules/ponder-client-defaults.md` | Ponder scenes, pack key defaults, other mods' client settings |
 | `.claude/rules/machines-multiblocks.md` | Multiblocks, heliostat, particle accelerator, GeckoLib models |
+| `.claude/rules/sounds.md` | Sounds of the rocket, the quay and the machines |
 | `.claude/rules/earlywindow.md` | Early loading window, motion tests |
 | `.claude/rules/build-config-gametest.md` | `build.gradle`, config secrets, GameTest ids and pack mods |
 | `.claude/rules/performance.md` | Performance benchmark, budgets, model budgets (spec 032) |

@@ -80,7 +80,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Security issu
 ## License
 Code: [MIT](LICENSE), © Brian Perret and Arffornia contributors.
 Textures, models and other art under `src/main/resources/assets/arffornia/`: [CC BY 4.0](LICENSE-ASSETS);
-credit "Brian Perret and Arffornia contributors".
+credit "Brian Perret and Arffornia contributors". The sounds are part of it: they are computed by `tools/sounds` of
+Arffornia_Assets (`docs/SOUNDS.md` there), with no recording and no downloaded sample.
 `TEMPLATE_LICENSE.txt` is the NeoForge MDK template's MIT license; it stays because the build files derive from the MDK.
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

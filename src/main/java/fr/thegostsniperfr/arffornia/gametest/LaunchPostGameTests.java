@@ -7,10 +7,13 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
+import fr.thegostsniperfr.arffornia.sound.ModSounds;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -97,6 +100,30 @@ public final class LaunchPostGameTests {
         helper.assertTrue(isMoved && stored(menu, Items.IRON_INGOT) == 10 && player.getInventory().countItem(Items.IRON_INGOT) == 2, "10 of the 12 ingots go in");
         helper.assertTrue(player.getInventory().countItem(Items.STICK) == 5, "the sticks stay");
         close(helper, player, menu);
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void whatLandsOnTheQuayIsHeardByWhoeverStandsThere(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorMenu menu = open(helper, player, team, new ItemStack(Items.IRON_INGOT, 6));
+        ServerPlayer near = TeamGoalGameTests.join(helper, GameTestIds.next()), far = TeamGoalGameTests.join(helper, GameTestIds.next());
+        Vec3 post = Vec3.atCenterOf(menu.blockEntity.getBlockPos());
+        near.moveTo(post.add(20, 0, 0));
+        far.moveTo(post.add(60, 0, 0));
+
+        menu.clickMenuButton(player, SpaceElevatorMenu.DEPOSIT_ALL);
+        boolean nearHears = hearsTheClunk(near), farHears = hearsTheClunk(far);
+
+        near.server.getPlayerList().remove(near);
+        far.server.getPlayerList().remove(far);
+        helper.assertTrue(nearHears && !farHears, "20 blocks away: " + nearHears + ", 60 blocks away: " + farHears);
+        close(helper, player, menu);
+    }
+
+    private static boolean hearsTheClunk(ServerPlayer player) {
+        return ClientPackets.vanillaSentTo(player, ClientboundSoundPacket.class)
+                .anyMatch(packet -> packet.getSound().value() == ModSounds.DELIVERY_CLUNK.get() && packet.getSource() == SoundSource.BLOCKS);
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)

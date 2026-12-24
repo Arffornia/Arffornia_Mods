@@ -34,6 +34,8 @@ import java.util.OptionalInt;
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class StageTitle {
+    /** A screen kept the title waiting longer than this: the lift-off is over. */
+    private static final long STILL_LIFTING_MS = 4000;
     private static final long SHOWN_MS = 12_000, SLIDE_MS = 500;
     private static final float TITLE = 34, SMALL = 9;
     private static final int LINE = 12, WIDTH = 156, PAD = 9;
@@ -47,6 +49,7 @@ public final class StageTitle {
     @Nullable
     private static ClientboundStageOpenedPacket shown;
     private static long shownMs;
+    private static long toldAt;
     private static long lastFrame;
 
     private StageTitle() {
@@ -71,6 +74,7 @@ public final class StageTitle {
     public static void show(ClientboundStageOpenedPacket news) {
         shown = news;
         shownMs = 0;
+        toldAt = Util.getMillis();
     }
 
     @SubscribeEvent
@@ -94,10 +98,11 @@ public final class StageTitle {
     private static Component sentence(ClientboundStageOpenedPacket news) {
         String how = WebProgression.isAvailable() ? "graph" : "post";
         Component key = Keybindings.OPEN_GRAPH_KEY.getTranslatedKeyMessage();
+        String count = news.goals() == 1 ? "goals_one." : "goals.";
         if (news.hasGoal() && news.goals() > 0) {
-            return text("goals.busy", news.goals());
+            return text(count + "busy", news.goals());
         }
-        return news.goals() > 0 ? text("goals." + how, news.goals(), key) : text("next." + how, key);
+        return news.goals() > 0 ? text(count + how, news.goals(), key) : text("next." + how, key);
     }
 
     private static void render(GuiGraphics g) {
@@ -113,6 +118,9 @@ public final class StageTitle {
                 card(g, text("countdown"), text("countdown.seconds", left.getAsInt()), List.of(), 1);
             }
             return;
+        }
+        if (shownMs == 0 && shown.isLiftingOff() && now - toldAt > STILL_LIFTING_MS) {
+            shown = new ClientboundStageOpenedPacket(shown.stage(), shown.goals(), shown.hasGoal(), false);
         }
         if (shownMs == 0 && !shown.isLiftingOff()) {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1, 0.7F));

@@ -577,7 +577,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         if (buildTab) {
             return say(isBuilding() ? "chip.building" : "chip.built");
         }
-        if (isBuilding() && this.menu.launchState().isReady()) {
+        if (isBuilding() && !isChoosing() && this.menu.launchState().isReady()) {
             return say("chip.ready_small");
         }
         return say("chip." + (isChoosing() ? "no_goal" : this.menu.launchState().kind().name().toLowerCase(Locale.ROOT)));

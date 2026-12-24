@@ -38,25 +38,28 @@ public final class RocketPad {
         }
     }
 
-    private record Saved(int level, Optional<RocketShow> show, long loadingSince, int flownStage, List<String> module, List<String> aboard) {
+    private record Saved(int level, Optional<RocketShow> show, long loadingSince, int flownStage, boolean isForAStage, List<String> module, List<String> aboard) {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.intRange(0, RocketSite.LAST_LEVEL).fieldOf("level").forGetter(Saved::level),
                 RocketShow.CODEC.optionalFieldOf("show").forGetter(Saved::show),
                 Codec.LONG.optionalFieldOf("loading_since", NOT_LOADING).forGetter(Saved::loadingSince),
                 Codec.INT.optionalFieldOf("flown_stage", NOT_KNOWN).forGetter(Saved::flownStage),
+                Codec.BOOL.optionalFieldOf("for_a_stage", false).forGetter(Saved::isForAStage),
                 Codec.STRING.listOf().optionalFieldOf("module", List.of()).forGetter(Saved::module),
                 Codec.STRING.listOf().optionalFieldOf("aboard", List.of()).forGetter(Saved::aboard)
         ).apply(instance, Saved::new));
     }
 
     public static final Codec<RocketPad> CODEC = Saved.CODEC.xmap(RocketPad::new, pad ->
-            new Saved(pad.level, Optional.ofNullable(pad.show), pad.loadingSince, pad.flownStage, List.copyOf(pad.module), pad.aboard));
+            new Saved(pad.level, Optional.ofNullable(pad.show), pad.loadingSince, pad.flownStage, pad.isForAStage, List.copyOf(pad.module), pad.aboard));
 
     private int level;
     @Nullable
     private RocketShow show;
     private long loadingSince = NOT_LOADING;
     private int flownStage = NOT_KNOWN;
+    /** The flight under way counts for {@link #flownStage}; false for a goal's flight, even one expected to open a stage. */
+    private boolean isForAStage;
     /** Item ids of the module brought here since the last stage opened, and those the crane takes aboard for the flight under way. */
     private final List<String> module = new ArrayList<>();
     private List<String> aboard = List.of();
@@ -69,6 +72,7 @@ public final class RocketPad {
         show = saved.show().orElse(null);
         loadingSince = saved.loadingSince();
         flownStage = saved.flownStage();
+        isForAStage = saved.isForAStage();
         module.addAll(saved.module());
         aboard = saved.aboard();
     }
@@ -89,6 +93,7 @@ public final class RocketPad {
     /** Replaces the flight as it is; for commands and pictures. */
     public void setShow(@Nullable RocketShow show) {
         this.show = show;
+        isForAStage = false;
         loadingSince = NOT_LOADING;
         aboard = List.of();
     }
@@ -153,6 +158,7 @@ public final class RocketPad {
         }
         long lever = tick + loadingLeft(tick);
         show = RocketShow.at(size, level, lever);
+        isForAStage = false;
         loadingSince = NOT_LOADING;
         aboard = List.of();
         return lever - tick;
@@ -177,13 +183,15 @@ public final class RocketPad {
             loadingSince = NOT_LOADING;
             aboard = List.copyOf(module);
             opening = Opening.LEAVES;
-        } else if (!show.holding() && (show.seconds(tick) < 1 || isStageStillDown(tick))) {
+        } else if (!show.holding() && (show.seconds(tick) < 1 || show.size() == RocketShow.Size.STAGE && !isForAStage)) {
+            // The website may answer long after the lift-off: the goal's flight that opened the stage was the big one already.
             show = RocketShow.at(RocketShow.Size.STAGE, show.level(), show.leverTick());
             opening = Opening.CARRIED;
         } else {
             return Opening.WAITS;
         }
         flownStage = openStage;
+        isForAStage = true;
         module.clear();
         return opening;
     }

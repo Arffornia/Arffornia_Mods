@@ -49,7 +49,7 @@ public final class StageNews {
             return;
         }
         boolean isNews = told.progressionId() == team && told.stage() < stage;
-        if (isNews && (!player.isAlive() || TutorialDimension.hasPlotInventory(player) || SpaceElevatorBlockEntity.holdsStageNews(server, team, stage))) {
+        if (isNews && (!player.isAlive() || TutorialDimension.hasPlotInventory(player) || SpaceElevatorBlockEntity.holdsStageNews(player, team, stage))) {
             return;
         }
         player.setData(ModAttachments.STAGE_TOLD, new Told(team, stage));

@@ -20,6 +20,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -171,6 +172,28 @@ public final class StageOpeningGameTests {
             List<ClientboundStageOpenedPacket> news = news(mate);
             helper.assertTrue(news.size() == 1 && news.getFirst().stage() == 2 && news.getFirst().isLiftingOff(), "once, at lift-off, got " + news);
             site.done(mate);
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 200)
+    public static void afterARestartThePlayerAtTheSiteStillReadsTheTitleAtLiftoff(GameTestHelper helper) {
+        Site site = Site.atStageOne(helper);
+        site.elevator.pad().stageWas(1);
+        CompoundTag saved = site.elevator.saveWithFullMetadata(helper.getLevel().registryAccess());
+        BlockPos post = site.elevator.getBlockPos();
+        ServerPlayer mate = site.mate();
+        site.open(2);
+        helper.getLevel().removeBlockEntity(post);
+        helper.getLevel().setBlockEntity(BlockEntity.loadStatic(post, helper.getLevel().getBlockState(post), saved, helper.getLevel().registryAccess()));
+        Site loaded = new Site(helper, site.team, site.builder, (SpaceElevatorBlockEntity) helper.getLevel().getBlockEntity(post));
+
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(loaded.flight() == RocketShow.Size.STAGE && news(mate).isEmpty(), "the flight gets ready and the title waits for it, got " + loaded.flight() + " and " + news(mate));
+            loaded.jump(loaded.elevator.pad().show().timing().liftoff);
+        });
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(news(mate).size() == 1 && news(mate).getFirst().isLiftingOff(), "once, at lift-off, got " + news(mate));
+            loaded.done(mate);
         });
     }
 

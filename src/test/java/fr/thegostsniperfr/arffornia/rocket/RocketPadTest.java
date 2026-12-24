@@ -153,6 +153,19 @@ class RocketPadTest {
         assertEquals(List.of("arffornia:seed_core"), read.aboard());
     }
 
+    @Test
+    void aGoalsBigFlightCountsForItsStageEvenWhenTheWebsiteAnswersAfterLiftoff() {
+        RocketPad pad = atStageOne();
+        pad.launch(RocketShow.Size.STAGE, NOW);
+
+        RocketPad.Opening late = pad.openStage(2, NOW + 400);
+        RocketPad.Opening nextStage = pad.openStage(3, NOW + 500);
+
+        assertEquals(RocketPad.Opening.CARRIED, late);
+        assertEquals(RocketPad.Opening.WAITS, nextStage);
+        assertEquals(NOW, pad.show().leverTick());
+    }
+
     private static RocketPad atStageOne() {
         RocketPad pad = new RocketPad();
         pad.stageWas(1);

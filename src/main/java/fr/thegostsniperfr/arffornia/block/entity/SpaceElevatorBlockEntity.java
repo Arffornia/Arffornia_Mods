@@ -95,6 +95,8 @@ import java.util.stream.Collectors;
 public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvider {
     /** Players this close to the site read its news on screen, not in the chat. */
     private static final double WATCH_WITHIN = 160;
+    /** A player this near keeps the site's chunk ticking at any simulation distance the game allows. */
+    private static final double WAKES_WITHIN = 64;
     /** The refund of an old tower falls at the post. */
     private static final double PICK_UP_WITHIN = 16;
     /** For this long after it leaves its pad the rocket is what everybody looks at. */
@@ -767,9 +769,15 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         });
     }
 
-    /** Whether the team hears of {@code stage} at a lift-off that is on its way. */
-    public static boolean holdsStageNews(MinecraftServer server, long progressionId, int stage) {
-        return loaded(server, progressionId).filter(elevator -> elevator.phase >= ElevatorPhases.LAST && elevator.pad.holdsNews(stage, elevator.level.getGameTime())).isPresent();
+    /** Whether {@code player} hears of {@code stage} at a lift-off that is on its way, or that the site they stand at will start once it is loaded. */
+    public static boolean holdsStageNews(ServerPlayer player, long progressionId, int stage) {
+        PlacedElevators placed = PlacedElevators.get(player.server);
+        SpaceElevatorBlockEntity elevator = loaded(player.server, progressionId).orElse(null);
+        if (elevator != null && elevator.isAwake) {
+            return elevator.phase >= ElevatorPhases.LAST && elevator.pad.holdsNews(stage, elevator.level.getGameTime());
+        }
+        return placed.phaseOf(progressionId) >= ElevatorPhases.LAST
+                && placed.first(progressionId).filter(at -> at.dimension() == player.level().dimension() && at.pos().closerToCenterThan(player.position(), WAKES_WITHIN)).isPresent();
     }
 
     /** Whether the big flight of the team's rocket is lifting off right now. */

@@ -222,7 +222,7 @@ public final class FirstLineGameTests {
                     use(player, new ItemStack(ModItems.WRENCH.get()), HOPPER, Direction.SOUTH);
 
                     helper.assertTrue("open_port".equals(afterHand), "looking into the hopper opens nothing, got " + afterHand);
-                    helper.assertTrue("fill_bucket".equals(session(player).step().id()), "the Wrench opens the port, got " + session(player).step().id());
+                    helper.assertTrue("flow".equals(session(player).step().id()), "the Wrench opens the port, got " + session(player).step().id());
                     leaveServer(player);
                 })
                 .thenSucceed();

@@ -83,7 +83,7 @@ public final class TutorialFormat {
             Map.entry("power_on", new Action(Args.of(Set.of("group"), NONE), true, true)),
             Map.entry("launch_tower", new Action(Args.of(NONE, NONE), false, true)),
             Map.entry("sound", new Action(Args.of(Set.of("id"), Set.of("volume", "pitch")), false, false)),
-            Map.entry("particles", new Action(Args.of(Set.of("id"), Set.of("pos", "count")), false, false)),
+            Map.entry("particles", new Action(Args.of(Set.of("id"), Set.of("pos", "count", "item")), false, false)),
             Map.entry("teleport", new Action(Args.of(Set.of("pos"), Set.of("yaw", "pitch")), false, true)));
 
     /**

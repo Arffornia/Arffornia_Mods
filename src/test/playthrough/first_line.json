@@ -254,6 +254,21 @@
       ]
     },
     {
+      "id": "flow",
+      "target_s": 8,
+      "budget_s": 20,
+      "clues": [
+        "charcoal",
+        "Firebox"
+      ],
+      "actions": [
+        {
+          "do": "wait",
+          "s": 2
+        }
+      ]
+    },
+    {
       "id": "fill_bucket",
       "target_s": 40,
       "budget_s": 80,

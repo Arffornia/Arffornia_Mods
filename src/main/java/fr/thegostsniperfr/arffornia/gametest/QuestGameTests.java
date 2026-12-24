@@ -388,4 +388,22 @@ public final class QuestGameTests {
         leaveServer(friend);
         helper.succeed();
     }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aResetReachesThePlayerWhoRespawnedDuringTheLogin(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        craftClocks(player, 3);
+        leaveServer(player);
+        Quests.forget(player.server, player.getUUID());
+        ServerPlayer loggedIn = TutorialPlotGameTests.join(player.server, player.getGameProfile(), helper.getLevel());
+        ServerPlayer respawned = player.server.getPlayerList().respawn(loggedIn, false, Entity.RemovalReason.KILLED);
+        boolean stillHad = isDone(respawned, COGS);
+
+        Quests.onJoin(loggedIn);
+
+        helper.assertTrue(stillHad, "the respawned player had the quest");
+        helper.assertTrue(!isDone(respawned, COGS), "the quest can be done again");
+        leaveServer(respawned);
+        helper.succeed();
+    }
 }

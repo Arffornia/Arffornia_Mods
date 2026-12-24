@@ -127,7 +127,12 @@ public final class Quests {
     }
 
     /** Once the website knows the player: reads their path, and reports what a crash or an outage left unreported. */
-    public static void onJoin(ServerPlayer player) {
+    public static void onJoin(ServerPlayer loggedIn) {
+        // A respawn during the login replaced the player the sync started with.
+        ServerPlayer player = loggedIn.server.getPlayerList().getPlayer(loggedIn.getUUID());
+        if (player == null) {
+            return;
+        }
         QuestOutbox outbox = QuestOutbox.get(player.server);
         if (outbox.takeReset(player.getUUID())) {
             clear(player);

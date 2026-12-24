@@ -45,7 +45,6 @@ public final class AcceleratorLinks {
         if (!Multiblocks.mayConfigure(player, ring)) {
             return Use.REFUSED;
         }
-        ring.claimOwner(player.getUUID());
         LinkOutcome outcome = ring.link(level, pending.pos(), node);
         switch (outcome.result()) {
             case REFUSED -> {
@@ -82,7 +81,6 @@ public final class AcceleratorLinks {
             if (!Multiblocks.mayConfigure(player, injector)) {
                 return Use.REFUSED;
             }
-            injector.claimOwner(player.getUUID());
             wrench.set(ModDataComponents.WRENCH_LINK.get(), GlobalPos.of(level.dimension(), node.immutable()));
             player.displayClientMessage(Component.translatable("chat.arffornia.accelerator.injector_selected"), true);
             return Use.SELECTED;

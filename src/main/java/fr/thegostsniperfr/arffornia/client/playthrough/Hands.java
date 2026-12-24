@@ -628,7 +628,13 @@ final class Hands {
     }
 
     private void goWhereVisible(BlockPos pos, Direction face) {
-        walkPath(findPath(cell -> seesNow(Vec3.atBottomCenterOf(cell).add(0, 1.62, 0), pos, face), "a spot from where " + pos.toShortString() + " is in reach and in view"));
+        walkPath(findPath(cell -> seesFromAnywhereIn(cell, pos, face), "a spot from where " + pos.toShortString() + " is in reach and in view"));
+    }
+
+    /** Client thread. A walk ends up to a quarter block off the centre, so a view that only the centre has is no use. */
+    private boolean seesFromAnywhereIn(BlockPos cell, BlockPos pos, Direction face) {
+        Vec3 eye = Vec3.atBottomCenterOf(cell).add(0, 1.62, 0);
+        return seesNow(eye, pos, face) && Direction.Plane.HORIZONTAL.stream().allMatch(side -> seesNow(eye.relative(side, 0.25), pos, face));
     }
 
     private boolean free(BlockPos pos) {

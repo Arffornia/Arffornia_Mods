@@ -308,6 +308,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     public int[] tutorialWidget(String id) {
         return switch (id) {
             case "launch" -> launchButton != null && launchButton.visible ? bounds(launchButton) : null;
+            case "choose" -> chooseButton != null && chooseButton.visible ? bounds(chooseButton) : null;
             case "build" -> buildButton != null && buildButton.visible ? bounds(buildButton) : null;
             case "deliver" -> deliverButton != null && deliverButton.visible ? bounds(deliverButton) : null;
             case "build_tab" -> tabBounds(buildTabX, buildTabW);

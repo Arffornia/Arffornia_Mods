@@ -91,7 +91,7 @@
     },
     {
       "id": "deliver_goal",
-      "about": "Restarts the tutorial first (pause menu, confirmed): the steps done in the world (crafted, placed and founded Elevator) pass by themselves, so does the goal, which is still the target, and the delivery goes on. After it the Elevator proposes the next goal: the graph opens from there, and one click targets it, which brings the Launch button back.",
+      "about": "Restarts the tutorial first (pause menu, confirmed): the steps done in the world (crafted, placed and founded Elevator) pass by themselves, so does the goal, which is still the target, and the delivery goes on. The launch closes the screen, so that the player sees it. Opened again, the Elevator proposes the next goals: the graph opens from there, and picking one brings the Launch button back.",
       "target_s": 75,
       "budget_s": 180,
       "clues": ["what your Space Elevator shows", "Restart tutorial", "Click the outlined items to put them on the quay", "Press Launch"],
@@ -107,6 +107,8 @@
         {"do": "wait", "s": 2}
       ],
       "after": [
+        {"do": "use", "target": "block:arffornia:space_elevator"},
+        {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
         {"do": "click_text", "text": "gui.arffornia.space_elevator.open_graph"},
         {"do": "wait_screen", "screen": "WebProgressionScreen"},
         {"do": "escape"},
@@ -114,6 +116,7 @@
         {"do": "use", "target": "block:arffornia:space_elevator"},
         {"do": "wait_screen", "screen": "SpaceElevatorScreen"},
         {"do": "click_text", "text": {"en": "First automation", "fr": "Première automatisation"}},
+        {"do": "click_widget", "id": "choose"},
         {"do": "expect_widget", "id": "launch"},
         {"do": "escape"},
         {"do": "expect_toast", "text": "tutorial.arffornia.first_steps.deliver_goal.done"}

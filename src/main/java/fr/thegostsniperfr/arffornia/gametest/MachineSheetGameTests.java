@@ -149,4 +149,18 @@ public final class MachineSheetGameTests {
                 && after.drive().equals(Optional.of(kinetic)), "Expected the kinetic port to replace " + asked + ", got " + placed);
         helper.succeed();
     }
+
+    @GameTest(template = PLATFORM, batch = CHOICE_BATCH)
+    public static void onlyAnEnergyPortAsksThePlayerForFe(GameTestHelper helper) {
+        Block energy = ModBlocks.ENERGY_INPUT_PORT.get();
+        MachineSheet assembler = sheet(helper, ModBlocks.ASSEMBLER_CONTROLLER.get());
+
+        boolean withPort = assembler.takesEnergy();
+        assembler.choose(ModBlocks.FIREBOX.get());
+        boolean withFirebox = sheet(helper, ModBlocks.ASSEMBLER_CONTROLLER.get()).takesEnergy();
+        assembler.choose(energy);
+
+        helper.assertTrue(withPort && !withFirebox, "Expected FE with the port only, got " + withPort + " and " + withFirebox);
+        helper.succeed();
+    }
 }

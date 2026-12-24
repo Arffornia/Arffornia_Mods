@@ -102,6 +102,11 @@ public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
                 .filter(block -> block instanceof PortBlock port ? DRIVES.contains(port.kind()) : !options(block).isEmpty()).findFirst();
     }
 
+    /** Whether the drive the player chose is fed with FE; a fire or a shaft hides that cost from them. */
+    public boolean takesEnergy() {
+        return drive().map(block -> block instanceof PortBlock port && port.kind() == PortKind.ENERGY_INPUT).orElse(true);
+    }
+
     /** What the machine also accepts, in a limited number, without needing it. */
     public List<Block> extras() {
         return pattern.blocks().stream().flatMap(block -> pattern.choice(block).extras().stream()).distinct().toList();

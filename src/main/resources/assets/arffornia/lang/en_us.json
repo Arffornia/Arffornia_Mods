@@ -1180,7 +1180,7 @@
   "gui.arffornia.guide.connect.rotation": "A Create shaft at %s RPM or more.",
   "gui.arffornia.guide.connect.smelter.item_input_port": "Set a hopper on top.",
   "gui.arffornia.guide.connect.smelter.item_output_port": "Steel comes out here.",
-  "gui.arffornia.guide.connect.smelter.fluid_output_port": "Optional: replaces a brick on layer 2. Charcoal needs it.",
+  "gui.arffornia.guide.connect.smelter.fluid_output_port": "Optional: replaces a brick on layer 2. Only to make charcoal from wood.",
   "gui.arffornia.guide.connect.assembler.item_input_port": "Put the items here.",
   "gui.arffornia.guide.connect.assembler.fluid_input_port": "Pour it in by bucket or pipe.",
   "gui.arffornia.guide.connect.assembler.item_output_port": "The part comes out here.",

@@ -1,11 +1,13 @@
 package fr.thegostsniperfr.arffornia.client.jei;
 
 import fr.thegostsniperfr.arffornia.machine.MachineType;
+import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocusGroup;
@@ -128,6 +130,13 @@ public class MachineRecipeCategory implements IRecipeCategory<RecipeHolder<Machi
         arrow.draw(graphics, 80, 1);
         graphics.drawString(Minecraft.getInstance().font, Component.translatable("jei.arffornia.machine.time", recipe.time() / 20.0F),
                 40, 26, TEXT, false);
-        graphics.drawString(Minecraft.getInstance().font, Component.translatable("jei.arffornia.machine.energy", recipe.energy()), 40, 36, TEXT, false);
+    }
+
+    /** Laid out once per card, as reading the machine's sheet at every frame would cost too much. */
+    @Override
+    public void createRecipeExtras(IRecipeExtrasBuilder builder, RecipeHolder<MachineRecipe> holder, IFocusGroup focuses) {
+        if (MachineSheet.definition(machine.id().getPath()).map(definition -> MachineSheet.of(definition).takesEnergy()).orElse(true)) {
+            builder.addText(Component.translatable("jei.arffornia.machine.energy", holder.value().energy()), WIDTH - 40, 10).setPosition(40, 36).setColor(TEXT);
+        }
     }
 }

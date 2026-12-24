@@ -304,7 +304,7 @@ public final class GuiLintRun {
         mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("site_toast") && !name.startsWith("launch_strip") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
-        TutorialHud.showDeliveryForTests(!name.equals("goal_line_deliver") ? null : ClientboundUpdateTargetNamePacket.milestone(say("First automation", "Première automatisation")),
+        TutorialHud.showDeliveryForTests(!name.equals("goal_line_deliver") ? null : ClientboundUpdateTargetNamePacket.milestone(say("Automated steel production", "Production d'acier automatisée")),
                 ModItems.DRIVE_CORE.get(), 64, 128);
         LaunchStrip.showForTests(name.startsWith("launch_strip"), name.endsWith("_followed"));
         LockedCraftPreview.showForTests(null);

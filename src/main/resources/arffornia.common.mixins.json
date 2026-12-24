@@ -6,6 +6,7 @@
   "mixins": [
     "ChunkMapInvoker",
     "GameModeCommandInvoker",
+    "ItemEntityAccessor",
     "CraftingMenuMixin",
     "ResultSlotMixin"
   ],

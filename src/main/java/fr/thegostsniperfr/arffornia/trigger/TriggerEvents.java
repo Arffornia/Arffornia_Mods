@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.trigger;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.mixin.ItemEntityAccessor;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -10,7 +11,9 @@ import net.minecraft.world.InteractionHand;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -61,9 +64,27 @@ public final class TriggerEvents {
         }
     }
 
+    /** Vanilla forgets who dropped a stack that no longer fits in the inventory. */
+    @SubscribeEvent
+    public static void onToss(ItemTossEvent event) {
+        event.getEntity().setThrower(event.getPlayer());
+    }
+
+    /** Nor does it say whose death left a stack. */
+    @SubscribeEvent
+    public static void onDeathDrops(LivingDropsEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            event.getDrops().forEach(item -> item.setThrower(player));
+        }
+    }
+
+    /**
+     * A stack a player let go of counts for nobody, or it would count at every pickup. A dropper, a broken container or
+     * a merge with a fresh stack still hides where it came from: {@code item_obtained} is no trigger for a counter.
+     */
     @SubscribeEvent
     public static void onPickup(ItemEntityPickupEvent.Post event) {
-        if (event.getPlayer() instanceof ServerPlayer player && !event.getOriginalStack().isEmpty()) {
+        if (event.getPlayer() instanceof ServerPlayer player && !event.getOriginalStack().isEmpty() && ((ItemEntityAccessor) event.getItemEntity()).arffornia$thrower() == null) {
             int picked = event.getOriginalStack().getCount() - event.getCurrentStack().getCount();
             if (picked > 0) {
                 TriggerBus.fire(player, TriggerEvent.of("item_obtained",

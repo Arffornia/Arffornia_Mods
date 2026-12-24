@@ -30,8 +30,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -52,6 +55,7 @@ public final class QuestGameTests {
     private static final String COGS = "arffornia:workshop/test_cogs";
     private static final String ADVANCEMENT = "arffornia:workshop/test_advancement";
     private static final String PIPES = "arffornia:workshop/test_pipes";
+    private static final String WHEAT = "arffornia:workshop/test_wheat";
 
     private QuestGameTests() {
     }
@@ -71,6 +75,7 @@ public final class QuestGameTests {
                 quest(COGS, 3, "{\"trigger\": \"item_crafted\", \"item\": \"minecraft:clock\", \"count\": true}"),
                 quest(ADVANCEMENT, 1, "{\"trigger\": \"advancement_earned\", \"advancement\": \"minecraft:story/root\"}"),
                 quest(PIPES, 2, "{\"trigger\": \"place_block\", \"block\": \"minecraft:stone\", \"count\": true, \"distinct_positions\": true}"),
+                quest(WHEAT, 1000, "{\"trigger\": \"item_obtained\", \"item\": \"minecraft:wheat\", \"count\": true}"),
                 quest("arffornia:workshop/test_later", 1,
                         "{\"trigger\": \"item_crafted\", \"item\": \"minecraft:clock\", \"conditions\": [{\"type\": \"stage_at_least\", \"n\": 2}]}"),
                 quest("arffornia:workshop/test_unknown_stat", 5, "{\"trigger\": \"stat_reached\", \"stat\": \"minecraft:custom:minecraft.not_a_stat\"}"),
@@ -190,7 +195,7 @@ public final class QuestGameTests {
         List<String> shown = Quests.open(player).stream().map(QuestDef::id).toList();
         craftClocks(player, 1);
 
-        helper.assertTrue(shown.equals(List.of(COGS, ADVANCEMENT, PIPES)), "nothing unreadable, locked or from a missing mod, got " + shown);
+        helper.assertTrue(shown.equals(List.of(COGS, ADVANCEMENT, PIPES, WHEAT)), "nothing unreadable, locked or from a missing mod, got " + shown);
         helper.assertTrue(reports(player).isEmpty(), "and none of those is finished by accident, got " + reports(player));
         helper.assertTrue(Quests.open(player).stream().filter(quest -> quest.id().equals(COGS)).mapToLong(quest -> Quests.progress(player, quest)).sum() == 1,
                 "the others still count");
@@ -429,6 +434,100 @@ public final class QuestGameTests {
 
         helper.assertTrue(unsent(player).isEmpty() && player.getData(ModAttachments.QUESTS).equals(AchievementState.EMPTY)
                 && player.getData(ModAttachments.PATHS).equals(PathState.EMPTY), "a first join again");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    private static ServerPlayer onPlatform(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        player.setPos(helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
+        return player;
+    }
+
+    private static void pickUp(ServerPlayer player, ItemEntity item) {
+        item.setNoPickUpDelay();
+        item.playerTouch(player);
+    }
+
+    private static void pickHarvestedWheat(ServerPlayer player, int count) {
+        pickUp(player, new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), new ItemStack(Items.WHEAT, count)));
+    }
+
+    private static long wheatCounted(ServerPlayer player) {
+        return player.getData(ModAttachments.QUESTS).progressOf(WHEAT);
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aStackAPlayerThrewDoesNotCountAsObtainedForAnyone(GameTestHelper helper) {
+        ServerPlayer player = onPlatform(helper);
+        ServerPlayer friend = onPlatform(helper);
+
+        pickHarvestedWheat(player, 5);
+        pickUp(player, player.drop(new ItemStack(Items.WHEAT, 64), true));
+        pickUp(player, player.drop(new ItemStack(Items.WHEAT, 64), false));
+        pickUp(friend, player.drop(new ItemStack(Items.WHEAT, 64), true));
+
+        helper.assertTrue(wheatCounted(player) == 5, "only the harvest counts, got " + wheatCounted(player));
+        helper.assertTrue(wheatCounted(friend) == 0, "nothing for a friend, got " + wheatCounted(friend));
+        leaveServer(player);
+        leaveServer(friend);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void whatAPlayerDropsByDyingDoesNotCountAsObtained(GameTestHelper helper) {
+        ServerPlayer player = onPlatform(helper);
+        ServerPlayer friend = onPlatform(helper);
+        player.getInventory().add(new ItemStack(Items.WHEAT, 64));
+
+        player.die(player.damageSources().generic());
+        List<ItemEntity> dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(3), item -> item.getItem().is(Items.WHEAT));
+        dropped.forEach(item -> pickUp(friend, item));
+
+        helper.assertTrue(friend.getInventory().countItem(Items.WHEAT) == 64, "the friend took the 64 wheat");
+        helper.assertTrue(wheatCounted(friend) == 0, "none counts, got " + wheatCounted(friend));
+        leaveServer(player);
+        leaveServer(friend);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void aResetReachesThePlayerWhoRespawnedDuringTheLogin(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        craftClocks(player, 3);
+        leaveServer(player);
+        Quests.forget(player.server, player.getUUID());
+        ServerPlayer loggedIn = TutorialPlotGameTests.join(player.server, player.getGameProfile(), helper.getLevel());
+        ServerPlayer respawned = player.server.getPlayerList().respawn(loggedIn, false, Entity.RemovalReason.KILLED);
+        boolean stillHad = isDone(respawned, COGS);
+
+        Quests.onJoin(loggedIn);
+
+        helper.assertTrue(stillHad, "the respawned player had the quest");
+        helper.assertTrue(!isDone(respawned, COGS), "the quest can be done again");
+        leaveServer(respawned);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void anErrorWhileTakingAnAnswerDoesNotBlockTheNextReports(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        TriggerBus.fire(player, TriggerEvent.of("tutorial_completed", Map.of("tutorial", TutorialUi.NEW_PLAYER.toString(), "party", 1)));
+        craftClocks(player, 3);
+        Quests.onKitWaiting(ignored -> {
+            throw new IllegalStateException("thrown by the test");
+        });
+        try {
+            TriggerBus.fire(player, TriggerEvent.of("advancement_earned", Map.of("advancement", "minecraft:story/root")));
+        } finally {
+            Quests.onKitWaiting(ignored -> {
+            });
+        }
+
+        TriggerBus.fire(player, TriggerEvent.of("place_block", Map.of("block", "minecraft:stone")).at(new BlockPos(1, 1, 1)));
+        TriggerBus.fire(player, TriggerEvent.of("place_block", Map.of("block", "minecraft:stone")).at(new BlockPos(2, 1, 1)));
+
+        helper.assertTrue(reports(player).contains(PIPES) && unsent(player).isEmpty(), "the next quest is sent, got " + reports(player));
         leaveServer(player);
         helper.succeed();
     }

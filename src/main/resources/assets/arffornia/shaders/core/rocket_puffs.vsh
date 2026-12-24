@@ -20,6 +20,7 @@ uniform vec3 Ambient;
 uniform vec3 SunDirection;
 uniform vec4 Lights[6];
 uniform float FlameReach;
+uniform float FlameSoftness;
 uniform vec3 SiteLight;
 
 out vec3 tint;
@@ -117,13 +118,15 @@ void main() {
     vec3 b = p * 0.42 + r * 0.8;
     n = normalize(n + 1.1 * vec3(sin(b.y * 1.3 + b.z), 0.15 + 0.6 * sin(b.x + b.z * 1.2), sin(b.x * 1.1 - b.y)));
     vec3 light = Ambient * mix(0.36, 0.78, clamp(n.y * 0.5 + 0.5, 0.0, 1.0)) + Sun * (0.6 * max(0.0, dot(n, SunDirection)) + 0.14);
+    float flame = 0.0;
     for (int i = 0; i < 6; i++) {
         if (Lights[i].w > 0.0) {
             vec3 ray = Lights[i].xyz - p;
             float far = dot(ray, ray);
-            light += GlowColor * Lights[i].w * (0.66 + 0.34 * dot(n, ray / sqrt(far + 0.01))) / (1.0 + far / FlameReach);
+            flame += Lights[i].w * (0.66 + 0.34 * dot(n, ray / sqrt(far + 0.01))) / (1.0 + far / FlameReach);
         }
     }
+    light += GlowColor * flame / (1.0 + FlameSoftness * flame);
     vec3 site = p - vec3(0.0, 16.0, 0.0);
     light += SiteLight * (0.7 - 0.3 * n.y) / (1.0 + dot(site, site) / 400.0);
     tint = base * light;

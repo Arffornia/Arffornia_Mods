@@ -20,6 +20,7 @@ uniform vec4 Bones[384];
 uniform float Lamps[40];
 uniform vec4 Lights[6];
 uniform float FlameReach;
+uniform float FlameSoftness;
 uniform float FloodCount;
 uniform vec3 FloodColor;
 // Two each: where it stands and its power, which way it shines and how far.
@@ -58,13 +59,16 @@ void main() {
     }
     vec3 normal = normalize(vec3(dot(Bones[bone].xyz, Normal), dot(Bones[bone + 1].xyz, Normal), dot(Bones[bone + 2].xyz, Normal)) + vec3(0.0, 1e-5, 0.0));
     light = minecraft_mix_light(Light0_Direction, Light1_Direction, normal, vec4(1.0)).rgb * minecraft_sample_lightmap(Sampler2, UV2).rgb;
+    float flame = 0.0;
     for (int i = 0; i < 6; i++) {
         if (Lights[i].w > 0.0) {
             vec3 ray = Lights[i].xyz - place;
             float far = dot(ray, ray);
-            light += GlowColor * Lights[i].w * max(0.0, 0.25 + 0.75 * dot(normal, ray / sqrt(far + 0.01))) / (1.0 + far / FlameReach);
+            flame += Lights[i].w * max(0.0, 0.25 + 0.75 * dot(normal, ray / sqrt(far + 0.01))) / (1.0 + far / FlameReach);
         }
     }
+    // At night a flame lights far; close to it the colours must not burn out.
+    light += GlowColor * flame / (1.0 + FlameSoftness * flame);
     int floods = int(FloodCount);
     float flood = 0.0;
     for (int i = 0; i < floods; i++) {
@@ -73,8 +77,8 @@ void main() {
         vec3 ray = lamp.xyz - place;
         float far = dot(ray, ray);
         ray /= sqrt(far + 0.01);
-        flood += lamp.w * max(0.0, 0.18 + 0.82 * dot(normal, ray)) * smoothstep(0.0, 0.7, -dot(ray, beam.xyz)) * deckShadow(lamp.xyz, place) / (1.0 + far / (beam.w * beam.w));
+        flood += lamp.w * max(0.0, 0.12 + 0.88 * dot(normal, ray)) * smoothstep(0.0, 0.7, -dot(ray, beam.xyz)) * deckShadow(lamp.xyz, place) / (1.0 + far / (beam.w * beam.w));
     }
     // Several lamps on one face must not wash its texture out.
-    light += FloodColor * flood / (1.0 + 0.75 * flood);
+    light += FloodColor * flood / (1.0 + 0.95 * flood);
 }

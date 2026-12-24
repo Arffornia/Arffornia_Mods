@@ -41,6 +41,7 @@ final class RocketLights {
     final float[] floods = new float[FLOODS * 2 * 4];
     int floodCount;
     float flameReach = DAY_REACH;
+    float flameSoftness;
     boolean burning;
     boolean shining;
     private int halo;
@@ -77,14 +78,14 @@ final class RocketLights {
             RocketSmoke.place(pose, bone, i == 0 ? 0 : i == 1 ? RocketMotion.BX : -RocketMotion.BX, RocketMotion.PAD - 40, 0, at);
             light(i, at[0], Math.max(16, at[1] - 2), at[2], power * 3.3F * (grade == RocketMotion.Grade.ORDINARY ? 0.75F : 1));
             double far = eye.distanceTo(new Vec3(at[0], at[1], at[2]));
-            halo(at[0], at[1], at[2], (i == 0 ? 17 : 13) * (0.6 + pose.flames[i] * 0.5) + far * 0.035, 0.34F * power * (0.28F + night * 0.75F), glow[0], glow[1], glow[2]);
+            halo(at[0], at[1], at[2], (i == 0 ? 17 : 13) * (0.6 + pose.flames[i] * 0.5) + far * 0.035, 0.34F * power * (0.28F + night * 0.4F), glow[0], glow[1], glow[2]);
         }
         float blast = flight ? (float) (RocketMotion.ramp(t, timing.ignition, timing.liftoff) * (1 - RocketMotion.ramp(t, timing.liftoff + 0.7, timing.liftoff + 2.4)))
                 * (grade == RocketMotion.Grade.ORDINARY ? 0.6F : teal ? 1.2F : 1) : 0;
         if (blast > 0.01F) {
             for (int s = -1; s <= 1; s += 2) {
                 light(s < 0 ? 3 : 4, s * 11, 15, 0, blast * flicker * 3.6F);
-                halo(s * 11, 16, 0, 26, 0.4F * blast * flicker, glow[0], glow[1], glow[2]);
+                halo(s * 11, 16, 0, 26, 0.4F * blast * flicker * (1 - 0.45F * night), glow[0], glow[1], glow[2]);
             }
         } else if (pose.heat > 0.01F) {
             light(5, 0, 17, 0, pose.heat * 0.9F);
@@ -96,6 +97,7 @@ final class RocketLights {
         }
         lamps(pose, clock, night, flight && t < timing.liftoff + 12);
         flameReach = (float) RocketMotion.mix(DAY_REACH, NIGHT_REACH, night);
+        flameSoftness = 0.45F * night;
         floods(model, night);
         float flood = Math.max(pose.flood * 0.9F, night > 0.45F ? 1 : 0) * (0.25F + 0.75F * night);
         if (night > 0.05F) {
@@ -154,13 +156,13 @@ final class RocketLights {
             return;
         }
         // One side a little stronger than the other, which gives the round body its shape.
-        flood(-GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 4.4F * power, 44);
-        flood(GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 2F * power, 44);
-        flood(-GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 3F * power, 40);
-        flood(GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 1.6F * power, 40);
+        flood(-GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 3.6F * power, 38);
+        flood(GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 0.9F * power, 40);
+        flood(-GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 2.4F * power, 34);
+        flood(GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 0.8F * power, 34);
         for (int corner = 0; corner < 4; corner++) {
             int x = (corner & 1) * 2 - 1, z = (corner & 2) - 1;
-            flood(x * DECK_X, DECK_Y, z * DECK_Z, -x * 0.6, 1, -z * 0.4, 1.1F * power, 13);
+            flood(x * DECK_X, DECK_Y, z * DECK_Z, -x * 0.6, 1, -z * 0.4, (x < 0 ? 2.2F : 1.2F) * power, 9);
         }
         for (RocketModel.LampAt lamp : model.floods) {
             if (model.isShown(lamp.part())) {

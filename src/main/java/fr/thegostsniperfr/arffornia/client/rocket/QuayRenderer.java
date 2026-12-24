@@ -3,30 +3,25 @@ package fr.thegostsniperfr.arffornia.client.rocket;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
-import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 
-/** What is written on the quay: on each stand's board the items it waits for, and the module's port beside the post. */
+/** What is written on the quay: on each stand's board the items it waits for. */
 public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBlockEntity> {
     private static final int VIEW_DISTANCE = 96;
     /** The screen of a stand's board in the model, in pixels from the stand's middle. */
@@ -56,7 +51,6 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
         if (elevator.builtPhase() < ElevatorPhases.FOUNDATION || elevator.getLevel() == null || RocketClient.hidden) {
             return;
         }
-        port(elevator, pose, buffers);
         List<Want> wants = elevator.wants();
         List<Integer> stands = RocketSite.level(elevator.level()).stands();
         pose.pushPose();
@@ -72,16 +66,6 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
             board(wants, i, stands.size(), pose, buffers);
             pose.popPose();
         }
-        pose.popPose();
-    }
-
-    private static void port(SpaceElevatorBlockEntity elevator, PoseStack pose, MultiBufferSource buffers) {
-        BlockPos at = elevator.noyauPort(), from = elevator.getBlockPos();
-        pose.pushPose();
-        pose.translate(at.getX() - from.getX(), at.getY() - from.getY(), at.getZ() - from.getZ());
-        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(
-                ModBlocks.ITEM_INPUT_PORT.get().defaultBlockState().setValue(DirectionalBlock.FACING, elevator.facing()),
-                pose, buffers, LevelRenderer.getLightColor(elevator.getLevel(), at.above()), OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }
 

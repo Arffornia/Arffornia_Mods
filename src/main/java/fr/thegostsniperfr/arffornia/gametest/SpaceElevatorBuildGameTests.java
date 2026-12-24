@@ -356,16 +356,12 @@ public final class SpaceElevatorBuildGameTests {
         stock(elevator, ElevatorPhases.FOUNDATION);
         elevator.buildNextPhase(player);
         BlockPos capsule = world(helper, elevator, ElevatorLayout.itemPorts(0).getLast());
-        BlockPos noyau = world(helper, elevator, ElevatorLayout.NOYAU_PORT);
 
         IItemHandler port = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, capsule, Direction.EAST);
         ItemStack left = port == null ? ItemStack.EMPTY : ItemHandlerHelper.insertItemStacked(port, new ItemStack(Items.COPPER_BLOCK, 3), false);
 
         helper.assertTrue(helper.getLevel().getBlockState(capsule).getValue(SpaceElevatorPartBlock.LOOK) == PartLook.PORT, "the quay port stands");
         helper.assertTrue(port != null && left.isEmpty() && elevator.countItems(Items.COPPER_BLOCK) == 3, "the blocks the tower needs reach the storage");
-        IItemHandler noyauPort = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, noyau, Direction.WEST);
-        helper.assertTrue(noyauPort != null && !noyauPort.insertItem(0, new ItemStack(Items.COPPER_BLOCK), false).isEmpty(),
-                "the Noyau port is a port of its own and takes nothing before the launch ring stands");
         forget(helper, elevator);
         helper.succeed();
     }

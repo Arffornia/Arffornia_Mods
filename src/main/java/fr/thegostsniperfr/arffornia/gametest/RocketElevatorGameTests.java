@@ -161,18 +161,15 @@ public final class RocketElevatorGameTests {
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
-    public static void aPlayerOfAnotherTeamCannotDeliverNorPullTheLever(GameTestHelper helper) {
+    public static void aPlayerOfAnotherTeamCannotDeliver(GameTestHelper helper) {
         long team = GameTestIds.next();
         SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 10));
         FakePlayer stranger = SpaceElevatorBuildGameTests.builder(helper, GameTestIds.next());
         ItemStack iron = new ItemStack(Items.IRON_INGOT, 10);
 
         useOn(helper, stranger, port(helper, elevator, 0), iron);
-        left(elevator.itemHandler, Items.IRON_INGOT, 10);
-        useOn(helper, stranger, elevator.getBlockPos(), ItemStack.EMPTY);
 
         helper.assertTrue(iron.getCount() == 10, "nothing is taken from another team's player");
-        helper.assertTrue(elevator.pad().show() == null, "and that player cannot send the rocket up");
         SpaceElevatorBuildGameTests.forget(helper, elevator);
         helper.succeed();
     }
@@ -203,7 +200,7 @@ public final class RocketElevatorGameTests {
     }
 
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 200)
-    public static void aVanillaHopperFillsTheQuayAndTheLeverSendsTheRocketUp(GameTestHelper helper) {
+    public static void aVanillaHopperFillsTheQuayAndOnlyTheLaunchButtonSendsTheRocketUp(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
         SpaceElevatorBlockEntity elevator = withGoal(helper, player, team, asks("iron_ingot", 4));
@@ -217,10 +214,14 @@ public final class RocketElevatorGameTests {
             helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 4, "the hopper brings the four asked, got " + elevator.countItems(Items.IRON_INGOT));
             helper.assertTrue(((HopperBlockEntity) helper.getLevel().getBlockEntity(hopper)).countItem(Items.IRON_INGOT) == 2, "and keeps the rest");
             helper.assertTrue(elevator.isReady() && elevator.pad().isLoading(), "the crane loads the finished goal by itself");
-            helper.assertTrue(elevator.pad().show() == null, "but nothing leaves without the lever");
+            helper.assertTrue(elevator.pad().show() == null, "but nothing leaves by itself");
 
             useOn(helper, player, elevator.getBlockPos(), ItemStack.EMPTY);
-
+            useOn(helper, player, elevator.getBlockPos().above(), ItemStack.EMPTY);
+        });
+        helper.runAtTickTime(90, () -> {
+            helper.assertTrue(elevator.pad().show() == null && elevator.countItems(Items.IRON_INGOT) == 4, "a right click on the post hands nothing in and launches nothing");
+            elevator.launch(player);
         });
         helper.runAtTickTime(100, () -> {
             helper.assertTrue(elevator.pad().show() != null && elevator.pad().show().size() == RocketShow.Size.ORDINARY, "an ordinary flight leaves, got " + elevator.pad().show());

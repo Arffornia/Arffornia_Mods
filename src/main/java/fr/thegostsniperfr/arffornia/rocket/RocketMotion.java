@@ -523,7 +523,6 @@ public final class RocketMotion {
         double open = 1 - ramp(k, 0.99, 0.9999);
         o.turn(DOOR_R, 0, 112 * open, 0);
         o.turn(DOOR_L, 0, -112 * open, 0);
-        o.turn(LEVER, -28, 0, 0);
         soot(o, false);
         frost(o, level, linear(f, 0.02, 1), 0.96, 0.95 - 0.55 * f);
         o.ready = done;
@@ -554,7 +553,6 @@ public final class RocketMotion {
         double h0 = ig - (quick ? 1.2 : 2.6), hose = 70 * (ramp(t, h0, h0 + (quick ? 0.9 : 1.5)) - ramp(t, g.hosesFrom, g.hosesTo));
         o.turn(HOSE_OX, 0, hose, 0);
         o.turn(HOSE_FUEL, 0, -hose, 0);
-        o.turn(LEVER, mix(-28, 34, ramp(t, 0, 0.25)) - 62 * ramp(t, g.end - 1, g.end - 0.3), 0, 0);
         double thrust = linear(t, ig, f), quake = t > ig && t < f ? (0.35 + thrust * 0.7) * (quick ? 0.6 : 1) : 0;
         double jx = quake * Math.sin(t * 71), jz = quake * Math.cos(t * 83);
         shipFlight(o, g, t, held);

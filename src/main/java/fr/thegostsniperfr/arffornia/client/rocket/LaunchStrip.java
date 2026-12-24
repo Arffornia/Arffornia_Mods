@@ -25,8 +25,8 @@ import java.util.Locale;
  * steps as a line, and the key of the camera. It slides in for the countdown and at each new step, then goes by itself.
  */
 public final class LaunchStrip {
-    /** As wide as its sentence with the key beside it, at most {@code WIDE}, or stacked in a window where that would take over 30 % of the width. */
-    private static final int WIDE = 288, WIDE_H = 25, NARROW = 128, NARROW_H = 45, TOP = 4;
+    /** As wide as its sentence with the key beside it, at most {@code WIDE}, or stacked where that would take over 30 % of the window or cut the sentence. */
+    private static final int WIDE = 320, WIDE_H = 25, NARROW = 128, NARROW_H = 45, TOP = 4;
     /** A board's middle and half its width in blocks, and from how far it is read. */
     private static final double BOARD_Y = 3.1, BOARD_HALF = 1.6, BOARD_WITHIN = 24;
     private static final long SLIDE_MS = 260;
@@ -48,7 +48,7 @@ public final class LaunchStrip {
 
     /** Pins a strip for screenshots, or none. */
     public static void showForTests(boolean isShown, boolean isFollowed) {
-        pinned = !isShown ? null : new Shown(said("ascent", 252), 6, 2, 0.4F, isFollowed);
+        pinned = !isShown ? null : new Shown(said(isFollowed ? "ascent" : "boosters", 252), 6, 2, 0.4F, isFollowed);
     }
 
     static void render(GuiGraphics g, @Nullable RocketView seen, boolean isFollowed) {
@@ -117,14 +117,14 @@ public final class LaunchStrip {
         var window = Minecraft.getInstance().getWindow();
         int current = Math.max(1, (int) window.getGuiScale()), room = (int) (window.getWidth() * 0.3F);
         int wide = Math.min(current, room / WIDE), narrow = Math.clamp(room / NARROW, 1, Math.min(3, current));
-        // A readable strip on three short lines beats one line at scale 1.
-        boolean isWide = wide >= Math.min(2, current) && wide >= current - 1;
-        int scale = isWide ? wide : narrow;
         Component key = RocketCamera.KEY.getTranslatedKeyMessage();
         Component does = Component.translatable(shown.isFollowed() ? "gui.arffornia.rocket.camera.leave" : "gui.arffornia.rocket.camera.join");
         int keyW = BrandPaint.kbdWidth(key), doesW = (int) Math.ceil(ArfKit.width(does, ArfKit.Font.BODY, BrandPaint.SIZE));
         int beside = 8 + 10 + keyW + 4 + doesW + 8, said = (int) Math.ceil(ArfKit.width(shown.said(), ArfKit.Font.LABEL, BrandPaint.SIZE));
-        int w = isWide ? Math.min(WIDE, said + beside) : NARROW, h = isWide ? WIDE_H : NARROW_H;
+        // A readable strip on three short lines beats one line at scale 1.
+        boolean isWide = said + beside <= WIDE && wide >= Math.min(2, current) && wide >= current - 1;
+        int scale = isWide ? wide : narrow;
+        int w = isWide ? said + beside : NARROW, h = isWide ? WIDE_H : NARROW_H;
         float fit = scale / (float) current;
         g.pose().pushPose();
         g.pose().scale(fit, fit, 1);

@@ -235,6 +235,11 @@ final class RocketRenderer {
         RocketTimers.end(Mark.MODEL);
         RocketTimers.begin(Mark.SMOKE);
         for (RocketView site : sites) {
+            if (site.phase >= ElevatorPhases.LAST && site.lights.burning && night > 0.05F && groundShader != null && !RocketShaderPacks.inUse()) {
+                ground(site, projection);
+            }
+        }
+        for (RocketView site : sites) {
             if (site.phase >= ElevatorPhases.LAST) {
                 smoke(level, site, projection, frustum, partial, clock, quality);
             }
@@ -470,9 +475,13 @@ final class RocketRenderer {
         puffsDrawn += end - first;
     }
 
-    /** Multiplies what is already on the screen, so that grass, sand and stone keep their own colours. */
+    /** Multiplies what is already on the screen, so that grass, sand and stone keep their own colours: before the smoke, which it would tint. */
     private static void ground(RocketView site, Matrix4f projection) {
         RocketGround ground = grounds.computeIfAbsent(site, at -> new RocketGround(Minecraft.getInstance().level, at));
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.disableCull();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.DST_COLOR, GlStateManager.DestFactor.ONE);
         ShaderInstance shader = groundShader;
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, Minecraft.getInstance().getWindow());
@@ -485,6 +494,10 @@ final class RocketRenderer {
             drawCalls++;
         }
         shader.clear();
+        RenderSystem.enableCull();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
     }
 
     /** Flames and halos, after everything opaque and translucent. */
@@ -506,9 +519,6 @@ final class RocketRenderer {
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
         RenderSystem.disableCull();
-        if (lights.burning && night > 0.05F && groundShader != null) {
-            ground(site, projection);
-        }
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
         ShaderInstance shader = glowShader;
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, Minecraft.getInstance().getWindow());

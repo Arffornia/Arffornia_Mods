@@ -41,6 +41,11 @@ class GoalReminderTest {
     }
 
     @Test
+    void asksToPlaceTheKitBeforeTheModuleItCannotTakeYet() {
+        assertEquals(Component.translatable("gui.arffornia.next.place_elevator"), GoalReminder.of(ClientboundUpdateTargetNamePacket.module(), false, true, true, null, QUAY).title());
+    }
+
+    @Test
     void namesTheBuildStepBeforeTheModuleTheSiteCannotTakeYet() {
         assertEquals(TOWER, near(ClientboundUpdateTargetNamePacket.module(), new GoalReminder.Site(TOWER, List.of(), null)).title());
     }

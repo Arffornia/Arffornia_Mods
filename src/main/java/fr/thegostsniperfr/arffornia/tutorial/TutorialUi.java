@@ -421,6 +421,7 @@ public final class TutorialUi implements TutorialHooks {
             });
             case SKIP_TUTORIAL -> playable(arg).ifPresent(def -> {
                 Tutorials.skipTutorial(player, def.id());
+                TargetNameSync.send(player);
                 send(player, menuPacket(player, "tutorials"));
             });
             case LEAVE -> {

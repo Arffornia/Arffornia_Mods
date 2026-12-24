@@ -164,6 +164,10 @@ public final class NextStepsGameTests {
 
     private static String goalLine(ServerPlayer player) {
         TargetNameSync.send(player);
+        return lastGoalLine(player);
+    }
+
+    private static String lastGoalLine(ServerPlayer player) {
         return ClientPackets.sentTo(player, ClientboundUpdateTargetNamePacket.class).reduce((before, after) -> after).map(goal -> goal.kind().name()).orElse("nothing sent");
     }
 
@@ -197,6 +201,22 @@ public final class NextStepsGameTests {
 
         leaveServer(player);
         helper.assertTrue(left.equals("LESSON") && !finished.equals("LESSON"), "left " + left + ", finished " + finished);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void theLineLessonLeavesTheScreenWhenSkippedFromTheMenu(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper, "tutorial/first_power");
+        TutorialState state = player.getData(ModAttachments.TUTORIALS);
+        String lesson = TutorialUi.FIRST_LINE.toString();
+        player.setData(ModAttachments.TUTORIALS, state.with(lesson, state.progress(lesson).begin(1, "", 1).paused()));
+        String left = goalLine(player);
+
+        TutorialUi.request(player, Request.SKIP_TUTORIAL, lesson);
+        String skipped = lastGoalLine(player);
+
+        leaveServer(player);
+        helper.assertTrue(left.equals("LESSON") && !skipped.equals("LESSON"), "left " + left + ", skipped " + skipped);
         helper.succeed();
     }
 

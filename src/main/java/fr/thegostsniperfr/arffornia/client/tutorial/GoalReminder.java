@@ -71,11 +71,12 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
         if (isStepShown || goal.kind() == Kind.TOUR) {
             return plain;
         }
-        if (goal.kind() == Kind.MODULE && (site == null || site.buildStep() == null)) {
+        boolean isToBePlaced = site == null && holdsKit && !goal.hasSite();
+        if (goal.kind() == Kind.MODULE && !isToBePlaced && (site == null || site.buildStep() == null)) {
             return new GoalReminder(text("lesson"), goal.targetName(), false, null, List.of(text("module.where")));
         }
         if (site == null) {
-            return isChoosing && holdsKit && !goal.hasSite() ? new GoalReminder(null, Component.translatable("gui.arffornia.next.place_elevator"), false, null, List.of()) : plain;
+            return isToBePlaced && (isChoosing || goal.kind() == Kind.MODULE) ? new GoalReminder(null, Component.translatable("gui.arffornia.next.place_elevator"), false, null, List.of()) : plain;
         }
         if (site.buildStep() != null && (isChoosing || site.goal().isEmpty())) {
             return new GoalReminder(text("build"), site.buildStep(), false, null, List.of(text("at_post")));

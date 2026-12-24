@@ -12,10 +12,12 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.gui.ArfIcons;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.KitContainerScreen;
+import fr.thegostsniperfr.arffornia.client.gui.MachineFrame;
+import fr.thegostsniperfr.arffornia.client.gui.MachineFrame.Rect;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.mixin.SlotPositionAccessor;
 import fr.thegostsniperfr.arffornia.client.screen.MachineHints;
-import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterLayout.Rect;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
@@ -32,7 +34,6 @@ import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -79,7 +80,7 @@ import java.util.List;
  * or scroll skips it. While it runs, the charge dropped into the dish and each ingot cast are shown moving on the
  * model, and the time left on the batch is shown once measured.
  */
-public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
+public class SmelterScreen extends KitContainerScreen<MachineMenu> {
     private static final String MODEL = "smelter";
     private static final float PITCH = 24;
     private static final float YAW = -24;
@@ -93,7 +94,6 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     private static final int SIDEBAR_CLEARANCE = 72;
     private static final ItemStack GHOST_FUEL = new ItemStack(Items.COAL);
     private static final ItemStack[] REDSTONE_ICONS = {new ItemStack(Items.GUNPOWDER), new ItemStack(Items.REDSTONE), new ItemStack(Items.REDSTONE_TORCH)};
-    private static final int GRID_LINE = 0x0BB9A9B6;
     private static final int LEADER = 0xFFB3A7C2;
     private static final String[] MELT = {"loc_melt_1", "loc_melt_2", "loc_melt_3"};
     /** The model point the view centres: the kiln's middle, 1.3 blocks over its floor centre. */
@@ -408,16 +408,16 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         }
         graphics.pose().pushPose();
         graphics.pose().translate(leftPos, topPos, 0);
-        frame(graphics);
+        MachineFrame.body(graphics, L.width(), L.bodyHeight(), L.header(), L.title().x(), Math.round(ArfKit.width(title, ArfKit.Font.DISPLAY, titleSize())), L.drawer());
         SmelterState.Part fault = state.fault();
-        card(graphics, L.ore(), fault == SmelterState.Part.CHARGE, false);
-        card(graphics, L.hearth(), fault == SmelterState.Part.FIREBOX, false);
-        card(graphics, L.redstone(), false, false);
-        card(graphics, L.output(), fault == SmelterState.Part.OUTPUT, false);
+        MachineFrame.card(graphics, L.ore(), fault == SmelterState.Part.CHARGE);
+        MachineFrame.card(graphics, L.hearth(), fault == SmelterState.Part.FIREBOX);
+        MachineFrame.card(graphics, L.redstone(), false);
+        MachineFrame.card(graphics, L.output(), fault == SmelterState.Part.OUTPUT);
         if (L.tar() != null) {
-            card(graphics, L.tar(), false, false);
+            MachineFrame.card(graphics, L.tar(), false);
         }
-        card(graphics, L.smelt(), false, false);
+        MachineFrame.card(graphics, L.smelt(), false);
         boolean stripHover = RECIPE_VIEWER && frame.settled() && over(L.strip(), mouseX, mouseY);
         ArfKit.framed(graphics, L.strip().x(), L.strip().y(), L.strip().w(), L.strip().h(), 0, 0, 3, 3, stripHover ? ArfTokens.PLUM_300 : ArfTokens.BORDER,
                 stripHover ? ArfTokens.SURFACE : ArfTokens.PLUM_900);
@@ -438,34 +438,23 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
             float tar = capacity > 0 ? menu.data().get(MachineData.FLUID_AMOUNT) / (float) capacity : 0;
             progressBar(graphics, tarBar(), tar, ArfKit.TAR, ArfTokens.PLUM_700);
         }
-        for (Slot slot : menu.slots) {
-            slotFrame(graphics, slot.x - 1, slot.y - 1, ArfTokens.PLUM_700);
-        }
+        ArfKit.slots(graphics, 0, 0, menu.slots);
         if (menu.hasFuel()) {
             // coal is near black: it needs a lighter bed than the other slots
             Slot fuel = menu.getSlot(menu.layout().size());
-            graphics.fill(fuel.x, fuel.y, fuel.x + 16, fuel.y + 16, MachineHints.PLATE);
+            ArfKit.slotPlate(graphics, fuel.x, fuel.y, MachineHints.PLATE);
         }
         if (fault == SmelterState.Part.FIREBOX && menu.hasFuel()) {
             Slot fuel = menu.getSlot(menu.layout().size());
-            slotFrame(graphics, fuel.x - 1, fuel.y - 1, ArfTokens.STATE_DANGER);
-            graphics.fill(fuel.x, fuel.y, fuel.x + 16, fuel.y + 16, MachineHints.PLATE);
+            ArfKit.slot(graphics, fuel.x, fuel.y, ArfTokens.STATE_DANGER);
+            ArfKit.slotPlate(graphics, fuel.x, fuel.y, MachineHints.PLATE);
             Slot coal = firstFuelInInventory();
             if (coal != null) {
-                slotFrame(graphics, coal.x - 1, coal.y - 1, ArfTokens.ACCENT);
+                ArfKit.slot(graphics, coal.x, coal.y, ArfTokens.ACCENT);
             }
         }
         Rect viewRect = L.view();
-        graphics.fill(viewRect.x(), viewRect.y(), viewRect.right(), viewRect.bottom(), ArfTokens.BORDER);
-        graphics.fill(viewRect.x() + 1, viewRect.y() + 1, viewRect.right() - 1, viewRect.bottom() - 1, ArfTokens.PLUM_950);
-        for (int x = viewRect.x() + 8; x < viewRect.right() - 1; x += 8) {
-            graphics.fill(x, viewRect.y() + 1, x + 1, viewRect.bottom() - 1, GRID_LINE);
-        }
-        for (int y = viewRect.y() + 8; y < viewRect.bottom() - 1; y += 8) {
-            graphics.fill(viewRect.x() + 1, y, viewRect.right() - 1, y + 1, GRID_LINE);
-        }
-        brackets(graphics, viewRect);
-        GuiLint.box(graphics, "well", viewRect.x(), viewRect.y(), viewRect.w(), viewRect.h(), ArfTokens.BORDER, ArfTokens.SURFACE, "", false);
+        MachineFrame.view(graphics, viewRect);
         graphics.pose().popPose();
         if (chromeFades) {
             graphics.setColor(1, 1, 1, 1);
@@ -483,57 +472,8 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
         renderKiln(graphics, partialTick, leftPos + viewRect.x(), topPos + viewRect.y());
     }
 
-    /** The body and the inventory drawer under it, joined: one outline, the orange ticks on the two big corners. */
-    private void frame(GuiGraphics graphics) {
-        Rect drawer = L.drawer();
-        int body = L.bodyHeight();
-        int w = L.width();
-        ArfKit.frame(graphics, drawer.x(), drawer.y(), drawer.w(), drawer.h(), 0, 0, 6, 6);
-        ArfKit.frame(graphics, 0, 0, w, body, ArfKit.CORNER, 2, ArfKit.CORNER, 2);
-        // open the seam: the body's bottom edge and shadow give way to the drawer's inside
-        graphics.fill(drawer.x() + 2, body - 3, drawer.right() - 2, body + 2, ArfKit.PANEL_FILL);
-        graphics.fill(drawer.x() + 1, body - 3, drawer.x() + 2, body + 2, ArfTokens.BORDER);
-        graphics.fill(drawer.right() - 2, body - 3, drawer.right() - 1, body + 2, ArfTokens.BORDER);
-        ArfKit.cornerTicks(graphics, 0, 0, w, body);
-        int header = L.header();
-        ArfKit.chamfer(graphics, 2, 2, w - 4, header - 2, 7, 1, 0, 0, ArfTokens.PLUM_900);
-        graphics.fill(2, header, w - 2, header + 1, ArfTokens.BORDER);
-        int titleW = Math.round(ArfKit.width(title, ArfKit.Font.DISPLAY, titleSize()));
-        graphics.fill(L.title().x(), header, L.title().x() + titleW, header + 1, ArfTokens.ACCENT);
-    }
-
     private float titleSize() {
         return L.compact() ? ArfKit.TITLE : ArfKit.DISPLAY;
-    }
-
-    /** A card: dark plate, quiet border, the top-left and bottom-right corners cut; red when its part stops the machine. */
-    private static void card(GuiGraphics graphics, Rect rect, boolean fault, boolean hover) {
-        int border = fault ? ArfTokens.STATE_DANGER : hover ? ArfTokens.PLUM_300 : ArfTokens.BORDER;
-        ArfKit.framed(graphics, rect.x(), rect.y(), rect.w(), rect.h(), 3, 0, 3, 0, border, fault ? ArfKit.DANGER_PLATE : ArfTokens.PLUM_900);
-        GuiLint.box(graphics, "card", rect.x(), rect.y(), rect.w(), rect.h(), ArfTokens.BORDER, ArfTokens.SURFACE, "", false);
-    }
-
-    /** An 18x18 slot frame closed on all four sides. */
-    private static void slotFrame(GuiGraphics graphics, int x, int y, int ring) {
-        graphics.fill(x, y, x + SmelterLayout.SLOT, y + SmelterLayout.SLOT, ring);
-        graphics.fill(x + 1, y + 1, x + SmelterLayout.SLOT - 1, y + SmelterLayout.SLOT - 1, ArfKit.WELL);
-    }
-
-    /** The view's orange corner brackets. */
-    private static void brackets(GuiGraphics graphics, Rect rect) {
-        int x1 = rect.x();
-        int y1 = rect.y();
-        int x2 = rect.right();
-        int y2 = rect.bottom();
-        int c = ArfTokens.ACCENT;
-        graphics.fill(x1, y1, x1 + 5, y1 + 1, c);
-        graphics.fill(x1, y1, x1 + 1, y1 + 5, c);
-        graphics.fill(x2 - 5, y1, x2, y1 + 1, c);
-        graphics.fill(x2 - 1, y1, x2, y1 + 5, c);
-        graphics.fill(x1, y2 - 1, x1 + 5, y2, c);
-        graphics.fill(x1, y2 - 5, x1 + 1, y2, c);
-        graphics.fill(x2 - 5, y2 - 1, x2, y2, c);
-        graphics.fill(x2 - 1, y2 - 5, x2, y2, c);
     }
 
     /**
@@ -613,20 +553,29 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
     private void controls(GuiGraphics graphics, int mouseX, int mouseY) {
         RedstoneMode current = MachineData.redstone(menu.data());
         for (RedstoneMode mode : RedstoneMode.values()) {
-            Rect b = shift(redstoneButton(mode.ordinal()));
-            boolean on = mode == current;
-            boolean hover = frame.settled() && b.contains(mouseX, mouseY);
-            ArfKit.framed(graphics, b.x(), b.y(), b.w(), b.h(), mode.ordinal() == 0 ? 2 : 0, 0, mode.ordinal() == 2 ? 2 : 0, 0,
-                    on ? ArfTokens.ACCENT : hover ? ArfTokens.PLUM_300 : ArfKit.CONTROL_BORDER, on ? ArfTokens.SURFACE_RAISED : ArfTokens.PLUM_900);
-            GuiLint.box(graphics, "button", b.x(), b.y(), b.w(), b.h(), on ? ArfTokens.ACCENT : ArfKit.CONTROL_BORDER, ArfTokens.PLUM_900, "", true);
-            graphics.renderFakeItem(REDSTONE_ICONS[mode.ordinal()], b.x() + (b.w() - 16) / 2, b.y() + (b.h() - 16) / 2);
+            if (mode != current) {
+                redstoneFace(graphics, mode, false, mouseX, mouseY);
+            }
         }
+        // last: its orange border runs over the line it shares with its neighbours
+        redstoneFace(graphics, current, true, mouseX, mouseY);
         if (showsRecipeIcons()) {
             int[] at = smeltIcons();
             graphics.renderFakeItem(recipeInput(), leftPos + at[0], topPos + at[1]);
             ArfIcons.ARROW.draw(graphics, leftPos + at[0] + 21, topPos + at[1] + 4, 1);
             graphics.renderFakeItem(recipe().mainResult(), leftPos + at[0] + 30, topPos + at[1]);
         }
+    }
+
+    private void redstoneFace(GuiGraphics graphics, RedstoneMode mode, boolean on, int mouseX, int mouseY) {
+        Rect b = shift(redstoneButton(mode.ordinal()));
+        boolean hover = frame.settled() && b.contains(mouseX, mouseY);
+        // compact buttons touch: one pixel more, and two of them share one border line, as slots do
+        int w = b.w() + (L.compact() ? 1 : 0);
+        ArfKit.framed(graphics, b.x(), b.y(), w, b.h(), mode.ordinal() == 0 ? 2 : 0, 0, mode.ordinal() == 2 ? 2 : 0, 0,
+                on ? ArfTokens.ACCENT : hover ? ArfTokens.PLUM_300 : ArfKit.CONTROL_BORDER, on ? ArfTokens.SURFACE_RAISED : ArfTokens.PLUM_900);
+        GuiLint.box(graphics, "button", b.x(), b.y(), b.w(), b.h(), on ? ArfTokens.ACCENT : ArfKit.CONTROL_BORDER, ArfTokens.PLUM_900, "", true);
+        graphics.renderFakeItem(REDSTONE_ICONS[mode.ordinal()], b.x() + (w - 16) / 2, b.y() + (b.h() - 16) / 2);
     }
 
     private Rect shift(Rect rect) {
@@ -1321,6 +1270,7 @@ public class SmelterScreen extends AbstractContainerScreen<MachineMenu> {
 
     /** Where the recipe viewer shows the Smelter's recipes on a click: the "Recipes" button, else the bath strip; relative to the panel. */
     /** The free corner under the body, right of the inventory drawer, in GUI px: on a small window the only room beside this screen. */
+    @Override
     public Rect2i freeCorner() {
         int x = leftPos + L.drawer().x() + L.drawer().w();
         int y = topPos + L.bodyHeight();

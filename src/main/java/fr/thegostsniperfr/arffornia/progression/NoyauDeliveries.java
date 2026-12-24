@@ -6,7 +6,6 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.NoyauLedger;
 import fr.thegostsniperfr.arffornia.mixin.ChunkMapInvoker;
 import fr.thegostsniperfr.arffornia.shop.PlayerFile;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkMap;
@@ -28,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
@@ -114,9 +114,9 @@ public final class NoyauDeliveries {
 
     private static void saveAround(SpaceElevatorBlockEntity elevator) {
         ServerLevel level = (ServerLevel) elevator.getLevel();
-        BlockPos port = elevator.noyauPort();
-        Set<ChunkPos> chunks = new HashSet<>(List.of(new ChunkPos(elevator.getBlockPos()), new ChunkPos(port)));
-        Direction.Plane.HORIZONTAL.forEach(side -> chunks.add(new ChunkPos(port.relative(side))));
+        Set<ChunkPos> chunks = new HashSet<>();
+        Stream.concat(Stream.of(elevator.getBlockPos()), elevator.itemPorts().stream())
+                .forEach(port -> Direction.stream().forEach(side -> chunks.add(new ChunkPos(port.relative(side)))));
         for (ChunkPos chunk : chunks) {
             LevelChunk loaded = level.getChunkSource().getChunkNow(chunk.x, chunk.z);
             if (loaded != null) {

@@ -12,6 +12,7 @@ import fr.thegostsniperfr.arffornia.gift.MilestoneGift;
 import fr.thegostsniperfr.arffornia.gift.MilestoneGiftLedger;
 import fr.thegostsniperfr.arffornia.gift.MilestoneGiftLoader;
 import fr.thegostsniperfr.arffornia.gift.MilestoneGifts;
+import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventSender;
@@ -49,6 +50,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Milestone gifts: the shipped compass and burner, one of each per team, whoever is online. */
 @GameTestHolder(Arffornia.MODID)
@@ -147,6 +149,26 @@ public final class MilestoneGiftGameTests {
         leave(stranger);
         helper.assertTrue(result.isCompleted(), "milestone completed, got " + result);
         helper.assertTrue(burners.equals(List.of(1, 0, 0)), "burners of the actor, the mate and another team: " + burners);
+        helper.succeed();
+    }
+
+    /** Alone in its batch: goals completed by other tests are told to every player online. */
+    @GameTest(template = PLATFORM, batch = "gift_card")
+    public static void aGiftIsACardForTheTeamAndNoChat(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        long team = newTeam(server);
+        ServerPlayer mate = member(helper, team), actor = member(helper, team);
+        long before = LaunchEffectsGameTests.chat(mate).size() + LaunchEffectsGameTests.chat(actor).size();
+
+        deliverPipes(server, team, actor.getUUID());
+        MilestoneGifts.deliverWaiting(server);
+
+        long said = LaunchEffectsGameTests.chat(mate).size() + LaunchEffectsGameTests.chat(actor).size() - before;
+        List<Long> cards = Stream.of(actor, mate).map(player -> ClientPackets.sentTo(player, ClientboundTeamNewsPacket.class).count()).toList();
+        leave(mate);
+        leave(actor);
+        helper.assertTrue(said == 0, "no line of chat, got " + said);
+        helper.assertTrue(cards.equals(List.of(1L, 1L)), "one card each for who has it and the mate, got " + cards);
         helper.succeed();
     }
 

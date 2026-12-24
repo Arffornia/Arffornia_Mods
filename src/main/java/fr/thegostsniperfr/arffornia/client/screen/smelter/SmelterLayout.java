@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.screen.smelter;
 
+import fr.thegostsniperfr.arffornia.client.gui.MachineFrame.Rect;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -15,20 +16,6 @@ import org.jetbrains.annotations.Nullable;
 public record SmelterLayout(boolean compact, int labelRow, int width, int height, int bodyHeight, int header, Rect title,
                             Rect ore, Rect hearth, Rect redstone, Rect view, Rect strip, Rect output, @Nullable Rect tar, Rect smelt,
                             Rect drawer, int inventoryX, int inventoryLabelY, int inventoryY, int hotbarY) {
-    public record Rect(int x, int y, int w, int h) {
-        public int right() {
-            return x + w;
-        }
-
-        public int bottom() {
-            return y + h;
-        }
-
-        public boolean contains(double px, double py) {
-            return px >= x && px < x + w && py >= y && py < y + h;
-        }
-    }
-
     public static final int SLOT = 18;
     /** The height of a compact card's label row, when the body has room for one. */
     public static final int COMPACT_LABEL_ROW = 9;

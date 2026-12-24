@@ -27,6 +27,7 @@ public final class ServerPayloadChecks {
     private static final int MAX_MILESTONE_KEY_LENGTH = 128;
 
     private static final Map<String, Long> LAST_REQUEST = new ConcurrentHashMap<>();
+    private static final RequestBudget TARGET_CHANGES = new RequestBudget(3, 3000);
 
     private ServerPayloadChecks() {
     }
@@ -92,6 +93,14 @@ public final class ServerPayloadChecks {
         }
         LAST_REQUEST.put(slot, now);
         return true;
+    }
+
+    /**
+     * One change of goal every three seconds in the long run, each costs the website several requests that all teams
+     * share. Three in a row still pass, for a player who changes their mind.
+     */
+    public static boolean allowTargetChange(ServerPlayer player) {
+        return TARGET_CHANGES.take(player.getUUID(), System.currentTimeMillis());
     }
 
     public static void forget(UUID player) {

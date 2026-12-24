@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * A firework burst in the tier's colours above a player who unlocked an achievement. Client particles only: no
+ * A firework burst in the tier's colours above a player who unlocked an achievement, or above a launch post. Client particles only: no
  * entity, no damage, no block change (spec 024 "The firework").
  */
 public record ClientboundAchievementFireworkPacket(double x, double y, double z, String tier) implements CustomPacketPayload {

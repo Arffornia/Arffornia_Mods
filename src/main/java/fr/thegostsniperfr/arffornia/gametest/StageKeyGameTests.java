@@ -63,13 +63,13 @@ public final class StageKeyGameTests {
         return player;
     }
 
-    private static ServerPlayer newPlayer(GameTestHelper helper, long progressionId) {
+    static ServerPlayer newPlayer(GameTestHelper helper, long progressionId) {
         ServerPlayer player = join(helper, new GameProfile(UUID.randomUUID(), "stagekey" + GameTestIds.next()));
         player.setData(ModAttachments.ACTIVE_PROGRESSION, progressionId);
         return player;
     }
 
-    private static void leave(ServerPlayer player) {
+    static void leave(ServerPlayer player) {
         player.server.getPlayerList().remove(player);
     }
 
@@ -99,7 +99,7 @@ public final class StageKeyGameTests {
         return count;
     }
 
-    private static FTBTeamsJoin.Result party(ServerPlayer owner, ServerPlayer joiner) {
+    static FTBTeamsJoin.Result party(ServerPlayer owner, ServerPlayer joiner) {
         return FTBTeamsJoin.join(owner, joiner);
     }
 

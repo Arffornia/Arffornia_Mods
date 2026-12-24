@@ -7,16 +7,19 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What the goal tab of an open Space Elevator shows.
  *
  * @param detailsJson the targeted milestone, empty unless {@code kind} is {@link Kind#TARGET}
- * @param next        what the team can target now, empty unless {@code kind} is {@link Kind#CHOOSE}
+ * @param next        what the team can target now instead, or at all when it has no goal
  */
 public record ElevatorGoal(Kind kind, String detailsJson, List<Next> next) {
-    public static final int MAX_NEXT = 3;
+    public static final int MAX_NEXT = 8;
+    private static final int MAX_UNLOCKS = 256, MAX_DELIVER = 64;
     private static final Gson GSON = new Gson();
 
     public enum Kind {
@@ -28,13 +31,23 @@ public record ElevatorGoal(Kind kind, String detailsJson, List<Next> next) {
         UNAVAILABLE
     }
 
-    /** @param icon item id, empty when the milestone has none */
-    public record Next(String key, String name, String icon) {
+    /**
+     * @param icon    item id, empty when the milestone has none
+     * @param unlocks ids of the items it unlocks
+     * @param deliver how many of each item id it asks for
+     */
+    public record Next(String key, String name, String icon, List<String> unlocks, Map<String, Integer> deliver) {
         static final StreamCodec<ByteBuf, Next> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Next::key,
                 ByteBufCodecs.STRING_UTF8, Next::name,
                 ByteBufCodecs.STRING_UTF8, Next::icon,
+                ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(MAX_UNLOCKS)), Next::unlocks,
+                ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT, MAX_DELIVER), Next::deliver,
                 Next::new);
+
+        public Next {
+            unlocks = unlocks.stream().limit(MAX_UNLOCKS).toList();
+        }
     }
 
     public static final StreamCodec<ByteBuf, ElevatorGoal> STREAM_CODEC = StreamCodec.composite(
@@ -44,7 +57,11 @@ public record ElevatorGoal(Kind kind, String detailsJson, List<Next> next) {
             ElevatorGoal::new);
 
     public static ElevatorGoal target(@Nullable ArfforniaApiDtos.MilestoneDetails details) {
-        return details == null ? new ElevatorGoal(Kind.UNAVAILABLE, "", List.of()) : new ElevatorGoal(Kind.TARGET, GSON.toJson(details), List.of());
+        return target(details, List.of());
+    }
+
+    public static ElevatorGoal target(@Nullable ArfforniaApiDtos.MilestoneDetails details, List<Next> others) {
+        return details == null ? new ElevatorGoal(Kind.UNAVAILABLE, "", List.copyOf(others)) : new ElevatorGoal(Kind.TARGET, GSON.toJson(details), List.copyOf(others));
     }
 
     public static ElevatorGoal choose(List<Next> next) {

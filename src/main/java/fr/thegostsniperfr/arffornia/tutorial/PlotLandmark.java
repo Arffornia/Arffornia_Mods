@@ -5,15 +5,17 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
+import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
- * The finished Space Elevator on its own islet behind a tutorial plot. The plot has no room for the 19 x 19 x 55 tower,
+ * The finished Space Elevator on its own islet behind a tutorial plot. The plot has no room for the rocket,
  * so the console the player places there stays alone: this is what theirs becomes at home. It stands outside the plot's
  * box, out of reach and never cleared, and serves no progression.
  */
@@ -39,15 +41,16 @@ final class PlotLandmark {
 
     /** Plays the tower's launch for the players around it. */
     static void launch(ServerLevel level, BlockPos controller) {
-        BlockState state = level.getBlockState(controller);
-        if (state.is(ModBlocks.SPACE_ELEVATOR.get())) {
-            level.blockEvent(controller, state.getBlock(), SpaceElevatorBlockEntity.LAUNCH_EVENT, 0);
+        if (level.getBlockEntity(controller) instanceof SpaceElevatorBlockEntity elevator) {
+            elevator.pad().launch(RocketShow.Size.ORDINARY, level.getGameTime());
+            elevator.flightChanged();
         }
     }
 
     private static void islet(ServerLevel level, BlockPos controller) {
-        int half = ElevatorLayout.HALF_WIDTH + ISLET_EDGE;
-        BlockPos centre = ElevatorLayout.toWorld(controller, Direction.SOUTH, new BlockPos(0, 0, ElevatorLayout.CENTRE_Z));
+        BoundingBox site = ElevatorLayout.footprint(controller, Direction.SOUTH, 0);
+        BlockPos centre = new BlockPos((site.minX() + site.maxX()) / 2, controller.getY(), (site.minZ() + site.maxZ()) / 2);
+        int half = Math.max(site.getXSpan(), site.getZSpan()) / 2 + ISLET_EDGE;
         for (int layer = 1; layer <= ISLET_DEPTH; layer++) {
             int reach = half - 2 * (layer - 1);
             Block block = layer == 1 ? Blocks.POLISHED_DEEPSLATE : Blocks.DEEPSLATE;

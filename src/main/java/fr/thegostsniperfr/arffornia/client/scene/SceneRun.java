@@ -1,16 +1,19 @@
 package fr.thegostsniperfr.arffornia.client.scene;
 
+import fr.thegostsniperfr.arffornia.scene.RocketDemo;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import com.mojang.blaze3d.platform.NativeImage;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.jei.AcceleratorRecipeCategory;
 import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
+import fr.thegostsniperfr.arffornia.client.rocket.RocketSceneHooks;
 import fr.thegostsniperfr.arffornia.client.screen.smelter.MachineMotion;
 import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import fr.thegostsniperfr.arffornia.client.screen.title.ArfTitleScreen;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.multiblock.ElevatorPreview;
-import fr.thegostsniperfr.arffornia.client.multiblock.SpaceElevatorRenderer;
+import fr.thegostsniperfr.arffornia.client.rocket.QuayRenderer;
 import net.minecraft.core.BlockPos;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
@@ -80,7 +83,7 @@ public final class SceneRun {
         return System.getProperty(PROPERTY) != null;
     }
 
-    private enum Phase { TITLE, LOADING, SHOOTING }
+    private enum Phase { TITLE, LOADING, SHOOTING, PLAYING }
 
     private static Phase phase = Phase.TITLE;
     private static long startedAt;
@@ -118,9 +121,19 @@ public final class SceneRun {
         }
     }
 
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (phase == Phase.PLAYING) {
+            RocketDemo.tick(event.getServer());
+        }
+    }
+
     private static void tick(Minecraft mc, String scene) throws Exception {
         if (startedAt == 0) {
             startedAt = Util.getMillis();
+        }
+        if (phase == Phase.PLAYING) {
+            return;
         }
         if (Util.getMillis() - startedAt > TIMEOUT_MS) {
             throw new IllegalStateException("Scene run timed out in phase " + phase + " at shot " + next);
@@ -139,6 +152,11 @@ public final class SceneRun {
                     return;
                 }
                 if (++ticks < SETTLE_TICKS) {
+                    return;
+                }
+                if (scene.equals(RocketDemo.SCENE)) {
+                    server.execute(() -> RocketDemo.start(server));
+                    phase = Phase.PLAYING;
                     return;
                 }
                 mc.options.hideGui = true;
@@ -161,6 +179,11 @@ public final class SceneRun {
                         armOpening(shot);
                         captureArmed = true;
                     }
+                    return;
+                }
+                RocketSceneHooks.tick(mc, server, shot.name(), ticks);
+                if (RocketSceneHooks.busy()) {
+                    ticks = 0;
                     return;
                 }
                 if (captureArmed || ticks < MIN_SHOT_TICKS || !mc.levelRenderer.hasRenderedAllSections()) {
@@ -192,6 +215,9 @@ public final class SceneRun {
                     Arffornia.LOGGER.warn("Scene shot {}: condition never held, shooting anyway", shot.name());
                 }
                 if (shot.name().endsWith(Shot.FPS_SUFFIX) && frameNanos.size() < FPS_FRAMES) {
+                    if (!timingFrames) {
+                        RocketSceneHooks.startTiming();
+                    }
                     timingFrames = true;
                     return;
                 }
@@ -234,7 +260,7 @@ public final class SceneRun {
             written.add(file.getFileName().toString());
             Arffornia.LOGGER.info("Scene shot wrote {} ({} fps)", file, mc.getFps());
             if (timingFrames) {
-                frameTimes.add(frameTimeLine(shot.name()));
+                frameTimes.add(frameTimeLine(shot.name()) + RocketSceneHooks.timings(shot.name()));
                 Arffornia.LOGGER.info("Scene frame times {}", frameTimes.getLast());
                 Files.writeString(dir.resolve("fps.txt"), String.join("\n", frameTimes) + "\n", StandardCharsets.UTF_8);
                 timingFrames = false;
@@ -270,10 +296,10 @@ public final class SceneRun {
     /** The scene would otherwise pass with no model drawn: the part blocks draw nothing by themselves. */
     private static void requireElevatorRenderer(Minecraft mc) {
         SpaceElevatorBlockEntity probe = new SpaceElevatorBlockEntity(BlockPos.ZERO, ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
-        if (!(mc.getBlockEntityRenderDispatcher().getRenderer(probe) instanceof SpaceElevatorRenderer)) {
-            throw new IllegalStateException("the Space Elevator controller has no SpaceElevatorRenderer");
+        if (!(mc.getBlockEntityRenderDispatcher().getRenderer(probe) instanceof QuayRenderer)) {
+            throw new IllegalStateException("the Space Elevator controller has no QuayRenderer");
         }
-        Arffornia.LOGGER.info("Scene check: the Space Elevator controller is drawn by SpaceElevatorRenderer");
+        Arffornia.LOGGER.info("Scene check: the Space Elevator controller is drawn by QuayRenderer");
     }
 
     private static String frameTimeLine(String name) {
@@ -285,12 +311,12 @@ public final class SceneRun {
                 name, sorted.size(), mean, median, p95, 1000 / mean);
     }
 
-    /** Zone previews get real terrain from a fixed seed, so placement is tested where a server would place it. */
+    /** Zone previews and the demo get real terrain from a fixed seed; a zone's placement is so tested where a server would place it. */
     private static void createWorld(Minecraft mc, String scene) {
-        LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
+        boolean isDemo = scene.equals(RocketDemo.SCENE), terrain = isDemo || scene.startsWith(ZONE_PREFIX);
+        long seed = isDemo ? RocketDemo.SEED : terrain ? Long.getLong("arffornia.scene.seed", ZONE_SEED) : 0L;
+        LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, !isDemo,
                 new GameRules(), WorldDataConfiguration.DEFAULT);
-        boolean terrain = scene.startsWith(ZONE_PREFIX);
-        long seed = terrain ? Long.getLong("arffornia.scene.seed", ZONE_SEED) : 0L;
         mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, false, false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(terrain ? WorldPresets.NORMAL : WorldPresets.FLAT)
                         .value().createWorldDimensions(),
@@ -301,6 +327,7 @@ public final class SceneRun {
         Shot shot = shots.get(next);
         ticks = 0;
         mc.options.hideGui = !shot.gui();
+        RocketSceneHooks.prepare(shot.name());
         if (shot.name().startsWith("smelter_screen_")) {
             Matcher scale = Pattern.compile("_gs(\\d)").matcher(shot.name());
             int guiScale = scale.find() ? Integer.parseInt(scale.group(1)) : 2;

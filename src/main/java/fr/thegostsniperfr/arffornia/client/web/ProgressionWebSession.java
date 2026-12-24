@@ -35,6 +35,8 @@ public final class ProgressionWebSession implements ProgressionWebHooks.Client {
     private static final long TIMEOUT_MS = 15_000;
     /** The server's mint cooldown plus a margin: it stamps a request at the tick that handles it, after network delay. */
     static final long RETRY_SPACING_MS = ServerboundEmbedSessionPacket.MINT_COOLDOWN_MS + 1_000;
+    /** How often a failed session is asked for again with no screen open, so the graph comes back with the website. */
+    private static final long BACKGROUND_RETRY_MS = 60_000;
     private static final long MIN_REMAINING_SECONDS = 60;
 
     private static final Set<String> PAGE_LOCALES = Set.of("en", "fr");
@@ -179,6 +181,11 @@ public final class ProgressionWebSession implements ProgressionWebHooks.Client {
             List<Consumer<Optional<Session>>> waiters = List.copyOf(sessionWaiters);
             sessionWaiters.clear();
             waiters.forEach(waiter -> waiter.accept(Optional.empty()));
+        }
+        if (failed && sessionWaiters.isEmpty() && now - sessionAskedAt >= BACKGROUND_RETRY_MS) {
+            // Still failed until the answer: what offers the graph must not come back for the time of a question.
+            requestSession(false, answer -> {
+            });
         }
         if (targetWaiter != null && now - targetAskedAt > TIMEOUT_MS) {
             onTargetResult(targetKey, false);

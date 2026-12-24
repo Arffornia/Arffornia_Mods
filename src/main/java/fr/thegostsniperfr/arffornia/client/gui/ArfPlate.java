@@ -75,7 +75,19 @@ public final class ArfPlate {
 
     /** The square an item of a recipe sits in. */
     public static void slot(GuiGraphics g, float x, float y, float size, boolean isLit) {
-        box(g, x, y, size, size, isLit ? 0xFFFFD9A0 : 0xFF57465C, isLit ? 0xFF5A4660 : 0xFF3A2C3E);
+        square(g, x, y, size, isLit, line());
+    }
+
+    /** A {@link #slot} of a grid at a pitch of {@code size - 1}: the border is one GUI pixel, the line it shares with the next cell. */
+    public static void gridCell(GuiGraphics g, float x, float y, float size, boolean isLit) {
+        square(g, x, y, size, isLit, 1);
+    }
+
+    private static void square(GuiGraphics g, float x, float y, float size, boolean isLit, float line) {
+        int edge = isLit ? 0xFFFFD9A0 : 0xFF57465C;
+        ArfKit.chamfer(g, x, y, size, size, 0, 0, 0, 0, edge);
+        ArfKit.chamfer(g, x + line, y + line, size - 2 * line, size - 2 * line, 0, 0, 0, 0, isLit ? 0xFF5A4660 : 0xFF3A2C3E);
+        GuiLint.box(g, "slot", x, y, size, size, edge, 0, "", false);
     }
 
     /** How many of an item, in the corner at (right, bottom), over the item. */

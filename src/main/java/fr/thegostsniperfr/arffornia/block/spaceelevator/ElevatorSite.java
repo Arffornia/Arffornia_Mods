@@ -71,18 +71,18 @@ public final class ElevatorSite {
                 blocked.add(pos);
             }
         }
-        BoundingBox footprint = ElevatorLayout.footprint(controller, facing);
-        for (SpaceElevatorBlockEntity other : elevatorsNear(level, controller, 2 * ElevatorLayout.DEPTH)) {
-            if (!other.getBlockPos().equals(controller) && ElevatorLayout.footprint(other.getBlockPos(), other.facing()).intersects(footprint)) {
+        BoundingBox footprint = ElevatorLayout.footprint(controller, facing, 0);
+        for (SpaceElevatorBlockEntity other : elevatorsNear(level, controller, 2 * ElevatorLayout.REACH)) {
+            if (!other.getBlockPos().equals(controller) && ElevatorLayout.footprint(other.getBlockPos(), other.facing(), other.level()).intersects(footprint)) {
                 blocked.add(other.getBlockPos());
             }
         }
         List<BlockPos> unsupported = new ArrayList<>();
         int base = 0;
-        for (int x = -ElevatorLayout.HALF_WIDTH; x <= ElevatorLayout.HALF_WIDTH; x++) {
-            for (int z = 0; z < ElevatorLayout.DEPTH; z++) {
+        for (ElevatorLayout.Cell cell : ElevatorLayout.all()) {
+            if (cell.isPart() && cell.local().getY() == 0) {
                 base++;
-                BlockPos below = ElevatorLayout.toWorld(controller, facing, new BlockPos(x, -1, z));
+                BlockPos below = ElevatorLayout.toWorld(controller, facing, cell.local().below());
                 if (!isSolidGround(level, below)) {
                     unsupported.add(below);
                 }
@@ -108,8 +108,11 @@ public final class ElevatorSite {
         return found;
     }
 
-    /** A block the Elevator may build over: air, plants, snow layers, fluids. */
+    /** A block the Elevator may build over: air, plants, snow layers, fluids; never beyond the world's height. */
     public static boolean isFree(BlockGetter level, BlockPos pos) {
+        if (level.isOutsideBuildHeight(pos)) {
+            return false;
+        }
         BlockState state = level.getBlockState(pos);
         return state.isAir() || state.canBeReplaced();
     }

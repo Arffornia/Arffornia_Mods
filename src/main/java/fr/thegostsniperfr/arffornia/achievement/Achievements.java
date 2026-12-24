@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.compat.ftbteams.FTBTeamsParty;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementFireworkPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementsScreenPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.trigger.Conditions;
@@ -54,6 +55,9 @@ public final class Achievements {
     private static final int STAT_TICKS = 20 * 60 * 5;
     private static final int PROGRESS_SEND_TICKS = 20 * 60;
     private static final int BATCH = 100;
+
+    /** What a delivery in the Space Elevator fires, the stage it opens included. */
+    private static final Set<String> LAUNCH_TRIGGERS = Set.of("milestone_delivered", "stage_opened");
 
     private static volatile AchievementCatalogue catalogue = AchievementCatalogue.EMPTY;
     /** The catalogue's game achievements by trigger, so a machine craft nobody listens to costs a map lookup. */
@@ -218,7 +222,7 @@ public final class Achievements {
             AchievementFirsts.get(server).claim(firstKey(def, event), party.map(FTBTeamsParty.Party::id).orElse(player.getUUID().toString()));
         }
         celebrate(player, def, level, true);
-        announce(player, def, level);
+        announce(player, def, level, LAUNCH_TRIGGERS.contains(event.trigger()));
 
         // D7: a team achievement is earned by every member in the team when it fires, online or not.
         if (def.isTeam() && party.isPresent()) {
@@ -381,28 +385,34 @@ public final class Achievements {
 
     /**
      * The chat line (D4): {@code server} goes to everyone, {@code team} to the online team (or the player alone), in
-     * each reader's language; a player with a private wall is announced to the team only.
+     * each reader's language; a player with a private wall is announced to the team only. What {@code isFromLaunch}
+     * reaches the team as cards: its chat has the line of the launch.
      */
-    private static void announce(ServerPlayer player, AchievementDef def, AchievementDef.Level level) {
+    private static void announce(ServerPlayer player, AchievementDef def, AchievementDef.Level level, boolean isFromLaunch) {
         String announce = level.announce();
         if ("none".equals(announce)) {
             return;
         }
         boolean server = "server".equals(announce) && SHOW_BADGES.getOrDefault(player.getUUID(), true);
-        List<ServerPlayer> readers = new ArrayList<>();
-        if (server) {
-            readers.addAll(player.server.getPlayerList().getPlayers());
-        } else {
-            Set<UUID> members = party(player.getUUID()).map(FTBTeamsParty.Party::members).orElse(Set.of(player.getUUID()));
-            for (ServerPlayer online : player.server.getPlayerList().getPlayers()) {
-                if (members.contains(online.getUUID())) {
-                    readers.add(online);
-                }
+        Set<UUID> members = party(player.getUUID()).map(FTBTeamsParty.Party::members).orElse(Set.of(player.getUUID()));
+        for (ServerPlayer reader : player.server.getPlayerList().getPlayers()) {
+            boolean isMate = members.contains(reader.getUUID()), hasOwnCard = def.showToast()
+                    && (reader == player || def.isTeam() && !reader.getData(ModAttachments.ACHIEVEMENTS).has(def.id(), level.level()));
+            if (isMate && isFromLaunch && hasOwnCard) {
+                continue;
+            }
+            if (isMate && isFromLaunch) {
+                PacketDistributor.sendToPlayer(reader, teammateCard(player, def, level, language(reader)));
+            } else if (isMate || server) {
+                reader.sendSystemMessage(chatLine(player.getName().getString(), def, level, language(reader)));
             }
         }
-        for (ServerPlayer reader : readers) {
-            reader.sendSystemMessage(chatLine(player.getName().getString(), def, level, language(reader)));
-        }
+    }
+
+    private static ClientboundTeamNewsPacket teammateCard(ServerPlayer player, AchievementDef def, AchievementDef.Level level, String language) {
+        return new ClientboundTeamNewsPacket(icon(def), WebsiteText.of(def.nameIn(language, level.level())), List.of(
+                Component.translatable("toast.arffornia.achievement.by_teammate", player.getName()),
+                WebsiteText.of(def.descriptionIn(language, level.level())), tierLine(level.tier())));
     }
 
     public static Component chatLine(String playerName, AchievementDef def, AchievementDef.Level level, @Nullable String language) {
@@ -437,7 +447,7 @@ public final class Achievements {
                     AchievementDef.Level level = def.get().level(notice.level()).orElse(def.get().levels().getFirst());
                     // Web unlocks get the toast and the chat line; the firework is for the moment itself (game unlocks).
                     celebrate(online, def.get(), level, false);
-                    announce(online, def.get(), level);
+                    announce(online, def.get(), level, false);
                 }
             }
             online.setData(ModAttachments.ACHIEVEMENTS, plan.state());

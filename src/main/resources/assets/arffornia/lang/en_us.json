@@ -1182,6 +1182,7 @@
   "gui.arffornia.guide.tab.connect": "Connect",
   "gui.arffornia.guide.start": "Once formed with the Wrench:",
   "gui.arffornia.guide.start.no_recipe": "Nothing to run here yet: no recipe uses this machine.",
+  "gui.arffornia.guide.start.count": "%s x %s",
   "gui.arffornia.guide.start.detector": "Works on an accelerator ring: the Injector sends the beam.",
   "gui.arffornia.guide.connect.put": "By hand or hopper, for example %s.",
   "gui.arffornia.guide.connect.get": "This example gives %s.",

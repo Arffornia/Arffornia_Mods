@@ -79,7 +79,7 @@ final class ConnectTab {
 
     private static Component how(MachineSheet sheet, Block block, Optional<MachineRecipe> example) {
         if (example.isPresent() && block instanceof PortBlock port && port.kind() == PortKind.ITEM_INPUT) {
-            return say(sheet, "put", list(example.get().ingredients().stream().map(ingredient -> RecipeTab.first(ingredient.getItems())).toList()));
+            return say(sheet, "put", list(example.get().ingredients().stream().map(ingredient -> MachineWork.known(ingredient.getItems())).toList()));
         }
         if (example.isPresent() && block instanceof PortBlock port && port.kind() == PortKind.ITEM_OUTPUT) {
             return say(sheet, "get", list(example.get().results()));
@@ -100,7 +100,7 @@ final class ConnectTab {
     }
 
     private static Component list(List<ItemStack> stacks) {
-        return ComponentUtils.formatList(stacks, stack -> Component.translatable("chat.arffornia.multiblock.build.kind", stack.getCount(), stack.getHoverName()));
+        return ComponentUtils.formatList(stacks, stack -> Component.translatable("gui.arffornia.guide.start.count", stack.getCount(), stack.getHoverName()));
     }
 
     /** What the machine says of this port, or what holds for every machine. */

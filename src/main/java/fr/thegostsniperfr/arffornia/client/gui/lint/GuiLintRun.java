@@ -137,7 +137,7 @@ public final class GuiLintRun {
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
-            "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried", "hologram_wrench", "machine_sheet_firebox_assembler", "machine_sheet_connect_of_spectrometer",
+            "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_wrench", "hologram_half_built", "hologram_buried", "machine_sheet_firebox_assembler", "machine_sheet_connect_of_spectrometer",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
             "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
             "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler",
@@ -515,7 +515,7 @@ public final class GuiLintRun {
             case "hologram_lone" -> lookAtController(mc, LONE, 3, new ItemStack(ModBlocks.MACHINE_CASING.get()));
             case "hologram_half_built" -> lookAtController(mc, HALF_BUILT, 3, new ItemStack(Items.BRICKS));
             case "hologram_wrench" -> {
-                lookAtController(mc, HALF_BUILT, 3, new ItemStack(ModItems.WRENCH.get()));
+                lookAtController(mc, LONE, 3, new ItemStack(ModItems.WRENCH.get()));
                 inventory.setItem(1, new ItemStack(Items.BRICKS, 20));
                 inventory.setItem(2, new ItemStack(ModBlocks.MACHINE_CASING.get(), 20));
             }

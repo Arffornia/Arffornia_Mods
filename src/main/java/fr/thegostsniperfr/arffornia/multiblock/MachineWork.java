@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -53,17 +54,25 @@ public final class MachineWork {
         return machine.master() == ModBlocks.PARTICLE_INJECTOR.get() || recipe.detector().equals(BuiltInRegistries.BLOCK.getKey(machine.master()));
     }
 
-    /** The recipe a player can try first: open to all, without liquids, from things no machine has to make, with the fewest ingredients. */
+    /** The recipe a player can try first: open to all, without liquids, from vanilla items, with the fewest ingredients. */
     public static Optional<MachineRecipe> first(RecipeManager recipes, MultiblockDefinition machine) {
-        Set<Item> machined = machined(recipes).map(ItemStack::getItem).collect(Collectors.toSet());
         return recipes.getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream()
                 .filter(holder -> holder.value().machine().equals(machine.id()) && !holder.value().results().isEmpty())
                 .filter(holder -> holder.value().ingredients().stream().allMatch(ingredient -> ingredient.getItems().length > 0))
                 .min(Comparator.comparing((RecipeHolder<MachineRecipe> holder) -> holder.value().stage().isPresent())
                         .thenComparing(holder -> !holder.value().fluidIngredients().isEmpty() || !holder.value().fluidResults().isEmpty())
-                        .thenComparing(holder -> holder.value().ingredients().stream().anyMatch(ingredient -> Stream.of(ingredient.getItems()).allMatch(stack -> machined.contains(stack.getItem()))))
+                        .thenComparing(holder -> !holder.value().ingredients().stream().allMatch(ingredient -> isVanilla(known(ingredient.getItems()))))
                         .thenComparing(holder -> holder.value().ingredients().size())
                         .thenComparing(RecipeHolder::id))
                 .map(RecipeHolder::value);
+    }
+
+    /** Of the items that will do, the one a player is most likely to know: vanilla's if there is one. */
+    public static ItemStack known(ItemStack[] items) {
+        return Stream.of(items).filter(MachineWork::isVanilla).findFirst().orElse(items[0]);
+    }
+
+    private static boolean isVanilla(ItemStack stack) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE);
     }
 }

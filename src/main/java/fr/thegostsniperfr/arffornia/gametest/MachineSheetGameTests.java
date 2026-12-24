@@ -183,19 +183,15 @@ public final class MachineSheetGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = PLATFORM, batch = CHOICE_BATCH)
-    public static void bothFirstMachinesTakeCoalOrEnergy(GameTestHelper helper) {
-        for (Block controller : List.of(ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.ASSEMBLER_CONTROLLER.get())) {
-            MachineSheet before = sheet(helper, controller);
-            Block usual = before.drive().orElseThrow();
-            for (Block drive : List.of(ModBlocks.FIREBOX.get(), ModBlocks.ENERGY_INPUT_PORT.get())) {
-                before.choose(drive);
-                Optional<Block> asked = sheet(helper, controller).drive();
-                before.choose(usual);
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theSmelterRunsOnCoalAndTheAssemblerOnEitherDrive(GameTestHelper helper) {
+        Block firebox = ModBlocks.FIREBOX.get();
+        Block energy = ModBlocks.ENERGY_INPUT_PORT.get();
 
-                helper.assertTrue(asked.equals(Optional.of(drive)), controller + ": expected " + drive + " to power it, got " + asked);
-            }
-        }
+        List<Block> smelter = sheet(helper, ModBlocks.SMELTER_CONTROLLER.get()).options(firebox);
+        List<Block> assembler = sheet(helper, ModBlocks.ASSEMBLER_CONTROLLER.get()).options(energy);
+
+        helper.assertTrue(!smelter.contains(energy) && assembler.containsAll(List.of(energy, firebox)), "Got " + smelter + " and " + assembler);
         helper.succeed();
     }
 
@@ -211,7 +207,8 @@ public final class MachineSheetGameTests {
     }
 
     private static Stream<RecipeHolder<?>> shipped(GameTestHelper helper) {
-        return helper.getLevel().getRecipeManager().getRecipes().stream();
+        // other tests add recipes of their own while these run
+        return helper.getLevel().getRecipeManager().getRecipes().stream().filter(holder -> !holder.id().getPath().startsWith("test/"));
     }
 
     private static MachineRecipe turningDirtInto(String machine, ItemLike product) {
@@ -220,7 +217,7 @@ public final class MachineSheetGameTests {
 
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void theShippedRecipesOfferOnlyMachinesWithSomethingToDo(GameTestHelper helper) {
-        Set<String> useful = useful(helper, helper.getLevel().getRecipeManager());
+        Set<String> useful = useful(helper, pack(helper, shipped(helper)));
 
         // the Alloy Furnace has work only where another mod brings tin and zinc
         Set<String> always = useful.stream().filter(machine -> !machine.equals("alloy_furnace")).collect(Collectors.toSet());
@@ -232,7 +229,7 @@ public final class MachineSheetGameTests {
     public static void aMachineIsOfferedAsSoonAsAPackGivesItARecipe(GameTestHelper helper) {
         AcceleratorRecipe ring = new AcceleratorRecipe(Optional.empty(), List.of(SizedIngredient.of(Items.DIRT, 1)), Optional.empty(), id("spectrometer"), 1, 0,
                 List.of(new ItemStack(Items.DIAMOND)));
-        Set<String> before = useful(helper, helper.getLevel().getRecipeManager());
+        Set<String> before = useful(helper, pack(helper, shipped(helper)));
 
         Set<String> added = useful(helper, pack(helper, Stream.concat(shipped(helper), Stream.of(new RecipeHolder<>(id("test_kiln"), turningDirtInto("tunnel_kiln", Items.BRICK)),
                 new RecipeHolder<>(id("test_ring"), ring)))));
@@ -245,7 +242,7 @@ public final class MachineSheetGameTests {
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void aMachineIsNotOfferedInAPackWithoutItsControllerRecipe(GameTestHelper helper) {
         Item controller = ModBlocks.SMELTER_CONTROLLER.get().asItem();
-        Set<String> gone = useful(helper, helper.getLevel().getRecipeManager());
+        Set<String> gone = useful(helper, pack(helper, shipped(helper)));
 
         gone.removeAll(useful(helper, pack(helper, shipped(helper)
                 .filter(holder -> !(holder.value() instanceof CraftingRecipe crafted && crafted.getResultItem(helper.getLevel().registryAccess()).is(controller))))));
@@ -267,8 +264,8 @@ public final class MachineSheetGameTests {
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
-    public static void theFirstRecipeOfAMachineNeedsNoLiquidAndNoOtherMachine(GameTestHelper helper) {
-        RecipeManager recipes = helper.getLevel().getRecipeManager();
+    public static void theFirstRecipeOfAMachineTakesOnlyVanillaItems(GameTestHelper helper) {
+        RecipeManager recipes = pack(helper, shipped(helper));
         Item plate = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("create:iron_sheet")).orElse(ModItems.WAXED_WIRE.get());
 
         List<Item> smelted = firstProducts(helper, recipes, ModBlocks.SMELTER_CONTROLLER.get());

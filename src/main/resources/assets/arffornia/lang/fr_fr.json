@@ -1182,6 +1182,7 @@
   "gui.arffornia.guide.tab.connect": "Brancher",
   "gui.arffornia.guide.start": "Une fois formée avec la clé :",
   "gui.arffornia.guide.start.no_recipe": "Rien à y faire pour l'instant : aucune recette n'utilise cette machine.",
+  "gui.arffornia.guide.start.count": "%s x %s",
   "gui.arffornia.guide.start.detector": "Marche sur un anneau d'accélérateur : l'injecteur envoie le faisceau.",
   "gui.arffornia.guide.connect.put": "À la main ou à l'entonnoir, par exemple %s.",
   "gui.arffornia.guide.connect.get": "Cet exemple donne %s.",

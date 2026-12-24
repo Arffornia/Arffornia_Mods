@@ -16,6 +16,7 @@ import fr.thegostsniperfr.arffornia.client.gui.PixelText;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.mixin.SlotPositionAccessor;
 import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
+import fr.thegostsniperfr.arffornia.client.rocket.RocketClient;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketMiniature;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
@@ -124,6 +125,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             PacketDistributor.sendToServer(new ServerboundLaunchElevatorPacket(this.menu.blockEntity.getBlockPos()));
             this.isLaunchSent = true;
             if (!TutorialSandbox.isSandboxId(this.menu.blockEntity.getLinkedProgressionId())) {
+                RocketClient.watchNextLaunch();
                 onClose();
             }
         });

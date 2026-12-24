@@ -91,7 +91,8 @@ final class BlockCard {
                 if (ingredient.isEmpty()) {
                     screen.draw((g, mouseX, mouseY, partialTick) -> ArfPlate.slot(g, left, top, CELL, false));
                 } else {
-                    screen.add(MachineSheetScreen.slot(left, top, CELL, ingredient.getItems()[0], 1, false, () -> JeiLookup.recipe(ingredient.getItems()[0])));
+                    ItemStack shown = RecipeTab.first(ingredient.getItems());
+                    screen.add(MachineSheetScreen.slot(left, top, CELL, shown, 1, false, () -> JeiLookup.recipe(shown)));
                 }
             }
         }

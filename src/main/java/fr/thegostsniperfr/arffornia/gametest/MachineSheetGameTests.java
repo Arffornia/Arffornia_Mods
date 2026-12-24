@@ -2,8 +2,11 @@ package fr.thegostsniperfr.arffornia.gametest;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.compat.create.KineticInputPortBlock;
+import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Block;
@@ -79,6 +82,23 @@ public final class MachineSheetGameTests {
         helper.assertTrue(after.drive().equals(Optional.of(firebox)) && !after.needs(0).containsKey(energy) && after.needs(0).get(firebox) == 1,
                 "Expected one firebox instead of the energy port, got " + after.needs(0));
         helper.assertTrue(after.plan().forms(), "The plan with the chosen drive must form");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = CHOICE_BATCH)
+    public static void aChosenKineticPortLooksWhereTheFireboxDid(GameTestHelper helper) {
+        Block firebox = ModBlocks.FIREBOX.get();
+        MachineSheet before = sheet(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        BlockPlacement asked = before.plan().blocks().stream().filter(block -> block.state().is(firebox)).findFirst().orElseThrow();
+        Block kinetic = before.options(firebox).stream().filter(block -> block instanceof KineticInputPortBlock).findFirst().orElseThrow();
+
+        before.choose(kinetic);
+        MachineSheet after = sheet(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        before.choose(firebox);
+
+        BlockPlacement placed = after.plan().blocks().stream().filter(block -> block.state().is(kinetic)).findFirst().orElseThrow();
+        helper.assertTrue(placed.pos().equals(asked.pos()) && KineticInputPortBlock.front(placed.state()) == asked.state().getValue(PortBlock.FACING)
+                && after.drive().equals(Optional.of(kinetic)), "Expected the kinetic port to replace " + asked + ", got " + placed);
         helper.succeed();
     }
 }

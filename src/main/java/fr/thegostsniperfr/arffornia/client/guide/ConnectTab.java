@@ -5,10 +5,10 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.machine.KineticDrive;
+import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
-import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -50,16 +50,16 @@ final class ConnectTab {
 
     private static Component how(MachineSheet sheet, Block block) {
         String key = "gui.arffornia.guide.connect.";
-        if (!sheet.options(block).isEmpty()) {
-            MachineRecipe cheapest = RecipeTab.recipes(sheet).stream().min(Comparator.comparingInt(MachineRecipe::time)).orElse(null);
+        if (sheet.drive().filter(drive -> drive == block).isPresent()) {
             if (!(block instanceof PortBlock port)) {
                 return Component.translatable(key + "rotation", KineticDrive.MIN_RPM);
             }
-            if (cheapest == null) {
+            List<MachineRecipe> recipes = RecipeTab.recipes(sheet);
+            if (recipes.isEmpty()) {
                 return Component.empty();
             }
-            return port.kind() == PortKind.FIREBOX ? Component.translatable(key + "fire", RecipeTab.craftsPerCoal(cheapest))
-                    : Component.translatable(key + "energy", RecipeTab.number(cheapest.energy()));
+            return port.kind() == PortKind.FIREBOX ? Component.translatable(key + "fire", Math.max(1, recipes.stream().mapToInt(RecipeTab::craftsPerCoal).max().orElseThrow()))
+                    : Component.translatable(key + "energy", RecipeTab.number(recipes.stream().mapToInt(MachineRecipe::energy).min().orElseThrow()));
         }
         return Component.translatable(key + sheet.plan().definition().id().getPath() + "." + BuiltInRegistries.BLOCK.getKey(block).getPath());
     }

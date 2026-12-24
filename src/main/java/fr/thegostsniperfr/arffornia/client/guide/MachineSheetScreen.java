@@ -6,13 +6,14 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
 import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.multiblock.PartNames;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanView;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialGuide;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
-import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -82,6 +83,7 @@ public final class MachineSheetScreen extends FitScreen {
     private int panelW;
     private int panelH;
     private boolean isWide;
+    private List<Integer> held = List.of();
 
     private MachineSheetScreen(MultiblockDefinition definition, @Nullable Screen parent) {
         super(definition.master().getName());
@@ -146,6 +148,7 @@ public final class MachineSheetScreen extends FitScreen {
 
     void showLayer(int layer) {
         this.layer = layer;
+        selected = null;
         mode = mode == PlanView.Mode.MACHINE ? PlanView.Mode.BLOCKS : mode;
         tab = Tab.BLOCKS;
         applyView();
@@ -199,9 +202,26 @@ public final class MachineSheetScreen extends FitScreen {
 
     private void refresh() {
         Component focus = getFocused() instanceof SheetButton button && minecraft.getLastInputType().isKeyboard() ? button.getMessage() : null;
+        boolean isViewFocused = getFocused() instanceof ViewArea;
         rebuildWidgets();
+        if (isViewFocused) {
+            children().stream().filter(ViewArea.class::isInstance).findFirst().ifPresent(this::setFocused);
+        }
         if (focus != null) {
             children().stream().filter(child -> child instanceof SheetButton button && button.getMessage().equals(focus)).findFirst().ifPresent(this::setFocused);
+        }
+    }
+
+    private List<Integer> heldBlocks() {
+        return sheet.needs(0).keySet().stream().map(MachineSheetScreen::carried).toList();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // new buttons would lose the drag in progress
+        if (!isDragging() && !heldBlocks().equals(held)) {
+            refresh();
         }
     }
 
@@ -287,6 +307,7 @@ public final class MachineSheetScreen extends FitScreen {
         panelY = (height - panelH) / 2;
         isWide = panelW >= WIDE;
         hovered = null;
+        held = heldBlocks();
         addRail();
         Component close = InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_ESCAPE).getDisplayName();
         int closeWidth = (int) Math.ceil(ArfPlate.keyWidth(close));
@@ -472,7 +493,7 @@ public final class MachineSheetScreen extends FitScreen {
         super.renderBackground(g, mouseX, mouseY, partialTick);
         ArfPlate.plate(g, panelX, panelY, panelW, panelH, 6, ArfPlate.EDGE);
         ArfKit.chamfer(g, panelX + 1, panelY + 1, rail() - 1, panelH - 2, 5.6F, 0, 0, 0, 0xFF150F18);
-        float x = viewX() + ArfKit.text(g, title(), ArfKit.Font.DISPLAY, 17, viewX(), panelY + 5, ArfPlate.TITLE, TutorialPaint.Align.LEFT) + 7;
+        float x = viewX() + ArfKit.text(g, title(), ArfKit.Font.DISPLAY, ArfKit.DISPLAY, viewX(), panelY + 7, ArfPlate.TITLE, TutorialPaint.Align.LEFT) + 7;
         Component about = Component.translatable("gui.arffornia.guide.about." + sheet.plan().definition().id().getPath());
         ArfKit.centredText(g, ArfKit.fit(about, ArfKit.Font.TEXT, ArfKit.CAPTION, panelX + panelW - 50 - x), ArfKit.Font.TEXT, ArfKit.CAPTION, x, panelY + 5, 18, QUIET, TutorialPaint.Align.LEFT);
     }
@@ -546,7 +567,7 @@ public final class MachineSheetScreen extends FitScreen {
     }
 
     /** The 3D view: drag to turn, scroll to zoom, click a block to select it. */
-    private final class ViewArea extends AbstractWidget {
+    private final class ViewArea extends AbstractWidget implements GuiLint.Surface {
         private float dragged;
 
         private ViewArea() {

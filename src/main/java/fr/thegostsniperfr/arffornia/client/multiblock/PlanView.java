@@ -2,8 +2,10 @@ package fr.thegostsniperfr.arffornia.client.multiblock;
 
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
@@ -11,6 +13,7 @@ import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMasterBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -30,6 +33,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -49,6 +53,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 
 /**
  * A plan in 3D inside a screen: the finished machine at work, its blocks, or its blocks taken apart. It turns, zooms,
@@ -243,7 +248,7 @@ public final class PlanView {
 
     /** A workshop floor that fades out before the edge of the view. */
     private void floor(PoseStack pose, MultiBufferSource buffers) {
-        VertexConsumer consumer = buffers.getBuffer(RenderType.translucent());
+        VertexConsumer consumer = buffers.getBuffer(RenderType.text(InventoryMenu.BLOCK_ATLAS));
         TextureAtlasSprite mud = sprite(Blocks.PACKED_MUD.defaultBlockState());
         TextureAtlasSprite tile = sprite(Blocks.DEEPSLATE_TILES.defaultBlockState());
         Matrix4f matrix = pose.last().pose();
@@ -292,7 +297,7 @@ public final class PlanView {
             pose.popPose();
         }
         if (isAnyLit) {
-            VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+            VertexConsumer lines = buffers.getBuffer(Outline.LINES);
             shown.stream().filter(block -> block.state().is(highlighted))
                     .forEach(block -> LevelRenderer.renderLineBox(pose, lines, box(block).inflate(0.01), 1, 0.54F, 0.14F, 1));
         }
@@ -315,6 +320,18 @@ public final class PlanView {
         pose.translate(plan.trigger().getX(), plan.trigger().getY(), plan.trigger().getZ());
         renderer.render(shown, partialTick, pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         pose.popPose();
+        plan.blocks().stream().filter(block -> isDrawnBesideTheModel(block.state())).forEach(block -> {
+            pose.pushPose();
+            pose.translate(block.pos().getX(), block.pos().getY(), block.pos().getZ());
+            BlockState state = block.state().hasProperty(PortBlock.WORKING) ? block.state().setValue(PortBlock.WORKING, true) : block.state();
+            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+            pose.popPose();
+        });
+    }
+
+    /** The model has a hole for these two drives: its renderer and Create's fill it from the world, where this machine is not. */
+    private static boolean isDrawnBesideTheModel(BlockState state) {
+        return state.is(ModBlocks.ENERGY_INPUT_PORT.get()) || state.hasProperty(BlockStateProperties.AXIS);
     }
 
     private static Vector3f lit(PoseStack pose, Vector3f sun) {
@@ -367,5 +384,16 @@ public final class PlanView {
         Vec3 to = new Vec3(back.transformPosition(new Vector3f((float) mouseX, (float) mouseY, DEPTH - 2000)));
         return shown.stream().filter(block -> box(block).clip(from, to).isPresent())
                 .min(Comparator.comparingDouble(block -> box(block).clip(from, to).orElseThrow().distanceToSqr(from)));
+    }
+
+    /** Vanilla's lines, drawn to the screen's own target: with "Fabulous!" graphics theirs is one no screen shows. */
+    private static final class Outline extends RenderType {
+        private static final RenderType LINES = create("arffornia_plan_lines", DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES, 1536, CompositeState.builder()
+                .setShaderState(RENDERTYPE_LINES_SHADER).setLineState(new LineStateShard(OptionalDouble.empty())).setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL).createCompositeState(false));
+
+        private Outline(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean crumbling, boolean sort, Runnable setup, Runnable clear) {
+            super(name, format, mode, bufferSize, crumbling, sort, setup, clear);
+        }
     }
 }

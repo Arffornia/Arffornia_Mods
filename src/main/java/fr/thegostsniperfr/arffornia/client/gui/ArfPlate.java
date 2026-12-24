@@ -86,6 +86,7 @@ public final class ArfPlate {
         g.pose().translate(0, 0, OVER_ITEMS);
         ArfKit.chamfer(g, right - width - 2, bottom - 9, width + 2, 9, 0, 0, 0, 0, 0xD9120C13);
         ArfKit.centredText(g, text, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, right - 1, bottom - 9, 9, 0xFFFFFFFF, TutorialPaint.Align.RIGHT);
+        GuiLint.box(g, "badge", right - width - 2, bottom - 9, width + 2, 9, 0xFFFFFFFF, 0xD9120C13, text.getString(), false);
         g.pose().popPose();
     }
 
@@ -101,7 +102,7 @@ public final class ArfPlate {
                 new int[]{top, top, bottom, bottom, bottom, top});
         ArfKit.chamfer(g, x + 3, y + down, w - 3, line(), 0, 0, 0, 0, edge);
         ArfKit.centredText(g, label, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, x + w / 2, y + down, face, isPressed ? 0xFFFFFFFF : TEXT, TutorialPaint.Align.CENTER);
-        GuiLint.box(g, "button", x, y, w, h, edge, 0, label.getString(), true);
+        GuiLint.box(g, "button", x, y + down, w, face, edge, 0, label.getString(), true);
     }
 
     public static int buttonWidth(Component label) {

@@ -1,15 +1,17 @@
 package fr.thegostsniperfr.arffornia.client.guide;
 
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
 import fr.thegostsniperfr.arffornia.client.jei.JeiLookup;
+import fr.thegostsniperfr.arffornia.client.multiblock.PartNames;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.machine.KineticDrive;
+import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
-import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -22,6 +24,7 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,7 +38,7 @@ final class RecipeTab {
     private static final int TILE_GAP = 3;
     private static final int SLOT = 18;
     /** The name, the line of the recipe and its cost, under the squares. */
-    private static final int DETAIL = 74;
+    private static final int DETAIL = 86;
     private static final int TICKS_PER_SECOND = 20;
 
     private RecipeTab() {
@@ -62,17 +65,29 @@ final class RecipeTab {
     }
 
     static int craftsPerCoal(MachineRecipe recipe) {
-        return new ItemStack(Items.COAL).getBurnTime(RecipeType.SMELTING) / recipe.time();
+        return coalTicks() / recipe.time();
+    }
+
+    private static int coalTicks() {
+        return new ItemStack(Items.COAL).getBurnTime(RecipeType.SMELTING);
+    }
+
+    /** A tag nothing fills and some custom ingredients have no item to show. */
+    static ItemStack first(ItemStack[] items) {
+        return items.length == 0 ? ItemStack.EMPTY : items[0];
     }
 
     private static Component cost(MachineSheet sheet, MachineRecipe recipe) {
-        Component time = number(recipe.time() / TICKS_PER_SECOND);
+        Component time = number(Math.ceilDiv(recipe.time(), TICKS_PER_SECOND));
         Optional<Block> drive = sheet.drive();
         if (drive.isEmpty() || !(drive.get() instanceof PortBlock port)) {
             return Component.translatable("gui.arffornia.guide.cost.rotation", time, KineticDrive.MIN_RPM);
         }
-        return port.kind() == PortKind.FIREBOX ? Component.translatable("gui.arffornia.guide.cost.fire", time, craftsPerCoal(recipe))
-                : Component.translatable("gui.arffornia.guide.cost.energy", time, number(recipe.energy()));
+        if (port.kind() != PortKind.FIREBOX) {
+            return Component.translatable("gui.arffornia.guide.cost.energy", time, number(recipe.energy()));
+        }
+        return recipe.time() <= coalTicks() ? Component.translatable("gui.arffornia.guide.cost.fire", time, craftsPerCoal(recipe))
+                : Component.translatable("gui.arffornia.guide.cost.fire_long", time, Math.ceilDiv(recipe.time(), coalTicks()));
     }
 
     static void add(MachineSheetScreen screen, int chosen) {
@@ -98,11 +113,13 @@ final class RecipeTab {
         int left = x;
         int line = y + 16;
         for (SizedIngredient ingredient : recipe.ingredients()) {
-            ItemStack stack = ingredient.getItems()[0];
+            ItemStack stack = first(ingredient.getItems());
             left = put(screen, left, line, SLOT, stack, ingredient.count());
         }
         for (var ingredient : recipe.fluidIngredients()) {
-            left = putFluid(screen, left, line, ingredient.getFluids()[0].copyWithAmount(ingredient.amount()));
+            if (ingredient.getFluids().length > 0) {
+                left = putFluid(screen, left, line, ingredient.getFluids()[0].copyWithAmount(ingredient.amount()));
+            }
         }
         int arrow = left + 2;
         screen.draw((g, mouseX, mouseY, partialTick) -> ArfPlate.arrow(g, arrow, line + TILE / 2F));
@@ -113,10 +130,19 @@ final class RecipeTab {
         for (FluidStack result : recipe.fluidResults()) {
             left = putFluid(screen, left, line, result);
         }
-        if (shown < recipes.size()) {
-            screen.draw((g, mouseX, mouseY, partialTick) -> ArfKit.text(g, Component.translatable("gui.arffornia.guide.more_in_jei"), ArfKit.Font.TEXT, ArfKit.CAPTION, x, y + 57,
-                    MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT));
+        List<Component> notes = new ArrayList<>();
+        // the machine never starts such a recipe without the port, even to throw the fluid away
+        if (!recipe.fluidResults().isEmpty() && screen.sheet().extras().contains(ModBlocks.FLUID_OUTPUT_PORT.get())) {
+            notes.add(Component.translatable("gui.arffornia.guide.needs_too", PartNames.of(ModBlocks.FLUID_OUTPUT_PORT.get())));
         }
+        if (shown < recipes.size()) {
+            notes.add(Component.translatable("gui.arffornia.guide.more_in_jei"));
+        }
+        screen.draw((g, mouseX, mouseY, partialTick) -> {
+            for (int i = 0; i < notes.size(); i++) {
+                ArfKit.text(g, notes.get(i), ArfKit.Font.TEXT, ArfKit.CAPTION, x, y + 57 + 12 * i, MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT);
+            }
+        });
     }
 
     private static int put(MachineSheetScreen screen, int x, int y, int size, ItemStack stack, int count) {

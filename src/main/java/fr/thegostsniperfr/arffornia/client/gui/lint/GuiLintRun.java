@@ -587,7 +587,7 @@ public final class GuiLintRun {
     /** Clickable things nobody recorded while drawing: vanilla widgets and container slots. */
     private static void targets(Screen screen) {
         for (var child : screen.children()) {
-            if (child instanceof AbstractWidget widget && widget.visible) {
+            if (child instanceof AbstractWidget widget && widget.visible && !(child instanceof GuiLint.Surface)) {
                 float fit = screen instanceof fr.thegostsniperfr.arffornia.client.gui.FitScreen fitted ? fitted.fitScale() : 1;
                 GuiLint.target("widget", widget.getX() * fit, widget.getY() * fit, widget.getWidth() * fit, widget.getHeight() * fit,
                         widget.getMessage().getString());

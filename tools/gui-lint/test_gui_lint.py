@@ -11,11 +11,11 @@ GUI = 2
 INK = 0xFFE0E0E0
 
 
-def run_text_centre(text):
+def run_text_centre(text, baseline=18):
     """A 64x10 widget with a one-character run whose ink sits on the widget's bottom rows, like an EditBox cursor."""
     layout = {"guiScale": GUI, "guiWidth": 200, "guiHeight": 120}
     widget = {"order": 0, "kind": "widget", "x": 31, "y": 10, "w": 64, "h": 10, "text": "Search..."}
-    run = {"order": 1, "kind": "text", "x": 35, "y": 11, "w": 6, "h": 8, "text": text, "cap": 7, "baseline": 18,
+    run = {"order": 1, "kind": "text", "x": 35, "y": 11, "w": 6, "h": 8, "text": text, "cap": 7, "baseline": baseline,
            "fg": INK, "pixelScale": GUI}
     image = Image.new("RGB", (layout["guiWidth"] * GUI, layout["guiHeight"] * GUI), (0, 0, 0))
     ImageDraw.Draw(image).rectangle((35 * GUI, 18 * GUI, 41 * GUI - 1, 19 * GUI - 1), fill=(0xE0, 0xE0, 0xE0))
@@ -47,6 +47,10 @@ class TextCentreTest(unittest.TestCase):
 
     def test_a_low_label_without_letters_is_still_reported(self):
         self.assertEqual([check for check, _ in run_text_centre("-")], ["text-centre"])
+
+    def test_sevens_are_measured_by_their_font_baseline(self):
+        self.assertEqual(run_text_centre("7/7"), [])
+        self.assertEqual([check for check, _ in run_text_centre("7/7", baseline=21)], ["text-centre"])
 
 
 if __name__ == "__main__":

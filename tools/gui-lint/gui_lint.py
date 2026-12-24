@@ -236,6 +236,9 @@ def text_centre(layout, image, boxes, texts, report):
             fg = argb(t["fg"])
             bg = sample_background(image, box, gui, fg)
             rows = ink_rows(image, px0, px1, py0, py1, fg, bg) if bg else None
+            # a 7 loses more ink under its bar than at its foot: "7/7" measures as if its baseline were up there, so the font's own is used
+            letters = [c for c in t["text"] if c.isalnum()]
+            rows = None if letters and all(c == "7" for c in letters) else rows
             row = cap_band_centre(rows, cap * gui, any(c.isalnum() for c in t["text"]), t["baseline"] * gui - py0) if rows else None
             if row is not None:
                 centre = (py0 + row) / gui

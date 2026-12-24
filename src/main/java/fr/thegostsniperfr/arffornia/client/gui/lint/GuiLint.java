@@ -263,6 +263,10 @@ public final class GuiLint {
         }
     }
 
+    /** A widget its own buttons lie on, such as a 3D view: they take the click first, so covering it is no overlap. */
+    public interface Surface {
+    }
+
     /** A click target in the current pose (a fitted screen or the HUD). */
     public static void target(GuiGraphics g, String kind, float x, float y, float w, float h, String text) {
         if (ENABLED) {

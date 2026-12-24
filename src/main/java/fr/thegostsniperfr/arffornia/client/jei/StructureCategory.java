@@ -146,10 +146,10 @@ public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder builder, MultiblockPlan plan, IFocusGroup focuses) {
         Layers layers = new Layers(plan.height());
+        StructureView view = new StructureView(plan, layers, new ScreenRectangle(PAD, VIEW_Y, VIEW_SIZE, VIEW_SIZE));
+        builder.addWidget(view);
+        builder.addGuiEventListener(view);
         if (ModList.get().isLoaded("guideme")) {
-            StructureView view = new StructureView(plan, layers, new ScreenRectangle(PAD, VIEW_Y, VIEW_SIZE, VIEW_SIZE));
-            builder.addWidget(view);
-            builder.addGuiEventListener(view);
             GuideButton button = new GuideButton(plan);
             builder.addWidget(button);
             builder.addGuiEventListener(button);

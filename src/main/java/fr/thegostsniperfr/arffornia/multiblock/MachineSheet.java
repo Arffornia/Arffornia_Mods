@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.multiblock;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -12,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -23,6 +25,7 @@ import java.util.stream.Stream;
 public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
     /** The machines that have a sheet, in the order of the list. */
     public static final List<String> MACHINES = List.of("smelter", "assembler");
+    private static final Set<PortKind> DRIVES = Set.of(PortKind.FIREBOX, PortKind.ENERGY_INPUT);
     private static final Map<ResourceLocation, Map<Block, Block>> CHOSEN = new HashMap<>();
 
     /** A way in, a way out or the controller, and the side it looks to. */
@@ -52,7 +55,12 @@ public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
         if (state.hasProperty(PortBlock.FACING)) {
             return state.setValue(PortBlock.FACING, front);
         }
-        return state.hasProperty(BlockStateProperties.AXIS) ? state.setValue(BlockStateProperties.AXIS, front.getAxis()) : state;
+        if (!state.hasProperty(BlockStateProperties.AXIS)) {
+            return state;
+        }
+        // the front of Create's port is the positive end of its axis until it is turned round
+        BlockState along = state.setValue(BlockStateProperties.AXIS, front.getAxis());
+        return front.getAxisDirection() == Direction.AxisDirection.POSITIVE ? along : along.rotate(Rotation.CLOCKWISE_180);
     }
 
     private static Direction front(BlockState state) {
@@ -73,9 +81,10 @@ public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
                 .filter(group -> group.size() > 1 && group.contains(block)).findFirst().orElse(List.of());
     }
 
-    /** The block that powers the machine: the one the player may choose. */
+    /** The block that powers the machine; Create's is no port of ours, but the player had to choose it. */
     public Optional<Block> drive() {
-        return plan.blocks().stream().map(block -> block.state().getBlock()).filter(block -> !options(block).isEmpty()).findFirst();
+        return plan.blocks().stream().map(block -> block.state().getBlock())
+                .filter(block -> block instanceof PortBlock port ? DRIVES.contains(port.kind()) : !options(block).isEmpty()).findFirst();
     }
 
     /** What the machine also accepts, in a limited number, without needing it. */

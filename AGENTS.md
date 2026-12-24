@@ -95,7 +95,7 @@ Topic gotchas live in path-scoped rules, loaded when you touch matching files:
 ## Related repos
 - `Arffornia_Website` — Laravel API and DB (`routes/api.php`), source of milestones/recipes/rewards.
 - `Arffornia_Provisioning` — server/launcher config templates (`arffornia-common.toml`, `arffornia-server.toml`) and mod list.
-- `Arffornia_Proxy` — Velocity plugin forwarding votes and the MOTD. `Arffornia_Assets` — textures, models, early window layers.
+- `Arffornia_Proxy` — Velocity plugin forwarding votes and the MOTD. `Arffornia_Assets` — textures, models, title screen places (also the early window's).
 - `Nexus_Mods` — owner's mod tooling library.
 
 ## AI harness (agent-kit v2)

@@ -40,6 +40,11 @@ record TitleLayout(float k, float width, float height, boolean small, int texel,
         return new TitleLayout(k, width, height, small, texel, unit, Math.round(x * k) / k, Math.round(y * k) / k);
     }
 
+    /** The least physical pixels an em of a text whose size in a small window would be unreadable; no floor in others. */
+    float atLeast(float physicalPixels) {
+        return small ? physicalPixels : 0;
+    }
+
     List<Tile> tiles() {
         List<Tile> tiles = new ArrayList<>();
         tiles.add(new Tile("play", menuX, menuY, BIG_W * unit, BIG_H * unit));

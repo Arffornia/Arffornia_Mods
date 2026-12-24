@@ -10,7 +10,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.fml.loading.progress.StartupNotificationManager;
 
 /**
- * The early window as a player sees it in motion: the real provider at the pack's FBScale in a window of
+ * The early window as a player sees it in motion: the real provider in a window of
  * the given size, first {@code seconds} of real time with paint intervals and paint cost logged, then the
  * same span frame by frame at {@code fps} (frozen clock) written as PNGs to look at, loop boundaries included.
  * usage: EarlyWindowMotion <outDir> <width> <height> <fps> <seconds>
@@ -24,7 +24,6 @@ public final class EarlyWindowMotion {
         Files.writeString(game.resolve("options.txt"), "lang:en_us\n");
         FMLPaths.loadAbsolutePaths(game);
         FMLConfig.load();
-        FMLConfig.updateConfig(FMLConfig.ConfigValue.EARLY_WINDOW_FBSCALE, 2);
         Runnable tick = new ArfforniaEarlyWindow().initialize(new String[] {
                 "--fml.mcVersion", "1.21.1", "--fml.neoForgeVersion", "21.1.172", "--width", Integer.toString(width), "--height", Integer.toString(height) });
         StartupNotificationManager.addProgressBar("Mod Construction", 331).setAbsolute(120);

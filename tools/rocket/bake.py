@@ -25,22 +25,31 @@ ASSETS = ROOT / "src/main/resources/assets/arffornia"
 SITE = ROOT / "src/main/resources/arffornia/rocket/site.txt"
 MOVING = {name.lower() for name in re.findall(r"\b[A-Z][A-Z0-9_]+\b", re.search(r"enum RocketBone \{(.*?);", (
     ROOT / "src/main/java/fr/thegostsniperfr/arffornia/rocket/RocketBone.java").read_text(), re.S).group(1))}
-# Marks of later flights, which nothing shows yet; the launch post, for which the game's own console stands; everything around the pad,
-# which stays 24 x 30 blocks at every level: side quays, tanks, wheel, power hall, paths, fences, signs and lamp posts.
-DROPPED = re.compile(r"^(badge\d|mark\d|post|ms_c\d|lp_\w+|lm_[lr]|(stand|pal|miss)[12]|ground_\d|kerb_\d_\d|studs_go|bar_[lr]|in_\w+|farm|pipes_\w+|plot_\w+)$")
+# Marks of later flights and of missing goods, which nothing shows yet; the launch post, for which the game's own console stands; everything
+# around the pad, which stays 24 x 30 blocks at every level: side quays, tanks, wheel, power hall, paths, fences, signs and lamp posts.
+DROPPED = re.compile(r"^(badge\d|mark\d|miss\d|post|lp_\w+|lm_[lr]|(stand|pal)[12]|ground_\d|kerb_\d_\d|studs_go|bar_[lr]|in_\w+|farm|pipes_\w+|plot_\w+)$")
 # The same for loose cubes: the dock under the post, its rails, a drawn console that answered nobody, and the drains and their covers.
 DROPPED_CUBES = re.compile(r"^(gr_\w+|dock(_\w+)?|pad_(foot|plate|slab)|column(_head)?|desk|lever_\w+|conduit(_port)?)([#-]?\d+)*$")
+# The model's sample goods: the game draws the items the team really brought in their place (QuayGoods.java). A pallet keeps its skids.
+GOODS = re.compile(r"^(unit\d_\d|load\d+)$")
+# What the stands' boards and tags picture of those samples; QuayRenderer writes the real ones on the boards.
+PICTURED = re.compile(r"^(st\d_dtag|lit_board_got\d)")
+SKIDS = re.compile(r"^un\d\d_(skid|wedge)")
+# Parts the model leaves a few pixels away from what carries them, moved until they touch it.
+SEATED = {"fl_gl": (5.7, 0, 0), "fl_gr": (-5.7, 0, 0), "lit_bay_strip": (0, 4, 0)}
 # The motion hangs the hook this far under the top of its ropes; the model's ropes are shorter, and left a gap once stretched.
 ROPE_LENGTH = 100
 # Which build step raises a bone; everything else belongs to the first one.
 STEPS = [(3, re.compile(r"^(slew|ship|booster_\w+|bst|in_\w+|plot_\w+|pipes_\w+|hose_\w+|yard4|soot\w*|mv_qd_\w+)$")),
-         (2, re.compile(r"^(bay\d?|tw_top|carriage|fl_g\w|mast_top|mv_lift|frost_t\w)$"))]
+         (2, re.compile(r"^(bay\d?|mv_pump|tw_top|carriage|fl_g\w|mast_top|mv_lift|frost_t\w)$"))]
+# Loose cubes hung on the tower's posts, which the second step raises; only its feet belong to the foundation.
+TOWER_CUBES = re.compile(r"^(lit_)?(tw_(?!footing|boot|shoe)|red_tw|gal_|lf_|ln_)")
 CONTROLLER = (0, 0, 9)
 # The site's ground, x then z: players build right up to it, so no level may pass it. The tower's railings lean out by a hair.
 GROUND = (-12, 12, -12, 18)
-# What leaves the pad, and what lies on its skin or in its hold: no wall of its own.
+# What leaves the pad, and what lies on its skin or in its hold: no wall of its own. Nor have the hold's doors, which stand open at rest.
 FLYING = ("ship", "booster_l", "booster_r")
-SKIN = re.compile(r"^(load|soot|frost)")
+SKIN = re.compile(r"^(load|soot|frost|door)")
 PAD_TOP = 23 * 16
 # Lamp classes, in the order of RocketLights.Lamp; the longest match wins.
 LAMPS = ["red", "fl", "arm", "ca", "lever", "house", "dock", "sign", "guide", "stand", "yard", "plot", "gauge", "cap", "bay", "go", "warn", "other"]
@@ -123,12 +132,12 @@ def bake(model, spec, level, cells, hull):
     lengthen_ropes(model["outliner"], by_id)
     # Three still groups, one per build step, so that one buffer holds the site at every step.
     bones = [(f"step{n}", -1, IDENTITY, (0, 0, 0), n) for n in (1, 2, 3)]
-    quads, ports = [], {}
+    quads, ports, fronts = [], {}, {}
 
     def cube(e, bone, m, pivot, step, port, staked, stood):
-        m = mul(m, about(e.get("origin") or pivot, e.get("rotation")))
+        m = mul(mul(m, shift(SEATED.get(e["name"], (0, 0, 0)))), about(e.get("origin") or pivot, e.get("rotation")))
         # The pad is 21 blocks high: a loose cube that passes it belongs to the tower.
-        if bone == 0 and max(at(m, p)[1] for face in ("up", "down") for p in FACES[face](e["from"], e["to"])) > PAD_TOP:
+        if bone == 0 and TOWER_CUBES.match(e["name"]) or bone == 0 and max(at(m, p)[1] for face in ("up", "down") for p in FACES[face](e["from"], e["to"])) > PAD_TOP:
             bone, step = 1, 2
         if bone < 3 and not staked:
             solid(e, m, step, port, cells)
@@ -166,10 +175,10 @@ def bake(model, spec, level, cells, hull):
         if port is not None:
             ports.setdefault(port, []).append(world)
 
-    def walk(nodes, bone, m, pivot, step, port, staked, stood=None):
+    def walk(nodes, bone, m, pivot, step, port, staked, stood=None, goods=False):
         for node in nodes:
             if isinstance(node, str):
-                if by_id[node].get("visibility") is not False:
+                if by_id[node].get("visibility") is not False and not PICTURED.match(by_id[node]["name"]) and not (goods and not SKIDS.match(by_id[node]["name"])):
                     cube(by_id[node], bone, m, pivot, step, port, staked, stood)
                 continue
             name = node["name"]
@@ -186,12 +195,15 @@ def bake(model, spec, level, cells, hull):
                 bones.append((name, bone, tuple((*row[:3], row[3] / 16) for row in rel), r, here))
                 flies = name in FLYING and (not name.startswith("booster") or spec["levels"][level]["boosters"])
                 placed = mul(mul(stood or IDENTITY, rel), turn(r)) if flies or stood and not SKIN.match(name) else None
-                walk(node["children"], len(bones) - 1, shift([-v for v in o]), o, here, socket, marks, placed)
+                walk(node["children"], len(bones) - 1, shift([-v for v in o]), o, here, socket, marks, placed, bool(GOODS.match(name)))
                 continue
             turned = [a + b for a, b in zip(r, still.get("r") or (0, 0, 0))]
             grown = still.get("s") or (1, 1, 1)
             scale = ((grown[0], 0, 0, 0), (0, grown[1], 0, 0), (0, 0, grown[2], 0))
-            moved = mul(m, mul(shift(still.get("p") or (0, 0, 0)), mul(shift(o), mul(mul(turn(turned), scale), shift([-v for v in o])))))
+            moved = mul(m, mul(shift([a + b for a, b in zip(still.get("p") or (0, 0, 0), SEATED.get(name, (0, 0, 0)))]), mul(shift(o), mul(mul(turn(turned), scale), shift([-v for v in o])))))
+            if socket == name:
+                # A port is modelled with its mouth to the north, then turned.
+                fronts[name] = side_of([-row[2] for row in moved])
             walk(node["children"], here - 1 if bone < 3 else bone, moved, o, here, socket, marks, stood)
 
     walk([node for node in model["outliner"] if not (isinstance(node, str) and DROPPED_CUBES.match(by_id[node]["name"]))], 0, IDENTITY, (0, 0, 0), 1, None, False)
@@ -211,7 +223,12 @@ def bake(model, spec, level, cells, hull):
                 out += struct.pack(">5f", *corner)
     (ASSETS / f"rocket/level{level}.bin").write_bytes(out)
     print(f"level {level}: {len(bones)} matrices, {len(fixed)} fixed and {len(moving)} moving quads, {len(out) // 1024} KiB")
-    return ports
+    return ports, fronts
+
+
+def side_of(v):
+    x, _, z = v
+    return ("east" if x > 0 else "west") if abs(x) > abs(z) else "south" if z > 0 else "north"
 
 
 def octants(points):
@@ -247,19 +264,20 @@ def main():
     lines = ["# Generated by tools/rocket/bake.py, do not edit. Blocks and texels of the model: x east, y up, z towards the front.",
              "# hull: the same as cell, for the rocket itself, solid only while it stands on its pad",
              "# cell <level> <step> <y> <z> <first x> <last x> <solid eighths, bit x + 2y + 4z>"]
+    lines.append("# port <level> <name> <x> <y> <z> <side its mouth opens to>")
     lines += [f"stand {i} {x:g} {z:g} {yaw:g}" for i, ((x, z), yaw) in enumerate(zip(spec["stands"], spec["yaw"]))]
     for level in spec["levels"]:
         lines.append(f"level {level['i']} top {level['top']:g} tip {level.get('tip') or 508 + level['top']:g} tow {level['tow']:g} lift {level['lift']:g} boosters {int(level['boosters'])} bells {level['bells']} "
                      f"ship {level['ship']:.6f} boost {level['boost']:.6f} power {level['power']:g} stands {','.join(map(str, level['stands']))}")
     for level in range(len(spec["levels"])):
         cells, hull = {}, {}
-        ports = bake(model, spec, level, cells, hull)
+        ports, fronts = bake(model, spec, level, cells, hull)
         taken = {}
         for name, clouds in ports.items():
             middle = np.concatenate(clouds)
             cell = tuple(int(v) for v in np.floor((middle.min(0) + middle.max(0)) / 32))
             taken[cell] = name
-            lines.append(f"port {level} {name[4:]} {cell[0]} {cell[1]} {cell[2]}")
+            lines.append(f"port {level} {name[4:]} {cell[0]} {cell[1]} {cell[2]} {fronts[name]}")
         rows = {}
         for cell, (step, clouds, _) in cells.items():
             if cell == CONTROLLER or cell == (CONTROLLER[0], 1, CONTROLLER[2]) or cell[1] < 0 or cell in taken or not (GROUND[0] <= cell[0] < GROUND[1] and GROUND[2] <= cell[2] < GROUND[3]):

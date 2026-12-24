@@ -195,7 +195,9 @@ final class RocketRenderer {
         RocketQuality quality = RocketQuality.current();
         night = 1 - Math.clamp((level.getSkyDarken(partial) - 0.2F) / 0.8F, 0, 1);
         for (RocketView site : sites) {
-            site.lights.update(site.pose, site.timing, site.seconds, (float) (clock % 1000), night, site.toModel(camera), quality);
+            RocketMesh mesh = mesh(site.level().index());
+            mesh.pose(site.pose, site.phase, site.sunk());
+            site.lights.update(mesh.model, site.pose, site.timing, site.seconds, (float) (clock % 1000), night, site.toModel(camera), quality);
             place(site, camera, modelView);
         }
         RenderSystem.enableDepthTest();
@@ -304,8 +306,8 @@ final class RocketRenderer {
         if (texture == 0) {
             load();
         }
-        site.lights.update(site.pose, site.timing, site.seconds, clock, 0, new Vec3(60, 50, 60), RocketQuality.current());
         RocketMesh mesh = mesh(site.level().index());
+        site.lights.update(mesh.model, site.pose, site.timing, site.seconds, clock, 0, new Vec3(60, 50, 60), RocketQuality.current());
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();

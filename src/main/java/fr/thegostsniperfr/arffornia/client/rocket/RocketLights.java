@@ -5,8 +5,10 @@ import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketPose;
 import fr.thegostsniperfr.arffornia.rocket.RocketSmoke;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Everything that shines, worked out from the pose: the light flames throw on the model and the smoke, the brightness
@@ -17,12 +19,10 @@ final class RocketLights {
     static final int HALOS = 24, FLAMES = 5;
     private static final int COUNTDOWN = 20, TOWER = 30;
     /** Lamp classes of tools/rocket/bake.py, from 1. */
-    private enum Lamp { NONE, RED, FL, ARM, CA, LEVER, HOUSE, DOCK, SIGN, GUIDE, STAND, YARD, PLOT, GAUGE, CAP, BAY, GO, WARN, OTHER }
+    enum Lamp { NONE, RED, FL, ARM, CA, LEVER, HOUSE, DOCK, SIGN, GUIDE, STAND, YARD, PLOT, GAUGE, CAP, BAY, GO, WARN, OTHER }
 
     /** Bells on the ship then the boosters, in model pixels at rest. */
     private static final double[][] BELLS = {{0, 24}, {-21, -12}, {21, -12}, {RocketMotion.BX, 0}, {-RocketMotion.BX, 0}};
-    private static final double[][] FLOODS = {{-3.88, 64.3, -5.8}, {3.88, 64.3, -5.8}, {-4.6, 44.4, -7.2}, {4.6, 44.4, -7.2}};
-    private static final double[][] BEACONS = {{-3, 65.6, -11}, {3, 65.6, -11}, {0, 70.6, -9}};
 
     final float[] lights = new float[6 * 4];
     final float[] lamps = new float[40];
@@ -35,8 +35,10 @@ final class RocketLights {
     private int haloLimit;
     private final double[] at = new double[3];
     private final double[] under = new double[3];
+    private final Vector3f place = new Vector3f();
 
-    void update(RocketPose pose, RocketMotion.Timing timing, double t, float clock, float night, Vec3 eye, RocketQuality quality) {
+    /** {@code model} stands in this frame's pose already: a lamp's halo goes where its part is. */
+    void update(RocketModel model, RocketPose pose, RocketMotion.Timing timing, double t, float clock, float night, Vec3 eye, RocketQuality quality) {
         RocketMotion.Grade grade = timing.grade;
         Arrays.fill(lights, 0);
         Arrays.fill(flames, 0);
@@ -77,12 +79,8 @@ final class RocketLights {
         lamps(pose, clock, night, flight && t < timing.liftoff + 12);
         float flood = Math.max(pose.flood * 0.9F, night > 0.45F ? 1 : 0) * (0.25F + 0.75F * night);
         if (night > 0.05F) {
-            for (double[] f : FLOODS) {
-                halo(f[0], f[1], f[2], 5, 0.7F * flood, 1, 0.91F, 0.77F);
-            }
-            for (int i = 0; i < BEACONS.length; i++) {
-                halo(BEACONS[i][0], BEACONS[i][1], BEACONS[i][2], 3, lamps[Lamp.RED.ordinal()] * 0.8F * night, 1, 0.2F, 0.12F);
-            }
+            halos(model, model.floods, 5, 0.7F * flood, 1, 0.91F, 0.77F);
+            halos(model, model.beacons, 3, lamps[Lamp.RED.ordinal()] * 0.8F * night, 1, 0.2F, 0.12F);
         }
         shining = halo > 0;
     }
@@ -120,6 +118,15 @@ final class RocketLights {
         lights[i * 4 + 1] = (float) y;
         lights[i * 4 + 2] = (float) z;
         lights[i * 4 + 3] = power;
+    }
+
+    private void halos(RocketModel model, List<RocketModel.LampAt> lamps, double size, float power, float r, float g, float b) {
+        for (RocketModel.LampAt lamp : lamps) {
+            if (model.isShown(lamp.part())) {
+                model.world(lamp.part()).transformPosition(lamp.middle(), place);
+                halo(place.x, place.y, place.z, size, power, r, g, b);
+            }
+        }
     }
 
     private void halo(double x, double y, double z, double size, float power, float r, float g, float b) {

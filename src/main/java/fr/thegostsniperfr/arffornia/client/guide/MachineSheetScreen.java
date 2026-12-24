@@ -114,6 +114,7 @@ public final class MachineSheetScreen extends FitScreen {
                     screen.show(PlanView.Mode.BLOCKS);
                     screen.select(ModBlocks.FIREBOX.get());
                 }
+                case "card_assembler" -> screen.select(ModBlocks.ENERGY_INPUT_PORT.get());
                 case "recipes", "recipes_assembler" -> screen.showTab(Tab.RECIPES);
                 case "connect", "connect_assembler" -> screen.showTab(Tab.CONNECT);
                 default -> {

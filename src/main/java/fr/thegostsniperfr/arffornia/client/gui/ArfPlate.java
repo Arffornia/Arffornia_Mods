@@ -75,7 +75,7 @@ public final class ArfPlate {
 
     /** The square an item of a recipe sits in. */
     public static void slot(GuiGraphics g, float x, float y, float size, boolean isLit) {
-        box(g, x, y, size, size, isLit ? 0xFFFFD9A0 : 0xFF57465C, isLit ? 0xFF3A2C3E : 0xFF120C13);
+        box(g, x, y, size, size, isLit ? 0xFFFFD9A0 : 0xFF57465C, isLit ? 0xFF5A4660 : 0xFF3A2C3E);
     }
 
     /** How many of an item, in the corner at (right, bottom), over the item. */

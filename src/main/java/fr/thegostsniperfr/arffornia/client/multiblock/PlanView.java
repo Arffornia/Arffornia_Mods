@@ -2,10 +2,8 @@ package fr.thegostsniperfr.arffornia.client.multiblock;
 
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
@@ -53,7 +51,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalDouble;
 
 /**
  * A plan in 3D inside a screen: the finished machine at work, its blocks, or its blocks taken apart. It turns, zooms,
@@ -297,7 +294,7 @@ public final class PlanView {
             pose.popPose();
         }
         if (isAnyLit) {
-            VertexConsumer lines = buffers.getBuffer(Outline.LINES);
+            VertexConsumer lines = buffers.getBuffer(PlanLines.THROUGH);
             shown.stream().filter(block -> block.state().is(highlighted))
                     .forEach(block -> LevelRenderer.renderLineBox(pose, lines, box(block).inflate(0.01), 1, 0.54F, 0.14F, 1));
         }
@@ -384,16 +381,5 @@ public final class PlanView {
         Vec3 to = new Vec3(back.transformPosition(new Vector3f((float) mouseX, (float) mouseY, DEPTH - 2000)));
         return shown.stream().filter(block -> box(block).clip(from, to).isPresent())
                 .min(Comparator.comparingDouble(block -> box(block).clip(from, to).orElseThrow().distanceToSqr(from)));
-    }
-
-    /** Vanilla's lines, drawn to the screen's own target: with "Fabulous!" graphics theirs is one no screen shows. */
-    private static final class Outline extends RenderType {
-        private static final RenderType LINES = create("arffornia_plan_lines", DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES, 1536, CompositeState.builder()
-                .setShaderState(RENDERTYPE_LINES_SHADER).setLineState(new LineStateShard(OptionalDouble.empty())).setLayeringState(VIEW_OFFSET_Z_LAYERING)
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL).createCompositeState(false));
-
-        private Outline(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean crumbling, boolean sort, Runnable setup, Runnable clear) {
-            super(name, format, mode, bufferSize, crumbling, sort, setup, clear);
-        }
     }
 }

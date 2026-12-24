@@ -64,6 +64,22 @@ final class PortLabels {
         private float left(int viewWidth) {
             return isRight ? viewWidth - width - EDGE : EDGE;
         }
+
+        /** Where the line leaves a label at height {@code y}: its side or, for a port above or below it, its top or bottom edge. */
+        private Vec2 start(int viewWidth, float y) {
+            float left = left(viewWidth);
+            boolean isBeside = isRight ? at.x < left - ELBOW : at.x > left + width + ELBOW;
+            return isBeside ? new Vec2(isRight ? left : left + width, y + H / 2)
+                    : new Vec2(Math.clamp(at.x, left + ELBOW, left + width - ELBOW), at.y > y ? y + H : y);
+        }
+
+        private Vec2 elbow(int viewWidth, float y) {
+            Vec2 start = start(viewWidth, y);
+            if (start.y == y + H / 2) {
+                return new Vec2(isRight ? start.x - ELBOW : start.x + ELBOW, start.y);
+            }
+            return new Vec2(start.x, start.y + (start.y > y ? ELBOW : -ELBOW));
+        }
     }
 
     private final Map<Block, Boolean> sides = new HashMap<>();
@@ -103,7 +119,8 @@ final class PortLabels {
         for (int pass = 0; pass < 3; pass++) {
             for (Label upper : labels) {
                 for (Label lower : labels) {
-                    if (upper != lower && upper.isRight == lower.isRight && upper.y < lower.y && cross(upper, lower)) {
+                    if (upper != lower && upper.isRight == lower.isRight && upper.y < lower.y && cross(upper, upper.y, lower, lower.y)
+                            && !cross(upper, lower.y, lower, upper.y)) {
                         float swapped = upper.y;
                         upper.y = lower.y;
                         lower.y = swapped;
@@ -133,12 +150,11 @@ final class PortLabels {
         }
     }
 
-    private boolean cross(Label a, Label b) {
-        float widest = Math.max(a.width, b.width);
-        float x = a.isRight ? width - EDGE - widest : EDGE + widest;
-        float ay = a.y + H / 2, by = b.y + H / 2;
-        return side(x, ay, x, by, b.at.x, b.at.y) != side(a.at.x, a.at.y, x, by, b.at.x, b.at.y)
-                && side(x, by, x, ay, a.at.x, a.at.y) != side(b.at.x, b.at.y, x, ay, a.at.x, a.at.y);
+    /** Whether the lines of two labels would cross with the labels at these heights. */
+    private boolean cross(Label a, float ay, Label b, float by) {
+        Vec2 from = a.elbow(width, ay), other = b.elbow(width, by);
+        return side(from.x, from.y, other.x, other.y, b.at.x, b.at.y) != side(a.at.x, a.at.y, other.x, other.y, b.at.x, b.at.y)
+                && side(other.x, other.y, from.x, from.y, a.at.x, a.at.y) != side(b.at.x, b.at.y, from.x, from.y, a.at.x, a.at.y);
     }
 
     private static float side(float px, float py, float ax, float ay, float bx, float by) {
@@ -152,13 +168,12 @@ final class PortLabels {
 
     void draw(GuiGraphics g, @Nullable Block lit) {
         for (Label label : labels) {
-            float from = label.isRight ? label.left(width) : label.left(width) + label.width;
-            float elbow = label.isRight ? from - ELBOW : from + ELBOW;
-            float y = label.y + H / 2;
-            ArfKit.stroke(g, LINE_EDGE, from, y, elbow, y, 2.4F);
-            ArfKit.stroke(g, LINE_EDGE, elbow, y, label.at.x, label.at.y, 2.4F);
-            ArfKit.stroke(g, LINE, from, y, elbow, y, 0.8F);
-            line(g, elbow, y, label.at.x, label.at.y, label.isFacing);
+            Vec2 from = label.start(width, label.y);
+            Vec2 elbow = label.elbow(width, label.y);
+            ArfKit.stroke(g, LINE_EDGE, from.x, from.y, elbow.x, elbow.y, 2.4F);
+            ArfKit.stroke(g, LINE_EDGE, elbow.x, elbow.y, label.at.x, label.at.y, 2.4F);
+            ArfKit.stroke(g, LINE, from.x, from.y, elbow.x, elbow.y, 0.8F);
+            line(g, elbow.x, elbow.y, label.at.x, label.at.y, label.isFacing);
             dot(g, label.at, DOT + 0.4F, label.isFacing ? 0xFF120C13 : LINE);
             dot(g, label.at, DOT - 0.4F, label.isFacing ? LINE : 0xFF17101A);
         }

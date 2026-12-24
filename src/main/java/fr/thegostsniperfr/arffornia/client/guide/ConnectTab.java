@@ -23,6 +23,7 @@ import java.util.stream.Stream;
 /** What to bring to each port of the machine: what goes in, what makes it run, what comes out. */
 final class ConnectTab {
     private static final int ROW = 31;
+    private static final int LINES = 3;
     private static final int LINE = 10;
     private static final List<PortKind> ORDER = List.of(PortKind.ITEM_INPUT, PortKind.FIREBOX, PortKind.ENERGY_INPUT, PortKind.FLUID_INPUT, PortKind.ITEM_OUTPUT, PortKind.FLUID_OUTPUT);
 
@@ -42,9 +43,10 @@ final class ConnectTab {
         int y = screen.bodyY();
         for (Block block : blocks) {
             Component how = how(sheet, block);
-            screen.add(new SheetButton(screen.sideX(), y, screen.sideWidth(), ROW, PortLabels.name(block, controller), (g, button, isLit) -> row(g, button, block, how, isLit || screen.isSelected(block)),
+            int height = ROW + LINE * Math.max(0, lines(how, screen.sideWidth()).size() - LINES + 1);
+            screen.add(new SheetButton(screen.sideX(), y, screen.sideWidth(), height, PortLabels.name(block, controller), (g, button, isLit) -> row(g, button, block, how, isLit || screen.isSelected(block)),
                     () -> screen.point(block)).lights(block));
-            y += ROW + 1;
+            y += height + 1;
         }
     }
 
@@ -64,14 +66,18 @@ final class ConnectTab {
         return Component.translatable(key + sheet.plan().definition().id().getPath() + "." + BuiltInRegistries.BLOCK.getKey(block).getPath());
     }
 
+    private static List<FormattedText> lines(Component how, int width) {
+        return ArfKit.wrap(how, ArfKit.Font.TEXT, ArfKit.CAPTION, width - PlanIcons.itemSize(20) - 10, LINES);
+    }
+
     private static void row(GuiGraphics g, SheetButton button, Block block, Component how, boolean isLit) {
-        int x = button.getX(), y = button.getY();
-        g.fill(x, y, x + button.getWidth(), y + ROW, isLit ? MachineSheetScreen.ROW_LIT : MachineSheetScreen.ROW_FILL);
+        int x = button.getX(), y = button.getY(), height = button.getHeight();
+        g.fill(x, y, x + button.getWidth(), y + height, isLit ? MachineSheetScreen.ROW_LIT : MachineSheetScreen.ROW_FILL);
         float icon = PlanIcons.itemSize(20);
-        TutorialPaint.item(g, new ItemStack(block), x + 3 + icon / 2, y + ROW / 2F, icon);
+        TutorialPaint.item(g, new ItemStack(block), x + 3 + icon / 2, y + height / 2F, icon);
         float left = x + 8 + icon;
-        List<FormattedText> lines = ArfKit.wrap(how, ArfKit.Font.TEXT, ArfKit.CAPTION, x + button.getWidth() - left - 2, 2);
-        float top = y + (ROW - LINE * (1 + lines.size())) / 2F;
+        List<FormattedText> lines = lines(how, button.getWidth());
+        float top = y + (height - LINE * (1 + lines.size())) / 2F;
         ArfKit.text(g, button.getMessage(), ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, left, top, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
         TutorialPaint.lines(g, lines, ArfKit.CAPTION, LINE, left, top + LINE, ArfPlate.SOFT, TutorialPaint.Align.LEFT);
     }

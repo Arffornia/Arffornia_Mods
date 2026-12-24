@@ -30,11 +30,13 @@ env:
 
 jobs:
   gui-lint:
-    name: gui-lint (${{ matrix.lang }})
+    name: gui-lint (${{ matrix.lang }}, ${{ matrix.sizes }})
     strategy:
       fail-fast: false
       matrix:
         lang: [en_us, fr_fr]
+        # Every window size of GuiLintRun is in one of the two parts: about 2 min 30 each.
+        sizes: ['1080p', '960p,4k,480p,720p']
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -55,19 +57,19 @@ jobs:
           sudo apt-get install -y xvfb mesa-utils libgl1-mesa-dri libopenal1 python3-numpy python3-pil
 
       # Each client run is watched by tools/gui-lint/watch-client.sh (killed on a mod loading failure, after 180 s
-      # without output or shot, or after 20 min; retried once). A healthy language takes about 14 min.
+      # without output or shot, or after 20 min; retried once). A healthy part takes about 12 min.
       - name: GUI lint
         timeout-minutes: 42
         env:
           GUI_LINT_ATTEMPT_MINUTES: '20'
-        run: make gui-lint GUI_LINT_LANGS=${{ matrix.lang }}
+        run: make gui-lint GUI_LINT_LANGS=${{ matrix.lang }} GUI_LINT_CONFIGS=${{ matrix.sizes }}
 
       - name: Report
         if: always()
         run: |
           f=build/gui-lint/report.md
           if [ -f "$f" ]; then
-            { echo "## GUI lint (${{ matrix.lang }})"; cat "$f"; } >> "$GITHUB_STEP_SUMMARY"
+            { echo "## GUI lint (${{ matrix.lang }}, ${{ matrix.sizes }})"; cat "$f"; } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "No report.md for gui-lint" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -79,7 +81,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: gui-lint-${{ matrix.lang }}-${{ github.sha }}
+          name: gui-lint-${{ matrix.lang }}-${{ strategy.job-index }}-${{ github.sha }}
           path: |
             build/gui-lint
             run/screens/logs/latest.log

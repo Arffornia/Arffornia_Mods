@@ -1292,7 +1292,7 @@
   "gui.arffornia.rocket.moment.countdown": "Countdown",
   "gui.arffornia.rocket.moment.ascent": "Rocket in flight",
   "gui.arffornia.rocket.moment.boosters": "Boosters come back",
-  "gui.arffornia.rocket.moment.ship": "The rocket comes back",
+  "gui.arffornia.rocket.moment.ship": "Rocket comes back",
   "gui.arffornia.rocket.moment.lowering": "Back on the pad",
   "gui.arffornia.rocket.moment.refuel": "Refuelling",
   "gui.arffornia.rocket.liftoff_in": "Lift-off in %s",

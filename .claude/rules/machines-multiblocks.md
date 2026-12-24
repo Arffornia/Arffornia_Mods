@@ -147,7 +147,8 @@ paths:
   which one is in). A new lamp class or a lost moving bone stops the export. A film: `make scene-gpu SCENE=rocket_film`. `ElevatorLayout` turns them into cells by level and build phase.
 - Levels: a finished site (three phases of `ElevatorPhases`, paid from its storage) follows the team's stage
   (`SpaceElevatorBlockEntity.grow`: stage 1 is level 0, stage 4 and later level 3), never under a flying rocket, and only when
-  every new cell is free; otherwise it stays as it is and tells the team what is in the way. A claim counts as the team's
+  every new cell is free; otherwise it stays as it is and tells the team what is in the way, on a card after a flight. It
+  waits while a neighbour's post nearby is not loaded: invisible blocks look alike. A claim counts as the team's
   own by its last seen roster (`StageKeys.membersOf`), so a site also grows with nobody online.
 - Quay: `Want.of` lists what the goal then the next build phase still ask, on the server. Every port of a stand takes any
   of it, by pipe (`QuayIntake`, a plain item handler: hoppers, Create, AE2) or by hand (`QuayHand`), never more than asked,
@@ -171,12 +172,13 @@ paths:
   `getDestroyProgress` for the console and orphans, and `ElevatorPartGuard` cancels the break event (creative players).
   Breaking the controller removes the site and drops the kit plus every material paid. Machines break no state of it.
 - Placement is refused (`SpaceElevatorItem.refusal`) when the team already has one (`PlacedElevators`), a cell is taken, or
-  under 70 % of the base stands on sturdy ground (`ElevatorSite`); `ElevatorPreview` draws the site as a green or red ghost.
+  under 70 % of the base stands on sturdy ground (`ElevatorSite`). `SiteLand` keeps the kit, the build steps, growth and
+  repair out of other teams' claims and placed zones: ask it before raising any cell. `ElevatorPreview` draws the site as a green or red ghost.
   Before cells rise, `ElevatorClearance` moves every living entity or vehicle in them to the nearest safe spot outside the
   footprint, or answers `OCCUPIED` and consumes nothing. Deliveries open at `ElevatorPhases.DELIVERY_PHASE`.
 - Tutorial plots and sandbox progressions skip the site checks, count as fully built and show the post alone: `builtPhase()`,
-  not `phase()`, says what stands. A controller saved before the rocket (no `layout` in its NBT) takes its tower down on load
-  and drops the kit and materials.
+  not `phase()`, says what stands. A controller saved before the rocket (no `layout` in its NBT) takes its tower down once
+  somebody of its team is near, and drops the kit and materials.
 - GameTests: `RocketElevatorGameTests`, `SpaceElevatorBuildGameTests`, `SpaceElevatorSafetyGameTests` (templates written by
   `tools/elevator/platform.py`, which reads `site.txt`). Pictures: `make scene SCENE=elevator|rocket|rocket_play|rocket_live`.
   Operators: `/arffornia rocket launch|jump|hold|resume` acts on the nearest site.

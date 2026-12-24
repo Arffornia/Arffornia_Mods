@@ -26,6 +26,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -151,7 +152,7 @@ public final class WrenchClaimGameTests {
         ChunkPos post = new ChunkPos(elevator.getBlockPos());
         BlockPos added = ElevatorLayout.upTo(1, ElevatorPhases.LAST).stream().filter(cell -> cell.isPart() && !ElevatorLayout.isCell(0, ElevatorPhases.LAST, cell.local()))
                 .map(cell -> SpaceElevatorBuildGameTests.world(helper, elevator, cell.local())).filter(pos -> !new ChunkPos(pos).equals(post)).findFirst().orElseThrow();
-        Claim under = Claim.of(helper, "post_neighbour", elevator.getBlockPos()), beside = Claim.of(helper, "post_neighbour", added);
+        Claim under = Claim.of(helper, "post_neighbour", elevator.getBlockPos()), beside = Claim.of(helper, under.owner(), added);
         try {
             elevator.grow(null);
         } finally {
@@ -162,6 +163,25 @@ public final class WrenchClaimGameTests {
         helper.assertTrue(elevator.level() == 0, "the site stays out of the claim, got level " + elevator.level());
         SpaceElevatorBuildGameTests.forget(helper, elevator);
         helper.succeed();
+    }
+
+    @GameTest(template = "platform_elevator_grown", batch = "elevator_claim_repair", timeoutTicks = 100)
+    public static void aLoadedSitePutsNothingBackIntoAnotherTeamsClaim(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = RocketElevatorGameTests.grownSite(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, 1);
+        BlockPos missing = SpaceElevatorBuildGameTests.world(helper, elevator, farthest());
+        helper.getLevel().setBlockAndUpdate(missing, Blocks.AIR.defaultBlockState());
+        Claim claim = Claim.of(helper, "repair_neighbour", missing);
+
+        elevator.onLoad();
+
+        helper.runAfterDelay(30, () -> {
+            boolean isEmpty = helper.getLevel().getBlockState(missing).isAir();
+            claim.release();
+            SpaceElevatorBuildGameTests.forget(helper, elevator);
+            helper.assertTrue(isEmpty, "the claim stays as it is");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "platform_elevator", batch = "elevator_claim_build")
@@ -209,7 +229,10 @@ public final class WrenchClaimGameTests {
         }
 
         static Claim of(GameTestHelper helper, String ownerName, BlockPos at) {
-            FakePlayer owner = known(helper, ownerName);
+            return of(helper, known(helper, ownerName), at);
+        }
+
+        static Claim of(GameTestHelper helper, FakePlayer owner, BlockPos at) {
             Team team = FTBTeamsAPI.api().getManager().getTeamForPlayerID(owner.getUUID()).orElseThrow();
             ChunkTeamData data = FTBChunksAPI.api().getManager().getOrCreateData(team);
             ChunkDimPos chunk = new ChunkDimPos(helper.getLevel().dimension(), new ChunkPos(at));

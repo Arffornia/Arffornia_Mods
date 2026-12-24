@@ -92,6 +92,8 @@ import java.util.stream.Collectors;
 public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvider {
     /** Players this close to the site read its news on screen, not in the chat. */
     private static final double WATCH_WITHIN = 160;
+    /** The refund of an old tower falls at the post. */
+    private static final double PICK_UP_WITHIN = 16;
     /** Raised whenever the site's blocks change shape: an older one is taken down on load, see {@link #tick}. */
     private static final int LAYOUT = 2;
     /** How long until a site looks again for room to grow where chunks were missing. */
@@ -365,7 +367,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
     /** The refund drops on the ground: somebody of the team has to be there to pick it up. */
     private boolean isTeamAtTheTower() {
-        return !servesATeam() || team().stream().anyMatch(this::isWatching);
+        return !servesATeam() || team().stream()
+                .anyMatch(mate -> mate.level() == level && mate.distanceToSqr(Vec3.atCenterOf(worldPosition)) < PICK_UP_WITHIN * PICK_UP_WITHIN);
     }
 
     /** The end of a flight, or just after loading. Asked again when it comes too early: a flight can grow on the way. */
@@ -481,11 +484,10 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
      */
     private void repair(ServerLevel server) {
         List<SpaceElevatorBlockEntity> others = otherElevatorsNear();
-        for (ElevatorLayout.Cell cell : ElevatorLayout.upTo(pad.level(), phase)) {
-            BlockPos pos = worldOf(cell);
-            if (cell.isPart() && level.getBlockState(pos) != SpaceElevatorPartBlock.of(cell, facing()) && mayRaise(others, pos)) {
-                level.setBlock(pos, SpaceElevatorPartBlock.of(cell, facing()), Block.UPDATE_ALL);
-            }
+        List<ElevatorLayout.Cell> missing = ElevatorLayout.upTo(pad.level(), phase).stream()
+                .filter(cell -> cell.isPart() && level.getBlockState(worldOf(cell)) != SpaceElevatorPartBlock.of(cell, facing()) && mayRaise(others, worldOf(cell))).toList();
+        if (SiteLand.problem(server, linkedProgressionId, null, missing.stream().map(this::worldOf).toList()).isEmpty()) {
+            missing.forEach(cell -> level.setBlock(worldOf(cell), SpaceElevatorPartBlock.of(cell, facing()), Block.UPDATE_ALL));
         }
         for (int other = 0; other <= RocketSite.LAST_LEVEL; other++) {
             for (ElevatorLayout.Cell cell : ElevatorLayout.upTo(other, ElevatorPhases.LAST)) {
@@ -556,7 +558,6 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
     private void takeDownOld() {
         Arffornia.LOGGER.warn("The Space Elevator at {} predates the rocket: it is taken down and refunded.", worldPosition);
-        BlockPos.betweenClosedStream(oldTower()).filter(pos -> !pos.equals(worldPosition.above())).forEach(this::clearPart);
         level.destroyBlock(worldPosition, true);
     }
 
@@ -895,6 +896,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         }
         NoyauDeliveries.handOverNow(this);
         List<SpaceElevatorBlockEntity> others = otherElevatorsNear();
+        if (outdated) {
+            BlockPos.betweenClosedStream(oldTower()).filter(pos -> !pos.equals(worldPosition.above()) && !coveredByAnother(others, pos)).forEach(this::clearPart);
+        }
         for (int built = ElevatorPhases.LAST; built >= ElevatorPhases.FOUNDATION; built--) {
             if (built > phase) {
                 continue;

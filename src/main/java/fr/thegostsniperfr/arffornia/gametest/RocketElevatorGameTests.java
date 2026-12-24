@@ -29,7 +29,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -509,6 +512,19 @@ public final class RocketElevatorGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aKitIsRefusedWhereItsSiteWouldReachAProtectedZone(GameTestHelper helper) {
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, GameTestIds.next());
+        BlockPos part = ElevatorLayout.cells(ElevatorPhases.FOUNDATION).stream().filter(ElevatorLayout.Cell::isPart).map(ElevatorLayout.Cell::local).findFirst().orElseThrow();
+        ResourceLocation zone = protect(helper, ElevatorLayout.toWorld(helper.absolutePos(SpaceElevatorBuildGameTests.CONTROLLER), Direction.NORTH, part));
+
+        SpaceElevatorBuildGameTests.useKit(helper, player);
+
+        PlacedZones.get(helper.getLevel().getServer()).forget(zone);
+        helper.assertTrue(helper.getBlockState(SpaceElevatorBuildGameTests.CONTROLLER).isAir(), "the kit is not placed");
+        helper.succeed();
+    }
+
     private static ResourceLocation protect(GameTestHelper helper, BlockPos at) {
         ResourceLocation zone = ResourceLocation.fromNamespaceAndPath("arffornia_test", "site_" + GameTestIds.next());
         PlacedZones.get(helper.getLevel().getServer()).put(new PlacedZones.Placed(zone, helper.getLevel().dimension(), at, at, 0, new BoundingBox(at)));
@@ -526,7 +542,11 @@ public final class RocketElevatorGameTests {
         ElevatorGoals.open(player, elevator);
         ProgressionBackends.fake().putMilestone(new ArfforniaApiDtos.MilestoneDetails(first.id(), first.key(), "Asked again", "", 1, 1, 0, List.of(), first.requirements()));
 
+        ServerPlayer mate = TeamGoalGameTests.join(helper, team);
+        mate.updateOptions(new ClientInformation("fr_fr", 2, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false));
+        ElevatorGoals.open(mate, elevator);
         ElevatorGoals.open(player, elevator);
+        mate.server.getPlayerList().remove(mate);
 
         String shown = String.valueOf(elevator.getCachedMilestoneDetails());
         SpaceElevatorBuildGameTests.forget(helper, elevator);
@@ -648,7 +668,7 @@ public final class RocketElevatorGameTests {
         helper.runAfterDelay(30, () -> {
             helper.assertFalse(helper.getLevel().getBlockState(at).isAir(), "it waits for somebody to give the refund to");
             mate[0] = TeamGoalGameTests.join(helper, team);
-            mate[0].teleportTo(helper.getLevel(), at.getX() + 0.5, at.getY() + 20, at.getZ() - 12.5, 0, 0);
+            mate[0].teleportTo(helper.getLevel(), at.getX() + 0.5, at.getY() + 8, at.getZ() - 6.5, 0, 0);
         });
         helper.runAfterDelay(60, () -> {
             mate[0].server.getPlayerList().remove(mate[0]);
@@ -659,6 +679,24 @@ public final class RocketElevatorGameTests {
             helper.assertTrue(bricks == 192, "the bricks come back, got " + bricks);
             helper.succeed();
         });
+    }
+
+    /** Nobody of the team came yet: whoever breaks the post must not leave the invisible rest of the tower behind. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void breakingThePostOfAnOldTowerTakesAllOfItDown(GameTestHelper helper) {
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, GameTestIds.next());
+        SpaceElevatorBlockEntity elevator = SpaceElevatorBuildGameTests.placed(helper, player);
+        BlockPos oldMast = SpaceElevatorBuildGameTests.world(helper, elevator, new BlockPos(9, 50, 9));
+        helper.getLevel().setBlockAndUpdate(oldMast, ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get().defaultBlockState());
+        CompoundTag saved = elevator.saveWithFullMetadata(helper.getLevel().registryAccess());
+        saved.remove("layout");
+        saved.putInt("phase", ElevatorPhases.LAST);
+        elevator.loadWithComponents(saved, helper.getLevel().registryAccess());
+
+        helper.getLevel().destroyBlock(elevator.getBlockPos(), true);
+
+        helper.assertTrue(helper.getLevel().getBlockState(oldMast).isAir(), "the old mast is gone too");
+        helper.succeed();
     }
 
     /** It may be saved again before the ground it is taken down on is loaded. */

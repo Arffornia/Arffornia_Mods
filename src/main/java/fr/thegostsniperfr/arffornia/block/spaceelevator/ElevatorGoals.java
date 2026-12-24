@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos.MilestoneDetails;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.network.ClientboundElevatorGoalPacket;
+import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
@@ -17,6 +18,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,29 +32,33 @@ import java.util.function.Consumer;
  * the server thread.
  */
 public final class ElevatorGoals {
-    private static final int READ_AGAIN_TICKS = 1200;
-    /** Server thread only. */
-    private static final Map<SpaceElevatorBlockEntity, Read> READS = new WeakHashMap<>();
+    private static final int READ_AGAIN_TICKS = 1200, TRY_AGAIN_TICKS = 100;
+    private static final long REFRESH_COOLDOWN_MS = 5000;
+    /** By post, then by whether the text is French: the client names its language, so its own word would be no limit. Server thread only. */
+    private static final Map<SpaceElevatorBlockEntity, Map<Boolean, Read>> READS = new WeakHashMap<>();
 
-    private record Read(int id, String language, int tick, MilestoneDetails details) {
+    private record Read(int id, int tick, CompletableFuture<MilestoneDetails> details) {
+        /** A read under way or failed is good for a shorter while. */
+        boolean isFresh(int now) {
+            return now - tick < (details.getNow(null) != null ? READ_AGAIN_TICKS : TRY_AGAIN_TICKS);
+        }
     }
 
     private ElevatorGoals() {
     }
 
     public static void open(ServerPlayer player, SpaceElevatorBlockEntity elevator) {
-        MinecraftServer server = player.server;
         long progressionId = elevator.getLinkedProgressionId();
         if (TutorialSandbox.isEnding(progressionId)) {
             return;
         }
-        withTargetId(server, progressionId, () -> openNow(player, elevator));
+        withTargetId(player, progressionId, () -> openNow(player, elevator));
     }
 
-    /** Runs {@code then} once the website was asked for the id of the team's goal, whatever it answered. */
-    private static void withTargetId(MinecraftServer server, long progressionId, Runnable then) {
-        if (lacksTargetId(server, progressionId)) {
-            Progressions.refreshProgression(server, progressionId).whenCompleteAsync((ignored, error) -> then.run(), server);
+    /** Runs {@code then} once the website was asked for the id of the team's goal, whatever it answered, or at once when it just was. */
+    private static void withTargetId(ServerPlayer player, long progressionId, Runnable then) {
+        if (lacksTargetId(player.server, progressionId) && ServerPayloadChecks.allowRequest(player, "read_target", REFRESH_COOLDOWN_MS)) {
+            Progressions.refreshProgression(player.server, progressionId).whenCompleteAsync((ignored, error) -> then.run(), player.server);
         } else {
             then.run();
         }
@@ -71,7 +77,7 @@ public final class ElevatorGoals {
 
     /** The launch post was pulled: hands the goal in without any screen, once its details are known. */
     public static void launch(ServerPlayer player, SpaceElevatorBlockEntity elevator) {
-        withTargetId(player.server, elevator.getLinkedProgressionId(), () -> load(player, elevator, goal -> {
+        withTargetId(player, elevator.getLinkedProgressionId(), () -> load(player, elevator, goal -> {
             if (player.hasDisconnected() || elevator.isRemoved()) {
                 return;
             }
@@ -163,16 +169,14 @@ public final class ElevatorGoals {
 
     /** From the last read while it is fresh: every use of the post comes here, and all teams share the website's limit. */
     private static CompletableFuture<MilestoneDetails> details(MinecraftServer server, SpaceElevatorBlockEntity elevator, int id, String language) {
-        Read last = READS.get(elevator);
-        if (last != null && last.id() == id && last.language().equals(language) && server.getTickCount() - last.tick() < READ_AGAIN_TICKS) {
-            return CompletableFuture.completedFuture(last.details());
+        Map<Boolean, Read> reads = READS.computeIfAbsent(elevator, post -> new HashMap<>());
+        boolean isFrench = language.startsWith("fr");
+        Read last = reads.get(isFrench);
+        if (last == null || last.id() != id || !last.isFresh(server.getTickCount())) {
+            last = new Read(id, server.getTickCount(), ProgressionBackends.get().fetchMilestoneDetails(id, language).exceptionally(error -> null));
+            reads.put(isFrench, last);
         }
-        return ProgressionBackends.get().fetchMilestoneDetails(id, language).exceptionally(error -> null).thenApplyAsync(details -> {
-            if (details != null) {
-                READS.put(elevator, new Read(id, language, server.getTickCount(), details));
-            }
-            return details;
-        }, server);
+        return last.details();
     }
 
     /** What the team can target instead of its present goal, if it has one. */

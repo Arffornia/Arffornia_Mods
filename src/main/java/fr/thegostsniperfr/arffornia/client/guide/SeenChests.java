@@ -65,6 +65,14 @@ public final class SeenChests {
         }
     }
 
+    /** A chest minecart or a chest boat opens the same menu as a chest. */
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (event.getLevel() instanceof ClientLevel) {
+            clicked = null;
+        }
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         LocalPlayer player = Minecraft.getInstance().player;

@@ -82,6 +82,8 @@ public final class MachineSheetScreen extends FitScreen {
     @Nullable
     private SheetButton pinButton;
     @Nullable
+    private SheetButton listLink;
+    @Nullable
     private Block selected;
     @Nullable
     private Block hovered;
@@ -176,6 +178,9 @@ public final class MachineSheetScreen extends FitScreen {
         layer = 0;
         applyView();
         refresh();
+        if (minecraft.getLastInputType().isKeyboard()) {
+            setFocused(listLink);
+        }
     }
 
     private PinnedList.Kind kind() {
@@ -493,10 +498,10 @@ public final class MachineSheetScreen extends FitScreen {
                 : lacking == 1 ? Component.translatable("gui.arffornia.plan.lacking_one") : Component.translatable("gui.arffornia.plan.lacking", lacking);
         int titleColour = lacking == 0 ? ENOUGH : ArfPlate.LACKING;
         int top = bodyY();
-        SheetButton other = link(0, top, Component.translatable(isRaw ? "gui.arffornia.guide.back" : "gui.arffornia.guide.materials"), () -> showRaw(!isRaw));
-        other.setX(sideX() + sideWidth() - other.getWidth());
-        add(other);
-        List<FormattedText> lines = ArfKit.wrap(title, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, sideWidth() - other.getWidth() - 6, 2);
+        listLink = link(0, top, Component.translatable(isRaw ? "gui.arffornia.guide.back" : "gui.arffornia.guide.materials"), () -> showRaw(!isRaw));
+        listLink.setX(sideX() + sideWidth() - listLink.getWidth());
+        add(listLink);
+        List<FormattedText> lines = ArfKit.wrap(title, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, sideWidth() - listLink.getWidth() - 6, 2);
         draw((g, mouseX, mouseY, partialTick) -> TutorialPaint.lines(g, lines, ArfKit.CAPTION, 11, sideX(), top + 2, titleColour, TutorialPaint.Align.LEFT));
         int y = top + 4 + 11 * lines.size();
         int height = Math.max(LOWEST_ROW, Math.min(rowHeight(), (bodyBottom() - y) / Math.max(1, listed.size())));
@@ -533,7 +538,7 @@ public final class MachineSheetScreen extends FitScreen {
         int x = button.getX(), y = button.getY(), h = button.getHeight();
         g.fill(x, y, x + button.getWidth(), y + h, isLit ? ROW_LIT : ROW_FILL);
         g.fill(x, y + h - 1, x + button.getWidth(), y + h, 0xFF2A1F2D);
-        float icon = PlanIcons.itemSize(Math.min(15, h));
+        float icon = PlanIcons.itemSize(15, h);
         TutorialPaint.item(g, stack, x + 2 + icon / 2, y + h / 2F, icon);
         ArfKit.centredText(g, button.getMessage(), ArfKit.Font.TEXT, ArfKit.CAPTION, x + 6 + icon, y, h, ArfPlate.TEXT, TutorialPaint.Align.LEFT);
     }

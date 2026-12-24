@@ -18,12 +18,13 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * The list of a machine's sheet the player keeps in sight while gathering. Once they look at a controller of that machine it
- * follows that one structure and asks only for what is left there; it goes away when the machine is formed.
+ * The list of a machine's sheet the player keeps in sight while gathering. It asks only for what is left on the
+ * last structure of that machine they looked at, and goes away when that one is formed.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class PinnedList {
@@ -87,11 +88,8 @@ public final class PinnedList {
         if (pinned == null || !pinned.machine().equals(machine.id())) {
             return;
         }
-        GlobalPos here = GlobalPos.of(level.dimension(), controller.immutable());
-        if (site == null || site.equals(here)) {
-            site = here;
-            left = Map.copyOf(remaining);
-        }
+        site = GlobalPos.of(level.dimension(), controller.immutable());
+        left = new LinkedHashMap<>(remaining);
     }
 
     @Nullable

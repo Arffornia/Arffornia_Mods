@@ -66,10 +66,13 @@ public final class ChestMemory {
                 .mapToInt(chest -> chest.getValue().items().getOrDefault(item, 0)).sum();
     }
 
-    /** Drops the chests that are too old, broken, turned, joined to another one or cut in two. */
+    /**
+     * Drops the chests that are too old, broken, turned, joined to another one or cut in two. {@code now} may come before the
+     * last visit: a slow server turns the client's clock back.
+     */
     public void forgetChanged(Level level, long now) {
         enter(level);
-        seen.entrySet().removeIf(chest -> now - chest.getValue().at() > KEPT_TICKS || now < chest.getValue().at()
+        seen.entrySet().removeIf(chest -> now - chest.getValue().at() > KEPT_TICKS
                 || level.isLoaded(chest.getKey()) && !isSame(chest.getValue().state(), level.getBlockState(chest.getKey())));
     }
 

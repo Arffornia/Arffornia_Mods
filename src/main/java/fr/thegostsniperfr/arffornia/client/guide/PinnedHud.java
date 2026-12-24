@@ -108,6 +108,7 @@ public final class PinnedHud {
     /** The list laid out at the largest whole scale, up to the player's, where it stays under 30 % of the window's width and in its height. */
     private static final class Laid {
         private final PinnedList.Content content;
+        private final String language = Minecraft.getInstance().options.languageCode;
         private final int windowWidth;
         private final int asked;
         private final int room;
@@ -159,7 +160,7 @@ public final class PinnedHud {
         }
 
         boolean isFor(PinnedList.Content content, int windowWidth, int asked, int room) {
-            return this.content == content && this.windowWidth == windowWidth && this.asked == asked && this.room == room;
+            return this.content == content && language.equals(Minecraft.getInstance().options.languageCode) && this.windowWidth == windowWidth && this.asked == asked && this.room == room;
         }
 
         void draw(GuiGraphics g, int x, int y) {

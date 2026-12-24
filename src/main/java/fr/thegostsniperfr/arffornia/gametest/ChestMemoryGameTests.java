@@ -168,6 +168,15 @@ public final class ChestMemoryGameTests {
     }
 
     @GameTest(template = PLATFORM)
+    public static void aClockTurnedBackForgetsNothing(GameTestHelper helper) {
+        ChestMemory memory = seen(helper, Blocks.BARREL);
+        long before = helper.getLevel().getGameTime() - 5;
+
+        assertCount(helper, BRICKS, memory.count(helper.getLevel(), before, Vec3.atCenterOf(helper.absolutePos(CHEST)), Items.BRICKS), "A slow server corrects the clock");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
     public static void keepsNoMoreThanItsLimitOfChests(GameTestHelper helper) {
         ChestMemory memory = new ChestMemory();
         ServerLevel level = helper.getLevel();
@@ -176,12 +185,18 @@ public final class ChestMemoryGameTests {
 
         for (BlockPos pos : column) {
             level.setBlock(pos, Blocks.BARREL.defaultBlockState(), Block.UPDATE_CLIENTS);
-            memory.remember(level, pos, contents(SINGLE));
+            List<ItemStack> contents = contents(SINGLE);
+            contents.set(0, new ItemStack(pos.equals(column.getFirst()) ? Items.APPLE : pos.equals(column.getLast()) ? Items.BREAD : Items.STICK));
+            memory.remember(level, pos, contents);
         }
         int counted = memory.count(level, Vec3.atCenterOf(base), Items.BRICKS);
+        int first = memory.count(level, Vec3.atCenterOf(base), Items.APPLE);
+        int last = memory.count(level, Vec3.atCenterOf(base), Items.BREAD);
         column.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
 
-        assertCount(helper, ChestMemory.MAX_CHESTS * BRICKS, counted, "The oldest goes first");
+        assertCount(helper, ChestMemory.MAX_CHESTS * BRICKS, counted, "All but one");
+        assertCount(helper, 0, first, "The oldest goes first");
+        assertCount(helper, 1, last, "The newest stays");
         helper.succeed();
     }
 }

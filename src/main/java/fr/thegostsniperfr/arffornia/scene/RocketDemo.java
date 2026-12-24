@@ -54,7 +54,7 @@ public final class RocketDemo {
     /** From the clearing towards the water. */
     private static final Direction FRONT = Direction.SOUTH;
     private static final int LATE_AFTERNOON = 12_100, CHECK_TICKS = 10, STAGE_AFTER = 2, OPENED_STAGE = 3;
-    private static final int HALF_WIDE = 42, HALF_DEEP = 22, STAND_AHEAD = 12;
+    private static final int HALF_WIDE = 45, HALF_DEEP = 45, STAND_AHEAD = 12;
 
     /** As the website publishes it; {@code asks} and {@code unlocks} are item ids, the first with a count. */
     private record Goal(String key, int stage, String en, String fr, List<String> requires, List<String> asks, List<String> unlocks) {

@@ -10,8 +10,8 @@ class LaunchStripTest {
 
     @Test
     void countsToTheLiftOffThenToTheReturnThenToTheNextLaunch() {
-        assertEquals(new LaunchStrip.Countdown("liftoff_in", SMALL.liftoff + 8), LaunchStrip.countdown(SMALL, -8));
-        assertEquals(new LaunchStrip.Countdown("back_in", SMALL.seated() - SMALL.liftoff), LaunchStrip.countdown(SMALL, SMALL.liftoff));
-        assertEquals(new LaunchStrip.Countdown("ready_in", 5), LaunchStrip.countdown(SMALL, SMALL.end - 5));
+        assertEquals(SMALL.liftoff + 8, LaunchStrip.secondsLeft(SMALL, -8));
+        assertEquals(SMALL.seated() - SMALL.liftoff, LaunchStrip.secondsLeft(SMALL, SMALL.liftoff));
+        assertEquals(5, LaunchStrip.secondsLeft(SMALL, SMALL.end - 5));
     }
 }

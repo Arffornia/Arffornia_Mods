@@ -8,27 +8,32 @@ import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketTimeline;
+import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import net.minecraft.Util;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.util.Locale;
 
 /**
- * The thin strip of a launch, top middle: the step, how long until lift-off, until the rocket is back or until it is ready again, the
+ * The thin strip of a launch, top middle: one sentence that says what the rocket does and how long until the next thing, the
  * steps as a line, and the key of the camera. It slides in for the countdown and at each new step, then goes by itself.
  */
 public final class LaunchStrip {
-    /** One line with the key beside it, or stacked, in a window where one line would take over 30 % of the width. */
+    /** As wide as its sentence with the key beside it, at most {@code WIDE}, or stacked in a window where that would take over 30 % of the width. */
     private static final int WIDE = 288, WIDE_H = 25, NARROW = 128, NARROW_H = 45, TOP = 4;
+    /** A board's middle and half its width in blocks, and from how far it is read. */
+    private static final double BOARD_Y = 3.1, BOARD_HALF = 1.6, BOARD_WITHIN = 24;
     private static final long SLIDE_MS = 260;
     private static final int IDLE_SEGMENT = 0xFF4A3A50;
 
     /** @param steps how many steps the flight has, {@code progress} how much of step {@code index} is over */
-    private record Shown(Component name, Component clock, int steps, int index, float progress, boolean isFollowed) {
+    private record Shown(Component said, int steps, int index, float progress, boolean isFollowed) {
     }
 
     private static float slide;
@@ -43,7 +48,7 @@ public final class LaunchStrip {
 
     /** Pins a strip for screenshots, or none. */
     public static void showForTests(boolean isShown, boolean isFollowed) {
-        pinned = !isShown ? null : new Shown(name("boosters"), Component.translatable("gui.arffornia.rocket.back_in", clock(252)), 6, 2, 0.4F, isFollowed);
+        pinned = !isShown ? null : new Shown(said("ascent", 252), 6, 2, 0.4F, isFollowed);
     }
 
     static void render(GuiGraphics g, @Nullable RocketView seen, boolean isFollowed) {
@@ -64,25 +69,33 @@ public final class LaunchStrip {
         }
         RocketTimeline timeline = RocketTimeline.of(seen.timing);
         int current = timeline.index(seen.seconds);
-        slide = Math.min(1, slide + elapsed);
-        Countdown countdown = countdown(seen.timing, seen.seconds);
-        draw(g, new Shown(name(seen.seconds < 0 ? "loading" : timeline.steps().get(current).name()),
-                Component.translatable("gui.arffornia.rocket." + countdown.to(), clock(countdown.seconds())),
+        slide = Math.clamp(slide + (isFollowed || !hidesABoard(seen) ? elapsed : -elapsed), 0, 1);
+        if (slide == 0) {
+            return;
+        }
+        draw(g, new Shown(said(seen.seconds < 0 ? "loading" : timeline.steps().get(current).name(), secondsLeft(seen.timing, seen.seconds)),
                 timeline.steps().size(), current, timeline.progress(current, seen.seconds), isFollowed), TutorialPaint.easeOut(slide), below);
     }
 
-    /** What the strip counts down to, {@code liftoff_in}, {@code back_in} or {@code ready_in}, and how long it takes. */
-    record Countdown(String to, double seconds) {
+    /** Until the lift-off, then until the rocket stands on its pad again, then until the next one can leave. */
+    static double secondsLeft(RocketMotion.Timing timing, double seconds) {
+        return (seconds < timing.liftoff ? timing.liftoff : seconds < timing.seated() ? timing.seated() : timing.end) - seconds;
     }
 
-    static Countdown countdown(RocketMotion.Timing timing, double seconds) {
-        if (seconds < timing.liftoff) {
-            return new Countdown("liftoff_in", timing.liftoff - seconds);
+    /** The player reads one of the quay's boards, high in the middle of the picture where the strip would be. */
+    private static boolean hidesABoard(RocketView site) {
+        Minecraft mc = Minecraft.getInstance();
+        Camera camera = mc.gameRenderer.getMainCamera();
+        double top = Math.tan(Math.toRadians(mc.options.fov().get()) / 2), side = top * mc.getWindow().getWidth() / mc.getWindow().getHeight() * 0.3;
+        for (int stand : site.level().stands()) {
+            RocketSite.Stand at = RocketSite.STANDS.get(stand);
+            Vector3f to = site.toWorld(at.x() / 16, BOARD_Y, at.z() / 16).subtract(camera.getPosition()).toVector3f();
+            double ahead = to.dot(camera.getLookVector()), up = to.dot(camera.getUpVector()), across = Math.abs(to.dot(camera.getLeftVector()));
+            if (ahead > 1 && ahead < BOARD_WITHIN && across < side * ahead + BOARD_HALF && up + BOARD_HALF > 0.7 * top * ahead && up - BOARD_HALF < top * ahead) {
+                return true;
+            }
         }
-        if (seconds < timing.seated()) {
-            return new Countdown("back_in", timing.seated() - seconds);
-        }
-        return new Countdown("ready_in", timing.end - seconds);
+        return false;
     }
 
     /** A boss bar is drawn down to {@code bottom} in this frame: the strip goes below it. */
@@ -90,8 +103,8 @@ public final class LaunchStrip {
         bossBars = Math.max(bossBars, bottom);
     }
 
-    private static Component name(String step) {
-        return Component.translatable("gui.arffornia.rocket.moment." + step);
+    private static Component said(String step, double secondsLeft) {
+        return Component.translatable("gui.arffornia.rocket.moment." + step, Component.translatable("gui.arffornia.rocket.clock", clock(secondsLeft)).withColor(BrandPaint.ACCENT & 0xFFFFFF));
     }
 
     /** {@code 1:11}, rounded up. */
@@ -107,7 +120,11 @@ public final class LaunchStrip {
         // A readable strip on three short lines beats one line at scale 1.
         boolean isWide = wide >= Math.min(2, current) && wide >= current - 1;
         int scale = isWide ? wide : narrow;
-        int w = isWide ? WIDE : NARROW, h = isWide ? WIDE_H : NARROW_H;
+        Component key = RocketCamera.KEY.getTranslatedKeyMessage();
+        Component does = Component.translatable(shown.isFollowed() ? "gui.arffornia.rocket.camera.leave" : "gui.arffornia.rocket.camera.join");
+        int keyW = BrandPaint.kbdWidth(key), doesW = (int) Math.ceil(ArfKit.width(does, ArfKit.Font.BODY, BrandPaint.SIZE));
+        int beside = 8 + 10 + keyW + 4 + doesW + 8, said = (int) Math.ceil(ArfKit.width(shown.said(), ArfKit.Font.LABEL, BrandPaint.SIZE));
+        int w = isWide ? Math.min(WIDE, said + beside) : NARROW, h = isWide ? WIDE_H : NARROW_H;
         float fit = scale / (float) current;
         g.pose().pushPose();
         g.pose().scale(fit, fit, 1);
@@ -117,23 +134,15 @@ public final class LaunchStrip {
             BrandPaint.cutBox(g, x, y, w, h, 5, BrandPaint.HUD_GLASS);
             BrandPaint.cutEdge(g, x, y, w, h, 5, BrandPaint.EDGE);
             GuiLint.box(g, "panel", x, y, w, h, BrandPaint.EDGE, 0, "", false);
-            Component key = RocketCamera.KEY.getTranslatedKeyMessage();
-            Component does = Component.translatable(shown.isFollowed() ? "gui.arffornia.rocket.camera.leave" : "gui.arffornia.rocket.camera.join");
-            int keyW = BrandPaint.kbdWidth(key), doesW = (int) Math.ceil(ArfKit.width(does, ArfKit.Font.BODY, BrandPaint.SIZE));
-            int lineW = isWide ? w - 8 - 10 - keyW - 4 - doesW - 8 : w - 12, lineX = x + (isWide ? 8 : 6);
-            float clockW = ArfKit.width(shown.clock(), ArfKit.Font.LABEL, BrandPaint.SIZE);
+            int lineW = isWide ? w - beside : w - 12, lineX = x + (isWide ? 8 : 6);
             if (isWide) {
-                ArfKit.text(g, ArfKit.fit(shown.name(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW - clockW - 6), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineX, y + 5,
-                        BrandPaint.TEXT, TutorialPaint.Align.LEFT);
-                ArfKit.text(g, shown.clock(), ArfKit.Font.LABEL, BrandPaint.SIZE, lineX + lineW, y + 5, BrandPaint.ACCENT, TutorialPaint.Align.RIGHT);
+                ArfKit.text(g, ArfKit.fit(shown.said(), ArfKit.Font.LABEL, BrandPaint.SIZE, lineW), ArfKit.Font.LABEL, BrandPaint.SIZE, lineX, y + 5, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
                 segments(g, lineX, y + 17, lineW, shown);
                 int keyX = lineX + lineW + 10;
                 BrandPaint.kbd(g, key, keyX, y + 6, BrandPaint.ACCENT);
                 ArfKit.centredText(g, does, ArfKit.Font.BODY, BrandPaint.SIZE, keyX + keyW + 4, y + 6, 13, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
             } else {
-                ArfKit.text(g, ArfKit.fit(shown.name(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineX, y + 4, BrandPaint.TEXT,
-                        TutorialPaint.Align.LEFT);
-                ArfKit.text(g, shown.clock(), ArfKit.Font.LABEL, BrandPaint.SIZE, lineX, y + 14, BrandPaint.ACCENT, TutorialPaint.Align.LEFT);
+                ArfKit.lines(g, ArfKit.wrap(shown.said(), ArfKit.Font.LABEL, BrandPaint.SIZE, lineW, 2), BrandPaint.SIZE, 10, lineX, y + 4, BrandPaint.TEXT);
                 segments(g, lineX, y + 25, lineW, shown);
                 BrandPaint.kbd(g, key, x + w - 6 - keyW, y + h - 16, BrandPaint.ACCENT);
                 ArfKit.centredText(g, does, ArfKit.Font.BODY, BrandPaint.SIZE, lineX, y + h - 16, 13, BrandPaint.MUTED, TutorialPaint.Align.LEFT);

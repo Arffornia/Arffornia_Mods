@@ -572,7 +572,7 @@ final class Hands {
     void place(BlockPos pos, @Nullable Direction only) {
         closeScreens();
         for (int attempt = 0; attempt < 3 && !canPlaceFrom(eye(), pos, only); attempt++) {
-            walkPath(findPath(cell -> canPlaceNow(Vec3.atBottomCenterOf(cell).add(0, 1.62, 0), pos, only) && !cell.equals(pos) && !cell.above().equals(pos),
+            walkPath(findPath(cell -> canPlaceSteadily(Vec3.atBottomCenterOf(cell).add(0, 1.62, 0), pos, only) && !cell.equals(pos) && !cell.above().equals(pos),
                     "a spot from where a face next to " + pos.toShortString() + " can be clicked"));
         }
         if (only == null) {
@@ -626,7 +626,13 @@ final class Hands {
     }
 
     private boolean canPlaceFrom(Vec3 eye, BlockPos pos, @Nullable Direction only) {
-        return client(() -> canPlaceNow(eye, pos, only));
+        return client(() -> canPlaceSteadily(eye, pos, only));
+    }
+
+    /** Client thread: still true a quarter of a block aside, as a walk never ends at the exact centre of a cell. */
+    private boolean canPlaceSteadily(Vec3 eye, BlockPos pos, @Nullable Direction only) {
+        return canPlaceNow(eye, pos, only) && Direction.Plane.HORIZONTAL.stream()
+                .allMatch(aside -> canPlaceNow(eye.add(Vec3.atLowerCornerOf(aside.getNormal()).scale(0.25)), pos, only));
     }
 
     /** Client thread. */

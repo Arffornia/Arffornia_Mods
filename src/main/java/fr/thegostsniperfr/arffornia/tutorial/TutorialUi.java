@@ -470,7 +470,7 @@ public final class TutorialUi implements TutorialHooks {
             }
             case LESSON_LATER -> {
                 if (dueLesson(player).isPresent()) {
-                    Tutorials.skipTutorial(player, FIRST_LINE);
+                    Tutorials.putOff(player, FIRST_LINE);
                     TargetNameSync.send(player);
                 }
             }

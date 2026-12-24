@@ -11,7 +11,10 @@ import java.util.List;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.neoforged.fml.earlydisplay.ColourScheme;
 import net.neoforged.fml.earlydisplay.DisplayWindow;
 import net.neoforged.fml.earlydisplay.RenderElement;
@@ -34,6 +37,9 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
 
     /** The place moves slowly: 30 pictures a second look the same as 60 and leave the processor to the loading. */
     private static final int PAINT_MILLIS = 33;
+    /** Held by whoever has the window's context on the paint thread, so that Minecraft never takes it in the middle. */
+    private final Object paintTurn = new Object();
+    private boolean handedOver;
     private EarlyScene scene;
 
     @Override
@@ -53,7 +59,7 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         // initRender was queued on the single render thread just before; a task queued now runs
         // after it and before the first 50 ms paint.
         ScheduledExecutorService renderThread = read("renderScheduler");
-        renderThread.schedule(this::takeOver, 2, TimeUnit.MILLISECONDS);
+        renderThread.schedule(() -> inTurn(this::takeOver), 2, TimeUnit.MILLISECONDS);
         return tick;
     }
 
@@ -83,11 +89,29 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         ScheduledFuture<?> fmlTick = read("windowTick");
         fmlTick.cancel(false);
         // The tick stays in windowTick, which FML cancels before handing the window to Minecraft.
-        write("windowTick", renderThread.scheduleAtFixedRate(() -> {
+        write("windowTick", renderThread.scheduleAtFixedRate(() -> inTurn(() -> {
             if (!fits(window)) withContext(window, () -> fitFramebuffer(window));
             invoke(paint);
-        }, 1, PAINT_MILLIS, TimeUnit.MILLISECONDS));
+        }), 1, PAINT_MILLIS, TimeUnit.MILLISECONDS));
         LOGGER.info("Arffornia early window active ({}x{}, {})", context().width(), context().height(), scene.place());
+    }
+
+    private void inTurn(Runnable work) {
+        synchronized (paintTurn) {
+            if (!handedOver) work.run();
+        }
+    }
+
+    /**
+     * FML cancels the paint task and takes the context, but a task that had started and not yet reached FML's own lock
+     * would take it back: BadAccess, and the driver crashes. Here the last paint ends first and no other starts.
+     */
+    @Override
+    public long setupMinecraftWindow(IntSupplier width, IntSupplier height, Supplier<String> title, LongSupplier monitor) {
+        synchronized (paintTurn) {
+            handedOver = true;
+        }
+        return super.setupMinecraftWindow(width, height, title, monitor);
     }
 
     /** The loading overlay's frames, on Minecraft's thread: the window may have changed size, by the full screen option for one. */
@@ -109,7 +133,9 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         return size[0] <= 0 || size[1] <= 0 || context().width() == size[0] && context().height() == size[1] && context().scale() == 1;
     }
 
-    private static int[] size(long window) {
+    /** GLFW only answers on the main thread: the paint thread reads what FML's window callbacks noted. */
+    private int[] size(long window) {
+        if (!handedOver) return new int[] { this.<Integer>read("fbWidth"), this.<Integer>read("fbHeight") };
         int[] w = new int[1], h = new int[1];
         GLFW.glfwGetFramebufferSize(window, w, h);
         return new int[] { w[0], h[0] };
@@ -228,6 +254,6 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
     }
 
     static List<String> requiredFields() {
-        return List.of("renderScheduler", "colourScheme", "context", "elements", "loadingOverlay", "window", "framebuffer", "windowTick");
+        return List.of("renderScheduler", "colourScheme", "context", "elements", "loadingOverlay", "window", "framebuffer", "windowTick", "fbWidth", "fbHeight");
     }
 }

@@ -19,6 +19,7 @@ import fr.thegostsniperfr.arffornia.machine.heliostat.SteamTurbineBlock;
 import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankBlock;
 import fr.thegostsniperfr.arffornia.machine.tunnel.TunnelKilnBlock;
 import fr.thegostsniperfr.arffornia.machine.smelter.SmelterBlock;
+import fr.thegostsniperfr.arffornia.machine.smelter.SmelterControllerBlock;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
 import fr.thegostsniperfr.arffornia.multiblock.FrontShape;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlock;
@@ -56,7 +57,7 @@ public class ModBlocks {
     public static final DeferredBlock<Block> MACHINE_CASING = registerBlock("machine_casing",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F).sound(SoundType.METAL)));
     public static final DeferredBlock<ControllerBlock> SMELTER_CONTROLLER = registerBlock("smelter_controller",
-            () -> new ControllerBlock(FrontShape.solid(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.5F, 6.0F).sound(SoundType.STONE))));
+            () -> new SmelterControllerBlock(FrontShape.solid(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.5F, 6.0F).sound(SoundType.STONE))));
     public static final DeferredBlock<PortBlock> ITEM_INPUT_PORT = registerBlock("item_input_port", () -> port(PortKind.ITEM_INPUT));
     public static final DeferredBlock<PortBlock> ITEM_OUTPUT_PORT = registerBlock("item_output_port", () -> port(PortKind.ITEM_OUTPUT));
     public static final DeferredBlock<PortBlock> ENERGY_INPUT_PORT = registerBlock("energy_input_port", () -> port(PortKind.ENERGY_INPUT));

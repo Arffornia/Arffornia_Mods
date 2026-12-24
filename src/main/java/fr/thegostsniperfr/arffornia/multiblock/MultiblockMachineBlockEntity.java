@@ -8,6 +8,8 @@ import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineType;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
 import fr.thegostsniperfr.arffornia.machine.TankView;
+import fr.thegostsniperfr.arffornia.machine.alloy.MoltenChannelBlock;
+import fr.thegostsniperfr.arffornia.machine.smelter.SmelterControllerBlock;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -365,6 +367,20 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     /** Whether the inside is hot: a fire burns, or a machine with no firebox works. */
     public boolean hot() {
         return burning || working && fireboxes == 0;
+    }
+
+    /** How {@code built}, a block this structure was built from, looks now: fire follows the fuel, everything else the work. */
+    public BlockState lookOf(BlockState built) {
+        if (built.getBlock() instanceof MoltenChannelBlock) {
+            return built.setValue(MoltenChannelBlock.MOLTEN, working);
+        }
+        if (built.getBlock() instanceof SmelterControllerBlock) {
+            return built.setValue(SmelterControllerBlock.LIT, working || burning);
+        }
+        if (built.getBlock() instanceof PortBlock port) {
+            return built.setValue(PortBlock.WORKING, port.kind() == PortKind.FIREBOX ? burning : working);
+        }
+        return built;
     }
 
     /** Whether a full output stops the machine; on the client, as last sent by the server. */

@@ -36,6 +36,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -88,8 +89,9 @@ public final class MultiblockHologram {
     /** How far over the top of the blocks the sign's lower edge sits; a finished machine's model rises above its blocks. */
     private static final double SIGN_LIFT = 0.35;
     private static final double FORMED_SIGN_LIFT = 0.95;
-    /** The key hint clears vanilla's hearts, item name and action bar message. */
-    private static final int HINT_BOTTOM = 76;
+    /** The key hint stands right over vanilla's hearts and item name. */
+    private static final int HINT_BOTTOM = 60;
+    private static final int AIM_GAP = 3;
     private static final List<String> DRIVES = List.of("firebox", "energy_input_port", "kinetic_input_port");
 
     private static final HologramTarget TARGET = new HologramTarget();
@@ -240,7 +242,8 @@ public final class MultiblockHologram {
             float aimX = BuildSign.inside(shown.aim().over().x, aim.width, graphics.guiWidth());
             float aimY = BuildSign.inside(shown.aim().over().y - aim.height / 2, aim.height, graphics.guiHeight());
             boolean hitsSign = aimX < x + sign.width && x < aimX + aim.width && aimY < y + sign.height && y < aimY + aim.height;
-            aim.draw(graphics, aimX, hitsSign ? BuildSign.inside(shown.aim().under().y + aim.height / 2, aim.height, graphics.guiHeight()) : aimY);
+            float free = shown.hint() == null ? graphics.guiHeight() : graphics.guiHeight() - HINT_BOTTOM - ArfPlate.HINT_H - AIM_GAP;
+            aim.draw(graphics, aimX, Math.min(free - aim.height, hitsSign ? BuildSign.inside(shown.aim().under().y + aim.height / 2, aim.height, graphics.guiHeight()) : aimY));
         }
         if (shown.hint() != null) {
             ArfPlate.hint(graphics, shown.hint().key(), shown.hint().action(), graphics.guiHeight() - HINT_BOTTOM);
@@ -385,9 +388,14 @@ public final class MultiblockHologram {
         Vec2 at = onScreen(event, minecraft, top(cachedBounds, SIGN_LIFT));
         if (at != null) {
             BuildSign.Reach reach = BuildSign.Reach.of(distance);
-            overlay = new Overlay(sign, reach, at, aimed == null ? null : aimOverlay(event, minecraft, player, aimed, progress.wrong().contains(aimed)),
-                    reach == BuildSign.Reach.NEAR ? hint(minecraft, progress, isReady) : null);
+            overlay = new Overlay(sign, reach, at, aimed == null || isToldBySign(progress, aimed) ? null : aimOverlay(event, minecraft, player, aimed, progress.wrong().contains(aimed)),
+                    reach == BuildSign.Reach.NEAR ? hint(minecraft, player, progress, isReady) : null);
         }
+    }
+
+    /** The sign already shows the first wrong block and what goes there. */
+    private static boolean isToldBySign(BuildProgress progress, BlockPlacement aimed) {
+        return !progress.wrong().isEmpty() && aimed.equals(progress.wrong().getFirst());
     }
 
     private static Vec3 top(AABB bounds, double lift) {
@@ -423,7 +431,7 @@ public final class MultiblockHologram {
     }
 
     @Nullable
-    private static Hint hint(Minecraft minecraft, BuildProgress progress, boolean isReady) {
+    private static Hint hint(Minecraft minecraft, LocalPlayer player, BuildProgress progress, boolean isReady) {
         if (isTutorialGuiding()) {
             return null;
         }
@@ -434,8 +442,31 @@ public final class MultiblockHologram {
             return new Hint(ArfPlate.keyName(minecraft.options.keyAttack),
                     Component.translatable(progress.buried() > 0 ? "gui.arffornia.plan.do.break_controller" : "gui.arffornia.plan.do.break"));
         }
-        return cachedNext == null ? null : new Hint(ArfPlate.keyName(minecraft.options.keyUse),
-                Component.translatable("gui.arffornia.plan.do.place", PartNames.of(cachedNext.state().getBlock())));
+        return cachedNext == null ? null : placeHint(minecraft, player, cachedNext);
+    }
+
+    /** Place the block in hand, or first take it out; nothing when the player carries none, which the sign says. */
+    @Nullable
+    private static Hint placeHint(Minecraft minecraft, LocalPlayer player, BlockPlacement next) {
+        if (fits(player.getMainHandItem(), next)) {
+            return new Hint(ArfPlate.keyName(minecraft.options.keyUse), Component.translatable("gui.arffornia.plan.do.place", held(player.getMainHandItem())));
+        }
+        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+            ItemStack stack = player.getInventory().items.get(slot);
+            if (fits(stack, next)) {
+                return new Hint(ArfPlate.keyName(slot < Inventory.getSelectionSize() ? minecraft.options.keyHotbarSlots[slot] : minecraft.options.keyInventory),
+                        Component.translatable("gui.arffornia.plan.do.take", held(stack)));
+            }
+        }
+        return null;
+    }
+
+    private static boolean fits(ItemStack stack, BlockPlacement placement) {
+        return stack.getItem() instanceof BlockItem item && accepts(placement, item.getBlock());
+    }
+
+    private static Component held(ItemStack stack) {
+        return PartNames.of(((BlockItem) stack.getItem()).getBlock());
     }
 
     private static void raised(PoseStack poseStack, Minecraft minecraft, MultiBufferSource.BufferSource buffers, BlockPlacement controller) {

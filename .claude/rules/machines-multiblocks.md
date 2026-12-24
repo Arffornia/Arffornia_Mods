@@ -25,7 +25,10 @@ paths:
   must give a plan that forms (`MultiblockPlanGameTests`) and implement `choice` and `sizes`. The hologram follows one
   trigger at a time (`HologramTarget`), lowest layer first, while the player holds the Wrench or a block of the plan,
   for 12 s after, or for 30 s after a right-click, which also prints `Multiblocks.status` unless the hologram
-  already says it on that controller (too low, complete). Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
+  already says it on that controller (too low, complete). Over the machine stands one plate (`BuildSign`), drawn on the HUD at the projected
+  point so its text stays sharp: full up to 6 blocks, shorter to 12, name and count to 24. It counts blocks by type from `BuildProgress.remaining()`
+  (a substitute counts as the block the plan asks for) and outlines the next block, `BuildProgress.suggestion()`. Look at every state with
+  `make scene SCENE=guide_labels`. Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
   never the player, whatever blocks stand around it (a cuboid whose connected blocks put the controller in one side face takes that front; a structure built another way and one block short keeps its own); a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).

@@ -1116,6 +1116,7 @@
   "gui.arffornia.plan.formed.energy_input_port": "Finie. Branche l'énergie",
   "gui.arffornia.plan.formed.kinetic_input_port": "Finie. Branche un axe de Create",
   "gui.arffornia.plan.do.place": "Poser : %s",
+  "gui.arffornia.plan.do.take": "Prendre : %s",
   "gui.arffornia.plan.do.break": "Casser le mauvais bloc",
   "gui.arffornia.plan.do.break_controller": "Casser le contrôleur",
   "gui.arffornia.plan.do.wrench": "Utiliser la clé",

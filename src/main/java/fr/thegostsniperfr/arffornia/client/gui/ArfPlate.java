@@ -27,6 +27,7 @@ public final class ArfPlate {
     public static final int GAUGE_WELL = 0xFF0D080E;
     public static final int CROSS = 0xFFFF5A55;
     public static final float KEY_H = 16;
+    public static final float HINT_H = KEY_H + 6;
     private static final int TOP = 0xF52B2030;
     private static final int BOTTOM = 0xF51D151F;
     private static final int THICKNESS = 0xD90B070C;
@@ -108,7 +109,7 @@ public final class ArfPlate {
         Minecraft minecraft = Minecraft.getInstance();
         float keyWidth = keyWidth(key);
         float w = 12 + keyWidth + 4 + ArfKit.width(action, ArfKit.Font.BODY, ArfKit.CAPTION);
-        float h = KEY_H + 6;
+        float h = HINT_H;
         float x = ArfKit.pixel((minecraft.getWindow().getGuiScaledWidth() - w) / 2);
         float y = bottom - h;
         float line = line();

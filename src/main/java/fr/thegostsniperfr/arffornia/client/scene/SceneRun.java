@@ -290,6 +290,7 @@ public final class SceneRun {
         if (System.getProperty(PROPERTY).equals("guide_labels")) {
             setGuiScale(mc, 3);
             MultiblockHologram.pin(GuideLabelsScene.trigger(shot));
+            mc.player.getInventory().selected = GuideLabelsScene.slot(shot);
         }
         ElevatorPreview.pin(SceneBuilder.elevatorPreviewSite(shot).orElse(null), Direction.NORTH);
         server.execute(() -> {

@@ -1116,6 +1116,7 @@
   "gui.arffornia.plan.formed.energy_input_port": "Done. Plug in the energy",
   "gui.arffornia.plan.formed.kinetic_input_port": "Done. Connect a Create shaft",
   "gui.arffornia.plan.do.place": "Place: %s",
+  "gui.arffornia.plan.do.take": "Take: %s",
   "gui.arffornia.plan.do.break": "Break the wrong block",
   "gui.arffornia.plan.do.break_controller": "Break the controller",
   "gui.arffornia.plan.do.wrench": "Use the wrench",

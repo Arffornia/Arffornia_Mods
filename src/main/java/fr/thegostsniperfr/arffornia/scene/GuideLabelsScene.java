@@ -45,6 +45,11 @@ public final class GuideLabelsScene {
         return TRIGGERS.get(shot.name());
     }
 
+    /** The wrench in hand, but the block to place next in the pictures that aim at its place. */
+    public static int slot(Shot shot) {
+        return !shot.name().endsWith("_aimed") ? 0 : shot.name().startsWith("smelter") ? 1 : 2;
+    }
+
     static List<Shot> build(ServerLevel level, ServerPlayer player, BlockPos origin) {
         player.setGameMode(GameType.SURVIVAL);
         player.getInventory().clearContent();

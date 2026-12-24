@@ -21,8 +21,8 @@ final class RocketLights {
     static final float[] FLOOD_COLOR = {1, 0.75F, 0.46F};
     /** The square of the distance at which a flame's light is halved, in blocks: by day the sun drowns it sooner. */
     private static final float DAY_REACH = 34, NIGHT_REACH = 80;
-    /** The floodlights on the ground, by the quay's boards in front and behind the tower, then those at the corners of the deck. */
-    private static final double GROUND_X = 9.5, GROUND_Y = 3, FRONT_Z = 15, BACK_Z = -12, DECK_X = 8, DECK_Y = 21.8, DECK_Z = 4.9, PAIR_X = 3.9;
+    /** The floodlights on the ground, before the quay and behind the tower, then those at the corners of the deck. */
+    private static final double GROUND_X = 11, GROUND_Y = 2.5, FRONT_Z = 20, BACK_Z = -12, DECK_X = 8, DECK_Y = 21.8, DECK_Z = 4.9, PAIR_X = 3.9;
     /** In model pixels above its lowest floor. */
     private static final double HOLD_MIDDLE = 48;
     private static final int COUNTDOWN = 20, TOWER = 30;
@@ -154,10 +154,10 @@ final class RocketLights {
             return;
         }
         // One side a little stronger than the other, which gives the round body its shape.
-        flood(-GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 3.2F * power, 38);
-        flood(GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 1.4F * power, 38);
-        flood(-GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 2.2F * power, 34);
-        flood(GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 1.1F * power, 34);
+        flood(-GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 4.4F * power, 44);
+        flood(GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 2F * power, 44);
+        flood(-GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 3F * power, 40);
+        flood(GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 1.6F * power, 40);
         for (int corner = 0; corner < 4; corner++) {
             int x = (corner & 1) * 2 - 1, z = (corner & 2) - 1;
             flood(x * DECK_X, DECK_Y, z * DECK_Z, -x * 0.6, 1, -z * 0.4, 1.1F * power, 13);
@@ -194,7 +194,7 @@ final class RocketLights {
         for (RocketModel.LampAt lamp : lamps) {
             if (model.isShown(lamp.part())) {
                 model.world(lamp.part()).transformPosition(lamp.middle(), place);
-                halo(place.x, place.y, place.z, size + eye.distanceTo(new Vec3(place)) * 0.03, power * seen(model, lamp, eye), r, g, b);
+                halo(place.x, place.y, place.z, size + place.distance((float) eye.x, (float) eye.y, (float) eye.z) * 0.03, power * seen(model, lamp, eye), r, g, b);
             }
         }
     }

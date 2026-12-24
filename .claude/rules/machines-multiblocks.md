@@ -183,6 +183,9 @@ paths:
   cannot be mined while their controller stands: hardness -1 (what Create drills check), `MINING_HARDNESS` through
   `getDestroyProgress` for the console and orphans, and `ElevatorPartGuard` cancels the break event (creative players).
   Breaking the controller removes the site and drops the kit plus every material paid. Machines break no state of it.
+- At night `RocketLights.floods` lights the model like floodlights (the shader fades them with distance and shades what is
+  above the deck); `SpaceElevatorPartBlock.lamps` lights the ground with the game's own block light. By day both are off or unseen.
+  Flames and halos are drawn after the clouds (`RocketClient.glowStage`), or a cloud behind a flame covers it.
 - Placement is refused (`SpaceElevatorItem.refusal`) when the team already has one (`PlacedElevators`), a cell is taken, or
   under 70 % of the base stands on sturdy ground (`ElevatorSite`). `SiteLand` keeps the kit, the build steps, growth and
   repair out of other teams' claims and placed zones: ask it before raising any cell. `ElevatorPreview` draws the site as a green or red ghost.
@@ -192,5 +195,5 @@ paths:
   not `phase()`, says what stands. A controller saved before the rocket (no `layout` in its NBT) takes its tower down once
   somebody of its team is near, and drops the kit and materials.
 - GameTests: `RocketElevatorGameTests`, `SpaceElevatorBuildGameTests`, `SpaceElevatorSafetyGameTests` (templates written by
-  `tools/elevator/platform.py`, which reads `site.txt`). Pictures: `make scene SCENE=elevator|rocket|rocket_details|rocket_play|rocket_live`.
+  `tools/elevator/platform.py`, which reads `site.txt`). Pictures: `make scene SCENE=elevator|rocket|rocket_details|rocket_night|rocket_play|rocket_live`.
   Operators: `/arffornia rocket launch|jump|hold|resume` acts on the nearest site.

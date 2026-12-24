@@ -9,7 +9,7 @@ item_ids:
 
 # Four tunnel
 
-Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:tunnel_kiln_entry" optional />, la Clé à molette en main.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:tunnel_kiln_entry" />, la Clé à molette en main.
 
 Le tunnel part tout droit derrière l'entrée, traverse 3 à 24 segments et finit sur la Sortie de four tunnel. Chaque segment est un anneau de huit Carcasses de four tunnel autour d'un centre vide ; le verre peut remplacer la carcasse dans un segment. L'anneau autour de l'entrée porte les Ports d'entrée d'objets et d'énergie, celui autour de la sortie le Port de sortie d'objets.
 
@@ -19,13 +19,13 @@ Chaque objet passe le temps de sa recette dans le tunnel. Un segment porte un ob
 
 | Bloc | Quantité |
 |---|---|
-| <ItemLink id="arffornia:tunnel_kiln_casing" optional /> | 34 |
-| <ItemLink id="minecraft:glass" optional /> | 3 |
-| <ItemLink id="arffornia:energy_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:item_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:item_output_port" optional /> | 1 |
-| <ItemLink id="arffornia:tunnel_kiln_entry" optional /> | 1 |
-| <ItemLink id="arffornia:tunnel_kiln_exit" optional /> | 1 |
+| <ItemLink id="arffornia:tunnel_kiln_casing" /> | 34 |
+| <ItemLink id="minecraft:glass" /> | 3 |
+| <ItemLink id="arffornia:energy_input_port" /> | 1 |
+| <ItemLink id="arffornia:item_input_port" /> | 1 |
+| <ItemLink id="arffornia:item_output_port" /> | 1 |
+| <ItemLink id="arffornia:tunnel_kiln_entry" /> | 1 |
+| <ItemLink id="arffornia:tunnel_kiln_exit" /> | 1 |
 
 ## Structure complète
 
@@ -135,4 +135,4 @@ Chaque objet passe le temps de sa recette dans le tunnel. Un segment porte un ob
 
 ### Dernière étape
 
-Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:tunnel_kiln_entry" optional />. Les blocs deviennent la machine.
+Prends la <ItemLink id="arffornia:wrench" /> en main et fais un clic droit sur <ItemLink id="arffornia:tunnel_kiln_entry" />. Les blocs deviennent la machine.

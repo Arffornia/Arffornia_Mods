@@ -446,6 +446,8 @@ neoForge.addModdingDependenciesTo(sourceSets.test)
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
+    // Tests read pictures with AWT, which otherwise loads the X11 libraries a bare NixOS shell does not have.
+    systemProperty 'java.awt.headless', 'true'
     // Forward -Darchunit.* (e.g. allowStoreCreation, refreeze) to the architecture guards.
     systemProperties System.properties.findAll { it.key.toString().startsWith('archunit.') }
 }

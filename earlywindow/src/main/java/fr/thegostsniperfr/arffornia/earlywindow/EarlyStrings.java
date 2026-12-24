@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Locale;
@@ -12,7 +11,7 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * The early window runs before Minecraft's language manager: it reads `lang:` from options.txt itself.
+ * The early window runs before Minecraft's language manager: {@link EarlyOptions} reads the language from options.txt.
  * Strings are UTF-8 .properties because the SERVICE layer has no JSON library we can rely on.
  */
 public final class EarlyStrings {
@@ -26,7 +25,7 @@ public final class EarlyStrings {
     }
 
     public static EarlyStrings forGameDir(Path gameDir) {
-        return forLanguage(readLanguage(gameDir.resolve("options.txt")));
+        return forLanguage(EarlyOptions.read(gameDir).language());
     }
 
     public static EarlyStrings forLanguage(String language) {
@@ -34,19 +33,6 @@ public final class EarlyStrings {
         Map<String, String> chosen = load(language);
         merged.putAll(chosen);
         return new EarlyStrings(chosen.isEmpty() ? FALLBACK : language, merged);
-    }
-
-    static String readLanguage(Path options) {
-        try {
-            for (String line : Files.readAllLines(options, StandardCharsets.UTF_8)) {
-                if (line.startsWith("lang:")) {
-                    return line.substring(5).trim().toLowerCase(Locale.ROOT);
-                }
-            }
-        } catch (IOException ignored) {
-            // First launch: Minecraft has not written options.txt yet.
-        }
-        return FALLBACK;
     }
 
     private static Map<String, String> load(String language) {
@@ -80,6 +66,12 @@ public final class EarlyStrings {
 
     public String language() {
         return language;
+    }
+
+    /** Every character these strings can write, and the digits and signs of their numbers, sorted. */
+    int[] alphabet(String... more) {
+        String all = String.join("", strings.values()) + String.join("", more) + " 0123456789/%.-";
+        return all.codePoints().map(EarlyFont::plain).filter(cp -> cp >= ' ').sorted().distinct().toArray();
     }
 
     public String get(String key, Object... args) {

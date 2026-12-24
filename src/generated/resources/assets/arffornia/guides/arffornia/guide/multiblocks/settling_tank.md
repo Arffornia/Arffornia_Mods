@@ -9,7 +9,7 @@ item_ids:
 
 # Settling Tank
 
-Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:settling_tank_controller" optional />, the Wrench in hand.
+Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:settling_tank_controller" />, the Wrench in hand.
 
 Any hollow box of Settling Tank Casing from 3x3x3 to 9x9x9 works. Glass may replace casing inside a face, never on an edge. It needs one or two Fluid Input Ports, one or two Fluid Output Ports and one Item Output Port for the slag.
 
@@ -19,12 +19,12 @@ Every block of air inside holds 16 buckets: a 3x3x3 tank holds 16 buckets, a 9x9
 
 | Block | Count |
 |---|---|
-| <ItemLink id="arffornia:settling_tank_casing" optional /> | 21 |
-| <ItemLink id="arffornia:fluid_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:fluid_output_port" optional /> | 1 |
-| <ItemLink id="arffornia:item_output_port" optional /> | 1 |
-| <ItemLink id="arffornia:settling_tank_controller" optional /> | 1 |
-| <ItemLink id="minecraft:glass" optional /> | 1 |
+| <ItemLink id="arffornia:settling_tank_casing" /> | 21 |
+| <ItemLink id="arffornia:fluid_input_port" /> | 1 |
+| <ItemLink id="arffornia:fluid_output_port" /> | 1 |
+| <ItemLink id="arffornia:item_output_port" /> | 1 |
+| <ItemLink id="arffornia:settling_tank_controller" /> | 1 |
+| <ItemLink id="minecraft:glass" /> | 1 |
 
 ## Whole structure
 
@@ -102,4 +102,4 @@ Every block of air inside holds 16 buckets: a 3x3x3 tank holds 16 buckets, a 9x9
 
 ### Last step
 
-Hold the <ItemLink id="arffornia:wrench" optional /> and right-click the <ItemLink id="arffornia:settling_tank_controller" optional />. The blocks become the machine.
+Hold the <ItemLink id="arffornia:wrench" /> and right-click the <ItemLink id="arffornia:settling_tank_controller" />. The blocks become the machine.

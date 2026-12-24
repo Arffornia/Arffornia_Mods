@@ -73,6 +73,15 @@ public final class MaterialRecipeProvider implements DataProvider {
         return rows.isEmpty() ? "" : GuideMarkdown.recipeTable(language, rows);
     }
 
+    /** The materials of ours that {@code machine} makes; the components of a stage have their own guide page. */
+    static List<String> madeBy(String machine) {
+        return recipes().stream().map(Recipe::json).filter(json -> json.get("machine").getAsString().equals(own(machine)))
+                .flatMap(json -> Stream.concat(json.getAsJsonArray("results").asList().stream().map(result -> result.getAsJsonObject().get("id").getAsString()),
+                        json.has("fluid_results") ? json.getAsJsonArray("fluid_results").asList().stream()
+                                .map(result -> result.getAsJsonObject().get("fluid").getAsString() + "_bucket") : Stream.empty()))
+                .filter(id -> id.startsWith(Arffornia.MODID + ":")).distinct().toList();
+    }
+
     private static String guideRow(JsonObject recipe) {
         List<String> inputs = new ArrayList<>();
         for (JsonElement entry : recipe.getAsJsonArray("ingredients")) {

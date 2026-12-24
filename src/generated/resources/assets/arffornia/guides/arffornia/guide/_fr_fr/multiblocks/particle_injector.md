@@ -9,17 +9,17 @@ item_ids:
 
 # Injecteur
 
-Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:injector_controller" optional />, la Clé à molette en main.
+Construis la structure, puis termine par la dernière étape : un clic droit sur <ItemLink id="arffornia:injector_controller" />, la Clé à molette en main.
 
 ## Blocs nécessaires
 
 | Bloc | Quantité |
 |---|---|
-| <ItemLink id="arffornia:machine_casing" optional /> | 23 |
-| <ItemLink id="arffornia:energy_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:fluid_input_port" optional /> | 1 |
-| <ItemLink id="arffornia:injector_controller" optional /> | 1 |
-| <ItemLink id="arffornia:item_input_port" optional /> | 1 |
+| <ItemLink id="arffornia:machine_casing" /> | 23 |
+| <ItemLink id="arffornia:energy_input_port" /> | 1 |
+| <ItemLink id="arffornia:fluid_input_port" /> | 1 |
+| <ItemLink id="arffornia:injector_controller" /> | 1 |
+| <ItemLink id="arffornia:item_input_port" /> | 1 |
 
 ## Structure complète
 
@@ -99,4 +99,4 @@ Construis la structure, puis termine par la dernière étape : un clic droit sur
 
 ### Dernière étape
 
-Prends la <ItemLink id="arffornia:wrench" optional /> en main et fais un clic droit sur <ItemLink id="arffornia:injector_controller" optional />. Les blocs deviennent la machine.
+Prends la <ItemLink id="arffornia:wrench" /> en main et fais un clic droit sur <ItemLink id="arffornia:injector_controller" />. Les blocs deviennent la machine.

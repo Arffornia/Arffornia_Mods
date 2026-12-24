@@ -1156,7 +1156,7 @@
   "gui.arffornia.guide.more_in_jei": "JEI montre les autres recettes.",
   "gui.arffornia.guide.fluid": "%s, %s mB",
   "gui.arffornia.guide.connect.fire": "Un charbon fait jusqu'à %s recettes.",
-  "gui.arffornia.guide.connect.energy": "Derrière : un câble, dès %s FE par recette.",
+  "gui.arffornia.guide.connect.energy": "À l'extrémité gauche : un câble, dès %s FE par recette.",
   "gui.arffornia.guide.connect.rotation": "Un axe de Create, à %s tr/min ou plus.",
   "gui.arffornia.guide.connect.smelter.item_input_port": "Pose un entonnoir dessus.",
   "gui.arffornia.guide.connect.smelter.item_output_port": "L'acier sort ici.",

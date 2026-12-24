@@ -1156,7 +1156,7 @@
   "gui.arffornia.guide.more_in_jei": "JEI shows the other recipes.",
   "gui.arffornia.guide.fluid": "%s, %s mB",
   "gui.arffornia.guide.connect.fire": "One coal runs up to %s recipes.",
-  "gui.arffornia.guide.connect.energy": "At the back: a cable, from %s FE a recipe.",
+  "gui.arffornia.guide.connect.energy": "At the left end: a cable, from %s FE a recipe.",
   "gui.arffornia.guide.connect.rotation": "A Create shaft at %s RPM or more.",
   "gui.arffornia.guide.connect.smelter.item_input_port": "Set a hopper on top.",
   "gui.arffornia.guide.connect.smelter.item_output_port": "Steel comes out here.",

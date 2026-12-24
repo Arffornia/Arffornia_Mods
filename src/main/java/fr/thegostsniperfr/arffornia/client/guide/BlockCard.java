@@ -67,7 +67,7 @@ final class BlockCard {
             float icon = PlanIcons.itemSize(28);
             TutorialPaint.item(g, new ItemStack(block), x + icon / 2, head + 17, icon);
             float left = x + icon + 5;
-            ArfKit.text(g, ArfKit.fit(block.getName(), ArfKit.Font.DISPLAY, 11, screen.sideWidth() - icon - 5), ArfKit.Font.DISPLAY, 11, left, head, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
+            ArfKit.text(g, ArfKit.fit(PartNames.of(block), ArfKit.Font.DISPLAY, 11, screen.sideWidth() - icon - 5), ArfKit.Font.DISPLAY, 11, left, head, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
             ArfKit.text(g, Component.translatable("gui.arffornia.guide.to_place", needed), ArfKit.Font.TEXT, ArfKit.CAPTION, left, head + 13, MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT);
             ArfKit.text(g, have, ArfKit.Font.TEXT, ArfKit.CAPTION, left, head + 24, carried >= needed ? MachineSheetScreen.ENOUGH : MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT);
         });

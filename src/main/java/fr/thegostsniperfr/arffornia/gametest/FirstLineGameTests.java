@@ -36,10 +36,12 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -226,6 +228,46 @@ public final class FirstLineGameTests {
                     leaveServer(player);
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "first_line")
+    public static void thePlaceTheHoppersStepNamesIsFreeAndSeesTheHopperThatTheAssemblerHides(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> {
+                    while (!"open_port".equals(session(player).step().id())) {
+                        Tutorials.skipStep(player);
+                    }
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    ServerLevel level = player.serverLevel();
+                    BlockPos origin = session(player).origin();
+                    var named = session(player).step().onEnter().stream().filter(action -> "highlight".equals(action.type())).findFirst().orElseThrow()
+                            .args().getAsJsonObject("target").getAsJsonArray("stand");
+                    BlockPos stand = origin.offset(named.get(0).getAsInt(), named.get(1).getAsInt(), named.get(2).getAsInt());
+
+                    boolean isFree = level.getBlockState(stand).isAir() && level.getBlockState(stand.above()).isAir()
+                            && !level.getBlockState(stand.below()).getCollisionShape(level, stand.below()).isEmpty();
+                    boolean seenFromThere = seesHopper(player, stand);
+                    boolean seenFromTheAssembler = seesHopper(player, origin.offset(ASSEMBLER.getX(), stand.getY() - origin.getY(), ASSEMBLER.getZ() + 1));
+
+                    helper.assertTrue(isFree, "a player can stand at " + stand);
+                    helper.assertTrue(seenFromThere && !seenFromTheAssembler,
+                            "the hopper is seen from the named place only, got " + seenFromThere + " there and " + seenFromTheAssembler + " before the Assembler");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    private static boolean seesHopper(ServerPlayer player, BlockPos feet) {
+        BlockPos hopper = session(player).origin().offset(HOPPER);
+        Vec3 eye = feet.getBottomCenter().add(0, 1.62, 0);
+        var hit = player.level().clip(new ClipContext(eye, hopper.getCenter(), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(hopper);
     }
 
     @GameTest(template = "platform", timeoutTicks = 900, batch = "first_line")

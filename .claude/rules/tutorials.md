@@ -27,7 +27,8 @@ paths:
   places blocks or completes a real milestone), then ends the step if the solution did not.
   A step's block highlights are stops of a route (`TutorialRoute`): the server shows only the last whose `when` holds for a member
   (`has_ingredients`, `has_delivery`, `has_item`...) and re-checks every 5 ticks; its `text` replaces the step's hint. The target `team_block` is the team's
-  Space Elevator in the real world, a landmark without trail or arrow. Never outline
+  Space Elevator in the real world, a landmark without trail or arrow. When a wall stands between the usual spot and the block, its target names where to `stand` (feet block): the trail, the arrow and a lit tile lead there first, until the player is there or has the
+  middle of the block in sight within 4.5 blocks. Never outline
   something the player cannot use yet: give it a `when` (`TutorialLintTest`, `TutorialGuidanceGameTests`). In a plot `place_block`
   has a `pos` and the block is refused elsewhere, tour blocks cannot be broken, and the tour's goal cannot be cleared once targeted
   (`TutorialSandbox.target`), so what later steps point at is always there. A resume replays the done steps like a rebuild.

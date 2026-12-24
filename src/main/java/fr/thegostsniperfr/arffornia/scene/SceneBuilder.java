@@ -378,13 +378,13 @@ public final class SceneBuilder {
         BlockPos crucible = crucibleAt(ground);
         placeAlloyTriggers(level, crucible, kilns);
         fill(level, crucible, Direction.SOUTH);
-        // the west kiln burns coal, the others run on energy
+        // no energy in it: fire shows only while the furnace runs on coal
         level.setBlock(crucible.relative(Direction.WEST, 4), PortBlock.of(PortKind.FIREBOX, Direction.WEST), Block.UPDATE_ALL);
         MachineBlockEntity furnace = form(level, player, crucible);
         if (working) {
             ((MultiblockMachineBlockEntity) furnace).fuel().insertItem(0, new ItemStack(Items.COAL, 64), false);
-            feed(furnace, new ItemStack(Items.COPPER_INGOT, 64));
-            feed(furnace, new ItemStack(item("mekanism:ingot_tin"), 32));
+            insert(furnace, new ItemStack(Items.COPPER_INGOT, 64));
+            insert(furnace, new ItemStack(item("mekanism:ingot_tin"), 32));
         }
         Vec3 centre = Vec3.atCenterOf(crucible).add(0, 0, kilns == 3 ? -1.5 : 0);
         Predicate<MinecraftServer> ready = working ? isWorking(level, crucible) : server -> true;
@@ -554,7 +554,7 @@ public final class SceneBuilder {
         return machine;
     }
 
-    static void feed(MachineBlockEntity machine, ItemStack stack) {
+    private static void insert(MachineBlockEntity machine, ItemStack stack) {
         IItemHandler inputs = machine.itemView(SideMode.INPUT);
         ItemStack rest = stack;
         for (int slot = 0; slot < inputs.getSlots() && !rest.isEmpty(); slot++) {
@@ -563,6 +563,10 @@ public final class SceneBuilder {
         if (!rest.isEmpty()) {
             throw new IllegalStateException("The machine refused " + rest);
         }
+    }
+
+    static void feed(MachineBlockEntity machine, ItemStack stack) {
+        insert(machine, stack);
         IEnergyStorage energy = machine.energyView(SideMode.INPUT);
         int received;
         do {

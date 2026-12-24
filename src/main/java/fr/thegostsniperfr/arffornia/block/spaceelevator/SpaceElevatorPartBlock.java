@@ -2,12 +2,8 @@ package fr.thegostsniperfr.arffornia.block.spaceelevator;
 
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
-import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
-import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -22,7 +18,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -34,7 +29,6 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -180,12 +174,11 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
                 .map(port -> QuayHand.use(player, elevator, port, stack))).orElse(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION);
     }
 
-    /** The launch post is several blocks and answers as one; every other part of the site is only a wall. */
+    /** The launch post is two blocks and answers as one; every other part of the site is only a wall. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        BlockPos post = state.getValue(LOOK) == PartLook.CONSOLE ? pos.below()
-                : controllerOf(level, pos).filter(elevator -> elevator.isPost(pos)).map(BlockEntity::getBlockPos).orElse(null);
-        return post == null ? InteractionResult.PASS : level.getBlockState(post).useWithoutItem(level, player, hit.withPosition(post));
+        return state.getValue(LOOK) != PartLook.CONSOLE ? InteractionResult.PASS
+                : level.getBlockState(pos.below()).useWithoutItem(level, player, hit.withPosition(pos.below()));
     }
 
     @Override

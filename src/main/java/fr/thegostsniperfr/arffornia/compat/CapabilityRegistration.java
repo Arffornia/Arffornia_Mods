@@ -10,12 +10,10 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import org.jetbrains.annotations.Nullable;
 
 @EventBusSubscriber(modid = Arffornia.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class CapabilityRegistration {
@@ -36,7 +34,7 @@ public class CapabilityRegistration {
                         SpaceElevatorBlockEntity elevator = SpaceElevatorPartBlock.controllerOf(level, pos).orElse(null);
                         if (elevator != null) {
                             BlockPos local = ElevatorLayout.toLocal(elevator.getBlockPos(), elevator.facing(), pos);
-                            return local.equals(ElevatorLayout.NOYAU_PORT) ? elevator.noyauHandler() : ElevatorLayout.isItemPort(elevator.level(), local) ? elevator.intake() : null;
+                            return ElevatorLayout.isItemPort(elevator.level(), local) ? elevator.intake() : null;
                         }
                         return null;
                     }

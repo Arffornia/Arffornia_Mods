@@ -156,11 +156,12 @@ public final class DemoPilot {
         flyBoosters();
     }
 
-    /** Waits for the crane, pulls the lever, then looks at the strip, the camera, and the landing. */
+    /** Waits for the crane, presses Launch, then looks at the strip, the camera, and the landing. */
     private static void fly(String name, boolean opensStage) {
         Minecraft mc = Minecraft.getInstance();
         run(name + "_ready", () -> { }, () -> site().isReady());
-        run(name + "_launched", DemoPilot::openPost, DemoPilot::isFlying);
+        run(name + "_post", DemoPilot::openPost, DemoPilot::isOpen);
+        run(name + "_launched", () -> click("launch"), DemoPilot::isFlying);
         see(name + "_strip", () -> stand(-12, -20, -8), () -> ticks > 60);
         see(name + "_liftoff", () -> { }, () -> seconds() > 5);
         see(name + "_camera", RocketCamera::join, () -> ticks > 60);
@@ -176,7 +177,8 @@ public final class DemoPilot {
     /** The flight with boosters, seen by a player who leaves the camera, changes world and joins again, then the next flight. */
     private static void flyBoosters() {
         run("third_ready", () -> { }, () -> site().isReady());
-        run("third_launched", DemoPilot::openPost, DemoPilot::isFlying);
+        run("third_post", DemoPilot::openPost, DemoPilot::isOpen);
+        run("third_launched", () -> click("launch"), DemoPilot::isFlying);
         run("third_camera", RocketCamera::join, RocketCamera::active);
         seeAt("third_separation", g -> g.separation + 0.6);
         seeAt("third_flip", g -> g.separation + 3.5);

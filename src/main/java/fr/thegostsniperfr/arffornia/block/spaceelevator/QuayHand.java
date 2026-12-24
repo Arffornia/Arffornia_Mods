@@ -38,7 +38,7 @@ public final class QuayHand {
         if (state.getValue(SpaceElevatorPartBlock.LOOK) == PartLook.PORT) {
             return Optional.of(pos);
         }
-        if (elevator.phase() < ElevatorPhases.FOUNDATION || elevator.isPost(pos) || !held.isEmpty() && Want.missing(elevator.wants(), held.getItem()) == 0) {
+        if (elevator.phase() < ElevatorPhases.FOUNDATION || elevator.isPost(pos) || !held.isEmpty() && !elevator.intake().isItemValid(0, held)) {
             return Optional.empty();
         }
         return ElevatorLayout.standPort(elevator.level(), ElevatorLayout.toLocal(elevator.getBlockPos(), elevator.facing(), pos))
@@ -47,17 +47,14 @@ public final class QuayHand {
 
     static ItemInteractionResult use(Player player, SpaceElevatorBlockEntity elevator, BlockPos port, ItemStack held) {
         BlockPos local = ElevatorLayout.toLocal(elevator.getBlockPos(), elevator.facing(), port);
-        boolean isModule = local.equals(ElevatorLayout.NOYAU_PORT);
         boolean isStand = ElevatorLayout.isItemPort(elevator.level(), local);
         // A hopper or a pipe in hand is there to be plugged in, not to be refused.
-        if (!isModule && held.getItem() instanceof BlockItem && Want.missing(elevator.wants(), held.getItem()) == 0) {
+        if (held.getItem() instanceof BlockItem && !elevator.intake().isItemValid(0, held)) {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         if (player instanceof ServerPlayer server && MachineProgressions.checkUse(server, elevator.getLinkedProgressionId())
                 && ServerPayloadChecks.allowRequest(server, "quay_port", COOLDOWN_MS)) {
-            if (isModule) {
-                elevator.noyauHandler().feed(server, held);
-            } else if (isStand) {
+            if (isStand) {
                 deliver(server, elevator, port, held);
             } else {
                 server.displayClientMessage(Component.translatable("chat.arffornia.quay.port_idle").withStyle(ChatFormatting.YELLOW), true);
@@ -75,6 +72,10 @@ public final class QuayHand {
         } else {
             taken = elevator.intake().deliver(held);
             held.shrink(taken);
+        }
+        if (taken == 0 && elevator.noyauHandler().isItemValid(0, held)) {
+            elevator.noyauHandler().feed(player, held);
+            return;
         }
         if (taken == 0) {
             player.displayClientMessage(refusal(elevator.wants(), held).copy().withStyle(ChatFormatting.YELLOW), true);
@@ -111,7 +112,7 @@ public final class QuayHand {
         BlockState state = event.getLevel().getBlockState(event.getPos());
         if (player.isShiftKeyDown() && state.getBlock() instanceof SpaceElevatorPartBlock
                 && SpaceElevatorPartBlock.controllerOf(event.getLevel(), event.getPos())
-                .filter(elevator -> Want.missing(elevator.wants(), event.getItemStack().getItem()) > 0)
+                .filter(elevator -> elevator.intake().isItemValid(0, event.getItemStack()))
                 .flatMap(elevator -> QuayHand.portFor(elevator, event.getPos(), state, event.getItemStack())).isPresent()) {
             event.setUseBlock(TriState.TRUE);
         }

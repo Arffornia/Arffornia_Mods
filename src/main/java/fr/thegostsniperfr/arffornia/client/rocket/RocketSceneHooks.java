@@ -40,7 +40,7 @@ public final class RocketSceneHooks {
 
     /** In the live scene: joins or leaves the camera, or changes dimension, early in a shot that says so, then logs both clocks. */
     public static void tick(Minecraft mc, MinecraftServer server, String shot, int ticks) throws IOException {
-        if (ticks == 20 && shot.startsWith(RocketScene.PREFIX + "play") && (shot.endsWith("_hand") || shot.contains("_lever"))) {
+        if (ticks == 20 && shot.startsWith(RocketScene.PREFIX + "play") && shot.endsWith("_hand")) {
             BlockHitResult aimed = (BlockHitResult) mc.player.pick(4.5, 1, false);
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, aimed);
             Arffornia.LOGGER.info("Rocket play {}: used {} at {}", shot, mc.level.getBlockState(aimed.getBlockPos()), aimed.getBlockPos());

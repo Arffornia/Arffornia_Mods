@@ -98,11 +98,11 @@ public final class NoyauPortGameTests {
     }
 
     private static BlockPos port(GameTestHelper helper, SpaceElevatorBlockEntity elevator) {
-        return world(helper, elevator, ElevatorLayout.NOYAU_PORT);
+        return elevator.itemPorts().getFirst();
     }
 
     private static Direction outward(SpaceElevatorBlockEntity elevator) {
-        return elevator.noyauPort().getX() > elevator.getBlockPos().getX() ? Direction.EAST : Direction.WEST;
+        return Direction.Plane.HORIZONTAL.stream().filter(side -> elevator.getLevel().getBlockState(elevator.itemPorts().getFirst().relative(side)).isAir()).findFirst().orElseThrow();
     }
 
     private static IItemHandler handler(GameTestHelper helper, BlockPos port) {

@@ -12,8 +12,6 @@ import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -85,23 +83,6 @@ public final class ElevatorGoals {
                 player.openMenu(elevator, buf -> SpaceElevatorMenu.writeOpenData(buf, elevator.getBlockPos(), goal));
             }
         });
-    }
-
-    /** The launch post was pulled: hands the goal in without any screen, once its details are known. */
-    public static void launch(ServerPlayer player, SpaceElevatorBlockEntity elevator) {
-        withTargetId(player.server, elevator, () -> load(player, elevator, goal -> {
-            if (player.hasDisconnected() || elevator.isRemoved()) {
-                return;
-            }
-            if (goal.kind() == ElevatorGoal.Kind.UNAVAILABLE) {
-                player.sendSystemMessage(Component.translatable("chat.arffornia.space_elevator.goal_unread").withStyle(ChatFormatting.YELLOW));
-            } else if (!elevator.areRequirementsMet(goal.details())) {
-                // The goal changed between the crane's last load and this pull: the screen shows what it asks for.
-                openNow(player, elevator);
-            } else {
-                elevator.launch(player);
-            }
-        }));
     }
 
     /** Sends the current goal to every player who has an Elevator of {@code progressionId} open. */

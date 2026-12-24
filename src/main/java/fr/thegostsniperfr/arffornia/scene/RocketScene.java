@@ -146,7 +146,7 @@ public final class RocketScene {
     }
 
     /**
-     * The game as a team plays it, on the first site: a goal brought by hand and by hopper, the crane, the lever, the
+     * The game as a team plays it, on the first site: a goal brought by hand and by hopper, the crane, the launch, the
      * whole ordinary flight in real time; then a bigger goal by hoppers alone, the stage it opens, and the site grown.
      * The client uses its own hand (see {@code RocketSceneHooks}); the last shot saves the world in the middle of a flight.
      */
@@ -167,7 +167,7 @@ public final class RocketScene {
         shots.add(play(base, "05_crane", 16, 9, 30, 0, 14, 4, server -> { }, pad -> seconds(server(level), base) > -27));
         shots.add(play(base, "06_crane_late", -20, 12, 26, 0, 22, 2, server -> { }, pad -> seconds(server(level), base) > -9));
         shots.add(play(base, "07_ready", -2, 2.6, 16.5, 0, 2, 9, server -> { }, pad -> seconds(server(level), base) > -0.01));
-        shots.add(play(base, "08_lever", 0.4, 2.4, 12.6, 0.5, 1.5, 9.5, server -> { }, pad -> pad.show() != null));
+        shots.add(play(base, "08_launch", 0.4, 2.4, 12.6, 0.5, 1.5, 9.5, server -> elevator(server, base).launch(player), pad -> pad.show() != null));
         for (Object[] at : new Object[][] {{"09_countdown", 1.0, 5.0, 1.7, 24.0, 0.0, 26.0, 0.0}, {"10_liftoff", 4.6, 14.0, 1.7, 34.0, 0.0, 34.0, 0.0},
                 {"11_away", 12.0, 14.0, 1.7, 34.0, 0.0, 50.0, 0.0}, {"12_back", 42.5, 22.0, 6.0, 48.0, 0.0, 60.0, 0.0},
                 {"13_caught", 47.5, 24.0, 20.0, 40.0, 0.0, 50.0, 0.0}, {"14_lowered", 58.0, 30.0, 8.0, 46.0, 0.0, 34.0, 0.0}, {"15_refuel", 69.0, 30.0, 8.0, 46.0, 0.0, 28.0, 0.0}}) {
@@ -180,7 +180,7 @@ public final class RocketScene {
             hopper(server, base, 3, new ItemStack(Items.GOLD_INGOT, 8));
             hopper(server, base, 0, new ItemStack(Items.IRON_INGOT, 8), new ItemStack(Items.REDSTONE, 8));
         }, RocketPad::isLoading));
-        shots.add(play(base, "17_lever_early", 0.4, 2.4, 12.6, 0.5, 1.5, 9.5, server -> { }, pad -> pad.show() != null && pad.show().size() == Size.GOAL));
+        shots.add(play(base, "17_launch_early", 0.4, 2.4, 12.6, 0.5, 1.5, 9.5, server -> elevator(server, base).launch(player), pad -> pad.show() != null && pad.show().size() == Size.GOAL));
         shots.add(play(base, "18_big_liftoff", -20, 1.7, 40, 0, 34, 0, server -> command(server, "arffornia rocket jump ignition"), pad -> seconds(server(level), base) >= 8));
         shots.add(play(base, "19_stage_opens", 34, 16, 44, 0, 14, 0, server -> {
             command(server, "arffornia rocket jump end");

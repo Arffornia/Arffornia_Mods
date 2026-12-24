@@ -10,7 +10,8 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * The quay ports as hoppers, funnels, pipes and export buses see them: they take what {@link Want} lists, up to the
- * asked count, and give nothing back, so an automated base backs up instead of filling the site for nothing.
+ * asked count, and give nothing back, so an automated base backs up instead of filling the site for nothing. What the
+ * open stage's module still misses goes on to {@link NoyauPort}, after the goal's share.
  */
 public record QuayIntake(SpaceElevatorBlockEntity elevator) implements IItemHandler {
     private int missing(Item item) {
@@ -50,11 +51,8 @@ public record QuayIntake(SpaceElevatorBlockEntity elevator) implements IItemHand
     @Override
     public ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
         int offered = stack.isEmpty() ? 0 : Math.min(stack.getCount(), missing(stack.getItem()));
-        if (offered == 0) {
-            return stack;
-        }
-        int taken = offered - ItemHandlerHelper.insertItemStacked(elevator.itemHandler, stack.copyWithCount(offered), simulate).getCount();
-        return taken == 0 ? stack : stack.copyWithCount(stack.getCount() - taken);
+        int taken = offered == 0 ? 0 : offered - ItemHandlerHelper.insertItemStacked(elevator.itemHandler, stack.copyWithCount(offered), simulate).getCount();
+        return elevator.noyauHandler().insertItem(0, taken == 0 ? stack : stack.copyWithCount(stack.getCount() - taken), simulate);
     }
 
     @NotNull
@@ -70,6 +68,6 @@ public record QuayIntake(SpaceElevatorBlockEntity elevator) implements IItemHand
 
     @Override
     public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-        return missing(stack.getItem()) > 0;
+        return missing(stack.getItem()) > 0 || elevator.noyauHandler().isItemValid(0, stack);
     }
 }

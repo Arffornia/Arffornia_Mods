@@ -59,7 +59,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -152,13 +151,14 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return noyauPort;
     }
 
+    /** Where the quay takes items, in the world. */
+    public List<BlockPos> itemPorts() {
+        return ElevatorLayout.itemPorts(pad.level()).stream().map(port -> ElevatorLayout.toWorld(worldPosition, facing(), port)).toList();
+    }
+
     /** What the Noyau port took and the website has not counted yet. */
     public NoyauLedger noyau() {
         return noyau;
-    }
-
-    public BlockPos noyauPort() {
-        return ElevatorLayout.toWorld(worldPosition, facing(), ElevatorLayout.NOYAU_PORT);
     }
 
     /** The website answered for one delivery: counted, or refused and then given back through the storage. */
@@ -283,10 +283,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return deliveriesOpen() && !pad.isBusy(level.getGameTime()) && Want.isGoalComplete(wants());
     }
 
-    /** Whether {@code pos} is a block of the launch post, which answers like the controller. */
+    /** Whether {@code pos} is a block of the launch post: the controller and its console. */
     public boolean isPost(BlockPos pos) {
-        BlockPos local = ElevatorLayout.toLocal(worldPosition, facing(), pos);
-        return local.getX() >= 0 && local.getX() <= 1 && Math.abs(local.getZ()) <= 1 && local.getY() >= 0 && local.getY() <= 5;
+        return pos.equals(worldPosition) || pos.equals(worldPosition.above());
     }
 
     /** Something the quay shows may have changed: a delivery, the goal, a build step, the end of a flight. */
@@ -856,7 +855,6 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (paidByPlayer) {
             paidPhases |= 1 << next;
         }
-        showPost();
         int before = pad.level();
         growAsFarAsPossible(player, moved);
         announce(next, pad.level() > before ? pad.level() : 0, moved, player);
@@ -882,14 +880,6 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         forgetPortLookups();
     }
 
-    /** From the first build step on, the model draws the launch post in place of the kit's console. */
-    private void showPost() {
-        boolean isBuilt = phase >= ElevatorPhases.FOUNDATION;
-        if (getBlockState().getValue(SpaceElevator.BUILT) != isBuilt) {
-            level.setBlock(worldPosition, getBlockState().setValue(SpaceElevator.BUILT, isBuilt), Block.UPDATE_ALL);
-        }
-    }
-
     private void consume(Item item, int count) {
         int left = count;
         for (int i = 0; i < itemHandler.getSlots() && left > 0; i++) {
@@ -906,7 +896,6 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         setChanged();
         if (level instanceof ServerLevel serverLevel) {
             PlacedElevators.get(serverLevel.getServer()).setPhase(GlobalPos.of(level.dimension(), worldPosition), builtPhase);
-            showPost();
             refreshQuay();
             show();
         }
@@ -1095,8 +1084,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
     /** Ports are plain blocks, maybe in other chunks than the controller: pipes beside them must look it up again. */
     private void forgetPortLookups() {
-        ElevatorLayout.itemPorts(pad.level()).forEach(port -> level.invalidateCapabilities(ElevatorLayout.toWorld(worldPosition, facing(), port)));
-        level.invalidateCapabilities(noyauPort());
+        itemPorts().forEach(level::invalidateCapabilities);
     }
 
     public long getLinkedProgressionId() {

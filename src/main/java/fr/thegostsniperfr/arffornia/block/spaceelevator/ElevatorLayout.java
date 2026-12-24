@@ -25,7 +25,6 @@ public final class ElevatorLayout {
 
     /** The model block the controller stands in; its own middle is where four blocks meet. */
     private static final int POST_Z = 9;
-    private static final String MODULE = "module";
 
     /** @param solid which eighths are solid, bit x + 2y + 4z in model axes; 0 is a film on the ground, only cleared */
     public record Cell(BlockPos local, int solid, PartLook look) {
@@ -39,8 +38,6 @@ public final class ElevatorLayout {
     }
 
     private static final List<Plan> PLANS = RocketSite.LEVELS.stream().map(level -> plan(level.index())).toList();
-    /** Where the module that opens a stage goes in, beside the launch post, at every level. */
-    public static final BlockPos NOYAU_PORT = PLANS.getFirst().ports().entrySet().stream().filter(port -> port.getValue().equals(MODULE)).findFirst().orElseThrow().getKey();
     /** How far from its controller a site reaches, horizontally. */
     public static final int REACH = PLANS.stream().flatMap(plan -> Stream.of(plan.low(), plan.high()))
             .mapToInt(corner -> Math.max(Math.abs(corner.getX()), Math.abs(corner.getZ()))).max().orElseThrow();

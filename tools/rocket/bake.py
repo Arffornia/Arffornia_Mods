@@ -25,15 +25,17 @@ ASSETS = ROOT / "src/main/resources/assets/arffornia"
 SITE = ROOT / "src/main/resources/arffornia/rocket/site.txt"
 MOVING = {name.lower() for name in re.findall(r"\b[A-Z][A-Z0-9_]+\b", re.search(r"enum RocketBone \{(.*?);", (
     ROOT / "src/main/java/fr/thegostsniperfr/arffornia/rocket/RocketBone.java").read_text(), re.S).group(1))}
-# Marks of later flights, which nothing shows yet.
-DROPPED = re.compile(r"^(badge\d|mark\d)$")
+# Marks of later flights, which nothing shows yet; the launch post, for which the game's own console stands; the lamp posts, which stood in the ways through.
+DROPPED = re.compile(r"^(badge\d|mark\d|post|ms_c\d|lp_\w+)$")
+# The same for loose cubes: the dock under the post, its rails, and a drawn console that answered nobody.
+DROPPED_CUBES = re.compile(r"^(dock(_\w+)?|pad_(foot|plate|slab)|column(_head)?|desk|lever_\w+|conduit(_port)?)([#-]?\d+)*$")
+# The motion hangs the hook this far under the top of its ropes; the model's ropes are shorter, and left a gap once stretched.
+ROPE_LENGTH = 100
 # Which build step raises a bone; everything else belongs to the first one.
 STEPS = [(3, re.compile(r"^(slew|ship|booster_\w+|bst|in_\w+|plot_\w+|pipes_\w+|hose_\w+|yard4|soot\w*|mv_qd_\w+)$")),
          (2, re.compile(r"^(bay\d?|tw_top|carriage|fl_g\w|mast_top|mv_lift|frost_t\w)$"))]
 CONTROLLER = (0, 0, 9)
 PAD_TOP = 23 * 16
-# The module's port is ours, not the model's: a block beside the launch post, on the bare quay.
-MODULE = (3, 0, 11)
 # Lamp classes, in the order of RocketLights.Lamp; the longest match wins.
 LAMPS = ["red", "fl", "arm", "ca", "lever", "house", "dock", "sign", "guide", "stand", "yard", "plot", "gauge", "cap", "bay", "go", "warn", "other"]
 COUNTDOWN, TOWER = 20, 30
@@ -99,10 +101,20 @@ def step_of(name, inherited):
     return next((step for step, names in STEPS if names.match(name)), inherited)
 
 
+def lengthen_ropes(nodes, by_id):
+    for node in nodes:
+        if isinstance(node, dict) and node["name"] == "rope":
+            for cube in node["children"]:
+                by_id[cube]["from"][1] = node["origin"][1] - ROPE_LENGTH
+        elif isinstance(node, dict):
+            lengthen_ropes(node["children"], by_id)
+
+
 def bake(model, spec, level, cells):
     by_id = {e["uuid"]: e for e in model["elements"]}
     width, height = model["resolution"]["width"], model["resolution"]["height"]
     pose = spec["poses"][level]
+    lengthen_ropes(model["outliner"], by_id)
     # Three still groups, one per build step, so that one buffer holds the site at every step.
     bones = [(f"step{n}", -1, IDENTITY, (0, 0, 0), n) for n in (1, 2, 3)]
     quads, ports = [], {}
@@ -172,7 +184,7 @@ def bake(model, spec, level, cells):
             moved = mul(m, mul(shift(still.get("p") or (0, 0, 0)), mul(shift(o), mul(mul(turn(turned), scale), shift([-v for v in o])))))
             walk(node["children"], here - 1 if bone < 3 else bone, moved, o, here, socket, marks)
 
-    walk(model["outliner"], 0, IDENTITY, (0, 0, 0), 1, None, False)
+    walk([node for node in model["outliner"] if not (isinstance(node, str) and DROPPED_CUBES.match(by_id[node]["name"]))], 0, IDENTITY, (0, 0, 0), 1, None, False)
     if len(bones) > 127:
         raise SystemExit(f"level {level} moves {len(bones)} bones, a draw holds 127")
     fixed = sorted((q for q in quads if q[1] < 3), key=lambda q: -q[0])
@@ -225,10 +237,6 @@ def main():
             cell = tuple(int(v) for v in np.floor((middle.min(0) + middle.max(0)) / 32))
             taken[cell] = name
             lines.append(f"port {level} {name[4:]} {cell[0]} {cell[1]} {cell[2]}")
-        if MODULE in cells and octants(np.concatenate(cells[MODULE][1])):
-            raise SystemExit(f"the model stands on the module's port {MODULE}: move MODULE")
-        taken[MODULE] = "module"
-        lines.append(f"port {level} module {MODULE[0]} {MODULE[1]} {MODULE[2]}")
         rows = {}
         for cell, (step, clouds, _) in cells.items():
             if cell == CONTROLLER or cell == (CONTROLLER[0], 1, CONTROLLER[2]) or cell[1] < 0 or cell in taken:

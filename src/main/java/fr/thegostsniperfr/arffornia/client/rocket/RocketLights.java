@@ -22,7 +22,7 @@ final class RocketLights {
     /** Bells on the ship then the boosters, in model pixels at rest. */
     private static final double[][] BELLS = {{0, 24}, {-21, -12}, {21, -12}, {RocketMotion.BX, 0}, {-RocketMotion.BX, 0}};
     private static final double[][] FLOODS = {{-3.88, 64.3, -5.8}, {3.88, 64.3, -5.8}, {-8.9, 9.6, 11.3}, {8.9, 9.6, 11.3}, {-4.6, 44.4, -7.2}, {4.6, 44.4, -7.2}};
-    private static final double[][] QUAY = {{-13, 4.2, 12}, {-5, 4.2, 15}, {5, 4.2, 15}, {13, 4.2, 12}, {0, 2.2, 10}, {-3, 65.6, -11}, {3, 65.6, -11}, {0, 70.6, -9}};
+    private static final double[][] BEACONS = {{-3, 65.6, -11}, {3, 65.6, -11}, {0, 70.6, -9}};
 
     final float[] lights = new float[6 * 4];
     final float[] lamps = new float[40];
@@ -80,9 +80,8 @@ final class RocketLights {
             for (double[] f : FLOODS) {
                 halo(f[0], f[1], f[2], 5, 0.7F * flood, 1, 0.91F, 0.77F);
             }
-            for (int i = 0; i < QUAY.length; i++) {
-                boolean beacon = i > 4;
-                halo(QUAY[i][0], QUAY[i][1], QUAY[i][2], beacon ? 3 : 4, beacon ? lamps[Lamp.RED.ordinal()] * 0.8F * night : 0.35F * night, 1, beacon ? 0.2F : 0.72F, beacon ? 0.12F : 0.4F);
+            for (int i = 0; i < BEACONS.length; i++) {
+                halo(BEACONS[i][0], BEACONS[i][1], BEACONS[i][2], 3, lamps[Lamp.RED.ordinal()] * 0.8F * night, 1, 0.2F, 0.12F);
             }
         }
         shining = halo > 0;

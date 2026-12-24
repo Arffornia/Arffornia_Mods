@@ -10,18 +10,15 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ElevatorLayoutTest {
     private static final BlockPos CONTROLLER = new BlockPos(100, 64, -40);
 
     @Test
-    void everyLevelHasAPortPerStandAndTheSameModulePort() {
+    void everyLevelHasAPortPerStand() {
         for (RocketSite.Level level : RocketSite.LEVELS) {
             assertEquals(level.stands().size(), ElevatorLayout.itemPorts(level.index()).size(), "level " + level.index());
-            assertTrue(ElevatorLayout.isCell(level.index(), ElevatorPhases.FOUNDATION, ElevatorLayout.NOYAU_PORT));
-            assertFalse(ElevatorLayout.isItemPort(level.index(), ElevatorLayout.NOYAU_PORT));
         }
     }
 

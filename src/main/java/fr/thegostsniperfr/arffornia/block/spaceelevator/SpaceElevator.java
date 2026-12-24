@@ -48,13 +48,10 @@ import java.util.stream.Stream;
 
 public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedBlock {
 
-    /** One pull at a time: the goal may first have to be read from the website. */
-    private static final long LEVER_COOLDOWN_MS = 1000, GROW_COOLDOWN_MS = 1000;
+    private static final long GROW_COOLDOWN_MS = 1000;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final MapCodec<SpaceElevator> CODEC = simpleCodec(SpaceElevator::new);
-    /** The first build step stands: the site's model draws the launch post here. */
-    public static final BooleanProperty BUILT = BooleanProperty.create("built");
     private static final VoxelShape SHAPE = Stream.of(
             Block.box(0, 1, 0, 16, 16, 16),
             Block.box(0, 0, 0, 2, 1, 2),
@@ -70,12 +67,12 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                 .sound(SoundType.METAL)
                 .noOcclusion()
         );
-        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH).setValue(BUILT, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH));
     }
 
     public SpaceElevator(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH).setValue(BUILT, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH));
     }
 
     // --- Waterlogging ---
@@ -120,7 +117,7 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
 
     @Override
     public RenderShape getRenderShape(BlockState pState) {
-        return pState.getValue(BUILT) ? RenderShape.INVISIBLE : RenderShape.MODEL;
+        return RenderShape.MODEL;
     }
 
     @Override
@@ -153,7 +150,7 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(WATERLOGGED, FACING, BUILT);
+        builder.add(WATERLOGGED, FACING);
     }
 
     @Override
@@ -168,12 +165,6 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                     return MachineProgressions.REFUSED;
                 }
 
-                if (be.isReady() && !pPlayer.isShiftKeyDown() && !TutorialSandbox.isSandboxId(progressionId)) {
-                    if (ServerPayloadChecks.allowRequest(serverPlayer, "pull_lever", LEVER_COOLDOWN_MS)) {
-                        ElevatorGoals.launch(serverPlayer, be);
-                    }
-                    return InteractionResult.CONSUME;
-                }
                 if (ServerPayloadChecks.allowRequest(serverPlayer, "grow_site", GROW_COOLDOWN_MS)) {
                     be.grow(serverPlayer);
                 }

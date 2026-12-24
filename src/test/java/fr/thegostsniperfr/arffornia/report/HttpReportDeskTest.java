@@ -75,7 +75,7 @@ class HttpReportDeskTest {
     }
 
     @ParameterizedTest
-    @CsvSource(delimiter = '#', value = {"500#oops", "422#{\"errors\": {}}", "201#not json", "201#{}", "302#{\"number\": 1}"})
+    @CsvSource(delimiter = '#', value = {"500#oops", "422#{\"errors\": {}}", "201#not json", "201#{}", "302#{\"number\": 1}", "429#{\"message\": \"Too Many Attempts.\"}"})
     void anyOtherAnswerIsAFailure(int code, String body) throws Exception {
         status = code;
         answer = body;

@@ -11,7 +11,6 @@ import java.util.concurrent.CompletableFuture;
 /** {@code POST /problem-reports} (Arffornia_Website docs/api/problem-reports.md). Never logs what the player wrote. */
 public final class HttpReportDesk implements ReportDesk {
     private static final int TOO_MANY_REQUESTS = 429;
-    private static final int DEFAULT_RETRY_SECONDS = 3600;
 
     private final ApiHttp http;
     private final Logger logger;
@@ -37,7 +36,9 @@ public final class HttpReportDesk implements ReportDesk {
             return Reply.of(Status.FAILED);
         }
         if (response.statusCode() == TOO_MANY_REQUESTS) {
-            return Reply.limit(intField(response.body(), "retry_after", DEFAULT_RETRY_SECONDS));
+            int seconds = intField(response.body(), "retry_after", -1);
+            // Without the field it is the site's shared limit for this server, not the player's own.
+            return seconds < 0 ? Reply.of(Status.FAILED) : Reply.limit(seconds);
         }
         int number = ApiHttp.isSuccess(response.statusCode()) ? intField(response.body(), "number", 0) : 0;
         if (number <= 0) {

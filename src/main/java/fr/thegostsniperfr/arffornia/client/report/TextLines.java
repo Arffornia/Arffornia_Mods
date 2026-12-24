@@ -44,4 +44,10 @@ final class TextLines {
         }
         return lines.size() - 1;
     }
+
+    /** The last caret position that is still on this row: the end of a row is the start of the next one. */
+    static int lastCaret(List<Line> lines, int row) {
+        Line line = lines.get(row);
+        return row == lines.size() - 1 ? line.end() : Math.max(line.start(), line.end() - 1);
+    }
 }

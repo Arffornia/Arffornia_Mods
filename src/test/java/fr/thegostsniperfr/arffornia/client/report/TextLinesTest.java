@@ -39,4 +39,12 @@ class TextLinesTest {
 
         assertEquals(List.of(0, 1, 1), List.of(TextLines.lineOf(lines, 7), TextLines.lineOf(lines, 8), TextLines.lineOf(lines, 13)));
     }
+
+    @Test
+    void theLastCaretOfARowStaysOnThatRow() {
+        List<TextLines.Line> lines = TextLines.wrap("one two three", 8, String::length);
+
+        assertEquals(0, TextLines.lineOf(lines, TextLines.lastCaret(lines, 0)));
+        assertEquals(13, TextLines.lastCaret(lines, 1));
+    }
 }

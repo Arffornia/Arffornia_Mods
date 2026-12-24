@@ -114,9 +114,12 @@ final class ReportField extends AbstractWidget {
     }
 
     private void moveCaret(int row, double x, boolean keepsSelection) {
-        TextLines.Line line = lines().get(Math.clamp(row, 0, lines().size() - 1));
+        List<TextLines.Line> lines = lines();
+        int index = Math.clamp(row, 0, lines.size() - 1);
+        TextLines.Line line = lines.get(index);
+        int last = TextLines.lastCaret(lines, index);
         int position = line.start();
-        while (position < line.end() && widthOf(text.substring(line.start(), position + 1)) <= x) {
+        while (position < last && widthOf(text.substring(line.start(), position + 1)) <= x) {
             position++;
         }
         keys.setCursorPos(position, keepsSelection);

@@ -138,7 +138,7 @@ public final class RocketScene {
 
     /**
      * The site at night against the same views by day: from afar, from the quay, at lift-off and on the way back, at the
-     * best and the lowest quality; the flames under the clouds by day; then what a night view costs.
+     * best and the lowest quality; the flash of a lift-off against the clouds; then what a night view costs.
      */
     static List<Shot> night(ServerLevel level, ServerPlayer player, BlockPos base) {
         ElevatorScene.place(level, player, controller(base), Direction.SOUTH, ElevatorPhases.LAST);
@@ -162,8 +162,8 @@ public final class RocketScene {
             shots.add(shot(base, size, "rocket_night_" + size + "_night_6_liftoff_small", g.liftoff + 2.5, NIGHT, -tip * 0.6, 5, tip, 0, tip * 0.7, 0));
         }
         Timing g = Grade.GOAL.at(LEVEL);
-        for (int after = 3; after <= 8; after++) {
-            shots.add(shot(base, "rocket_night_clouds_" + after + "_full", g.liftoff + after, NOON, -14, 1.7, 34, 0, 30 + after * after * 1.7, 0));
+        for (int side : new int[] {-1, 1}) {
+            shots.add(shot(base, "rocket_night_clouds_" + (side < 0 ? "left" : "right") + "_full", g.liftoff + 0.7, NOON, side * 24, 1.7, 9, side * 13, 22, 0));
         }
         shots.add(shot(base, "rocket_warm_full" + Shot.FPS_SUFFIX, g.liftoff + 1.2, NIGHT, 18, 3, 30, 0, 24, 0));
         for (String quality : List.of("off", "small", "full")) {

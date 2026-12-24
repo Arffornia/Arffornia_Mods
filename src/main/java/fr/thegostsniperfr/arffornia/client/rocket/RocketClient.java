@@ -206,7 +206,7 @@ public final class RocketClient {
     static void onRenderLevel(RenderLevelStageEvent event) {
         boolean solid = event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES;
         Minecraft mc = Minecraft.getInstance();
-        if (!solid && event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null || hidden || sites().isEmpty()) {
+        if (!solid && event.getStage() != glowStage() || mc.level == null || hidden || sites().isEmpty()) {
             return;
         }
         Matrix4f projection = event.getProjectionMatrix();
@@ -217,6 +217,15 @@ public final class RocketClient {
             sites().stream().filter(site -> site.phase >= ElevatorPhases.LAST).forEach(site -> RocketRenderer.drawGlow(site, projection, clock()));
         }
         RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    /**
+     * The flames and halos leave no depth behind them, so whatever is drawn later covers them: the clouds, drawn after the
+     * particles, showed as grey-blue rectangles in front of a flame. The game's own layers of the "fabulous" graphics and
+     * shader packs are put together before the weather's stage ends, and need the earlier one.
+     */
+    private static RenderLevelStageEvent.Stage glowStage() {
+        return Minecraft.useShaderTransparency() || RocketShaderPacks.inUse() ? RenderLevelStageEvent.Stage.AFTER_PARTICLES : RenderLevelStageEvent.Stage.AFTER_WEATHER;
     }
 
     /** Where the kit in hand would put the first site: green when it fits, red when it does not. */

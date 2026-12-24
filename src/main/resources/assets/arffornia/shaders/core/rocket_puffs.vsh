@@ -19,6 +19,8 @@ uniform vec3 Sun;
 uniform vec3 Ambient;
 uniform vec3 SunDirection;
 uniform vec4 Lights[6];
+uniform float FlameReach;
+uniform vec3 SiteLight;
 
 out vec3 tint;
 out vec2 face;
@@ -119,9 +121,11 @@ void main() {
         if (Lights[i].w > 0.0) {
             vec3 ray = Lights[i].xyz - p;
             float far = dot(ray, ray);
-            light += GlowColor * Lights[i].w * (0.66 + 0.34 * dot(n, ray / sqrt(far + 0.01))) / (1.0 + far / 34.0);
+            light += GlowColor * Lights[i].w * (0.66 + 0.34 * dot(n, ray / sqrt(far + 0.01))) / (1.0 + far / FlameReach);
         }
     }
+    vec3 site = p - vec3(0.0, 16.0, 0.0);
+    light += SiteLight * (0.7 - 0.3 * n.y) / (1.0 + dot(site, site) / 400.0);
     tint = base * light;
     if (kind == 4) {
         tint = u < 0.3 ? mix(vec3(1.7, 1.5, 1.05), vec3(1.6, 0.82, 0.2), u / 0.3) : mix(vec3(1.6, 0.82, 0.2), vec3(0.5, 0.13, 0.05), (u - 0.3) / 0.7);

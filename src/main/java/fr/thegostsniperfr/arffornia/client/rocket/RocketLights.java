@@ -16,7 +16,13 @@ import java.util.List;
  * additive draw. Reuses its arrays, nothing is allocated per frame.
  */
 final class RocketLights {
-    static final int HALOS = 24, FLAMES = 5;
+    static final int HALOS = 24, FLAMES = 5, FLOODS = 12;
+    /** Warm white, as sodium lamps are. */
+    static final float[] FLOOD_COLOR = {1, 0.75F, 0.46F};
+    /** The square of the distance at which a flame's light is halved, in blocks: by day the sun drowns it sooner. */
+    private static final float DAY_REACH = 34, NIGHT_REACH = 80;
+    /** The floodlights on the ground, by the quay's boards in front and behind the tower, then those at the corners of the deck. */
+    private static final double GROUND_X = 9.5, GROUND_Y = 3, FRONT_Z = 15, BACK_Z = -12, DECK_X = 8, DECK_Y = 21.8, DECK_Z = 4.9, PAIR_X = 3.9;
     /** In model pixels above its lowest floor. */
     private static final double HOLD_MIDDLE = 48;
     private static final int COUNTDOWN = 20, TOWER = 30;
@@ -31,6 +37,10 @@ final class RocketLights {
     final float[] flames = new float[FLAMES * 3 * 4];
     final float[] halos = new float[HALOS * 2 * 4];
     final float[] glow = new float[3];
+    /** Two vectors each: where it stands and its power, which way it shines and how far. */
+    final float[] floods = new float[FLOODS * 2 * 4];
+    int floodCount;
+    float flameReach = DAY_REACH;
     boolean burning;
     boolean shining;
     private int halo;
@@ -85,10 +95,13 @@ final class RocketLights {
             light(5, at[0], at[1], at[2], 0.8F * open * night);
         }
         lamps(pose, clock, night, flight && t < timing.liftoff + 12);
+        flameReach = (float) RocketMotion.mix(DAY_REACH, NIGHT_REACH, night);
+        floods(model, night);
         float flood = Math.max(pose.flood * 0.9F, night > 0.45F ? 1 : 0) * (0.25F + 0.75F * night);
         if (night > 0.05F) {
-            halos(model, model.floods, eye, 3.5, 0.7F * flood, 1, 0.91F, 0.77F);
+            // The beacons first: the lowest quality has few halos, and they are what shows the site from afar.
             halos(model, model.beacons, eye, 3, lamps[Lamp.RED.ordinal()] * 0.8F * night, 1, 0.2F, 0.12F);
+            halos(model, model.floods, eye, 3.5, 0.7F * flood, 1, 0.91F, 0.77F);
         }
         shining = halo > 0;
     }
@@ -133,11 +146,55 @@ final class RocketLights {
         lights[i * 4 + 3] = power;
     }
 
+    /** The site's floodlights, at night only: each lights the faces turned to it, less and less with the distance. */
+    private void floods(RocketModel model, float night) {
+        floodCount = 0;
+        float power = (float) RocketMotion.ramp(night, 0.15, 0.8);
+        if (power < 0.01F) {
+            return;
+        }
+        // One side a little stronger than the other, which gives the round body its shape.
+        flood(-GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 3.2F * power, 38);
+        flood(GROUND_X, GROUND_Y, FRONT_Z, 0, 1, -0.5, 1.4F * power, 38);
+        flood(-GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 2.2F * power, 34);
+        flood(GROUND_X, GROUND_Y, BACK_Z, 0, 1, 0.5, 1.1F * power, 34);
+        for (int corner = 0; corner < 4; corner++) {
+            int x = (corner & 1) * 2 - 1, z = (corner & 2) - 1;
+            flood(x * DECK_X, DECK_Y, z * DECK_Z, -x * 0.6, 1, -z * 0.4, 1.1F * power, 13);
+        }
+        for (RocketModel.LampAt lamp : model.floods) {
+            if (model.isShown(lamp.part())) {
+                model.world(lamp.part()).transformPosition(lamp.middle(), place);
+                model.world(lamp.part()).transformDirection(lamp.shines(), towards);
+                // The lamps hang in pairs; the outer one stands for both.
+                if (Math.abs(place.x) > PAIR_X) {
+                    flood(place.x, place.y, place.z, towards.x - Math.signum(place.x) * 0.3, towards.y, towards.z, 2.2F * power, 16);
+                }
+            }
+        }
+    }
+
+    private void flood(double x, double y, double z, double toX, double toY, double toZ, float power, float reach) {
+        if (floodCount == FLOODS) {
+            return;
+        }
+        int f = floodCount++ * 8;
+        double length = Math.sqrt(toX * toX + toY * toY + toZ * toZ);
+        floods[f] = (float) x;
+        floods[f + 1] = (float) y;
+        floods[f + 2] = (float) z;
+        floods[f + 3] = power;
+        floods[f + 4] = (float) (toX / length);
+        floods[f + 5] = (float) (toY / length);
+        floods[f + 6] = (float) (toZ / length);
+        floods[f + 7] = reach;
+    }
+
     private void halos(RocketModel model, List<RocketModel.LampAt> lamps, Vec3 eye, double size, float power, float r, float g, float b) {
         for (RocketModel.LampAt lamp : lamps) {
             if (model.isShown(lamp.part())) {
                 model.world(lamp.part()).transformPosition(lamp.middle(), place);
-                halo(place.x, place.y, place.z, size, power * seen(model, lamp, eye), r, g, b);
+                halo(place.x, place.y, place.z, size + eye.distanceTo(new Vec3(place)) * 0.03, power * seen(model, lamp, eye), r, g, b);
             }
         }
     }
@@ -174,14 +231,14 @@ final class RocketLights {
         double pulse = Math.sin(clock * 5);
         double blink = clock * 0.8 % 1 < 0.42 ? 1 : 0.06;
         lamp(Lamp.RED, blink);
-        lamp(Lamp.FL, 0.45 + 0.75 * pose.flood);
+        lamp(Lamp.FL, 0.45 + 0.75 * Math.max(pose.flood, night));
         lamp(Lamp.ARM, 0.25 + pose.armLight * 0.9);
         lamp(Lamp.CA, 0.25 + pose.armLight * 0.9);
         lamp(Lamp.LEVER, pose.ready ? 0.6 + 0.5 * pulse : 0.35);
         lamp(Lamp.HOUSE, 0.5 + 0.6 * night);
         lamp(Lamp.DOCK, 0.4 + 0.8 * night);
         lamp(Lamp.SIGN, pose.ready ? 0.85 + 0.35 * pulse : 0.42);
-        lamp(Lamp.GUIDE, 0.25 + pose.guide * (0.5 + 0.5 * Math.sin(clock * 9)));
+        lamp(Lamp.GUIDE, 0.25 + 0.55 * night + pose.guide * (0.5 + 0.5 * Math.sin(clock * 9)));
         lamp(Lamp.STAND, 0.6 + 0.5 * night);
         lamp(Lamp.YARD, 0.55 + 0.55 * night);
         lamp(Lamp.PLOT, 0.3);

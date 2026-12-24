@@ -68,6 +68,8 @@ final class RocketRenderer {
     private static final Vector3f[] SUNLIGHT = {new Vector3f(0.2F, 1, -0.7F).normalize(), new Vector3f(-0.2F, 1, 0.7F).normalize()};
     /** Half the widest site, and its height. */
     private static final double HALF = 44, HEIGHT = 92;
+    /** How much of the floodlights the smoke around the deck catches. */
+    private static final float SITE_LIGHT = 0.6F;
     private static float night;
 
     /** Draws the model this many times over, to measure what a heavier one would cost. */
@@ -284,15 +286,13 @@ final class RocketRenderer {
         ShaderInstance shader = modelShader;
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, mc.getWindow());
         haze(shader);
-        shader.safeGetUniform("GlowColor").set(lights.glow);
+        lit(shader, lights);
         shader.safeGetUniform("Ghost").set(ghost);
         for (int i = 0; i < SUNLIGHT.length; i++) {
             shader.safeGetUniform("Light" + i + "_Direction").set(site.directionToModel(SUNLIGHT[i].x, SUNLIGHT[i].y, SUNLIGHT[i].z).toVector3f());
         }
         shader.apply();
-        mesh.uploadMatrices(GL20.glGetUniformLocation(shader.getId(), "Bones"));
-        GL20.glUniform1fv(GL20.glGetUniformLocation(shader.getId(), "Lamps"), lights.lamps);
-        GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Lights"), lights.lights);
+        upload(shader, mesh, lights);
         for (int i = 0; i < copies; i++) {
             if (isGroundSeen) {
                 draw(mesh.fixed, mesh.fixed.atLeast(smallest));
@@ -301,6 +301,22 @@ final class RocketRenderer {
         }
         shader.clear();
         mc.gameRenderer.lightTexture().turnOffLightLayer();
+    }
+
+    /** Before the shader is applied. */
+    private static void lit(ShaderInstance shader, RocketLights lights) {
+        shader.safeGetUniform("GlowColor").set(lights.glow);
+        shader.safeGetUniform("FlameReach").set(lights.flameReach);
+        shader.safeGetUniform("FloodCount").set((float) lights.floodCount);
+        shader.safeGetUniform("FloodColor").set(RocketLights.FLOOD_COLOR);
+    }
+
+    /** Once the shader is applied: arrays are not in the game's own list of uniforms. */
+    private static void upload(ShaderInstance shader, RocketMesh mesh, RocketLights lights) {
+        mesh.uploadMatrices(GL20.glGetUniformLocation(shader.getId(), "Bones"));
+        GL20.glUniform1fv(GL20.glGetUniformLocation(shader.getId(), "Lamps"), lights.lamps);
+        GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Lights"), lights.lights);
+        GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Floods"), lights.floods);
     }
 
     /**
@@ -339,15 +355,13 @@ final class RocketRenderer {
         ShaderInstance shader = modelShader;
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, Minecraft.getInstance().getWindow());
         shader.safeGetUniform("HazeMost").set(0F);
-        shader.safeGetUniform("GlowColor").set(site.lights.glow);
+        lit(shader, site.lights);
         shader.safeGetUniform("Ghost").set(ghost);
         for (int i = 0; i < SUNLIGHT.length; i++) {
             shader.safeGetUniform("Light" + i + "_Direction").set(SUNLIGHT[i]);
         }
         shader.apply();
-        mesh.uploadMatrices(GL20.glGetUniformLocation(shader.getId(), "Bones"));
-        GL20.glUniform1fv(GL20.glGetUniformLocation(shader.getId(), "Lamps"), site.lights.lamps);
-        GL20.glUniform4fv(GL20.glGetUniformLocation(shader.getId(), "Lights"), site.lights.lights);
+        upload(shader, mesh, site.lights);
         draw(mesh.fixed, mesh.fixed.sizes.length);
         draw(mesh.moving, mesh.moving.sizes.length);
         shader.clear();
@@ -395,6 +409,9 @@ final class RocketRenderer {
         float day = 1 - night;
         double sun = level.getSunAngle(partial);
         shader.safeGetUniform("GlowColor").set(lights.glow);
+        shader.safeGetUniform("FlameReach").set(lights.flameReach);
+        float spill = night * SITE_LIGHT;
+        shader.safeGetUniform("SiteLight").set(RocketLights.FLOOD_COLOR[0] * spill, RocketLights.FLOOD_COLOR[1] * spill, RocketLights.FLOOD_COLOR[2] * spill);
         shader.safeGetUniform("Teal").set(timing.grade == RocketMotion.Grade.STAGE ? 1F : 0F);
         shader.safeGetUniform("Ambient").set(0.1F + 0.74F * day, 0.12F + 0.75F * day, 0.18F + 0.74F * day);
         shader.safeGetUniform("Sun").set(0.05F + 0.42F * day, 0.06F + 0.4F * day, 0.09F + 0.34F * day);

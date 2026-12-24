@@ -70,10 +70,20 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
                 .sound(SoundType.STONE)
                 .strength(-1.0F, 1200.0F)
                 .noOcclusion()
+                .lightLevel(SpaceElevatorPartBlock::lamps)
                 .isSuffocating((state, level, pos) -> false)
                 .pushReaction(PushReaction.BLOCK)
                 .requiresCorrectToolForDrops());
         this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(LOOK, PartLook.CONSOLE).setValue(SOLID, 255));
+    }
+
+    /** The quay and the foundation light the ground around them, as torches would; the site itself is lit where it is drawn. */
+    private static int lamps(BlockState state) {
+        return switch (state.getValue(LOOK)) {
+            case PORT -> 14;
+            case CONSOLE, SMOOTH_STONE -> 11;
+            default -> 0;
+        };
     }
 
     public static BlockState of(PartLook look) {

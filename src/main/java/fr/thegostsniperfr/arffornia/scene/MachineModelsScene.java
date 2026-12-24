@@ -47,8 +47,7 @@ final class MachineModelsScene {
     private MachineModelsScene() {
     }
 
-    static List<Shot> smelter(MinecraftServer server, ServerLevel level, ServerPlayer player, BlockPos ground) {
-        SceneBuilder.registerSmelterRecipe(server);
+    static List<Shot> smelter(ServerLevel level, ServerPlayer player, BlockPos ground) {
         BlockPos controller = ground.above(2);
         MultiblockMachineBlockEntity machine = formed(level, player, controller, ModBlocks.SMELTER_CONTROLLER.get());
         Vec3 floor = Vec3.atBottomCenterOf(controller.north().below());
@@ -56,14 +55,14 @@ final class MachineModelsScene {
         Predicate<MinecraftServer> working = ignored -> machine(level, controller).working();
         Consumer<MinecraftServer> run = ignored -> {
             machine(level, controller).fuelSlot().setStackInSlot(0, new ItemStack(Items.COAL, 64));
-            ItemHandlerHelper.insertItem(machine(level, controller).itemView(SideMode.INPUT), new ItemStack(Items.RAW_IRON, 64), false);
+            SceneBuilder.chargeSmelter(machine(level, controller).itemView(SideMode.INPUT));
         };
         shots.add(frames("smelter_start", floor.add(3.2, EYE, 4.2), floor.add(0.4, 1, 0.6), NOON, working, run, 30));
         shots.addAll(around("smelter_working", floor, 5.2, NOON, working, nothing()));
         shots.add(frames("smelter_cast", floor.add(4.6, EYE, 1.2), floor.add(1.2, 1, 0), NOON, working, nothing(), CYCLE_FRAMES));
         shots.addAll(around("smelter_night", floor, 5.2, MIDNIGHT, working, nothing()));
         shots.add(frames("smelter_blocked", floor.add(4.6, EYE, 1.2), floor.add(1.2, 1, 0), NOON,
-                ignored -> machine(level, controller).blocked(), ignored -> fillOutputs(machine(level, controller), new ItemStack(Items.IRON_INGOT, 64)), CYCLE_FRAMES + 15));
+                ignored -> machine(level, controller).blocked(), ignored -> fillOutputs(machine(level, controller), new ItemStack(ModItems.BLISTER_STEEL_INGOT.get(), 64)), CYCLE_FRAMES + 15));
 
         BlockPos kinetic = controller.offset(APART, 0, 0);
         formed(level, player, kinetic, ModBlocks.SMELTER_CONTROLLER.get());
@@ -72,7 +71,7 @@ final class MachineModelsScene {
         SceneBuilder.place(level, kinetic, ModBlocks.SMELTER_CONTROLLER.get(), Direction.SOUTH);
         if (HandBlocksScene.motorised(level, kinetic.below(), Direction.SOUTH, Direction.SOUTH)) {
             SceneBuilder.form(level, player, kinetic);
-            ItemHandlerHelper.insertItem(machine(level, kinetic).itemView(SideMode.INPUT), new ItemStack(Items.RAW_IRON, 64), false);
+            SceneBuilder.chargeSmelter(machine(level, kinetic).itemView(SideMode.INPUT));
             Vec3 base = Vec3.atBottomCenterOf(kinetic.north().below());
             shots.add(shot("smelter_kinetic", base.add(3.4, EYE, 4.2), base.add(0, 1.2, 0), NOON, ignored -> machine(level, kinetic).working(), nothing()));
         }

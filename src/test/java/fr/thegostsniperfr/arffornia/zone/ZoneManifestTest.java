@@ -60,8 +60,10 @@ class ZoneManifestTest {
 
         assertEquals(1, station.slots().get("guide").size());
         assertEquals(1, station.slots().get("gate").size());
-        assertTrue(station.slots().get("stall_sign").size() >= 8 && station.slots().get("stall_sign").size() <= 12);
-        assertFalse(station.slots().get("crate").isEmpty());
+        assertEquals(1, station.slots().get("arrival").size());
+        assertEquals(station.spawn().pos(), station.slots().get("arrival").getFirst().pos());
+        assertEquals(3, station.slots().get("crate").size(), "streak, stage and vote");
+        assertEquals(1, station.slots().get("crate_featured").size(), "legendary");
     }
 
     @Test

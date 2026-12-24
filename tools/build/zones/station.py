@@ -1,10 +1,11 @@
 """Arffornia Station: the server spawn, a spaceport at the foot of the Space Elevator tether.
 
-Hub and spoke around the tether: Arrivals (south, the spawn), Simulator (tutorial gate), Market hall, Crate hangar,
-Event plaza. Industrial-tech in black and dark grey, copper-orange accents, one extra accent colour per branch.
+Hub and spoke around the tether: Arrivals (south, the spawn), the tutorial hall (west) and the crates hall (east), both in
+view of the spawn, then the workbenches and the square behind the tether. Industrial-tech in black and dark grey, copper-orange accents, one extra accent colour per branch.
 """
 import math
 
+import nbt
 from dsl import FACINGS, Grad, Palette, S, Zone, hash3, value_noise
 
 SIZE = (120, 256, 120)
@@ -20,14 +21,16 @@ ACCENTS = {
     "arrivals": {"inlay": "waxed_cut_copper", "light": "shroomlight", "color": "#FF8A1F"},
     "simulator": {"inlay": "waxed_oxidized_cut_copper", "light": "sea_lantern", "color": "#3FD0C9"},
     "market": {"inlay": "yellow_terracotta", "light": "ochre_froglight", "color": "#F2C230"},
-    "hangar": {"inlay": "red_nether_bricks", "light": "shroomlight", "color": "#E0483A"},
+    "hangar": {"inlay": "red_nether_bricks", "light": "shroomlight", "color": "#FF7A66"},
     "events": {"inlay": "amethyst_block", "light": "pearlescent_froglight", "color": "#B57BE0"},
 }
 
+LABELS = {"arrivals": "ARRIVALS", "simulator": "TUTORIAL", "market": "WORKBENCHES", "hangar": "CRATES", "events": "THE SQUARE"}
+
 BRANCHES = {
     "arrivals": 180,
-    "market": 108,
-    "hangar": 36,
+    "hangar": 108,
+    "market": 36,
     "events": 324,
     "simulator": 252,
 }
@@ -44,9 +47,9 @@ def palette(seed):
         pave=[("polished_deepslate", 5), ("deepslate_tiles", 3), ("cracked_deepslate_tiles", 1)],
         pave_border=[("polished_blackstone_bricks", 5), ("cracked_polished_blackstone_bricks", 1)],
         wall=Grad(
-            [("cobbled_deepslate", 3), ("deepslate_bricks", 3), ("tuff", 1)],
-            [("deepslate_bricks", 6), ("cracked_deepslate_bricks", 1), ("deepslate_tiles", 2)],
-            [("deepslate_tiles", 4), ("deepslate_bricks", 2), ("polished_deepslate", 2)],
+            [("deepslate_bricks", 6), ("cracked_deepslate_bricks", 1)],
+            [("tuff_bricks", 6), ("polished_tuff", 1)],
+            [("polished_tuff", 6), ("tuff_bricks", 1)],
         ),
         frame=[("polished_blackstone_bricks", 5), ("polished_blackstone", 2)],
         trim="polished_deepslate",
@@ -64,7 +67,7 @@ def palette(seed):
 
 # ---- terrain -------------------------------------------------------------------------------------------------------
 
-BUILT = [(46, 87, 74, 114), (6, 60, 30, 80), (90, 56, 116, 84), (66, 8, 92, 34), (27, 8, 55, 34), (103, 13, 109, 20)]
+BUILT = [(46, 87, 74, 114), (6, 60, 30, 80), (90, 57, 110, 83), (65, 8, 93, 34), (27, 8, 55, 34), (103, 13, 109, 20)]
 
 
 def in_footprint(seed, x, zz):
@@ -74,7 +77,7 @@ def in_footprint(seed, x, zz):
     radius = 44 + 13 * value_noise(seed + 40, 50 + 7 * math.cos(a), 50 + 7 * math.sin(a), 2.2)
     if math.hypot(dx, dz) <= radius:
         return True
-    margin = 2 + 4 * value_noise(seed + 41, x, zz, 5)
+    margin = 5 + 4 * value_noise(seed + 41, x, zz, 5)
     return any(x0 - margin <= x <= x1 + margin and z0 - margin <= zz <= z1 + margin for x0, z0, x1, z1 in BUILT)
 
 
@@ -145,10 +148,25 @@ def outcrops(z):
                     z.set(x + dx, G + dy, zz + dz, block)
 
 
+TRAILS = ((60.5, 37.5, 60.5, 1.5), (47.5, 108.5, 25.5, 118.5), (76.5, 106.5, 104.5, 116.5),
+          (33.5, 52.5, 6.5, 40.5), (100.5, 48.5, 118.5, 34.5))
+
+
+# Straight from the arrival disc to the two places a first visit needs.
+DIRECT = {"simulator": [(58.5, 94.5), (55.5, 85.5), (36.5, 73.5)], "hangar": [(62.5, 94.5), (65.5, 85.5), (85.5, 73.5)]}
+
+
+def on_trail(x, zz, margin, lines=None):
+    for x0, z0, x1, z1 in lines or TRAILS:
+        t = max(0.0, min(1.0, ((x - x0) * (x1 - x0) + (zz - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2)))
+        if math.dist((x, zz), (x0 + t * (x1 - x0), z0 + t * (z1 - z0))) < margin:
+            return True
+    return False
+
+
 def trails(z):
     """Paths that leave the station and fade into the grass before the outline: gravel, then coarse dirt, then gaps."""
-    for x0, z0, x1, z1 in ((60.5, 37.5, 60.5, 1.5), (47.5, 108.5, 25.5, 118.5), (76.5, 106.5, 104.5, 116.5),
-                           (33.5, 52.5, 6.5, 40.5), (100.5, 48.5, 118.5, 34.5)):
+    for x0, z0, x1, z1 in TRAILS:
         length = math.hypot(x1 - x0, z1 - z0)
 
         def paint(x, zz, side, along, length=length):
@@ -163,6 +181,14 @@ def trails(z):
                 return
             z.set(x, G, zz, "dirt_path" if t < 0.35 and r < 0.6 else "gravel" if r < 0.45 else "coarse_dirt")
         z.brush_line((x0, z0), (x1, z1), 3, paint)
+        ux, uz = (x1 - x0) / length, (z1 - z0) / length
+        ends = [(int(x0 + ux * 3 - uz * side * 2.6), int(z0 + uz * 3 + ux * side * 2.6)) for side in (1, -1)]
+        for x, zz in ends:
+            if z.surface.get((x, zz)) == G:
+                for y in range(F, F + 4):
+                    z.set(x, y, zz, "air")
+                z.lantern_post(x, F, zz, h=3, arm=None)
+        z.text(int(x0 + ux * 3), F + 3.4, int(z0 + uz * 3), "zone.arffornia.station.to_wild", "To the wild", color="#CFE3B4", scale=0.9)
 
 
 def scatter_plants(z):
@@ -242,7 +268,9 @@ def totem(z, x, zz, name):
     for d in FACINGS:
         dx, dz = {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}[d]
         z.stairs(x + dx, F, zz + dz, "frame", FACINGS[(FACINGS.index(d) + 2) % 4])
-    z.text(x, F + 8.2, zz, f"zone.arffornia.station.{name}", name.upper(), color=acc["color"], scale=2.4 if name == "arrivals" else 1.6)
+    # Readable from the hub only: from the spawn it would name the place the guest already stands in as a destination.
+    billboard = "fixed" if name == "arrivals" else "vertical"
+    z.text(x, F + 8.2, zz, f"zone.arffornia.station.{name}", LABELS[name], color=acc["color"], scale=1.8, billboard=billboard)
 
 
 def tether(z):
@@ -454,7 +482,7 @@ def cap(z, top):
 
 def entrance_text(z, x, y, zz, name, facing="north"):
     acc = ACCENTS[name]
-    z.text(x, y, zz, f"zone.arffornia.station.{name}", name.upper(), color=acc["color"], scale=3.0, billboard="vertical", facing=facing)
+    z.text(x, y, zz, f"zone.arffornia.station.{name}", LABELS[name], color=acc["color"], scale=3.0, billboard="vertical", facing=facing)
 
 
 def arrivals(z):
@@ -496,14 +524,16 @@ def arrivals(z):
                         z.set(x, F, zz, "moss_block")
                         z.set(x, F + 1, zz, "azalea" if hash3(z.seed, x, 1, zz) < 0.3 else "short_grass")
         gantry(z, cx, cz - 10)
-        kiosk(z, cx - 7, cz - 7, cx, cz)
+        plan_board(z, cx - 8, cz - 4)
         z.tree(cx - 11, F + 1, cz + 9, "dark_oak", 5, 3)
         z.tree(cx + 11, F + 1, cz + 9, "dark_oak", 6, 3)
         for x, zz in ((cx - 11, cz + 9), (cx + 11, cz + 9)):
             z.set(x, F, zz, "planter")
-        z.slot("spawn", cx, F, cz, "north")
-        z.camera("eye_spawn", (cx + 0.5, F + 1.62, cz + 0.5), (C[0] + 0.5, F + 22, C[1] + 0.5))
-        z.camera("eye_spawn_night", (cx + 0.5, F + 1.62, cz + 0.5), (C[0] + 0.5, F + 22, C[1] + 0.5), time=18000)
+        spawn = cz + 6
+        z.slot("spawn", cx, F, spawn, "north")
+        z.slot("arrival", cx, F, spawn, "north")
+        z.camera("eye_spawn", (cx + 0.5, F + 1.62, spawn + 0.5), (C[0] + 0.5, F + 22, C[1] + 0.5))
+        z.camera("eye_spawn_night", (cx + 0.5, F + 1.62, spawn + 0.5), (C[0] + 0.5, F + 22, C[1] + 0.5), time=18000)
         z.camera("end_arrivals", (cx + 0.5, F + 1.62, cz + 8.5), (C[0] + 0.5, F + 30, C[1] + 0.5))
         z.branches.append({"name": "arrivals", "entrance": [cx, F, cz - 9], "end": [cx, F, cz + 8], "first_goal": False})
 
@@ -532,27 +562,47 @@ def gantry(z, cx, zz):
         z.stairs(x, F + 10, zz + 2, "trim", "north", "top")
         z.slab(x, F + 13, zz, "metal")
         z.slab(x, F + 13, zz + 1, "metal")
-        if abs(x - cx) < 7 and (x - cx) % 3 == 0:
+        if abs(x - cx) <= 1 and x != cx:
             z.set(x, F + 10, zz, "chain[axis=y]")
             z.set(x, F + 9, zz, "lantern[hanging=true,waterlogged=false]")
+    direction_board(z, cx - 4, zz, "simulator", "to_tutorial", "< TUTORIAL")
+    direction_board(z, cx + 4, zz, "hangar", "to_crates", "CRATES >")
     z.text(cx, F + 11.0, zz + 2.62, "zone.arffornia.station.title", "ARFFORNIA STATION", color="#FF8A1F", scale=2.2, billboard="fixed", facing="south", background=0)
 
 
-def kiosk(z, x, zz, sx, sz):
-    for dx in (-1, 1):
-        for dz in (-1, 1):
-            for y in range(F, F + 4):
-                z.post(x + dx, y, zz + dz, "frame")
-    for dx in range(-1, 2):
-        for dz in range(-1, 2):
-            z.slab(x + dx, F + 4, zz + dz, "metal" if max(abs(dx), abs(dz)) == 1 else "trim")
-    z.set(x, F + 4, zz, "trim")
-    z.set(x, F + 3, zz, "lantern[hanging=true,waterlogged=false]")
-    z.stairs(x + 1, F, zz + 1, "dark_oak_planks", "north", "top")
-    yaw = math.degrees(math.atan2(-(sx - x), (sz - zz)))
-    entry = z.slot("guide", x, F, zz, "south")
-    entry["yaw"] = round(yaw, 1)
-    z.text(x, F + 5.6, zz, "zone.arffornia.station.guide", "GUIDE", color="#FF8A1F", scale=1.4)
+def direction_board(z, x, zz, name, key, fallback):
+    """A hanging gate sign of the gantry, in the colour of the hall it points to."""
+    acc = ACCENTS[name]
+    for dx in range(-2, 3):
+        for y in (F + 7, F + 8):
+            z.set(x + dx, y, zz, "smooth_basalt" if abs(dx) < 2 else acc["inlay"])
+        z.slab(x + dx, F + 6, zz, "trim", "top")
+    for dx in (-2, 2):
+        for y in (F + 9, F + 10):
+            z.set(x + dx, y, zz, "chain[axis=y]")
+    z.text(x, F + 7.72, zz + 0.56, f"zone.arffornia.station.{key}", fallback, color=acc["color"], scale=2.3, billboard="fixed",
+           facing="south", background=0)
+
+
+def plan_board(z, x, zz):
+    """The plan of the station: every hall with its colour and its side, readable from the spawn. A guide can stand in
+    front of it later (slot "guide")."""
+    for dx in range(-3, 4):
+        for y in range(F, F + 6):
+            edge = abs(dx) == 3
+            z.set(x + dx, y, zz, "frame" if edge or y == F else "smooth_basalt")
+        z.slab(x + dx, F + 6, zz, "metal")
+        z.slab(x + dx, F + 6, zz + 1, "metal")
+    for dx in (-3, 3):
+        z.set(x + dx, F + 5, zz + 1, "lantern[hanging=true,waterlogged=false]")
+        z.stairs(x + dx, F, zz + 1, "frame", "north")
+    rows = [("guide", "STATION MAP", "#FFFFFF", 1.3)]
+    rows += [(f"plan_{n}", f, ACCENTS[n]["color"], 1.15) for n, f in (("simulator", "< Tutorial"), ("hangar", "Crates >"),
+             ("market", "Workbenches, behind the tower >"), ("events", "< The square, behind the tower"))]
+    for i, (key, fallback, color, scale) in enumerate(rows):
+        z.text(x, F + 4.9 - i * 0.85, zz + 0.56, f"zone.arffornia.station.{key}", fallback, color=color, scale=scale,
+               billboard="fixed", facing="south", background=0)
+    z.slot("guide", x, F, zz + 2, "south")
 
 
 def simulator(z):
@@ -595,9 +645,12 @@ def simulator(z):
                     z.set(x, y, 1, "glass")
                 elif abs(x) == 0 and y < F + 16:
                     z.set(x, y, 1, "cyan_stained_glass" if y % 4 == 0 else "glass")
-        for x in range(-5, 6, 5):
-            for zz in range(4, 19, 5):
-                hang(z, x, F + 6, zz)
+        for x in (-5, 5):
+            for zz in (4, 8, 12, 16):
+                hang(z, x, F + 5, zz)
+        for side in (-7, 7):
+            for zz in range(3, 19, 3):
+                z.set(side, G, zz, acc["light"])
         dais_x, dais_z = 0, 13
         for x in range(-3, 4):
             for zz in range(dais_z - 3, dais_z + 4):
@@ -608,16 +661,40 @@ def simulator(z):
                     z.set(x, F, zz, acc["inlay"] if max(abs(x), abs(zz - dais_z)) == 2 else "polished_deepslate")
         z.set(0, F, dais_z, acc["light"])
         z.slot("gate", dais_x, F + 1, dais_z, "north", block="arffornia:tutorial_gate")
-        z.text(0, F + 5, dais_z, "zone.arffornia.station.gate", "TUTORIAL GATE", color=acc["color"], scale=1.2)
+        portal(z, 0, dais_z + 2, acc)
+        z.text(0, F + 2.7, dais_z + 0.6, "zone.arffornia.station.gate", "Step on the pad", color="#FFFFFF", scale=1.0)
         for zz in range(3, 19, 4):
             z.set(0, G, zz, acc["inlay"])
         mast(z, 6, 21)
         entrance_text(z, 0, F + 9.8, -1, "simulator")
         z.camera("entrance_simulator", (0.5, F + 1.62, -9.5), (0.5, F + 5, 1.5))
-        z.camera("end_simulator", (4.5, F + 1.62, 17.5), (-9.5, F + 40, -47))
+        z.camera("end_simulator", (2.5, F + 1.62, 9.5), (-9.5, F + 40, -47))
         wx, wy, wz = z.world(0, F, 0)
-        ex2, _, ez2 = z.world(4, F, 17)
+        ex2, _, ez2 = z.world(2, F, 9)
         z.branches.append({"name": "simulator", "entrance": [wx, wy, wz], "end": [ex2, F, ez2], "first_goal": True})
+
+
+def portal(z, x, zz, acc):
+    """The tutorial gate stood upright behind its pad: a copper frame around a lit pane, closing the hall's axis."""
+    for dx in range(-4, 5):
+        for y in range(F, F + 9):
+            corner = abs(dx) + max(0, y - F - 4) > 7
+            edge = abs(dx) == 4 or y in (F, F + 8) or abs(dx) + max(0, y - F - 4) == 7
+            if corner:
+                continue
+            if edge:
+                for dz in (0, 1):
+                    z.set(x + dx, y, zz + dz, "frame")
+            elif abs(dx) == 3 or y in (F + 1, F + 7) or abs(dx) + max(0, y - F - 4) == 6:
+                z.set(x + dx, y, zz, acc["inlay"])
+                z.set(x + dx, y, zz + 1, "frame")
+            else:
+                z.set(x + dx, y, zz, "light_blue_stained_glass" if (dx + y) % 3 == 0 else "cyan_stained_glass")
+                z.set(x + dx, y, zz + 1, acc["light"] if dx % 2 == 0 else "prismarine_bricks")
+    for dx in (-4, 4):
+        z.set(x + dx, F + 4, zz - 1, "waxed_copper_bulb[lit=true,powered=false]")
+        z.pillar(x + dx, zz - 1, F, 4, "frame")
+    z.set(x, F + 8, zz, "waxed_cut_copper")
 
 
 def hang(z, x, y, zz, top=14):
@@ -648,9 +725,9 @@ def mast(z, x, zz):
 
 
 def market(z):
-    ex, ez = 90, 70
+    ex, ez = 79, 34
     acc = ACCENTS["market"]
-    with z.module("market", (ex, 0, ez), 3):
+    with z.module("market", (ex, 0, ez), 2):
         for x in range(-14, 15):
             for zz in range(0, 27):
                 for y in range(F, F + 10):
@@ -699,8 +776,6 @@ def market(z):
                                 z.set(x, y, zz, "dark_oak_planks" if y < F + 2 else "polished_blackstone_slab[type=bottom,waterlogged=false]")
                 for y in range(F, F + 4):
                     z.post(sign_x, y, za, "frame")
-                for zz in range(za + 1, za + 3):
-                    z.stairs(sign_x, F, zz, "dark_oak_planks", facing_aisle, "top")
                 for zz in range(za, za + 4):
                     for x in xs:
                         z.slab(x, F + 4, zz, "metal")
@@ -709,9 +784,10 @@ def market(z):
                 hx = sign_x - (2 if row == "west" else -2)
                 z.set(hx, F + 3, za + 2, "lantern[hanging=true,waterlogged=false]")
                 z.set(hx, F + 4, za + 2, "trim")
-                sx = sign_x + (1 if row == "west" else -1)
-                z.sign(sx, F + 2, za, facing_aisle, [("zone.arffornia.station.stall", "Stall"), ("zone.arffornia.station.stall_free", "Free")])
-                z.slot("stall_sign", sx, F + 2, za, facing_aisle, stall=len(z.slots.get("stall_sign", [])) + 1)
+                bench(z, i, sign_x, 1 if row == "west" else -1, za, facing_aisle)
+        cog(z, 0, F + 5, 25, acc)
+        for z0 in (7, 15):
+            island(z, 0, z0, acc)
         for zz in range(3, 25, 4):
             z.set(0, G, zz, acc["light"])
             z.set(-3, G, zz + 2, acc["inlay"])
@@ -724,55 +800,145 @@ def market(z):
         z.branches.append({"name": "market", "entrance": [wx, wy, wz], "end": list(e2), "first_goal": False})
 
 
+BENCHES = ["stonecutter[facing=%s]", "smithing_table", "loom[facing=%s]", "cartography_table", "stonecutter[facing=%s]"]
+GOODS = [
+    ["barrel[facing=up,open=false]", "stripped_oak_log[axis=z]", "stripped_spruce_log[axis=z]"],
+    ["waxed_copper_block", "iron_block", "waxed_cut_copper"],
+    ["orange_wool", "yellow_wool", "white_wool"],
+    ["bookshelf", "barrel[facing=up,open=false]", "bookshelf"],
+    ["polished_andesite", "bricks", "smooth_stone"],
+]
+
+
+def bench(z, i, x, back, za, facing):
+    """One bay of the workbench hall: a crafting table and one more bench on the counter, stock on the shelves behind."""
+    z.set(x, F, za + 1, "crafting_table")
+    other = BENCHES[i]
+    z.set(x, F, za + 2, other % facing if "%s" in other else other)
+    deep = x - back * 4
+    for k, zz in enumerate((za + 1, za + 2, za + 3)):
+        for level in (0, 1, 2):
+            goods = GOODS[i][(k + level) % 3]
+            if level < 2 or hash3(z.seed + 60, *z.world(deep, F + level, zz)) < 0.5:
+                z.set(deep, F + level, zz, goods)
+    z.set(x - back * 3, F, za + 1, GOODS[i][i % 3])
+
+
+GEAR = ["....###....", ".##.###.##.", ".#########.", "..###.###..", "###..o..###", "###.ooo.###",
+        "###..o..###", "..###.###..", ".#########.", ".##.###.##.", "....###...."]
+
+
+def island(z, x, zz, acc):
+    """A work table in the aisle: crafting tables around a stocked middle, under its own lamp."""
+    for dz in range(4):
+        for dx in (-1, 0, 1):
+            end = dz in (0, 3)
+            z.set(x + dx, F, zz + dz, "frame" if end and dx else "crafting_table" if dx or end else "barrel[facing=up,open=false]")
+    z.set(x, F + 1, zz + 1, "waxed_cut_copper")
+    z.set(x, F + 1, zz + 2, "lantern[hanging=false,waterlogged=false]")
+    for dx in (-1, 1):
+        for dz in (0, 3):
+            z.slab(x + dx, F + 1, zz + dz, "metal")
+
+
+def cog(z, x, y, zz, acc):
+    """A gear on the end wall, so the hall closes on something."""
+    for row, line in enumerate(GEAR):
+        for col, c in enumerate(line):
+            if c != ".":
+                z.set(x + col - 5, y + 5 - row, zz - 1, "metal" if c == "#" else acc["light"])
+
+
+CRATES = {
+    "streak": {"inlay": "waxed_cut_copper", "color": "#FF8A1F"},
+    "stage": {"inlay": "waxed_oxidized_cut_copper", "color": "#3FD0C9"},
+    "vote": {"inlay": "amethyst_block", "color": "#C79BF2"},
+    "legendary": {"inlay": "gold_block", "color": "#FFC83D"},
+}
+
+
+def crate_bay(z, x, zz, back, name):
+    """A crate on its step in its key's colour; behind it a panel with how its key is earned, how to use it and the key."""
+    c = CRATES[name]
+    for dx in (-1, 0, 1):
+        for dz in (-1, 0, 1):
+            if dx == 0 and dz == 0:
+                z.set(x, F, zz, c["inlay"])
+            elif dx == 0 or dz == 0:
+                facing = {(1, 0): "west", (-1, 0): "east", (0, 1): "north", (0, -1): "south"}[(dx, dz)]
+                z.stairs(x + dx, F, zz + dz, "frame", facing)
+            else:
+                z.set(x + dx, G, zz + dz, c["inlay"])
+    for dx in (-1, 0, 1):
+        for y in range(F, F + 6):
+            z.set(x + dx, y, back - 1, c["inlay"] if y == F else "smooth_basalt")
+        z.slab(x + dx, F + 6, back - 1, "metal")
+        z.set(x + dx, G, back - 2, "shroomlight" if dx else c["inlay"])
+    front = back - 1.56
+    # No name here: the crate already shows its own above the lid.
+    z.text(x, F + 5.0, front, f"zone.arffornia.station.key_{name}", "", color=c["color"], scale=0.7, billboard="fixed")
+    z.text(x, F + 4.6, front, "zone.arffornia.station.crate_use", "Right-click with the key", color="#FFFFFF", scale=0.7, billboard="fixed")
+    z.item(x, F + 3.75, front, "arffornia:crate_key", {"arffornia:crate_key": {"crate": f"arffornia:{name}", "owner": nbt.ints([0, 0, 0, 0])}}, scale=1.4)
+
+
 def hangar(z):
-    ex, ez = 79, 34
+    ex, ez = 90, 70
     acc = ACCENTS["hangar"]
-    with z.module("hangar", (ex, 0, ez), 2):
+    back = 18
+    with z.module("hangar", (ex, 0, ez), 3):
         for x in range(-13, 14):
-            for zz in range(0, 27):
+            for zz in range(0, back + 2):
                 for y in range(F, F + 14):
                     z.set(x, y, zz, "air")
                 z.set(x, G, zz, "pave")
-        hall_floor(z, -10, 1, 10, 24)
-        tops = z.roof_barrel(0, 2, 24, F - 1, 11, "roof", skip=lambda dx, zz: abs(dx) <= 2 and zz % 8 in (3, 4, 5))
-        for zz in range(2, 25):
+        hall_floor(z, -10, 1, 10, back - 1)
+        tops = z.roof_barrel(0, 2, back, F - 1, 11, "wall", skip=lambda dx, zz: abs(dx) <= 2 and zz % 8 in (3, 4, 5))
+        for zz in range(2, back):
             if zz % 8 in (3, 4, 5):
                 for dx in range(-2, 3):
                     z.set(dx, F - 1 + tops[dx], zz, "gray_stained_glass")
-        for zz in list(range(2, 25, 4)) + [0, 1]:
+        for zz in list(range(2, back + 1, 4)) + [0, 1]:
             rib(z, tops, zz)
         for dx in range(-11, 12):
             h = tops[dx]
             for yy in range(0, h + 1):
-                z.set(dx, F - 1 + yy, 24, "wall", t=yy / 11)
+                z.set(dx, F - 1 + yy, back, "wall", t=min(0.99, 0.35 + yy / 11))
+        for dx in range(-11, 12):
+            # The back faces the eastern trail: buttresses, a stone foot, a cornice and a window over the crates.
+            z.set(dx, F, back + 1, "frame")
+            if dx % 4 == 0:
+                z.pillar(dx, back + 1, F, max(2, tops[dx] - 2), "frame")
+            elif tops[dx] > 7:
+                z.set(dx, F + 6, back + 1, "trim")
+            if abs(dx) in (1, 2, 3):
+                for y in (F + 7, F + 8):
+                    z.set(dx, y, back, "gray_stained_glass")
         for dx in (-1, 0, 1):
             z.set(dx, F + tops[dx], 0, acc["inlay"])
         for dx in range(-11, 12):
             z.set(dx, G, 1, "pave_border")
-        pedestals = [(-6, 8), (6, 8), (-6, 13), (6, 13), (-6, 18), (6, 18)]
-        for i, (px, pz) in enumerate(pedestals):
-            pedestal(z, px, pz, acc)
-            z.slot("crate", px, F + 1, pz, "east" if px < 0 else "west", index=i + 1)
-        for x in range(-3, 4):
-            for zz in range(19, 24):
-                edge = abs(x) == 3 or zz in (19, 23)
-                z.slab(x, F, zz, "trim") if edge else z.set(x, F, zz, acc["inlay"] if (x + zz) % 2 else "polished_blackstone")
-        z.set(0, F, 21, "polished_blackstone_bricks")
-        z.slot("crate_featured", 0, F + 1, 21, "north")
-        for zz in range(3, 19, 2):
+        # Left to right as the guest sees them: the seats of the manifest keep this order, the legendary one is apart.
+        for i, (x, name) in enumerate(zip((7, 2, -2, -7), CRATES)):
+            crate_bay(z, x, 14, back, name)
+            if name == "legendary":
+                z.slot("crate_featured", x, F + 1, 14, "north")
+            else:
+                z.slot("crate", x, F + 1, 14, "north", index=i + 1)
+        for x in range(-8, 9):
+            z.set(x, G, 11, "shroomlight" if x in (-7, -2, 2, 7) else acc["inlay"])
+        for zz in range(3, 11, 2):
             z.set(0, G, zz, acc["inlay"])
-        for zz in (6, 10, 14, 18, 22):
-            for dx in (-6, 0, 6):
-                h = tops.get(dx, 0)
-                y_top = F - 1 + h
-                for y in range(F + 6, y_top):
-                    z.set(dx, y, zz, "chain[axis=y]")
-                z.set(dx, F + 5, zz, "lantern[hanging=true,waterlogged=false]")
+        for x in (-9, 9):
+            for zz in range(3, back, 3):
+                z.set(x, G, zz, acc["light"])
+        for zz in (4, 8, 12):
+            for dx in (-7, -2, 2, 7) if zz == 12 else (-6, 0, 6):
+                hang(z, dx, F + 5, zz)
         entrance_text(z, 0, F + 13.5, -1, "hangar")
         z.camera("entrance_hangar", (0.5, F + 1.62, -10.5), (0.5, F + 5, 6.5))
-        z.camera("end_hangar", (0.5, F + 1.62, 19.5), (0.5, F + 20, -30))
+        z.camera("end_hangar", (0.5, F + 1.62, 11.5), (0.5, F + 20, -30))
         wx, wy, wz = z.world(0, F, 0)
-        z.branches.append({"name": "hangar", "entrance": [wx, wy, wz], "end": list(z.world(0, F, 18)), "first_goal": False})
+        z.branches.append({"name": "hangar", "entrance": [wx, wy, wz], "end": list(z.world(0, F, 11)), "first_goal": False})
 
 
 def rib(z, tops, zz):
@@ -784,18 +950,6 @@ def rib(z, tops, zz):
     for side in (-12, 12):
         for yy in range(0, tops[11 if side > 0 else -11] + 2):
             z.set(side, F - 1 + yy, zz, "frame")
-
-
-def pedestal(z, x, zz, acc):
-    for dx in (-1, 0, 1):
-        for dz in (-1, 0, 1):
-            if dx == 0 and dz == 0:
-                z.set(x, F, zz, "polished_blackstone_bricks")
-            elif dx == 0 or dz == 0:
-                facing = {(1, 0): "west", (-1, 0): "east", (0, 1): "north", (0, -1): "south"}[(dx, dz)]
-                z.stairs(x + dx, F, zz + dz, "frame", facing)
-            else:
-                z.set(x + dx, G, zz + dz, acc["inlay"])
 
 
 def events(z):
@@ -819,7 +973,7 @@ def events(z):
                 for y in range(0, floor):
                     z.set(x, y, zz, "stone")
                 lit = tier > 0 and d <= band_outer_of(tier) - 1.0 and x % 4 == 0
-                z.set(x, floor, zz, acc["light"] if lit or tier == 3 and (x + zz) % 6 == 0 else "pave" if tier < 3 else "polished_deepslate")
+                z.set(x, floor, zz, acc["light"] if lit and zz % 4 == 0 else "pave" if tier < 3 else "polished_deepslate")
                 band_outer = band_outer_of(tier)
                 if tier > 0 and d > band_outer - 1.0 and abs(x) > 1:
                     away = "north" if abs(zz - cz) >= abs(x) * 0.6 else ("west" if x < 0 else "east")
@@ -848,6 +1002,7 @@ def events(z):
                 for y in range(1, G + 1):
                     z.set(x, y, zz, "wall")
                 z.post(x, F, zz, "frame")
+        hearth(z, 0, cz - 1)
         stage_arch(z, 0, cz + 9, acc)
         for sx in (-12, 12):
             light_mast(z, sx, cz + 7, acc)
@@ -864,6 +1019,20 @@ def events(z):
         z.camera("end_events", (0.5, 3 + 1.62, cz + 6.5), (0.5 + 19, F + 20, -26))
         wx, wy, wz = z.world(0, F, 0)
         z.branches.append({"name": "events", "entrance": [wx, wy, wz], "end": list(z.world(0, 3, cz + 6)), "first_goal": False})
+
+
+def hearth(z, x, zz):
+    """The fire of the square, in the pit: somewhere to sit together while nothing is on stage."""
+    for dx in range(-2, 3):
+        for dz in range(-2, 3):
+            d = max(abs(dx), abs(dz))
+            if d == 2 and abs(dx) + abs(dz) < 4:
+                z.slab(x + dx, 1, zz + dz, "metal")
+            elif d == 1:
+                z.set(x + dx, 1, zz + dz, "polished_blackstone_bricks")
+            elif d == 0:
+                z.set(x, 0, zz, "hay_block[axis=y]")
+                z.set(x, 1, zz, "campfire[facing=north,lit=true,signal_fire=true,waterlogged=false]")
 
 
 def band_outer_of(tier):
@@ -942,19 +1111,23 @@ def paths(z):
     hub_r = 22.0
     routes = {
         "arrivals": [polar(180, hub_r), (60.5, 88.5)],
-        "market": [polar(108, hub_r), (86.5, 70.5), (90.5, 70.5)],
-        "hangar": [polar(36, hub_r), (79.5, 39.5), (79.5, 35.5)],
+        "hangar": [polar(108, hub_r), (86.5, 70.5), (90.5, 70.5)],
+        "market": [polar(36, hub_r), (79.5, 39.5), (79.5, 35.5)],
         "events": [polar(324, hub_r), (41.5, 39.5), (41.5, 35.5)],
         "simulator": [polar(252, hub_r), (33.5, 70.5), (30.5, 70.5)],
     }
     for name, pts in routes.items():
         path(z, pts, 5, ACCENTS[name]["inlay"], glow=ACCENTS[name]["light"])
-    path(z, [(53.5, 91.5), (36.5, 73.5)], 3, ACCENTS["simulator"]["inlay"], lamp_every=6)
-    path(z, [(67.5, 91.5), (85.5, 74.5)], 3, ACCENTS["market"]["inlay"], lamp_every=6)
+    for name, pts in DIRECT.items():
+        path(z, pts, 5, ACCENTS[name]["inlay"], glow=ACCENTS[name]["light"])
+    # Straight from the arrival disc to the two places a first visit needs.
+    for name, pts in (("simulator", [(58.5, 94.5), (55.5, 85.5), (36.5, 73.5)]), ("hangar", [(62.5, 94.5), (65.5, 85.5), (85.5, 73.5)])):
+        path(z, pts, 5, ACCENTS[name]["inlay"], lamp_every=6, glow=ACCENTS[name]["light"])
 
 
 def planters(z):
     cx, cz = C
+    direct = [(*p, *q) for pts in DIRECT.values() for p, q in zip(pts, pts[1:])]
     for x in range(cx - 27, cx + 28):
         for zz in range(cz - 27, cz + 28):
             inside = z.in_octagon(cx, cz, 26, x, zz, cut=16)
@@ -962,14 +1135,15 @@ def planters(z):
             if inside and not inner:
                 ang = (math.degrees(math.atan2(x + 0.5 - cx, -(zz + 0.5 - cz))) + 360) % 360
                 near = min(min(abs(ang - t), 360 - abs(ang - t)) for t in BRANCHES.values())
-                if near < 13:
+                if near < 13 or on_trail(x + 0.5, zz + 0.5, 4) or on_trail(x + 0.5, zz + 0.5, 4, direct):
                     continue
                 ring = z.in_octagon(cx, cz, 25, x, zz, cut=16) and not z.in_octagon(cx, cz, 24, x, zz, cut=15)
                 z.set(x, F, zz, "planter" if not ring else "moss_block")
                 if ring:
                     r = hash3(z.seed + 1, x, 0, zz)
                     z.set(x, F + 1, zz, "azalea" if r < 0.18 else "flowering_azalea" if r < 0.25 else "short_grass" if r < 0.7 else "air")
-    for k, a in enumerate((72, 144, 216, 288, 0)):
+    # None on the south side: they would hide the two halls from the arrival.
+    for k, a in enumerate((72, 288)):
         x, zz = polar(a, 25.5)
         if any(min(abs(a - t), 360 - abs(a - t)) < 14 for t in BRANCHES.values()):
             continue
@@ -977,6 +1151,8 @@ def planters(z):
 
 
 def natural(z, x, zz, radius):
+    if on_trail(x, zz, radius + 3):
+        return False
     for dx in range(-radius, radius + 1):
         for dz in range(-radius, radius + 1):
             y = ground_y(z, x + dx, zz + dz)
@@ -1016,6 +1192,25 @@ def trees(z):
             x, zz = int(round(gx + math.cos(a) * 8)), int(round(gz + math.sin(a) * 8))
             if natural(z, x, zz, 1):
                 bush(z, x, ground_y(z, x, zz), zz)
+
+
+def aprons(z):
+    """Where a hall meets the grass: a paved course at the foot of the walls, then a planted border that breaks up."""
+    for name in ("simulator", "market", "hangar"):
+        (x0, _, z0), (x1, _, z1) = z.modules[name]
+        for x in range(x0 - 4, x1 + 5):
+            for zz in range(z0 - 4, z1 + 5):
+                ring = max(x0 - x, x - x1, z0 - zz, zz - z1)
+                if ring < 1 or z.surface.get((x, zz)) != G or not z.is_air(x, F, zz) \
+                        or not any(k in z.get(x, G, zz) for k in ("grass_block", "moss_block", "podzol", "coarse_dirt")):
+                    continue
+                r = hash3(z.seed + 61, x, 0, zz)
+                if ring == 1:
+                    z.set(x, G, zz, "pave_border" if r < 0.7 else "mossy_cobblestone")
+                elif value_noise(z.seed + 62, x, zz, 3) > 0.35 + 0.12 * ring and not on_trail(x, zz, 4):
+                    z.set(x, G, zz, "moss_block")
+                    z.set(x, F, zz, S("flowering_azalea_leaves" if r < 0.25 else "azalea_leaves", persistent=True, distance=1, waterlogged=False)
+                          if ring == 2 else "fern" if r < 0.4 else "short_grass")
 
 
 def bush(z, x, y, zz):
@@ -1114,6 +1309,7 @@ def build():
     events(z)
     paths(z)
     trails(z)
+    aprons(z)
     outcrops(z)
     trees(z)
     secret(z)

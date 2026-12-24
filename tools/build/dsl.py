@@ -480,6 +480,15 @@ class Zone:
             },
         })
 
+    def item(self, x, y, z, item, components, scale=1.0, facing="north"):
+        """An item floating still, flat towards `facing`."""
+        wx, wy, wz = self.world_f(x + 0.5, y, z + 0.5)
+        self.entities.append({
+            "pos": (wx, wy, wz),
+            "nbt": {"id": "minecraft:item_display", "item": item, "components": components, "billboard": "fixed",
+                    "yaw": self.yaw_of(facing), "scale": scale, "tags": [f"arffornia_zone_{self.name}"]},
+        })
+
     def sign(self, x, y, z, facing, lines, wall=True, wood="dark_oak"):
         state = S(f"{wood}_wall_sign", facing=facing, waterlogged=False) if wall else S(f"{wood}_sign", rotation=0, waterlogged=False)
         self.set(x, y, z, state, nbt={"kind": "sign", "lines": lines})

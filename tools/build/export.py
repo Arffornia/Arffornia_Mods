@@ -28,9 +28,8 @@ def _block_entity(spec):
 def _entity(e):
     n = e["nbt"]
     s = float(n["scale"])
-    return {
+    shared = {
         "id": n["id"],
-        "text": n["text"],
         "billboard": n["billboard"],
         "Rotation": nbt.typed_list(nbt.FLOAT, [nbt.float_(n["yaw"]), nbt.float_(0.0)]),
         "transformation": {
@@ -39,13 +38,13 @@ def _entity(e):
             "translation": nbt.typed_list(nbt.FLOAT, [nbt.float_(0.0)] * 3),
             "scale": nbt.typed_list(nbt.FLOAT, [nbt.float_(s)] * 3),
         },
-        "background": _signed(n["background"]),
-        "line_width": 400,
-        "shadow": nbt.byte(1),
         "view_range": nbt.float_(3.0),
         "brightness": {"block": 15, "sky": 15},
         "Tags": nbt.typed_list(nbt.STRING, n["tags"]),
     }
+    if n["id"] == "minecraft:item_display":
+        return shared | {"item": {"id": n["item"], "count": 1, "components": n["components"]}, "item_display": "fixed"}
+    return shared | {"text": n["text"], "background": _signed(n["background"]), "line_width": 400, "shadow": nbt.byte(1)}
 
 
 def structure(zone, lo, hi, entities=True):

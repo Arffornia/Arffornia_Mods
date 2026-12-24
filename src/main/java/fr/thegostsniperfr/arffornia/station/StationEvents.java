@@ -42,8 +42,17 @@ public final class StationEvents {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            StarterKit.giveOnce(player);
+            if (StarterKit.giveOnce(player)) {
+                faceStation(player);
+            }
         }
+    }
+
+    /** The game places a new player looking south whatever the world spawn's angle: only respawns use it. */
+    public static void faceStation(ServerPlayer player) {
+        PlacedZones.get(player.server).find(StationConfig.zone())
+                .filter(station -> station.dimension() == player.level().dimension() && station.spawn().equals(player.blockPosition()))
+                .ifPresent(station -> player.connection.teleport(player.getX(), player.getY(), player.getZ(), station.yaw(), 0));
     }
 
     @SubscribeEvent

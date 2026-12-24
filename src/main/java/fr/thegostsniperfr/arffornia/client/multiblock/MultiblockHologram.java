@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.item.ModItems;
@@ -96,6 +97,8 @@ public final class MultiblockHologram {
     /** The key hint stands right over vanilla's hearts and item name. */
     private static final int HINT_BOTTOM = 60;
     private static final int AIM_GAP = 3;
+    /** The outline of the next block where the machine hides it. */
+    private static final float HIDDEN_ALPHA = 0.55F;
     /** Lifts the hint over an action bar message, for as long as vanilla shows one. */
     private static final int MESSAGE_H = 16;
     private static final int MESSAGE_TICKS = 60;
@@ -543,7 +546,7 @@ public final class MultiblockHologram {
                         Component.translatable("gui.arffornia.plan.do.take", held(stack)));
             }
         }
-        return null;
+        return new Hint(ArfPlate.keyName(TutorialKeys.HELP), Component.translatable("gui.arffornia.plan.do.help"));
     }
 
     private static boolean fits(ItemStack stack, BlockPlacement placement) {
@@ -591,13 +594,15 @@ public final class MultiblockHologram {
         if (isReady) {
             LevelRenderer.renderLineBox(poseStack, lines, new AABB(trigger).inflate(0.01), 0.37F, 0.88F, 0.82F, 1.0F);
         }
-        if (cachedNext != null && progress.wrong().isEmpty()) {
-            LevelRenderer.renderLineBox(poseStack, lines, new AABB(cachedNext.pos()).deflate(0.06), 1.0F, 1.0F, 1.0F, 1.0F);
-        }
-        if (aimed != null && !aimed.equals(cachedNext) && !choice(aimed).isFixed() && !progress.wrong().contains(aimed)) {
-            LevelRenderer.renderLineBox(poseStack, lines, new AABB(aimed.pos()).deflate(0.06), 0.35F, 0.65F, 1.0F, 1.0F);
+        BlockPlacement next = aimed == null ? cachedNext : aimed;
+        if (next != null && progress.wrong().isEmpty()) {
+            LevelRenderer.renderLineBox(poseStack, lines, new AABB(next.pos()).deflate(0.06), 1.0F, 1.0F, 1.0F, 1.0F);
         }
         buffers.endBatch(RenderType.lines());
+        if (next != null && progress.wrong().isEmpty()) {
+            LevelRenderer.renderLineBox(poseStack, buffers.getBuffer(PlanLines.THROUGH), new AABB(next.pos()).deflate(0.06), 1.0F, 1.0F, 1.0F, HIDDEN_ALPHA);
+            buffers.endBatch(PlanLines.THROUGH);
+        }
     }
 
     private static PartChoice choice(BlockPlacement placement) {

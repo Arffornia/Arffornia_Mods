@@ -8,7 +8,7 @@ navigation:
 
 # Construire
 
-Tu es là pour construire ? Tu peux ignorer l'usine. Voici ce qu'il faut savoir.
+Tu es là pour construire ? Tu peux ignorer l'usine. Voici ce qu'il faut savoir.
 
 ## Où construire
 
@@ -20,17 +20,17 @@ son équipe peut y construire. Construis près de ton équipe pour partager les 
 Ouvre la carte (FTB Chunks) et sélectionne des chunks pour les réclamer pour ton équipe. Personne hors de ton
 équipe ne peut y casser ou poser de blocs.
 
-## Les établis de décoration
+## Tailler la pierre
 
-<ItemImage id="minecraft:chiseled_stone_bricks" scale="2" />
+<ItemImage id="minecraft:stonecutter" scale="2" />
 
-Les établis Chipped et le ciseau Rechiseled te donnent toutes les variantes d'un bloc, gratuitement : mets un
-bloc, choisis la variante. Framed Blocks et Domum Ornamentum créent des formes avec n'importe quelle texture.
+Le tailleur de pierre donne les variantes d'une pierre, sans perte : mets un bloc, choisis la variante. Create
+ajoute ses propres pierres, comme le calcaire et le scorchia, qui s'y taillent de la même façon.
 
 ## Les matériaux de ton équipe
 
 Ton équipe partage une progression. Un coéquipier qui fait tourner l'usine peut fabriquer les métaux, le verre et
-les machines dont tu as besoin : demande-lui, ou rejoins une équipe avec `/tutorial` et **Rejoindre un ami**.
+les machines dont tu as besoin : demande-lui, ou rejoins une équipe avec `/tutorial` et **Rejoindre un ami**.
 
 ## Astuces pour les bâtisseurs
 

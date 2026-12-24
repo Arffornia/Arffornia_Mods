@@ -34,7 +34,7 @@ Put the items in your Space Elevator and press **Launch**. Delivering is the onl
 
 <ItemImage id="minecraft:beacon" scale="2" />
 
-Goals fill the stage band. At 80 %, build the Noyau module to open the next stage.
+Goals fill the stage band. At the mark, 80% in stage 1, build the Noyau module to open the next stage.
 
 ## Locked recipes
 
@@ -48,4 +48,4 @@ Some recipes are locked. The recipe says which goal unlocks it.
 
 A team shares one progression and its unlocks. One Space Elevator per team is enough.
 
-<CommandLink command="/tutorial begin new_player">Learn it by doing: the tour, about 4 minutes</CommandLink>
+<CommandLink command="/tutorial begin new_player">Learn it by doing: the tour, about 5 minutes</CommandLink>: `/tutorial begin new_player`

@@ -8,7 +8,7 @@ navigation:
 
 # Tutoriels
 
-Les tutoriels t'apprennent ce qui n'existe que sur Arffornia : l'ascenseur spatial, les objectifs, les étapes, les
+Les tutoriels t'apprennent ce qui n'existe que sur Arffornia : l'ascenseur spatial, les objectifs, les étapes, les
 recettes bloquées et les équipes. Ils n'expliquent jamais les bases de Minecraft. Ton inventaire reste en sécurité
 dans chaque tutoriel.
 
@@ -18,10 +18,10 @@ dans chaque tutoriel.
   <ItemImage id="arffornia:space_elevator" scale="2" />
   <Column>
     Environ 5 minutes, dans une salle de visite privée. Tu fabriques un ascenseur spatial, tu choisis un objectif,
-    tu le livres, tu utilises ce qu'il débloque et tu lances ta propre capsule. Tu reçois le succès **Décollage !**
+    tu le livres, tu utilises ce qu'il débloque et tu lances ta propre capsule. Tu reçois le succès **Décollage !**
     et une clé de coffre quotidien, une seule fois.
 
-    <CommandLink command="/tutorial begin new_player">Commencer la visite</CommandLink> : `/tutorial begin new_player`
+    <CommandLink command="/tutorial begin new_player">Commencer la visite</CommandLink> : `/tutorial begin new_player`
   </Column>
 </Row>
 
@@ -34,20 +34,20 @@ dans chaque tutoriel.
 ## Premiers pas
 
 Après la visite, après la page des règles ou quand tu fermes la carte d'accueil, le suivi t'accompagne dans ton
-monde jusqu'à ton premier vrai objectif livré : fabrique un ascenseur spatial, pose-le, bâtis ses fondations, cible le premier objectif,
+monde jusqu'à ton premier vrai objectif livré : fabrique un ascenseur spatial, pose-le, bâtis ses fondations, cible le premier objectif,
 livre. Une équipe qui a déjà un ascenseur spatial passe les premières étapes.
 
 ## Ta première ligne
 
-Environ 6 minutes, dans une salle privée. Tu relies une fonderie à une Assembleuse : le goudron au seau, le charbon de bois
+Environ 6 minutes, dans une salle privée. Tu relies une Fonderie à une Assembleuse : le goudron au seau, le charbon de bois
 à l'entonnoir. Tu apprends à faire la <ItemLink id="arffornia:tarred_plank" />, que demandent les objectifs après **Première énergie**. La
 même ligne continue ensuite dans ton monde, bâtie à ta façon.
 
-Chez toi, c'est la fonderie qui demande le plus de récolte : 27 blocs d'argile pour ses briques, et un <ItemLink id="minecraft:magma_block" />.
+Chez toi, c'est la Fonderie qui demande le plus de récolte : 27 blocs d'argile pour ses briques, et un <ItemLink id="minecraft:magma_block" />.
 La première fois que tu finis la leçon, tu reçois ce bloc de magma. Va chercher l'argile pendant que le premier objectif avance.
 Pour en avoir d'autres, cherche au fond de l'océan, autour d'un portail en ruine ou dans le Nether.
 
-<CommandLink command="/tutorial begin first_line">Commencer la leçon</CommandLink> : `/tutorial begin first_line`
+<CommandLink command="/tutorial begin first_line">Commencer la leçon</CommandLink> : `/tutorial begin first_line`
 
 ## Le guide de terrain
 
@@ -62,7 +62,7 @@ ont des catégories (usine, équipe, construction) que tu peux activer ou couper
 |---|---|
 | Le menu des tutoriels | Appuie sur la touche du menu des tutoriels (par défaut `Ctrl + U`) ou tape `/tutorial`. Commence, reprends ou rejoue un tutoriel, lis les règles et le journal des astuces |
 | La pastille Tutoriel | Affichée à l'écran pendant tes 30 premières minutes de jeu. Elle ouvre le menu |
-| Le portail du tutoriel | Un portail au spawn. Reste dessus 3 secondes pour lancer la visite ; descends pour annuler |
+| Le portail du tutoriel | Un portail au spawn. Reste dessus 3 secondes pour lancer la visite ; descends pour annuler |
 | `/tutorial begin <id>` | Commence ou reprend un tutoriel |
 
 Tu peux changer les touches du tutoriel dans **Options, Contrôles, Touches**, sous **Mod Arffornia**.

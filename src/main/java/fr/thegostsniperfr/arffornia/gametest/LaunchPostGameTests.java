@@ -201,7 +201,7 @@ public final class LaunchPostGameTests {
 
     private static long chatLines(ServerPlayer player) {
         return ClientPackets.vanillaSentTo(player, ClientboundSystemChatPacket.class)
-                .filter(line -> line.content().getString().contains("space_elevator.built") || line.content().getString().contains("launch site")).count();
+                .filter(line -> line.content().getString().contains("space_elevator.built") || line.content().getString().contains("built your Space Elevator")).count();
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)

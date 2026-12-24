@@ -282,11 +282,12 @@ final class RocketRenderer {
         RocketLights lights = site.lights;
         boolean isGroundSeen = frustum.isVisible(around(site.centre, HALF, HEIGHT));
         // The ship and the boosters fly far above the site; the rest of the moving parts stays with it.
-        double top = 0;
+        double top = 0, nearestFlying = Double.POSITIVE_INFINITY;
         for (var part : new RocketBone[] {RocketBone.SHIP,
                 RocketBone.BOOSTER_L, RocketBone.BOOSTER_R}) {
             if (pose.get(part, RocketPose.SHOWN) > 0) {
                 top = Math.max(top, pose.get(part, RocketPose.Y) / 16);
+                nearestFlying = Math.min(nearestFlying, fromHull(eye, pose, part, site.level().tip() / 16));
             }
         }
         boolean flying = top > 0 && frustum.isVisible(around(site.centre, 200, HEIGHT + top));
@@ -295,8 +296,11 @@ final class RocketRenderer {
         }
         Minecraft mc = Minecraft.getInstance();
         double nearest = Math.max(4, Math.sqrt(square(Math.max(0, Math.abs(eye.x) - HALF)) + square(Math.max(0, Math.abs(eye.z) - 20)) + square(Math.max(0, eye.y - HEIGHT))));
-        // The size in blocks of one pixel at that distance: smaller faces would only shimmer.
-        float smallest = (float) (nearest * 2 / projection.m11() / mc.getWindow().getHeight() * quality.pixels);
+        // The size in blocks of one pixel one block away: faces smaller than it at their distance would only shimmer.
+        double pixel = 2 / projection.m11() / mc.getWindow().getHeight() * quality.pixels;
+        float smallest = (float) (nearest * pixel);
+        // The guided view flies beside the rocket, far from the site.
+        float smallestMoving = (float) (Math.max(4, Math.min(nearest, nearestFlying)) * pixel);
         RocketMesh mesh = mesh(site.level().index());
         mesh.pose(pose, site.phase, site.sunk());
         if (RocketShaderPacks.inUse()) {
@@ -319,10 +323,16 @@ final class RocketRenderer {
             if (isGroundSeen) {
                 draw(mesh.fixed, mesh.fixed.atLeast(smallest));
             }
-            draw(mesh.moving, mesh.moving.atLeast(smallest));
+            draw(mesh.moving, mesh.moving.atLeast(smallestMoving));
         }
         shader.clear();
         mc.gameRenderer.lightTexture().turnOffLightLayer();
+    }
+
+    /** Blocks from the eye to the upright hull of a flying part. */
+    private static double fromHull(Vec3 eye, RocketPose pose, RocketBone part, double tall) {
+        double foot = (RocketMotion.PAD + pose.get(part, RocketPose.Y)) / 16, up = Math.max(0, Math.max(foot - eye.y, eye.y - foot - tall));
+        return Math.sqrt(square(eye.x - pose.get(part, RocketPose.X) / 16) + square(eye.z - pose.get(part, RocketPose.Z) / 16) + square(up));
     }
 
     /** Before the shader is applied. */

@@ -73,7 +73,7 @@ public final class RocketScene {
 
     /** The rocket of the live scene, for the client's log line. */
     public static Optional<RocketPad> live(ServerLevel level) {
-        return ElevatorSite.elevatorsNear(level, level.players().getFirst().blockPosition(), 200).stream().findFirst().map(SpaceElevatorBlockEntity::pad);
+        return level.players().stream().findFirst().flatMap(player -> ElevatorSite.elevatorsNear(level, player.blockPosition(), 200).stream().findFirst()).map(SpaceElevatorBlockEntity::pad);
     }
 
     static List<Shot> pictures(ServerLevel level, ServerPlayer player, BlockPos base) {

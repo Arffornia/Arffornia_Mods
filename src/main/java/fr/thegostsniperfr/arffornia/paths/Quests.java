@@ -328,7 +328,13 @@ public final class Quests {
                 SENDING.remove(player);
                 round.complete(null);
             }
-        }, server);
+        }, server).exceptionally(error -> {
+            Arffornia.LOGGER.error("Quests: taking the answer on {} for {} failed", entry.quest(), player, error);
+            QuestOutbox.get(server).retryLater(entry);
+            SENDING.remove(player);
+            round.complete(null);
+            return null;
+        });
     }
 
     /** @return whether to go on with the next one */

@@ -406,4 +406,27 @@ public final class QuestGameTests {
         leaveServer(respawned);
         helper.succeed();
     }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void anErrorWhileTakingAnAnswerDoesNotBlockTheNextReports(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        TriggerBus.fire(player, TriggerEvent.of("tutorial_completed", Map.of("tutorial", TutorialUi.NEW_PLAYER.toString(), "party", 1)));
+        craftClocks(player, 3);
+        Quests.onKitWaiting(ignored -> {
+            throw new IllegalStateException("thrown by the test");
+        });
+        try {
+            TriggerBus.fire(player, TriggerEvent.of("advancement_earned", Map.of("advancement", "minecraft:story/root")));
+        } finally {
+            Quests.onKitWaiting(ignored -> {
+            });
+        }
+
+        TriggerBus.fire(player, TriggerEvent.of("place_block", Map.of("block", "minecraft:stone")).at(new BlockPos(1, 1, 1)));
+        TriggerBus.fire(player, TriggerEvent.of("place_block", Map.of("block", "minecraft:stone")).at(new BlockPos(2, 1, 1)));
+
+        helper.assertTrue(reports(player).contains(PIPES) && unsent(player).isEmpty(), "the next quest is sent, got " + reports(player));
+        leaveServer(player);
+        helper.succeed();
+    }
 }

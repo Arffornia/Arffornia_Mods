@@ -42,6 +42,8 @@ final class MachineModelsScene {
     private static final int APART = 160;
     /** One whole cycle of the Smelter's model, two ticks a frame. */
     private static final int CYCLE_FRAMES = 60;
+    /** Two passes of a slat of the belt. */
+    private static final int BELT_FRAMES = 10;
     /** One step of the Assembler's line, from a stop to the same stop of the next part. */
     private static final int LINE_FRAMES = 50;
 
@@ -61,9 +63,12 @@ final class MachineModelsScene {
         shots.add(frames("smelter_start", floor.add(3.2, EYE, 4.2), floor.add(0.4, 1, 0.6), NOON, working, run, 30));
         shots.addAll(around("smelter_working", floor, 5.2, NOON, working, nothing()));
         shots.add(frames("smelter_cast", floor.add(4.6, EYE, 1.2), floor.add(1.2, 1, 0), NOON, working, nothing(), CYCLE_FRAMES));
+        // the belt runs in the crown, seen from a block as high as the machine
+        shots.add(frames("smelter_belt", floor.add(0.8, 3 + EYE, 2.4), floor.add(0, 2.8, 0), NOON, working, nothing(), BELT_FRAMES));
         shots.addAll(around("smelter_night", floor, 5.2, MIDNIGHT, working, nothing()));
         shots.add(frames("smelter_blocked", floor.add(4.6, EYE, 1.2), floor.add(1.2, 1, 0), NOON,
                 ignored -> machine(level, controller).blocked(), ignored -> fillOutputs(machine(level, controller), new ItemStack(ModItems.BLISTER_STEEL_INGOT.get(), 64)), CYCLE_FRAMES + 15));
+        shots.add(frames("smelter_belt_stopped", floor.add(0.8, 3 + EYE, 2.4), floor.add(0, 2.8, 0), NOON, ignored -> machine(level, controller).blocked(), nothing(), BELT_FRAMES));
 
         BlockPos kinetic = controller.offset(APART, 0, 0);
         formed(level, player, kinetic, ModBlocks.SMELTER_CONTROLLER.get());

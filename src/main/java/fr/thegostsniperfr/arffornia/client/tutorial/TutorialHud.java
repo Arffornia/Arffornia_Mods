@@ -273,7 +273,7 @@ public final class TutorialHud {
 
     /** Pins the goal line of a delivery for screenshots, or lets it follow the game again. */
     public static void showDeliveryForTests(@Nullable ClientboundUpdateTargetNamePacket goal, Item item, int given, int asked) {
-        GoalReminder.pin(goal, new GoalReminder.Share(item, given, asked));
+        GoalReminder.pin(goal, new GoalReminder.Share(item, given, asked, 0));
     }
 
     private static void drawTargetLine(GuiGraphics g, GoalReminder shown) {
@@ -308,6 +308,9 @@ public final class TutorialHud {
             ArfKit.lines(g, lines, BrandPaint.SIZE, NAME_LINE, x + 6 + WANT_ICON, under + Math.max(0, (NEED_ROW - lines.size() * NAME_LINE) / 2), BrandPaint.TEXT);
         }
         ArfKit.lines(g, noteLines(shown), BrandPaint.SIZE, NAME_LINE, x + 6, under + wantHeight(shown), BrandPaint.MUTED);
+        if (SyncedProgressionState.goal().kind() == ClientboundUpdateTargetNamePacket.Kind.LESSON) {
+            g.fill(x, y + h - 2, x + (int) (WIDTH * TutorialClientEvents.holdProgress()), y + h, BrandPaint.ORANGE);
+        }
     }
 
     private static void tookPlace(int x, int y, int h) {

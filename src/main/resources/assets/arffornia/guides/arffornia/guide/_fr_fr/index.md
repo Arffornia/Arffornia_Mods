@@ -5,11 +5,11 @@ navigation:
 
 # Guide d'Arffornia
 
-Tout pour construire ton usine : machines, multiblocs et leurs recettes.
+Tout pour construire ton usine : machines, multiblocs et leurs recettes.
 
 ## Premiers pas
 
-Nouveau sur Arffornia ? Les tutoriels, les règles en une page et une page pour les bâtisseurs.
+Nouveau sur Arffornia ? Les tutoriels, les règles en une page et une page pour les bâtisseurs.
 
 <SubPages id="getting-started/index.md" icons={true} />
 

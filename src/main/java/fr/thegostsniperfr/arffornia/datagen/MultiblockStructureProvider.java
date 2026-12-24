@@ -544,7 +544,7 @@ public final class MultiblockStructureProvider implements DataProvider {
         keys.forEach((key, value) -> value.getOptionalValue(value.getBlock() instanceof PortBlock ? PortBlock.FACING : HorizontalDirectionalBlock.FACING)
                 .filter(facing -> facing != Direction.NORTH).ifPresent(facing -> facings.put(key, facing.getSerializedName())));
         String title = langValue(langCode, "block." + Arffornia.MODID + "." + id);
-        String page = GuideMarkdown.multiblockPage(language, title, trigger, List.of(layers), blockIds, facings, notes);
+        String page = GuideMarkdown.multiblockPage(language, title, trigger, MaterialRecipeProvider.madeBy(id), List.of(layers), blockIds, facings, notes);
         String folder = language == GuideMarkdown.Language.EN ? "" : "_" + langCode + "/";
         byte[] content = page.getBytes(StandardCharsets.UTF_8);
         try {

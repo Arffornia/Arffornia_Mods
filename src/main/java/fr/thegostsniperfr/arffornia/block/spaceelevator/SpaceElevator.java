@@ -14,6 +14,8 @@ import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
@@ -73,6 +75,12 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
     public SpaceElevator(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(FACING, Direction.NORTH));
+    }
+
+    /** The placed block is the launch post of the Elevator; the item that builds it keeps the name of the whole. */
+    @Override
+    public MutableComponent getName() {
+        return Component.translatable("gui.arffornia.space_elevator.title");
     }
 
     // --- Waterlogging ---

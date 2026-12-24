@@ -21,6 +21,11 @@ public final class AchievementToasts {
         tick();
     }
 
+    /** Whether one is on screen or waits for its turn. */
+    public static boolean isBusy() {
+        return !QUEUE.isEmpty() || Util.getMillis() < nextAt;
+    }
+
     public static void tick() {
         long now = Util.getMillis();
         if (QUEUE.isEmpty() || now < nextAt) {

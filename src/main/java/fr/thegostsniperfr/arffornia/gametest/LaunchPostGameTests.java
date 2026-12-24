@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.gametest;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
@@ -11,6 +12,7 @@ import fr.thegostsniperfr.arffornia.sound.ArfSound;
 import fr.thegostsniperfr.arffornia.sound.ModSounds;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,6 +63,15 @@ public final class LaunchPostGameTests {
     private static void close(GameTestHelper helper, FakePlayer player, SpaceElevatorMenu menu) {
         player.containerMenu = player.inventoryMenu;
         SpaceElevatorBuildGameTests.forget(helper, menu.blockEntity);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void thePlacedBlockIsNamedLaunchPostAndItsItemSpaceElevator(GameTestHelper helper) {
+        Component block = ModBlocks.SPACE_ELEVATOR.get().getName(), item = new ItemStack(ModBlocks.SPACE_ELEVATOR.get()).getHoverName();
+
+        helper.assertTrue(block.equals(Component.translatable("gui.arffornia.space_elevator.title")), "the block is the launch post, got " + block);
+        helper.assertTrue(item.equals(Component.translatable("block.arffornia.space_elevator")), "the item keeps its name, got " + item);
         helper.succeed();
     }
 
@@ -201,7 +212,7 @@ public final class LaunchPostGameTests {
 
     private static long chatLines(ServerPlayer player) {
         return ClientPackets.vanillaSentTo(player, ClientboundSystemChatPacket.class)
-                .filter(line -> line.content().getString().contains("space_elevator.built") || line.content().getString().contains("launch site")).count();
+                .filter(line -> line.content().getString().contains("space_elevator.built") || line.content().getString().contains("built your Space Elevator")).count();
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)

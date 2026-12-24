@@ -11,8 +11,8 @@ item_ids:
 
 # Champ d'héliostats
 
-Des miroirs posés au sol renvoient la lumière du soleil vers un <ItemLink id="arffornia:heliostat_receiver" optional /> en haut d'une tour.
-Le récepteur fait bouillir l'eau en vapeur, et une <ItemLink id="arffornia:steam_turbine" optional /> transforme la vapeur en FE.
+Des miroirs posés au sol renvoient la lumière du soleil vers un <ItemLink id="arffornia:heliostat_receiver" /> en haut d'une tour.
+Le récepteur fait bouillir l'eau en vapeur, et une <ItemLink id="arffornia:steam_turbine" /> transforme la vapeur en FE.
 
 <GameScene zoom="3">
   <Block id="arffornia:machine_casing" x="3" y="0" z="3" />
@@ -34,8 +34,8 @@ Le récepteur fait bouillir l'eau en vapeur, et une <ItemLink id="arffornia:stea
 ## Le construire
 
 1. Pose le récepteur en haut d'une tour et amène-lui de l'eau par un tuyau.
-2. Pose des miroirs (<ItemLink id="arffornia:heliostat_mirror" optional />) autour de la tour, à 16 blocs du récepteur au plus.
-3. Utilise la <ItemLink id="arffornia:wrench" optional /> sur un miroir, puis sur le récepteur, pour les relier. Un miroir sert un seul récepteur.
+2. Pose des miroirs (<ItemLink id="arffornia:heliostat_mirror" />) autour de la tour, à 16 blocs du récepteur au plus.
+3. Utilise la <ItemLink id="arffornia:wrench" /> sur un miroir, puis sur le récepteur, pour les relier. Un miroir sert un seul récepteur.
 4. Envoie la vapeur du récepteur vers une turbine à vapeur. Le récepteur pousse aussi la vapeur dans une turbine qui le touche.
 
 Fais un clic droit sur le récepteur pour voir combien de miroirs sont au soleil, sa chaleur et ses réservoirs.

@@ -12,6 +12,11 @@ import fr.thegostsniperfr.arffornia.help.NextSteps;
 import fr.thegostsniperfr.arffornia.network.ClientboundNextStepsPacket;
 import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.TargetNameSync;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.tutorial.telemetry.TutorialTelemetry;
 import fr.thegostsniperfr.arffornia.util.ServerLang;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -48,6 +53,9 @@ public final class TutorialUi implements TutorialHooks {
     /** The lesson that links a Smelter to an Assembler, in a plot, then the same line at home. */
     public static final ResourceLocation FIRST_LINE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "first_line");
     public static final ResourceLocation FIRST_LINE_HOME = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "first_line_home");
+    private static final String FIRST_POWER = "tutorial/first_power";
+    /** What only a Smelter linked to an Assembler makes. */
+    private static final String LINE_PART = Arffornia.MODID + ":tarred_plank";
     public static final ResourceLocation FIRST_STEPS = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "first_steps");
     /** The Tutorial chip stays until the player starts a tutorial or closes it. */
     public static final long CHIP_UNTIL_CLOSED = Long.MAX_VALUE;
@@ -97,6 +105,7 @@ public final class TutorialUi implements TutorialHooks {
         if (!session.def().id().equals(FIRST_STEPS)) {
             closeChip(player);
         }
+        TargetNameSync.send(player);
     }
 
     /** {@code first_steps} starts by itself after the card, so only a tutorial the player starts closes the chip. */
@@ -140,6 +149,7 @@ public final class TutorialUi implements TutorialHooks {
     public void left(TutorialDef def, ServerPlayer player, String stepId, LeaveReason reason) {
         cinematicEnded(player);
         send(player, ClientboundTutorialStepPacket.HIDDEN);
+        later(player, () -> TargetNameSync.send(player));
         if (def.id().equals(NEW_PLAYER) && (reason == LeaveReason.LEAVE || reason == LeaveReason.SKIP_TUTORIAL)) {
             later(player, () -> afterTour(player));
         }
@@ -153,6 +163,7 @@ public final class TutorialUi implements TutorialHooks {
         } else if (session.def().id().equals(FIRST_LINE) || session.def().id().equals(FIRST_STEPS)) {
             later(player, () -> startLineAtHome(player));
         }
+        later(player, () -> TargetNameSync.send(player));
     }
 
     @Override
@@ -223,6 +234,22 @@ public final class TutorialUi implements TutorialHooks {
     public boolean openMenu(ServerPlayer player) {
         send(player, menuPacket(player, ""));
         return true;
+    }
+
+    /**
+     * The title of the line lesson while the player should take it before anything else: First power is delivered, the
+     * next goals ask for parts of two linked machines, and nothing else teaches that. Empty once it is finished or put
+     * off, while a tutorial runs, or when the team already delivered such a part.
+     */
+    public static Optional<Component> dueLesson(ServerPlayer player) {
+        TutorialStatus status = player.getData(ModAttachments.TUTORIALS).progress(FIRST_LINE.toString()).status();
+        if (status == TutorialStatus.COMPLETED || status == TutorialStatus.SKIPPED || Tutorials.sessionOf(player.getUUID()).isPresent()) {
+            return Optional.empty();
+        }
+        Set<String> done = Progressions.find(player.server, Progressions.activeProgressionOf(player)).map(ProgressionSnapshot::completedKeys).orElse(Set.of());
+        Map<String, ProgressionModel.Rule> goals = ProgressionModels.current(player.server).milestones();
+        boolean lineRan = done.stream().map(goals::get).anyMatch(goal -> goal != null && goal.deliver().containsKey(LINE_PART));
+        return done.contains(FIRST_POWER) && !lineRan ? TutorialRegistry.get(FIRST_LINE).map(def -> def.title().render(language(player))) : Optional.empty();
     }
 
     private static void later(ServerPlayer player, Runnable task) {
@@ -394,6 +421,7 @@ public final class TutorialUi implements TutorialHooks {
             });
             case SKIP_TUTORIAL -> playable(arg).ifPresent(def -> {
                 Tutorials.skipTutorial(player, def.id());
+                TargetNameSync.send(player);
                 send(player, menuPacket(player, "tutorials"));
             });
             case LEAVE -> {
@@ -439,6 +467,12 @@ public final class TutorialUi implements TutorialHooks {
                     notice(player, ServerLang.translatable("gui.arffornia.tutorial.notice.rewind_too_soon"));
                 } else if (result == Tutorials.Rewind.NOT_LEADER) {
                     notice(player, leaderOnly(player));
+                }
+            }
+            case LESSON_LATER -> {
+                if (dueLesson(player).isPresent()) {
+                    Tutorials.putOff(player, FIRST_LINE);
+                    TargetNameSync.send(player);
                 }
             }
             case PREVIEW -> replayPreview(player);

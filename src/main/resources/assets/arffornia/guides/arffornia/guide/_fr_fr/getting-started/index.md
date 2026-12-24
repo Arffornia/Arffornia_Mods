@@ -8,6 +8,6 @@ navigation:
 
 # Premiers pas
 
-Nouveau sur Arffornia ? Commence ici. Rien n'est obligatoire : le jeu se joue entièrement sans tutoriel.
+Nouveau sur Arffornia ? Commence ici. Rien n'est obligatoire : le jeu se joue entièrement sans tutoriel.
 
 <SubPages />

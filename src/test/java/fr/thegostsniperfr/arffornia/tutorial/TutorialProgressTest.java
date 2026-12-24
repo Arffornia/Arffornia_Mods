@@ -51,6 +51,12 @@ class TutorialProgressTest {
     }
 
     @Test
+    void aLessonIsPutOffEvenWhenNeverStarted() {
+        assertEquals(TutorialStatus.SKIPPED, TutorialProgress.NOT_STARTED.putOff().status());
+        assertSame(TutorialProgress.NOT_STARTED, TutorialProgress.NOT_STARTED.skipped());
+    }
+
+    @Test
     void aSkippedTutorialCanBeBegunAgain() {
         TutorialProgress again = inProgressAt("deliver").skipped().begin(1, "arrival", 500);
 

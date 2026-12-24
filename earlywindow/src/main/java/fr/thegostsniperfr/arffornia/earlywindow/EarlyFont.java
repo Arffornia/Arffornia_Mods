@@ -1,59 +1,62 @@
 package fr.thegostsniperfr.arffornia.earlywindow;
 
 import static org.lwjgl.opengl.GL32C.*;
-import static org.lwjgl.stb.STBTruetype.*;
+import static org.lwjgl.util.freetype.FreeType.*;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
+import java.util.HashMap;
+import java.util.Map;
 import net.neoforged.fml.earlydisplay.SimpleBufferBuilder;
-import org.lwjgl.stb.STBTTAlignedQuad;
-import org.lwjgl.stb.STBTTFontinfo;
-import org.lwjgl.stb.STBTTPackContext;
-import org.lwjgl.stb.STBTTPackRange;
-import org.lwjgl.stb.STBTTPackedchar;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.util.freetype.FT_Face;
 
 /**
- * One of the title screen's font files at one size, only with the characters this window writes. FML's SimpleFont covers
- * ASCII, which cannot write French. Sizes and positions are physical pixels.
+ * One of the title screen's font files at one size, only with the characters this window writes. Rasterised by FreeType as
+ * Minecraft does: another library draws other letter widths, and small texts would look double while this window fades.
+ * Sizes and positions are physical pixels.
  */
 final class EarlyFont implements AutoCloseable {
-    private static final int MAX_ATLAS = 4096;
-    private final int[] alphabet;
-    private final int texture;
-    private int atlasSize = 256;
-    private final STBTTPackedchar.Buffer chars;
+    private static final int GAP = 2;
 
-    /** {@code pixels} an em, as in CSS; {@code alphabet} sorted. */
+    /** The bitmap's place in the atlas and its upper left corner from the pen, y downwards. */
+    private record Glyph(int u, int v, int w, int h, int left, int top, float advance) {}
+
+    private final Map<Integer, Glyph> glyphs = new HashMap<>();
+    private final int texture;
+    private final int atlasSize;
+
+    /** {@code pixels} an em. */
     EarlyFont(String file, int pixels, int[] alphabet) {
         ByteBuffer ttf = load(file);
-        this.alphabet = drawable(ttf, alphabet);
-        alphabet = this.alphabet;
-        IntBuffer codepoints = MemoryUtil.memAllocInt(alphabet.length).put(alphabet).flip();
-        chars = STBTTPackedchar.malloc(alphabet.length);
-        ByteBuffer bitmap = null;
-        try {
-            do {
-                atlasSize *= 2;
-                MemoryUtil.memFree(bitmap);
-                bitmap = MemoryUtil.memCalloc(atlasSize * atlasSize);
-            } while (!pack(ttf, pixels, codepoints, bitmap) && atlasSize < MAX_ATLAS);
-            texture = upload(bitmap);
+        long library = 0;
+        FT_Face face = null;
+        ByteBuffer atlas = null;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            var pointer = stack.mallocPointer(1);
+            check(FT_Init_FreeType(pointer));
+            library = pointer.get(0);
+            check(FT_New_Memory_Face(library, ttf, 0, pointer));
+            face = FT_Face.create(pointer.get(0));
+            check(FT_Set_Pixel_Sizes(face, pixels, pixels));
+            int size = 256;
+            while (!pack(face, alphabet, size, null)) size *= 2;
+            atlasSize = size;
+            atlas = MemoryUtil.memCalloc(size * size);
+            pack(face, alphabet, size, atlas);
+            texture = upload(atlas);
         } finally {
-            MemoryUtil.memFree(bitmap);
-            MemoryUtil.memFree(codepoints);
+            MemoryUtil.memFree(atlas);
+            if (face != null) FT_Done_Face(face);
+            if (library != 0) FT_Done_FreeType(library);
             MemoryUtil.memFree(ttf);
         }
     }
 
-    private static int[] drawable(ByteBuffer ttf, int[] wanted) {
-        try (STBTTFontinfo info = STBTTFontinfo.malloc()) {
-            if (!stbtt_InitFont(info, ttf)) throw new IllegalStateException("Bad font");
-            return java.util.Arrays.stream(wanted).filter(cp -> stbtt_FindGlyphIndex(info, cp) != 0).toArray();
-        }
+    private static void check(int error) {
+        if (error != 0) throw new IllegalStateException("FreeType error " + error);
     }
 
     private static ByteBuffer load(String file) {
@@ -65,17 +68,31 @@ final class EarlyFont implements AutoCloseable {
         }
     }
 
-    private boolean pack(ByteBuffer ttf, int pixels, IntBuffer codepoints, ByteBuffer bitmap) {
-        try (STBTTPackContext pc = STBTTPackContext.malloc(); STBTTPackRange.Buffer ranges = STBTTPackRange.calloc(1)) {
-            // A negative size is stb_truetype's STBTT_POINT_SIZE: em size, like CSS font-size.
-            ranges.get(0).font_size(-pixels).first_unicode_codepoint_in_range(0)
-                    .array_of_unicode_codepoints(codepoints).num_chars(alphabet.length).chardata_for_range(chars);
-            stbtt_PackBegin(pc, bitmap, atlasSize, atlasSize, 0, 1, 0L);
-            stbtt_PackSetOversampling(pc, 2, 1);
-            boolean fits = stbtt_PackFontRanges(pc, ttf, 0, ranges);
-            stbtt_PackEnd(pc);
-            return fits;
+    /** Rows of glyphs; without {@code atlas} only tells whether they fit. */
+    private boolean pack(FT_Face face, int[] alphabet, int size, ByteBuffer atlas) {
+        int x = GAP, y = GAP, row = 0;
+        for (int cp : alphabet) {
+            int index = FT_Get_Char_Index(face, cp);
+            if (index == 0) continue;
+            check(FT_Load_Glyph(face, index, FT_LOAD_RENDER));
+            var slot = face.glyph();
+            var bitmap = slot.bitmap();
+            int w = bitmap.width(), h = bitmap.rows(), pitch = bitmap.pitch();
+            if (x + w + GAP > size) {
+                x = GAP;
+                y += row + GAP;
+                row = 0;
+            }
+            if (x + w + GAP > size || y + h + GAP > size) return false;
+            if (atlas != null) {
+                ByteBuffer source = w * h == 0 ? null : bitmap.buffer(pitch * h);
+                for (int line = 0; line < h; line++) MemoryUtil.memCopy(MemoryUtil.memAddress(source, line * pitch), MemoryUtil.memAddress(atlas, (y + line) * size + x), w);
+                glyphs.put(cp, new Glyph(x, y, w, h, slot.bitmap_left(), -slot.bitmap_top(), slot.advance().x() / 64f));
+            }
+            x += w + GAP;
+            row = Math.max(row, h);
         }
+        return true;
     }
 
     private int upload(ByteBuffer bitmap) {
@@ -100,35 +117,31 @@ final class EarlyFont implements AutoCloseable {
         return codepoint == 0xA0 || codepoint == 0x202F ? ' ' : codepoint;
     }
 
-    private int index(int codepoint) {
-        return java.util.Arrays.binarySearch(alphabet, plain(codepoint));
-    }
-
     float width(String text) {
         float width = 0;
         for (int cp : text.codePoints().toArray()) {
-            int i = index(cp);
-            if (i >= 0) width += chars.get(i).xadvance();
+            Glyph g = glyphs.get(plain(cp));
+            if (g != null) width += g.advance();
         }
         return width;
     }
 
-    /** Emits the quads of one line, its baseline starting at ({@code left}, {@code baseline}), turned by {@code degrees} around (cx, cy). */
+    /** Emits the quads of one line that starts at ({@code left}, {@code baseline}), turned by {@code degrees} and scaled around (cx, cy). */
     void draw(SimpleBufferBuilder bb, String text, float left, float baseline, int colour, float cx, float cy, float degrees, float scale) {
-        float c = (float) Math.cos(Math.toRadians(degrees)) * scale, n = (float) Math.sin(Math.toRadians(degrees)) * scale;
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            var x = stack.floats(left);
-            var y = stack.floats(baseline);
-            STBTTAlignedQuad q = STBTTAlignedQuad.malloc(stack);
-            for (int cp : text.codePoints().toArray()) {
-                int i = index(cp);
-                if (i < 0) continue;
-                stbtt_GetPackedQuad(chars, atlasSize, atlasSize, i, x, y, q, false);
-                corner(bb, q.x0() - cx, q.y0() - cy, cx, cy, c, n, q.s0(), q.t0(), colour);
-                corner(bb, q.x1() - cx, q.y0() - cy, cx, cy, c, n, q.s1(), q.t0(), colour);
-                corner(bb, q.x0() - cx, q.y1() - cy, cx, cy, c, n, q.s0(), q.t1(), colour);
-                corner(bb, q.x1() - cx, q.y1() - cy, cx, cy, c, n, q.s1(), q.t1(), colour);
+        float c = (float) Math.cos(Math.toRadians(degrees)) * scale, n = (float) Math.sin(Math.toRadians(degrees)) * scale, x = left - cx, y = baseline - cy;
+        for (int cp : text.codePoints().toArray()) {
+            Glyph g = glyphs.get(plain(cp));
+            if (g == null) continue;
+            if (g.w() > 0) {
+                // A pixel of the empty gap around, so that turned letters have soft edges.
+                float x0 = x + g.left() - 1, y0 = y + g.top() - 1, x1 = x0 + g.w() + 2, y1 = y0 + g.h() + 2, s = atlasSize;
+                float u0 = (g.u() - 1) / s, v0 = (g.v() - 1) / s, u1 = (g.u() + g.w() + 1) / s, v1 = (g.v() + g.h() + 1) / s;
+                corner(bb, x0, y0, cx, cy, c, n, u0, v0, colour);
+                corner(bb, x1, y0, cx, cy, c, n, u1, v0, colour);
+                corner(bb, x0, y1, cx, cy, c, n, u0, v1, colour);
+                corner(bb, x1, y1, cx, cy, c, n, u1, v1, colour);
             }
+            x += g.advance();
         }
     }
 
@@ -139,6 +152,5 @@ final class EarlyFont implements AutoCloseable {
     @Override
     public void close() {
         glDeleteTextures(texture);
-        chars.free();
     }
 }

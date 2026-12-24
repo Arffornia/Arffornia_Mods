@@ -33,6 +33,7 @@ dependencies {
     compileOnly "org.lwjgl:lwjgl-glfw:${lwjglVersion}"
     compileOnly "org.lwjgl:lwjgl-opengl:${lwjglVersion}"
     compileOnly "org.lwjgl:lwjgl-stb:${lwjglVersion}"
+    compileOnly "org.lwjgl:lwjgl-freetype:${lwjglVersion}"
     compileOnly 'org.slf4j:slf4j-api:2.0.9'
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     // FML's own JSON library, on the classpath before Minecraft
@@ -44,7 +45,7 @@ dependencies {
     testImplementation "net.neoforged.fancymodloader:earlydisplay:${fmlVersion}"
     testImplementation "net.neoforged.fancymodloader:loader:${fmlVersion}"
     testImplementation 'com.google.code.gson:gson:2.10.1'
-    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-stb', 'lwjgl-tinyfd'].each { lib ->
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-stb', 'lwjgl-freetype', 'lwjgl-tinyfd'].each { lib ->
         testImplementation "org.lwjgl:${lib}:${lwjglVersion}"
         lwjglNatives.each { testRuntimeOnly "org.lwjgl:${lib}:${lwjglVersion}:${it}" }
     }

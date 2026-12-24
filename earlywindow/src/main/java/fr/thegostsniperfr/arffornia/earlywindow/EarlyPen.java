@@ -141,16 +141,17 @@ final class EarlyPen extends TitlePen implements AutoCloseable {
 
     /** The yellow line of the day, tilted around the design point (x, y) as the title screen does it. */
     void splash(SplashLayout splash, float x, float y, float pulse) {
-        int pixels = Math.max(8, Math.round(splash.size() * k));
+        // Twice the size on screen, like the title screen's own picture of it.
+        int pixels = 2 * Math.max(8, Math.round(splash.size() * k)), step = Math.round(pixels * SplashLayout.LINE_HEIGHT), drop = Math.max(1, pixels / 12);
         EarlyFont font = font(DISPLAY, pixels);
-        float cx = x(x), cy = y(y), step = pixels * SplashLayout.LINE_HEIGHT, drop = pixels / 12f;
+        float cx = x(x), cy = y(y);
         textured(font.texture(), ElementShader.RenderType.FONT, GL_SRC_ALPHA, () -> {
             for (int pass = 0; pass < 2; pass++) {
                 for (int i = 0; i < splash.lines().size(); i++) {
                     String line = splash.lines().get(i);
                     float offset = pass == 0 ? drop : 0, left = cx - font.width(line) / 2 + offset;
                     float baseline = cy + step * (i + 0.5f - splash.lines().size() / 2f) + pixels * 0.35f + offset;
-                    font.draw(bb, line, left, baseline, abgr(pass == 0 ? YELLOW_SHADOW : YELLOW), cx, cy, SplashLayout.ANGLE_DEGREES, pulse);
+                    font.draw(bb, line, left, baseline, abgr(pass == 0 ? YELLOW_SHADOW : YELLOW), cx, cy, SplashLayout.ANGLE_DEGREES, pulse / 2);
                 }
             }
         });

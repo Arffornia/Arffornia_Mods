@@ -627,6 +627,7 @@
   "gui.arffornia.tutorial.right_click": "Right Click",
   "gui.arffornia.tutorial.machine.fuel": "This slot is the fire. Shift-click your coal to fill it.",
   "gui.arffornia.tutorial.machine.input": "These slots take the ingredients. Shift-click the outlined items.",
+  "gui.arffornia.tutorial.machine.fluid": "The ingredients are in. Now pour the fluid in through the fluid port, outside.",
   "gui.arffornia.tutorial.machine.working": "It works by itself now. The result lands in the outlined slot.",
   "gui.arffornia.tutorial.machine.output": "It is done. Take the result.",
   "gui.arffornia.tutorial.key_unset": "%s: key not set",

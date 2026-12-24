@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.network;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorGoals;
 import fr.thegostsniperfr.arffornia.progression.web.TargetMilestones;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -31,7 +32,8 @@ public record ServerboundTargetMilestoneKeyPacket(Optional<String> milestoneKey)
                 return;
             }
             String key = packet.milestoneKey().orElse(null);
-            if ((key != null && !ServerPayloadChecks.isMilestoneKey(key)) || !ServerPayloadChecks.allowRequest(player, "target", COOLDOWN_MS)) {
+            if ((key != null && !ServerPayloadChecks.isMilestoneKey(key)) || !ServerPayloadChecks.allowRequest(player, "target", COOLDOWN_MS)
+                    || !TutorialSandbox.applies(player) && !ServerPayloadChecks.allowTargetChange(player)) {
                 PacketDistributor.sendToPlayer(player, new ClientboundTargetMilestoneResultPacket(packet.milestoneKey(), false));
                 return;
             }

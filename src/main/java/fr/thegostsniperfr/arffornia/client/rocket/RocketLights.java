@@ -21,7 +21,7 @@ final class RocketLights {
 
     /** Bells on the ship then the boosters, in model pixels at rest. */
     private static final double[][] BELLS = {{0, 24}, {-21, -12}, {21, -12}, {RocketMotion.BX, 0}, {-RocketMotion.BX, 0}};
-    private static final double[][] FLOODS = {{-3.88, 64.3, -5.8}, {3.88, 64.3, -5.8}, {-8.9, 9.6, 11.3}, {8.9, 9.6, 11.3}, {-4.6, 44.4, -7.2}, {4.6, 44.4, -7.2}};
+    private static final double[][] FLOODS = {{-3.88, 64.3, -5.8}, {3.88, 64.3, -5.8}, {-4.6, 44.4, -7.2}, {4.6, 44.4, -7.2}};
     private static final double[][] BEACONS = {{-3, 65.6, -11}, {3, 65.6, -11}, {0, 70.6, -9}};
 
     final float[] lights = new float[6 * 4];

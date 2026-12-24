@@ -25,16 +25,19 @@ ASSETS = ROOT / "src/main/resources/assets/arffornia"
 SITE = ROOT / "src/main/resources/arffornia/rocket/site.txt"
 MOVING = {name.lower() for name in re.findall(r"\b[A-Z][A-Z0-9_]+\b", re.search(r"enum RocketBone \{(.*?);", (
     ROOT / "src/main/java/fr/thegostsniperfr/arffornia/rocket/RocketBone.java").read_text(), re.S).group(1))}
-# Marks of later flights, which nothing shows yet; the launch post, for which the game's own console stands; the lamp posts, which stood in the ways through.
-DROPPED = re.compile(r"^(badge\d|mark\d|post|ms_c\d|lp_\w+)$")
-# The same for loose cubes: the dock under the post, its rails, and a drawn console that answered nobody.
-DROPPED_CUBES = re.compile(r"^(dock(_\w+)?|pad_(foot|plate|slab)|column(_head)?|desk|lever_\w+|conduit(_port)?)([#-]?\d+)*$")
+# Marks of later flights, which nothing shows yet; the launch post, for which the game's own console stands; everything around the pad,
+# which stays 24 x 30 blocks at every level: side quays, tanks, wheel, power hall, paths, fences, signs and lamp posts.
+DROPPED = re.compile(r"^(badge\d|mark\d|post|ms_c\d|lp_\w+|lm_[lr]|(stand|pal|miss)[12]|ground_\d|kerb_\d_\d|studs_go|bar_[lr]|in_\w+|farm|pipes_\w+|plot_\w+)$")
+# The same for loose cubes: the dock under the post, its rails, a drawn console that answered nobody, and the drains and their covers.
+DROPPED_CUBES = re.compile(r"^(gr_\w+|dock(_\w+)?|pad_(foot|plate|slab)|column(_head)?|desk|lever_\w+|conduit(_port)?)([#-]?\d+)*$")
 # The motion hangs the hook this far under the top of its ropes; the model's ropes are shorter, and left a gap once stretched.
 ROPE_LENGTH = 100
 # Which build step raises a bone; everything else belongs to the first one.
 STEPS = [(3, re.compile(r"^(slew|ship|booster_\w+|bst|in_\w+|plot_\w+|pipes_\w+|hose_\w+|yard4|soot\w*|mv_qd_\w+)$")),
          (2, re.compile(r"^(bay\d?|tw_top|carriage|fl_g\w|mast_top|mv_lift|frost_t\w)$"))]
 CONTROLLER = (0, 0, 9)
+# The site's ground, x then z: players build right up to it, so no level may pass it. The tower's railings lean out by a hair.
+GROUND = (-12, 12, -12, 18)
 # What leaves the pad, and what lies on its skin or in its hold: no wall of its own.
 FLYING = ("ship", "booster_l", "booster_r")
 SKIN = re.compile(r"^(load|soot|frost)")
@@ -259,7 +262,7 @@ def main():
             lines.append(f"port {level} {name[4:]} {cell[0]} {cell[1]} {cell[2]}")
         rows = {}
         for cell, (step, clouds, _) in cells.items():
-            if cell == CONTROLLER or cell == (CONTROLLER[0], 1, CONTROLLER[2]) or cell[1] < 0 or cell in taken:
+            if cell == CONTROLLER or cell == (CONTROLLER[0], 1, CONTROLLER[2]) or cell[1] < 0 or cell in taken or not (GROUND[0] <= cell[0] < GROUND[1] and GROUND[2] <= cell[2] < GROUND[3]):
                 continue
             mask = octants(np.concatenate(clouds))
             if mask or cell[1] == 0:

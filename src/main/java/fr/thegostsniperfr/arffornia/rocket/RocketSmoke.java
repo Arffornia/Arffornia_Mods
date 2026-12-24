@@ -251,7 +251,6 @@ public final class RocketSmoke {
                 b.add(s * (BX + BOOSTER_RADIUS) / 16, shoulder, 0.2, b.in(0, 8), s * b.in(1.6, 3.8), b.in(-0.5, 0.5), b.in(-1, 1.6), b.in(1.4, 3), 0.12, b.in(0.4, 0.95), 1.2, 2.4, STEAM, 0, 0.3);
             }
             for (int i = 0; i < 55 * share; i++) {
-                b.add(s * 5.75, 11.2, -12.3, b.in(0, 8), b.in(-0.5, 0.5), b.in(1, 2.4), b.in(-0.5, 0.5), b.in(1.2, 2.4), 0.14, b.in(0.4, 0.8), 0.7, 0.01, STEAM, 0, 0.3);
                 b.add(s * 1.375, HOSE_Y / 16 - 0.25, -2.8, b.in(0, 8), s * b.in(0.2, 1), b.in(-1.4, -0.4), b.in(-0.8, 0.4), b.in(1, 2), 0.15, b.in(0.5, 0.9), 0.8, 1, STEAM, 0, 0.3);
             }
         }

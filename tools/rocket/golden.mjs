@@ -4,6 +4,8 @@
 import fs from "node:fs";
 import path from 'node:path';
 const { launchPose, idlePose, timing } = await import(path.resolve(process.argv[2], 'c5_motion.mjs'));
+// The game keeps the two docks in front at every level.
+for (const l of (await import(path.resolve(process.argv[2], 'c5_spec.mjs'))).LEVELS) l.stands = [0, 3];
 // Two choices of the game after players saw the flight: the tower lowers the rocket faster than the page, and the grid fins open once the booster is upright, not while it turns.
 const FASTER = [3, 7, 12];
 for (const level of [0, 1, 2, 3]) for (const g of [0, 1, 2]) {

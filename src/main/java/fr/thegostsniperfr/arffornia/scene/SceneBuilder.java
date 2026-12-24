@@ -403,7 +403,7 @@ public final class SceneBuilder {
                 .filter(pos -> level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.original().is(block)).findFirst()
                 .map(pos -> {
                     BlockState built = ((MultiblockPartBlockEntity) level.getBlockEntity(pos)).original();
-                    Direction front = built.getValue(BlockStateProperties.FACING);
+                    Direction front = built.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElseGet(() -> built.getValue(BlockStateProperties.FACING));
                     Vec3 centre = Vec3.atCenterOf(pos);
                     Vec3 eye = centre.add(Vec3.atLowerCornerOf(front.getNormal()).scale(1.6)).add(0.3, 0.4, 0.3);
                     return new Shot(name + "_" + BuiltInRegistries.BLOCK.getKey(block).getPath(), eye, centre, Optional.empty(), ready, server -> {

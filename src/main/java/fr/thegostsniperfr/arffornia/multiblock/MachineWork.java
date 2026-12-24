@@ -58,7 +58,7 @@ public final class MachineWork {
     public static Optional<MachineRecipe> first(RecipeManager recipes, MultiblockDefinition machine) {
         return recipes.getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream()
                 .filter(holder -> holder.value().machine().equals(machine.id()) && !holder.value().results().isEmpty())
-                .filter(holder -> holder.value().ingredients().stream().allMatch(ingredient -> ingredient.getItems().length > 0))
+                .filter(holder -> holder.value().ingredients().stream().noneMatch(ingredient -> ingredient.ingredient().hasNoItems()))
                 .min(Comparator.comparing((RecipeHolder<MachineRecipe> holder) -> holder.value().stage().isPresent())
                         .thenComparing(holder -> !holder.value().fluidIngredients().isEmpty() || !holder.value().fluidResults().isEmpty())
                         .thenComparing(holder -> !holder.value().ingredients().stream().allMatch(ingredient -> isVanilla(known(ingredient.getItems()))))

@@ -14,7 +14,9 @@ import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.recipe.AcceleratorRecipe;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -261,6 +263,17 @@ public final class MachineSheetGameTests {
 
     private static List<Item> firstProducts(GameTestHelper helper, RecipeManager recipes, Block controller) {
         return MachineWork.first(recipes, sheet(helper, controller).plan().definition()).stream().flatMap(recipe -> recipe.results().stream()).map(ItemStack::getItem).toList();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aRecipeWithAnEmptyTagIsNotTheFirstToTry(GameTestHelper helper) {
+        MachineRecipe unfilled = new MachineRecipe(id("smelter"), Optional.empty(), List.of(SizedIngredient.of(TagKey.create(Registries.ITEM, id("test/unfilled")), 1)),
+                List.of(new ItemStack(Items.DIAMOND)), 0, 20);
+
+        List<Item> products = firstProducts(helper, pack(helper, Stream.of(new RecipeHolder<>(id("test_unfilled"), unfilled))), ModBlocks.SMELTER_CONTROLLER.get());
+
+        helper.assertTrue(products.isEmpty(), "Got " + products);
+        helper.succeed();
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)

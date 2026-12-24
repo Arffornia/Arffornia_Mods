@@ -13,6 +13,7 @@ import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanView;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
+import fr.thegostsniperfr.arffornia.multiblock.MachineWork;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
@@ -103,6 +104,7 @@ public final class MachineSheetScreen extends FitScreen {
     private boolean isWide;
     private List<Stock.Need> listed = List.of();
     private List<MultiblockDefinition> machines = List.of();
+    private Component about = Component.empty();
 
     private MachineSheetScreen(MultiblockDefinition definition, @Nullable Screen parent) {
         super(definition.master().getName());
@@ -277,7 +279,7 @@ public final class MachineSheetScreen extends FitScreen {
             }
         });
         // new buttons would lose the drag in progress
-        if (!isDragging() && (!needs().equals(listed) || !machines().equals(machines))) {
+        if (!isDragging() && (!needs().equals(listed) || !Stock.offered(sheet.plan().definition()).equals(machines))) {
             refresh();
         }
     }
@@ -369,7 +371,8 @@ public final class MachineSheetScreen extends FitScreen {
         isWide = panelW >= WIDE;
         hovered = null;
         listed = needs();
-        machines = machines();
+        machines = Stock.offered(sheet.plan().definition());
+        about = about();
         addRail();
         add(pushed(panelX + panelW - GAP - closeWidth(), panelY + 5, closeWidth(), 18, CLOSE, false, this::onClose));
         // drawn under its buttons, but asked after them where a click goes
@@ -398,11 +401,6 @@ public final class MachineSheetScreen extends FitScreen {
 
     private static int closeWidth() {
         return ArfPlate.buttonWidth(CLOSE);
-    }
-
-    /** The machines the guide proposes, and the one the player looks at whatever led them to it. */
-    private List<MultiblockDefinition> machines() {
-        return MachineSheet.machines().stream().filter(machine -> machine.id().equals(sheet.plan().definition().id()) || Stock.isOffered(machine)).toList();
     }
 
     private void addRail() {
@@ -583,9 +581,14 @@ public final class MachineSheetScreen extends FitScreen {
         ArfPlate.plate(g, panelX, panelY, panelW, panelH, 6, ArfPlate.EDGE);
         ArfKit.chamfer(g, panelX + 1, panelY + 1, rail() - 1, panelH - 2, 5.6F, 0, 0, 0, 0xFF150F18);
         float x = viewX() + ArfKit.text(g, title(), ArfKit.Font.DISPLAY, ArfKit.DISPLAY, viewX(), panelY + 7, ArfPlate.TITLE, TutorialPaint.Align.LEFT) + 7;
-        String key = "gui.arffornia.guide.about." + sheet.plan().definition().id().getPath();
-        Component about = Language.getInstance().has(key) ? Component.translatable(key) : Component.empty();
         ArfKit.centredText(g, ArfKit.fit(about, ArfKit.Font.TEXT, ArfKit.CAPTION, panelX + panelW - GAP - closeWidth() - 8 - x), ArfKit.Font.TEXT, ArfKit.CAPTION, x, panelY + 5, 18, QUIET, TutorialPaint.Align.LEFT);
+    }
+
+    /** What the machine is for, or that it is of no use yet: a player must read it before they gather the blocks. */
+    private Component about() {
+        MultiblockDefinition machine = sheet.plan().definition();
+        String key = "gui.arffornia.guide.about." + (MachineWork.hasWork(minecraft.level.getRecipeManager(), machine) ? machine.id().getPath() : "no_recipe");
+        return Language.getInstance().has(key) ? Component.translatable(key) : Component.empty();
     }
 
     Component title() {

@@ -36,7 +36,9 @@ public final class Stock {
     /** The machines worth building with the loaded recipes; null until asked for, and again when the server sends other recipes. */
     @Nullable
     private static List<MultiblockDefinition> useful;
-    /** The definitions {@link #useful} was read from. */
+    /** Every machine in the order of the list; sorting them builds all their plans. */
+    private static List<MultiblockDefinition> sorted = List.of();
+    /** The definitions {@link #useful} and {@link #sorted} were read from. */
     private static List<MultiblockDefinition> known = List.of();
 
     /** One line of a list. */
@@ -96,14 +98,23 @@ public final class Stock {
         }
     }
 
+    /** The machines the guide proposes, and {@code shown} whatever led the player to it. */
+    static List<MultiblockDefinition> offered(MultiblockDefinition shown) {
+        if (known != MultiblockDefinitions.client()) {
+            known = MultiblockDefinitions.client();
+            sorted = MachineSheet.machines();
+            useful = null;
+        }
+        return sorted.stream().filter(machine -> machine.id().equals(shown.id()) || isOffered(machine)).toList();
+    }
+
     /** Whether the guide proposes {@code machine}: it is worth building here, the player has or had its controller, or they are in creative. */
-    static boolean isOffered(MultiblockDefinition machine) {
+    private static boolean isOffered(MultiblockDefinition machine) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             return false;
         }
-        if (useful == null || known != MultiblockDefinitions.client()) {
-            known = MultiblockDefinitions.client();
+        if (useful == null) {
             useful = MachineWork.useful(known, player.connection.getRecipeManager(), player.level().registryAccess());
         }
         Item item = machine.trigger().asItem();

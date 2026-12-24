@@ -2,7 +2,9 @@ package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.guide.LineScreen;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -43,6 +45,7 @@ public class TutorialCardScreen extends Screen {
     private final int seconds;
     private final long openedAt = Util.getMillis();
     private boolean answered;
+    private boolean isShowingLine;
     private int hovered = -1;
 
     public TutorialCardScreen(Kind kind, String tutorial, Component name, int step, int seconds) {
@@ -67,6 +70,11 @@ public class TutorialCardScreen extends Screen {
 
     boolean isRequestFrom(String player) {
         return kind == Kind.FRIEND_REQUEST && tutorial.equals(player);
+    }
+
+    /** The last card of the lesson on a line shows what to build at home, where another would offer to skip. */
+    private boolean endsTheLine() {
+        return kind == Kind.CONFIRM && tutorial.equals(TutorialUi.FIRST_LINE.toString());
     }
 
     private boolean isOver() {
@@ -164,7 +172,7 @@ public class TutorialCardScreen extends Screen {
         return switch (kind) {
             case ROOM_READY -> Component.translatable("gui.arffornia.tutorial.card.later");
             case RESUME -> Component.translatable("gui.arffornia.tutorial.card.not_now");
-            case CONFIRM -> Component.translatable("gui.arffornia.tutorial.menu.skip_step");
+            case CONFIRM -> Component.translatable(endsTheLine() ? "gui.arffornia.guide.line.open" : "gui.arffornia.tutorial.menu.skip_step");
             case FRIEND_REQUEST -> Component.translatable("gui.arffornia.tutorial.card.decline");
             case TELEPORT -> Component.translatable("gui.arffornia.tutorial.card.not_now");
         };
@@ -267,6 +275,12 @@ public class TutorialCardScreen extends Screen {
     }
 
     private void answer(boolean yes) {
+        if (!yes && endsTheLine()) {
+            isShowingLine = true;
+            LineScreen.open(this);
+            isShowingLine = false;
+            return;
+        }
         answered = true;
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         if (yes) {
@@ -291,7 +305,7 @@ public class TutorialCardScreen extends Screen {
     public void removed() {
         if (!answered && kind == Kind.ROOM_READY) {
             TutorialClient.request(Request.QUEUE_LATER, "");
-        } else if (!answered && kind == Kind.CONFIRM) {
+        } else if (!answered && kind == Kind.CONFIRM && !isShowingLine) {
             // Nothing offers this card again: closing it with Escape must not leave the step without an end.
             TutorialClient.report("confirm", "");
         }

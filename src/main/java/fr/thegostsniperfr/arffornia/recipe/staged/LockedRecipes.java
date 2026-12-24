@@ -30,6 +30,16 @@ public final class LockedRecipes {
         return !allowed.get();
     }
 
+    /** The staged recipe {@code input} makes, when {@code player}'s team has not unlocked it. */
+    public static Optional<StagedCraftingRecipe> lockedFor(Player player, CraftingInput input, Level level) {
+        for (RecipeHolder<CraftingRecipe> holder : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            if (holder.value() instanceof StagedCraftingRecipe staged && staged.inner().matches(input, level) && refuses(player, holder)) {
+                return Optional.of(staged);
+            }
+        }
+        return Optional.empty();
+    }
+
     /** {@code found} unless it refuses {@code player}; then what the grid gives that player, as the crafting table would. */
     public static Optional<RecipeHolder<CraftingRecipe>> craftingRecipeFor(Player player, CraftingInput input, Level level,
                                                                           Optional<RecipeHolder<CraftingRecipe>> found) {

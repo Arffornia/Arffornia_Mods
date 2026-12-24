@@ -36,7 +36,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.function.BiPredicate;
 
 /**
@@ -113,8 +112,6 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
     private long nextStartTry;
     private long collisions;
     private boolean stopSignal;
-    @Nullable
-    private UUID owner;
     @Nullable
     private BlockPos[] lossHint;
     @Nullable
@@ -625,7 +622,7 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
 
     private void loseBeam(ServerLevel level, BlockPos from, BlockPos toward) {
         int range = (int) MachineStats.of(getBlockState().getBlock()).get(MachineStat.BEAM_LOSS_RANGE);
-        lastLoss = BeamLoss.fire(level, from, toward, range, owner);
+        lastLoss = BeamLoss.fire(level, from, toward, range);
         lossFrom = from.immutable();
         lossTo = toward.immutable();
         beamEnergy = 0;
@@ -670,14 +667,6 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
 
     void setStopSignal(boolean powered) {
         stopSignal = powered;
-    }
-
-    /** The first player to link the ring: a lost beam breaks blocks as them, so claims apply. */
-    void claimOwner(UUID player) {
-        if (owner == null) {
-            owner = player;
-            setChanged();
-        }
     }
 
     /** Lets a GameTest treat a detector's chunk as unloaded; the server always uses {@code level.isLoaded}. */
@@ -862,9 +851,6 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
         runTag.putLong("since", stateSince);
         runTag.putLong("nextCollision", nextCollision);
         runTag.putLong("collisions", collisions);
-        if (owner != null) {
-            runTag.putUUID("owner", owner);
-        }
         runTag.put("medium", medium.writeToNBT(registries, new CompoundTag()));
         tag.put("run", runTag);
         tag.putLong("ringId", ringId);
@@ -908,7 +894,6 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
         stateSince = runTag.getLong("since");
         nextCollision = runTag.getLong("nextCollision");
         collisions = runTag.getLong("collisions");
-        owner = runTag.hasUUID("owner") ? runTag.getUUID("owner") : null;
         medium.readFromNBT(registries, runTag.getCompound("medium"));
         ringId = tag.getLong("ringId");
         generation = tag.getInt("generation");
@@ -1011,7 +996,7 @@ public class InjectorBlockEntity extends MultiblockMachineBlockEntity {
         if (run == RunState.BEAM_LOSS && lastLoss != null && lossFrom != null && lossTo != null) {
             BlockPos end = lastLoss.at() != null ? lastLoss.at() : BeamLoss.cell(lossFrom, lossTo, lastLoss.cells());
             tag.putLong("lossEnd", end.asLong());
-            tag.putBoolean("lossHit", lastLoss.end() == BeamLoss.End.BROKE || lastLoss.end() == BeamLoss.End.STOPPED);
+            tag.putBoolean("lossHit", lastLoss.end() == BeamLoss.End.STOPPED);
         }
     }
 

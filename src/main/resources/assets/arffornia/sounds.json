@@ -1,0 +1,255 @@
+{
+  "rocket.delivery_clunk": {
+    "subtitle": "subtitles.arffornia.rocket.delivery_clunk",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/delivery_clunk",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "arffornia:rocket/delivery_clunk",
+        "attenuation_distance": 32,
+        "pitch": 0.95
+      },
+      {
+        "name": "arffornia:rocket/delivery_clunk",
+        "attenuation_distance": 32,
+        "pitch": 1.05
+      }
+    ]
+  },
+  "rocket.pump_loop": {
+    "subtitle": "subtitles.arffornia.rocket.pump_loop",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/pump_loop",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "rocket.vent": {
+    "subtitle": "subtitles.arffornia.rocket.vent",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/vent",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "arffornia:rocket/vent",
+        "attenuation_distance": 48,
+        "pitch": 0.95
+      },
+      {
+        "name": "arffornia:rocket/vent",
+        "attenuation_distance": 48,
+        "pitch": 1.05
+      }
+    ]
+  },
+  "rocket.countdown_tick": {
+    "subtitle": "subtitles.arffornia.rocket.countdown_tick",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/countdown_tick",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "rocket.horn": {
+    "subtitle": "subtitles.arffornia.rocket.horn",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/horn",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "rocket.ignition": {
+    "subtitle": "subtitles.arffornia.rocket.ignition",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/ignition",
+        "attenuation_distance": 192
+      }
+    ]
+  },
+  "rocket.roar_near": {
+    "subtitle": "subtitles.arffornia.rocket.roar_near",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/roar_near",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "rocket.roar_deep": {
+    "sounds": [
+      {
+        "name": "arffornia:rocket/roar_deep",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "rocket.roar_crackle": {
+    "sounds": [
+      {
+        "name": "arffornia:rocket/roar_crackle",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "rocket.roar_far": {
+    "subtitle": "subtitles.arffornia.rocket.roar_far",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/roar_far",
+        "attenuation_distance": 400
+      }
+    ]
+  },
+  "rocket.separation": {
+    "subtitle": "subtitles.arffornia.rocket.separation",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/separation",
+        "attenuation_distance": 320
+      }
+    ]
+  },
+  "rocket.sonic_knock": {
+    "subtitle": "subtitles.arffornia.rocket.sonic_knock",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/sonic_knock",
+        "attenuation_distance": 480
+      }
+    ]
+  },
+  "rocket.relight": {
+    "subtitle": "subtitles.arffornia.rocket.relight",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/relight",
+        "attenuation_distance": 320
+      }
+    ]
+  },
+  "rocket.arms_move": {
+    "subtitle": "subtitles.arffornia.rocket.arms_move",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/arms_move",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "rocket.arms_close": {
+    "subtitle": "subtitles.arffornia.rocket.arms_close",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/arms_close",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "rocket.metal_catch": {
+    "subtitle": "subtitles.arffornia.rocket.metal_catch",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/metal_catch",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "arffornia:rocket/metal_catch",
+        "attenuation_distance": 160,
+        "pitch": 0.95
+      },
+      {
+        "name": "arffornia:rocket/metal_catch",
+        "attenuation_distance": 160,
+        "pitch": 1.05
+      }
+    ]
+  },
+  "rocket.cooldown_ticks": {
+    "subtitle": "subtitles.arffornia.rocket.cooldown_ticks",
+    "sounds": [
+      {
+        "name": "arffornia:rocket/cooldown_ticks",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "machine.smelter_idle": {
+    "subtitle": "subtitles.arffornia.machine.smelter_idle",
+    "sounds": [
+      {
+        "name": "arffornia:machine/smelter_idle",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "machine.smelter_working": {
+    "subtitle": "subtitles.arffornia.machine.smelter_working",
+    "sounds": [
+      {
+        "name": "arffornia:machine/smelter_working",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.smelter_start": {
+    "subtitle": "subtitles.arffornia.machine.smelter_start",
+    "sounds": [
+      {
+        "name": "arffornia:machine/smelter_start",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.smelter_stop": {
+    "subtitle": "subtitles.arffornia.machine.smelter_stop",
+    "sounds": [
+      {
+        "name": "arffornia:machine/smelter_stop",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.assembler_idle": {
+    "subtitle": "subtitles.arffornia.machine.assembler_idle",
+    "sounds": [
+      {
+        "name": "arffornia:machine/assembler_idle",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "machine.assembler_working": {
+    "subtitle": "subtitles.arffornia.machine.assembler_working",
+    "sounds": [
+      {
+        "name": "arffornia:machine/assembler_working",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.assembler_start": {
+    "subtitle": "subtitles.arffornia.machine.assembler_start",
+    "sounds": [
+      {
+        "name": "arffornia:machine/assembler_start",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.assembler_stop": {
+    "subtitle": "subtitles.arffornia.machine.assembler_stop",
+    "sounds": [
+      {
+        "name": "arffornia:machine/assembler_stop",
+        "attenuation_distance": 16
+      }
+    ]
+  }
+}

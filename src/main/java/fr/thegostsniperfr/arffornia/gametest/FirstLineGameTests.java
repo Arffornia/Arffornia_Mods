@@ -1,13 +1,20 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.help.NextStep;
 import fr.thegostsniperfr.arffornia.help.NextStep.Show;
 import fr.thegostsniperfr.arffornia.help.NextSteps;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
+import fr.thegostsniperfr.arffornia.multiblock.FirstLine;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
+import fr.thegostsniperfr.arffornia.multiblock.PlanGrid;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialBot;
@@ -31,6 +38,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -104,6 +112,62 @@ public final class FirstLineGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(status(player, TutorialUi.FIRST_LINE_HOME) == TutorialStatus.IN_PROGRESS, "the line goes on at home"))
                 .thenExecute(() -> leaveServer(player))
                 .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 1800, batch = "first_line")
+    public static void theFirstEndOfTheLessonGivesOneMagmaBlockThatWaitsForRoom(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+            player.getInventory().items.set(slot, new ItemStack(Items.DIRT, 64));
+        }
+        Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> endLesson(player))
+                .thenWaitUntil(() -> helper.assertTrue(!TutorialDimension.isIn(player), "back home"))
+                .thenExecute(() -> {
+                    int whenFull = player.getInventory().countItem(Items.MAGMA_BLOCK);
+                    player.getInventory().items.set(0, ItemStack.EMPTY);
+                    LootStash.deliver(player);
+                    int withRoom = player.getInventory().countItem(Items.MAGMA_BLOCK);
+                    helper.assertTrue(whenFull == 0 && withRoom == 1, "kept while full, then given, got " + whenFull + " then " + withRoom);
+                    Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot again"))
+                .thenExecute(() -> endLesson(player))
+                .thenWaitUntil(() -> helper.assertTrue(!TutorialDimension.isIn(player), "back home again"))
+                .thenExecute(() -> {
+                    LootStash.deliver(player);
+                    helper.assertTrue(player.getInventory().countItem(Items.MAGMA_BLOCK) == 1, "a replay gives none, got " + player.getInventory().countItem(Items.MAGMA_BLOCK));
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    private static void endLesson(ServerPlayer player) {
+        while (Tutorials.sessionOf(player.getUUID()).filter(session -> session.def().id().equals(TutorialUi.FIRST_LINE)).isPresent()) {
+            Tutorials.skipStep(player);
+        }
+    }
+
+    /** The picture of the machine sheet: built as drawn, both machines form and the charcoal reaches the Firebox. */
+    @GameTest(template = "platform", batch = "first_line")
+    public static void thePictureOfTheLineShowsALineThatWorks(GameTestHelper helper) {
+        FirstLine line = FirstLine.of(MultiblockDefinitions.server()).orElseThrow();
+        PlanGrid grid = new PlanGrid(line.plan().blocks());
+
+        BlockState above = grid.getBlockState(FirstLine.HOPPER.above());
+        BlockState hopper = grid.getBlockState(FirstLine.HOPPER);
+
+        helper.assertTrue(line.plan().forms(), "the Smelter of the picture does not form");
+        helper.assertTrue(new MultiblockPlan(line.assembler(), line.plan().blocks(), FirstLine.ASSEMBLER_CONTROLLER).forms(), "the Assembler of the picture does not form");
+        helper.assertTrue(above.is(ModBlocks.ITEM_OUTPUT_PORT.get()) && grid.getBlockState(FirstLine.HOPPER.relative(hopper.getValue(HopperBlock.FACING))).is(ModBlocks.FIREBOX.get()),
+                "the hopper links " + above + " to " + grid.getBlockState(FirstLine.HOPPER.relative(hopper.getValue(HopperBlock.FACING))));
+        helper.assertTrue(grid.getBlockState(FirstLine.TAR_OUT).is(ModBlocks.FLUID_OUTPUT_PORT.get()) && grid.getBlockState(FirstLine.TAR_IN).is(ModBlocks.FLUID_INPUT_PORT.get()),
+                "the tar ports are not where the picture numbers them");
+        helper.assertValueEqual(line.plan().blocks().stream().map(BlockPlacement::pos).distinct().count(), (long) line.plan().blocks().size(), "blocks in places of their own");
+        helper.succeed();
     }
 
     @GameTest(template = "platform", timeoutTicks = 900, batch = "first_line")

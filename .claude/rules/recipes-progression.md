@@ -66,7 +66,11 @@ paths:
   only a staged recipe that refuses them makes the shown result (`LockedResults`, crafting recipes only; a slot with
   no crafting grid is not judged). RS shows that shared result to locked viewers without a padlock. A refused pickup changes nothing,
   so a stale result after a loss of access (any grid, select-result buttons included) is neither taken nor duplicated.
-  AE2 pattern encoding looks its recipe up with no player, so it stays free. GameTests: `OtherGridsLockGameTests`
+  AE2 pattern encoding refuses a locked recipe too (owner decision 2026-12-23, `PatternEncodingTermMenuMixin`): the
+  terminal's output is matched for its player on the server and hidden on the client, `LockedCraftPreview` draws the
+  padlock and the reason there, and a click on Encode writes nothing, keeps both pattern slots and says why in chat.
+  Patterns that already exist still craft (D8). A processing pattern names no recipe, so it is never judged.
+  GameTests: `OtherGridsLockGameTests`
   (Sophisticated Core and Backpacks, Refined Storage, Crafting Tweaks and Balm are GameTest pack mods). A staged recipe must
   replace the original under the original's id: a refused staged recipe lets the lookup go on, so a copy of the
   original left in place would still craft. A shaped inner recipe gives a

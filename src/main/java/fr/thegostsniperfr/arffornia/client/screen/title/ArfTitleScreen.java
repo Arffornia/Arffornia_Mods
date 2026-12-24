@@ -1,13 +1,19 @@
 package fr.thegostsniperfr.arffornia.client.screen.title;
 
-import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
+import fr.thegostsniperfr.arffornia.client.screen.title.TitleCanvas.Align;
+import fr.thegostsniperfr.arffornia.client.screen.title.TitleLayout.Bar;
+import fr.thegostsniperfr.arffornia.client.screen.title.TitleLayout.Tile;
 import fr.thegostsniperfr.arffornia.config.ApiConfig;
+import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -20,12 +26,8 @@ import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.FMLPaths;
@@ -33,62 +35,46 @@ import net.neoforged.neoforge.client.gui.ModListScreen;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Arffornia's title screen (spec 007 D1b): the honeycomb menu in the launcher's colours over the baked
- * night factory, the banner wordmark, the server's MOTD of the day as vanilla's splash and keyboard navigation. Laid out in
- * the mock-up's 1920x1080 design pixels and scaled to fit.
+ * Arffornia's title screen (spec 007): seven block plates with a small stage each, over one of four places that take turns,
+ * the wordmark, the server's MOTD of the day as vanilla's splash and keyboard navigation. The places and stages are
+ * pictures baked by Arffornia_Assets {@code concepts/game-menu-2}; the layout is {@link TitleLayout}'s. The orange plate is
+ * the one Enter presses. With vanilla's panorama speed at 0 (accessibility options) nothing moves.
  */
 public class ArfTitleScreen extends Screen {
-    static final ResourceLocation LOGO = rl("textures/gui/title/logo.png");
-    static final ResourceLocation ELEVATOR = rl("textures/gui/title/space_elevator.png");
-    static final String DISPLAY_FONT = "display", UI_FONT = "ui", LABEL_FONT = "label", BODY_FONT = "body", STRONG_FONT = "strong";
     static final String TEST_CLOCK = "arffornia.screens.testClock";
-    private static final int DESIGN_W = 1920, DESIGN_H = 1080;
-    private static final float HEX_W = 250, HEX_H = 216.5f, CX = 1440, CY = 560;
-    private static final int INK = 0xffffff, MUTED = 0xb3a7c2, TEAL = 0x4fd1c5, GREEN = 0x42d392, HOT = 0xff7300, T1 = 0xffb36b, T2 = 0xe0703c;
-    /**
-     * The splash's free area in design pixels: right of the wordmark, left of the Solo hex's left corner (1315, 343),
-     * above the News hex (top 344) and the wordmark's lower edge, below the top margin.
-     */
-    private static final float SPLASH_GAP = 14, SPLASH_RIGHT = 1300, SPLASH_TOP = 60, SPLASH_ABOVE_TITLE_BOTTOM = 14;
-    private static final float SUBTITLE_MAX_W = 150, SUBTITLE_LINE = 19, BAR_W = 96, BAR_H = 4, BAR_GAP = 6;
+    private static final float SLIDE_SECONDS = 20, FADE_SECONDS = 0.9f, STILL_AT = 7.3f;
+    private static final int NIGHT = 0x0f0a10, INK = 0xfff2eaef, MUTED = 0xffd3c6d0, DARK = 0xff1a0900, GOLD = 0xffffcf7a, ORANGE = 0xffff7300, AMBER = 0xffff9a3c,
+            TEAL = 0xff35dccb, COPPER = 0xffffb969, TEXT_SHADOW = 0xb3080409;
+    /** Outline, face, light edge, dark edge of the small raised blocks. */
+    private static final int[] KEY = { 0xff100a12, 0xff33273a, 0xff75637d, 0xff1f1722 }, LIT = { 0xff2a1002, 0xffff8a26, 0xffffd79a, 0xffb84f04 };
 
-    record Tile(String id, int q, int r, float x, float y) {}
-
-    private final List<Tile> tiles = new ArrayList<>();
-    private final List<float[]> ghosts = new ArrayList<>();
     private final long openedAt = Util.getMillis();
     private final int splashRoll = System.getProperty(TEST_CLOCK) == null ? java.util.concurrent.ThreadLocalRandom.current().nextInt(1 << 16) : 0;
-    private final TitleFactory factory = new TitleFactory();
     private final MotdStore motdStore = new MotdStore(FMLPaths.GAMEDIR.get());
     private final NewsStore newsStore = new NewsStore(FMLPaths.GAMEDIR.get());
     private final Map<String, String> cachedMotd = new HashMap<>();
+    private final Map<String, Float> hover = new HashMap<>();
+    private final float[] slide = new float[2];
+    private final SplashPicture splashPicture = new SplashPicture();
     @Nullable private Map<String, String> splashMotd;
-    @Nullable private String splashLayoutKey;
-    @Nullable private SplashLayout.Layout splashLayout;
     private TitleStatus status;
-    private String current = "play", previous = "play";
-    private long movedAt = -10_000, pressedAt = -10_000;
-    private float k = 1, ox, oy;
+    private TitleLayout layout;
+    private Bar bar;
+    private String current = "play";
+    private boolean byKeyboard;
     private boolean cursorHidden;
+    private long pressedAt = -10_000, lastFrame, placeSince, placeFadeAt = -10_000;
+    private ClientConfig.TitlePlace place = ClientConfig.TITLE_PLACE.get();
+    @Nullable private ClientConfig.TitlePlace leaving;
     private double lastMouseX = Double.NaN, lastMouseY = Double.NaN;
+    private float splashLeft;
 
     public ArfTitleScreen() {
         super(Component.translatable("gui.arffornia.title.narration"));
         for (String language : MotdText.LANGUAGES) {
             motdStore.read(language).ifPresent(line -> cachedMotd.put(language, line));
         }
-        int[][] layout = { { 0, 0 }, { 0, -1 }, { 1, -1 }, { 1, 0 }, { 0, 1 }, { -1, 1 }, { -1, 0 } };
-        String[] ids = { "play", "single", "mile", "mods", "options", "quit", "news" };
-        for (int i = 0; i < ids.length; i++) {
-            float[] p = axial(layout[i][0], layout[i][1]);
-            tiles.add(new Tile(ids[i], layout[i][0], layout[i][1], p[0], p[1]));
-        }
-        for (int n = 4; n >= 2; n--) {
-            for (int[] qr : ring(n)) {
-                float[] p = axial(qr[0], qr[1]);
-                if (p[0] >= 980) ghosts.add(p);
-            }
-        }
+        placeSince = clock();
     }
 
     /** Milliseconds for animations; frozen at open + {@value #TEST_CLOCK} ms for screen tests. */
@@ -97,34 +83,33 @@ public class ArfTitleScreen extends Screen {
         return frozen == null ? Util.getMillis() : openedAt + Long.parseLong(frozen);
     }
 
-    private static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, path);
+    /** Vanilla's own switch for a title background that does not move. */
+    private boolean still() {
+        return minecraft.options.panoramaSpeed().get() == 0;
     }
 
-    private static float[] axial(int q, int r) {
-        return new float[] { CX + q * 0.75f * HEX_W, CY + (r + q / 2f) * HEX_H };
+    private boolean instant() {
+        return still() || System.getProperty(TEST_CLOCK) != null;
     }
 
-    private static List<int[]> ring(int n) {
-        int[][] dirs = { { 1, 0 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { 0, -1 }, { 1, -1 } };
-        List<int[]> out = new ArrayList<>();
-        int q = 0, r = -n;
-        for (int[] d : dirs) {
-            for (int i = 0; i < n; i++) {
-                out.add(new int[] { q, r });
-                q += d[0];
-                r += d[1];
-            }
-        }
-        return out;
+    private boolean slideshow() {
+        return ClientConfig.TITLE_SLIDESHOW.get() && !still();
+    }
+
+    /** Fixes what the screen tests look at. */
+    void show(@Nullable ClientConfig.TitlePlace shownPlace, @Nullable String selected, boolean keyboard, @Nullable TitleStatus.Server state,
+            @Nullable ArfforniaApiDtos.ProgressionState progression) {
+        if (shownPlace != null) place = shownPlace;
+        if (selected != null) current = selected;
+        byKeyboard = keyboard;
+        status.pretend(state, progression);
     }
 
     @Override
     protected void init() {
         if (status == null) status = new TitleStatus(minecraft, motdStore, newsStore);
-        k = Math.min(width / (float) DESIGN_W, height / (float) DESIGN_H);
-        ox = (width - DESIGN_W * k) / 2f;
-        oy = (height - DESIGN_H * k) / 2f;
+        layout = TitleLayout.of(minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight());
+        bar = null;
     }
 
     @Override
@@ -135,7 +120,7 @@ public class ArfTitleScreen extends Screen {
     @Override
     public void removed() {
         status.close();
-        factory.close();
+        splashPicture.close();
         showCursor();
     }
 
@@ -151,26 +136,14 @@ public class ArfTitleScreen extends Screen {
 
     // ---------------------------------------------------------------- input
 
-    private double designX(double mouseX) {
-        return (mouseX - ox) / k;
+    private double design(double mouse) {
+        return mouse * minecraft.getWindow().getGuiScale() / layout.k();
     }
 
-    private double designY(double mouseY) {
-        return (mouseY - oy) / k;
-    }
-
-    @Nullable
-    private Tile tileAt(double mouseX, double mouseY) {
-        double x = designX(mouseX), y = designY(mouseY);
-        return tiles.stream().filter(t -> TitlePainter.insideHex(x, y, t.x(), t.y(), HEX_W, HEX_H)).findFirst().orElse(null);
-    }
-
-    private void select(String id) {
-        if (!id.equals(current)) {
-            previous = current;
-            current = id;
-            movedAt = clock();
-        }
+    private Optional<String> at(double mouseX, double mouseY) {
+        double x = design(mouseX), y = design(mouseY);
+        Optional<String> onBar = bar == null ? Optional.empty() : bar.at(x, y);
+        return onBar.isPresent() ? onBar : layout.tileAt(x, y).map(Tile::id);
     }
 
     @Override
@@ -179,21 +152,24 @@ public class ArfTitleScreen extends Screen {
             if (!Double.isNaN(lastMouseX)) showCursor();
             lastMouseX = mouseX;
             lastMouseY = mouseY;
-            Tile t = tileAt(mouseX, mouseY);
-            if (t != null && !cursorHidden) select(t.id());
+            if (!cursorHidden) {
+                byKeyboard = false;
+                current = at(mouseX, mouseY).orElse("play");
+            }
         }
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
-            Tile t = tileAt(mouseX, mouseY);
-            if (t != null) {
-                select(t.id());
-                activate(t.id());
+            Optional<String> hit = at(mouseX, mouseY);
+            if (hit.isPresent()) {
+                byKeyboard = false;
+                current = hit.get();
+                activate(current);
                 return true;
             }
-            if (designY(mouseY) > 1020 && designX(mouseX) > 1500) {
+            if (design(mouseY) > layout.height() - 34 && design(mouseX) > layout.width() - 400) {
                 minecraft.setScreen(new CreditsAndAttributionScreen(this));
                 return true;
             }
@@ -211,19 +187,21 @@ public class ArfTitleScreen extends Screen {
             default -> null;
         };
         if (arrow != null) {
-            hideCursor();
-            select(TitleNavigation.neighbour(tiles.stream().map(t -> new TitleNavigation.Node(t.id(), t.x(), t.y())).toList(), current, arrow));
+            takeKeyboard();
+            current = TitleNavigation.move(layout.tiles().stream().map(t -> new TitleNavigation.Node(t.id(), t.x(), t.y())).toList(), !still(), current, arrow);
+            minecraft.getNarrator().sayNow(Component.translatable("gui.arffornia.title.narrate", label(current), String.join(" ", help(current))));
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) {
-            hideCursor();
+            takeKeyboard();
             activate(current);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    private void hideCursor() {
+    private void takeKeyboard() {
+        byKeyboard = true;
         if (!cursorHidden) {
             cursorHidden = true;
             GLFW.glfwSetInputMode(minecraft.getWindow().getWindow(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_HIDDEN);
@@ -255,10 +233,41 @@ public class ArfTitleScreen extends Screen {
             case "quit" -> minecraft.stop();
             case "news" -> {
                 ArfforniaApiDtos.NewsHeadline headline = status.news();
+                if (headline != null) {
+                    ClientConfig.TITLE_NEWS_SEEN.set(headline.id());
+                    ClientConfig.SPEC.save();
+                }
                 ConfirmLinkScreen.confirmLinkNow(this, headline != null ? headline.url() : websiteRoot() + "/news");
+            }
+            case "prev", "next" -> {
+                changePlace(id.equals("next") ? 1 : -1);
+                ClientConfig.TITLE_PLACE.set(place);
+                ClientConfig.SPEC.save();
+            }
+            case "auto" -> {
+                ClientConfig.TITLE_SLIDESHOW.set(!ClientConfig.TITLE_SLIDESHOW.get());
+                ClientConfig.TITLE_PLACE.set(place);
+                ClientConfig.SPEC.save();
+                placeSince = clock();
             }
             default -> {}
         }
+    }
+
+    private void changePlace(int step) {
+        if (leaving != null) TitleTextures.release(file(leaving));
+        leaving = place;
+        place = neighbour(step);
+        placeFadeAt = placeSince = clock();
+    }
+
+    private ClientConfig.TitlePlace neighbour(int step) {
+        ClientConfig.TitlePlace[] all = ClientConfig.TitlePlace.values();
+        return all[Math.floorMod(place.ordinal() + step, all.length)];
+    }
+
+    private static String file(ClientConfig.TitlePlace place) {
+        return place.name().toLowerCase(Locale.ROOT);
     }
 
     /** The website serves the API under /api: its pages are the same origin without it. */
@@ -275,371 +284,463 @@ public class ArfTitleScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         long now = clock();
-        float t = (now - openedAt) / 1000f;
-        Tile target = tile(current), from = tile(previous);
-        float slide = easeOutBack(clamp((now - movedAt) / 240f));
-        float sx = from.x() + (target.x() - from.x()) * slide, sy = from.y() + (target.y() - from.y()) * slide;
+        float dt = lastFrame == 0 ? 0 : clamp((now - lastFrame) / 1000f, 0, 0.05f);
+        lastFrame = now;
+        float t = still() ? STILL_AT : (now - openedAt) / 1000f;
+        TitleTextures.newFrame();
+        SplashLayout splash = prepareSplash(g);
 
-        drawBackground(g, sx, sy, t);
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(ox, oy, 0);
-        pose.scale(k, k, 1);
-        for (float[] p : ghosts) {
-            float a = clamp((t - 0.2f) / 0.4f);
-            TitlePainter.hex(g, p[0], p[1], HEX_W, HEX_H, TitlePainter.alpha(0.10f * a, MUTED), TitlePainter.alpha(0.10f * a, MUTED));
-            TitlePainter.hex(g, p[0], p[1], HEX_W - 4.6f, HEX_H - 4, TitlePainter.alpha(0.25f * a, 0x160020), TitlePainter.alpha(0.25f * a, 0x160020));
+        TitleCanvas c = new TitleCanvas(g, layout.k());
+        float slideWidth = still() ? 0 : c.width(tr("gui.arffornia.title.place.slideshow"), TitleCanvas.BODY, 19, small(11)) + (layout.small() ? 76 : 62);
+        bar = layout.bar(widestPlaceName(c) + 32, slideWidth);
+        ease(dt);
+        c.rect(0, 0, layout.width(), layout.height(), 0xff000000 | NIGHT);
+        drawPlaces(c, now, t);
+        drawVeil(c, t);
+        drawMenu(c, now, t);
+        c.scaled(TitleLayout.MARGIN, TitleLayout.COLUMN_TOP, TitleLayout.COLUMN_SCALE, () -> {
+            drawBrand(c, splash, t);
+            drawInfo(c);
+        });
+        drawBar(c, now);
+        drawFooter(c);
+        c.finish();
+    }
+
+    private float small(float physicalPixels) {
+        return layout.small() ? physicalPixels : 0;
+    }
+
+    private void ease(float dt) {
+        List<String> ids = new ArrayList<>(TitleNavigation.SWITCH);
+        layout.tiles().forEach(tile -> ids.add(tile.id()));
+        for (String id : ids) {
+            float goal = id.equals(current) ? 1 : 0;
+            hover.merge(id, goal, (was, to) -> instant() ? to : was + (to - was) * (1 - (float) Math.exp(-dt * 16)));
         }
-        for (int i = 0; i < tiles.size(); i++) {
-            Tile tile = tiles.get(i);
-            float appear = clamp((t - 0.2f - (tile.id().equals("play") ? 0 : 0.12f) - i * 0.04f) / 0.2f);
-            drawPlate(g, tile, appear);
+        float[] goal = { 0, 0 };
+        Optional<Tile> aimed = layout.tiles().stream().filter(tile -> tile.id().equals(current)).findFirst();
+        if (!still() && !byKeyboard && !Double.isNaN(lastMouseX)) {
+            goal[0] = (float) (lastMouseX / width * 2 - 1);
+            goal[1] = (float) (lastMouseY / height * 2 - 1);
+        } else if (!still() && aimed.isPresent()) {
+            goal[0] = (aimed.get().x() - layout.menuX()) / 400;
+            goal[1] = (aimed.get().y() - layout.menuY()) / 400;
         }
-        drawSelector(g, sx, sy, now, t);
-        for (Tile tile : tiles) drawLabel(g, tile, tile.id().equals(current));
-        drawBrand(g, t);
-        drawFooter(g);
-        pose.popPose();
+        for (int i = 0; i < 2; i++) slide[i] = instant() ? goal[i] : slide[i] + (goal[i] - slide[i]) * (1 - (float) Math.exp(-dt * 3));
     }
 
-    private Tile tile(String id) {
-        return tiles.stream().filter(t -> t.id().equals(id)).findFirst().orElseThrow();
+    private void drawPlaces(TitleCanvas c, long now, float t) {
+        float shown = (now - placeSince) / 1000f;
+        if (slideshow() && System.getProperty(TEST_CLOCK) == null) {
+            if (shown > SLIDE_SECONDS - 2) TitleTextures.id(file(neighbour(1)) + ".jpg");
+            if (shown > SLIDE_SECONDS) changePlace(1);
+        }
+        int back = TitleTextures.id(file(place) + ".jpg");
+        if (back == 0) {
+            // The clock of the fade starts with the picture, not with the click.
+            placeFadeAt = now;
+        }
+        float fade = instant() && back != 0 ? 1 : clamp((now - placeFadeAt) / 1000f / FADE_SECONDS, 0, 1);
+        if (leaving != null && fade < 1) drawPlace(c, leaving, t, 1);
+        if (leaving != null && fade >= 1) {
+            TitleTextures.release(file(leaving));
+            leaving = null;
+        }
+        drawPlace(c, place, t, fade * fade * (3 - 2 * fade));
     }
 
-    private void drawBackground(GuiGraphics g, float sx, float sy, float t) {
-        int bw = factory.width(), bh = factory.height();
-        float cover = Math.max(width / (float) bw, height / (float) bh) * 1.02f;
-        float w = bw * cover, h = bh * cover;
-        // The factory slides a little against the selection: depth without a camera move.
-        float px = -(sx - CX) / 190f * 10f * k, py = -(sy - CY) / 216f * 6f * k;
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate((width - w) / 2f + px, (height - h) / 2f + py, 0);
-        pose.scale(cover, cover, 1);
-        factory.draw(g, t);
-        pose.popPose();
+    /** Two depths: the place slides a little with the pointer, the objects close to the viewer slide more. */
+    private void drawPlace(TitleCanvas c, ClientConfig.TitlePlace which, float t, float alpha) {
+        String name = file(which);
+        TitleArt.Place p = TitleTextures.art().places().get(name);
+        int back = TitleTextures.id(name + ".jpg");
+        if (back == 0 || alpha <= 0) return;
+        float w = layout.width() * layout.k(), h = layout.height() * layout.k(), scale = Math.max(h / p.h(), w / p.w()) * 1.035f, margin = 0.007f * p.w() * scale;
+        float unit = p.w() / 2592f, sway = still() ? 0 : (float) Math.sin(t / 9);
+        float left = clamp(w * (layout.width() > 2200 ? 0.47f : 0.275f) - p.focus() * p.w() * scale, w - p.w() * scale + margin, -margin), top = (h - p.h() * scale) / 2;
+        float keepK = c.k, keepX = c.ox, keepY = c.oy;
+        c.k = scale;
+        c.ox = left - (slide[0] * 14 + sway * 4) * unit * scale;
+        c.oy = top - slide[1] * 8 * unit * scale;
+        c.image(back, 0, 0, p.w(), p.h(), alpha);
+        for (int i = 0; i < p.regions().size(); i++) {
+            strip(c, TitleTextures.id(name + "_" + i + ".jpg"), p.regions().get(i), 0, 0, 1, t, alpha);
+        }
+        drawSmoke(c, p, t, alpha);
+        if (p.near() != null) {
+            c.ox -= (slide[0] * 24 + sway * 5) * unit * scale;
+            c.oy -= slide[1] * 12 * unit * scale;
+            c.image(TitleTextures.id(name + "_near.png"), p.near().x(), p.near().y(), p.near().w(), p.near().h(), alpha);
+        }
+        c.k = keepK;
+        c.ox = keepX;
+        c.oy = keepY;
     }
 
-    private void drawPlate(GuiGraphics g, Tile tile, float appear) {
-        if (appear <= 0) return;
-        boolean play = tile.id().equals("play");
-        var pose = g.pose();
-        pose.pushPose();
-        float s = 0.86f + 0.14f * appear;
-        pose.translate(tile.x(), tile.y(), 0);
-        pose.scale(s, s, 1);
-        TitlePainter.hex(g, 0, 18, HEX_W, HEX_H, TitlePainter.alpha(0.35f * appear, 0), TitlePainter.alpha(0.0f, 0));
-        TitlePainter.hex(g, 0, 10, HEX_W, HEX_H, TitlePainter.alpha(appear, 0x120a19), TitlePainter.alpha(appear, 0x07040a));
+    /** One frame of a moving part, a pixel in from its cell so that neighbours do not bleed in. */
+    private static void strip(TitleCanvas c, int id, TitleArt.Strip s, float x, float y, float scale, float t, float alpha) {
+        int frame = s.frame(t), column = frame % s.cols(), row = frame / s.cols();
+        float w = s.w() * s.cols(), h = s.h() * s.rows(), u = column * s.w(), v = row * s.h();
+        c.image(id, x + (s.x() + 1) * scale, y + (s.y() + 1) * scale, (s.w() - 2) * scale, (s.h() - 2) * scale,
+                (u + 1) / w, (v + 1) / h, (u + s.w() - 1) / w, (v + s.h() - 1) / h, alpha);
+    }
+
+    private static void drawSmoke(TitleCanvas c, TitleArt.Place p, float t, float alpha) {
+        for (int j = 0; j < p.smoke().size(); j++) {
+            float[] s = p.smoke().get(j);
+            for (int i = 0; i < 8; i++) {
+                float v = (i + hash(i, j) * 0.6f) / 8 + t * 0.13f, q = v % 1, unit = s[2], size = unit * (0.1f + q * 0.26f) * (0.7f + 0.6f * hash(i, (int) v));
+                float x = s[0] + (hash(i, (int) v + j) - 0.5f) * unit * 0.4f * (0.3f + q) + q * q * unit * 0.7f, y = s[1] - q * unit * 2.6f, e = size / 2;
+                float a = 0.3f * alpha * clamp(q * 7, 0, 1) * (float) Math.pow(1 - q, 1.3), grey = 74 + 76 * q;
+                c.poly(smoke(grey * 1.25f, a), x, y - e, x + size, y, x, y + e, x - size, y);
+                c.poly(smoke(grey * 0.8f, a), x - size, y, x, y + e, x, y + e + size, x - size, y + size);
+                c.poly(smoke(grey, a), x + size, y, x, y + e, x, y + e + size, x + size, y + size);
+            }
+        }
+    }
+
+    private static int smoke(float grey, float alpha) {
+        int v = Math.min(255, Math.round(grey));
+        return TitlePainter.alpha(alpha, v << 16 | Math.round(v * 0.95f) << 8 | v);
+    }
+
+    private void drawVeil(TitleCanvas c, float t) {
+        float w = layout.width(), h = layout.height(), m = layout.menuX() - 440;
+        c.gradient(0, 0, w, 420, night(0.76f), night(0), false);
+        c.glow(0, 180, 860, NIGHT, 0.5f);
+        c.glow(280, 340, 520, NIGHT, 0.74f);
+        c.gradient(m - 260, 0, 420, h, night(0), night(0.36f), true);
+        c.gradient(m + 160, 0, w - m - 160, h, night(0.36f), night(0.42f), true);
+        c.gradient(0, h - 220, w, 220, night(0), night(0.9f), false);
+        for (int i = 0; i < 26; i++) {
+            float u = (hash(i, 1) + t * (0.008f + 0.01f * hash(i, 2))) % 1, size = hash(i, 4) > 0.7f ? 5 : 3;
+            c.rect(hash(i, 3) * w + (float) Math.sin(t * 0.3 + i) * 26, (1 - u) * h, size, size, TitlePainter.alpha(0.34f * (float) Math.sin(u * Math.PI), 0xffd6a0));
+        }
+    }
+
+    private static int night(float alpha) {
+        return TitlePainter.alpha(alpha, NIGHT);
+    }
+
+    // ---------------------------------------------------------------- tiles
+
+    private void drawMenu(TitleCanvas c, long now, float t) {
+        List<Tile> tiles = layout.tiles();
+        float u = layout.unit();
+        for (Tile tile : tiles) plate(c, size(tile) + "_shadow", tile.x() - tile.w() / 2, tile.y() - tile.h() / 2 + 8 * u);
+        List<Tile> order = new ArrayList<>(tiles);
+        order.sort(Comparator.<Tile, Boolean>comparing(tile -> tile.id().equals(current)).thenComparing(Tile::y));
+        for (Tile tile : order) {
+            float arrival = instant() ? 1 : clamp((t - 0.15f - tiles.indexOf(tile) * 0.055f) / 0.32f, 0, 1);
+            if (arrival > 0) drawTile(c, tile, now, t, arrival);
+        }
+    }
+
+    private void drawTile(TitleCanvas c, Tile tile, long now, float t, float arrival) {
+        boolean on = tile.id().equals(current), play = tile.play(), off = play && status.serverState() == TitleStatus.Server.OFFLINE, lit = on && !off;
+        String style = size(tile) + '_' + (off ? on ? "offLit" : "off" : on ? "lit" : play ? "calm" : "dark");
+        float u = layout.unit(), v = u / 4, hovered = hover.getOrDefault(tile.id(), 0f), pressed = on ? 1 - clamp((now - pressedAt) / 160f, 0, 1) : 0;
+        // Plates move by whole plate pixels.
+        int rise = Math.round(2 * hovered * (1 - pressed) - 3 * pressed - (1 - overshoot(arrival)) * 12);
+        float left = tile.x() - tile.w() / 2, y = tile.y() - rise * u, top = y - tile.h() / 2;
+        if (on && byKeyboard) plate(c, size(tile) + "_ring", left - TitleLayout.RING * u, top - TitleLayout.RING * u);
+        for (int i = TitleLayout.DEPTH + rise; i > 0; i--) plate(c, style + "_side", left, top + i * u);
+        plate(c, style, left, top);
+        drawStage(c, tile, y, hovered, !off && (play || on) ? t : 0, off ? 0.55f : 1);
+        plate(c, style + "_lip", left, top);
+
         if (play) {
-            TitlePainter.hex(g, 0, 0, HEX_W, HEX_H, TitlePainter.alpha(appear, T1), TitlePainter.alpha(appear, 0xa34400));
-        } else {
-            TitlePainter.hex(g, 0, 0, HEX_W, HEX_H, TitlePainter.alpha(0.62f * appear, 0xd6c4ec), TitlePainter.alpha(0.85f * appear, 0x0a0410));
-        }
-        TitlePainter.hex(g, 0, 0, HEX_W - 7, HEX_H - 6, TitlePainter.alpha(appear, 0x2f2140), TitlePainter.alpha(appear, 0x1a1025));
-        TitlePainter.hexRing(g, 0, 0, HEX_W - 20.8f, HEX_H - 18, 1, play ? TitlePainter.alpha(0.7f * appear, T1) : TitlePainter.alpha(0.10f * appear, INK));
-        pose.popPose();
-    }
-
-    private void drawSelector(GuiGraphics g, float x, float y, long now, float t) {
-        float intro = clamp((t - 0.2f) / 0.25f);
-        if (intro <= 0) return;
-        float pressK = clamp((now - pressedAt) / 160f);
-        boolean pressing = pressK < 1;
-        float squash = pressing ? 1 - 0.03f * (float) Math.sin(pressK * Math.PI) : 1;
-        float grow = 1 + 0.04f * (1 - (float) Math.pow(1 - clamp((now - movedAt - 120) / 120f), 3));
-        float lift = -6 * (1 - (pressing ? (float) Math.sin(pressK * Math.PI) : 0));
-        float s = (0.86f + 0.14f * easeOutBack(intro)) * squash * grow;
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(x, y + lift, 0);
-        pose.scale(s, s, 1);
-        float glow = 0.75f + 0.25f * (float) Math.sin(t * 3);
-        TitlePainter.disc(g, 0, 0, 170, TitlePainter.alpha(0.35f * glow * intro, HOT), TitlePainter.alpha(0, HOT));
-        TitlePainter.hex(g, 0, 18, HEX_W, HEX_H, TitlePainter.alpha(0.45f * intro, 0), TitlePainter.alpha(0, 0));
-        TitlePainter.hex(g, 0, 10 - lift, HEX_W, HEX_H, TitlePainter.alpha(intro, 0x9a3c00), TitlePainter.alpha(intro, 0x5a2300));
-        TitlePainter.hex(g, 0, 0, HEX_W, HEX_H, TitlePainter.alpha(intro, 0xffc790), TitlePainter.alpha(intro, 0xb04800));
-        TitlePainter.hex(g, 0, 0, HEX_W - 7, HEX_H - 6, TitlePainter.alpha(intro, 0xff8f2e), TitlePainter.alpha(intro, 0xe86400));
-        TitlePainter.hexRing(g, 0, 0, HEX_W - 20.8f, HEX_H - 18, 1, TitlePainter.alpha(0.45f * intro, 0xffe6c8));
-        TitlePainter.hex(g, 0, -HEX_H / 4, HEX_W * 0.75f, HEX_H / 2, TitlePainter.alpha(0.18f * intro, INK), TitlePainter.alpha(0, INK));
-        pose.popPose();
-    }
-
-    private void drawLabel(GuiGraphics g, Tile tile, boolean on) {
-        float x = tile.x(), y = tile.y();
-        int small = on ? TitlePainter.alpha(0.88f, INK) : TitlePainter.argb(255, MUTED);
-        switch (tile.id()) {
-            case "play" -> {
-                TitlePainter.disc(g, x, y - 34, 48, TitlePainter.alpha(0.78f, 0x14081e), TitlePainter.alpha(0, 0x14081e));
-                g.blit(ELEVATOR, (int) x - 50, (int) y - 84, 100, 100, 0, 0, 200, 200, 200, 200);
-                text(g, tr("gui.arffornia.title.play"), STRONG_FONT, 30, x, y + 22, TitlePainter.argb(255, INK), 0, Align.CENTER);
-                text(g, playSubtitle(), BODY_FONT, 15, x, y + 58, TitlePainter.alpha(0.88f, INK), 0, Align.CENTER);
+            String label = label("play").toUpperCase(Locale.ROOT);
+            float size = (off ? 30 : 43) * v, tracking = 0.12f, sign = off ? 0 : 28 * v, w = c.trackedWidth(label, TitleCanvas.ACTION, size, 0, tracking);
+            float labelY = y + (layout.small() ? 94 : 85) * v, signX = tile.x() - (w + sign) / 2 + 8 * v, r = 12 * v;
+            int colour = off ? INK : lit ? DARK : COPPER;
+            if (!off) c.poly(colour, signX - r * 0.55f, labelY - r, signX + r, labelY, signX - r * 0.55f, labelY + r);
+            c.text(label, TitleCanvas.ACTION, size, 0, tile.x() + sign / 2, labelY, colour, Align.CENTER, tracking, 0);
+            if (!layout.small()) {
+                String line = fit(c, subtitle("play"), TitleCanvas.STRONG, 17 * v, 226 * v);
+                c.text(line, TitleCanvas.STRONG, 17 * v, 0, tile.x(), y + 113 * v, off ? GOLD : lit ? 0xff3a1500 : 0xfff0d3bd, Align.CENTER);
             }
-            case "single" -> iconAndTitle(g, tile, "menu.singleplayer", List.of(), 0, small);
-            case "mile" -> drawMilestones(g, tile, small);
-            case "mods" -> iconAndTitle(g, tile, "fml.menu.mods", List.of(Component.translatable("gui.arffornia.title.mods.loaded", ModList.get().size())), 0, small);
-            case "options" -> iconAndTitle(g, tile, "menu.options", List.of(), 0, small);
-            case "quit" -> iconAndTitle(g, tile, "menu.quit", List.of(), 0, small);
-            case "news" -> {
-                ArfforniaApiDtos.NewsHeadline headline = status.news();
-                List<FormattedText> lines = headline == null
-                        ? List.of(Component.translatable("gui.arffornia.title.news.open"))
-                        : TextWrap.wrap(headline.title(), s -> textWidth(s, BODY_FONT, 15, 0), SUBTITLE_MAX_W, 2).stream().map(FormattedText::of).toList();
-                iconAndTitle(g, tile, "gui.arffornia.title.news", lines, 0, small);
-            }
-            default -> {}
-        }
-    }
-
-    private void drawMilestones(GuiGraphics g, Tile tile, int smallColour) {
-        ArfforniaApiDtos.ProgressionState p = status.progression();
-        StageProgress stage = p == null ? null : StageProgress.of(p).orElse(null);
-        if (stage == null) {
-            List<FormattedText> lines = p == null ? List.of() : List.of(Component.translatable("gui.arffornia.title.milestones.done", p.completed().size()));
-            iconAndTitle(g, tile, "gui.arffornia.title.milestones", lines, 0, smallColour);
             return;
         }
-        Component count = Component.translatable("gui.arffornia.title.milestones.count", stage.done()).withColor(TEAL);
-        float bottom = iconAndTitle(g, tile, "gui.arffornia.title.milestones",
-                List.of(Component.translatable("gui.arffornia.title.milestones.stage", count, stage.required())), BAR_GAP + BAR_H, smallColour);
-        float left = tile.x() - BAR_W / 2, top = bottom + BAR_GAP;
-        TitlePainter.roundedBar(g, left, top, BAR_W, BAR_H, TitlePainter.alpha(0.25f, MUTED));
-        if (stage.fraction() > 0) TitlePainter.roundedBar(g, left, top, BAR_W * stage.fraction(), BAR_H, TitlePainter.argb(255, TEAL));
-    }
-
-    /**
-     * Icon, title and subtitle lines centred as one block on the tile, {@code extra} design pixels kept
-     * free below them; returns the bottom of the last line.
-     */
-    private float iconAndTitle(GuiGraphics g, Tile tile, String titleKey, List<? extends FormattedText> subtitle, float extra, int smallColour) {
-        float height = 28 + (subtitle.isEmpty() ? 0 : 24 + SUBTITLE_LINE * (subtitle.size() - 1)) + extra;
-        float y = tile.y() - height / 2;
-        TitleIcons.draw(g, tile.id(), tile.x(), y - 22, 34, TitlePainter.alpha(0.9f, INK));
-        text(g, tr(titleKey), LABEL_FONT, 23, tile.x(), y + 4, TitlePainter.argb(255, INK), 0, Align.CENTER);
-        float lineTop = y + 38;
-        for (FormattedText line : subtitle) {
-            text(g, line, BODY_FONT, 15, tile.x(), lineTop, smallColour, Align.CENTER);
-            lineTop += SUBTITLE_LINE;
+        String line = layout.small() ? "" : subtitle(tile.id());
+        c.text(label(tile.id()), TitleCanvas.DISPLAY, 25 * v, small(layout.texel() == 1 ? 10 : 12), tile.x(), y + (line.isEmpty() ? 79 : 70) * v, lit ? DARK : INK, Align.CENTER);
+        String family = lit ? TitleCanvas.STRONG : TitleCanvas.BODY;
+        c.text(fit(c, line, family, 17.5f * v, 180 * v), family, 17.5f * v, 0, tile.x(), y + 92 * v, lit ? 0xff3a1500 : 0xffeadfe7, Align.CENTER);
+        ArfforniaApiDtos.NewsHeadline headline = status.news();
+        if (tile.id().equals("news") && layout.k() >= 0.4f && headline != null && headline.id() != ClientConfig.TITLE_NEWS_SEEN.get()) {
+            String chip = tr("gui.arffornia.title.news.new");
+            float w = c.trackedWidth(chip, TitleCanvas.DISPLAY, 15, small(10), 0.05f) + 22, h = layout.small() ? 34 : 26, x = tile.x() - 62 * v, chipY = top + 10 * v;
+            block(c, x - w / 2, chipY - h / 2, w, h, LIT);
+            c.text(chip, TitleCanvas.DISPLAY, 15, small(10), x, chipY, DARK, Align.CENTER, 0.05f, 0);
         }
-        return lineTop - SUBTITLE_LINE + 15;
     }
 
-    private String playSubtitle() {
-        return switch (status.serverState()) {
-            case ONLINE, CHECKING -> tr("gui.arffornia.title.play.on", status.server().name);
-            case OFFLINE -> tr("gui.arffornia.title.server.offline");
-            case NONE -> tr("gui.arffornia.title.play.choose");
+    private static String size(Tile tile) {
+        return tile.play() ? "big" : "small";
+    }
+
+    private void plate(TitleCanvas c, String name, float x, float y) {
+        int[] r = TitleTextures.art().plates().get(name);
+        float u = layout.unit(), k = layout.k(), sheet = 512;
+        c.image(TitleTextures.id(TitleTextures.PLATES), Math.round(x * k) / k, Math.round(y * k) / k, r[2] * u, r[3] * u,
+                r[0] / sheet, r[1] / sheet, (r[0] + r[2]) / sheet, (r[1] + r[3]) / sheet, 1);
+    }
+
+    /** The small stage stands on the plate, its base as wide as the recess. */
+    private void drawStage(TitleCanvas c, Tile tile, float y, float hovered, float t, float alpha) {
+        String name = tile.id().equals("single") ? "solo" : tile.id();
+        TitleArt.Stage s = TitleTextures.art().stages().get(name);
+        float f = tile.w() / 326, z = 274 * f / (7.071f * s.k()) * (1 + 0.04f * hovered), left = tile.x() - s.cx() * z, top = y - 3 * f - s.cy() * z;
+        c.image(TitleTextures.id("stage_" + name + ".png"), left + s.x() * z, top + s.y() * z, s.w() * z, s.h() * z, alpha);
+        if (s.anim() != null) strip(c, TitleTextures.id("stage_" + name + "_anim.png"), s.anim(), left, top, z, t, alpha);
+    }
+
+    /** A raised block with one pixel cut at each corner, like the game's buttons. */
+    private void block(TitleCanvas c, float x, float y, float w, float h, int[] colours) {
+        float u = Math.min(3, h / 8);
+        c.rect(x + u, y, w - 2 * u, h, colours[0]);
+        c.rect(x, y + u, w, h - 2 * u, colours[0]);
+        c.rect(x + u, y + u, w - 2 * u, h - 2 * u, colours[1]);
+        c.rect(x + u, y + u, w - 2 * u, u * 0.75f, colours[2]);
+        c.rect(x + u, y + h - 1.75f * u, w - 2 * u, u * 0.75f, colours[3]);
+    }
+
+    private static String fit(TitleCanvas c, String text, String family, float size, float room) {
+        return text.isEmpty() ? text : TextWrap.wrap(text, s -> c.width(s, family, size, 0), room, 1).getFirst();
+    }
+
+    // ---------------------------------------------------------------- what the tiles say
+
+    private String label(String id) {
+        return switch (id) {
+            case "play" -> tr(status.serverState() == TitleStatus.Server.OFFLINE ? "gui.arffornia.title.play.offline" : "gui.arffornia.title.play");
+            case "single" -> tr("gui.arffornia.title.solo");
+            case "mile" -> tr("gui.arffornia.title.milestones");
+            case "mods" -> tr("fml.menu.mods");
+            case "options" -> tr("gui.arffornia.title.options");
+            case "quit" -> tr("gui.arffornia.title.quit");
+            case "news" -> tr("gui.arffornia.title.news");
+            default -> tr("gui.arffornia.title.place");
         };
     }
 
-    private void drawBrand(GuiGraphics g, float t) {
-        float lift = 16 * (1 - easeOut(clamp((t - 0.1f) / 0.8f)));
-        float a = clamp((t - 0.1f) / 0.5f);
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(0, lift, 0);
-        text(g, tr("gui.arffornia.brand.eyebrow", TitleBrand.SEASON), UI_FONT, 20, 120, 196, TitlePainter.alpha(a, T1), 3, Align.LEFT);
-        g.setColor(1, 1, 1, a);
-        g.blit(LOGO, 120, 236, 104, 104, 0, 0, 208, 208, 208, 208);
-        g.setColor(1, 1, 1, 1);
-        float wordRight = wordmark(g, 250, 246, a);
-        text(g, tr("gui.arffornia.title.tagline"), UI_FONT, 32, 120, 386, TitlePainter.alpha(a, 0xe6ecef), 0, Align.LEFT);
-        pose.popPose();
-        drawSplash(g, wordRight, 246 + 104, t);
+    private String subtitle(String id) {
+        boolean offline = status.serverState() == TitleStatus.Server.OFFLINE;
+        return switch (id) {
+            case "play" -> switch (status.serverState()) {
+                case ONLINE -> firstVisit() ? tr("gui.arffornia.title.play.guided") : tr("gui.arffornia.title.play.online", status.onlinePlayers());
+                case CHECKING -> tr("gui.arffornia.title.server.checking");
+                case OFFLINE -> tr("gui.arffornia.title.play.retry", status.retrySeconds());
+                case NONE -> tr("gui.arffornia.title.play.choose");
+            };
+            case "single" -> offline ? tr("gui.arffornia.title.solo.offline") : status.lastWorld().orElse(tr("gui.arffornia.title.solo.new"));
+            case "mile" -> {
+                ArfforniaApiDtos.ProgressionState p = status.progression();
+                yield p == null ? "" : StageProgress.of(p).map(s -> tr("gui.arffornia.title.milestones.stage", s.done(), s.required()))
+                        .orElse(tr("gui.arffornia.title.milestones.done", p.completed().size()));
+            }
+            case "mods" -> tr("gui.arffornia.title.mods.loaded", ModList.get().size());
+            case "news" -> tr("gui.arffornia.title.news.open");
+            default -> "";
+        };
     }
 
-    /** "ARFFORNIA" in the banner's gradient, letter by letter; returns its right edge. */
-    private float wordmark(GuiGraphics g, float x, float top, float alpha) {
-        String word = tr("gui.arffornia.brand.wordmark");
-        float size = 120, tracking = 5, total = textWidth(word, DISPLAY_FONT, size, tracking);
-        float cursor = x;
-        for (int i = 0; i < word.length(); i++) {
-            String letter = word.substring(i, i + 1);
-            float w = textWidth(letter, DISPLAY_FONT, size, 0);
-            int colour = TitlePainter.lerp(TitlePainter.alpha(alpha, T1), TitlePainter.alpha(alpha, T2), (cursor - x + w / 2) / total);
-            text(g, letter, DISPLAY_FONT, size, cursor, top, colour, 0, Align.LEFT);
-            cursor += w + tracking;
-        }
-        return cursor - tracking;
+    private boolean firstVisit() {
+        ArfforniaApiDtos.ProgressionState p = status.progression();
+        return p != null && p.completed().isEmpty();
     }
+
+    /** What the selected tile does, one entry a paragraph. */
+    private List<String> help(String id) {
+        return switch (id) {
+            case "play" -> switch (status.serverState()) {
+                case ONLINE -> List.of(switch (status.onlinePlayers()) {
+                    case 0 -> tr("gui.arffornia.title.help.play.nobody");
+                    case 1 -> tr("gui.arffornia.title.help.play.one");
+                    default -> tr("gui.arffornia.title.help.play.many", status.onlinePlayers());
+                }, tr(firstVisit() ? "gui.arffornia.title.help.play.first" : "gui.arffornia.title.help.play.base"));
+                case CHECKING -> List.of(tr("gui.arffornia.title.help.play.checking"));
+                case OFFLINE -> List.of(tr("gui.arffornia.title.help.play.offline"), tr("gui.arffornia.title.help.play.solo"));
+                case NONE -> List.of(tr("gui.arffornia.title.help.play.choose"));
+            };
+            case "single" -> List.of(tr("gui.arffornia.title.help.solo"),
+                    status.lastWorld().map(w -> tr("gui.arffornia.title.help.solo.last", w)).orElse(tr("gui.arffornia.title.help.solo.new")));
+            case "mile" -> {
+                ArfforniaApiDtos.ProgressionState p = status.progression();
+                Optional<StageProgress> stage = p == null ? Optional.empty() : StageProgress.of(p);
+                yield List.of(stage.map(s -> tr("gui.arffornia.title.help.milestones.stage", s.done(), s.required(), s.stage()))
+                        .orElse(tr("gui.arffornia.title.help.milestones")), tr("gui.arffornia.title.help.website"));
+            }
+            case "mods" -> List.of(tr("gui.arffornia.title.help.mods", ModList.get().size()), tr("gui.arffornia.title.help.mods.list"));
+            case "options" -> List.of(tr("gui.arffornia.title.help.options"));
+            case "quit" -> List.of(tr("gui.arffornia.title.help.quit"), tr("gui.arffornia.title.help.quit.bye"));
+            case "news" -> {
+                ArfforniaApiDtos.NewsHeadline headline = status.news();
+                yield List.of(headline == null ? tr("gui.arffornia.title.help.news") : headline.title(), tr("gui.arffornia.title.help.website"));
+            }
+            case "auto" -> slideshow() ? List.of(tr("gui.arffornia.title.help.slideshow.on"), tr("gui.arffornia.title.help.slideshow.keep"))
+                    : List.of(tr("gui.arffornia.title.help.slideshow.off"), tr("gui.arffornia.title.help.slideshow.start"));
+            default -> List.of(tr("gui.arffornia.title.help.place"), tr("gui.arffornia.title.help.place.count"));
+        };
+    }
+
+    // ---------------------------------------------------------------- left column
 
     private String splash() {
         if (splashMotd == null) splashMotd = SplashSource.decide(status.serverState(), status.motd(), cachedMotd);
-        if (splashMotd == null) return "";
+        if (splashMotd == null || minecraft.options.hideSplashTexts().get()) return "";
         Language language = Language.getInstance();
         if (!splashMotd.isEmpty()) return SplashSource.lineFor(splashMotd, MotdText.language(language.getOrDefault(MotdText.PICK_KEY)));
         List<String> pool = SplashPool.lines(key -> language.has(key) ? language.getOrDefault(key) : null);
         return SplashPool.pick(pool, tr("gui.arffornia.title.tagline"), splashRoll);
     }
 
-    private void drawSplash(GuiGraphics g, float wordRight, float wordBottom, float t) {
-        String splash = splash();
-        if (splash.isEmpty()) return;
-        float left = wordRight + SPLASH_GAP, right = SPLASH_RIGHT, bottom = wordBottom - SPLASH_ABOVE_TITLE_BOTTOM;
-        if (right - left <= 0) return;
-        String key = splash + '|' + left + '|' + bottom;
-        if (!key.equals(splashLayoutKey)) {
-            splashLayoutKey = key;
-            splashLayout = SplashLayout.layout(splash, font::width, 0, right - left, bottom - SPLASH_TOP);
-        }
-        var layout = splashLayout;
-        float scale = layout.scale() * SplashLayout.pulse(clock()) / SplashLayout.pulse(0);
-        float ax = left + layout.width() / 2f, ay = bottom - layout.height() / 2f;
-        int alpha = Math.round(clamp((t - 0.9f) / 0.3f) * 255);
-        if (alpha < 4) return;
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(ax, ay, 0);
-        pose.mulPose(Axis.ZP.rotationDegrees(-SplashLayout.ANGLE_DEGREES));
-        pose.scale(scale, scale, 1);
-        float lineY = -(SplashLayout.GLYPH_HEIGHT + SplashLayout.LINE_HEIGHT * (layout.lines().size() - 1)) / 2f;
-        for (String line : layout.lines()) {
-            g.drawString(font, line, -font.width(line) / 2, Math.round(lineY), alpha << 24 | 0xffff00, true);
-            lineY += SplashLayout.LINE_HEIGHT;
-        }
-        pose.popPose();
+    @Nullable
+    private SplashLayout prepareSplash(GuiGraphics g) {
+        String text = splash();
+        if (text.isEmpty()) return null;
+        int measured = 48;
+        SplashLayout splash = SplashLayout.of(text, s -> TitleCanvas.physicalWidth(s, TitleCanvas.DISPLAY, measured) / measured);
+        splashPicture.prepare(g, splash.lines(), Math.max(8, Math.round(splash.size() * TitleLayout.COLUMN_SCALE * layout.k())));
+        return splash;
     }
 
-    private void drawFooter(GuiGraphics g) {
-        int dotY = 917;
-        switch (status.serverState()) {
-            case ONLINE -> statusLine(g, dotY, GREEN, tr("gui.arffornia.title.server.online", status.onlinePlayers()));
-            case CHECKING -> statusLine(g, dotY, MUTED, tr("gui.arffornia.title.server.checking"));
-            case OFFLINE -> statusLine(g, dotY, 0xe05555, tr("gui.arffornia.title.server.offline"));
-            case NONE -> {}
+    private void drawBrand(TitleCanvas c, @Nullable SplashLayout splash, float t) {
+        float x = TitleLayout.MARGIN, y = TitleLayout.COLUMN_TOP, wordTop = y + 45, wordHeight = 92;
+        for (int i = 0; i < 3; i++) c.poly(ORANGE, x + i * 14 + 8, y - 8, x + i * 14 + 17, y - 8, x + i * 14 + 8, y + 8, x + i * 14 - 1, y + 8);
+        c.text(tr("gui.arffornia.brand.eyebrow", TitleBrand.SEASON), TitleCanvas.DISPLAY, 22, small(11), x + 58, y, AMBER, Align.LEFT, 0.12f, 0);
+        int[] word = TitleTextures.art().word();
+        float wordWidth = wordHeight * word[0] / word[1];
+        c.glow(x + 625, y + 210, 340, NIGHT, 0.86f);
+        c.image(TitleTextures.id("word.png"), x - 3, wordTop, wordWidth, wordHeight, 1);
+        splashLeft = 0;
+        if (splash == null) return;
+        // Under the last A, its raised end just below the letters.
+        float letter = wordHeight * 0.96f, cx = x - 3 + wordWidth - letter / 2, cy = wordTop + wordHeight + splash.drop();
+        splashLeft = cx - splash.halfWidth();
+        float alpha = instant() ? 1 : clamp((t - 0.9f) / 0.3f, 0, 1), pulse = still() ? 1 : SplashLayout.pulse(t);
+        splashPicture.draw(c, c.x(cx), c.y(cy), pulse, alpha);
+    }
+
+    private void drawInfo(TitleCanvas c) {
+        float x = TitleLayout.MARGIN, y = 292, size = 25, min = small(12);
+        c.rect(x, y - 40, 64, 4, ORANGE);
+        c.text(label(current), TitleCanvas.DISPLAY, 42, 0, x, y, INK, Align.LEFT, 0, TEXT_SHADOW);
+        // In a tiny window the lines, held at a readable size, would run into the yellow line.
+        if (layout.k() < 0.4f) return;
+        float room = (splashLeft == 0 ? 700 : splashLeft) - x - 12, lineY = y + 48;
+        for (String paragraph : help(current)) {
+            for (String line : TextWrap.wrap(paragraph, s -> c.width(s, TitleCanvas.BODY, size, min), room, 2)) {
+                c.text(line, TitleCanvas.BODY, size, min, x, lineY, INK, Align.LEFT, 0, TEXT_SHADOW);
+                lineY += 34;
+            }
+        }
+        float extra = lineY + 12;
+        if (current.equals("play") && status.serverState() == TitleStatus.Server.OFFLINE) {
+            c.text(tr("gui.arffornia.title.play.retryNow"), TitleCanvas.BODY, 23, min, x, extra, GOLD, Align.LEFT, 0, TEXT_SHADOW);
         }
         ArfforniaApiDtos.ProgressionState p = status.progression();
-        if (p != null) {
-            statusLine(g, dotY + 39, HOT, tr("gui.arffornia.title.progress", p.openStage(), p.completed().size()));
+        if (current.equals("mile") && p != null) {
+            StageProgress.of(p).filter(s -> s.required() > 0).ifPresent(s -> {
+                int pips = Math.min(s.required(), 10), done = (int) (s.fraction() * pips);
+                for (int i = 0; i < pips; i++) c.rect(x + i * 40, extra - 6, 32, 14, i < done ? AMBER : night(0.75f));
+            });
         }
-        keyHints(g);
-        int legal = TitlePainter.alpha(0.6f, MUTED), foot = TitlePainter.alpha(0.75f, MUTED);
-        text(g, tr("gui.arffornia.brand.disclaimer"), LABEL_FONT, 12, 120, 1008, legal, 0.5f, Align.LEFT);
-        String arffornia = ModList.get().getModContainerById(Arffornia.MODID).map(c -> c.getModInfo().getVersion().toString()).orElse("?");
-        text(g, tr("gui.arffornia.title.version", arffornia, FMLLoader.versionInfo().neoForgeVersion()), BODY_FONT, 15, 120, 1034, foot, 0, Align.LEFT);
-        text(g, tr("title.credits"), BODY_FONT, 15, 1880, 1034, foot, 0, Align.RIGHT);
     }
 
-    private void statusLine(GuiGraphics g, float centreY, int colour, String label) {
-        TitlePainter.disc(g, 126, centreY, 10, TitlePainter.alpha(0.18f, colour), TitlePainter.alpha(0.18f, colour));
-        TitlePainter.disc(g, 126, centreY, 6, TitlePainter.argb(255, colour), TitlePainter.argb(255, colour));
-        text(g, label, BODY_FONT, 22, 146, centreY - 13, TitlePainter.argb(255, INK), 0, Align.LEFT);
+    // ---------------------------------------------------------------- bottom
+
+    private float widestPlaceName(TitleCanvas c) {
+        float widest = 0;
+        for (ClientConfig.TitlePlace p : ClientConfig.TitlePlace.values()) widest = Math.max(widest, c.width(placeName(p), TitleCanvas.STRONG, 21, small(11)));
+        return widest;
     }
 
-    private void keyHints(GuiGraphics g) {
-        float y = 924, x = 1440 - 172;
-        for (String key : new String[] { "↑", "↓", "←", "→" }) x = keycap(g, key, x, y) + 10;
-        text(g, tr("gui.arffornia.title.keys.move"), BODY_FONT, 16, x, y - 10, TitlePainter.alpha(0.8f, MUTED), 0, Align.LEFT);
-        x += textWidth(tr("gui.arffornia.title.keys.move"), BODY_FONT, 16, 0) + 20;
-        x = keycap(g, tr("key.keyboard.enter"), x, y) + 10;
-        text(g, tr("gui.arffornia.title.keys.select"), BODY_FONT, 16, x, y - 10, TitlePainter.alpha(0.8f, MUTED), 0, Align.LEFT);
+    private static String placeName(ClientConfig.TitlePlace place) {
+        return tr("gui.arffornia.title.place." + file(place));
     }
 
-    private float keycap(GuiGraphics g, String label, float x, float centreY) {
-        float w = Math.max(30, textWidth(label, STRONG_FONT, 15, 0) + 14);
-        int left = Math.round(x), top = Math.round(centreY - 15), right = Math.round(x + w), bottom = Math.round(centreY + 15);
-        g.fill(left, top, right, bottom, TitlePainter.alpha(0.5f, MUTED));
-        g.fill(left + 1, top + 1, right - 1, bottom - 3, TitlePainter.alpha(0.9f, 0x16001f));
-        text(g, label, STRONG_FONT, 15, x + w / 2, centreY - 10, TitlePainter.argb(255, INK), 0, Align.CENTER);
-        return x + w;
+    private void drawBar(TitleCanvas c, long now) {
+        block(c, bar.x(), bar.y(), bar.width(), bar.h(), KEY);
+        float middle = bar.y() + bar.h() / 2;
+        for (String id : TitleNavigation.SWITCH) {
+            float x = bar.left(id), w = bar.width(id), cx = x + bar.h() / 2;
+            if (w == 0) continue;
+            boolean on = id.equals(current);
+            if (on) {
+                block(c, x, bar.y(), w, bar.h(), LIT);
+                if (byKeyboard) frame(c, x - 5, bar.y() - 5, w + 10, bar.h() + 10);
+            }
+            int colour = on ? DARK : INK;
+            if (!id.equals("auto")) {
+                float s = id.equals("prev") ? -1 : 1;
+                for (int v = -1; v <= 1; v += 2) c.poly(colour, cx + s * 6, middle, cx - s * 4, middle + v * 10, cx - s * 7, middle + v * 7, cx, middle);
+                continue;
+            }
+            if (slideshow()) {
+                c.rect(cx - 7, middle - 8, 5, 16, colour);
+                c.rect(cx + 2, middle - 8, 5, 16, colour);
+            } else {
+                c.poly(colour, cx - 6, middle - 9, cx + 8, middle, cx - 6, middle + 9);
+            }
+            c.text(tr("gui.arffornia.title.place.slideshow"), TitleCanvas.BODY, 19, small(11), x + bar.h() - 2, middle, colour, Align.LEFT);
+            if (slideshow()) c.rect(x, bar.y() + bar.h() - 4, w * clamp((now - placeSince) / 1000f / SLIDE_SECONDS, 0, 1), 4, on ? DARK : ORANGE);
+        }
+        c.text(placeName(place), TitleCanvas.STRONG, 21, small(11), bar.x() + bar.h() + bar.nameWidth() / 2, middle, INK, Align.CENTER);
     }
 
-    // ---------------------------------------------------------------- text
+    private static void frame(TitleCanvas c, float x, float y, float w, float h) {
+        c.rect(x, y, w, 3, TEAL);
+        c.rect(x, y + h - 3, w, 3, TEAL);
+        c.rect(x, y, 3, h, TEAL);
+        c.rect(x + w - 3, y, 3, h, TEAL);
+    }
 
-    enum Align { LEFT, CENTER, RIGHT }
+    private void drawFooter(TitleCanvas c) {
+        float x = TitleLayout.MARGIN, right = layout.width() - 60, h = layout.height(), min = small(10);
+        String version = ModList.get().getModContainerById(Arffornia.MODID).map(m -> m.getModInfo().getVersion().toString()).orElse("?");
+        c.text(tr("gui.arffornia.title.disclaimer"), TitleCanvas.BODY, 17, min, x, h - 20 - Math.max(26, small(11) / layout.k()), MUTED, Align.LEFT);
+        c.text(tr("gui.arffornia.title.version", version, FMLLoader.versionInfo().neoForgeVersion()), TitleCanvas.BODY, 17, min, x, h - 20, MUTED, Align.LEFT);
+        c.text(tr("title.credits"), TitleCanvas.BODY, 17, min, right, h - 20, MUTED, Align.RIGHT);
+        if (layout.small()) return;
+        float y = h - 54, size = 18;
+        String confirm = tr("gui.arffornia.title.keys.select"), move = tr("gui.arffornia.title.keys.move"), enter = tr("key.keyboard.enter");
+        float at = right - c.width(confirm, TitleCanvas.BODY, size, 0);
+        c.text(confirm, TitleCanvas.BODY, size, 0, at, y, INK, Align.LEFT);
+        float cap = c.width(enter, TitleCanvas.STRONG, 17, 0) + 26;
+        at -= cap + 10;
+        block(c, at, y - 17, cap, 34, KEY);
+        c.text(enter, TitleCanvas.STRONG, 17, 0, at + cap / 2, y - 1, INK, Align.CENTER);
+        at -= c.width(move, TitleCanvas.BODY, size, 0) + 24;
+        c.text(move, TitleCanvas.BODY, size, 0, at, y, INK, Align.LEFT);
+        at -= 170;
+        int[][] arrows = { { -1, 0 }, { 0, -1 }, { 0, 1 }, { 1, 0 } };
+        for (int[] d : arrows) {
+            block(c, at, y - 17, 34, 34, KEY);
+            float cx = at + 17, cy = y - 1, r = 6;
+            c.poly(INK, cx + d[0] * r, cy + d[1] * r, cx - d[0] * r * 0.7f - d[1] * r, cy - d[1] * r * 0.7f - d[0] * r,
+                    cx - d[0] * r * 0.7f + d[1] * r, cy - d[1] * r * 0.7f + d[0] * r);
+            at += 40;
+        }
+    }
+
+    // ---------------------------------------------------------------- helpers
 
     private static String tr(String key, Object... args) {
         return Component.translatable(key, args).getString();
     }
 
-    /** The family's tier for text {@code size} design pixels tall, at the window's current physical scale. */
-    private ResourceLocation fontFor(String family, float size) {
-        return TitleFonts.font(family, size * k * (float) minecraft.getWindow().getGuiScale());
+    private static float hash(int i, int j) {
+        double v = Math.sin(i * 127.1 + j * 311.7 + 17.3) * 43758.5453;
+        return (float) (v - Math.floor(v));
     }
 
-    /**
-     * Width in GUI units from the glyph advances, unrounded. Not {@code Font.width}: it rounds up, and mods
-     * such as Emojiful replace it with the width of the plain string in Minecraft's default font.
-     */
-    private float advance(FormattedCharSequence text) {
-        return font.getSplitter().stringWidth(text);
+    private static float clamp(float v, float min, float max) {
+        return Math.max(min, Math.min(max, v));
     }
 
-    private FormattedCharSequence sequence(String text, ResourceLocation fontId) {
-        return Language.getInstance().getVisualOrder(FormattedText.of(text, Style.EMPTY.withFont(fontId)));
-    }
-
-    private float textWidth(String text, String family, float size, float tracking) {
-        ResourceLocation fontId = fontFor(family, size);
-        float scale = size / TitleFonts.EM;
-        if (tracking == 0) return advance(sequence(text, fontId)) * scale;
-        float w = 0;
-        for (int i = 0; i < text.length(); i++) w += advance(sequence(text.substring(i, i + 1), fontId)) * scale + tracking;
-        return text.isEmpty() ? 0 : w - tracking;
-    }
-
-    /** Draws {@code text} with the top of its em box at {@code top}, {@code size} design pixels tall. */
-    private void text(GuiGraphics g, String text, String family, float size, float x, float top, int argb, float tracking, Align align) {
-        if ((argb >>> 24) < 4) return;
-        ResourceLocation fontId = fontFor(family, size);
-        float width = textWidth(text, family, size, tracking);
-        float left = switch (align) {
-            case LEFT -> x;
-            case CENTER -> x - width / 2;
-            case RIGHT -> x - width;
-        };
-        float scale = size / TitleFonts.EM;
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(left, top, 0);
-        pose.scale(scale, scale, 1);
-        if (tracking == 0) {
-            g.drawString(font, sequence(text, fontId), 0, 0, argb, false);
-        } else {
-            float cursor = 0;
-            for (int i = 0; i < text.length(); i++) {
-                FormattedCharSequence c = sequence(text.substring(i, i + 1), fontId);
-                pose.pushPose();
-                pose.translate(cursor, 0, 0);
-                g.drawString(font, c, 0, 0, argb, false);
-                pose.popPose();
-                cursor += advance(c) + tracking / scale;
-            }
-        }
-        pose.popPose();
-    }
-
-    /** A line that may carry its own colours (no tracking): unstyled parts take {@code argb}. */
-    private void text(GuiGraphics g, FormattedText line, String family, float size, float x, float top, int argb, Align align) {
-        if ((argb >>> 24) < 4) return;
-        ResourceLocation id = fontFor(family, size);
-        FormattedText styled = line instanceof Component c
-                ? Component.empty().append(c).withStyle(s -> s.withFont(id))
-                : FormattedText.of(line.getString(), Style.EMPTY.withFont(id));
-        float scale = size / TitleFonts.EM;
-        float width = font.getSplitter().stringWidth(styled) * scale;
-        float left = switch (align) {
-            case LEFT -> x;
-            case CENTER -> x - width / 2;
-            case RIGHT -> x - width;
-        };
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(left, top, 0);
-        pose.scale(scale, scale, 1);
-        g.drawString(font, Language.getInstance().getVisualOrder(styled), 0, 0, argb, false);
-        pose.popPose();
-    }
-
-    private static float clamp(float v) {
-        return Math.max(0, Math.min(1, v));
-    }
-
-    private static float easeOut(float x) {
-        return 1 - (float) Math.pow(1 - x, 3);
-    }
-
-    private static float easeOutBack(float x) {
-        float c1 = 1.4f, c3 = c1 + 1;
-        return 1 + c3 * (float) Math.pow(x - 1, 3) + c1 * (float) Math.pow(x - 1, 2);
+    private static float overshoot(float x) {
+        return 1 + 2.2f * (float) Math.pow(x - 1, 3) + 1.2f * (float) Math.pow(x - 1, 2);
     }
 }

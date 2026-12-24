@@ -3,12 +3,13 @@ package fr.thegostsniperfr.arffornia.block.spaceelevator;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
+import fr.thegostsniperfr.arffornia.sound.ArfSound;
+import fr.thegostsniperfr.arffornia.sound.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -81,7 +82,7 @@ public final class QuayHand {
             player.displayClientMessage(refusal(elevator.wants(), held).copy().withStyle(ChatFormatting.YELLOW), true);
             return;
         }
-        player.level().playSound(null, port, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1, 0.8F);
+        player.level().playSound(null, port, ModSounds.get(ArfSound.DELIVERY_CLUNK), SoundSource.BLOCKS, 1, 1);
         List<Want> wants = elevator.wants();
         Component line = player.isShiftKeyDown() ? Component.translatable("chat.arffornia.quay.delivered_all", taken)
                 : wants.stream().filter(want -> kind.is(want.item())).findFirst()

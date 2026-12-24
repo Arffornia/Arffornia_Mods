@@ -369,7 +369,8 @@
       "budget_s": 30,
       "clues": [
         "build your own line",
-        "one block higher"
+        "Magma Block",
+        "for your Smelter"
       ],
       "actions": [
         {
@@ -392,7 +393,41 @@
         },
         {
           "do": "click_text",
+          "text": "gui.arffornia.guide.line.open"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "LineScreen"
+        },
+        {
+          "do": "wait",
+          "s": 2
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "TutorialCardScreen"
+        },
+        {
+          "do": "click_text",
           "text": "gui.arffornia.tutorial.card.continue"
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "target_s": 5,
+      "budget_s": 10,
+      "clues": [
+        "Back to your world",
+        "Magma Block"
+      ],
+      "actions": [
+        {
+          "do": "wait",
+          "s": 1
         }
       ]
     }

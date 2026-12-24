@@ -35,6 +35,24 @@ class TitleNavigationTest {
         assertEquals(expected, TitleNavigation.neighbour(TILES, from, arrow));
     }
 
+    @ParameterizedTest(name = "slideshow {3}: {1} from {0} goes to {2}")
+    @CsvSource({
+            "quit, LEFT, auto, true",
+            "news, LEFT, auto, true",
+            "quit, LEFT, next, false",
+            "auto, LEFT, next, true",
+            "next, LEFT, prev, true",
+            "prev, LEFT, prev, true",
+            "prev, RIGHT, next, true",
+            "auto, RIGHT, quit, true",
+            "next, RIGHT, quit, false",
+            "next, UP, news, true",
+            "play, LEFT, news, true",
+    })
+    void arrowsReachTheSceneSwitchLeftOfTheTiles(String from, Arrow arrow, String expected, boolean slideshow) {
+        assertEquals(expected, TitleNavigation.move(TILES, slideshow, from, arrow));
+    }
+
     @ParameterizedTest(name = "{1} from {0} stays")
     @CsvSource({ "single, UP", "options, DOWN", "mile, RIGHT" })
     void staysWhenNoTileLiesThatWay(String from, Arrow arrow) {

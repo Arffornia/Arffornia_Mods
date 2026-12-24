@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-17T04:09:14.595087733	Arffornia component recipes
+// 1.21.1	2026-12-24T16:08:31.175348137	Arffornia component recipes
 42434acac5f38478a561f6f8899fd558e03e701d data/arffornia/recipe/assembler/energy_lattice.json
 a252c5511065c3a4732e20f1f3497e610e42ff63 data/arffornia/recipe/assembler/energy_lattice_battery.json
 b127f39777162299021df31f2de29e049fb727e5 data/arffornia/recipe/assembler/growth_matrix.json
@@ -21,6 +21,7 @@ c0264289d93af2c46f64f9f5c6b3fc1e2f305836 data/arffornia/recipe/assembler/pressur
 73b070b65a32ba9353adb294c46e1ba88a29e47e data/arffornia/recipe/component/control_frame.json
 366d3706cb921ec154df5e6580264e3fedba3acb data/arffornia/recipe/component/drive_core_from_mixing.json
 ee10cdf891203b6e212da6ee00d931bf9965c387 data/arffornia/recipe/component/drive_core_manual_only.json
+822cb7d5d14c22bd8b073aa2083ae8a64ab0b150 data/arffornia/recipe/component/iron_sheet_manual_only.json
 b204cd710f5aea32cc874fd935e20486d27c0ff1 data/arffornia/recipe/component/living_core.json
 bb9a5a9f911d2c06372e1520d869efcd2e582aa5 data/arffornia/recipe/component/logic_module.json
 72e870fc120b7a481550e2551bbf206fa6ee3f4a data/arffornia/recipe/component/matrix_core.json

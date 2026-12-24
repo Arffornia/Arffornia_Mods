@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.network;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.compat.grids.OtherModGrids;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -38,7 +39,10 @@ public record ClientboundProgressionStatePacket(ProgressionSnapshot snapshot) im
             SNAPSHOT_CODEC.map(ClientboundProgressionStatePacket::new, ClientboundProgressionStatePacket::snapshot);
 
     public static void handle(final ClientboundProgressionStatePacket packet, final IPayloadContext context) {
-        context.enqueueWork(() -> SyncedProgressionState.set(packet.snapshot()));
+        context.enqueueWork(() -> {
+            SyncedProgressionState.set(packet.snapshot());
+            OtherModGrids.rematchOnClient(context.player());
+        });
     }
 
     @Override

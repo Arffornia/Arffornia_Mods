@@ -7,7 +7,7 @@ crafting recipes (`arffornia:staged`), the multiblock machines, recipe banning f
 FTB Teams sync, an in-game progression viewer (key `G`, the website page in the WebGUI embedded browser, required on the client), a HUD target label and JEI integration.
 It talks to the Laravel website API (`ApiConfig.baseUrl`) over HTTP.
 
-Architecture docs (coming soon): https://arffornia.github.io/docs/
+Architecture docs: https://arffornia.github.io/docs/components/mod/
 
 ## Requirements
 - JDK 21 (Temurin recommended). Gradle is provided by the wrapper.
@@ -80,7 +80,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Security issu
 ## License
 Code: [MIT](LICENSE), © Brian Perret and Arffornia contributors.
 Textures, models and other art under `src/main/resources/assets/arffornia/`: [CC BY 4.0](LICENSE-ASSETS);
-credit "Brian Perret and Arffornia contributors".
+credit "Brian Perret and Arffornia contributors". The sounds are part of it: they are computed by `tools/sounds` of
+Arffornia_Assets (`docs/SOUNDS.md` there), with no recording and no downloaded sample.
 `TEMPLATE_LICENSE.txt` is the NeoForge MDK template's MIT license; it stays because the build files derive from the MDK.
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

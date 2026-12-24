@@ -14,11 +14,13 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL33;
 
 /**
  * The title screen in motion, inert unless {@code -Darffornia.screens.motion=<dir>} is set (the
- * {@code clientMotion} dev run): at GUI scale {@code arffornia.screens.motionGui}, logs frame intervals over
- * {@code seconds} of real time, then writes the same span frame by frame at {@code fps} (frozen clock), so the
+ * {@code clientMotion} dev run): at GUI scale {@code arffornia.screens.motionGui}, logs frame intervals, and the
+ * CPU and GPU time of drawing one frame, over {@code seconds} of real time, then writes the same span frame by frame at {@code fps} (frozen clock), so the
  * motion can be looked at across every element's loop. Then halts.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
@@ -28,8 +30,34 @@ public final class ScreenMotionRun {
     private static long timingUntil;
     private static final List<Long> frameTimes = new ArrayList<>();
     private static int captured = -1;
+    private static final List<Long> cpuTimes = new ArrayList<>();
+    private static final List<Long> gpuTimes = new ArrayList<>();
+    private static int gpuQuery;
+    private static long frameStart;
 
     private ScreenMotionRun() {}
+
+    @SubscribeEvent
+    public static void onFrameStart(RenderFrameEvent.Pre event) {
+        if (timingUntil == 0 || captured >= 0) return;
+        if (gpuQuery == 0) gpuQuery = GL15.glGenQueries();
+        GL15.glBeginQuery(GL33.GL_TIME_ELAPSED, gpuQuery);
+        frameStart = System.nanoTime();
+    }
+
+    private static void endFrameTiming() {
+        if (frameStart == 0) return;
+        cpuTimes.add(System.nanoTime() - frameStart);
+        GL15.glEndQuery(GL33.GL_TIME_ELAPSED);
+        gpuTimes.add(GL33.glGetQueryObjecti64(gpuQuery, GL15.GL_QUERY_RESULT));
+        frameStart = 0;
+    }
+
+    private static String median(List<Long> nanos) {
+        if (nanos.isEmpty()) return "-";
+        List<Long> sorted = nanos.stream().sorted().toList();
+        return "p50 %.3f p95 %.3f".formatted(sorted.get(sorted.size() / 2) / 1e6, sorted.get((int) (sorted.size() * .95)) / 1e6);
+    }
 
     @SubscribeEvent
     public static void onFrame(RenderFrameEvent.Post event) {
@@ -37,6 +65,7 @@ public final class ScreenMotionRun {
         if (dir == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.getOverlay() != null || !(mc.screen instanceof ArfTitleScreen)) return;
+        endFrameTiming();
         try {
             step(mc, Path.of(dir));
         } catch (Exception e) {
@@ -87,7 +116,8 @@ public final class ScreenMotionRun {
         int n = intervals.size();
         String stats = n == 0 ? "no frames\n" : "%s: %d frames in %.1f s at %dx%d: frame ms p50 %.1f p95 %.1f p99 %.1f max %.1f%n".formatted(
                 com.mojang.blaze3d.platform.GlUtil.getRenderer(), n + 1, seconds, Minecraft.getInstance().getWindow().getWidth(),
-                Minecraft.getInstance().getWindow().getHeight(), intervals.get(n / 2), intervals.get((int) (n * .95)), intervals.get((int) (n * .99)), intervals.get(n - 1));
+                Minecraft.getInstance().getWindow().getHeight(), intervals.get(n / 2), intervals.get((int) (n * .95)), intervals.get((int) (n * .99)), intervals.get(n - 1))
+                + "draw ms, CPU %s, GPU %s%n".formatted(median(cpuTimes), median(gpuTimes));
         Arffornia.LOGGER.info("Motion run timing: {}", stats.strip());
         Files.writeString(dir.resolve("timing.txt"), stats, StandardCharsets.UTF_8);
     }

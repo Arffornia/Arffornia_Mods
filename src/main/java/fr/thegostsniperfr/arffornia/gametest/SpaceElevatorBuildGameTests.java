@@ -15,6 +15,7 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.PartLook;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorItem;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
+import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.network.ServerboundBuildElevatorPacket;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -541,7 +542,9 @@ public final class SpaceElevatorBuildGameTests {
         return menu;
     }
 
+    /** As a player who waits between two clicks: the pause between requests has its own test. */
     private static boolean requestBuild(FakePlayer player, BlockPos controller) {
+        ServerPayloadChecks.forget(player.getUUID());
         return ServerboundBuildElevatorPacket.processOnServer(player, new ServerboundBuildElevatorPacket(controller));
     }
 

@@ -33,7 +33,7 @@ paths:
   `gui.arffornia.guide.about.<id>` (`MachineSheetTextsTest`), and if the general words do not fit, `.connect.<id>.<port>` and `.port.<id>.<port>`; pictures
   `textures/gui/machine/<id>_<px>.png` are optional. Its recipes are JEI's own cards (`client/jei/RecipeCard`, `JeiLookup`), so a machine type also goes in the list of
   `ArfforniaJeiPlugin.registerCategories`. Look at it with
-  `make gui-lint GUI_LINT_ONLY=machine_sheet,pin_`. Its list can be pinned to the HUD (`client/guide/PinnedList`, blocks or
+  `make gui-lint GUI_LINT_ONLY=machine_sheet,pin_`. The guide offers a machine only if it is of use in the pack (`MachineWork.useful`: a loaded recipe makes its controller and it has a recipe to run, or its block `worksWithoutRecipes`), if the player has or had its controller, or in creative; the Connect tab shows its first recipe (`MachineWork.first`). Its list can be pinned to the HUD (`client/guide/PinnedList`, blocks or
   `Materials`: the plan's and this mod's blocks taken apart, whole crafts) and follows the last controller of that machine looked at. Chests count
   only from `ChestMemory`: what the client saw in the chests the player opened, 32 blocks and 10 minutes at most. Never ask the server what a chest holds: it cannot tell whether the player could open it. Using a controller builds: `GuidedBuild` places one block of the lowest free layer per use, through the item's own placement (`ItemStack.useOn`), so claims and every other mod answer as for a hand; there is no packet, and it must stay so (`GuidedBuildGameTests`). Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
   never the player, whatever blocks stand around it (a cuboid whose connected blocks put the controller in one side face takes that front; a structure built another way and one block short keeps its own); a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
@@ -111,8 +111,8 @@ paths:
   per lap of `L/64` s, draws `booster_fe_per_tick` per boost level, and collides once per detector every 20 ticks,
   taking inputs and giving results in one step. A redstone signal or empty inputs dump the beam (half its energy is
   kept); lost power, overheating (boost levels over `free_boost_levels + coolers x cooler_capacity`) or a broken ring
-  lose it: `BeamLoss` breaks the first block within `beam_loss_range` (code cap 16) as the ring's owner, never
-  unbreakable or accelerator blocks, never in unloaded chunks, then 30 s cool-down. The run reads no pylon; a detector
+  lose it: `BeamLoss` stops at the first block within `beam_loss_range` (code cap 16) and never breaks it, hurts only
+  players in its way, never loads a chunk (owner decision 2026-12-24), then 30 s cool-down. The run reads no pylon; a detector
   in an unloaded chunk idles. Detectors: Spectrometer, Calorimeter, Quantum Trap, Void Analyser (same 5x5x5 shell).
   GameTests: `AcceleratorRunGameTests`.
 - Particle Accelerator FX (spec 022 item 8, `client/accelerator/`): client-only, animated from the Injector's state

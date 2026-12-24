@@ -43,6 +43,10 @@ Environ 6 minutes, dans une salle privée. Tu relies une fonderie à une Assembl
 à l'entonnoir. Tu apprends à faire la <ItemLink id="arffornia:tarred_plank" />, que demandent les objectifs après **Première énergie**. La
 même ligne continue ensuite dans ton monde, bâtie à ta façon.
 
+Chez toi, c'est la fonderie qui demande le plus de récolte : 27 blocs d'argile pour ses briques, et un <ItemLink id="minecraft:magma_block" />.
+La première fois que tu finis la leçon, tu reçois ce bloc de magma. Va chercher l'argile pendant que le premier objectif avance.
+Pour en avoir d'autres, cherche au fond de l'océan, autour d'un portail en ruine ou dans le Nether.
+
 <CommandLink command="/tutorial begin first_line">Commencer la leçon</CommandLink> : `/tutorial begin first_line`
 
 ## Le guide de terrain

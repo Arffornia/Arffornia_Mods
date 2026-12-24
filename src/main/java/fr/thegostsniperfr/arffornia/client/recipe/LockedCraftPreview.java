@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.recipe;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.compat.grids.OtherModGrids;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import fr.thegostsniperfr.arffornia.recipe.staged.StagedCraftingRecipe;
@@ -33,7 +34,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The crafting table and inventory grids show what a milestone-locked recipe would give: the result dimmed under a
+ * The crafting table, the inventory grid and AE2's pattern terminal show what a milestone-locked recipe would give: the result dimmed under a
  * padlock in the empty output slot, and on hover why it is locked. Read from the synced recipes and progression; the
  * server alone decides.
  */
@@ -64,12 +65,12 @@ public final class LockedCraftPreview {
         if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) {
             return;
         }
-        AbstractContainerMenu menu = screen.getMenu();
-        if (!(menu instanceof CraftingMenu) && !(menu instanceof InventoryMenu)) {
+        Optional<OtherModGrids.Grid> grid = gridOf(screen.getMenu());
+        if (grid.isEmpty()) {
             return;
         }
-        Slot result = menu.getSlot(((RecipeBookMenu<?, ?>) menu).getResultSlotIndex());
-        Optional<Locked> locked = forTests != null ? Optional.of(forTests) : result.hasItem() ? Optional.empty() : lockedFor(menu);
+        Slot result = grid.get().result();
+        Optional<Locked> locked = forTests != null ? Optional.of(forTests) : result.hasItem() ? Optional.empty() : lockedFor(grid.get());
         if (locked.isEmpty()) {
             return;
         }
@@ -103,19 +104,26 @@ public final class LockedCraftPreview {
         return mouseX + 12 + width + 4 <= screenWidth;
     }
 
-    private static Optional<Locked> lockedFor(AbstractContainerMenu menu) {
+    private static Optional<OtherModGrids.Grid> gridOf(AbstractContainerMenu menu) {
+        if (!(menu instanceof CraftingMenu) && !(menu instanceof InventoryMenu)) {
+            return OtherModGrids.patternGrid(menu);
+        }
+        RecipeBookMenu<?, ?> book = (RecipeBookMenu<?, ?>) menu;
+        int result = book.getResultSlotIndex();
+        List<ItemStack> items = new ArrayList<>();
+        for (int slot = 0; slot < book.getGridWidth() * book.getGridHeight(); slot++) {
+            items.add(menu.getSlot(result + 1 + slot).getItem());
+        }
+        return Optional.of(new OtherModGrids.Grid(menu.getSlot(result), book.getGridWidth(), book.getGridHeight(), items));
+    }
+
+    private static Optional<Locked> lockedFor(OtherModGrids.Grid shown) {
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         if (level == null) {
             return Optional.empty();
         }
-        RecipeBookMenu<?, ?> book = (RecipeBookMenu<?, ?>) menu;
-        int width = book.getGridWidth();
-        int height = book.getGridHeight();
-        List<ItemStack> grid = new ArrayList<>(width * height);
-        for (int slot = 0; slot < width * height; slot++) {
-            grid.add(menu.getSlot(book.getResultSlotIndex() + 1 + slot).getItem());
-        }
+        List<ItemStack> grid = shown.items();
         ProgressionSnapshot progression = SyncedProgressionState.get();
         RecipeManager recipes = level.getRecipeManager();
         if (ItemStack.listMatches(grid, lastGrid) && progression == lastProgression && recipes == lastRecipes) {
@@ -128,7 +136,7 @@ public final class LockedCraftPreview {
         if (grid.stream().allMatch(ItemStack::isEmpty)) {
             return last;
         }
-        CraftingInput input = CraftingInput.of(width, height, grid);
+        CraftingInput input = CraftingInput.of(shown.width(), shown.height(), grid);
         for (RecipeHolder<?> holder : recipes.getAllRecipesFor(RecipeType.CRAFTING)) {
             if (holder.value() instanceof StagedCraftingRecipe staged && !staged.isUnlockedFor(progression) && staged.inner().matches(input, level)) {
                 last = Optional.of(new Locked(staged.inner().assemble(input, level.registryAccess()), staged.lockReason(mc.options.languageCode)));

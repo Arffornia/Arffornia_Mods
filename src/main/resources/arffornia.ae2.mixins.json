@@ -4,7 +4,8 @@
   "package": "fr.thegostsniperfr.arffornia.mixin.compat.ae2",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "CraftingTermMenuMixin", "CraftingTermMenuAccess", "CraftingTermSlotMixin"
+    "CraftingTermMenuMixin", "CraftingTermMenuAccess", "CraftingTermSlotMixin",
+    "PatternEncodingTermMenuMixin", "PatternEncodingTermMenuAccess"
   ],
   "injectors": {
     "defaultRequire": 1

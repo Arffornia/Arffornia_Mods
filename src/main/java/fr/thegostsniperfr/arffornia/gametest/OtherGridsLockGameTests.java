@@ -36,7 +36,7 @@ import static fr.thegostsniperfr.arffornia.gametest.StagedCraftingGameTests.prog
 /**
  * The milestone lock in other mods' player crafting grids (#187, owner decision 2026-12-09): the AE2 crafting terminal,
  * the Sophisticated Backpacks crafting upgrade, the Refined Storage crafting grid and Crafting Tweaks' compress refuse a
- * locked player; AE2 pattern encoding stays free (G1). Each mod's code lives in its own scenario class, since this holder
+ * locked player, and so does AE2 pattern encoding (owner decision 2026-12-23). Each mod's code lives in its own scenario class, since this holder
  * also loads in dev runs without those mods.
  */
 @GameTestHolder(Arffornia.MODID)
@@ -146,8 +146,23 @@ public final class OtherGridsLockGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void ae2PatternEncoding_encodesALockedRecipe(GameTestHelper helper) {
-        Ae2GridScenarios.patternEncodingOfALockedRecipeStillWorks(helper);
+    public static void ae2PatternEncoding_refusesALockedRecipe_saysWhy_andKeepsThePatterns(GameTestHelper helper) {
+        Ae2GridScenarios.patternEncodingRefusesALockedRecipe(helper);
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void ae2PatternEncoding_encodes_onceTheTeamHasTheMilestone(GameTestHelper helper) {
+        Ae2GridScenarios.patternEncodingWorksOnceUnlocked(helper);
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void ae2PatternEncoding_refuses_whenTheTeamLostTheMilestoneWithTheTerminalOpen(GameTestHelper helper) {
+        Ae2GridScenarios.patternEncodingRefusesAfterLosingAccess(helper);
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void ae2ExistingPattern_stillDecodesAndCrafts_whileTheRecipeIsLocked(GameTestHelper helper) {
+        Ae2GridScenarios.existingPatternStillCrafts(helper);
     }
 
     @GameTest(template = PLATFORM)

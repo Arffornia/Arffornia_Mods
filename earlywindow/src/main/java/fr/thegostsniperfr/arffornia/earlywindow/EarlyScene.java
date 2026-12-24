@@ -26,7 +26,7 @@ final class EarlyScene implements AutoCloseable {
     private static final AtomicReference<Shot> SHOT = new AtomicReference<>();
     /** Test hook: told the start and end (nanoTime) of every paint. */
     static volatile java.util.function.BiConsumer<Long, Long> paintProbe;
-    private static final float BAR_WIDTH = 760, FILL_INSET = 6, SPLASH_MEASURE = 48;
+    private static final float BAR_WIDTH = 760, PADDING = 20, FILL_INSET = 4, SPLASH_MEASURE = 48;
 
     private record Shot(Path file, CompletableFuture<Path> done) {}
 
@@ -114,15 +114,17 @@ final class EarlyScene implements AutoCloseable {
         shown = still || EarlyClock.frozen() ? snap.fraction() : shown + (snap.fraction() - shown) * (1 - (float) Math.exp((lastPaint - now) * 8));
         lastPaint = now;
         TitleLayout.Bar place = layout.bar(0, 0);
-        float x = place.x(), y = place.y(), h = place.h(), fill = (BAR_WIDTH - 2 * FILL_INSET) * shown, line = y - (layout.small() ? 34 : 28);
+        // A plate that stands on the place switch's lower edge: the texts stay readable over any machine behind.
+        float x = place.x(), bottom = place.y() + place.h(), h = 2 * place.h(), y = bottom - h, line = y + h * 0.32f;
+        float groove = h * 0.3f, grooveX = x + PADDING, grooveY = bottom - PADDING * 0.8f - groove, room = BAR_WIDTH - 2 * PADDING, fill = (room - 2 * FILL_INSET) * shown;
         String stage = strings.get(snap.stage().key());
         if (snap.total() > 0) stage = strings.get("gui.arffornia.loading.count", stage, snap.current(), snap.total());
-        pen.text(stage, TitlePen.DISPLAY, 26, layout.atLeast(14), x, line, TitleScenery.INK, TitlePen.Align.LEFT);
-        pen.text(strings.get("gui.arffornia.loading.percent", (int) (shown * 100 + 0.5f)), TitlePen.DISPLAY, 26, layout.atLeast(14), x + BAR_WIDTH, line,
-                TitleScenery.AMBER, TitlePen.Align.RIGHT);
         TitleScenery.block(pen, x, y, BAR_WIDTH, h, TitleScenery.KEY);
-        pen.rect(x + FILL_INSET, y + FILL_INSET, BAR_WIDTH - 2 * FILL_INSET, h - 2 * FILL_INSET, TitleScenery.KEY[0]);
-        if (fill * pen.k >= 2) TitleScenery.block(pen, x + FILL_INSET, y + FILL_INSET, fill, h - 2 * FILL_INSET, TitleScenery.LIT);
+        pen.text(stage, TitlePen.DISPLAY, 25, layout.atLeast(13), grooveX, line, TitleScenery.INK, TitlePen.Align.LEFT);
+        pen.text(strings.get("gui.arffornia.loading.percent", (int) (shown * 100 + 0.5f)), TitlePen.DISPLAY, 25, layout.atLeast(13), grooveX + room, line,
+                TitleScenery.AMBER, TitlePen.Align.RIGHT);
+        pen.rect(grooveX, grooveY, room, groove, TitleScenery.KEY[0]);
+        if (fill * pen.k >= 2) TitleScenery.block(pen, grooveX + FILL_INSET, grooveY + FILL_INSET, fill, groove - 2 * FILL_INSET, TitleScenery.LIT);
     }
 
     private void announceFirstFrame() {

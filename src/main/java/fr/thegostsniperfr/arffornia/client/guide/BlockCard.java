@@ -45,6 +45,7 @@ final class BlockCard {
         y += 17;
         int head = y;
         int needed = screen.sheet().needs(0).getOrDefault(block, 0);
+        boolean isExtra = screen.sheet().extras().contains(block);
         Stock.Need need = Stock.Need.of(block.asItem(), needed);
         int carried = need.carried();
         Component have = need.needsChests() ? Component.translatable("gui.arffornia.guide.stock", carried, need.inChests())
@@ -54,7 +55,8 @@ final class BlockCard {
             TutorialPaint.item(g, new ItemStack(block), x + icon / 2, head + 17, icon);
             float left = x + icon + 5;
             ArfKit.text(g, ArfKit.fit(PartNames.of(block), ArfKit.Font.DISPLAY, 11, screen.sideWidth() - icon - 5), ArfKit.Font.DISPLAY, 11, left, head, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
-            ArfKit.text(g, Component.translatable("gui.arffornia.guide.to_place", needed), ArfKit.Font.TEXT, ArfKit.CAPTION, left, head + 13, MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT);
+            ArfKit.text(g, isExtra ? ConnectTab.optional(screen.sheet(), block)
+                    : Component.translatable("gui.arffornia.guide.to_place", needed), ArfKit.Font.TEXT, ArfKit.CAPTION, left, head + 13, MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT);
             ArfKit.text(g, have, ArfKit.Font.TEXT, ArfKit.CAPTION, left, head + 24, need.lacking() == 0 ? MachineSheetScreen.ENOUGH : MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT);
         });
         y += 40;
@@ -65,6 +67,11 @@ final class BlockCard {
         } else {
             screen.add(MachineSheetScreen.link(x, y, Component.translatable("gui.arffornia.guide.in_jei"), () -> JeiLookup.recipe(new ItemStack(block))));
             y += 19;
+        }
+        if (isExtra) {
+            int top = y;
+            screen.draw((g, mouseX, mouseY, partialTick) -> TutorialPaint.lines(g, ArfKit.wrap(ConnectTab.about(screen.sheet(), block), ArfKit.Font.TEXT, ArfKit.CAPTION, screen.sideWidth(), 4),
+                    ArfKit.CAPTION, 11, x, top, ArfPlate.TEXT, TutorialPaint.Align.LEFT));
         }
         addOptions(screen, block, x, y);
     }

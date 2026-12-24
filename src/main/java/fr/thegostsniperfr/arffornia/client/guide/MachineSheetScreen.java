@@ -58,6 +58,7 @@ public final class MachineSheetScreen extends FitScreen {
     private static final List<PlanView.Mode> VIEWS = List.of(PlanView.Mode.MACHINE, PlanView.Mode.APART);
     /** Under this height the text of two rows would touch. */
     private static final int LOWEST_ROW = 13;
+    private static final int EXTRA_ROW = 23;
     private static final int VIEW_FILL = 0xFF17101A;
     private static final int VIEW_EDGE = 0xFF57465C;
     private static final int TIP_DEPTH = 400;
@@ -121,6 +122,7 @@ public final class MachineSheetScreen extends FitScreen {
         open(machine, null);
         if (Minecraft.getInstance().screen instanceof MachineSheetScreen screen) {
             switch (state) {
+                case "card_extra" -> screen.select(ModBlocks.FLUID_OUTPUT_PORT.get());
                 case "layer" -> screen.showLayer(1);
                 case "apart" -> screen.show(PlanView.Mode.APART);
                 case "card" -> screen.select(ModBlocks.FIREBOX.get());
@@ -524,11 +526,29 @@ public final class MachineSheetScreen extends FitScreen {
         draw((g, mouseX, mouseY, partialTick) -> TutorialPaint.lines(g, titleLines(title, titleWidth), ArfKit.CAPTION, 11, sideX(), top + 2, titleColour,
                 TutorialPaint.Align.LEFT));
         int y = top + 4 + 11 * titleLines(title, titleWidth).size();
-        int height = Math.max(LOWEST_ROW, Math.min(rowHeight(), (bodyBottom() - y) / Math.max(1, listed.size())));
+        List<Block> extras = isRaw || layer > 0 ? List.of() : sheet.extras();
+        int height = Math.max(LOWEST_ROW, Math.min(rowHeight(), (bodyBottom() - y - extras.size() * EXTRA_ROW) / Math.max(1, listed.size())));
         for (Stock.Need need : listed) {
             addNeed(need, y, height);
             y += height;
         }
+        for (Block extra : extras) {
+            addExtra(extra, y);
+            y += EXTRA_ROW;
+        }
+    }
+
+    /** A block the machine does without: its name and, in the place of a count, what it is for. */
+    private void addExtra(Block block, int y) {
+        Component use = ConnectTab.optional(sheet, block);
+        add(new SheetButton(sideX(), y, sideWidth(), EXTRA_ROW, PartNames.of(block), (g, self, isLit) -> {
+            g.fill(self.getX(), y, self.getX() + self.getWidth(), y + EXTRA_ROW, isLit ? ROW_LIT : ROW_FILL);
+            float icon = PlanIcons.itemSize(15);
+            TutorialPaint.item(g, new ItemStack(block), self.getX() + 2 + icon / 2, y + EXTRA_ROW / 2F, icon);
+            float left = self.getX() + 6 + icon;
+            ArfKit.text(g, self.getMessage(), ArfKit.Font.TEXT, ArfKit.CAPTION, left, y + 2, ArfPlate.TEXT, TutorialPaint.Align.LEFT);
+            ArfKit.text(g, use, ArfKit.Font.TEXT, ArfKit.CAPTION, left, y + 12, QUIET, TutorialPaint.Align.LEFT);
+        }, () -> select(block)));
     }
 
     /** Wrapped again at each draw: the lines carry the font of the scale they are wrapped at, and the sheet may be drawn at a smaller one. */

@@ -419,7 +419,8 @@ public final class Achievements {
         boolean server = "server".equals(announce) && SHOW_BADGES.getOrDefault(player.getUUID(), true);
         Set<UUID> members = party(player.getUUID()).map(FTBTeamsParty.Party::members).orElse(Set.of(player.getUUID()));
         for (ServerPlayer reader : player.server.getPlayerList().getPlayers()) {
-            boolean isMate = members.contains(reader.getUUID()), hasOwnCard = def.showToast() && (reader == player || def.isTeam());
+            boolean isMate = members.contains(reader.getUUID()), hasOwnCard = def.showToast()
+                    && (reader == player || def.isTeam() && !reader.getData(ModAttachments.ACHIEVEMENTS).has(def.id(), level.level()));
             if (isMate && isFromLaunch && hasOwnCard) {
                 continue;
             }

@@ -84,6 +84,24 @@ public final class AchievementGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "platform", batch = "launch_achievement")
+    public static void aMateWhoAlreadyHasATeamAchievementStillHearsOfIt(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        ServerPlayer earner = StageKeyGameTests.newPlayer(helper, team), mate = StageKeyGameTests.newPlayer(helper, team);
+        StageKeyGameTests.party(earner, mate);
+        earner.setGameMode(GameType.SURVIVAL);
+        Achievements.useCatalogue(AchievementCatalogue.bundled());
+        mate.setData(ModAttachments.ACHIEVEMENTS, mate.getData(ModAttachments.ACHIEVEMENTS).withUnlock("arffornia:core_business", 1, 0));
+
+        Achievements.fire(earner, TriggerEvent.of("stage_opened", Map.of("stage", 2, "last", false)));
+
+        long news = ClientPackets.sentTo(mate, ClientboundTeamNewsPacket.class).count();
+        StageKeyGameTests.leave(mate);
+        StageKeyGameTests.leave(earner);
+        helper.assertTrue(news == 1, "one card, got " + news);
+        helper.succeed();
+    }
+
     @GameTest(template = "platform")
     public static void aPlayTimeStatIsReadWithoutCrashingTheServerTick(GameTestHelper helper) {
         FakePlayer player = player(helper);

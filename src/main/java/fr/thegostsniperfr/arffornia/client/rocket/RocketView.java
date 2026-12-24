@@ -33,6 +33,7 @@ final class RocketView {
     private static final double[] RISE_SECONDS = {0, 3, 6, 6}, RISE_BLOCKS = {0, 5, 80, 60};
 
     final RocketPose pose = new RocketPose();
+    final RocketHearing hearing = new RocketHearing();
     final RocketLights lights = new RocketLights();
     final QuayGoods goods = new QuayGoods();
     final Matrix4f matrix = new Matrix4f();

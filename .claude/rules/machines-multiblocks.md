@@ -92,6 +92,10 @@ paths:
   (`MachineStat` holds each default and code cap; a value above the cap is rejected). `ReceiverRenderer` draws every
   mirror head of a field. GameTests: `HeliostatFieldGameTests` (35x10x35 `platform_field`; time and weather tests run
   in their own batches), `SteamTurbineGameTests`.
+- The GuideME book follows the pack (`client/guide/GuidePages`): the page of a machine that `MachineWork.useful` leaves out is not there
+  (index, search and item links included), nor is a sentence that links to such a machine or names a mod that is not
+  loaded (`GuideText.OPTIONAL_MODS`: a new "With X, ..." needs its line there, `GuideTextTest`). Write what depends on a mod or
+  on an idle machine as its own sentence.
 - Particle Accelerator ring (spec 022 items 5-6, `machine/accelerator/`): the Injector (`injector_controller` in a
   3x3x3 template, master `particle_injector`) holds the only copy of its ring: pylons in beam order, linked segments,
   each segment's last `RingValidator.checkSegment` (length 4-24, clear line, at most 24 block reads, unloaded cells are

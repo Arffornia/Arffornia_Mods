@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionHand;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import fr.thegostsniperfr.arffornia.scene.RocketScene;
@@ -30,6 +31,9 @@ public final class RocketSceneHooks {
             RocketQuality.forced = null;
             type(shot.contains("quick") ? "arffornia bench rocket quick" : "arffornia bench rocket");
             return;
+        }
+        if (shot.startsWith(RocketScene.SOUND)) {
+            Minecraft.getInstance().options.getSoundSourceOptionInstance(SoundSource.MUSIC).set(0.0);
         }
         RocketRenderer.copies = shot.contains("_x4") ? 4 : 1;
         RocketClient.hidden = shot.contains("_off");
@@ -54,6 +58,9 @@ public final class RocketSceneHooks {
         if (ticks == 6 && shot.startsWith(StageOpeningScene.SCENE) && mc.screen instanceof SpaceElevatorScreen screen) {
             screen.showBuildTab(false);
         }
+        if (ticks == 6 && shot.startsWith(RocketScene.SOUND + "guided") && !RocketCamera.active()) {
+            RocketCamera.toggle();
+        }
         if (!shot.startsWith(RocketScene.PREFIX + "live")) {
             return;
         }
@@ -73,6 +80,12 @@ public final class RocketSceneHooks {
             Arffornia.LOGGER.info(String.format(Locale.ROOT, "Rocket live %s: client %.2f s, server %.2f s, guided view %s, show known %s, dimension %s", shot,
                     known == null ? Double.NaN : known.seconds, there, RocketCamera.active(), known != null, mc.level.dimension().location()));
         }
+    }
+
+    /** Seconds since the lever of the nearest rocket, or not a number. */
+    public static double seconds() {
+        RocketView known = RocketClient.nearest(false);
+        return known == null ? Double.NaN : known.seconds;
     }
 
     private static void type(String command) {

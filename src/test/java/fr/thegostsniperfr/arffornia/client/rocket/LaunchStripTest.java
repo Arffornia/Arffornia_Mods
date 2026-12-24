@@ -38,4 +38,12 @@ class LaunchStripTest {
         assertEquals("16,300", LaunchStrip.speed(16_329, Locale.ROOT));
         assertEquals("730", LaunchStrip.speed(733, Locale.ROOT));
     }
+
+    @Test
+    void theGuidedViewLowersItsSubjectByHalfOfWhatTheStripCovers() {
+        double fov = 70, middle = Math.tan(Math.toRadians(RocketCamera.tiltBelow(0.25, fov))) / Math.tan(Math.toRadians(fov) / 2);
+
+        assertEquals(0.25, middle, 1e-6, "a quarter of half the picture is an eighth of the whole");
+        assertEquals(0, RocketCamera.tiltBelow(0, fov));
+    }
 }

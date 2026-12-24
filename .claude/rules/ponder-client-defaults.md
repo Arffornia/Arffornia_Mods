@@ -32,3 +32,5 @@ paths:
   not top right). Shipping the mod's config file from Provisioning would not do: the launcher rewrites every file it ships
   on each start, so a player's own wheel or minimap choice would come back to the pack's. Classes that touch another mod
   (`EmoteWheelDefault`, `MinimapCornerDefault`) are reached only after `ModList.isLoaded`.
+- `MekanismLoginNotice` cancels one chat line: Mekanism 10.7.14 sends "currently in alpha" at every login, and its config
+  key only exists in a dev environment. 10.7.15 stopped sending it: delete the class when the packs ship that version.

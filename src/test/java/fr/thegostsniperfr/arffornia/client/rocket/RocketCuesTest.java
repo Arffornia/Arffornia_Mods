@@ -31,8 +31,11 @@ class RocketCuesTest {
         return site;
     }
 
+    /** From {@code distance} blocks in front of the pad, as in the guided view: with the picture, whatever the distance. */
     private static List<ArfSound> looping(RocketView site, double distance) {
-        return RocketCues.LOOPS.stream().filter(loop -> loop.volume().at(site, distance) > 0).map(Loop::sound).toList();
+        site.hearing.listen(site, site.toWorld(0, 2, distance), true);
+        return RocketCues.LOOPS.stream().filter(loop -> site.hearing.of(loop.from()) != null && loop.volume().at(site.timing, site.hearing.of(loop.from())) > 0)
+                .map(Loop::sound).toList();
     }
 
     private static long count(RocketMotion.Timing timing, ArfSound sound) {
@@ -57,9 +60,9 @@ class RocketCuesTest {
         RocketMotion.Timing with = Grade.GOAL.at(RocketSite.LAST_LEVEL), without = Grade.ORDINARY.at(RocketSite.LAST_LEVEL);
 
         assertTrue(with.boosters && !without.boosters, "setup");
-        assertEquals(List.of(1L, 2L), List.of(count(with, ArfSound.SEPARATION), count(with, ArfSound.SONIC_KNOCK)));
+        assertEquals(List.of(1L, 3L), List.of(count(with, ArfSound.SEPARATION), count(with, ArfSound.SONIC_KNOCK)));
         assertEquals(List.of(0L, 1L), List.of(count(without, ArfSound.SEPARATION), count(without, ArfSound.SONIC_KNOCK)));
-        assertTrue(RocketCues.of(without).stream().noneMatch(cue -> cue.from() == From.BOOSTERS));
+        assertTrue(RocketCues.of(without).stream().noneMatch(cue -> cue.from() == From.RIGHT || cue.from() == From.LEFT));
     }
 
     @Test

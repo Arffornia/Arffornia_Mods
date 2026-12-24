@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
+import fr.thegostsniperfr.arffornia.client.guide.GuideFollowsPack;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialGuide;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.item.ModItems;
@@ -35,7 +36,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -149,7 +149,7 @@ public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
         StructureView view = new StructureView(plan, layers, new ScreenRectangle(PAD, VIEW_Y, VIEW_SIZE, VIEW_SIZE));
         builder.addWidget(view);
         builder.addGuiEventListener(view);
-        if (ModList.get().isLoaded("guideme")) {
+        if (GuideFollowsPack.hasMachinePage(plan.definition().id())) {
             GuideButton button = new GuideButton(plan);
             builder.addWidget(button);
             builder.addGuiEventListener(button);

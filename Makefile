@@ -223,7 +223,12 @@ SCENE_FPS_FRAMES ?= 1500
 SCENE_WIDTH ?= 1920
 SCENE_HEIGHT ?= 1080
 scene-gpu:
-	ARF_GPU_WIDTH=$(SCENE_WIDTH) ARF_GPU_HEIGHT=$(SCENE_HEIGHT) $(MAKE) scene SCENE=$(SCENE) SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) XVFB_RUN=$(CURDIR)/tools/perf/gpu-run.sh GRADLE_ARGS="$(GRADLE_ARGS) -PsceneFpsFrames=$(SCENE_FPS_FRAMES) -PsceneWidth=$(SCENE_WIDTH) -PsceneHeight=$(SCENE_HEIGHT)"
+	ARF_GPU_WIDTH=$(SCENE_WIDTH) ARF_GPU_HEIGHT=$(SCENE_HEIGHT) $(MAKE) scene SCENE=$(SCENE) SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) XVFB_RUN="$(XVFB_WRAP) $(CURDIR)/tools/perf/gpu-run.sh" GRADLE_ARGS="$(GRADLE_ARGS) -PsceneFpsFrames=$(SCENE_FPS_FRAMES) -PsceneWidth=$(SCENE_WIDTH) -PsceneHeight=$(SCENE_HEIGHT)"
+
+## scene-sound: a launch heard from 20 and from 150 blocks, then the machines, in real time (about 12 min); the sound goes to SCENE_OUT/sound.wav through a sink of its own, never to the speakers, and every sound played is listed in SCENE_OUT/played.txt
+.PHONY: scene-sound
+scene-sound:
+	$(MAKE) scene-gpu SCENE=rocket_sound SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) SCENE_RENDER_DISTANCE=14 GRADLE_ARGS="$(GRADLE_ARGS) -PsceneTimeoutMs=1080000" XVFB_WRAP=$(CURDIR)/tools/scene/record-sound.sh
 
 ## scene-gifs: one GIF per frame sequence (<name>_00.png, <name>_01.png...) of the last scene in SCENE_OUT, 33 ms a frame as shot, the first frame held 0.3 s and the last 1.2 s, GIF_WIDTH px wide, into SCENE_GIFS
 SCENE_GIFS ?= $(SCENE_OUT)/gifs
@@ -259,7 +264,7 @@ rocket-demo:
 rocket-demo-check:
 	ARF_GPU_WIDTH=$(SCENE_WIDTH) ARF_GPU_HEIGHT=$(SCENE_HEIGHT) $(MAKE) rocket-demo SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) DEMO_DISPLAY=$(CURDIR)/tools/perf/gpu-run.sh GRADLE_ARGS="$(GRADLE_ARGS) -PscenePilot=true"
 
-## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|machine_brick|rocket|rocket_details|rocket_night|rocket_fps|rocket_live|rocket_play|rocket_film|rocket_bench|stage_opening|hand_blocks|ports|port_faces|hand_machines|machine_smelter|machine_assembler|first_open|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|machine_brick|rocket|rocket_details|rocket_night|rocket_fps|rocket_live|rocket_sound|rocket_play|rocket_film|rocket_bench|stage_opening|hand_blocks|ports|port_faces|hand_machines|machine_smelter|machine_assembler|first_open|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia

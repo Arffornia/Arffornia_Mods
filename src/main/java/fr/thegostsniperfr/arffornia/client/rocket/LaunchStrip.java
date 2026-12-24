@@ -118,6 +118,11 @@ public final class LaunchStrip {
         return IntStream.rangeClosed(0, HULL_POINTS).anyMatch(i -> isBehindStrip(site.toWorld(x, foot + site.level().tip() / 16 * i / HULL_POINTS, z), HULL_HALF, Double.MAX_VALUE));
     }
 
+    /** How much of the picture's height the strip takes now. */
+    static float covers() {
+        return covered * slide;
+    }
+
     private static boolean isBehindStrip(Vec3 at, double half, double within) {
         Minecraft mc = Minecraft.getInstance();
         Camera camera = mc.gameRenderer.getMainCamera();

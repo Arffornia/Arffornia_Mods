@@ -7,6 +7,8 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.client.screen.SpaceElevatorScreen;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
+import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.scene.RocketDemo;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -37,10 +39,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 /**
  * {@code make rocket-demo-check}: plays {@link RocketDemo} from the kit to the bigger site with the player's own clicks,
- * and takes a picture of each step. Moving about is a teleport. A step that never ends stops the run with an error.
+ * and takes a picture of each step, then of the flight that shows the boosters. Moving about is a teleport. A step that never ends stops the run with an error.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class DemoPilot {
@@ -147,6 +150,10 @@ public final class DemoPilot {
         see("grown", () -> stand(-24, -24, 22), () -> site().level() == 2);
         see("grown_all", () -> { }, () -> ticks > 60 && mc.levelRenderer.hasRenderedAllSections());
         see("choose_third", DemoPilot::openPost, DemoPilot::isOpen);
+        run("third_picked", () -> clickGoal(0), () -> true);
+        run("third_chosen", () -> click("target"), DemoPilot::hasTarget);
+        run("third_closed", () -> mc.player.closeContainer(), () -> true);
+        flyBoosters();
     }
 
     /** Waits for the crane, pulls the lever, then looks at the strip, the camera, and the landing. */
@@ -164,6 +171,42 @@ public final class DemoPilot {
             see("back_with_the_rocket", () -> travel(Level.OVERWORLD), () -> ticks > 100 && mc.level.dimension() == Level.OVERWORLD && RocketClient.nearest(true) != null);
         }
         see(name + "_home", () -> { }, () -> opensStage ? site().level() == 2 : !site().pad().isBusy(player().serverLevel().getGameTime()));
+    }
+
+    /** The flight with boosters, seen by a player who leaves the camera, changes world and joins again, then the next flight. */
+    private static void flyBoosters() {
+        run("third_ready", () -> { }, () -> site().isReady());
+        run("third_launched", DemoPilot::openPost, () -> site().pad().show() != null);
+        run("third_camera", RocketCamera::join, RocketCamera::active);
+        seeAt("third_separation", g -> g.separation + 0.6);
+        seeAt("third_flip", g -> g.separation + 3.5);
+        seeAt("third_boostback", g -> g.separation + 7);
+        run("third_camera_left", RocketCamera::leave, () -> !RocketCamera.active());
+        seeAt("third_from_the_ground", g -> g.separation + 13);
+        run("third_other_world", () -> travel(Level.NETHER), () -> ticks > 60 && RocketClient.nearest(false) == null);
+        run("third_back", () -> travel(Level.OVERWORLD), () -> ticks > 60 && RocketClient.nearest(true) != null);
+        run("third_camera_again", RocketCamera::join, RocketCamera::active);
+        seeAt("third_caught", g -> g.boostersCaught + 1.5);
+        seeAt("third_ship_caught", g -> g.shipCaught + 1.5);
+        seeAt("third_docking", g -> RocketMotion.mix(g.hugFrom, g.hugTo, 0.6));
+        seeAt("third_clamped", g -> g.hugTo + 3.5);
+        seeAt("third_hands_open", g -> g.lowering() - 0.5);
+        seeAt("third_lowering", g -> RocketMotion.mix(g.lowering(), g.seated(), 0.5));
+        seeAt("third_seated", g -> g.seated() + 1.5);
+        run("third_end", RocketCamera::leave, () -> !site().pad().isBusy(player().serverLevel().getGameTime()));
+        see("third_rest", () -> stand(-24, -24, 22), () -> ticks > 60);
+        run("fourth_launched", () -> player().server.execute(() -> {
+            site().pad().setShow(RocketShow.at(RocketShow.Size.GOAL, site().level(), player().serverLevel().getGameTime()));
+            site().flightChanged();
+        }), () -> site().pad().show() != null);
+        run("fourth_camera", RocketCamera::join, RocketCamera::active);
+        seeAt("fourth_liftoff", g -> g.liftoff + 2.5);
+        seeAt("fourth_separation", g -> g.separation + 0.6);
+        seeAt("fourth_flip", g -> g.separation + 3.5);
+    }
+
+    private static void seeAt(String name, ToDoubleFunction<RocketMotion.Timing> moment) {
+        see(name, () -> { }, () -> seconds() >= moment.applyAsDouble(site().pad().show().timing()));
     }
 
     private static double seconds() {

@@ -38,6 +38,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.function.Consumer;
 
 /**
@@ -131,10 +132,11 @@ public final class RocketScene {
         return shots;
     }
 
-    /** The guided view of a whole flight, filmed by {@code RocketFilmRun}; the shot itself is the site after it. */
+    /** The guided view of a whole flight from each site that grew, filmed by {@code RocketFilmRun}; a shot is the site after its film. */
     static List<Shot> film(ServerLevel level, ServerPlayer player, BlockPos base) {
         place(level, player, base);
-        return List.of(shot(base, FILM, -0.001, NOON, 38, 9, 62, 0, 36, 0));
+        return IntStream.rangeClosed(1, RocketSite.LAST_LEVEL)
+                .mapToObj(size -> shot(base, size, FILM + "_" + size, -0.001, NOON, 38, 9, 62, 0, 36, 0)).toList();
     }
 
     /** The player's benchmark, whole or quick, then its result screen. */

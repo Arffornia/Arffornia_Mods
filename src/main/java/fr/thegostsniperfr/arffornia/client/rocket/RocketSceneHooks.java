@@ -45,9 +45,9 @@ public final class RocketSceneHooks {
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, aimed);
             Arffornia.LOGGER.info("Rocket play {}: used {} at {}", shot, mc.level.getBlockState(aimed.getBlockPos()), aimed.getBlockPos());
         }
-        if (ticks == 20 && shot.equals(RocketScene.FILM) && !RocketFilmRun.done()) {
+        if (ticks == 20 && shot.startsWith(RocketScene.FILM) && !RocketFilmRun.isDone(shot)) {
             RocketView site = RocketClient.nearest(false);
-            RocketFilmRun.start(BlockPos.containing(site.toWorld(0.5, 0.5, 9.5)), Direction.fromYRot(site.yaw), RocketShow.Size.GOAL, site.level().index());
+            RocketFilmRun.start(shot, BlockPos.containing(site.toWorld(0.5, 0.5, 9.5)), Direction.fromYRot(site.yaw), RocketShow.Size.GOAL, site.level().index());
         }
         if (!shot.startsWith(RocketScene.PREFIX + "live")) {
             return;

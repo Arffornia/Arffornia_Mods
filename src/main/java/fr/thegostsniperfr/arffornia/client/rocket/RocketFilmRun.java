@@ -31,6 +31,7 @@ final class RocketFilmRun {
 
     @Nullable
     private static Process encoder;
+    private static String name = "";
     private static RocketView view;
     private static RocketShow.Size size;
     private static int level;
@@ -46,21 +47,22 @@ final class RocketFilmRun {
         return encoder != null;
     }
 
-    /** One film a run: the scene goes on to its picture afterwards. */
-    static boolean done() {
-        return filmed > 0 && encoder == null;
+    /** One film a shot: the scene goes on to its picture afterwards. */
+    static boolean isDone(String shot) {
+        return shot.equals(name) && encoder == null;
     }
 
     /** What is worth seeing of a flight, from and to in seconds; the long quiet stretches are cut. */
     private static double[][] cuts(RocketMotion.Timing g) {
-        return new double[][] {{-34, -27}, {-4, g.liftoff + 17}, {g.boostersCaught - 9, g.boostersCaught + 8}, {g.shipCaught - 14, g.shipCaught + 6},
-                {g.lowering() + 4, g.lowering() + 10}, {g.seated() - 7, g.seated() + 3}, {g.refuel() + 4, g.refuel() + 8}, {g.end - 4, g.end}};
+        return new double[][] {{-34, -27}, {-4, g.boosters ? g.boostersCaught + 8 : g.liftoff + 17}, {g.shipCaught - 14, g.boosters ? g.lowering() + 10 : g.shipCaught + 6},
+                {g.seated() - 7, g.seated() + 3}, {g.refuel() + 4, g.refuel() + 8}, {g.end - 4, g.end}};
     }
 
-    static void start(BlockPos controller, Direction facing, RocketShow.Size flight, int siteLevel) throws IOException {
+    static void start(String shot, BlockPos controller, Direction facing, RocketShow.Size flight, int siteLevel) throws IOException {
         Minecraft mc = Minecraft.getInstance();
         Path dir = Path.of(System.getProperty("arffornia.scene.out"));
         Files.createDirectories(dir);
+        name = shot;
         size = flight;
         level = siteLevel;
         cuts = cuts(flight.grade().at(siteLevel));
@@ -68,7 +70,7 @@ final class RocketFilmRun {
         view = new RocketView(controller, facing);
         encoder = new ProcessBuilder("ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba",
                 "-s", mc.getMainRenderTarget().width + "x" + mc.getMainRenderTarget().height, "-r", String.valueOf(FRAME_RATE), "-i", "-",
-                "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", dir.resolve("rocket_film.mp4").toString())
+                "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", dir.resolve(name + ".mp4").toString())
                 .redirectError(dir.resolve("ffmpeg.log").toFile()).start();
         frame();
         RocketClient.playLocally(view);

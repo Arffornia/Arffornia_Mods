@@ -36,7 +36,7 @@ GOODS = re.compile(r"^(unit\d_\d|load\d+)$")
 PICTURED = re.compile(r"^(st\d_dtag|lit_board_got\d)")
 SKIDS = re.compile(r"^un\d\d_(skid|wedge)")
 # Parts the model leaves a few pixels away from what carries them, moved until they touch it.
-SEATED = {"fl_gl": (5.7, 0, 0), "fl_gr": (-5.7, 0, 0), "lit_bay_strip": (0, 4, 0)}
+SEATED = {"fl_gl": (10, -3, 0), "fl_gr": (-10, -3, 0), "lit_bay_strip": (0, 4, 0)}
 # The motion hangs the hook this far under the top of its ropes; the model's ropes are shorter, and left a gap once stretched.
 ROPE_LENGTH = 100
 # Which build step raises a bone; everything else belongs to the first one.

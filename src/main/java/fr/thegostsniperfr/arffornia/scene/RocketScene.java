@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /**
@@ -54,6 +55,8 @@ public final class RocketScene {
     /** The first site with boosters: every part of the show is in it. */
     private static final int LEVEL = 2;
     private static final int POST_AHEAD = 9;
+    /** By then a new build step has come out of the ground. */
+    private static final int RISE_TICKS = 160;
 
     private RocketScene() {
     }
@@ -129,12 +132,14 @@ public final class RocketScene {
         }
         for (int phase = ElevatorPhases.FOUNDATION; phase < ElevatorPhases.LAST; phase++) {
             int built = phase;
+            AtomicLong builtAt = new AtomicLong();
             shots.add(play(base, "details_step_" + phase + "_full", 30, 22, 44, 0, 18, 0, server -> {
                 elevator(server, base).resize(0);
                 elevator(server, base).pad().setShow(null);
                 elevator(server, base).assumeBuilt(built);
                 server.overworld().setDayTime(NOON);
-            }, pad -> true));
+                builtAt.set(server.overworld().getGameTime());
+            }, pad -> server(level).overworld().getGameTime() - builtAt.get() > RISE_TICKS));
         }
         shots.add(play(base, "details_one_item_1_asked_full", 0, 4, 27, 0, 2, 10, server -> {
             elevator(server, base).assumeBuilt(ElevatorPhases.LAST);

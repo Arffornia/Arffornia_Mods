@@ -100,17 +100,37 @@ public final class RocketScene {
         return shots;
     }
 
-    /** Each size of the site at rest, loading, leaving and coming back: what to look at after a new export of the model. */
+    /**
+     * Each size of the site, by day and by night, from where players stand: what to look at after a new export of the model.
+     * The team's goods are on the quay from the first picture, so the crane carries them and the hold shows them.
+     */
     static List<Shot> levels(ServerLevel level, ServerPlayer player, BlockPos base) {
-        place(level, player, base);
+        ElevatorScene.place(level, player, controller(base), Direction.SOUTH, ElevatorPhases.LAST);
         List<Shot> shots = new ArrayList<>();
-        for (int size = 0; size <= RocketSite.LAST_LEVEL; size++) {
-            Timing g = Grade.GOAL.at(size);
-            String name = "rocket_level_" + size + "_";
-            shots.add(shot(base, size, name + "1_idle_full", -0.001, NOON, 44, 14, 76, 0, 40, 0));
-            shots.add(shot(base, size, name + "2_load_full", -25, NOON, 26, 14, 40, 0, 26, 4));
-            shots.add(shot(base, size, name + "3_liftoff_full", g.liftoff + 2.5, NOON, -46, 6, 70, 0, 42, 0));
-            shots.add(shot(base, size, name + "4_catch_full", g.shipCaught + 1.5, NOON, 34, 60, 52, 0, 56, 0));
+        shots.add(play(base, "goods_brought_full", 0, 4, 27, 0, 2, 10, server -> {
+            elevator(server, base).resize(0);
+            goal(server, base, "levels", "iron_ingot 4", "copper_block 4", "redstone 4", "oak_planks 4");
+            hopper(server, base, 0, new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.COPPER_BLOCK, 4));
+            hopper(server, base, 3, new ItemStack(Items.REDSTONE, 4), new ItemStack(Items.OAK_PLANKS, 4));
+        }, pad -> elevator(server(level), base).wants().stream().allMatch(want -> want.missing() == 0)));
+        for (RocketSite.Level size : RocketSite.LEVELS) {
+            Timing g = Grade.GOAL.at(size.index());
+            double tip = size.tip() / 16, hold = (RocketMotion.HOLD_Y + size.top()) / 16 + 3;
+            for (int time : new int[] {NOON, NIGHT}) {
+                String name = "rocket_level_" + size.index() + (time == NOON ? "_day_" : "_night_");
+                shots.add(shot(base, size.index(), name + "1_quay_full", -0.001, time, -5, 1.7, 27, 0, tip * 0.45, 0));
+                shots.add(shot(base, size.index(), name + "2_foot_full", -0.001, time, 7, 1.7, 17, 0, tip * 0.6, 0));
+                shots.add(shot(base, size.index(), name + "3_whole_full", -0.001, time, tip * 0.75, 9, tip * 1.25, 0, tip * 0.55, 0));
+                shots.add(shot(base, size.index(), name + "4_crane_full", -23.5, time, 17, hold + 4, 20, 0, hold - 2, 3));
+                shots.add(shot(base, size.index(), name + "5_door_full", -0.6, time, 4, hold + 1.5, 13, 0, hold, 0));
+                shots.add(shot(base, size.index(), name + "6_above_full", -0.001, time, 9, tip + 11, 13, 0, tip - 6, 0));
+                shots.add(shot(base, size.index(), name + "7_liftoff_full", g.liftoff + 2.5, time, -tip * 0.8, 5, tip * 1.3, 0, tip * 0.8, 0));
+                if (size.boosters()) {
+                    shots.add(shot(base, size.index(), name + "8_booster_return_full", g.boostersCaught - 3, time, 30, 30, 62, 0, 52, 0));
+                    shots.add(shot(base, size.index(), name + "9_booster_catch_full", g.boostersCaught + 1, time, 26, 40, 46, 0, 46, 0));
+                }
+                shots.add(shot(base, size.index(), name + "a_ship_catch_full", g.shipCaught + 1.5, time, 26, 48, 50, 0, 56, 0));
+            }
         }
         return shots;
     }
@@ -175,6 +195,12 @@ public final class RocketScene {
                 shots.add(shot(base, "rocket_launch_" + quality + Shot.FPS_SUFFIX, g.liftoff + 1.2, NOON, 18, 3, 30, 0, 24, 0));
                 shots.add(shot(base, "rocket_catch_" + quality + Shot.FPS_SUFFIX, g.boostersCaught - 3, NOON, 13, 54, 40, 0, 52, 0));
             }
+        }
+        // The tallest site has the most faces.
+        double tip = RocketSite.level(RocketSite.LAST_LEVEL).tip() / 16;
+        for (String quality : List.of("small", "full")) {
+            shots.add(shot(base, RocketSite.LAST_LEVEL, "rocket_tallest_idle_" + quality + Shot.FPS_SUFFIX, -0.001, NOON, 30, 6, 40, 0, tip * 0.6, 0));
+            shots.add(shot(base, RocketSite.LAST_LEVEL, "rocket_tallest_quay_" + quality + Shot.FPS_SUFFIX, -0.001, NOON, -5, 1.7, 27, 0, tip * 0.45, 0));
         }
         shots.add(shot(base, "rocket_idle_full_x4" + Shot.FPS_SUFFIX, -0.001, NOON, 30, 6, 40, 0, 34, 0));
         // Standing in the smoke, where every pixel is covered by cubes several times over.

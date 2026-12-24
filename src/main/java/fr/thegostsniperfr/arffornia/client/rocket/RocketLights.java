@@ -36,6 +36,7 @@ final class RocketLights {
     private final double[] at = new double[3];
     private final double[] under = new double[3];
     private final Vector3f place = new Vector3f();
+    private final Vector3f towards = new Vector3f();
 
     /** {@code model} stands in this frame's pose already: a lamp's halo goes where its part is. */
     void update(RocketModel model, RocketPose pose, RocketMotion.Timing timing, double t, float clock, float night, Vec3 eye, RocketQuality quality) {
@@ -79,8 +80,8 @@ final class RocketLights {
         lamps(pose, clock, night, flight && t < timing.liftoff + 12);
         float flood = Math.max(pose.flood * 0.9F, night > 0.45F ? 1 : 0) * (0.25F + 0.75F * night);
         if (night > 0.05F) {
-            halos(model, model.floods, 5, 0.7F * flood, 1, 0.91F, 0.77F);
-            halos(model, model.beacons, 3, lamps[Lamp.RED.ordinal()] * 0.8F * night, 1, 0.2F, 0.12F);
+            halos(model, model.floods, eye, 5, 0.7F * flood, 1, 0.91F, 0.77F);
+            halos(model, model.beacons, eye, 3, lamps[Lamp.RED.ordinal()] * 0.8F * night, 1, 0.2F, 0.12F);
         }
         shining = halo > 0;
     }
@@ -120,13 +121,23 @@ final class RocketLights {
         lights[i * 4 + 3] = power;
     }
 
-    private void halos(RocketModel model, List<RocketModel.LampAt> lamps, double size, float power, float r, float g, float b) {
+    private void halos(RocketModel model, List<RocketModel.LampAt> lamps, Vec3 eye, double size, float power, float r, float g, float b) {
         for (RocketModel.LampAt lamp : lamps) {
             if (model.isShown(lamp.part())) {
                 model.world(lamp.part()).transformPosition(lamp.middle(), place);
-                halo(place.x, place.y, place.z, size, power, r, g, b);
+                halo(place.x, place.y, place.z, size, power * seen(model, lamp, eye), r, g, b);
             }
         }
+    }
+
+    /** A lamp in a housing has no halo from behind; it comes in over the first third of the turn towards its face. */
+    private float seen(RocketModel model, RocketModel.LampAt lamp, Vec3 eye) {
+        if (lamp.shines().lengthSquared() == 0) {
+            return 1;
+        }
+        model.world(lamp.part()).transformDirection(lamp.shines(), towards).normalize();
+        double x = eye.x - place.x, y = eye.y - place.y, z = eye.z - place.z;
+        return (float) Math.clamp(3 * (x * towards.x + y * towards.y + z * towards.z) / Math.max(0.01, Math.sqrt(x * x + y * y + z * z)), 0, 1);
     }
 
     private void halo(double x, double y, double z, double size, float power, float r, float g, float b) {

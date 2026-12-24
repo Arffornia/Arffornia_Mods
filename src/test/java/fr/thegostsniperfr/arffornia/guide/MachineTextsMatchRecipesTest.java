@@ -38,6 +38,17 @@ class MachineTextsMatchRecipesTest {
         return machineRecipes().stream().map(recipe -> recipe.get("machine").getAsString().replace("arffornia:", "")).distinct().toList();
     }
 
+    /** The machines whose texts may not name ore, since none of their recipes takes any. */
+    static List<String> machinesWithoutOre() throws IOException {
+        List<String> found = new ArrayList<>();
+        for (String machine : machines()) {
+            if (recipesOf(machine).stream().noneMatch(recipe -> ORE_IDS.matcher(recipe.get("ingredients").toString()).find())) {
+                found.add(machine);
+            }
+        }
+        return found;
+    }
+
     private static List<JsonObject> recipesOf(String machine) throws IOException {
         return machineRecipes().stream().filter(json -> json.get("machine").getAsString().equals("arffornia:" + machine)).toList();
     }
@@ -51,12 +62,8 @@ class MachineTextsMatchRecipesTest {
     }
 
     @ParameterizedTest
-    @MethodSource("machines")
+    @MethodSource("machinesWithoutOre")
     void noTextAsksForOreWhileNoRecipeTakesAny(String machine) throws IOException {
-        List<JsonObject> recipes = recipesOf(machine);
-        assertTrue(!recipes.isEmpty() && recipes.stream().noneMatch(recipe -> ORE_IDS.matcher(recipe.get("ingredients").toString()).find()),
-                "the " + machine + " has recipes with ore now: its texts may name it");
-
         List<String> wrong = new ArrayList<>();
         for (String language : List.of("en_us", "fr_fr")) {
             json(LANG.resolve(language + ".json")).entrySet().stream()

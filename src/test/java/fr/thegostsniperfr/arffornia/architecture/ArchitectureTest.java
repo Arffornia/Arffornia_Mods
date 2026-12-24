@@ -15,6 +15,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.freeze.FreezingArchRule;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -149,13 +150,19 @@ class ArchitectureTest {
 
     // ------------------------------------------------------------------ rule 4: machine pictures come from recipes
 
-    /** Items that are not what a machine takes: the tool, furnace fuel, the bucket a text names and the icons of buttons. */
-    static final Set<String> NOT_INGREDIENTS = Set.of("WRENCH", "COAL", "WOOD_TAR_BUCKET", "GUNPOWDER", "REDSTONE", "REDSTONE_TORCH", "AIR", "BOOK");
+    static final Set<String> NEVER_INGREDIENTS = Set.of("WRENCH", "AIR", "BOOK");
+    /** Items a class shows as something else than an ingredient: fuel, the icons of the redstone buttons, the bucket the scene's tar comes in. */
+    static final Map<String, Set<String>> OTHER_USES = Map.of(
+            BASE + ".client.screen.smelter.SmelterScreen", Set.of("COAL", "GUNPOWDER", "REDSTONE", "REDSTONE_TORCH"),
+            BASE + ".client.ponder.ArfforniaScenes", Set.of("COAL", "WOOD_TAR_BUCKET"));
 
     @Test
     void screensAndScenesOfMachinesReadTheirIngredientsFromTheRecipes() {
         ArchRule rule = noClasses()
-                .that().resideInAnyPackage(BASE + ".client.screen..", BASE + ".client.jei..", BASE + ".client.guide..", BASE + ".client.ponder..")
+                .that().resideInAnyPackage(BASE + ".client.screen..", BASE + ".client.jei..", BASE + ".client.ponder..")
+                .or().haveFullyQualifiedName(BASE + ".client.tutorial.MachineGuide")
+                .or().haveFullyQualifiedName(BASE + ".client.tutorial.TutorialGuide")
+                .or().haveFullyQualifiedName(BASE + ".datagen.GuideMarkdown")
                 .should().accessFieldWhere(new DescribedPredicate<JavaFieldAccess>("the field is an item a machine could take") {
                     @Override
                     public boolean test(JavaFieldAccess access) {
@@ -163,7 +170,8 @@ class ArchitectureTest {
                         // the Space Elevator scenes show a delivery, not a machine
                         boolean isDelivery = access.getOrigin().getName().matches("(lambda\\$)?(spaceElevator|stageBand)(\\$.*)?");
                         return (owner.equals("net.minecraft.world.item.Items") || owner.equals(BASE + ".item.ModItems"))
-                                && !NOT_INGREDIENTS.contains(access.getName()) && !isDelivery;
+                                && !NEVER_INGREDIENTS.contains(access.getName()) && !isDelivery
+                                && !OTHER_USES.getOrDefault(access.getOriginOwner().getName(), Set.of()).contains(access.getName());
                     }
                 })
                 .because("an ingredient named by hand is wrong as soon as the recipes change (the Smelter showed ore while it takes ingots). "

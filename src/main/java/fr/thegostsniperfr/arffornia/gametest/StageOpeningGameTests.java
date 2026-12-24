@@ -15,10 +15,12 @@ import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.tutorial.SavedInventory;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -217,12 +219,16 @@ public final class StageOpeningGameTests {
         Site site = Site.atStageOne(helper);
         site.elevator.assumeBuilt(ElevatorPhases.FOUNDATION);
         ServerPlayer mate = site.mate();
+        BlockPos post = site.elevator.getBlockPos();
+        mate.teleportTo(helper.getLevel(), post.getX() + 0.5, post.getY() + 3, post.getZ() + 0.5, 0, 0);
 
-        site.elevator.launch(site.builder);
-
-        List<ClientboundCargoShotPacket> shots = ClientPackets.sentTo(mate, ClientboundCargoShotPacket.class).filter(shot -> shot.post().equals(site.elevator.getBlockPos())).toList();
-        helper.assertTrue(shots.size() == 1 && shots.getFirst().goods().getFirst().is(Items.IRON_INGOT), "one shot with the goal's iron, got " + shots);
-        helper.assertTrue(site.flight() == null, "and no rocket");
-        site.done(mate);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(helper.getLevel().getChunkSource().chunkMap.getPlayers(new ChunkPos(post), false).contains(mate), "the site is in sight"))
+                .thenExecute(() -> {
+                    site.elevator.launch(site.builder);
+                    List<ClientboundCargoShotPacket> shots = ClientPackets.sentTo(mate, ClientboundCargoShotPacket.class).filter(shot -> shot.post().equals(post)).toList();
+                    helper.assertTrue(shots.size() == 1 && shots.getFirst().goods().getFirst().is(Items.IRON_INGOT), "one shot with the goal's iron, got " + shots);
+                    helper.assertTrue(site.flight() == null, "and no rocket");
+                    site.done(mate);
+                });
     }
 }

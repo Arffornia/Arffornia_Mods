@@ -64,7 +64,7 @@
       "id": "build_foundation",
       "target_s": 60,
       "budget_s": 120,
-      "clues": ["Build your Space Elevator's quay and launch pad", "Build 0/3", "Quay and launch pad 1/3", "Shift-click the outlined items", "Press Build"],
+      "clues": ["Build your Space Elevator's quay and launch pad", "Build 0/3", "Quay and pad 1/3", "Click the outlined items to put them on the quay", "Press Build"],
       "actions": [
         {"do": "expect_guide", "hint": "tutorial.arffornia.first_steps.build_foundation.open", "at": "arffornia:space_elevator"},
         {"do": "use", "target": "block:arffornia:space_elevator"},
@@ -94,7 +94,7 @@
       "about": "Restarts the tutorial first (pause menu, confirmed): the steps done in the world (crafted, placed and founded Elevator) pass by themselves, so does the goal, which is still the target, and the delivery goes on. After it the Elevator proposes the next goal: the graph opens from there, and one click targets it, which brings the Launch button back.",
       "target_s": 75,
       "budget_s": 180,
-      "clues": ["what your Space Elevator shows", "Restart tutorial", "Shift-click the outlined items", "Press Launch"],
+      "clues": ["what your Space Elevator shows", "Restart tutorial", "Click the outlined items to put them on the quay", "Press Launch"],
       "actions": [
         {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.restart", "confirm": "gui.arffornia.tutorial.restart.confirm", "expect_step": 5},
         {"do": "expect_guide", "hint": "tutorial.arffornia.first_steps.deliver_goal.open", "at": "arffornia:space_elevator"},

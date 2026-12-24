@@ -16,7 +16,7 @@ public final class RocketMotion {
     private static final double[] DIVERT = {1.8, 8.8}, PUSHED = {0, 1};
     private static final double PUSH = 9, LOW = 170, EDGE = 0.35;
     /** Radius of the ship and of a booster, as in {@code c5_spec.mjs}. */
-    static final double SHIP_RADIUS = 36, BOOSTER_RADIUS = 30;
+    static final double SHIP_RADIUS = 44, BOOSTER_RADIUS = 26;
     /** How far a clamp and an open hand slide back. */
     private static final double CLAMP = (BX - SHIP_RADIUS - BOOSTER_RADIUS) / 3, FREE = -18;
     /** The crane loads the hold for this long before the lever. */

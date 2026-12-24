@@ -28,7 +28,7 @@ public final class Stock {
     /** One line of a list. */
     record Need(Item item, int wanted, int carried, int inChests) {
         static Need of(Item item, int wanted) {
-            return new Need(item, wanted, carried(item), SeenChests.count(item));
+            return new Need(item, wanted, Stock.carried(item), SeenChests.count(item));
         }
 
         int held() {

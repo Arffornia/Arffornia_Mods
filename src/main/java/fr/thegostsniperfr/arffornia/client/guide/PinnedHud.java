@@ -101,7 +101,7 @@ public final class PinnedHud {
 
     private record Row(ItemStack item, Component name, Component count, boolean isEnough) {
         static Row of(Stock.Need need) {
-            return new Row(new ItemStack(need.item()), name(need.item()), Component.translatable("gui.arffornia.guide.held_of", need.held(), need.wanted()), need.lacking() == 0);
+            return new Row(new ItemStack(need.item()), PinnedHud.name(need.item()), Component.translatable("gui.arffornia.guide.held_of", need.held(), need.wanted()), need.lacking() == 0);
         }
     }
 

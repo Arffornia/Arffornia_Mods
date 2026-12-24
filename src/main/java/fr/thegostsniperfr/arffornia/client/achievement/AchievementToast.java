@@ -56,6 +56,10 @@ public final class AchievementToast implements Toast {
         return isProgress() || packet.kind() == ClientboundAchievementToastPacket.Kind.QUEST;
     }
 
+    private boolean isPath() {
+        return packet.kind() == ClientboundAchievementToastPacket.Kind.QUEST || packet.kind() == ClientboundAchievementToastPacket.Kind.LEVEL;
+    }
+
     private Component second() {
         return packet.kind() == ClientboundAchievementToastPacket.Kind.BACKFILL ? packet.detail() : packet.title();
     }
@@ -102,7 +106,7 @@ public final class AchievementToast implements Toast {
         ArfKit.framed(graphics, 0, 0, w, h, ArfKit.CUT, 0, ArfKit.CUT, 0, rim, ArfTokens.SURFACE);
         AchievementBadge.draw(graphics, packet.icon(), tier, 6, (h - 24) / 2, 24, false);
 
-        int top = lines.size() > 1 ? 5 : 7;
+        int top = isPath() && lines.size() == 1 ? 7 : 5;
         ArfKit.text(graphics, header(), ArfKit.Font.LABEL, ArfKit.CAPTION, TEXT_X, top,
                 packet.kind() == ClientboundAchievementToastPacket.Kind.SECRET ? ArfTokens.TIER_8 : ArfKit.GOLD, TutorialPaint.Align.LEFT);
         ArfKit.lines(graphics, lines, ArfKit.BODY, 11, TEXT_X, top + 10, ArfTokens.TEXT);

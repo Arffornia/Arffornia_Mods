@@ -32,6 +32,7 @@ import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.entity.player.Inventory;
@@ -54,7 +55,9 @@ import java.util.Map;
  */
 public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> implements TutorialWidgetHost {
     private static final int INSET = 6, GOAL_ROW = NextGoalButton.H + 1, SLOT_GRID = ArfKit.SLOT, MAX_ASKED = 10, TOOLTIP_UNLOCKS = 8;
-    private static final int SIDEBAR_CLEARANCE = 72, PAD_RIGHT = 8;
+    private static final int PAD = 8;
+    /** One thing asked for while choosing: its icon and how many. */
+    private static final int ASKED_W = 40, ASKED_H = 17;
 
     /** One thing asked for. */
     private record Card(@Nullable Item item, int given, int asked) {
@@ -110,9 +113,8 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         this.imageHeight = L.height();
         super.init();
         this.topPos = ArfKit.clearOfSidebar(this.leftPos, this.topPos, this.imageHeight, this.height);
-        if (topPos < SIDEBAR_CLEARANCE / 2 && leftPos < SIDEBAR_CLEARANCE && width - imageWidth >= SIDEBAR_CLEARANCE) {
-            // too tall to sit under the corner icons: sit beside them instead
-            leftPos = SIDEBAR_CLEARANCE;
+        if (isUnderSidebar() && width - imageWidth >= ArfKit.SIDEBAR_W + 2) {
+            leftPos = ArfKit.SIDEBAR_W + 2;
         }
         placeInventory();
         this.laidOut = this.menu.goal();
@@ -149,7 +151,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         this.nextRows.place(list.x(), list.y(), list.w(), rows, GOAL_ROW, next.size());
         this.goalTabW = tabWidth(goalTabLabel());
         this.buildTabW = tabWidth(buildTabLabel());
-        this.buildTabX = L.width() - PAD_RIGHT - buildTabW;
+        this.buildTabX = L.width() - PAD - buildTabW;
         this.goalTabX = buildTabX - goalTabW;
         this.tabY = L.header() + 1 - ArfKit.TAB_H;
         sync();
@@ -172,6 +174,27 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             slot.arffornia$setX(L.inventoryX() + i % 9 * ArfKit.SLOT);
             slot.arffornia$setY(L.inventoryY() + (i < 27 ? i / 9 * ArfKit.SLOT : 58));
         }
+    }
+
+    /** Whether FTB Library's corner icons cover the panel's top left. */
+    private boolean isUnderSidebar() {
+        return topPos < ArfKit.SIDEBAR_H && leftPos < ArfKit.SIDEBAR_W;
+    }
+
+    private int titleX() {
+        return isUnderSidebar() ? ArfKit.SIDEBAR_W + 2 - leftPos : PAD;
+    }
+
+    /** The title's width, 0 where the header has no room for it whole. */
+    private int titleWidth() {
+        int w = PixelText.width(say("title"));
+        return titleX() + w <= goalTabX - 2 ? w : 0;
+    }
+
+    @Override
+    public Rect2i freeCorner() {
+        int x = leftPos + L.drawer().right(), y = topPos + L.bodyHeight();
+        return new Rect2i(x, y, width - x, height - y);
     }
 
     private Rect listArea() {
@@ -552,7 +575,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         g.pose().pushPose();
         g.pose().translate(leftPos, topPos, 0);
-        MachineFrame.body(g, L.width(), L.bodyHeight(), L.header(), PAD_RIGHT, PixelText.width(say("title")), L.drawer());
+        MachineFrame.body(g, L.width(), L.bodyHeight(), L.header(), titleX(), titleWidth(), L.drawer());
         if (L.side() != null) {
             MachineFrame.card(g, L.side(), false);
         }
@@ -610,7 +633,9 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         spots.clear();
         List<Card> cards = shownCards();
         Status status = status(cards);
-        PixelText.text(g, say("title"), PAD_RIGHT, (L.header() - 7) / 2 + 1, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+        if (titleWidth() > 0) {
+            PixelText.text(g, say("title"), titleX(), (L.header() - 7) / 2 + 1, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+        }
         chip(g, status);
         tab(g, goalTabX, goalTabW, goalTabLabel(), !buildTab, mouseX, mouseY);
         tab(g, buildTabX, buildTabW, buildTabLabel(), buildTab, mouseX, mouseY);
@@ -636,7 +661,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     /** The state beside the title, where the header has room for it; the strip says it at every size. */
     private void chip(GuiGraphics g, Status status) {
         Component text = chip();
-        int x = PAD_RIGHT + PixelText.width(say("title")) + 12, w = PixelText.width(text) + 20, h = 15, y = (L.header() - h) / 2 + 1;
+        int x = titleX() + titleWidth() + 12, w = PixelText.width(text) + 20, h = 15, y = (L.header() - h) / 2 + 1;
         if (x + w > goalTabX - 8) {
             return;
         }
@@ -738,11 +763,14 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     /** The goal's name and what it unlocks; while the player chooses, what the picked one asks for and unlocks. */
     private void renderGoalCard(GuiGraphics g, Rect card) {
         int x = card.x() + INSET, w = card.w() - 2 * INSET, y = card.y() + 5;
+        if (isUnderSidebar() && leftPos + x < ArfKit.SIDEBAR_W) {
+            y = Math.max(y, ArfKit.SIDEBAR_H + 1 - topPos);
+        }
         if (isChoosing()) {
             List<ItemStack> asked = askedByPicked();
             if (!asked.isEmpty()) {
                 PixelText.text(g, say("requirements"), x, y, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
-                y += 11 + grid(g, asked, 0, asked.size(), x, y + 11, w / SLOT_GRID) + 4;
+                y += 11 + renderAsked(g, asked, x, y + 11, w / ASKED_W) + 4;
             }
         } else {
             ArfforniaApiDtos.MilestoneDetails details = this.menu.details();
@@ -752,6 +780,10 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             }
             PixelText.lines(g, goalNameLines(), x, y + 12, ArfTokens.ACCENT_TEXT);
             y = changeBounds().y() + (changeButton.visible ? changeBounds().h() + 7 : 5);
+        }
+        if (y + 11 + SLOT_GRID > card.bottom()) {
+            unlocks.place(x, y, w, 1, SLOT_GRID, 0);
+            return;
         }
         List<ItemStack> items = unlocked();
         PixelText.text(g, say("unlocks"), x, y, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
@@ -765,6 +797,17 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         unlocks.place(x, y, w, rows, SLOT_GRID, Math.ceilDiv(items.size(), columns));
         grid(g, items, unlocks.first() * columns, Math.min(items.size(), unlocks.end() * columns), x, y, columns);
         unlocks.renderBar(g);
+    }
+
+    /** The number stands beside its icon: three digits over a slot would run into the next one. Returns the height taken. */
+    private int renderAsked(GuiGraphics g, List<ItemStack> asked, int x, int y, int columns) {
+        for (int i = 0; i < asked.size(); i++) {
+            int left = x + i % columns * ASKED_W, top = y + i / columns * ASKED_H;
+            g.renderItem(asked.get(i), left, top);
+            PixelText.text(g, Component.literal(String.valueOf(asked.get(i).getCount())), left + 18, top + 5, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+            spots.add(new Spot(new Rect(left, top, ASKED_W - 2, ASKED_H - 1), asked.get(i).copyWithCount(1)));
+        }
+        return Math.ceilDiv(asked.size(), columns) * ASKED_H;
     }
 
     /** Items {@code from} to {@code end} in slots, {@code columns} to a row. Returns the height they take. */

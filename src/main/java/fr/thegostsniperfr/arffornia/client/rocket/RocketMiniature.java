@@ -16,7 +16,7 @@ import org.joml.Vector3f;
 public final class RocketMiniature {
     private static final float PITCH = 16 * Mth.DEG_TO_RAD, YAW = 32 * Mth.DEG_TO_RAD;
     /** The blocks the picture is high and wide: the crane's tip and the pad's corners at that turn. */
-    private static final float HIGH = 96, WIDE = 62;
+    private static final float HIGH = 78, WIDE = 62;
     /** In front of the well, under the items' counts and the tooltips. */
     private static final float DEPTH = 120;
     private static final Vector3f TO_BUILD = new Vector3f(1, 0.62F, 0.25F);

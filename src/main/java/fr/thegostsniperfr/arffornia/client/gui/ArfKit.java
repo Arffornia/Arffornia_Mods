@@ -32,8 +32,8 @@ public final class ArfKit {
     public static final float DISPLAY = 14;
 
     public static final int GRID = ArfTokens.SPACE_1;
-    private static final int SIDEBAR_W = 72;
-    private static final int SIDEBAR_H = 32;
+    public static final int SIDEBAR_W = 72;
+    public static final int SIDEBAR_H = 32;
     public static final int PAD = ArfTokens.SPACE_2;
     public static final int CUT = ArfTokens.RADIUS_SM;
     /** The cut of a screen panel's two big corners. */

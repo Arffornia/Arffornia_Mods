@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.screen;
 
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.MachineFrame.Rect;
 import org.jetbrains.annotations.Nullable;
 
@@ -9,7 +10,8 @@ import org.jetbrains.annotations.Nullable;
  * place whatever it does.
  * <p>
  * {@link #roomy} has the three columns with the button under the site. {@link #compact}, down to 320 x 240, has no goal
- * card: its content joins the list's title, and a strip under both columns holds the state and the buttons.
+ * card: its content joins the list's title, and a strip under both columns holds the state and the buttons. It is too tall to sit
+ * under FTB Library's corner icons, so it leaves them a column when the screen is wide enough.
  */
 record ConsoleLayout(boolean compact, int width, int bodyHeight, int header, @Nullable Rect side, Rect view, Rect main, Rect strip, Rect status, Rect secondary, Rect primary,
                      Rect drawer) {
@@ -30,7 +32,8 @@ record ConsoleLayout(boolean compact, int width, int bodyHeight, int header, @Nu
     }
 
     static ConsoleLayout compact(int screenW, int screenH) {
-        int width = Math.clamp(screenW - 8, COMPACT_MIN_W, COMPACT_MAX_W);
+        int beside = screenW - ArfKit.SIDEBAR_W - 8;
+        int width = Math.clamp(beside >= COMPACT_MIN_W ? beside : screenW - 8, COMPACT_MIN_W, COMPACT_MAX_W);
         int body = Math.clamp(screenH - (COMPACT_DRAWER_H - DRAWER_TUCK), COMPACT_MIN_BODY, COMPACT_MAX_BODY);
         Rect strip = new Rect(6, body - 30, width - 12, 25);
         Rect view = new Rect(6, 24, 92, strip.y() - 4 - 24);

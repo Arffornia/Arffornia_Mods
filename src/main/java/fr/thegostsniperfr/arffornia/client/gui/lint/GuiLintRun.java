@@ -509,7 +509,7 @@ public final class GuiLintRun {
             case "structure_settling_tank" -> StructurePageShot.open("settling_tank", Blocks.GLASS);
             case "structure_alloy_furnace" -> StructurePageShot.open("alloy_furnace", ModBlocks.MOLTEN_CHANNEL.get());
             case "structure_spectrometer" -> StructurePageShot.open("spectrometer", ModBlocks.SPECTROMETER_CORE.get());
-            case "hologram_lone" -> lookAtController(mc, LONE, 3, new ItemStack(ModItems.WRENCH.get()));
+            case "hologram_lone" -> lookAtController(mc, LONE, 3, new ItemStack(ModBlocks.MACHINE_CASING.get()));
             case "hologram_half_built" -> lookAtController(mc, HALF_BUILT, 3, new ItemStack(Items.BRICKS));
             case "hologram_buried" -> lookAtController(mc, BURIED, 18, new ItemStack(ModItems.WRENCH.get()));
             case "crafting_locked" -> {

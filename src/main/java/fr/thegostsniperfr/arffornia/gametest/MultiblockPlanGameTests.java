@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import fr.thegostsniperfr.arffornia.multiblock.GuidedBuild;
 import fr.thegostsniperfr.arffornia.multiblock.LoadedBlocks;
 import net.minecraft.world.level.block.state.BlockState;
 import fr.thegostsniperfr.arffornia.multiblock.PlanGrid;
@@ -451,6 +452,19 @@ public final class MultiblockPlanGameTests {
         }).toList();
 
         helper.assertTrue(results.stream().allMatch(result -> result == InteractionResult.PASS), "Got " + results);
+        helper.succeed();
+    }
+
+    /** The hint "Hold: place the blocks" asks the same question, so it never shows over a Wrench, which reports or forms. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aWrenchInHandNeverBuilds(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "wrench_hand"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+
+        boolean takesUse = GuidedBuild.takesUse(helper.getLevel(), helper.absolutePos(CONTROLLER), player);
+
+        helper.assertFalse(takesUse, "A controller used with a Wrench must be left to the Wrench");
         helper.succeed();
     }
 

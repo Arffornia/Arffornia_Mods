@@ -1,6 +1,5 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
-import fr.thegostsniperfr.arffornia.item.ModItems;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,7 +65,7 @@ public class ControllerBlock extends HorizontalDirectionalBlock {
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.getOffhandItem().is(ModItems.WRENCH.get()) || !GuidedBuild.takesUse(level, pos, player)) {
+        if (!GuidedBuild.takesUse(level, pos, player)) {
             return InteractionResult.PASS;
         }
         if (player instanceof ServerPlayer serverPlayer) {

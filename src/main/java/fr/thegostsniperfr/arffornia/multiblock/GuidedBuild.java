@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
+import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -51,8 +52,11 @@ public final class GuidedBuild {
     private GuidedBuild() {
     }
 
-    /** Whether a use of the controller at {@code pos} builds: with an empty hand, or a block of its plan other than a controller of its own. */
+    /** Whether a use of the controller at {@code pos} builds: with an empty hand, or a block of its plan other than a controller of its own. A Wrench in either hand keeps its own action. */
     public static boolean takesUse(Level level, BlockPos pos, Player player) {
+        if (player.isHolding(ModItems.WRENCH.get())) {
+            return false;
+        }
         BlockPos trigger = Multiblocks.planTrigger(level, pos);
         Optional<MultiblockDefinition> definition = MultiblockDefinitions.forTrigger(level, level.getBlockState(trigger).getBlock());
         if (definition.isEmpty()) {

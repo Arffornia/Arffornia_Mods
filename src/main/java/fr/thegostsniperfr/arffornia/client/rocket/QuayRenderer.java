@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
@@ -68,13 +69,13 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-elevator.facing().toYRot()));
         pose.translate(-0.5, 0, -9.5);
-        for (int i = 0; i < stands.size() && i < wants.size(); i++) {
+        for (int i = 0; i < stands.size(); i++) {
             RocketSite.Stand stand = RocketSite.STANDS.get(stands.get(i));
             pose.pushPose();
             pose.translate(stand.x() / 16, 0, stand.z() / 16);
             pose.mulPose(Axis.YP.rotationDegrees((float) stand.yaw()));
             pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
-            board(wants, i, stands.size(), pose, buffers);
+            board(ElevatorLayout.ofStand(wants, i, stands.size()), pose, buffers);
             pose.popPose();
         }
         pose.popPose();
@@ -126,15 +127,15 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
         font.drawInBatch(text, left, top, ink, false, pose.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, LightTexture.FULL_BRIGHT);
     }
 
-    private void board(List<Want> wants, int first, int step, PoseStack pose, MultiBufferSource buffers) {
+    private void board(List<Want> wants, PoseStack pose, MultiBufferSource buffers) {
         VertexConsumer paper = buffers.getBuffer(RenderType.textBackground());
         for (float[] corner : new float[][] {{LEFT, BOTTOM}, {RIGHT, BOTTOM}, {RIGHT, TOP}, {LEFT, TOP}}) {
             paper.addVertex(pose.last(), corner[0], corner[1], FRONT).setColor(PAPER).setLight(LightTexture.FULL_BRIGHT);
         }
-        int lines = Math.min(MOST_LINES, (wants.size() - first + step - 1) / step);
-        float height = (TOP - BOTTOM) / lines, icon = Math.min(height - 2, 13);
+        int lines = Math.min(MOST_LINES, wants.size());
+        float height = (TOP - BOTTOM) / Math.max(1, lines), icon = Math.min(height - 2, 13);
         for (int line = 0; line < lines; line++) {
-            Want want = wants.get(first + line * step);
+            Want want = wants.get(line);
             float middle = TOP - height * (line + 0.5F), textLeft = LEFT + icon + 2;
             pose.pushPose();
             pose.translate(LEFT + 1 + icon / 2, middle, FRONT + 0.2);

@@ -21,6 +21,7 @@ import fr.thegostsniperfr.arffornia.rocket.RocketPose;
 import fr.thegostsniperfr.arffornia.rocket.RocketSmoke;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.resources.ResourceLocation;
@@ -207,6 +208,13 @@ final class RocketRenderer {
         RenderSystem.enableCull();
         RocketTimers.begin(Mark.MODEL);
         sites.forEach(site -> model(site, site.toModel(camera), projection, frustum, quality, 0));
+        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        for (RocketView site : sites) {
+            RocketMesh mesh = mesh(site.level().index());
+            mesh.pose(site.pose, site.phase, site.sunk());
+            site.goods.draw(site, mesh.model, camera, buffers);
+        }
+        buffers.endBatch();
         RocketTimers.end(Mark.MODEL);
         RocketTimers.begin(Mark.SMOKE);
         for (RocketView site : sites) {

@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
@@ -30,6 +31,7 @@ final class RocketView {
 
     final RocketPose pose = new RocketPose();
     final RocketLights lights = new RocketLights();
+    final QuayGoods goods = new QuayGoods();
     final Matrix4f matrix = new Matrix4f();
     /** The rocket's axis on the ground, in the world. */
     final Vec3 centre;
@@ -112,6 +114,10 @@ final class RocketView {
         }
         phase = elevator.builtPhase();
         fill(elevator.wants());
+        if (!isCommitted || seconds >= 0) {
+            // Between the lever and the launch the crane still loads what was handed in; the wants are the next goal's by then.
+            goods.set(elevator.wants(), level().stands());
+        }
         for (int i = 0; i < shares.length; i++) {
             shares[i] = targets[i] < shares[i] ? targets[i] : Math.min(targets[i], shares[i] + elapsed * SHARE_SPEED);
         }
@@ -127,17 +133,11 @@ final class RocketView {
         RocketMotion.pose(pose, timing, seconds, shares, clock);
     }
 
-    /** Wants go round the stands of the level; a stand shows the share it holds of all it asks for. */
+    /** A stand shows the share it holds of all it asks for. */
     private void fill(List<Want> wants) {
         List<Integer> stands = level().stands();
         for (int i = 0; i < stands.size(); i++) {
-            float sum = 0;
-            int count = 0;
-            for (int w = i; w < wants.size(); w += stands.size()) {
-                sum += (float) wants.get(w).given() / wants.get(w).asked();
-                count++;
-            }
-            targets[stands.get(i)] = count == 0 ? 0 : sum / count;
+            targets[stands.get(i)] = (float) ElevatorLayout.ofStand(wants, i, stands.size()).stream().mapToDouble(want -> (double) want.given() / want.asked()).average().orElse(0);
         }
     }
 }

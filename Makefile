@@ -103,7 +103,7 @@ GUI_LINT_OUT ?= $(CURDIR)/build/gui-lint
 
 GUI_LINT_LANGS ?= en_us fr_fr
 
-## gui-lint: every Arffornia screen and the HUD at GUI scales 1-4 (1080p), 4 (1280x960) and auto (4K), EN and FR, then the checker (tools/gui-lint); report in GUI_LINT_OUT/report.md. GUI_LINT_ONLY=toast,hud shoots only the screens whose name starts so
+## gui-lint: every Arffornia screen and the HUD at GUI scales 1-4 (1080p), 4 (1280x960) and auto (4K), EN and FR, then the checker (tools/gui-lint); report in GUI_LINT_OUT/report.md. GUI_LINT_ONLY=toast,hud shoots only the screens whose name starts so, GUI_LINT_CONFIGS=1080p,4k only the window sizes
 gui-lint:
 	rm -rf $(GUI_LINT_OUT)/shots $(GUI_LINT_OUT)/diagnostics $(GUI_LINT_OUT)/retries.md run/screens/saves/arffornia-gui-lint*
 	mkdir -p run/screens/mods
@@ -113,7 +113,7 @@ gui-lint:
 	for lang in $(GUI_LINT_LANGS); do \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:2\ntutorialStep:none\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nrenderDistance:4\n' $$lang > run/screens/options.txt && \
 		tools/gui-lint/watch-client.sh $(GUI_LINT_OUT) $$lang \
-			$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots -PguiLintOnly=$(GUI_LINT_ONLY) || exit 1; \
+			$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots -PguiLintOnly=$(GUI_LINT_ONLY) -PguiLintConfigs=$(GUI_LINT_CONFIGS) || exit 1; \
 	done
 	$(MAKE) gui-lint-check
 

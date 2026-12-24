@@ -9,8 +9,10 @@ import fr.thegostsniperfr.arffornia.client.multiblock.PartNames;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanView;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
+import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.FirstLine;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -58,11 +60,16 @@ public final class LineScreen extends FitScreen {
             new Mark("hopper", FirstLine.HOPPER, true, 8, 17), new Mark("smelter", FirstLine.SMELTER_CONTROLLER, false, -10, -14), new Mark("tar_out", FirstLine.TAR_OUT, false, 10, -14),
             new Mark("tar_in", FirstLine.TAR_IN, true, 0, 15));
 
+    /** Close to the hopper: what drops into it and what it fills, which the machines hide on both sides. */
+    private static final List<BlockPos> LINK = List.of(FirstLine.FIREBOX, FirstLine.HOPPER, FirstLine.HOPPER.above());
+    private static final int LINK_SHARE = 3;
+
     @Nullable
     private final Screen parent;
     private final FirstLine line;
     private final PlanView front;
     private final PlanView behind;
+    private final PlanView link;
     private int layer;
     private int panelX;
     private int panelY;
@@ -79,6 +86,9 @@ public final class LineScreen extends FitScreen {
         this.parent = parent;
         front = new PlanView(line.plan(), YAW, PITCH);
         behind = new PlanView(line.plan(), 180 - YAW, LOW_PITCH);
+        List<BlockPlacement> linked = line.plan().blocks().stream().filter(placed -> LINK.contains(placed.pos()))
+                .map(placed -> new BlockPlacement(placed.pos().subtract(FirstLine.FIREBOX), placed.state())).toList();
+        link = new PlanView(new MultiblockPlan(line.plan().definition(), linked, BlockPos.ZERO), 180 - YAW, PITCH);
     }
 
     public static void open(@Nullable Screen parent) {
@@ -126,13 +136,17 @@ public final class LineScreen extends FitScreen {
         panelY = (height - panelH) / 2;
         int bodyH = panelH - HEAD - GAP;
         int half = (bodyH - 2) / 2;
-        ViewArea fromFront = new ViewArea(front, false, panelY + HEAD, half);
-        ViewArea fromBehind = new ViewArea(behind, true, panelY + HEAD + bodyH - half, half);
+        int whole = sideX() - 2 * GAP - panelX, linkW = whole / LINK_SHARE, lower = panelY + HEAD + bodyH - half;
+        ViewArea fromFront = new ViewArea(front, "front", panelX + GAP, panelY + HEAD, whole, half);
+        ViewArea fromBehind = new ViewArea(behind, "behind", panelX + GAP, lower, whole - linkW - 2, half);
+        ViewArea closeUp = new ViewArea(link, "link", panelX + GAP + whole - linkW, lower, linkW, half);
         addRenderableOnly(fromFront);
         addRenderableOnly(fromBehind);
+        addRenderableOnly(closeUp);
         addRenderableWidget(new LayerSlider(fromFront.getX() + fromFront.getWidth() - 4 - LayerSlider.WIDTH, fromFront.getY() + 5, line.plan().height(), layer, this::showLayer));
         addWidget(fromFront);
         addWidget(fromBehind);
+        addWidget(closeUp);
         int row = bodyH / MARKS.size();
         for (int i = 0; i < MARKS.size(); i++) {
             Mark mark = MARKS.get(i);
@@ -211,30 +225,50 @@ public final class LineScreen extends FitScreen {
         private final PlanView view;
         private final boolean isBehind;
 
-        private ViewArea(PlanView view, boolean isBehind, int y, int height) {
-            super(panelX + GAP, y, sideX() - 2 * GAP - panelX, height, Component.translatable(isBehind ? "gui.arffornia.guide.line.behind" : "gui.arffornia.guide.line.front"));
+        private ViewArea(PlanView view, String side, int x, int y, int width, int height) {
+            super(x, y, width, height, Component.translatable("gui.arffornia.guide.line." + side));
             this.view = view;
-            this.isBehind = isBehind;
+            isBehind = view == behind;
         }
 
         @Override
         protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
             ArfPlate.box(g, getX(), getY(), width, height, 0xFF57465C, 0xFF17101A);
-            view.margins(20, 14);
+            view.margins(view == link ? 12 : 20, 14);
             g.pose().pushPose();
             g.pose().translate(getX(), getY(), 0);
             view.draw(g, width, height, partialTick);
-            ruler(g);
-            for (int i = 0; i < MARKS.size(); i++) {
-                Mark mark = MARKS.get(i);
-                if (mark.isBehind() == isBehind && (layer == 0 || mark.pos().getY() < layer)) {
-                    Vec2 at = view.project(mark.pos(), Vec3.atCenterOf(mark.pos()));
-                    ArfKit.stroke(g, RULER, at.x, at.y, at.x + mark.aside(), at.y + mark.below(), 1);
-                    badge(g, i + 1, at.x + mark.aside(), at.y + mark.below(), mark == lit);
+            if (view == link) {
+                linkNumbers(g);
+            } else {
+                ruler(g);
+                for (Mark mark : MARKS) {
+                    if (mark.isBehind() == isBehind && (layer == 0 || mark.pos().getY() < layer)) {
+                        number(g, mark, mark.pos(), mark.aside(), mark.below());
+                    }
                 }
             }
             g.pose().popPose();
             ArfKit.text(g, getMessage(), ArfKit.Font.TEXT, ArfKit.CAPTION, getX() + 6, getY() + 4, ArfPlate.SOFT, TutorialPaint.Align.LEFT);
+        }
+
+        /** The Smelter's output carries the number of the Smelter. */
+        private void linkNumbers(GuiGraphics g) {
+            for (Mark mark : MARKS) {
+                switch (mark.id()) {
+                    case "firebox" -> number(g, mark, BlockPos.ZERO, 0, 20);
+                    case "hopper" -> number(g, mark, FirstLine.HOPPER.subtract(FirstLine.FIREBOX), 0, 20);
+                    case "smelter" -> number(g, mark, FirstLine.HOPPER.above().subtract(FirstLine.FIREBOX), -20, 0);
+                    default -> {
+                    }
+                }
+            }
+        }
+
+        private void number(GuiGraphics g, Mark mark, BlockPos pos, int aside, int below) {
+            Vec2 at = view.project(pos, Vec3.atCenterOf(pos));
+            ArfKit.stroke(g, RULER, at.x, at.y, at.x + aside, at.y + below, 1);
+            badge(g, MARKS.indexOf(mark) + 1, at.x + aside, at.y + below, mark == lit);
         }
 
         /** The layers, counted from the ground beside the Smelter. */

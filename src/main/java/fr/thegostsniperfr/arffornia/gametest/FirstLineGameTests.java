@@ -172,6 +172,28 @@ public final class FirstLineGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "first_line")
+    public static void takingTheFirstPartClosesTheMachineSoTheTitleIsSeen(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> Tutorials.goTo(player, "first_part"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    ((MachineBlockEntity) player.serverLevel().getBlockEntity(session(player).origin().offset(ASSEMBLER))).openMenu(player);
+                    helper.assertTrue(player.containerMenu != player.inventoryMenu, "the Assembler is open");
+                    player.getInventory().add(new ItemStack(ModItems.TARRED_PLANK.get()));
+                })
+                .thenWaitUntil(() -> helper.assertTrue("done".equals(session(player).step().id()), "the part ends the step"))
+                .thenExecute(() -> {
+                    helper.assertTrue(player.containerMenu == player.inventoryMenu, "the screen is closed");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
     /** At home only the results count: any fuel, pipe or place will do. */
     @GameTest(template = "platform", timeoutTicks = 100, batch = "first_line")
     public static void theLineAtHomeIsDoneWhateverTheWayItIsBuilt(GameTestHelper helper) {

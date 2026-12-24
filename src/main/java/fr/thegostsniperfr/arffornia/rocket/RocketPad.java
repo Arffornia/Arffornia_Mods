@@ -38,14 +38,22 @@ public final class RocketPad {
         }
     }
 
-    private record Saved(int level, Optional<RocketShow> show, long loadingSince, int flownStage, boolean isForAStage, List<String> module, List<String> aboard) {
+    /** A part of the module that closes {@code stage}. */
+    private record Brought(int stage, String item) {
+        static final Codec<Brought> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("stage").forGetter(Brought::stage),
+                Codec.STRING.fieldOf("item").forGetter(Brought::item)
+        ).apply(instance, Brought::new));
+    }
+
+    private record Saved(int level, Optional<RocketShow> show, long loadingSince, int flownStage, boolean isForAStage, List<Brought> module, List<String> aboard) {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.intRange(0, RocketSite.LAST_LEVEL).fieldOf("level").forGetter(Saved::level),
                 RocketShow.CODEC.optionalFieldOf("show").forGetter(Saved::show),
                 Codec.LONG.optionalFieldOf("loading_since", NOT_LOADING).forGetter(Saved::loadingSince),
                 Codec.INT.optionalFieldOf("flown_stage", NOT_KNOWN).forGetter(Saved::flownStage),
                 Codec.BOOL.optionalFieldOf("for_a_stage", false).forGetter(Saved::isForAStage),
-                Codec.STRING.listOf().optionalFieldOf("module", List.of()).forGetter(Saved::module),
+                Brought.CODEC.listOf().optionalFieldOf("module", List.of()).forGetter(Saved::module),
                 Codec.STRING.listOf().optionalFieldOf("aboard", List.of()).forGetter(Saved::aboard)
         ).apply(instance, Saved::new));
     }
@@ -60,8 +68,9 @@ public final class RocketPad {
     private int flownStage = NOT_KNOWN;
     /** The flight under way counts for {@link #flownStage}; false for a goal's flight, even one expected to open a stage. */
     private boolean isForAStage;
-    /** Item ids of the module brought here since the last stage opened, and those the crane takes aboard for the flight under way. */
-    private final List<String> module = new ArrayList<>();
+    /** The parts of modules brought here that no flight took yet; the next stage's can come while a flight is still owed. */
+    private final List<Brought> module = new ArrayList<>();
+    /** Item ids of the module the crane takes aboard for the flight under way. */
     private List<String> aboard = List.of();
 
     public RocketPad() {
@@ -105,10 +114,11 @@ public final class RocketPad {
         }
     }
 
-    /** Part of the module was delivered here. */
-    public void bringModule(String item) {
-        if (!module.contains(item)) {
-            module.add(item);
+    /** Part of the module of {@code stage} was delivered here. */
+    public void bringModule(int stage, String item) {
+        Brought part = new Brought(stage, item);
+        if (!module.contains(part)) {
+            module.add(part);
         }
     }
 
@@ -181,7 +191,7 @@ public final class RocketPad {
         if (!isBusy(tick)) {
             show = RocketShow.at(RocketShow.Size.STAGE, level, tick + boardingTicks());
             loadingSince = NOT_LOADING;
-            aboard = List.copyOf(module);
+            aboard = module.stream().filter(part -> part.stage() < openStage).map(Brought::item).distinct().toList();
             opening = Opening.LEAVES;
         } else if (!show.holding() && (show.seconds(tick) < 1 || show.size() == RocketShow.Size.STAGE && !isForAStage)) {
             // The website may answer long after the lift-off: the goal's flight that opened the stage was the big one already.
@@ -192,7 +202,7 @@ public final class RocketPad {
         }
         flownStage = openStage;
         isForAStage = true;
-        module.clear();
+        module.removeIf(part -> part.stage() < openStage);
         return opening;
     }
 

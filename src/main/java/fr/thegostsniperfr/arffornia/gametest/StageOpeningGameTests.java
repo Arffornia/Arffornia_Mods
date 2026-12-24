@@ -90,7 +90,7 @@ public final class StageOpeningGameTests {
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void aStageThatOpensSendsTheRocketUpAndLeavesTheGoalOnTheQuay(GameTestHelper helper) {
         Site site = Site.atStageOne(helper);
-        site.elevator.pad().bringModule("arffornia:seed_core");
+        site.elevator.pad().bringModule(1, "arffornia:seed_core");
 
         site.open(2);
 

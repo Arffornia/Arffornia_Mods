@@ -64,7 +64,7 @@ public final class StageOpeningScene {
                     give(at, post);
                 }),
                 film(base, "4_flight", FLIGHT_FRAMES, new Vec3(17, 1.7, 45), new Vec3(0, 25, 0), at -> {
-                    elevator(at, post).pad().bringModule("arffornia:seed_core");
+                    elevator(at, post).pad().bringModule(1, "arffornia:seed_core");
                     noGoal(at, post);
                     open(at, post, 2);
                     return true;

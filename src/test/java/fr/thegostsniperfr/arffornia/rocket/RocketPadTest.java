@@ -52,7 +52,7 @@ class RocketPadTest {
     @Test
     void aStageOpenedWhileTheRocketStandsLeavesWithTheModuleAfterOneTripOfTheCrane() {
         RocketPad pad = atStageOne();
-        pad.bringModule("arffornia:seed_core");
+        pad.bringModule(1, "arffornia:seed_core");
         pad.goal(true, NOW - 10);
 
         RocketPad.Opening opening = pad.openStage(2, NOW);
@@ -138,11 +138,27 @@ class RocketPadTest {
 
 
     @Test
+    void whatIsBroughtForTheNextStageWhileAFlightIsOwedFliesWithThatStage() {
+        RocketPad pad = atStageOne();
+        pad.bringModule(1, "arffornia:seed_core");
+        pad.launch(RocketShow.Size.ORDINARY, NOW);
+        pad.openStage(2, NOW + 400);
+        pad.bringModule(2, "arffornia:next_core");
+
+        pad.openStage(2, NOW + ORDINARY_FLIGHT);
+        List<String> first = pad.aboard();
+        pad.openStage(3, pad.show().endTick());
+
+        assertEquals(List.of("arffornia:seed_core"), first);
+        assertEquals(List.of("arffornia:next_core"), pad.aboard());
+    }
+
+    @Test
     void aFlightAndTheOneStillOwedSurviveASave() {
         RocketPad pad = atStageOne();
         pad.setLevel(2);
         pad.launch(RocketShow.Size.GOAL, NOW);
-        pad.bringModule("arffornia:seed_core");
+        pad.bringModule(1, "arffornia:seed_core");
 
         RocketPad read = RocketPad.CODEC.parse(JsonOps.INSTANCE, RocketPad.CODEC.encodeStart(JsonOps.INSTANCE, pad).getOrThrow()).getOrThrow();
 

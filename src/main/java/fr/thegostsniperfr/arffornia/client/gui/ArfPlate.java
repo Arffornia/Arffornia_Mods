@@ -92,6 +92,15 @@ public final class ArfPlate {
 
     /** A raised button: a face on a dark thickness, pushed down when {@code isPressed}. */
     public static void button(GuiGraphics g, float x, float y, float w, float h, Component label, boolean isPressed, boolean isLit) {
+        face(g, x, y, w, h, label, isPressed, isLit, true);
+    }
+
+    /** The handle of a slider: it looks like a button, but the click belongs to the whole slider. */
+    public static void knob(GuiGraphics g, float x, float y, float w, float h, Component label, boolean isPressed, boolean isLit) {
+        face(g, x, y, w, h, label, isPressed, isLit, false);
+    }
+
+    private static void face(GuiGraphics g, float x, float y, float w, float h, Component label, boolean isPressed, boolean isLit, boolean isClickTarget) {
         int edge = isPressed ? 0xFFB9A7BE : isLit ? 0xFF9D8BA3 : KEY_EDGE;
         int top = isPressed ? 0xFF7A6680 : isLit ? 0xFF5A4660 : 0xFF46364B;
         int bottom = isPressed ? 0xFF6B586F : isLit ? 0xFF443349 : 0xFF35283A;
@@ -102,7 +111,7 @@ public final class ArfPlate {
                 new int[]{top, top, bottom, bottom, bottom, top});
         ArfKit.chamfer(g, x + 3, y + down, w - 3, line(), 0, 0, 0, 0, edge);
         ArfKit.centredText(g, label, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, x + w / 2, y + down, face, isPressed ? 0xFFFFFFFF : TEXT, TutorialPaint.Align.CENTER);
-        GuiLint.box(g, "button", x, y + down, w, face, edge, 0, label.getString(), true);
+        GuiLint.box(g, "button", x, y + down, w, face, edge, 0, label.getString(), isClickTarget);
     }
 
     public static int buttonWidth(Component label) {

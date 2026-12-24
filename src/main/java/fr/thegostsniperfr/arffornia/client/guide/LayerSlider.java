@@ -2,7 +2,6 @@ package fr.thegostsniperfr.arffornia.client.guide;
 
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
-import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -16,7 +15,7 @@ import java.util.function.IntConsumer;
 
 /** Shows a machine up to one of its layers: the lowest at the bottom, the whole machine at the top. */
 final class LayerSlider extends AbstractWidget {
-    static final int WIDTH = 34;
+    static final int WIDTH = 42;
     static final int HEIGHT = 92;
     private static final int TITLE_H = 13;
     private static final int KNOB_H = 15;
@@ -73,8 +72,7 @@ final class LayerSlider extends AbstractWidget {
         Component value = step > layers ? Component.translatable("gui.arffornia.guide.layers.all") : Component.translatable("gui.arffornia.guide.held_of", step, layers);
         float width = Math.max(26, ArfKit.width(value, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION) + 8);
         float left = ArfKit.pixel(centre - width / 2);
-        ArfPlate.button(g, left, ArfKit.pixel(knob - KNOB_H / 2F), width, KNOB_H, value, step <= layers, isHoveredOrFocused());
-        GuiLint.box(g, "button", left, knob - KNOB_H / 2F, width, KNOB_H, ArfPlate.KEY_EDGE, 0, value.getString(), true);
+        ArfPlate.knob(g, left, ArfKit.pixel(knob - KNOB_H / 2F), width, KNOB_H, value, step <= layers, isHoveredOrFocused());
     }
 
     @Override

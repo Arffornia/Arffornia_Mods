@@ -533,8 +533,9 @@ public final class MachineSheetScreen extends FitScreen {
         Block block = isRaw ? null : Block.byItem(need.item());
         Component count = Component.translatable("gui.arffornia.guide.held_of", need.held(), need.wanted());
         SheetButton button = new SheetButton(sideX(), y, sideWidth(), height, block == null ? need.item().getDescription() : PartNames.of(block), (g, self, isLit) -> {
-            row(g, self, stack, isLit || block != null && block == selected);
             int right = self.getX() + self.getWidth() - 3;
+            float chestWidth = need.needsChests() ? PlanIcons.itemSize(10) + 3 : 0;
+            row(g, self, stack, isLit || block != null && block == selected, right - ArfKit.width(count, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION) - chestWidth - 4);
             ArfKit.centredText(g, count, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, right, self.getY(), height, need.lacking() == 0 ? ENOUGH : ArfPlate.LACKING, TutorialPaint.Align.RIGHT);
             if (need.needsChests()) {
                 float chest = PlanIcons.itemSize(10);
@@ -551,13 +552,13 @@ public final class MachineSheetScreen extends FitScreen {
         add(button);
     }
 
-    static void row(GuiGraphics g, SheetButton button, ItemStack stack, boolean isLit) {
+    static void row(GuiGraphics g, SheetButton button, ItemStack stack, boolean isLit, float nameEnd) {
         int x = button.getX(), y = button.getY(), h = button.getHeight();
         g.fill(x, y, x + button.getWidth(), y + h, isLit ? ROW_LIT : ROW_FILL);
         g.fill(x, y + h - 1, x + button.getWidth(), y + h, 0xFF2A1F2D);
         float icon = PlanIcons.itemSize(15, h);
         TutorialPaint.item(g, stack, x + 2 + icon / 2, y + h / 2F, icon);
-        ArfKit.centredText(g, button.getMessage(), ArfKit.Font.TEXT, ArfKit.CAPTION, x + 6 + icon, y, h, ArfPlate.TEXT, TutorialPaint.Align.LEFT);
+        ArfKit.centredText(g, ArfKit.fit(button.getMessage(), ArfKit.Font.TEXT, ArfKit.CAPTION, nameEnd - x - 6 - icon), ArfKit.Font.TEXT, ArfKit.CAPTION, x + 6 + icon, y, h, ArfPlate.TEXT, TutorialPaint.Align.LEFT);
     }
 
     // ------------------------------------------------------------------ drawing

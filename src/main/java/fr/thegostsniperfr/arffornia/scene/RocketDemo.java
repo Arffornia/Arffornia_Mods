@@ -44,7 +44,7 @@ import java.util.stream.Stream;
  * player: no operator rights, nothing to mine. The player holds the kit and what its three phases cost, and chooses
  * among the first goals of the real progression, with their names, unlocks and deliveries. What the first goal asks for
  * comes in the inventory; what the next ones ask for lies in the chest of a Create belt that feeds a quay. The second
- * goal opens stage 3, so the site grows and the boosters fly.
+ * goal opens stage 3, so the site grows and the boosters fly from the third launch.
  */
 public final class RocketDemo {
     public static final String SCENE = "rocket_demo";
@@ -78,7 +78,13 @@ public final class RocketDemo {
     private static String supplied;
     @Nullable
     private static QuayLine line;
+    /** The post the line was laid for. */
+    @Nullable
+    private static ElevatorAt fed;
     private static volatile boolean isReady;
+
+    private record ElevatorAt(BlockPos post, Direction facing) {
+    }
 
     private RocketDemo() {
     }
@@ -143,7 +149,12 @@ public final class RocketDemo {
         }
         ServerLevel level = server.overworld();
         SpaceElevatorBlockEntity.loaded(server, team.id()).filter(elevator -> elevator.phase() >= ElevatorPhases.LAST).ifPresent(elevator -> {
-            if (line == null && ModList.get().isLoaded("create")) {
+            ElevatorAt here = new ElevatorAt(elevator.getBlockPos(), elevator.facing());
+            if (!here.equals(fed) && ModList.get().isLoaded("create")) {
+                if (line != null) {
+                    line.remove(level);
+                }
+                fed = here;
                 line = linesOf(elevator).getFirst();
                 line.build(level);
             } else if (line != null) {

@@ -21,6 +21,7 @@ import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * A Create line that feeds a quay: a chest whose funnel fills a belt, which drops its items on a second belt sunk in the
@@ -56,6 +57,21 @@ public record QuayLine(BlockPos port, Direction out, Direction drive) {
         level.setBlockAndUpdate(chest(), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, out));
         funnel(level, at(4).above(), out.getOpposite(), true);
         funnel(level, at(1), out, false);
+    }
+
+    /** Takes the line away with what it carries, for a site that was moved. */
+    public void remove(ServerLevel level) {
+        empty(level);
+        BlockState ground = level.getBlockState(at(CHEST_AT).below());
+        cells().stream().filter(cell -> isOfTheLine(level, cell)).forEach(cell -> level.setBlockAndUpdate(cell, Blocks.AIR.defaultBlockState()));
+        Stream.of(at(1).below(), at(2).below(), at(2).below().relative(drive)).filter(sunk -> isOfTheLine(level, sunk)).forEach(sunk -> level.setBlockAndUpdate(sunk, ground));
+        level.getEntitiesOfClass(ItemEntity.class, AABB.encapsulatingFullBlocks(at(1).below(), at(CHEST_AT).above()).inflate(1)).forEach(ItemEntity::discard);
+    }
+
+    /** The site may stand by now where the line was. */
+    private static boolean isOfTheLine(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.is(Blocks.CHEST) || BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("create");
     }
 
     private void belt(ServerLevel level, BlockPos end, BlockPos start) {

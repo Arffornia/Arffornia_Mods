@@ -44,6 +44,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.stream.Stream;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -301,18 +302,26 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
+    private static BlockPlacement asking(MultiblockPlan plan, Block block) {
+        return plan.blocks().stream().filter(placement -> placement.state().is(block)).max(Comparator.comparingInt(placement -> plan.choice(placement).alternatives().size()))
+                .orElseThrow();
+    }
+
+    /** With no bricks and one tar port in the bag, the player has no bricks; the Assembler's tar recipes stop with a gas port. */
     @GameTest(template = PLATFORM, batch = BATCH)
-    public static void aSubstituteWithALimitHasNoRoomLeftOnceItStands(GameTestHelper helper) {
-        MultiblockPlan plan = build(helper, ModBlocks.SMELTER_CONTROLLER.get());
-        List<BlockPos> positions = plan.blocks().stream().map(block -> helper.absolutePos(CONTROLLER.offset(block.pos().subtract(plan.trigger())))).toList();
-        Map<Block, Integer> before = plan.roomForSubstitutes(helper.getLevel(), positions);
-        BlockPlacement middle = plan.blocks().stream().filter(block -> block.state().is(Blocks.BRICKS) && !plan.choice(block).alternatives().isEmpty()).findFirst().orElseThrow();
+    public static void aTarOrGasPortIsNotOfferedForTheBlockItReplaces(GameTestHelper helper) {
+        MultiblockPlan smelter = MultiblockPlan.of(definition(helper, ModBlocks.SMELTER_CONTROLLER.get()));
+        MultiblockPlan assembler = MultiblockPlan.of(definition(helper, ModBlocks.ASSEMBLER_CONTROLLER.get()));
+        PartChoice bricks = smelter.choice(asking(smelter, Blocks.BRICKS));
+        PartChoice fluid = assembler.choice(asking(assembler, ModBlocks.FLUID_INPUT_PORT.get()));
+        PartChoice drive = assembler.choice(asking(assembler, ModBlocks.ENERGY_INPUT_PORT.get()));
 
-        helper.setBlock(CONTROLLER.offset(middle.pos().subtract(plan.trigger())), ModBlocks.FLUID_OUTPUT_PORT.get());
-        Map<Block, Integer> after = plan.roomForSubstitutes(helper.getLevel(), positions);
-
-        helper.assertTrue(before.get(ModBlocks.FLUID_OUTPUT_PORT.get()) == 1 && after.get(ModBlocks.FLUID_OUTPUT_PORT.get()) == 0,
-                "Expected room for one fluid output port, then none, got " + before + " and " + after);
+        helper.assertTrue(bricks.accepts(ModBlocks.FLUID_OUTPUT_PORT.get()) && !fluid.alternatives().isEmpty(), "The structures must accept what the plate leaves out");
+        helper.assertTrue(bricks.candidates(Blocks.BRICKS).equals(List.of(Blocks.BRICKS)) && bricks.offered().lines().isEmpty(),
+                "Only bricks go for bricks, got " + bricks.candidates(Blocks.BRICKS));
+        helper.assertTrue(fluid.candidates(ModBlocks.FLUID_INPUT_PORT.get()).equals(List.of(ModBlocks.FLUID_INPUT_PORT.get())) && fluid.offered().lines().isEmpty(),
+                "No gas port in the place of the fluid input, got " + fluid.candidates(ModBlocks.FLUID_INPUT_PORT.get()));
+        helper.assertTrue(drive.candidates(ModBlocks.ENERGY_INPUT_PORT.get()).contains(ModBlocks.FIREBOX.get()), "A firebox replaces the energy port, got " + drive);
         helper.succeed();
     }
 

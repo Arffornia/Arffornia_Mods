@@ -119,7 +119,6 @@ public final class MultiblockHologram {
     private static boolean isReady;
     private static AABB cachedBounds = new AABB(BlockPos.ZERO);
     private static List<BuildSign.Part> cachedParts = List.of();
-    private static Map<Block, Integer> cachedRoom = Map.of();
     @Nullable
     private static BuildSign.Content cachedSign;
     @Nullable
@@ -365,7 +364,6 @@ public final class MultiblockHologram {
             cachedHint = null;
             cachedSign = null;
             cachedChoices = Map.of();
-            cachedRoom = Map.of();
             definition(level, trigger).ifPresent(definition -> refresh(level, trigger, definition));
         }
         return cachedMissing;
@@ -384,7 +382,6 @@ public final class MultiblockHologram {
                 definition.shape().missing(new PlanGrid(List.of(new BlockPlacement(trigger, controller))), trigger, front).stream(),
                 cachedMissing.stream()).map(BlockPlacement::pos).distinct().toList());
         cachedBounds = bounds(trigger, positions);
-        cachedRoom = plan(definition).roomForSubstitutes(level, positions);
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
             cachedParts = cachedProgress.remaining().entrySet().stream()
@@ -417,23 +414,17 @@ public final class MultiblockHologram {
         return bounds;
     }
 
-    private static boolean accepts(BlockPlacement placement, Block block) {
-        return placement.state().is(block) || choice(placement).accepts(block) && cachedRoom.getOrDefault(block, 1) > 0;
-    }
-
     /** How many of a planned block the player has on them, with what the structure takes in its place. */
     private static int carried(LocalPlayer player, Block block) {
-        return carried(player, block, cachedChoices.entrySet().stream().filter(entry -> entry.getKey().state().is(block))
-                .flatMap(entry -> entry.getValue().alternatives().stream()).map(PartChoice.Alternative::block).distinct());
+        return carried(player, cachedMissing.stream().filter(placement -> placement.state().is(block)).flatMap(placement -> candidates(placement).stream()).distinct());
     }
 
     private static int carried(LocalPlayer player, BlockPlacement placement) {
-        return carried(player, placement.state().getBlock(), choice(placement).alternatives().stream().map(PartChoice.Alternative::block));
+        return carried(player, candidates(placement).stream());
     }
 
-    private static int carried(LocalPlayer player, Block block, Stream<Block> substitutes) {
-        return player.getInventory().countItem(block.asItem()) + substitutes
-                .mapToInt(substitute -> Math.min(cachedRoom.getOrDefault(substitute, Integer.MAX_VALUE), player.getInventory().countItem(substitute.asItem()))).sum();
+    private static int carried(LocalPlayer player, Stream<Block> blocks) {
+        return blocks.mapToInt(block -> player.getInventory().countItem(block.asItem())).sum();
     }
 
     private static void render(RenderLevelStageEvent event, Minecraft minecraft, ClientLevel level, LocalPlayer player, BlockPos trigger) {
@@ -548,7 +539,7 @@ public final class MultiblockHologram {
     }
 
     private static boolean fits(ItemStack stack, BlockPlacement placement) {
-        return stack.getItem() instanceof BlockItem item && accepts(placement, item.getBlock());
+        return stack.getItem() instanceof BlockItem item && candidates(placement).contains(item.getBlock());
     }
 
     private static Component held(ItemStack stack) {
@@ -607,6 +598,11 @@ public final class MultiblockHologram {
         return cachedChoices.getOrDefault(placement, PartChoice.FIXED);
     }
 
+    /** The tag, the count, the suggestion and the key hint all go by this one list. */
+    private static List<Block> candidates(BlockPlacement placement) {
+        return choice(placement).candidates(placement.state().getBlock());
+    }
+
     /** Null when the structure breaks a rule that no block count tells: a right-click explains it in the chat. */
     @Nullable
     private static BuildSign.Content sign(MultiblockDefinition definition, ClientLevel level, BuildProgress progress) {
@@ -661,7 +657,7 @@ public final class MultiblockHologram {
         int carried = carried(player, placement);
         Component line = isWrong ? Component.translatable("gui.arffornia.plan.replace")
                 : carried == 0 ? Component.translatable("gui.arffornia.plan.have_none") : Component.translatable("gui.arffornia.plan.have", carried);
-        return new BuildSign.Aim(new ItemStack(block), PartNames.of(block), line, isWrong, choice(placement).withoutExtras().lines());
+        return new BuildSign.Aim(new ItemStack(block), PartNames.of(block), line, isWrong, choice(placement).offered().lines());
     }
 
     /** The ghost or wrong block under the crosshair, unless a real block hides it. */

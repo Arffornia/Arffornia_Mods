@@ -57,7 +57,8 @@ public final class TutorialScreenTestRun {
     static final String PROPERTY = "arffornia.tutorial.screens";
     private static final List<String> SHOTS = List.of("welcome", "tracker", "tracker-compact", "tracker-recipe", "highlight", "trail", "trail-night", "chip", "queue", "tip",
             "notice", "menu-tutorials", "menu-playing", "menu-member", "restart-confirm", "menu-rules", "menu-tips", "menu-settings", "card-room", "card-resume", "card-confirm", "friend-list", "card-friend", "card-teleport", "camera",
-            "pause", "help", "help-search", "help-nothing", "paths", "path-selected", "path-chosen", "keys", "keys-missing", "guide", "guide-tutorials", "guide-rules");
+            "pause", "help", "help-search", "help-nothing", "paths", "path-selected", "path-chosen", "keys", "keys-missing", "guide", "guide-tutorials", "guide-rules",
+            "guide-machines", "guide-parts");
     private static final long SETTLE_MS = 1800;
     /** A 16-character name, the longest a player can have, for the greyed-out buttons' tooltip. */
     public static final String DEMO_LEADER = "Alexandrina_4242";
@@ -332,6 +333,8 @@ public final class TutorialScreenTestRun {
             }
             case "guide-tutorials" -> TutorialGuide.open("getting-started/tutorials.md");
             case "guide-rules" -> TutorialGuide.open("getting-started/rules.md");
+            case "guide-machines" -> TutorialGuide.open("multiblocks/index.md");
+            case "guide-parts" -> TutorialGuide.open("components/stage-2.md");
             default -> {
             }
         }

@@ -32,7 +32,8 @@ public final class ArfPlate {
     private static final int BOTTOM = 0xF51D151F;
     private static final int THICKNESS = 0xD90B070C;
     private static final int KEY_FILL = 0xFF3A2C3E;
-    private static final int KEY_EDGE = 0xFF75667A;
+    public static final int KEY_EDGE = 0xFF75667A;
+    private static final int BUTTON_SIDE = 0xFF150E17;
     private static final float LINE = 0.75F;
     /** Over items, which {@link GuiGraphics#renderItem} draws at a depth of 150 and up. */
     private static final float OVER_ITEMS = 300;
@@ -54,6 +55,32 @@ public final class ArfPlate {
         BrandPaint.shade(g, new float[]{left + inner, top, right, top, right, bottom - inner, right - inner, bottom, left, bottom, left, top + inner},
                 new int[]{TOP, TOP, BOTTOM, BOTTOM, BOTTOM, TOP});
         GuiLint.box(g, "panel", x, y, w, h, edge, 0, "", false);
+    }
+
+    /** A square-cornered box with the thinnest border. */
+    public static void box(GuiGraphics g, float x, float y, float w, float h, int edge, int fill) {
+        float line = line();
+        ArfKit.chamfer(g, x, y, w, h, 0, 0, 0, 0, edge);
+        ArfKit.chamfer(g, x + line, y + line, w - 2 * line, h - 2 * line, 0, 0, 0, 0, fill);
+    }
+
+    /** A raised button: a face on a dark thickness, pushed down when {@code isPressed}. */
+    public static void button(GuiGraphics g, float x, float y, float w, float h, Component label, boolean isPressed, boolean isLit) {
+        int edge = isPressed ? 0xFFB9A7BE : isLit ? 0xFF9D8BA3 : KEY_EDGE;
+        int top = isPressed ? 0xFF7A6680 : isLit ? 0xFF5A4660 : 0xFF46364B;
+        int bottom = isPressed ? 0xFF6B586F : isLit ? 0xFF443349 : 0xFF35283A;
+        float down = isPressed ? 2 : 0;
+        float face = h - 3;
+        ArfKit.chamfer(g, x, y, w, h, 3, 0, 3, 0, BUTTON_SIDE);
+        BrandPaint.shade(g, new float[]{x + 3, y + down, x + w, y + down, x + w, y + down + face - 3, x + w - 3, y + down + face, x, y + down + face, x, y + down + 3},
+                new int[]{top, top, bottom, bottom, bottom, top});
+        ArfKit.chamfer(g, x + 3, y + down, w - 3, line(), 0, 0, 0, 0, edge);
+        ArfKit.centredText(g, label, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, x + w / 2, y + down, face, isPressed ? 0xFFFFFFFF : TEXT, TutorialPaint.Align.CENTER);
+        GuiLint.box(g, "button", x, y, w, h, edge, 0, label.getString(), true);
+    }
+
+    public static int buttonWidth(Component label) {
+        return (int) Math.ceil(ArfKit.width(label, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION)) + 10;
     }
 
     public static void gauge(GuiGraphics g, float x, float y, float w, float h, float fraction) {

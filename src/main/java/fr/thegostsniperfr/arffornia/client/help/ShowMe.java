@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.help;
 
+import fr.thegostsniperfr.arffornia.client.guide.MachineSheetScreen;
 import fr.thegostsniperfr.arffornia.client.jei.ArfforniaJeiPlugin;
 import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.FriendScreen;
@@ -27,7 +28,11 @@ final class ShowMe {
         mc.setScreen(null);
         switch (show) {
             case RECIPE -> recipe(arg);
-            case GUIDE -> TutorialGuide.open(arg);
+            case GUIDE -> {
+                if (!MachineSheetScreen.open(arg.replaceFirst("^multiblocks/", "").replaceFirst("\\.md$", ""), null)) {
+                    TutorialGuide.open(arg);
+                }
+            }
             case GOALS -> {
                 WebProgression.open();
                 TutorialClient.INSTANCE.showGoal(arg);

@@ -11,6 +11,7 @@ import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMasterBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -43,6 +44,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -65,6 +67,10 @@ public final class PlanView {
     private static final float MODEL_RISE = 0.35F;
     private static final float DIMMED = 0.42F;
     private static final int FLOOR = 7;
+    /** A side seen under a wider angle than this is turned towards the player, up to {@link #FACE_ANGLE}. */
+    private static final float FACE_SEEN = 62;
+    private static final float FACE_ANGLE = 38;
+    private static final float TURNS_PER_SECOND = 7;
     /** Towards the player, clear of what the screen drew behind the view. */
     private static final float DEPTH = 500;
     /** {@link Lighting#setupLevel}'s two suns: a machine is lit as in the world, whichever way it is turned. */
@@ -75,6 +81,8 @@ public final class PlanView {
     private final Vector3f size;
     private float yaw;
     private float pitch;
+    @Nullable
+    private Float aimedYaw;
     private float zoom = 1;
     private Mode mode = Mode.BLOCKS;
     private int layers;
@@ -107,9 +115,12 @@ public final class PlanView {
         this.mode = mode;
     }
 
-    /** Jumps to the end of the move between together and apart. */
+    /** Jumps to the end of the moves in progress. */
     public void settle() {
         spread = mode == Mode.APART ? 1 : 0;
+        if (aimedYaw != null) {
+            yaw = aimedYaw;
+        }
     }
 
     public boolean isMoving() {
@@ -125,7 +136,19 @@ public final class PlanView {
         highlighted = block;
     }
 
+    /** Turns slowly until a face that looks to {@code direction} shows, if it does not already. */
+    public void showFace(Direction direction) {
+        if (direction.getAxis().isVertical()) {
+            return;
+        }
+        float ahead = Mth.wrapDegrees(180 - direction.toYRot() - yaw);
+        if (Math.abs(ahead) >= FACE_SEEN) {
+            aimedYaw = yaw + ahead - Math.signum(ahead) * FACE_ANGLE;
+        }
+    }
+
     public void turn(float right, float up) {
+        aimedYaw = null;
         yaw -= right;
         pitch = Mth.clamp(pitch + up, MIN_PITCH, MAX_PITCH);
     }
@@ -173,9 +196,13 @@ public final class PlanView {
     public void draw(GuiGraphics graphics, int width, int height, float partialTick) {
         this.width = width;
         this.height = height;
-        long now = net.minecraft.Util.getMillis();
-        float step = drawnAt == 0 ? 0 : Math.min(0.1F, (now - drawnAt) / 1000F) / SPREAD_SECONDS;
+        long now = Util.getMillis();
+        float seconds = drawnAt == 0 ? 0 : Math.min(0.1F, (now - drawnAt) / 1000F);
+        float step = seconds / SPREAD_SECONDS;
         drawnAt = now;
+        if (aimedYaw != null) {
+            yaw += (aimedYaw - yaw) * Math.min(1, seconds * TURNS_PER_SECOND);
+        }
         spread = Mth.clamp(spread + (mode == Mode.APART ? step : -step), 0, 1);
 
         graphics.flush();
@@ -326,6 +353,6 @@ public final class PlanView {
         Vec3 from = new Vec3(back.transformPosition(new Vector3f((float) mouseX, (float) mouseY, DEPTH + 2000)));
         Vec3 to = new Vec3(back.transformPosition(new Vector3f((float) mouseX, (float) mouseY, DEPTH - 2000)));
         return plan.blocks().stream().filter(this::isShown).filter(block -> box(block).clip(from, to).isPresent())
-                .min(java.util.Comparator.comparingDouble(block -> box(block).clip(from, to).orElseThrow().distanceToSqr(from)));
+                .min(Comparator.comparingDouble(block -> box(block).clip(from, to).orElseThrow().distanceToSqr(from)));
     }
 }

@@ -1,0 +1,77 @@
+package fr.thegostsniperfr.arffornia.client.guide;
+
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
+import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
+import fr.thegostsniperfr.arffornia.machine.KineticDrive;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
+import fr.thegostsniperfr.arffornia.multiblock.PortKind;
+import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
+
+/** What to bring to each port of the machine: what goes in, what makes it run, what comes out. */
+final class ConnectTab {
+    private static final int ROW = 31;
+    private static final int LINE = 10;
+    private static final List<PortKind> ORDER = List.of(PortKind.ITEM_INPUT, PortKind.FIREBOX, PortKind.ENERGY_INPUT, PortKind.FLUID_INPUT, PortKind.ITEM_OUTPUT, PortKind.FLUID_OUTPUT);
+
+    private ConnectTab() {
+    }
+
+    /** A drive that is no port of ours, the Create one, comes where the firebox would. */
+    private static int order(Block block) {
+        return ORDER.indexOf(block instanceof PortBlock port ? port.kind() : PortKind.FIREBOX);
+    }
+
+    static void add(MachineSheetScreen screen) {
+        MachineSheet sheet = screen.sheet();
+        Block controller = sheet.plan().definition().trigger();
+        List<Block> blocks = Stream.concat(sheet.ports().stream().map(port -> port.block().state().getBlock()).filter(block -> block != controller), sheet.extras().stream())
+                .distinct().sorted(Comparator.comparingInt(ConnectTab::order)).toList();
+        int y = screen.bodyY();
+        for (Block block : blocks) {
+            Component how = how(sheet, block);
+            screen.add(new SheetButton(screen.sideX(), y, screen.sideWidth(), ROW, PortLabels.name(block, controller), (g, button, isLit) -> row(g, button, block, how, isLit || screen.isSelected(block)),
+                    () -> screen.point(block)).lights(block));
+            y += ROW + 1;
+        }
+    }
+
+    private static Component how(MachineSheet sheet, Block block) {
+        String key = "gui.arffornia.guide.connect.";
+        if (!sheet.options(block).isEmpty()) {
+            MachineRecipe cheapest = RecipeTab.recipes(sheet).stream().min(Comparator.comparingInt(MachineRecipe::time)).orElse(null);
+            if (!(block instanceof PortBlock port)) {
+                return Component.translatable(key + "rotation", KineticDrive.MIN_RPM);
+            }
+            if (cheapest == null) {
+                return Component.empty();
+            }
+            return port.kind() == PortKind.FIREBOX ? Component.translatable(key + "fire", RecipeTab.craftsPerCoal(cheapest))
+                    : Component.translatable(key + "energy", RecipeTab.number(cheapest.energy()));
+        }
+        return Component.translatable(key + sheet.plan().definition().id().getPath() + "." + BuiltInRegistries.BLOCK.getKey(block).getPath());
+    }
+
+    private static void row(GuiGraphics g, SheetButton button, Block block, Component how, boolean isLit) {
+        int x = button.getX(), y = button.getY();
+        g.fill(x, y, x + button.getWidth(), y + ROW, isLit ? MachineSheetScreen.ROW_LIT : MachineSheetScreen.ROW_FILL);
+        float icon = PlanIcons.itemSize(20);
+        TutorialPaint.item(g, new ItemStack(block), x + 3 + icon / 2, y + ROW / 2F, icon);
+        float left = x + 8 + icon;
+        List<FormattedText> lines = ArfKit.wrap(how, ArfKit.Font.TEXT, ArfKit.CAPTION, x + button.getWidth() - left - 2, 2);
+        float top = y + (ROW - LINE * (1 + lines.size())) / 2F;
+        ArfKit.text(g, button.getMessage(), ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, left, top, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
+        TutorialPaint.lines(g, lines, ArfKit.CAPTION, LINE, left, top + LINE, ArfPlate.SOFT, TutorialPaint.Align.LEFT);
+    }
+}

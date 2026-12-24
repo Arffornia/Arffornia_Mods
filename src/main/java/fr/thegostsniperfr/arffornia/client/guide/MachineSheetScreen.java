@@ -60,7 +60,7 @@ public final class MachineSheetScreen extends FitScreen {
     private static final float KEY_STEP = 20;
     private static final float CLICK_SLACK = 4;
 
-    enum Tab { BLOCKS }
+    enum Tab { BLOCKS, RECIPES, CONNECT }
 
     @Nullable
     private final Screen parent;
@@ -70,6 +70,7 @@ public final class MachineSheetScreen extends FitScreen {
     private PlanView.Mode mode = PlanView.Mode.MACHINE;
     private Tab tab = Tab.BLOCKS;
     private int layer;
+    private int recipe;
     private boolean hasTurned;
     @Nullable
     private Block selected;
@@ -100,7 +101,7 @@ public final class MachineSheetScreen extends FitScreen {
 
     /** Opens the sheet in one of the states the GUI lint shoots, its camera already still. */
     public static void openForTests(String state) {
-        open(state.equals("assembler") || state.equals("apart") ? "assembler" : "smelter", null);
+        open(state.endsWith("assembler") || state.equals("apart") ? "assembler" : "smelter", null);
         if (Minecraft.getInstance().screen instanceof MachineSheetScreen screen) {
             switch (state) {
                 case "blocks" -> screen.show(PlanView.Mode.BLOCKS);
@@ -110,6 +111,8 @@ public final class MachineSheetScreen extends FitScreen {
                     screen.show(PlanView.Mode.BLOCKS);
                     screen.select(ModBlocks.FIREBOX.get());
                 }
+                case "recipes", "recipes_assembler" -> screen.showTab(Tab.RECIPES);
+                case "connect", "connect_assembler" -> screen.showTab(Tab.CONNECT);
                 default -> {
                 }
             }
@@ -121,6 +124,7 @@ public final class MachineSheetScreen extends FitScreen {
         sheet = MachineSheet.of(definition);
         view = new PlanView(sheet.plan(), YAW, PITCH);
         layer = 0;
+        recipe = 0;
         selected = null;
         applyView();
     }
@@ -147,6 +151,12 @@ public final class MachineSheetScreen extends FitScreen {
         refresh();
     }
 
+    private void showTab(Tab shown) {
+        tab = shown;
+        selected = null;
+        refresh();
+    }
+
     void choose(Block block) {
         sheet.choose(block);
         sheet = MachineSheet.of(sheet.plan().definition());
@@ -157,8 +167,26 @@ public final class MachineSheetScreen extends FitScreen {
     }
 
     void select(@Nullable Block block) {
-        selected = block;
         tab = block == null ? tab : Tab.BLOCKS;
+        light(block);
+    }
+
+    /** Lights a port and turns the machine to show it, without leaving the tab; again to let it go. */
+    void point(Block block) {
+        light(block == selected ? null : block);
+    }
+
+    boolean isSelected(Block block) {
+        return block == selected;
+    }
+
+    void showRecipe(int index) {
+        recipe = index;
+        refresh();
+    }
+
+    private void light(@Nullable Block block) {
+        selected = block;
         if (block != null) {
             List<MachineSheet.Port> ports = sheet.ports().stream().filter(port -> port.block().state().is(block)).toList();
             if (ports.size() == 1) {
@@ -361,20 +389,20 @@ public final class MachineSheetScreen extends FitScreen {
         for (int i = 0; i < names.size(); i++) {
             Tab shown = Tab.values()[i];
             int width = i == names.size() - 1 ? sideX() + sideWidth() - x : ArfPlate.buttonWidth(names.get(i)) + (sideWidth() - natural) / names.size();
-            add(pushed(x, panelY + HEAD, width, TAB_H, names.get(i), tab == shown, () -> {
-                tab = shown;
-                selected = null;
-                refresh();
-            }));
+            add(pushed(x, panelY + HEAD, width, TAB_H, names.get(i), tab == shown, () -> showTab(shown)));
             x += width + 2;
         }
     }
 
     private void addBody() {
-        if (selected != null) {
+        if (tab == Tab.BLOCKS && selected != null) {
             BlockCard.add(this, selected);
-        } else {
-            addList();
+            return;
+        }
+        switch (tab) {
+            case BLOCKS -> addList();
+            case RECIPES -> RecipeTab.add(this, recipe);
+            case CONNECT -> ConnectTab.add(this);
         }
     }
 
@@ -499,7 +527,7 @@ public final class MachineSheetScreen extends FitScreen {
             showLayer(Math.floorMod(layer + (key == GLFW.GLFW_KEY_PAGE_UP ? 1 : -1), sheet.plan().height() + 1));
             return true;
         }
-        if (key == GLFW.GLFW_KEY_ESCAPE && selected != null) {
+        if (key == GLFW.GLFW_KEY_ESCAPE && tab == Tab.BLOCKS && selected != null) {
             select(null);
             return true;
         }

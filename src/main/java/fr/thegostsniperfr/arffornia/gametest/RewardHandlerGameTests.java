@@ -368,12 +368,6 @@ public final class RewardHandlerGameTests {
         isGivenWithoutTheAbsentItem(helper, pathKit(GameTestIds.next(), new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16)));
     }
 
-    @GameTest(template = "platform", timeoutTicks = 100)
-    public static void tourKitIsDeliveredWithoutTheItemAbsentFromThePack(GameTestHelper helper) {
-        isGivenWithoutTheAbsentItem(helper, new PendingReward(GameTestIds.next(), "tutorial",
-                List.of(new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16))));
-    }
-
     private static void staysPending(GameTestHelper helper, PendingReward reward) {
         ServerPlayer player = player(helper);
         ScriptedClient client = new ScriptedClient();

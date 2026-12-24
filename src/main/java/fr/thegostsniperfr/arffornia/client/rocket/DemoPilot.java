@@ -25,6 +25,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -41,8 +43,8 @@ import java.util.function.Predicate;
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class DemoPilot {
     private static final boolean IS_ON = Boolean.getBoolean("arffornia.scene.pilot");
-    private static final long STEP_MS = 300_000;
-    private static final int REST = 25;
+    private static final long STEP_MS = 420_000;
+    private static final int REST = 25, MOVE = 10;
     private static final String GUI = "gui.arffornia.space_elevator.";
 
     /** @param shot whether a picture is taken once {@code until} holds */
@@ -53,6 +55,9 @@ public final class DemoPilot {
     private static int next, ticks;
     private static long since;
     private static boolean acted;
+    /** The server ignores a click until the client confirmed where it was moved to. */
+    @Nullable
+    private static Runnable afterMove;
 
     private DemoPilot() {
     }
@@ -70,7 +75,7 @@ public final class DemoPilot {
         try {
             advance(mc);
         } catch (Exception e) {
-            Arffornia.LOGGER.error("Demo pilot failed at {}", steps.get(next).name(), e);
+            Arffornia.LOGGER.error("Demo pilot failed at {}, {}", steps.get(next).name(), RocketDemo.describe(mc.getSingleplayerServer()), e);
             shoot(mc, "failed");
             Runtime.getRuntime().halt(1);
         }
@@ -86,10 +91,14 @@ public final class DemoPilot {
         if (Util.getMillis() - since > STEP_MS) {
             throw new IllegalStateException("never came to an end");
         }
-        if (++ticks < REST || !step.until().getAsBoolean()) {
+        if (++ticks == MOVE && afterMove != null) {
+            afterMove.run();
+            afterMove = null;
+        }
+        if (ticks < REST || !step.until().getAsBoolean()) {
             return;
         }
-        Arffornia.LOGGER.info("Demo pilot: {}", step.name());
+        Arffornia.LOGGER.info("Demo pilot: {}, {}", step.name(), RocketDemo.describe(mc.getSingleplayerServer()));
         if (step.shot()) {
             shoot(mc, String.format("%02d_%s", next, step.name()));
         }
@@ -103,7 +112,7 @@ public final class DemoPilot {
 
     private static void write() {
         Minecraft mc = Minecraft.getInstance();
-        see("arrival", () -> { }, mc.levelRenderer::hasRenderedAllSections);
+        see("arrival", () -> { }, () -> ticks > 200 && mc.levelRenderer.hasRenderedAllSections());
         see("site_preview", () -> {
             hold(stack -> stack.is(ModBlocks.SPACE_ELEVATOR.get().asItem()));
             mc.player.setXRot(35);
@@ -112,6 +121,7 @@ public final class DemoPilot {
         for (int phase = ElevatorPhases.FOUNDATION; phase <= ElevatorPhases.LAST; phase++) {
             int built = phase;
             see("build_" + phase, DemoPilot::openPost, DemoPilot::isOpen);
+            run("tab_" + phase, () -> ((SpaceElevatorScreen) mc.screen).showBuildTab(true), () -> true);
             run("paid_" + phase, () -> click("deposit"), () -> site().stillNeeded().isEmpty());
             run("built_" + phase, () -> click("build"), () -> site().phase() == built);
             see("notice_" + phase, () -> mc.player.closeContainer(), () -> true);
@@ -147,7 +157,7 @@ public final class DemoPilot {
         see(name + "_camera", RocketCamera::join, () -> ticks > 60);
         see(name + "_ascent", () -> { }, () -> seconds() > 14);
         run(name + "_camera_left", RocketCamera::leave, () -> !RocketCamera.active());
-        see(name + "_home", () -> { }, () -> site().pad().show() == null || opensStage && site().level() == 2);
+        see(name + "_home", () -> { }, () -> opensStage ? site().level() == 2 : !site().pad().isBusy(player().serverLevel().getGameTime()));
     }
 
     private static double seconds() {
@@ -166,12 +176,14 @@ public final class DemoPilot {
         return Minecraft.getInstance().getSingleplayerServer().getPlayerList().getPlayers().getFirst();
     }
 
+    /** Read on the server's thread: a level answers null to any other. */
     private static SpaceElevatorBlockEntity site() {
-        return SpaceElevatorBlockEntity.loaded(player().server, Progressions.activeProgressionOf(player())).orElse(null);
+        ServerPlayer player = player();
+        return player.server.submit(() -> SpaceElevatorBlockEntity.loaded(player.server, Progressions.activeProgressionOf(player)).orElse(null)).join();
     }
 
     private static BlockPos line() {
-        return RocketDemo.lineOf(site()).orElseThrow().chest();
+        return RocketDemo.linesOf(site()).getFirst().chest();
     }
 
     private static boolean hasTarget() {
@@ -186,8 +198,10 @@ public final class DemoPilot {
         SpaceElevatorBlockEntity site = site();
         Vec3 at = Vec3.atBottomCenterOf(site.getBlockPos().relative(site.facing(), 2));
         go(at, site.facing().getOpposite().toYRot(), 20);
-        hold(ItemStack::isEmpty);
-        use(site.getBlockPos(), site.facing());
+        afterMove = () -> {
+            hold(ItemStack::isEmpty);
+            use(site.getBlockPos(), site.facing());
+        };
     }
 
     /** From the launch post in world axes, looking at a point {@code up} above the site's middle, or at the post when negative. */

@@ -487,25 +487,28 @@ public final class RocketElevatorGameTests {
         });
     }
 
-    /** The line of {@code make rocket-demo}: it brings the goal by itself, and stands where the site never grows. */
+    /** The line of {@code make rocket-demo}, at both ends of the quay: it brings the goal by itself, and never stops the site from growing. */
     @GameTest(template = GROWN, batch = "elevator_create", timeoutTicks = 600)
     public static void aCreateBeltFeedsAQuayAndLeavesTheSiteRoomToGrow(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
         SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 1);
         elevator.resize(0);
-        target(helper, elevator, team, asks("iron_ingot", 5));
-        QuayLine line = RocketDemo.lineOf(elevator).orElseThrow();
-        line.build(helper.getLevel());
-        ((ChestBlockEntity) helper.getLevel().getBlockEntity(line.chest())).setItem(0, new ItemStack(Items.IRON_INGOT, 9));
+        target(helper, elevator, team, asks("iron_ingot", 5), asks("gold_ingot", 7));
+        List<QuayLine> lines = List.of(RocketDemo.linesOf(elevator).getFirst(), RocketDemo.linesOf(elevator).getLast());
+        helper.assertTrue(lines.getFirst().out() == lines.getLast().out().getOpposite(), "one line on each side of the quay");
+        lines.forEach(line -> line.build(helper.getLevel()));
+        ((ChestBlockEntity) helper.getLevel().getBlockEntity(lines.getFirst().chest())).setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+        ((ChestBlockEntity) helper.getLevel().getBlockEntity(lines.getLast().chest())).setItem(0, new ItemStack(Items.GOLD_INGOT, 7));
 
-        helper.onEachTick(() -> line.keepTurning(helper.getLevel()));
+        helper.onEachTick(() -> lines.forEach(line -> line.keepTurning(helper.getLevel())));
         helper.succeedWhen(() -> {
-            helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 5, "the belt brings the 5 ingots asked, got " + elevator.countItems(Items.IRON_INGOT));
+            helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 5, "the first belt brings the 5 iron ingots: " + lines.getFirst().describe(helper.getLevel()));
+            helper.assertTrue(elevator.countItems(Items.GOLD_INGOT) == 7, "the other belt brings the 7 gold ingots: " + lines.getLast().describe(helper.getLevel()));
             Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(team, Set.of(), null, false, Set.of(), 3, null));
             elevator.pad().setShow(null);
             elevator.grow(player);
-            helper.assertTrue(elevator.level() == 2, "the line is in nobody's way, level " + elevator.level());
+            helper.assertTrue(elevator.level() == 2, "the lines are in nobody's way, level " + elevator.level());
             SpaceElevatorBuildGameTests.forget(helper, elevator);
         });
     }

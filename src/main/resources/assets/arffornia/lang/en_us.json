@@ -1172,6 +1172,7 @@
   "toast.arffornia.site.level.3": "The biggest rocket, and a power plant.",
   "toast.arffornia.site.moved": "You were moved aside.",
   "gui.arffornia.space_elevator.unlock_count": "%s items",
+  "gui.arffornia.space_elevator.unlock_count.one": "%s item",
   "gui.arffornia.space_elevator.no_unlocks": "This goal unlocks no item. It opens the next ones.",
   "gui.arffornia.space_elevator.no_goal_unlocks": "Choose a goal to see what it unlocks.",
   "gui.arffornia.space_elevator.change": "Change",

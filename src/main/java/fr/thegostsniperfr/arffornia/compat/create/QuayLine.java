@@ -12,53 +12,58 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+import java.util.List;
+import java.util.Optional;
 
 /**
- * The simplest Create line that feeds a quay: a chest, a funnel, a belt flush with the ground, a funnel on the port, and
- * a creative motor in the ground. For the demo and its GameTest; only called with Create loaded.
+ * A Create line that feeds a quay: a chest whose funnel fills a belt, which drops its items on a second belt sunk in the
+ * ground, whose funnel pushes them into the port. Two belts because a funnel only empties the belt under it, and the
+ * port stands on the ground. For the demo and its GameTest; only called with Create loaded.
  *
- * @param port the quay port
- * @param out  from the port towards the chest
+ * @param port  the quay port
+ * @param out   from the port towards the chest
+ * @param drive the side of the upper belt its creative motor is on
  */
-public record QuayLine(BlockPos port, Direction out) {
-    public static final int LENGTH = 4, HEIGHT = 2;
-    private static final int SPEED = 64;
+public record QuayLine(BlockPos port, Direction out, Direction drive) {
+    private static final int CHEST_AT = 5, SPEED = 64;
 
     /** Where the player puts what the line carries. */
     public BlockPos chest() {
-        return port.relative(out, LENGTH + 1);
+        return at(CHEST_AT).above();
     }
 
-    private BlockPos belt(int from) {
-        return port.relative(out, from).below();
+    /** Every place the line needs above the ground. */
+    public List<BlockPos> cells() {
+        return List.of(at(1), at(2), at(3), at(4), at(4).above(), at(CHEST_AT), chest(), at(4).relative(drive));
     }
 
-    private BlockPos motor() {
-        return belt(LENGTH).relative(out.getClockWise());
+    private BlockPos at(int distance) {
+        return port.relative(out, distance);
     }
 
     public void build(ServerLevel level) {
-        BlockState shaft = block("shaft").setValue(ShaftBlock.AXIS, out.getClockWise().getAxis());
-        for (int d = 1; d <= LENGTH + 1; d++) {
-            for (int up = 0; up < HEIGHT; up++) {
-                level.setBlockAndUpdate(port.relative(out, d).above(up), Blocks.AIR.defaultBlockState());
-            }
-        }
-        level.setBlockAndUpdate(belt(1), shaft);
-        level.setBlockAndUpdate(belt(LENGTH), shaft);
-        BeltConnectorItem.createBelts(level, belt(LENGTH), belt(1));
-        level.setBlockAndUpdate(motor(), block("creative_motor").setValue(CreativeMotorBlock.FACING, out.getCounterClockWise()));
+        cells().forEach(cell -> level.setBlockAndUpdate(cell, Blocks.AIR.defaultBlockState()));
+        belt(level, at(1).below(), at(2).below());
+        belt(level, at(3), at(4));
+        level.setBlockAndUpdate(at(CHEST_AT), block("andesite_casing"));
         level.setBlockAndUpdate(chest(), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, out));
-        funnel(level, port.relative(out), out, false);
-        funnel(level, port.relative(out, LENGTH), out.getOpposite(), true);
-        turn(level, SPEED);
+        funnel(level, at(4).above(), out.getOpposite(), true);
+        funnel(level, at(1), out, false);
     }
 
-    private static BlockState block(String name) {
-        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", name)).defaultBlockState();
+    private void belt(ServerLevel level, BlockPos end, BlockPos start) {
+        BlockState shaft = block("shaft").setValue(ShaftBlock.AXIS, drive.getAxis());
+        level.setBlockAndUpdate(end, shaft);
+        level.setBlockAndUpdate(start, shaft);
+        BeltConnectorItem.createBelts(level, start, end);
+        level.setBlockAndUpdate(start.relative(drive), block("creative_motor").setValue(CreativeMotorBlock.FACING, drive.getOpposite()));
+        motor(level, start).ifPresent(rpm -> rpm.setValue(SPEED));
     }
 
     private static void funnel(ServerLevel level, BlockPos at, Direction facing, boolean pushes) {
@@ -66,16 +71,30 @@ public record QuayLine(BlockPos port, Direction out) {
                 .setValue(BeltFunnelBlock.SHAPE, BeltFunnelBlock.getShapeForPosition(level, at, facing, pushes)));
     }
 
+    private static BlockState block(String name) {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", name)).defaultBlockState();
+    }
+
     /** A belt's way depends on which side its motor is: turned round when it runs away from the port. */
     public void keepTurning(ServerLevel level) {
-        if (level.getBlockEntity(belt(1)) instanceof BeltBlockEntity belt && belt.getSpeed() != 0 && belt.getMovementFacing() == out) {
-            turn(level, belt.getSpeed() > 0 ? -SPEED : SPEED);
+        for (BlockPos start : List.of(at(2).below(), at(4))) {
+            if (level.getBlockEntity(start) instanceof BeltBlockEntity belt && belt.getSpeed() != 0 && belt.getMovementFacing() == out) {
+                motor(level, start).ifPresent(rpm -> rpm.setValue(-rpm.getValue()));
+            }
         }
     }
 
-    private void turn(ServerLevel level, int rpm) {
-        if (level.getBlockEntity(motor()) instanceof CreativeMotorBlockEntity motor) {
-            motor.getBehaviour(ScrollValueBehaviour.TYPE).setValue(rpm);
+    private Optional<ScrollValueBehaviour> motor(ServerLevel level, BlockPos start) {
+        return level.getBlockEntity(start.relative(drive)) instanceof CreativeMotorBlockEntity motor ? Optional.of(motor.getBehaviour(ScrollValueBehaviour.TYPE)) : Optional.empty();
+    }
+
+    /** What the line is doing, for a test that fails. */
+    public String describe(ServerLevel level) {
+        StringBuilder text = new StringBuilder("line " + out + " drive " + drive);
+        for (BlockPos start : List.of(at(2).below(), at(4))) {
+            text.append(level.getBlockEntity(start) instanceof BeltBlockEntity belt ? " belt " + belt.getSpeed() + " to " + belt.getMovementFacing() : " no belt");
         }
+        text.append(", ").append(level.getBlockState(at(1))).append(", ").append(level.getBlockState(at(4).above()));
+        return text + ", dropped " + level.getEntitiesOfClass(ItemEntity.class, new AABB(port).inflate(8)).size();
     }
 }

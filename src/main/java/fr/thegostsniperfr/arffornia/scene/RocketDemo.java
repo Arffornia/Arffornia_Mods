@@ -34,8 +34,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * {@code make rocket-demo}: a level clearing in a generated landscape, late in the afternoon, to play by hand as any
@@ -51,7 +51,7 @@ public final class RocketDemo {
     private static final int SPOT_X = -368, SPOT_Z = -148;
     /** From the clearing towards the water. */
     private static final Direction FRONT = Direction.SOUTH;
-    private static final int LATE_AFTERNOON = 10_800, CHECK_TICKS = 10, STAGE_AFTER = 2, OPENED_STAGE = 3;
+    private static final int LATE_AFTERNOON = 12_100, CHECK_TICKS = 10, STAGE_AFTER = 2, OPENED_STAGE = 3;
     private static final int HALF_WIDE = 42, HALF_DEEP = 22, STAND_AHEAD = 12;
 
     /** As the website publishes it; {@code asks} and {@code unlocks} are item ids, the first with a count. */
@@ -60,16 +60,16 @@ public final class RocketDemo {
 
     private static final List<Goal> GOALS = List.of(
             new Goal("tutorial/first_power", 1, "First power", "Première énergie", List.of(), List.of("create:andesite_alloy 32"), List.of("create:hand_crank")),
-            new Goal("tutorial/water_power", 1, "Water power", "La force de l'eau", List.of("tutorial/first_power"), List.of("arffornia:tarred_plank 16"), List.of("create:water_wheel")),
+            new Goal("tutorial/water_power", 1, "Water power", "La force de l'eau", List.of(), List.of("arffornia:tarred_plank 16"), List.of("create:water_wheel")),
             new Goal("tutorial/first_automation", 1, "First automation", "Première automatisation", List.of("tutorial/first_power"),
                     List.of("arffornia:drive_core 8", "arffornia:osmium_lattice 8", "create:shaft 1"), List.of("create:mechanical_mixer", "create:mechanical_press")),
-            new Goal("tutorial/ore_doubling", 1, "Ore doubling", "Doubler ses minerais", List.of("tutorial/first_power"),
+            new Goal("tutorial/ore_doubling", 1, "Ore doubling", "Doubler ses minerais", List.of("tutorial/first_automation"),
                     List.of("mekanism:ingot_osmium 64"), List.of("mekanism:enrichment_chamber", "mekanism:metallurgic_infuser", "mekanism:steel_casing")),
-            new Goal("create/item_drain", 2, "Saw and Spill", "Scie et vidange", List.of("tutorial/first_power"),
+            new Goal("create/item_drain", 2, "Saw and Spill", "Scie et vidange", List.of("tutorial/water_power"),
                     List.of("create:whisk 13"), List.of("create:chute", "create:fluid_pipe", "create:item_drain", "create:mechanical_saw")),
-            new Goal("mekanism/basic_universal_cable", 2, "Wired Up", "Tout est câblé", List.of("tutorial/ore_doubling"), List.of("mekanism:basic_control_circuit 51"),
+            new Goal("mekanism/basic_universal_cable", 2, "Wired Up", "Tout est câblé", List.of("tutorial/first_automation"), List.of("mekanism:basic_control_circuit 51"),
                     List.of("mekanism:basic_mechanical_pipe", "mekanism:basic_thermodynamic_conductor", "mekanism:basic_tier_installer", "mekanism:basic_universal_cable")),
-            new Goal("mekanism/precision_sawmill", 2, "Mekanism Fundamentals", "Les fondamentaux Mekanism", List.of("tutorial/ore_doubling"),
+            new Goal("mekanism/precision_sawmill", 2, "Mekanism Fundamentals", "Les fondamentaux Mekanism", List.of("tutorial/first_automation"),
                     List.of("mekanism:elite_control_circuit 51"), List.of("mekanism:combiner", "mekanism:crusher", "mekanism:osmium_compressor", "mekanism:precision_sawmill")));
 
     @Nullable
@@ -95,6 +95,8 @@ public final class RocketDemo {
         player.teleportTo(level, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, FRONT.getOpposite().toYRot(), 0);
         player.setRespawnPosition(level.dimension(), stand, FRONT.getOpposite().toYRot(), true, false);
         player.getInventory().clearContent();
+        // All at once: the game would otherwise tell of new recipes at every step.
+        player.awardRecipes(server.getRecipeManager().getRecipes());
         give(player, ModBlocks.SPACE_ELEVATOR.get().asItem(), 1);
         for (int phase = ElevatorPhases.FOUNDATION; phase <= ElevatorPhases.LAST; phase++) {
             ElevatorPhases.cost(phase).forEach(cost -> give(player, cost.item(), cost.count()));
@@ -140,7 +142,7 @@ public final class RocketDemo {
         ServerLevel level = server.overworld();
         SpaceElevatorBlockEntity.loaded(server, team.id()).filter(elevator -> elevator.phase() >= ElevatorPhases.LAST).ifPresent(elevator -> {
             if (line == null && ModList.get().isLoaded("create")) {
-                line = lineOf(elevator).orElseThrow();
+                line = linesOf(elevator).getFirst();
                 line.build(level);
             } else if (line != null) {
                 line.keepTurning(level);
@@ -169,17 +171,25 @@ public final class RocketDemo {
         }
     }
 
-    /** A quay port with room beside it for a belt, at whatever level the site is or will be. */
-    public static Optional<QuayLine> lineOf(SpaceElevatorBlockEntity elevator) {
+    /** The belt and its chest, for a run that fails. */
+    public static String describe(MinecraftServer server) {
+        return server.submit(() -> line == null ? "no line" : line.describe(server.overworld()) + ", chest "
+                + (server.overworld().getBlockEntity(line.chest()) instanceof ChestBlockEntity chest ? chest.getItem(0) : "gone")).join();
+    }
+
+    /** The belts that fit beside the quay ports, at whatever level the site is or will be. */
+    public static List<QuayLine> linesOf(SpaceElevatorBlockEntity elevator) {
         BlockPos post = elevator.getBlockPos();
-        return ElevatorLayout.itemPorts(elevator.level()).stream().flatMap(port -> Direction.Plane.HORIZONTAL.stream()
-                        .map(out -> new QuayLine(ElevatorLayout.toWorld(post, elevator.facing(), port), out)))
-                .filter(line -> IntStream.rangeClosed(1, QuayLine.LENGTH + 1).allMatch(d -> IntStream.range(0, QuayLine.HEIGHT).allMatch(up -> {
-                    BlockPos local = ElevatorLayout.toLocal(post, elevator.facing(), line.port().relative(line.out(), d).above(up));
-                    long painted = IntStream.rangeClosed(0, RocketSite.LAST_LEVEL).filter(level -> ElevatorLayout.isCell(level, ElevatorPhases.LAST, local)).count();
-                    return (painted == 0 || painted > RocketSite.LAST_LEVEL)
-                            && IntStream.rangeClosed(0, RocketSite.LAST_LEVEL).noneMatch(level -> ElevatorLayout.isPart(level, ElevatorPhases.LAST, local));
-                }))).findFirst();
+        return ElevatorLayout.itemPorts(elevator.level()).stream().map(port -> ElevatorLayout.toWorld(post, elevator.facing(), port))
+                .flatMap(port -> Direction.Plane.HORIZONTAL.stream().flatMap(out -> Stream.of(out.getClockWise(), out.getCounterClockWise()).map(drive -> new QuayLine(port, out, drive))))
+                .filter(line -> line.cells().stream().map(cell -> ElevatorLayout.toLocal(post, elevator.facing(), cell)).allMatch(RocketDemo::isOnlyFloor)).toList();
+    }
+
+    /** Bare ground or painted floor, the same at every level of the site. */
+    private static boolean isOnlyFloor(BlockPos local) {
+        long painted = IntStream.rangeClosed(0, RocketSite.LAST_LEVEL).filter(level -> ElevatorLayout.isCell(level, ElevatorPhases.LAST, local)).count();
+        return (painted == 0 || painted > RocketSite.LAST_LEVEL)
+                && IntStream.rangeClosed(0, RocketSite.LAST_LEVEL).noneMatch(level -> ElevatorLayout.isPart(level, ElevatorPhases.LAST, local));
     }
 
     private static void give(ServerPlayer player, Item item, int count) {

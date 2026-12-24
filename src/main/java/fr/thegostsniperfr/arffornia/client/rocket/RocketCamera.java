@@ -17,10 +17,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.client.settings.KeyModifier;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -168,6 +170,14 @@ final class RocketCamera {
     static void onFov(ViewportEvent.ComputeFov event) {
         if (eye != null && event.usedConfiguredFov()) {
             event.setFOV(fov);
+        }
+    }
+
+    /** The guided view has no hearts, no hotbar and no hand: the experience bar goes too. */
+    @SubscribeEvent
+    static void onLayer(RenderGuiLayerEvent.Pre event) {
+        if (active() && (event.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR) || event.getName().equals(VanillaGuiLayers.EXPERIENCE_LEVEL))) {
+            event.setCanceled(true);
         }
     }
 

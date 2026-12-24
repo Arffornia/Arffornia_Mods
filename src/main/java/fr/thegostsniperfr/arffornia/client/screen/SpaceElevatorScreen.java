@@ -561,7 +561,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         List<ItemStack> items = unlocked(), asked = askedByPicked();
         int width = LEFT_W - 2 * PAD, bottom = listBottom() - asksHeight(asked);
         leftTitle(g, Component.translatable("gui.arffornia.space_elevator.unlocks"),
-                items.isEmpty() ? null : Component.translatable("gui.arffornia.space_elevator.unlock_count", items.size()));
+                items.isEmpty() ? null : Component.translatable("gui.arffornia.space_elevator.unlock_count" + (items.size() == 1 ? ".one" : ""), items.size()));
         if (items.isEmpty()) {
             ArfKit.lines(g, ArfKit.wrap(Component.translatable("gui.arffornia.space_elevator." + (this.menu.details() == null && picked == null ? "no_goal_unlocks" : "no_unlocks")),
                     ArfKit.Font.BODY, ArfKit.CAPTION, width, 6), ArfKit.CAPTION, 12, PAD, LIST_Y, ArfTokens.TEXT_MUTED);

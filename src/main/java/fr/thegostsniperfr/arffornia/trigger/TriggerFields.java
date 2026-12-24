@@ -33,7 +33,7 @@ public final class TriggerFields {
             Map.entry("stage_opened", new Trigger(false, Map.of("stage", NUMBER, "last", FLAG))),
             Map.entry("elevator_built", new Trigger(true, Map.of("phase", NUMBER))),
             Map.entry("team_joined", new Trigger(false, Map.of())),
-            Map.entry("claim_entered", new Trigger(false, Map.of("foreign", FLAG))),
+            Map.entry("claim_entered", new Trigger(false, Map.of("foreign", FLAG, "own", FLAG))),
             Map.entry("crate_opened", new Trigger(false, Map.of("crate", TEXT, "rarity", TEXT))),
             Map.entry("tutorial_completed", new Trigger(false, Map.of("tutorial", TEXT, "party", NUMBER))),
             Map.entry("station_left", new Trigger(false, Map.of())),

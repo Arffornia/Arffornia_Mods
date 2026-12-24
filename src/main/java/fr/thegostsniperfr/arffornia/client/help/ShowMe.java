@@ -10,6 +10,8 @@ import fr.thegostsniperfr.arffornia.client.web.WebProgression;
 import fr.thegostsniperfr.arffornia.help.NextStep.Show;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.options.SoundOptionsScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -41,10 +43,13 @@ final class ShowMe {
                 TutorialClient.INSTANCE.leadTo(new BlockPos(Integer.parseInt(at[0]), Integer.parseInt(at[1]), Integer.parseInt(at[2])));
             }
             case WORLD -> {
-                if (HelpIndex.KEYS.equals(arg)) {
-                    mc.setScreen(new BeginnerKeysScreen());
-                } else if (HelpIndex.FRIEND.equals(arg)) {
-                    mc.setScreen(new FriendScreen());
+                switch (arg) {
+                    case HelpIndex.KEYS -> mc.setScreen(new BeginnerKeysScreen());
+                    case HelpIndex.FRIEND -> mc.setScreen(new FriendScreen());
+                    case HelpIndex.TEAM_CHAT -> mc.setScreen(new ChatScreen("/ftbteams msg "));
+                    case HelpIndex.SOUND -> mc.setScreen(new SoundOptionsScreen(null, mc.options));
+                    default -> {
+                    }
                 }
             }
         }

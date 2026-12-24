@@ -17,7 +17,7 @@ son équipe peut y construire. Construis près de ton équipe pour partager les 
 
 ## Réclamer ton terrain
 
-Ouvre la carte (FTB Chunks) et sélectionne des chunks pour les réclamer pour ton équipe. Personne hors de ton
+Ouvre la carte avec `M`, appuie sur `C`, puis glisse avec le bouton gauche sur les cases à réclamer pour ton équipe. Personne hors de ton
 équipe ne peut y casser ou poser de blocs.
 
 ## Tailler la pierre

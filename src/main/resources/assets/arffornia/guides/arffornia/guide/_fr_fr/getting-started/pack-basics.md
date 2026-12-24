@@ -1,0 +1,45 @@
+---
+navigation:
+  title: Les bases du modpack
+  parent: getting-started/index.md
+  position: 5
+  icon: minecraft:filled_map
+---
+
+# Les bases du modpack
+
+Ce que tout joueur moddé sait et que personne ne te dit. Les touches sont celles du pack ; les tiennes sont dans
+**Options, Contrôles, Touches**.
+
+## Les recettes
+
+Mets la souris sur un objet, dans ton inventaire ou dans la liste de droite :
+
+- `R` montre comment le fabriquer.
+- `U` montre à quoi il sert.
+- Avec un établi ouvert, le bouton **+** d'une recette range les objets dans la grille pour toi.
+
+## La carte
+
+`M` ouvre la carte de ce que tu as exploré.
+
+- Un **clic droit** sur la carte pose un repère : ta maison, une mine, un village. Tu le vois de loin dans le monde.
+- `C`, carte ouverte, montre les terrains. Glisse avec le bouton gauche pour réclamer des cases pour ton équipe, avec le droit pour les rendre.
+
+## Après une mort
+
+Ce que tu portais reste dans une tombe, là où tu es mort, et la carte marque l'endroit. Accroupis-toi sur la tombe
+pour tout reprendre.
+
+## Ton équipe
+
+`/ftbteams msg salut` n'écrit qu'à ton équipe. `/tutorial`, puis **Rejoindre un ami**, te met dans l'équipe d'un ami.
+
+## Si le jeu rame
+
+Dans **Options, Options graphiques**, change d'abord ceci, dans cet ordre :
+
+1. Les shaders : coupe-les.
+2. La distance d'affichage : 8 chunks ou moins.
+3. La distance de simulation : 5 ou 6 chunks.
+4. Les nuages et les particules : coupés ou réduits.

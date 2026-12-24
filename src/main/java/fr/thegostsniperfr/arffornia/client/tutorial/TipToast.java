@@ -4,11 +4,14 @@ import fr.thegostsniperfr.arffornia.client.achievement.AchievementToasts;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
+import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -20,7 +23,8 @@ import java.util.List;
 
 /**
  * A field guide tip (spec 023): an icon and one or two lines, shown at least 12 s and kept in the tips log. While a
- * screen frees the mouse, a click on it closes it. A notice uses the same card with a quieter edge.
+ * screen frees the mouse, a click on it closes it. A notice uses the same card with a quieter edge. A tip on the basics
+ * of modpacks also carries a way to switch its whole category off, for a player who knows them.
  */
 public final class TipToast implements Toast {
     public static final long DISPLAY_MS = 8000;
@@ -34,6 +38,7 @@ public final class TipToast implements Toast {
     private static final int TEXT_X = PAD + TILE + 5;
     private static final int LINE = 10;
     private static final int TIP_EDGE = 0xFF2E6D6A;
+    private static final int KEY_H = 13;
 
     /** Tips on screen or waiting, for clicks. */
     private static final java.util.Set<TipToast> LIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
@@ -41,6 +46,8 @@ public final class TipToast implements Toast {
     private final ItemStack icon;
     private final boolean notice;
     private final Component text;
+    /** The tip category its "I know this pack" switches off; empty for a tip without one. */
+    private final String known;
     private List<FormattedText> lines = List.of();
     private int linesWidth = -1;
     private boolean closed;
@@ -53,10 +60,35 @@ public final class TipToast implements Toast {
     private boolean expired;
 
     public TipToast(ItemStack icon, Component text, boolean notice) {
+        this(icon, text, notice, "");
+    }
+
+    public TipToast(ItemStack icon, Component text, String known) {
+        this(icon, text, false, known);
+    }
+
+    private TipToast(ItemStack icon, Component text, boolean notice, String known) {
         this.icon = icon;
         this.notice = notice;
         this.text = text;
+        this.known = known;
         LIVE.add(this);
+    }
+
+    /** Switches off the category of the basics tip on screen; false when there is none. */
+    static boolean dismissKnown() {
+        return LIVE.stream().filter(toast -> toast.screenX >= 0 && !toast.known.isEmpty()).findFirst().map(toast -> {
+            toast.dismissCategory();
+            return true;
+        }).orElse(false);
+    }
+
+    private void dismissCategory() {
+        List.copyOf(LIVE).stream().filter(toast -> toast.known.equals(known)).forEach(toast -> {
+            toast.closed = true;
+            LIVE.remove(toast);
+        });
+        TutorialClient.request(Request.TIPS_KNOWN, known);
     }
 
     /** Whether the player can read {@code message} on a toast now. */
@@ -68,6 +100,10 @@ public final class TipToast implements Toast {
     static boolean click(double mouseX, double mouseY) {
         for (TipToast toast : java.util.List.copyOf(LIVE)) {
             if (toast.contains(mouseX, mouseY)) {
+                if (toast.isOnKnown(mouseX, mouseY)) {
+                    toast.dismissCategory();
+                    return true;
+                }
                 toast.closed = true;
                 LIVE.remove(toast);
                 return true;
@@ -92,11 +128,30 @@ public final class TipToast implements Toast {
 
     @Override
     public int height() {
-        return height(lines().size());
+        return height(lines().size()) + (known.isEmpty() ? 0 : KEY_H + 2);
     }
 
     static int height(int lines) {
         return Math.max(TILE, lines * LINE) + 2 * PAD + 1;
+    }
+
+    private boolean isOnKnown(double mouseX, double mouseY) {
+        return !known.isEmpty() && mouseX >= screenX + TEXT_X && mouseY >= screenY + knownY();
+    }
+
+    private int knownY() {
+        return height() - 1 - PAD - KEY_H;
+    }
+
+    /** In the world a key does it; over a screen that key types or does nothing, so the words are the button. */
+    private void drawKnown(GuiGraphics g) {
+        Component label = Component.translatable("gui.arffornia.tutorial.tip_known");
+        if (Minecraft.getInstance().screen != null) {
+            BrandPaint.kbd(g, label, TEXT_X, knownY(), BrandPaint.TEXT);
+            return;
+        }
+        int cap = BrandPaint.kbd(g, TutorialKeys.HINT.getTranslatedKeyMessage(), TEXT_X, knownY(), BrandPaint.TEXT);
+        ArfKit.centredText(g, label, ArfKit.Font.BODY, SIZE, TEXT_X + cap + 5, knownY(), KEY_H, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
     }
 
     boolean contains(double mouseX, double mouseY) {
@@ -108,8 +163,9 @@ public final class TipToast implements Toast {
         int w = width();
         int h = height();
         long now = Util.getMillis();
-        // Over the menu or the film the tip waits, its time stopped, until they close.
-        boolean placed = Minecraft.getInstance().screen instanceof TutorialMenuScreen || TutorialCamera.active() ? ToastClearance.held(g)
+        // Over the menu, the film or the death screen the tip waits, its time stopped, until they close.
+        Screen screen = Minecraft.getInstance().screen;
+        boolean placed = screen instanceof TutorialMenuScreen || screen instanceof DeathScreen || TutorialCamera.active() ? ToastClearance.held(g)
                 : waitsForNews() ? ToastClearance.held(g) : ToastClearance.place(g, w, h);
         if (placed && !expired && lastFrameMs >= 0) {
             shownMs += now - lastFrameMs;
@@ -133,7 +189,10 @@ public final class TipToast implements Toast {
             ArfKit.centredText(g, Component.translatable("gui.arffornia.tutorial.tip_mark"), ArfKit.Font.STRONG, SIZE, PAD + TILE / 2f, PAD, TILE, BrandPaint.TEXT,
                     TutorialPaint.Align.CENTER);
         }
-        TutorialPaint.lines(g, lines, SIZE, LINE, TEXT_X, (h - 1 - lines.size() * LINE) / 2f, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        TutorialPaint.lines(g, lines, SIZE, LINE, TEXT_X, (height(lines.size()) - 1 - lines.size() * LINE) / 2f, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        if (!known.isEmpty()) {
+            drawKnown(g);
+        }
         long shown = (long) ((notice ? DISPLAY_MS : TIP_DISPLAY_MS) * toasts.getNotificationDisplayTimeMultiplier());
         float left = Math.clamp(1 - shownMs / (float) shown, 0, 1);
         g.fill(0, h - 2, (int) ((w - 5) * left), h, notice ? BrandPaint.MUTED : BrandPaint.TEAL);

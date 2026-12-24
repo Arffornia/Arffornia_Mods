@@ -114,7 +114,7 @@ public final class TutorialClientEvents {
                 TutorialClient.request(tracking() ? Request.SKIP_STEP : Request.LESSON_LATER, "");
             }
         } else {
-            if (hintHeld > 0 && hintHeld < TutorialKeys.HOLD_TO_SKIP_TICKS && tracking()) {
+            if (hintHeld > 0 && hintHeld < TutorialKeys.HOLD_TO_SKIP_TICKS && !TipToast.dismissKnown() && tracking()) {
                 ClientConfig.TUTORIAL_COMPACT.set(!ClientConfig.TUTORIAL_COMPACT.get());
             }
             hintHeld = 0;

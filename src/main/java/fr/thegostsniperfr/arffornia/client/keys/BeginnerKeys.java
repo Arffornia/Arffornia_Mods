@@ -25,6 +25,7 @@ public final class BeginnerKeys {
             "key.inventory",
             "key.jei.showRecipe",
             "key.jei.showUses",
+            "key.ftbchunks.map",
             "justzoom.keybinds.keybind.zoom");
 
     private BeginnerKeys() {

@@ -53,7 +53,7 @@ Pour en avoir d'autres, cherche au fond de l'océan, autour d'un portail en ruin
 
 La première fois qu'une chose nouvelle arrive (une recette bloquée, une machine sans énergie, une équipe rejointe),
 une courte astuce s'affiche. Chaque astuce va dans le **journal des astuces**, à relire quand tu veux. Les astuces
-ont des catégories (usine, équipe, construction) que tu peux activer ou couper dans le menu des tutoriels ou avec
+ont des catégories (bases du modpack, usine, équipe, construction) que tu peux activer ou couper dans le menu des tutoriels ou avec
 `/tutorial tips <catégorie> on` et `off`.
 
 ## Revenir plus tard

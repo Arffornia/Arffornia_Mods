@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.config.StationConfig;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.item.StationCompassItem;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.station.StationEvents;
 import fr.thegostsniperfr.arffornia.station.StationTeleport;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import fr.thegostsniperfr.arffornia.zone.PlacedZones;
@@ -354,6 +355,32 @@ public final class StationGameTests {
         helper.assertTrue(GlobalPos.of(overworld.dimension(), overworld.getSharedSpawnPos()).equals(withoutStation),
                 "no station: the world spawn, got " + withoutStation);
         helper.assertTrue(GlobalPos.of(placed.dimension(), placed.spawn()).equals(withStation), "the station's spawn, got " + withStation);
+        helper.succeed();
+    }
+
+    /** Uses the configured station zone, so it runs alone in its batch. */
+    @GameTest(template = "platform", batch = "station_first_look")
+    public static void aNewPlayerLooksAtTheStationButOneElsewhereIsLeftAlone(GameTestHelper helper) {
+        ResourceLocation zone = StationConfig.zone();
+        PlacedZones zones = PlacedZones.get(helper.getLevel().getServer());
+        PlacedZones.Placed before = zones.find(zone).orElse(null);
+        station(helper, zone);
+        ServerPlayer arriving = survivor(helper, helper.absolutePos(SPAWN));
+        ServerPlayer elsewhere = survivor(helper, outside(helper));
+
+        StationEvents.faceStation(arriving);
+        StationEvents.faceStation(elsewhere);
+        float arrivingYaw = arriving.getYRot();
+        float elsewhereYaw = elsewhere.getYRot();
+
+        zones.forget(zone);
+        if (before != null) {
+            zones.put(before);
+        }
+        TutorialPlotGameTests.leaveServer(arriving);
+        TutorialPlotGameTests.leaveServer(elsewhere);
+        helper.assertTrue(arrivingYaw == YAW, "the new player faces the station's yaw, got " + arrivingYaw);
+        helper.assertTrue(elsewhereYaw == 0, "a player away from the spawn keeps their view, got " + elsewhereYaw);
         helper.succeed();
     }
 

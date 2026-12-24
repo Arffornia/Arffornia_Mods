@@ -512,7 +512,7 @@ def arrivals(z):
                         z.set(x, F, zz, "moss_block")
                         z.set(x, F + 1, zz, "azalea" if hash3(z.seed, x, 1, zz) < 0.3 else "short_grass")
         gantry(z, cx, cz - 10)
-        plan_board(z, cx - 10, cz - 8)
+        plan_board(z, cx - 8, cz - 4)
         z.tree(cx - 11, F + 1, cz + 9, "dark_oak", 5, 3)
         z.tree(cx + 11, F + 1, cz + 9, "dark_oak", 6, 3)
         for x, zz in ((cx - 11, cz + 9), (cx + 11, cz + 9)):

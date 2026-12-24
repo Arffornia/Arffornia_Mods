@@ -76,16 +76,17 @@ record ConsoleLayout(boolean compact, int width, int bodyHeight, int header, @Nu
         }
     }
 
-    /** All of {@code count} rows if they fit in any way, before a scroll bar hides one; the note goes first. */
-    Rows rows(int count, int noteHeight) {
+    /** All of {@code count} rows if they fit in any way, before a scroll bar hides one; the note goes first. Tight rows only for names of one line. */
+    Rows rows(int count, int noteHeight, boolean canTighten) {
         for (boolean hasNote : noteHeight > 0 ? new boolean[] {true, false} : new boolean[] {false}) {
-            for (int height : new int[] {ROW, DENSE_ROW}) {
+            for (int height : canTighten ? new int[] {ROW, DENSE_ROW} : new int[] {ROW}) {
                 if (count * height + (hasNote ? noteHeight : 0) <= listRoom()) {
                     return new Rows(height, count, hasNote);
                 }
             }
         }
-        return new Rows(DENSE_ROW, (listRoom() - MORE_LINE) / DENSE_ROW, false);
+        int height = canTighten ? DENSE_ROW : ROW;
+        return new Rows(height, (listRoom() - MORE_LINE) / height, false);
     }
 
     int inventoryX() {

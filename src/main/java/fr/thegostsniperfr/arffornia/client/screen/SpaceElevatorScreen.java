@@ -735,7 +735,8 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             words(g, say(buildTab ? "complete_body" : this.laidOut.kind() == ElevatorGoal.Kind.TOUR ? "tour_body" : "unavailable_body"), list.y());
         } else {
             List<FormattedText> note = note().map(text -> PixelText.wrap(text, list.w(), 2)).orElse(List.of());
-            shownRows = L.rows(cards.size(), note.isEmpty() ? 0 : note.size() * PixelText.LINE + 3);
+            shownRows = L.rows(cards.size(), note.isEmpty() ? 0 : note.size() * PixelText.LINE + 3,
+                    cards.stream().allMatch(card -> PixelText.width(card.name()) <= nameWidth(card, list.w() - ScrollList.BAR_W - 3)));
             cardRows.place(list.x(), list.y(), list.w(), shownRows.visible(), shownRows.height(), cards.size());
             for (int i = cardRows.first(); i < cardRows.end(); i++) {
                 renderRow(g, cards.get(i), list.x(), cardRows.rowY(i), list.w() - (cardRows.scrolls() ? ScrollList.BAR_W + 3 : 0));
@@ -766,20 +767,28 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         PixelText.lines(g, PixelText.wrap(text, listArea().w(), 7), listArea().x(), y, ArfTokens.TEXT);
     }
 
+    private static Component count(Card card) {
+        return Component.translatable("gui.arffornia.progress_count", card.given(), card.asked());
+    }
+
+    private static int nameWidth(Card card, int rowWidth) {
+        return rowWidth - 20 - PixelText.width(count(card)) - 6;
+    }
+
     private void renderRow(GuiGraphics g, Card card, int x, int y, int w) {
-        Component count = Component.translatable("gui.arffornia.progress_count", card.given(), card.asked());
-        int textX = x + 20, countW = PixelText.width(count);
+        Component count = count(card);
+        int textX = x + 20;
         if (card.item() != null) {
             ItemStack stack = new ItemStack(card.item());
             g.renderItem(stack, x, y);
             spots.add(new Spot(new Rect(x, y, w, shownRows.height() - 1), stack));
         }
         if (shownRows.isDense()) {
-            PixelText.text(g, PixelText.fit(card.name(), w - 20 - countW - 6), textX, y + 4, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+            PixelText.text(g, card.name(), textX, y + 4, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
             PixelText.text(g, count, x + w, y + 4, card.isDone() ? ArfTokens.SECOND_TEXT : ArfKit.GOLD, TutorialPaint.Align.RIGHT);
             return;
         }
-        List<FormattedText> name = PixelText.wrap(card.name(), w - 20 - countW - 6, 2);
+        List<FormattedText> name = PixelText.wrap(card.name(), nameWidth(card, w), 2);
         PixelText.lines(g, name, textX, y + (name.size() == 1 ? 5 : 0), ArfTokens.TEXT);
         PixelText.text(g, count, x + w, y + 5, card.isDone() ? ArfTokens.SECOND_TEXT : ArfKit.GOLD, TutorialPaint.Align.RIGHT);
         bar(g, textX, y + 18, w - 20, 2, card.share());

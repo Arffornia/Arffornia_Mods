@@ -79,7 +79,7 @@ paths:
   `first_line_home` follows the same line in the world, where only `machine_output` counts, so any layout passes. `item_obtained` fires for ground
   pickups only: a step that waits for a stack taken from a container or a filled bucket uses the tick trigger `item_held`. A `place_block` step with
   `facing` refuses the block pointing elsewhere (`TutorialPlotGuards.facesAsAsked`). `form_smelter` takes the Wrench back so the Assembler cannot
-  form before its own step. `open_port` comes last of the links: `port_opened` fires when the Wrench opens a side of a formed port, here the one above the hopper. The `sheet` step waits for `screen_opened` `machine_sheet` (U on a controller). The `title` action closes an open container, which would hide it. Its GameTests: `FirstLineGameTests`.
+  form before its own step. `open_port` comes last of the links: `port_opened` fires when the Wrench opens a side of a formed port, here the one above the hopper. The `sheet` step waits for `screen_opened` `machine_sheet` (U on a controller). The `title` action closes an open container, which would hide it; `close_screen` closes it without a word. Its GameTests: `FirstLineGameTests`.
   Its reward is one magma block, so it ends on a short `wait` step: a rewarded file cannot end on a client report.
   From First power until it is finished or put off (`TutorialUi.dueLesson`), the goal line shows this lesson instead of the goal (`Kind.LESSON`): the menu key opens it, the hint key held puts it off.
   `FirstLine` is the same line as a plan, drawn by `LineScreen` (last card of the lesson, "Connect" tab of both machines): change it with the room.

@@ -1404,6 +1404,7 @@
   "gui.arffornia.stage_opened.liftoff": "Lift-off! New stage",
   "gui.arffornia.stage_opened.title": "Stage %s",
   "gui.arffornia.stage_opened.countdown": "Biggest launch in",
+  "gui.arffornia.stage_opened.countdown.seconds": "%s",
   "gui.arffornia.stage_opened.goals.busy": "%s new goals are open to your team. Finish the one you have, then pick among them at the launch post.",
   "gui.arffornia.space_elevator.chip.ready_small": "Small shot",
   "gui.arffornia.stage_opened.goals.graph": "%1$s new goals are open to your team. Press [%2$s] and pick the first one.",

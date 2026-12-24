@@ -110,7 +110,7 @@ public final class StageTitle {
         if (shown == null) {
             OptionalInt left = StageCountdown.secondsLeft();
             if (left.isPresent()) {
-                card(g, text("countdown"), Component.literal(String.valueOf(left.getAsInt())), List.of(), 1);
+                card(g, text("countdown"), text("countdown.seconds", left.getAsInt()), List.of(), 1);
             }
             return;
         }

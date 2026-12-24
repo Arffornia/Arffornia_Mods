@@ -45,7 +45,9 @@ import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -86,6 +88,10 @@ public final class PlanView {
     private float zoom = 1;
     private Mode mode = Mode.BLOCKS;
     private int layers;
+    private List<BlockPlacement> shown = List.of();
+    private PlanLevel together = new PlanLevel(List.of());
+    /** Each block with nothing beside it, for a structure taken apart: every face of it shows. */
+    private final Map<BlockPlacement, PlanLevel> alone = new HashMap<>();
     @Nullable
     private Block highlighted;
     private float side = 21;
@@ -102,7 +108,7 @@ public final class PlanView {
         this.yaw = yaw;
         this.pitch = pitch;
         size = new Vector3f(plan.span(Direction.Axis.X), plan.height(), plan.span(Direction.Axis.Z));
-        layers = plan.height();
+        showLayers(plan.height());
     }
 
     /** Another plan seen from the same place, taken apart as far as this one. */
@@ -137,7 +143,12 @@ public final class PlanView {
 
     /** Shows only the {@code count} lowest layers, the last of them bright. */
     public void showLayers(int count) {
-        layers = Math.clamp(count, 1, plan.height());
+        int clamped = Math.clamp(count, 1, plan.height());
+        if (clamped != layers) {
+            layers = clamped;
+            shown = plan.blocks().stream().filter(block -> block.pos().getY() < layers).toList();
+            together = new PlanLevel(shown);
+        }
     }
 
     public void highlight(@Nullable Block block) {
@@ -167,10 +178,6 @@ public final class PlanView {
 
     private float eased() {
         return spread * spread * (3 - 2 * spread);
-    }
-
-    private boolean isShown(BlockPlacement block) {
-        return block.pos().getY() < layers;
     }
 
     /** How far a block is moved out of its place, in blocks. */
@@ -264,14 +271,12 @@ public final class PlanView {
     private void blocks(PoseStack pose, MultiBufferSource buffers) {
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         RandomSource random = RandomSource.create();
-        List<BlockPlacement> shown = plan.blocks().stream().filter(this::isShown).toList();
         boolean isTogether = spread == 0;
-        PlanLevel together = new PlanLevel(shown);
         boolean isAnyLit = shown.stream().anyMatch(block -> block.state().is(highlighted));
         for (BlockPlacement block : shown) {
             BlockState state = block.state();
             BlockPos pos = block.pos();
-            PlanLevel level = isTogether ? together : new PlanLevel(List.of(block));
+            PlanLevel level = isTogether ? together : alone.computeIfAbsent(block, only -> new PlanLevel(List.of(only)));
             boolean isBright = isAnyLit ? state.is(highlighted) : layers == plan.height() || pos.getY() == layers - 1;
             Vec3 offset = offset(pos);
             BakedModel model = dispatcher.getBlockModel(state);
@@ -360,7 +365,7 @@ public final class PlanView {
         Matrix4f back = matrix().invert();
         Vec3 from = new Vec3(back.transformPosition(new Vector3f((float) mouseX, (float) mouseY, DEPTH + 2000)));
         Vec3 to = new Vec3(back.transformPosition(new Vector3f((float) mouseX, (float) mouseY, DEPTH - 2000)));
-        return plan.blocks().stream().filter(this::isShown).filter(block -> box(block).clip(from, to).isPresent())
+        return shown.stream().filter(block -> box(block).clip(from, to).isPresent())
                 .min(Comparator.comparingDouble(block -> box(block).clip(from, to).orElseThrow().distanceToSqr(from)));
     }
 }

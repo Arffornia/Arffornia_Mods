@@ -14,9 +14,11 @@ Six règles qu'aucun autre modpack n'a. Lis-les en une minute.
 
 <ItemImage id="arffornia:space_elevator" scale="2" />
 
-Chaque équipe en a besoin, et d'un seul. Fabrique le kit à l'établi, pose-le là où son aperçu vert
+Chaque équipe en a besoin, et d'un seul. Fabrique-le à l'établi, pose-le là où son aperçu vert
 tient (24 sur 30 blocs, 64 de haut, le quai de ton côté), puis bâtis-le en trois phases de pierre et de métal. Les livraisons ouvrent
 avec les fondations.
+
+Le bloc que tu poses est son **poste de lancement** : c'est lui que tu ouvres pour bâtir, livrer et lancer.
 
 ## Objectifs
 
@@ -28,7 +30,7 @@ Un objectif demande des objets. Appuie sur la touche de progression (`G`) et **c
 
 <ItemImage id="minecraft:hopper" scale="2" />
 
-Mets les objets dans ton ascenseur spatial et appuie sur **Lancer**. Livrer est le seul moyen de finir un objectif.
+Mets les objets dans ton poste de lancement ou sur le quai, puis appuie sur **Lancer**. Livrer est le seul moyen de finir un objectif.
 
 ## Étapes et module Noyau
 

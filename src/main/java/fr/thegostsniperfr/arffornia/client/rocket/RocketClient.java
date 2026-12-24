@@ -134,14 +134,14 @@ public final class RocketClient {
         smoothTick = 0;
     }
 
-    /** Dust along the edge of the pad and the sound of masonry while a build step comes up. */
+    /** Dust at the sides of the pad, never before the console, and the sound of masonry while a build step comes up. */
     private static void dust(RocketView site, long tick) {
         lastDust = tick;
         ClientLevel level = Minecraft.getInstance().level;
-        for (int i = 0; i < 6; i++) {
-            double along = level.random.nextDouble() * 20 - 10, side = level.random.nextBoolean() ? 10 : -10;
-            Vec3 at = level.random.nextBoolean() ? site.toWorld(along, 0.6, side) : site.toWorld(side, 0.6, along);
-            level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y, at.z, 0, 0.03, 0);
+        for (int i = 0; i < 5; i++) {
+            double along = level.random.nextDouble() * 18 - 9, side = level.random.nextBoolean() ? 9 : -9;
+            Vec3 at = i == 0 ? site.toWorld(along, 0.4, -9) : site.toWorld(side, 0.4, along);
+            level.addParticle(ParticleTypes.POOF, at.x, at.y, at.z, 0, 0.04, 0);
             level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE_BRICKS.defaultBlockState()), at.x, at.y, at.z, 0, 0.3, 0);
         }
         if (tick % 8 == 0) {

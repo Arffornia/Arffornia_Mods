@@ -33,7 +33,7 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
     private static final float LINE_PIXELS = 9;
     private static final String SIGN = "sign.arffornia.site.";
     private static final int AMBER = 0xFFFFA040, SIGN_ICON = 12, SIGN_ROW = 14, SIGN_WITHIN = 40;
-    private static final float SIGN_SCALE = 1 / 48F, SIGN_FOOT = 2.3F;
+    private static final float SIGN_SCALE = 1 / 48F, SIGN_FOOT = 2.05F;
 
     private final Font font;
 

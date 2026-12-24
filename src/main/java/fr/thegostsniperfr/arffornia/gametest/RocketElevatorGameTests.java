@@ -48,6 +48,7 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -208,11 +209,12 @@ public final class RocketElevatorGameTests {
         ElevatorLayout.Cell hull = ElevatorLayout.cells(0, ElevatorPhases.LAST).stream().filter(cell -> cell.look() == PartLook.HULL).findFirst().orElseThrow();
         BlockPos at = SpaceElevatorBuildGameTests.world(helper, elevator, hull.local());
         helper.getLevel().setBlockAndUpdate(at, SpaceElevatorPartBlock.of(hull, elevator.facing()));
+        ItemEntity faller = new ItemEntity(helper.getLevel(), at.getX(), at.getY(), at.getZ(), new ItemStack(Items.IRON_INGOT));
         long now = helper.getLevel().getGameTime();
 
-        helper.assertFalse(helper.getLevel().getBlockState(at).getCollisionShape(helper.getLevel(), at).isEmpty(), "the standing rocket stops a player");
+        helper.assertFalse(helper.getLevel().getBlockState(at).getCollisionShape(helper.getLevel(), at, CollisionContext.of(faller)).isEmpty(), "the standing rocket stops a player");
         elevator.pad().setShow(RocketShow.at(RocketShow.Size.ORDINARY, 0, now - 400));
-        helper.assertTrue(helper.getLevel().getBlockState(at).getCollisionShape(helper.getLevel(), at).isEmpty(), "nothing is left there while it flies");
+        helper.assertTrue(helper.getLevel().getBlockState(at).getCollisionShape(helper.getLevel(), at, CollisionContext.of(faller)).isEmpty(), "nothing is left there while it flies");
         SpaceElevatorBuildGameTests.forget(helper, elevator);
         helper.succeed();
     }

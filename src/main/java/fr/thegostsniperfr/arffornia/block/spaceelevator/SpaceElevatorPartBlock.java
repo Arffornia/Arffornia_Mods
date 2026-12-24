@@ -70,7 +70,6 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
                 .sound(SoundType.STONE)
                 .strength(-1.0F, 1200.0F)
                 .noOcclusion()
-                .dynamicShape()
                 .isSuffocating((state, level, pos) -> false)
                 .pushReaction(PushReaction.BLOCK)
                 .requiresCorrectToolForDrops());
@@ -132,10 +131,15 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
         if (look == PartLook.CONSOLE) {
             return CONSOLE_SHAPE;
         }
-        if (look == PartLook.HULL && level instanceof Level world && !controllerOf(world, pos).map(SpaceElevatorBlockEntity::isRocketOnPad).orElse(true)) {
-            return Shapes.empty();
-        }
         return SHAPES[state.getValue(SOLID)];
+    }
+
+    /** Only what moves asks this with a context, so finding the controller costs nothing when blocks are set or loaded. */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        boolean isGone = state.getValue(LOOK) == PartLook.HULL && context != CollisionContext.empty() && level instanceof Level world
+                && !controllerOf(world, pos).map(SpaceElevatorBlockEntity::isRocketOnPad).orElse(true);
+        return isGone ? Shapes.empty() : getShape(state, level, pos, context);
     }
 
     @Override

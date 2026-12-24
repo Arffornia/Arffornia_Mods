@@ -1265,7 +1265,7 @@
   "gui.arffornia.guide.connect.alloy_furnace.item_output_port": "The alloy comes out here.",
   "gui.arffornia.guide.connect.alloy_furnace.put": "In any kiln, for example, %s.",
   "gui.arffornia.guide.connect.alloy_furnace.item_input_port": "Any kiln takes the items.",
-  "gui.arffornia.guide.connect.assembler.energy": "Left end: a cable, from %s FE a recipe, or a Firebox in its place.",
+  "gui.arffornia.guide.connect.assembler.energy": "Left end: a cable, from %s FE, or a Firebox.",
   "gui.arffornia.guide.connect.fluid_output_port": "The liquid comes out here, by bucket or pipe.",
   "gui.arffornia.guide.connect.fluid_input_port": "The liquid goes in here, by bucket or pipe.",
   "gui.arffornia.guide.connect.item_output_port": "The result comes out here.",

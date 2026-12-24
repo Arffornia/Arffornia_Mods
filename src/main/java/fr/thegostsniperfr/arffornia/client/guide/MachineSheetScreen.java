@@ -52,6 +52,7 @@ public final class MachineSheetScreen extends FitScreen {
     private static final int HEAD = 27;
     private static final int TAB_H = 19;
     private static final int FOOT = 25;
+    private static final int SHORT_FOOT = 21;
     private static final int RAIL_ROW = 27;
     /** With more machines than rows this high, the list scrolls. */
     private static final int LOWEST_RAIL_ROW = 18;
@@ -337,7 +338,11 @@ public final class MachineSheetScreen extends FitScreen {
     }
 
     int bodyBottom() {
-        return panelY + panelH - GAP - FOOT;
+        return panelY + panelH - GAP - foot();
+    }
+
+    private int foot() {
+        return isTall() ? FOOT : SHORT_FOOT;
     }
 
     boolean isTall() {
@@ -390,17 +395,17 @@ public final class MachineSheetScreen extends FitScreen {
 
     /** What the tab leads to: the list goes with the player, the recipes to all that is made from their products. */
     private void addFoot() {
-        int y = panelY + panelH - GAP - FOOT + 1;
+        int y = panelY + panelH - GAP - foot() + 1;
         pinButton = null;
         if (tab == Tab.BLOCKS) {
-            pinButton = new SheetButton(sideX(), y, sideWidth(), FOOT - 1, pinName(), (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(),
+            pinButton = new SheetButton(sideX(), y, sideWidth(), foot() - 1, pinName(), (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(),
                     button.getHeight(), button.getMessage(), PinnedList.isPinned(sheet.plan().definition(), kind()), isLit), this::togglePin);
             add(pinButton);
         } else if (tab == Tab.RECIPES) {
-            add(pushed(sideX(), y, sideWidth(), FOOT - 1, Component.translatable("gui.arffornia.guide.unlocks"), false,
+            add(pushed(sideX(), y, sideWidth(), foot() - 1, Component.translatable("gui.arffornia.guide.unlocks"), false,
                     () -> JeiLookup.uses(JeiLookup.products(sheet.plan().definition().id()))));
         } else if (LineScreen.uses(sheet.plan().definition().trigger())) {
-            add(pushed(sideX(), y, sideWidth(), FOOT - 1, Component.translatable("gui.arffornia.guide.line.open"), false, () -> LineScreen.open(this)));
+            add(pushed(sideX(), y, sideWidth(), foot() - 1, Component.translatable("gui.arffornia.guide.line.open"), false, () -> LineScreen.open(this)));
         }
     }
 

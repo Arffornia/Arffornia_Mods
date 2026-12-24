@@ -152,6 +152,8 @@ public final class GuiLintRun {
     private static final String SHEET = "machine_sheet_";
     /** Set with -PguiLintOnly=a,b: only the screens whose name starts with one of them, for a quick look; the full run leaves it empty. */
     private static final List<String> ONLY = List.of(System.getProperty("arffornia.guiLint.only", "").split(","));
+    /** Set with -PguiLintConfigs=1080p,4k: only the window sizes whose name starts with one of them; CI splits a full run this way. */
+    private static final List<String> SIZES = List.of(System.getProperty("arffornia.guiLint.configs", "").split(","));
 
     /** The other machines have the same sheet: they are shot only on demand, the full run is long enough. */
     private static final List<String> ON_DEMAND = Stream.of("tunnel_kiln", "settling_tank", "particle_injector", "alloy_furnace", "spectrometer", "calorimeter", "quantum_trap", "void_analyser")
@@ -162,7 +164,7 @@ public final class GuiLintRun {
 
     private static final List<Stop> STOPS = Stream.concat(CONFIGS.stream().flatMap(config -> Stream.concat(SCREENS.stream(), ON_DEMAND.stream()).map(screen -> new Stop(config, screen))),
                     SCREENS.stream().filter(screen -> screen.startsWith(SHEET)).map(screen -> new Stop(new Config("720p-s2", 1280, 720, 2), screen)))
-            .filter(stop -> ONLY.stream().anyMatch(stop.screen()::startsWith)).toList();
+            .filter(stop -> ONLY.stream().anyMatch(stop.screen()::startsWith) && SIZES.stream().anyMatch(stop.config().name()::startsWith)).toList();
     /**
      * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
      * off in these shots (toasts only draw while the GUI is shown, so the HUD layers are cancelled instead).

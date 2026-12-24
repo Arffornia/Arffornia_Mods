@@ -11,11 +11,11 @@ GUI = 2
 INK = 0xFFE0E0E0
 
 
-def run_text_centre(text):
+def run_text_centre(text, baseline=18):
     """A 64x10 widget with a one-character run whose ink sits on the widget's bottom rows, like an EditBox cursor."""
     layout = {"guiScale": GUI, "guiWidth": 200, "guiHeight": 120}
     widget = {"order": 0, "kind": "widget", "x": 31, "y": 10, "w": 64, "h": 10, "text": "Search..."}
-    run = {"order": 1, "kind": "text", "x": 35, "y": 11, "w": 6, "h": 8, "text": text, "cap": 7, "baseline": 18,
+    run = {"order": 1, "kind": "text", "x": 35, "y": 11, "w": 6, "h": 8, "text": text, "cap": 7, "baseline": baseline,
            "fg": INK, "pixelScale": GUI}
     image = Image.new("RGB", (layout["guiWidth"] * GUI, layout["guiHeight"] * GUI), (0, 0, 0))
     ImageDraw.Draw(image).rectangle((35 * GUI, 18 * GUI, 41 * GUI - 1, 19 * GUI - 1), fill=(0xE0, 0xE0, 0xE0))
@@ -41,12 +41,64 @@ class TrackerCoverTest(unittest.TestCase):
         self.assertNotIn("toast-cover", covered((10, 50)))
 
 
+def clickable(order, kind, x, y, w, h):
+    return {"order": order, "kind": kind, "x": x, "y": y, "w": w, "h": h, "text": "", "interactive": True, "bg": 0, "fg": 0}
+
+
+def checks(*boxes):
+    layout = {"screen": "machine_sheet", "guiScale": GUI, "guiWidth": 200, "guiHeight": 120, "windowWidth": 400, "windowHeight": 240, "boxes": list(boxes)}
+    return [v["check"] for v in gui_lint.check(layout, Image.new("RGB", (400, 240), (0, 0, 0)))]
+
+
+class SurfaceTest(unittest.TestCase):
+    """A 3D view of 100x80 at (10, 10), registered after its own buttons."""
+    VIEW = clickable(5, "surface", 10, 10, 100, 80)
+
+    def test_the_buttons_of_a_view_may_lie_on_it(self):
+        self.assertNotIn("overlap", checks(clickable(1, "widget", 20, 60, 40, 20), self.VIEW))
+
+    def test_a_button_partly_on_the_view_is_reported(self):
+        self.assertIn("overlap", checks(clickable(1, "widget", 90, 40, 60, 20), self.VIEW))
+
+    def test_a_button_on_the_view_that_is_asked_after_it_is_reported(self):
+        self.assertIn("overlap", checks(self.VIEW, clickable(6, "widget", 20, 60, 40, 20)))
+
+    def test_a_view_as_wide_as_a_button_is_not_taken_for_it(self):
+        self.assertIn("overlap", checks(clickable(1, "widget", 10, 85, 100, 20), self.VIEW))
+
+    def test_a_view_past_the_screen_is_reported(self):
+        self.assertIn("fit", checks(clickable(1, "surface", 120, 10, 100, 80)))
+
+    def test_a_toast_over_the_view_is_reported(self):
+        self.assertIn("toast-cover", checks(self.VIEW, dict(clickable(6, "tracker", 90, 10, 60, 30), interactive=False)))
+
+
+class StackedButtonsTest(unittest.TestCase):
+    """The kit draws a 17 px button as a face of 14 px over its lip; the screen registers the whole."""
+
+    @staticmethod
+    def stacked(step):
+        return checks(clickable(0, "button", 20, 20, 60, 14), clickable(1, "button", 20, 20 + step, 60, 14),
+                      clickable(2, "widget", 20, 20, 60, 17), clickable(3, "widget", 20, 20 + step, 60, 17))
+
+    def test_click_boxes_that_overlap_under_the_faces_are_reported(self):
+        self.assertIn("overlap", self.stacked(15))
+
+    def test_buttons_one_under_the_other_are_fine(self):
+        self.assertNotIn("overlap", self.stacked(17))
+
+
 class TextCentreTest(unittest.TestCase):
     def test_edit_box_cursor_is_not_held_to_the_centring_rule(self):
         self.assertEqual(run_text_centre("_"), [])
 
     def test_a_low_label_without_letters_is_still_reported(self):
         self.assertEqual([check for check, _ in run_text_centre("-")], ["text-centre"])
+
+    def test_fours_and_sevens_are_measured_by_their_font_baseline(self):
+        for text in ("4", "7/7"):
+            self.assertEqual(run_text_centre(text), [])
+            self.assertEqual([check for check, _ in run_text_centre(text, baseline=21)], ["text-centre"])
 
 
 if __name__ == "__main__":

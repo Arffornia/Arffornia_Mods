@@ -1,0 +1,104 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.compat.create.KineticInputPortBlock;
+import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
+import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/** What the sheet of a machine counts and offers, from the shipped plans. */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class MachineSheetGameTests {
+    private static final String PLATFORM = "platform";
+    /** The player's choice is kept for the whole session, so the test that changes it runs alone. */
+    private static final String CHOICE_BATCH = "machine_sheet_choice";
+    private static final String BATCH = "machine_sheet";
+
+    private MachineSheetGameTests() {
+    }
+
+    private static MachineSheet sheet(GameTestHelper helper, Block controller) {
+        return MachineSheet.of(MultiblockDefinitions.forTrigger(helper.getLevel(), controller).orElseThrow());
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void smelterSheetNeedsItsWholePlan(GameTestHelper helper) {
+        Map<Block, Integer> needs = sheet(helper, ModBlocks.SMELTER_CONTROLLER.get()).needs(0);
+
+        Map<Block, Integer> expected = Map.of(ModBlocks.SMELTER_CONTROLLER.get(), 1, Blocks.BRICKS, 15, ModBlocks.MACHINE_CASING.get(), 7, ModBlocks.FIREBOX.get(), 1,
+                ModBlocks.ITEM_INPUT_PORT.get(), 1, ModBlocks.ITEM_OUTPUT_PORT.get(), 1, Blocks.MAGMA_BLOCK, 1);
+        helper.assertTrue(needs.equals(expected), "Expected " + expected + ", got " + needs);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void layersOfASheetAddUpToTheWhole(GameTestHelper helper) {
+        for (Block controller : List.of(ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.ASSEMBLER_CONTROLLER.get())) {
+            MachineSheet sheet = sheet(helper, controller);
+            Map<Block, Integer> sum = new HashMap<>();
+            for (int layer = 1; layer <= sheet.plan().height(); layer++) {
+                sheet.needs(layer).forEach((block, count) -> sum.merge(block, count, Integer::sum));
+            }
+
+            helper.assertTrue(sum.equals(sheet.needs(0)), "Expected " + sheet.needs(0) + " over the layers, got " + sum);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void anOptionalPortIsAnExtraAndNotAChoice(GameTestHelper helper) {
+        MachineSheet sheet = sheet(helper, ModBlocks.SMELTER_CONTROLLER.get());
+
+        helper.assertTrue(sheet.extras().equals(List.of(ModBlocks.FLUID_OUTPUT_PORT.get())) && sheet.options(Blocks.BRICKS).isEmpty(),
+                "Expected the fluid output port as an extra and no choice for bricks, got " + sheet.extras() + " and " + sheet.options(Blocks.BRICKS));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = CHOICE_BATCH)
+    public static void aChosenDriveReplacesTheOtherAndStillForms(GameTestHelper helper) {
+        Block energy = ModBlocks.ENERGY_INPUT_PORT.get();
+        Block firebox = ModBlocks.FIREBOX.get();
+        MachineSheet before = sheet(helper, ModBlocks.ASSEMBLER_CONTROLLER.get());
+
+        before.choose(firebox);
+        MachineSheet after = sheet(helper, ModBlocks.ASSEMBLER_CONTROLLER.get());
+        before.choose(energy);
+
+        helper.assertTrue(before.options(energy).contains(firebox) && after.options(firebox).contains(energy), "Either drive must offer the other");
+        helper.assertTrue(after.drive().equals(Optional.of(firebox)) && !after.needs(0).containsKey(energy) && after.needs(0).get(firebox) == 1,
+                "Expected one firebox instead of the energy port, got " + after.needs(0));
+        helper.assertTrue(after.plan().forms(), "The plan with the chosen drive must form");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = CHOICE_BATCH)
+    public static void aChosenKineticPortLooksWhereTheFireboxDid(GameTestHelper helper) {
+        Block firebox = ModBlocks.FIREBOX.get();
+        MachineSheet before = sheet(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        BlockPlacement asked = before.plan().blocks().stream().filter(block -> block.state().is(firebox)).findFirst().orElseThrow();
+        Block kinetic = before.options(firebox).stream().filter(block -> block instanceof KineticInputPortBlock).findFirst().orElseThrow();
+
+        before.choose(kinetic);
+        MachineSheet after = sheet(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        before.choose(firebox);
+
+        BlockPlacement placed = after.plan().blocks().stream().filter(block -> block.state().is(kinetic)).findFirst().orElseThrow();
+        helper.assertTrue(placed.pos().equals(asked.pos()) && KineticInputPortBlock.front(placed.state()) == asked.state().getValue(PortBlock.FACING)
+                && after.drive().equals(Optional.of(kinetic)), "Expected the kinetic port to replace " + asked + ", got " + placed);
+        helper.succeed();
+    }
+}

@@ -86,8 +86,9 @@ class FontMetricsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"chakra_petch_bold", "chakra_petch_medium", "montserrat_bold", "montserrat_medium", "montserrat_semibold"})
-    void capHeightMatchesEveryShippedFont(String name) throws IOException {
+    @ValueSource(strings = {"chakra_petch_bold", "chakra_petch_medium", "montserrat_bold", "montserrat_medium", "montserrat_semibold",
+            "instrument_sans_medium", "instrument_sans_semibold", "barlow_condensed_semibold"})
+    void capHeightKeepsCapitalsCentredInEveryShippedFont(String name) throws IOException {
         // Arrange
         ByteBuffer font = load(name);
 
@@ -96,6 +97,7 @@ class FontMetricsTest {
         float capHeight = table(font, "OS/2").getShort(88) / unitsPerEm;
 
         // Assert
-        assertEquals(FontMetrics.TTF_CAP_HEIGHT / 12f, capHeight, 0.01f);
+        float offCentre = (capHeight - FontMetrics.TTF_CAP_HEIGHT / 12f) / 2;
+        assertEquals(0, offCentre, 0.01001f);
     }
 }

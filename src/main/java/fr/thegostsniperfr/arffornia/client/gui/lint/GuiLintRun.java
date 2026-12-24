@@ -37,6 +37,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
+import fr.thegostsniperfr.arffornia.client.guide.MachineSheetScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.tutorial.TipToast;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCardScreen;
@@ -65,8 +66,10 @@ import net.minecraft.client.Minecraft;
 import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.client.help.PathScreen;
 import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
+import fr.thegostsniperfr.arffornia.client.report.ProblemReportScreen;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.paths.PlayerPath;
+import fr.thegostsniperfr.arffornia.report.ReportDesk.Status;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -84,6 +87,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
@@ -109,6 +113,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The GUI lint run ({@code make gui-lint}), inert unless {@code -Darffornia.guiLint=<dir>} is set: in a flat world, opens
@@ -126,9 +131,21 @@ public final class GuiLintRun {
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
-            "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
+            "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
+            "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
+            "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler");
+    private static final String SHEET = "machine_sheet_";
+    /** Set with -PguiLintOnly: only the screens whose name starts with it, for a quick look; the full run leaves it empty. */
+    private static final String ONLY = System.getProperty("arffornia.guiLint.only", "");
+
+    private record Stop(Config config, String screen) {
+    }
+
+    private static final List<Stop> STOPS = Stream.concat(CONFIGS.stream().flatMap(config -> SCREENS.stream().map(screen -> new Stop(config, screen))),
+                    SCREENS.stream().filter(screen -> screen.startsWith(SHEET)).map(screen -> new Stop(new Config("720p-s2", 1280, 720, 2), screen)))
+            .filter(stop -> stop.screen().startsWith(ONLY)).toList();
     /**
      * Screens shot under a tip and an achievement toast: a toast must not cover their controls (#159). The HUD stays
      * off in these shots (toasts only draw while the GUI is shown, so the HUD layers are cancelled instead).
@@ -161,11 +178,11 @@ public final class GuiLintRun {
     }
 
     private static Config config() {
-        return CONFIGS.get(index / SCREENS.size());
+        return STOPS.get(index).config();
     }
 
     private static String screen() {
-        return SCREENS.get(index % SCREENS.size());
+        return STOPS.get(index).screen();
     }
 
     @SubscribeEvent
@@ -178,7 +195,7 @@ public final class GuiLintRun {
 
     @SubscribeEvent
     public static void onGuiPre(RenderGuiEvent.Pre event) {
-        if (GuiLint.on() && index < CONFIGS.size() * SCREENS.size() && UNDER_TOASTS.contains(screen())) {
+        if (GuiLint.on() && index < STOPS.size() && UNDER_TOASTS.contains(screen())) {
             event.setCanceled(true);
         }
     }
@@ -192,8 +209,8 @@ public final class GuiLintRun {
         try {
             step(mc);
         } catch (Exception e) {
-            Arffornia.LOGGER.error("GUI lint run failed at {} {}", index < CONFIGS.size() * SCREENS.size() ? config().name() : "-",
-                    index < CONFIGS.size() * SCREENS.size() ? screen() : "-", e);
+            Arffornia.LOGGER.error("GUI lint run failed at {} {}", index < STOPS.size() ? config().name() : "-",
+                    index < STOPS.size() ? screen() : "-", e);
             Runtime.getRuntime().halt(1);
         }
     }
@@ -256,7 +273,7 @@ public final class GuiLintRun {
                 capturing = false;
                 write(mc);
                 index++;
-                if (index >= CONFIGS.size() * SCREENS.size()) {
+                if (index >= STOPS.size()) {
                     Path out = Path.of(System.getProperty(GuiLint.PROPERTY), mc.options.languageCode);
                     Files.writeString(out.resolve("done.txt"), "ok\n");
                     Runtime.getRuntime().halt(0);
@@ -273,6 +290,8 @@ public final class GuiLintRun {
         homePitch = mc.player.getXRot();
         server.execute(() -> {
             var level = server.overworld();
+            // or the first bricks in hand bring vanilla's recipe toast into the shot
+            server.getPlayerList().getPlayers().getFirst().awardRecipes(server.getRecipeManager().getRecipes());
             level.setBlockAndUpdate(base.offset(-2, 0, -6), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
             level.setBlockAndUpdate(LONE.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
             level.setBlockAndUpdate(BURIED.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
@@ -317,6 +336,20 @@ public final class GuiLintRun {
                         say("Place a Water Wheel in a stream and let the river work.", "Pose une roue à eau dans un courant et laisse la rivière travailler."), 0, 1, gain)))));
     }
 
+    /** The sheet of a player who carries part of the blocks, or all of them. */
+    private static void sheet(Minecraft mc, Inventory inventory, String state) {
+        inventory.clearContent();
+        List<ItemStack> carried = state.equals("full")
+                ? List.of(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), new ItemStack(Items.BRICKS, 20), new ItemStack(ModBlocks.MACHINE_CASING.get(), 8), new ItemStack(ModBlocks.FIREBOX.get()),
+                        new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), new ItemStack(ModBlocks.ITEM_OUTPUT_PORT.get()), new ItemStack(Items.MAGMA_BLOCK))
+                : List.of(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), new ItemStack(ModBlocks.ASSEMBLER_CONTROLLER.get()), new ItemStack(Items.BRICKS, 12),
+                        new ItemStack(ModBlocks.MACHINE_CASING.get(), 18), new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), new ItemStack(ModBlocks.ENERGY_INPUT_PORT.get()));
+        for (int slot = 0; slot < carried.size(); slot++) {
+            inventory.setItem(slot, carried.get(slot));
+        }
+        MachineSheetScreen.openForTests(state);
+    }
+
     private static Component say(String en, String fr) {
         return WebsiteText.of(Minecraft.getInstance().options.languageCode.startsWith("fr") ? fr : en);
     }
@@ -325,7 +358,7 @@ public final class GuiLintRun {
         mc.setScreen(null);
         Keybindings.OPEN_GRAPH_KEY.setToDefault();
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("quest_toasts") && !UNDER_TOASTS.contains(name);
+        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("quest_toasts") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         LockedCraftPreview.showForTests(null);
@@ -449,6 +482,9 @@ public final class GuiLintRun {
             case "hologram_lone" -> lookAtController(mc, LONE, 3, new ItemStack(ModItems.WRENCH.get()));
             case "hologram_half_built" -> lookAtController(mc, HALF_BUILT, 3, new ItemStack(Items.BRICKS));
             case "hologram_buried" -> lookAtController(mc, BURIED, 18, new ItemStack(ModItems.WRENCH.get()));
+            case "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full",
+                    "machine_sheet_card", "machine_sheet_card_assembler", "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler" ->
+                    sheet(mc, inventory, name.substring(SHEET.length()));
             case "crafting_locked" -> {
                 CraftingMenu menu = new CraftingMenu(1, inventory);
                 for (int slot : new int[]{1, 2, 3, 4, 6, 7, 8, 9}) {
@@ -488,6 +524,10 @@ public final class GuiLintRun {
                 mc.getToasts().addToast(new AchievementToast(new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.LEVEL, new ItemStack(Items.PISTON),
                         "gold", say("Mechanic", "Mécanicien"), Component.empty())));
             }
+            case "problem_report" -> mc.setScreen(new ProblemReportScreen(""));
+            case "problem_report_limit" -> mc.setScreen(ProblemReportScreen.forTests(say("My Smelter stopped in the middle of a batch and never starts again, even after I broke the controller and built it a second time.",
+                    "Mon four s'est arrêté au milieu d'une fournée et ne repart plus, même après avoir cassé le contrôleur et tout reconstruit une seconde fois.").getString(), Status.LIMIT, 42));
+            case "problem_report_sent" -> mc.setScreen(ProblemReportScreen.forTests("", Status.SENT, 1204));
             case "beginner_keys" -> mc.setScreen(new BeginnerKeysScreen());
             case "beginner_keys_missing" -> {
                 Keybindings.OPEN_GRAPH_KEY.setKey(InputConstants.UNKNOWN);
@@ -589,7 +629,7 @@ public final class GuiLintRun {
         for (var child : screen.children()) {
             if (child instanceof AbstractWidget widget && widget.visible) {
                 float fit = screen instanceof fr.thegostsniperfr.arffornia.client.gui.FitScreen fitted ? fitted.fitScale() : 1;
-                GuiLint.target("widget", widget.getX() * fit, widget.getY() * fit, widget.getWidth() * fit, widget.getHeight() * fit,
+                GuiLint.target(child instanceof GuiLint.Surface ? "surface" : "widget", widget.getX() * fit, widget.getY() * fit, widget.getWidth() * fit, widget.getHeight() * fit,
                         widget.getMessage().getString());
             }
         }

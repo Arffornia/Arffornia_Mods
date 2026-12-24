@@ -17,6 +17,9 @@ FAMILIES = {
     "label": "montserrat_semibold.ttf",
     "body": "montserrat_medium.ttf",
     "strong": "montserrat_bold.ttf",
+    "text": "instrument_sans_medium.ttf",
+    "text_strong": "instrument_sans_semibold.ttf",
+    "action": "barlow_condensed_semibold.ttf",
 }
 
 

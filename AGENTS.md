@@ -24,6 +24,7 @@ recipe banning, shop/vote rewards, FTB Teams sync, in-game progression viewer (w
 | `achievement/`, `client/achievement/` | Achievements (spec 024) |
 | `paths/`, `client/help/PathScreen` | The four paths and their quests (spec 027), evaluated by `achievement/GoalEvaluator` |
 | `station/`, `zone/`, `scene/` | Station hub, code-built zones, dev scene screenshots |
+| `report/`, `client/report/` | `/bug` and the pause menu button: a player's problem report, relayed to the website (Arffornia_Website `docs/api/problem-reports.md`) |
 | `gift/` | Milestone gifts, one per team, from `milestone_gift` data files |
 | `command/`, `shop/`, `compat/`, `client/jei/` | Commands, rewards (`RewardHandler`, `HttpRewardsClient`), FTB Teams/capabilities, JEI plugin |
 | `src/main/resources/`, `src/generated/resources/` | Hand-written and datagen (`make data`) assets and data |

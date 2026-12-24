@@ -15,6 +15,8 @@ import net.minecraft.core.BlockPos;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
+import fr.thegostsniperfr.arffornia.scene.GuideLabelsScene;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import net.minecraft.Util;
@@ -278,16 +280,18 @@ public final class SceneRun {
         if (shot.name().startsWith("smelter_screen_")) {
             Matcher scale = Pattern.compile("_gs(\\d)").matcher(shot.name());
             int guiScale = scale.find() ? Integer.parseInt(scale.group(1)) : 2;
-            if (mc.options.guiScale().get() != guiScale) {
-                mc.options.guiScale().set(guiScale);
-                mc.resizeDisplay();
-            }
+            setGuiScale(mc, guiScale);
             Matcher entry = ENTRY.matcher(shot.name());
             boolean plays = entry.find();
             MachineMotion.forcedArrival = plays;
             SmelterScreen.forcedOpenMillis = !plays ? null : entry.group(1) != null ? Float.parseFloat(entry.group(1)) : 0F;
         }
         mc.gui.getChat().clearMessages(false);
+        if (System.getProperty(PROPERTY).equals("guide_labels")) {
+            setGuiScale(mc, 3);
+            MultiblockHologram.pin(GuideLabelsScene.trigger(shot));
+            mc.player.getInventory().selected = GuideLabelsScene.slot(shot);
+        }
         ElevatorPreview.pin(SceneBuilder.elevatorPreviewSite(shot).orElse(null), Direction.NORTH);
         server.execute(() -> {
             shot.setup().accept(server);
@@ -304,6 +308,13 @@ public final class SceneRun {
             });
         });
         aim(mc, shot);
+    }
+
+    private static void setGuiScale(Minecraft mc, int guiScale) {
+        if (mc.options.guiScale().get() != guiScale) {
+            mc.options.guiScale().set(guiScale);
+            mc.resizeDisplay();
+        }
     }
 
     /** Pins the client camera every tick, so nothing (mouse, interpolation) drifts it between frames. */

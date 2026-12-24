@@ -16,8 +16,11 @@ import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import fr.thegostsniperfr.arffornia.multiblock.PortMouth;
+import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,6 +35,7 @@ import net.neoforged.neoforge.common.CommonHooks;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -107,7 +111,7 @@ public class WrenchItem extends Item {
         }
         if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.port().isPresent()) {
             if (context.getPlayer() instanceof ServerPlayer player && Multiblocks.mayConfigure(player, part)) {
-                part.cycleSide(context.getClickedFace()).ifPresent(mode -> tellSide(player, context.getClickedFace(), mode));
+                switchSide(player, part, context.getClickedFace());
             }
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
@@ -136,8 +140,7 @@ public class WrenchItem extends Item {
         Optional<Direction> toPort = context.isSecondaryUseActive() ? Optional.empty() : MultiblockPartBlockEntity.closedPortBeside(level, pos);
         if (toPort.isPresent() && level.getBlockEntity(pos.relative(toPort.get())) instanceof MultiblockPartBlockEntity part) {
             if (context.getPlayer() instanceof ServerPlayer player && Multiblocks.mayConfigure(player, part)) {
-                Direction side = toPort.get().getOpposite();
-                part.cycleSide(side).ifPresent(mode -> tellSide(player, side, mode));
+                switchSide(player, part, toPort.get().getOpposite());
             }
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
@@ -148,7 +151,7 @@ public class WrenchItem extends Item {
     private static void wrenchPort(Level level, BlockPos pos, ServerPlayer player, PortMouth port, Direction side) {
         if (!Multiblocks.isLoosePart(level, pos)) {
             if (level.getBlockEntity(pos) instanceof FormsInPlace part && Multiblocks.mayConfigure(player, part)) {
-                port.cycleSide(level, pos, side).ifPresent(mode -> tellSide(player, side, mode));
+                port.cycleSide(level, pos, side).ifPresent(mode -> sideSwitched(player, level.getBlockState(pos).getBlock(), pos, side, mode));
             }
             return;
         }
@@ -157,7 +160,14 @@ public class WrenchItem extends Item {
         }
     }
 
-    private static void tellSide(ServerPlayer player, Direction side, SideMode mode) {
+    private static void switchSide(ServerPlayer player, MultiblockPartBlockEntity part, Direction side) {
+        part.cycleSide(side).ifPresent(mode -> sideSwitched(player, part.original().getBlock(), part.getBlockPos(), side, mode));
+    }
+
+    private static void sideSwitched(ServerPlayer player, Block port, BlockPos pos, Direction side, SideMode mode) {
+        if (mode != SideMode.NONE) {
+            TriggerBus.fire(player, TriggerEvent.of("port_opened", Map.of("block", BuiltInRegistries.BLOCK.getKey(port).toString())).at(pos));
+        }
         player.displayClientMessage(Component.translatable("chat.arffornia.multiblock.port_side",
                 Component.translatable("gui.arffornia.machine.face." + side.getSerializedName()), Component.translatable(mode.translationKey())), true);
     }

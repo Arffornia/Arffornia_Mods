@@ -223,6 +223,37 @@
       ]
     },
     {
+      "id": "open_port",
+      "target_s": 20,
+      "budget_s": 40,
+      "clues": [
+        "Hopper",
+        "Wrench",
+        "closed",
+        "key:key.use"
+      ],
+      "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.open_port.hint",
+          "at": "minecraft:hopper"
+        },
+        {
+          "do": "select",
+          "item": "arffornia:wrench"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        }
+      ]
+    },
+    {
       "id": "fill_bucket",
       "target_s": 40,
       "budget_s": 80,

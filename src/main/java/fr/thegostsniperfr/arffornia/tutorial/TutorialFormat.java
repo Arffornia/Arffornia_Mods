@@ -44,6 +44,7 @@ public final class TutorialFormat {
             Map.entry("item_crafted", new Trigger(Args.of(NONE, Set.of("item", "count")), Source.EVENT)),
             Map.entry("machine_output", new Trigger(Args.of(NONE, Set.of("machine", "count")), Source.EVENT)),
             Map.entry("multiblock_formed", new Trigger(Args.of(NONE, Set.of("multiblock")), Source.EVENT)),
+            Map.entry("port_opened", new Trigger(Args.of(NONE, Set.of("block", "pos")), Source.EVENT)),
             Map.entry("elevator_built", new Trigger(Args.of(NONE, Set.of("phase")), Source.EVENT)),
             Map.entry("milestone_targeted", new Trigger(Args.of(NONE, Set.of("milestone")), Source.EVENT)),
             Map.entry("milestone_delivered", new Trigger(Args.of(NONE, Set.of("milestone")), Source.EVENT)),

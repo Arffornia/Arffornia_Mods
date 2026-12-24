@@ -153,9 +153,7 @@ public final class TutorialPlotProvider implements DataProvider {
                         case 'B' -> Blocks.BRICKS.defaultBlockState();
                         case '#' -> Blocks.MAGMA_BLOCK.defaultBlockState();
                         case 'I' -> PortBlock.of(PortKind.ITEM_INPUT, controller == ModBlocks.SMELTER_CONTROLLER.get() ? Direction.UP : Direction.SOUTH);
-                        // the lesson puts a hopper under the Smelter's: that side is open beforehand
-                        case 'O' -> controller == ModBlocks.SMELTER_CONTROLLER.get() ? PortBlock.of(PortKind.ITEM_OUTPUT, Direction.EAST).setValue(PortBlock.EVERY_SIDE, true)
-                                : PortBlock.of(PortKind.ITEM_OUTPUT, Direction.SOUTH);
+                        case 'O' -> PortBlock.of(PortKind.ITEM_OUTPUT, controller == ModBlocks.SMELTER_CONTROLLER.get() ? Direction.EAST : Direction.SOUTH);
                         case 'F' -> PortBlock.of(PortKind.FLUID_INPUT, Direction.NORTH);
                         case 'H' -> PortBlock.of(PortKind.FIREBOX, Direction.SOUTH);
                         case 'K' -> controller.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH);

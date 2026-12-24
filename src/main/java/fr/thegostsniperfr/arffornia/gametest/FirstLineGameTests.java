@@ -162,6 +162,33 @@ public final class FirstLineGameTests {
     }
 
     @GameTest(template = "platform", timeoutTicks = 900, batch = "first_line")
+    public static void theHoppersStepWaitsForTheWrenchNotForAnEmptyHand(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> Tutorials.goTo(player, "form_assembler"))
+                .thenWaitUntil(() -> helper.assertTrue("form_assembler".equals(session(player).step().id()), "at the Assembler"))
+                .thenExecute(() -> Tutorials.skipStep(player))
+                .thenWaitUntil(() -> helper.assertTrue("open_port".equals(session(player).step().id()), "at the hopper, got " + session(player).step().id()))
+                .thenExecute(() -> {
+                    BlockPos hopper = session(player).origin().offset(HOPPER);
+                    player.teleportTo(player.serverLevel(), hopper.getX() + 0.5, hopper.getY() - 1, hopper.getZ() + 2.5, 180, 0);
+
+                    use(player, ItemStack.EMPTY, HOPPER, Direction.SOUTH);
+                    player.closeContainer();
+                    String afterHand = session(player).step().id();
+                    use(player, new ItemStack(ModItems.WRENCH.get()), HOPPER, Direction.SOUTH);
+
+                    helper.assertTrue("open_port".equals(afterHand), "looking into the hopper opens nothing, got " + afterHand);
+                    helper.assertTrue("fill_bucket".equals(session(player).step().id()), "the Wrench opens the port, got " + session(player).step().id());
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "first_line")
     public static void tarCannotBePouredOnTheDeckOfAPlot(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");

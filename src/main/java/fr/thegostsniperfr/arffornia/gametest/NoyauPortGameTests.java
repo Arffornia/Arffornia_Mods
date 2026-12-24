@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.network.ServerboundDeliverModulePacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
@@ -412,6 +413,7 @@ public final class NoyauPortGameTests {
         boolean withoutMenu = ServerboundDeliverModulePacket.processOnServer(player, packet);
         int takenWithoutMenu = 10 - elevator.countItems(CORE) - player.getInventory().countItem(CORE);
         player.containerMenu = new SpaceElevatorMenu(1, player.getInventory(), elevator);
+        ServerPayloadChecks.forget(player.getUUID());
         boolean withMenu = ServerboundDeliverModulePacket.processOnServer(player, packet);
         boolean rightAfter = ServerboundDeliverModulePacket.processOnServer(player, packet);
 

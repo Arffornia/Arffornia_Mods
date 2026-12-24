@@ -10,7 +10,13 @@
     "party_max": 4
   },
   "requires": [],
-  "rewards": [],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "minecraft:magma_block",
+      "count": 1
+    }
+  ],
   "steps": [
     {
       "id": "fluid_port",
@@ -623,6 +629,29 @@
         {
           "type": "client_report",
           "trigger": "confirm"
+        }
+      ],
+      "checkpoint": false
+    },
+    {
+      "id": "home",
+      "objective": "tutorial.arffornia.first_line.home.objective",
+      "hint": "tutorial.arffornia.first_line.home.hint",
+      "on_enter": [
+        {
+          "type": "hud",
+          "icon": "minecraft:magma_block"
+        }
+      ],
+      "complete_when": {
+        "trigger": "wait",
+        "seconds": 2
+      },
+      "on_complete": [],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 2
         }
       ],
       "checkpoint": false

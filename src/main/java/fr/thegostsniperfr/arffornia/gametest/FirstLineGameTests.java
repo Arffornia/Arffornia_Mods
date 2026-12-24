@@ -14,6 +14,7 @@ import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
 import fr.thegostsniperfr.arffornia.multiblock.PlanGrid;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialBot;
@@ -111,6 +112,43 @@ public final class FirstLineGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(status(player, TutorialUi.FIRST_LINE_HOME) == TutorialStatus.IN_PROGRESS, "the line goes on at home"))
                 .thenExecute(() -> leaveServer(player))
                 .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 1800, batch = "first_line")
+    public static void theFirstEndOfTheLessonGivesOneMagmaBlockThatWaitsForRoom(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+            player.getInventory().items.set(slot, new ItemStack(Items.DIRT, 64));
+        }
+        Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> endLesson(player))
+                .thenWaitUntil(() -> helper.assertTrue(!TutorialDimension.isIn(player), "back home"))
+                .thenExecute(() -> {
+                    int whenFull = player.getInventory().countItem(Items.MAGMA_BLOCK);
+                    player.getInventory().items.set(0, ItemStack.EMPTY);
+                    LootStash.deliver(player);
+                    int withRoom = player.getInventory().countItem(Items.MAGMA_BLOCK);
+                    helper.assertTrue(whenFull == 0 && withRoom == 1, "kept while full, then given, got " + whenFull + " then " + withRoom);
+                    Tutorials.begin(player, TutorialUi.FIRST_LINE, "test");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot again"))
+                .thenExecute(() -> endLesson(player))
+                .thenWaitUntil(() -> helper.assertTrue(!TutorialDimension.isIn(player), "back home again"))
+                .thenExecute(() -> {
+                    LootStash.deliver(player);
+                    helper.assertTrue(player.getInventory().countItem(Items.MAGMA_BLOCK) == 1, "a replay gives none, got " + player.getInventory().countItem(Items.MAGMA_BLOCK));
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    private static void endLesson(ServerPlayer player) {
+        while (Tutorials.sessionOf(player.getUUID()).filter(session -> session.def().id().equals(TutorialUi.FIRST_LINE)).isPresent()) {
+            Tutorials.skipStep(player);
+        }
     }
 
     /** The picture of the machine sheet: built as drawn, both machines form and the charcoal reaches the Firebox. */

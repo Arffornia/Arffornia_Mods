@@ -41,6 +41,10 @@ About 6 minutes, in a private room. You link a Smelter to an Assembler: tar by b
 the way to make <ItemLink id="arffornia:tarred_plank" />, which the goals after **First power** ask for. The same line then goes on in your
 own world, built your way.
 
+At home the Smelter takes the most gathering: 27 blocks of clay for its bricks, and one <ItemLink id="minecraft:magma_block" />.
+The first time you finish the lesson, you receive that magma block. Dig the clay while the first goal is under way.
+For more magma, look on the ocean floor, around a ruined portal or in the Nether.
+
 <CommandLink command="/tutorial begin first_line">Start the lesson</CommandLink>: `/tutorial begin first_line`
 
 ## The field guide

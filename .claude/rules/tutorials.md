@@ -79,6 +79,7 @@ paths:
   pickups only: a step that waits for a stack taken from a container or a filled bucket uses the tick trigger `item_held`. A `place_block` step with
   `facing` refuses the block pointing elsewhere (`TutorialPlotGuards.facesAsAsked`). `form_smelter` takes the Wrench back so the Assembler cannot
   form before its own step. `open_port` comes last of the links: `port_opened` fires when the Wrench opens a side of a formed port, here the one above the hopper. The `sheet` step waits for `screen_opened` `machine_sheet` (U on a controller). The `title` action closes an open container, which would hide it. Its GameTests: `FirstLineGameTests`.
+  Its reward is one magma block, so it ends on a short `wait` step: a rewarded file cannot end on a client report.
   `FirstLine` is the same line as a plan, drawn by `LineScreen` (last card of the lesson, "Connect" tab of both machines): change it with the room.
 - Everything a stage 1 or 2 text or goal asks for must exist in the small beta pack: `SmallPackTest`, against the committed copy that
   `tools/progression/refresh-small-pack.sh <provisioning> <docs>` refreshes.

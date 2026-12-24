@@ -21,6 +21,8 @@ final class RocketFilm {
     /** Heights of the picked level: middle of the rocket, ring that catches the ship, jaws that catch the boosters. */
     private double middle, ring, gripped;
     double x, y, z, lookX, lookY, lookZ, fov;
+    /** Shots being blended: x y z, look x y z, field of view. Kept so that no frame allocates. */
+    private final double[] from = new double[7], to = new double[7], close = new double[7];
 
     private void set(double x, double y, double z, double lookX, double lookY, double lookZ, double fov) {
         this.x = x;
@@ -85,12 +87,21 @@ final class RocketFilm {
         }
     }
 
-    private static double[] blend(double[] a, double[] b, double u) {
-        double[] shot = new double[a.length];
+    private static void shot(double[] to, double x, double y, double z, double lookX, double lookY, double lookZ, double fov) {
+        to[0] = x;
+        to[1] = y;
+        to[2] = z;
+        to[3] = lookX;
+        to[4] = lookY;
+        to[5] = lookZ;
+        to[6] = fov;
+    }
+
+    /** Moves the first shot towards the second. */
+    private static void blend(double[] shot, double[] towards, double u) {
         for (int i = 0; i < shot.length; i++) {
-            shot[i] = mix(a[i], b[i], u);
+            shot[i] = mix(shot[i], towards[i], u);
         }
-        return shot;
     }
 
     private void set(double[] shot) {
@@ -110,21 +121,26 @@ final class RocketFilm {
         double k = ramp(v, 0.8, 3.4), gap = 60 * Math.tanh((shipY - ry) / 60), cx = mix(0, rx + RocketMotion.BX / 16, k), heart = ry + (PAD + f.heart) / 16;
         double cy = heart + gap * 0.3 * (1 - k), away = mix(mix(74, 96, ramp(v, 0, 0.8)), 46, k), stay = ramp(t, c - 4, c);
         double aside = (rx + RocketMotion.BX / 16) * 0.8 * (1 - ramp(t, c - 10, c - 4));
-        double[] beside = {cx + f.backZ * away * mix(0.9, 1, k), cy + mix(-6, 9, k), rz - f.backX * away, cx, cy, rz, 56};
-        double[] front = {mix(16, sway * 2, stay) + aside, mix(heart + 2, gripped + 2, stay), 48, aside, mix(heart - 1, gripped - 5, stay), -4, 62};
-        set(blend(beside, front, ramp(v, RocketMotion.UPRIGHT[0], f.burn + 1.5)));
+        shot(from, cx + f.backZ * away * mix(0.9, 1, k), cy + mix(-6, 9, k), rz - f.backX * away, cx, cy, rz, 56);
+        shot(to, mix(16, sway * 2, stay) + aside, mix(heart + 2, gripped + 2, stay), 48, aside, mix(heart - 1, gripped - 5, stay), -4, 62);
+        blend(from, to, ramp(v, RocketMotion.UPRIGHT[0], f.burn + 1.5));
+        set(from);
     }
 
     /** No cut until the rocket stands on its pad: the ship comes down, the arms bring the boosters in, the clamps close, the hands let go, all goes down. */
     private void docking(Timing g, double t, double sway, double shipY) {
         double s = g.shipCaught, tied = g.hugTo + 1.8, up = g.level.lift() / 16.0, drop = Math.min(0, shipY - up), nose = 2 * middle - FOOT;
-        double[] come = {34, shipY + 56, 46, 0, shipY + 34, -2, 64};
-        double[] front = {sway * 2, ring - 3, 50 * Math.max(1, (nose - FOOT) / 45), 0, middle + up, 0, 58};
-        double[] locks = {5 + sway, gripped + 6 + drop, 25, 0.4, gripped - 1.6 + drop, 0, 40}, hands = {17 + sway, gripped + 8 + drop, 17.5, 4.4, gripped - 0.2 + drop, 0, 38};
-        double[] close = blend(locks, hands, ramp(t, tied + 1.4, tied + 3));
-        double[] far = {-30, FOOT - 5, 60, 0, FOOT + 11 + shipY * 0.8, 0, 58};
-        double[] seat = {21, FOOT + 4.5, 18 + sway, 2, FOOT + 1 + shipY * 0.7, 0, 54};
-        double[] shot = blend(blend(come, front, ramp(t, s - 5, s + 1)), close, ramp(t, g.hugFrom + 3, tied - 1));
-        set(blend(blend(shot, far, ramp(t, g.lowering(), g.lowering() + 14)), seat, ramp(t, g.seated() - 14, g.seated() - 1)));
+        shot(from, 34, shipY + 56, 46, 0, shipY + 34, -2, 64);
+        shot(to, sway * 2, ring - 3, 50 * Math.max(1, (nose - FOOT) / 45), 0, middle + up, 0, 58);
+        blend(from, to, ramp(t, s - 5, s + 1));
+        shot(close, 5 + sway, gripped + 6 + drop, 25, 0.4, gripped - 1.6 + drop, 0, 40);
+        shot(to, 17 + sway, gripped + 8 + drop, 17.5, 4.4, gripped - 0.2 + drop, 0, 38);
+        blend(close, to, ramp(t, tied + 1.4, tied + 3));
+        blend(from, close, ramp(t, g.hugFrom + 3, tied - 1));
+        shot(to, -30, FOOT - 5, 60, 0, FOOT + 11 + shipY * 0.8, 0, 58);
+        blend(from, to, ramp(t, g.lowering(), g.lowering() + 14));
+        shot(to, 21, FOOT + 4.5, 18 + sway, 2, FOOT + 1 + shipY * 0.7, 0, 54);
+        blend(from, to, ramp(t, g.seated() - 14, g.seated() - 1));
+        set(from);
     }
 }

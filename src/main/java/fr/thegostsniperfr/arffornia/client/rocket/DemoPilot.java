@@ -160,7 +160,7 @@ public final class DemoPilot {
     private static void fly(String name, boolean opensStage) {
         Minecraft mc = Minecraft.getInstance();
         run(name + "_ready", () -> { }, () -> site().isReady());
-        run(name + "_launched", DemoPilot::openPost, () -> site().pad().show() != null);
+        run(name + "_launched", DemoPilot::openPost, DemoPilot::isFlying);
         see(name + "_strip", () -> stand(-12, -20, -8), () -> ticks > 60);
         see(name + "_liftoff", () -> { }, () -> seconds() > 5);
         see(name + "_camera", RocketCamera::join, () -> ticks > 60);
@@ -176,13 +176,13 @@ public final class DemoPilot {
     /** The flight with boosters, seen by a player who leaves the camera, changes world and joins again, then the next flight. */
     private static void flyBoosters() {
         run("third_ready", () -> { }, () -> site().isReady());
-        run("third_launched", DemoPilot::openPost, () -> site().pad().show() != null);
+        run("third_launched", DemoPilot::openPost, DemoPilot::isFlying);
         run("third_camera", RocketCamera::join, RocketCamera::active);
         seeAt("third_separation", g -> g.separation + 0.6);
         seeAt("third_flip", g -> g.separation + 3.5);
         seeAt("third_boostback", g -> g.separation + 7);
         run("third_camera_left", RocketCamera::leave, () -> !RocketCamera.active());
-        seeAt("third_from_the_ground", g -> g.separation + 13);
+        see("third_from_the_ground", () -> stand(-40, 60, 40), () -> seconds() >= site().pad().show().timing().boostersCaught - 4);
         run("third_other_world", () -> travel(Level.NETHER), () -> ticks > 60 && RocketClient.nearest(false) == null);
         run("third_back", () -> travel(Level.OVERWORLD), () -> ticks > 60 && RocketClient.nearest(true) != null);
         run("third_camera_again", RocketCamera::join, RocketCamera::active);
@@ -193,12 +193,12 @@ public final class DemoPilot {
         seeAt("third_hands_open", g -> g.lowering() - 0.5);
         seeAt("third_lowering", g -> RocketMotion.mix(g.lowering(), g.seated(), 0.5));
         seeAt("third_seated", g -> g.seated() + 1.5);
-        run("third_end", RocketCamera::leave, () -> !site().pad().isBusy(player().serverLevel().getGameTime()));
+        run("third_end", RocketCamera::leave, () -> !isFlying());
         see("third_rest", () -> stand(-24, -24, 22), () -> ticks > 60);
         run("fourth_launched", () -> player().server.execute(() -> {
             site().pad().setShow(RocketShow.at(RocketShow.Size.GOAL, site().level(), player().serverLevel().getGameTime()));
             site().flightChanged();
-        }), () -> site().pad().show() != null);
+        }), DemoPilot::isFlying);
         run("fourth_camera", RocketCamera::join, RocketCamera::active);
         seeAt("fourth_liftoff", g -> g.liftoff + 2.5);
         seeAt("fourth_separation", g -> g.separation + 0.6);
@@ -207,6 +207,11 @@ public final class DemoPilot {
 
     private static void seeAt(String name, ToDoubleFunction<RocketMotion.Timing> moment) {
         see(name, () -> { }, () -> seconds() >= moment.applyAsDouble(site().pad().show().timing()));
+    }
+
+    /** The pad keeps the last flight after its end. */
+    private static boolean isFlying() {
+        return site().pad().isBusy(player().serverLevel().getGameTime());
     }
 
     private static double seconds() {

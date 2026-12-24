@@ -3,8 +3,10 @@ package fr.thegostsniperfr.arffornia.client.rocket;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketCues.Cue;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketCues.From;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketCues.Loop;
+import fr.thegostsniperfr.arffornia.rocket.RocketBone;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Grade;
+import fr.thegostsniperfr.arffornia.rocket.RocketPose;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import fr.thegostsniperfr.arffornia.sound.ArfSound;
@@ -12,7 +14,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -94,5 +98,44 @@ class RocketCuesTest {
 
         assertEquals(List.of(ArfSound.PUMP_LOOP), looping(at(RocketShow.Size.ORDINARY, 0, (timing.refuel() + timing.refuelled()) / 2), NEAR));
         assertEquals(List.of(), looping(at(RocketShow.Size.ORDINARY, 0, timing.refuelled() + 0.1), NEAR));
+    }
+
+    /** A flight's cues against what the pose shows: a new motion or model that shifts one from the other fails here. */
+    @Test
+    void everySound_fallsOnWhatIsSeen() {
+        List<String> wrong = new ArrayList<>();
+        for (RocketShow.Size size : RocketShow.Size.values()) {
+            for (RocketSite.Level level : RocketSite.LEVELS) {
+                RocketMotion.Timing timing = size.grade().at(level.index());
+                Seen seen = new Seen(size, level.index(), wrong);
+                seen.at(timing.ignition, ArfSound.IGNITION, pose -> pose.flames[RocketPose.SHIP] > 0);
+                seen.at(timing.liftoff, ArfSound.METAL_CATCH, pose -> pose.get(RocketBone.SHIP, RocketPose.Y) > 0.05);
+                seen.at(timing.shipCaught - RocketMotion.SHIP_WARM - 0.4, ArfSound.RELIGHT, pose -> pose.flames[RocketPose.SHIP] > 0);
+                seen.at(timing.shipCaught, ArfSound.METAL_CATCH, pose -> pose.flames[RocketPose.SHIP] == 0);
+                seen.at(timing.seated(), ArfSound.DELIVERY_CLUNK, pose -> pose.get(RocketBone.SHIP, RocketPose.Y) < 0.001);
+                if (timing.boosters) {
+                    seen.at(timing.separation, ArfSound.SEPARATION, pose -> pose.flames[RocketPose.RIGHT] == 0);
+                    seen.at(timing.separation + RocketMotion.BOOST[0], ArfSound.RELIGHT, pose -> pose.flames[RocketPose.RIGHT] > 0);
+                    seen.at(timing.boostersCaught - RocketMotion.WARM, ArfSound.RELIGHT, pose -> pose.flames[RocketPose.RIGHT] > 0);
+                    seen.at(timing.boostersCaught, ArfSound.METAL_CATCH, pose -> pose.flames[RocketPose.RIGHT] == 0);
+                    seen.at(timing.boostersCaught + 0.45, ArfSound.METAL_CATCH, pose -> pose.flames[RocketPose.LEFT] == 0);
+                }
+            }
+        }
+
+        assertEquals(List.of(), wrong);
+    }
+
+    private record Seen(RocketShow.Size size, int level, List<String> wrong) {
+        /** How far a sound may be from its picture, in seconds: less than anyone notices. */
+        private static final double CLOSE = 0.2;
+
+        /** There is a {@code sound} at {@code moment}, and what it goes with is not there just before it and is just after. */
+        void at(double moment, ArfSound sound, Predicate<RocketPose> shows) {
+            boolean isHeard = RocketCues.of(size.grade().at(level)).stream().anyMatch(cue -> cue.sound() == sound && Math.abs(cue.at() - moment) < 0.01);
+            if (!isHeard || shows.test(RocketCuesTest.at(size, level, moment - CLOSE).pose) || !shows.test(RocketCuesTest.at(size, level, moment + CLOSE).pose)) {
+                wrong.add("%s level %d: %s at %.1f s, heard %s".formatted(size, level, sound, moment, isHeard));
+            }
+        }
     }
 }

@@ -1145,7 +1145,7 @@
   "gui.arffornia.plan.do.place": "Place: %s",
   "gui.arffornia.plan.do.build": "Hold: place the blocks",
   "gui.arffornia.plan.do.take": "Take: %s",
-  "gui.arffornia.plan.do.break": "Break the wrong block",
+  "gui.arffornia.plan.do.break": "Break the red block",
   "gui.arffornia.plan.do.break_controller": "Break the controller",
   "gui.arffornia.plan.do.wrench": "Use the wrench",
   "gui.arffornia.plan.do.help": "Open the help",

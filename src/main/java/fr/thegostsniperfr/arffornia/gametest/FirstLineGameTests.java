@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.help.NextStep.Show;
 import fr.thegostsniperfr.arffornia.help.NextSteps;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
@@ -19,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -66,10 +68,15 @@ public final class FirstLineGameTests {
                 new BlockHitResult(Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5)), face, pos, false));
     }
 
+    private static void complete(ServerPlayer player, ResourceLocation id) {
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).with(id.toString(), Tutorials.progress(player, id).completed(1)));
+    }
+
     /** The bot never fuels the Assembler: only the Smelter's charcoal, through the hopper, can run it. */
     @GameTest(template = "platform", timeoutTicks = 1800, batch = "first_line")
     public static void theLessonsAssemblerRunsOnTheSmeltersCharcoalThenTheLineContinuesAtHome(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
+        complete(player, TutorialUi.FIRST_STEPS);
         AtomicReference<TutorialBot.Result> result = new AtomicReference<>();
         AtomicBoolean madePlanks = new AtomicBoolean();
         helper.onEachTick(() -> {
@@ -140,6 +147,26 @@ public final class FirstLineGameTests {
                     player.gameMode.useItem(player, player.serverLevel(), tar, InteractionHand.MAIN_HAND);
 
                     helper.assertTrue(player.getMainHandItem().is(ModItems.WOOD_TAR_BUCKET.get()), "the bucket stays full, got " + player.getMainHandItem());
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200, batch = "first_line")
+    public static void theLineAtHomeWaitsForTheFirstStepsToEnd(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        complete(player, TutorialUi.FIRST_LINE);
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+        TutorialStatus during = status(player, TutorialUi.FIRST_LINE_HOME);
+
+        while (Tutorials.sessionOf(player.getUUID()).isPresent()) {
+            Tutorials.skipStep(player);
+        }
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(status(player, TutorialUi.FIRST_LINE_HOME) == TutorialStatus.IN_PROGRESS, "it starts once they are done"))
+                .thenExecute(() -> {
+                    helper.assertTrue(during == TutorialStatus.NOT_STARTED, "not over the first steps, got " + during);
                     leaveServer(player);
                 })
                 .thenSucceed();

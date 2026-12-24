@@ -150,8 +150,8 @@ public final class TutorialUi implements TutorialHooks {
         send(player, ClientboundTutorialStepPacket.HIDDEN);
         if (session.def().id().equals(NEW_PLAYER)) {
             later(player, () -> afterTour(player));
-        } else if (session.def().id().equals(FIRST_LINE)) {
-            later(player, () -> startOnce(player, FIRST_LINE_HOME, "lesson"));
+        } else if (session.def().id().equals(FIRST_LINE) || session.def().id().equals(FIRST_STEPS)) {
+            later(player, () -> startLineAtHome(player));
         }
     }
 
@@ -515,6 +515,13 @@ public final class TutorialUi implements TutorialHooks {
     private static void afterTour(ServerPlayer player) {
         startFirstSteps(player, "tour");
         PathMeeting.openIfNone(player);
+    }
+
+    /** After the lesson, or after the first steps when they were still running then: one world tutorial at a time. */
+    private static void startLineAtHome(ServerPlayer player) {
+        if (Tutorials.progress(player, FIRST_LINE).status() == TutorialStatus.COMPLETED) {
+            startOnce(player, FIRST_LINE_HOME, "lesson");
+        }
     }
 
     /** {@code first_steps} starts once: after the tour, the rules, a closed card or while waiting for a room. */

@@ -28,6 +28,9 @@ public final class ElevatorSite {
     /** How deep earth fills under the base, and so how far a site goes up to clear the bumps of the ground. */
     public static final int MAX_FILL = 3;
 
+    /** Earth comes with the kit, but it shows: this much of it is as bad as one block the player has to clear. */
+    private static final int FILL_WORTH_A_BLOCK = 4;
+
     /** Where a kit goes: {@code lift} blocks over the aimed place. */
     public record Spot(BlockPos controller, int lift, Check check) {
     }
@@ -45,6 +48,10 @@ public final class ElevatorSite {
 
         public boolean supported() {
             return baseCells - unsupported.size() >= Math.ceil(baseCells * MIN_SUPPORTED);
+        }
+
+        private int work() {
+            return blocked.size() * FILL_WORTH_A_BLOCK + fill.size();
         }
 
         /** Why the kit cannot be placed here, for the action bar. */
@@ -66,8 +73,8 @@ public final class ElevatorSite {
     }
 
     /**
-     * The lowest place that fits, from the aimed one up to {@link #MAX_FILL} blocks over it, when only the ground is in
-     * the way; else the one with the fewest blocks to clear, so that digging them is enough.
+     * The place with the least work, from the aimed one up to {@link #MAX_FILL} blocks over it, when only the ground is
+     * in the way. A few blocks to clear leave the site on the ground: it is not worth a plateau of earth.
      */
     public static Spot spot(Level level, BlockPos aimed, Direction facing) {
         Spot best = new Spot(aimed, 0, check(level, aimed, facing));
@@ -76,7 +83,7 @@ public final class ElevatorSite {
         }
         for (int lift = 1; lift <= MAX_FILL; lift++) {
             Check check = check(level, aimed.above(lift), facing);
-            if (check.supported() && check.blocked().size() < best.check().blocked().size()) {
+            if (check.supported() && check.work() < best.check().work()) {
                 best = new Spot(aimed.above(lift), lift, check);
             }
             if (check.fits()) {

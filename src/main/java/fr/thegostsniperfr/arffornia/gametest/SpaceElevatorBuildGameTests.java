@@ -217,10 +217,11 @@ public final class SpaceElevatorBuildGameTests {
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
-    public static void theKitGoesOverABumpOnEarthThatFillsTheHollowsUnderIt(GameTestHelper helper) {
+    public static void theKitGoesUpASlopeOnEarthThatFillsTheHollowsUnderIt(GameTestHelper helper) {
         FakePlayer player = builder(helper, GameTestIds.next());
-        BlockPos bump = CONTROLLER.offset(CORNER.getX(), 0, CORNER.getZ());
-        helper.setBlock(bump, Blocks.STONE);
+        List<BlockPos> slope = ElevatorLayout.all().stream().filter(cell -> cell.isPart() && cell.local().getY() == 0 && cell.local().getX() < 0)
+                .map(cell -> CONTROLLER.offset(cell.local())).toList();
+        slope.forEach(pos -> helper.setBlock(pos, Blocks.STONE));
         ArmorStand standing = helper.spawn(EntityType.ARMOR_STAND, CONTROLLER.offset(0, 0, 8));
 
         InteractionResult result = useKit(helper, player);
@@ -229,9 +230,21 @@ public final class SpaceElevatorBuildGameTests {
         helper.assertBlockPresent(ModBlocks.SPACE_ELEVATOR.get(), CONTROLLER.above());
         helper.assertBlockPresent(Blocks.DIRT, CONTROLLER);
         helper.assertBlockPresent(Blocks.DIRT, CONTROLLER.offset(0, 0, 8));
-        helper.assertBlockPresent(Blocks.STONE, bump);
+        helper.assertBlockPresent(Blocks.STONE, slope.getFirst());
         helper.assertTrue(standing.getY() >= helper.absolutePos(CONTROLLER.above()).getY(), "who stood in the hollow stands on the earth, at " + standing.getY());
         forget(helper, (SpaceElevatorBlockEntity) helper.getBlockEntity(CONTROLLER.above()));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void oneBlockToClearDoesNotRaiseTheSite(GameTestHelper helper) {
+        FakePlayer player = builder(helper, GameTestIds.next());
+        helper.setBlock(CONTROLLER.offset(CORNER.getX(), 0, CORNER.getZ()), Blocks.STONE);
+
+        InteractionResult result = useKit(helper, player);
+
+        helper.assertTrue(result == InteractionResult.FAIL, "refused until the block is cleared, got " + result);
+        helper.assertBlockPresent(Blocks.AIR, CONTROLLER);
         helper.succeed();
     }
 

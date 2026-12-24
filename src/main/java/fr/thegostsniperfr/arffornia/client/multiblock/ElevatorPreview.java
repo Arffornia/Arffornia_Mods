@@ -104,16 +104,16 @@ public final class ElevatorPreview {
         }
     }
 
+    /** Short: at GUI scale 3 the goal line takes the right third of the row the action bar is on. */
     static Component verdict(ElevatorSite.Spot spot, boolean isInReach) {
         ElevatorSite.Check check = spot.check();
         if (!check.blocked().isEmpty()) {
-            return line("blocked", check.blocked().size()).withStyle(ChatFormatting.RED);
+            return (check.blocked().size() == 1 ? line("blocked_one") : line("blocked", check.blocked().size())).withStyle(ChatFormatting.RED);
         }
         if (!check.supported()) {
-            return line("hollow", ElevatorSite.MAX_FILL).withStyle(ChatFormatting.GOLD);
+            return line("hollow").withStyle(ChatFormatting.GOLD);
         }
-        Component next = isInReach ? line("place", Component.keybind("key.use")) : line("closer");
-        return (check.fill().isEmpty() ? line("fits", next) : line("fits_filled", check.fill().size(), next)).withStyle(ChatFormatting.GREEN);
+        return (isInReach ? line("place", Component.keybind("key.use")) : line("closer")).withStyle(ChatFormatting.GREEN);
     }
 
     private static MutableComponent line(String key, Object... args) {

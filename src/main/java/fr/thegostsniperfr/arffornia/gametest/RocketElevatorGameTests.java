@@ -421,7 +421,7 @@ public final class RocketElevatorGameTests {
         helper.succeed();
     }
 
-    /** Ground paint of one level that the next level fills: the chest there is the player's, whatever the paint said. */
+    /** Air that the next level fills: a chest there is the player's, so the site waits. */
     @GameTest(template = GROWN, batch = BATCH)
     public static void aChestWhereTheNextLevelRisesStopsTheGrowth(GameTestHelper helper) {
         long team = GameTestIds.next();

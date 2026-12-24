@@ -147,6 +147,7 @@ paths:
   Arffornia_Assets model by `make rocket-model ASSETS=<checkout>` with the reference motion of `RocketMotionTest`. Never
   edit them by hand; the same command swaps the model (`ROCKET_REF=<commit>` pins it, `tools/rocket/model-commit.txt` says
   which one is in). A new lamp class or a lost moving bone stops the export. A film: `make scene-gpu SCENE=rocket_film`. `ElevatorLayout` turns them into cells by level and build phase.
+- Every level stands on the same 24 x 30 blocks (`GROUND` in `bake.py`, `ElevatorLayoutTest`): a level only grows upwards.
 - Levels: a finished site (three phases of `ElevatorPhases`, paid from its storage) follows the team's stage
   (`SpaceElevatorBlockEntity.grow`: stage 1 is level 0, stage 4 and later level 3), never under a flying rocket, and only when
   every new cell is free; otherwise it stays as it is and tells the team what is in the way, on a card after a flight. It
@@ -154,22 +155,22 @@ paths:
   own by its last seen roster (`StageKeys.membersOf`), so a site also grows with nobody online.
 - Quay: `Want.of` lists what the goal then the next build phase still ask, on the server. Every port of a stand takes any
   of it, by pipe (`QuayIntake`, a plain item handler: hoppers, Create, AE2) or by hand (`QuayHand`), never more than asked,
-  and gives nothing back. The ports of the winch, fuel and power plants take nothing yet. The module goes in its own port
-  (`NOYAU_PORT`, `NoyauPort`) beside the post: threshold and module come from the website's state (`StageModule`), never from
+  and gives nothing back. What the goal does not ask goes on to `NoyauPort`, the
+  stage module's intake, which has no block of its own: threshold and module come from the website's state (`StageModule`), never from
   constants. What it took waits in the Elevator's NBT (`NoyauLedger`); `NoyauDeliveries` sends it through the progression
   outbox only once the chunks around the port and the feeding player's file are on the disk, and under one event id until
   answered: sending earlier would count items a crash gives back.
 - Flight: `RocketPad` (saved, sent in the update tag) holds the level, the last `RocketShow` (size, level, lever tick), since
-  when the crane loads, and the flight that waits. It changes only on events; every pose is `RocketMotion.pose` of the world
-  clock, so late joiners and restarts need nothing. The goal counts when the post is used; lift-off waits for the crane, or for
-  the rocket to come back. The controller has no ticker: `scheduleTick` calls it back at the end of a flight.
+  when the crane loads, and the flight that waits. One goal per flight: `LaunchState` says why the console's Launch button waits,
+  and the server refuses a launch while the rocket is out. A right click on the post only opens the screen. It changes only on events; every pose is `RocketMotion.pose` of the world
+  clock, so late joiners and restarts need nothing. The goal counts when Launch is pressed. The controller has no ticker: `scheduleTick` calls it back at the end of a flight.
 - After a load, `SiteWakeUps` calls the controller once its chunk ticks, then until all its ground was seen: the block tick
   saved with a chunk still counts what was left at the unload. That is when a site repairs its own cells (`repair`).
 - News of a launch: one chat line per player (`MilestoneAnnouncement`, with what the rocket does for a teammate who does not
   see it). Keys, gifts, a teammate's achievement and the grown site are cards (`ClientboundTeamNewsPacket`,
   `ClientboundSiteNoticePacket`, drawn by `SiteToast`). Fireworks at the post are client particles: a firework entity
   there hurts who stands at the post. GameTests: `LaunchEffectsGameTests`, `SiteLoadingGameTests`.
-- The part blocks draw nothing (the rocket renderer draws the site, `QuayRenderer` the boards and the module port). They
+- The part blocks draw nothing (the rocket renderer draws the site, `QuayRenderer` the boards and the sign of an unfinished site). `PartLook.HULL` cells, the rocket itself, collide only while it stands on its pad. They
   cannot be mined while their controller stands: hardness -1 (what Create drills check), `MINING_HARDNESS` through
   `getDestroyProgress` for the console and orphans, and `ElevatorPartGuard` cancels the break event (creative players).
   Breaking the controller removes the site and drops the kit plus every material paid. Machines break no state of it.

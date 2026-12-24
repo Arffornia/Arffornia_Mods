@@ -43,7 +43,7 @@ public final class NextStepsGameTests {
     }
 
     /** A player of a team of their own who asked for the rules instead of the tour. */
-    private static ServerPlayer withoutTheTour(GameTestHelper helper) {
+    static ServerPlayer withoutTheTour(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         player.getInventory().clearContent();
         player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) GameTestIds.next());
@@ -143,7 +143,7 @@ public final class NextStepsGameTests {
     }
 
     @GameTest(template = "platform", timeoutTicks = 100)
-    public static void aPlayerOnAPathIsRemindedOfItsFirstGoalInsteadOfThePaths(GameTestHelper helper) {
+    public static void aPlayerOnAPathIsNoLongerOfferedThePaths(GameTestHelper helper) {
         ServerPlayer player = withoutTheTour(helper);
         helper.assertTrue(NextSteps.of(player).stream().anyMatch(step -> step.show() == Show.PATHS), "the paths are offered to who has none");
         TutorialUi.request(player, Request.PATH_CHOICE, "frontier");
@@ -152,7 +152,6 @@ public final class NextStepsGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(PathMeeting.known(player).isPresent(), "on a path"))
                 .thenExecute(() -> {
                     helper.assertTrue(NextSteps.of(player).stream().noneMatch(step -> step.show() == Show.PATHS), "not offered again");
-                    helper.assertTrue(NextSteps.of(player).stream().anyMatch(step -> step.arg().equals("minecraft:red_bed")), "its first goal is proposed");
                     leaveServer(player);
                 })
                 .thenSucceed();

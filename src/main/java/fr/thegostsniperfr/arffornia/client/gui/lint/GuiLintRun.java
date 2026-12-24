@@ -73,7 +73,9 @@ import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.paths.PlayerPath;
 import fr.thegostsniperfr.arffornia.report.ReportDesk.Status;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractStringWidget;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -113,6 +115,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -133,7 +136,7 @@ public final class GuiLintRun {
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "problem_report", "problem_report_limit", "problem_report_sent", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
             "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
@@ -312,6 +315,37 @@ public final class GuiLintRun {
         });
     }
 
+    /** The Workshop path with the texts of the website, the longest title and a quest under way. */
+    private static ClientboundPathsPacket paths(ClientboundPathsPacket.Status status, boolean onOne) {
+        Map<String, List<Component>> titles = Map.of(
+                "workshop", List.of(say("Tinkerer", "Bricoleur"), say("Mechanic", "Mécanicien"), say("Engineer", "Ingénieur")),
+                "arcane", List.of(say("Apprentice Mage", "Apprenti mage"), say("Mage", "Mage")),
+                "grower", List.of(say("Gardener", "Jardinier"), say("Grower", "Cultivateur")),
+                "frontier", List.of(say("Scout", "Éclaireur"), say("Explorer", "Explorateur")));
+        Map<String, List<ItemStack>> kits = Map.of(
+                "workshop", List.of(new ItemStack(ModItems.WRENCH.get()), new ItemStack(Items.IRON_HELMET), new ItemStack(Items.PISTON, 8), new ItemStack(Items.LEATHER, 4)),
+                "arcane", List.of(new ItemStack(Items.WRITABLE_BOOK), new ItemStack(Items.BOOK), new ItemStack(Items.OAK_SAPLING, 2), new ItemStack(Items.BONE_MEAL, 16)),
+                "grower", List.of(new ItemStack(Items.IRON_SWORD), new ItemStack(Items.WHEAT_SEEDS, 8), new ItemStack(Items.MELON_SEEDS, 8), new ItemStack(Items.PUMPKIN_SEEDS, 8),
+                        new ItemStack(Items.BEETROOT_SEEDS, 8), new ItemStack(Items.BONE_MEAL, 32)),
+                "frontier", List.of(new ItemStack(Items.SPYGLASS), new ItemStack(Items.MAP), new ItemStack(Items.OAK_CHEST_BOAT), new ItemStack(Items.TORCH, 32)));
+        List<ClientboundPathsPacket.Offer> offers = Arrays.stream(PlayerPath.values())
+                .map(path -> new ClientboundPathsPacket.Offer(path.key(), onOne && path != PlayerPath.ARCANE && path != PlayerPath.FRONTIER, kits.get(path.key()), titles.get(path.key()))).toList();
+        if (!onOne) {
+            return new ClientboundPathsPacket(status, "", offers, Optional.empty());
+        }
+        ClientboundPathsPacket.Gain gain = new ClientboundPathsPacket.Gain(50, 30);
+        boolean fresh = status == ClientboundPathsPacket.Status.CHOSEN;
+        return new ClientboundPathsPacket(status, "workshop", offers, Optional.of(new ClientboundPathsPacket.Standing(titles.get("workshop").getFirst(), 1, fresh ? 100 : 150, 200,
+                0, List.of(
+                new ClientboundPathsPacket.Quest(new ItemStack(Items.CLOCK), say("Small gears", "Petits rouages"),
+                        say("Craft 16 Cogwheels. Every Create machine turns on them.", "Fabrique 16 roues dentées. Toutes les machines de Create tournent grâce à elles."), fresh ? 0 : 12, 16, gain),
+                new ClientboundPathsPacket.Quest(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), say("First batch", "Première fournée"),
+                        say("Finish 16 recipes in Arffornia machines. The Smelter is a good start, and your team's machines count too.",
+                                "Termine 16 recettes dans des machines Arffornia. La fonderie est un bon début, et les machines de ton équipe comptent aussi."), fresh ? 0 : 3, 16, gain),
+                new ClientboundPathsPacket.Quest(new ItemStack(Items.WATER_BUCKET), say("Turning wheels", "Roues qui tournent"),
+                        say("Place a Water Wheel in a stream and let the river work.", "Pose une roue à eau dans un courant et laisse la rivière travailler."), 0, 1, gain)))));
+    }
+
     /** The sheet of a player who carries part of the blocks, or has all of them with a barrel they opened. */
     private static void sheet(Minecraft mc, Inventory inventory, String state) {
         carry(inventory, state);
@@ -344,7 +378,7 @@ public final class GuiLintRun {
         mc.setScreen(null);
         Keybindings.OPEN_GRAPH_KEY.setToDefault();
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith(PIN) && !name.startsWith("goal_line") && !name.equals("toast") && !UNDER_TOASTS.contains(name);
+        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith(PIN) && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("quest_toasts") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         LockedCraftPreview.showForTests(null);
@@ -503,12 +537,24 @@ public final class GuiLintRun {
                 mc.setScreen(help);
                 help.ask(name.equals("help") ? "" : say("make electricity", "avoir de l'électricité").getString());
             }
-            case "paths" -> mc.setScreen(new PathScreen(new ClientboundPathsPacket(ClientboundPathsPacket.Status.OPEN, "", Arrays.stream(PlayerPath.values())
-                    .map(path -> new ClientboundPathsPacket.Offer(path.key(), List.of(new ItemStack(Items.SPYGLASS), new ItemStack(Items.MAP), new ItemStack(Items.TORCH, 32)))).toList())));
+            case "paths" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, false)));
+            case "paths_quests" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, true)));
+            case "paths_chosen" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.CHOSEN, true)));
+            case "paths_change" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, true)).changing("frontier"));
+            case "quest_toasts" -> {
+                mc.getToasts().addToast(new AchievementToast(new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.QUEST, new ItemStack(Items.CLOCK),
+                        "bronze", say("Small gears", "Petits rouages"), Component.translatable("toast.arffornia.quest.gain", 50, 30))));
+                mc.getToasts().addToast(new AchievementToast(new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.LEVEL, new ItemStack(Items.PISTON),
+                        "gold", say("Mechanic", "Mécanicien"), Component.empty())));
+            }
             case "problem_report" -> mc.setScreen(new ProblemReportScreen(""));
             case "problem_report_limit" -> mc.setScreen(ProblemReportScreen.forTests(say("My Smelter stopped in the middle of a batch and never starts again, even after I broke the controller and built it a second time.",
                     "Mon four s'est arrêté au milieu d'une fournée et ne repart plus, même après avoir cassé le contrôleur et tout reconstruit une seconde fois.").getString(), Status.LIMIT, 42));
             case "problem_report_sent" -> mc.setScreen(ProblemReportScreen.forTests("", Status.SENT, 1204));
+            case "pause", "pause_tutorial" -> {
+                TutorialClient.INSTANCE.showForTests(name.equals("pause") ? null : TutorialScreenTestRun.demoStep(), 0, 0, 0);
+                mc.setScreen(new PauseScreen(true));
+            }
             case "beginner_keys" -> mc.setScreen(new BeginnerKeysScreen());
             case "beginner_keys_missing" -> {
                 Keybindings.OPEN_GRAPH_KEY.setKey(InputConstants.UNKNOWN);
@@ -613,7 +659,7 @@ public final class GuiLintRun {
     /** Clickable things nobody recorded while drawing: vanilla widgets and container slots. */
     private static void targets(Screen screen) {
         for (var child : screen.children()) {
-            if (child instanceof AbstractWidget widget && widget.visible) {
+            if (child instanceof AbstractWidget widget && !(child instanceof AbstractStringWidget) && widget.visible) {
                 float fit = screen instanceof fr.thegostsniperfr.arffornia.client.gui.FitScreen fitted ? fitted.fitScale() : 1;
                 GuiLint.target(child instanceof GuiLint.Surface ? "surface" : "widget", widget.getX() * fit, widget.getY() * fit, widget.getWidth() * fit, widget.getHeight() * fit,
                         widget.getMessage().getString());

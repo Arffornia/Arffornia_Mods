@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.command.admin;
 
 import fr.thegostsniperfr.arffornia.paths.PathMeeting;
+import fr.thegostsniperfr.arffornia.paths.Quests;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -129,13 +130,16 @@ public final class AccountResetCommand {
         return 1;
     }
 
-    /** Only the website paths: nothing of them lives in the game, so the game side is left as it is. */
+    /** The paths only: the website's record, then the game's copy of it with the quests counted so far. */
     public static CompletableFuture<Boolean> resetPaths(ServerPlayer target) {
         MinecraftServer server = target.server;
         UUID uuid = target.getUUID();
         Arffornia.LOGGER.info("Paths reset of {} ({}) to a first join.", target.getGameProfile().getName(), uuid);
         return ProgressionBackends.get().resetProgression(uuid, ResetScope.PATHS).thenApplyAsync(websiteReset -> {
             PathMeeting.forget(uuid);
+            if (websiteReset) {
+                Quests.forget(server, uuid);
+            }
             ServerPlayer online = server.getPlayerList().getPlayer(uuid);
             if (websiteReset && online != null) {
                 online.sendSystemMessage(ServerLang.translatable("chat.arffornia.admin.reset.notice_paths").withStyle(ChatFormatting.GOLD));
@@ -164,6 +168,7 @@ public final class AccountResetCommand {
             if (!websiteReset) {
                 ProgressionEventOutbox.get(server).restore(pending);
             } else {
+                Quests.forget(server, uuid);
                 NoyauDeliveries.forget(server, progressionId);
                 MilestoneGiftLedger.get(server).forget(progressionId);
             }

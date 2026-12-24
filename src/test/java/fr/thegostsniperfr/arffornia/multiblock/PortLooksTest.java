@@ -7,13 +7,17 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -73,12 +77,36 @@ class PortLooksTest {
 
     /** The controller is hidden once its machine is formed: its window plays while it stands alone, or never. */
     @ParameterizedTest
-    @ValueSource(strings = {"smelter_controller", "assembler_controller"})
-    void theWindowOfAControllerPlaysAsSoonAsItIsPlaced(String controller) throws IOException {
+    @CsvSource({"smelter_controller, ',lit=true'", "assembler_controller, ''"})
+    void theWindowOfAControllerPlaysAsSoonAsItIsPlaced(String controller, String placed) throws IOException {
         for (Direction front : Direction.Plane.HORIZONTAL) {
-            assertTrue(isAnimated(modelOf(controller, "facing=" + front.getSerializedName())), controller + " facing " + front);
-            assertEquals(front, drawnFront(controller, "facing=" + front.getSerializedName()), controller + " facing " + front);
+            String variant = "facing=" + front.getSerializedName() + placed;
+            assertTrue(isAnimated(modelOf(controller, variant)), controller + " " + variant);
+            assertEquals(front, drawnFront(controller, variant), controller + " " + variant);
         }
+    }
+
+    @Test
+    void theUnlitSmelterControllerStandsStillAndKeepsItsFront() throws IOException {
+        for (Direction front : Direction.Plane.HORIZONTAL) {
+            String variant = "facing=" + front.getSerializedName() + ",lit=false";
+            assertFalse(isAnimated(modelOf("smelter_controller", variant)), variant);
+            assertEquals(front, drawnFront("smelter_controller", variant), variant);
+        }
+    }
+
+    @Test
+    void anEmptyFireboxShowsNoFire() throws IOException {
+        Path textures = BLOCKSTATES.resolveSibling("textures/block");
+
+        assertTrue(hasFire(textures.resolve("firebox_a.png")), "the burning firebox shows a fire");
+        assertFalse(hasFire(textures.resolve("firebox_still.png")), "the empty firebox shows a fire");
+    }
+
+    private static boolean hasFire(Path texture) throws IOException {
+        BufferedImage image = ImageIO.read(texture.toFile());
+        return IntStream.range(0, image.getWidth() * image.getHeight()).map(i -> image.getRGB(i % image.getWidth(), i / image.getWidth()))
+                .filter(argb -> argb >>> 24 != 0).anyMatch(argb -> (argb >> 16 & 0xFF) - (argb & 0xFF) > 60);
     }
 
     private static String modelOf(String port, boolean working) throws IOException {

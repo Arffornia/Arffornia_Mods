@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.guide;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.multiblock.ChestMemory;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -18,6 +19,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -69,6 +71,22 @@ public final class SeenChests {
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (event.getLevel() instanceof ClientLevel) {
+            clicked = null;
+        }
+    }
+
+    /** An item can open a chest menu of its own (a backpack). */
+    @SubscribeEvent
+    public static void onUseItem(PlayerInteractEvent.RightClickItem event) {
+        if (event.getLevel() instanceof ClientLevel) {
+            clicked = null;
+        }
+    }
+
+    /** So can a command, typed in the chat or sent by a button of another screen. */
+    @SubscribeEvent
+    public static void onScreenOpening(ScreenEvent.Opening event) {
+        if (event.getNewScreen() != null && !(event.getNewScreen() instanceof MenuAccess<?>)) {
             clicked = null;
         }
     }

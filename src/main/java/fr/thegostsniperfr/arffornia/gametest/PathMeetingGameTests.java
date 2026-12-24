@@ -28,12 +28,12 @@ public final class PathMeetingGameTests {
     private PathMeetingGameTests() {
     }
 
-    private static Optional<ClientboundPathsPacket> shown(ServerPlayer player) {
+    static Optional<ClientboundPathsPacket> shown(ServerPlayer player) {
         return ClientPackets.sentTo(player, ClientboundPathsPacket.class).reduce((earlier, later) -> later);
     }
 
     @GameTest(template = "platform", timeoutTicks = 100)
-    public static void aPlayerLeavesTheMeetingWithTheirPathItsKitAndAFirstGoal(GameTestHelper helper) {
+    public static void aPlayerLeavesTheMeetingWithTheirPathItsKitAndATitle(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         TutorialUi.request(player, Request.PATHS, "");
 
@@ -41,13 +41,13 @@ public final class PathMeetingGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(shown(player).isPresent(), "the paths are on screen"))
                 .thenExecute(() -> {
                     helper.assertTrue(shown(player).get().offers().size() == 4 && shown(player).get().active().isEmpty(), "four paths, none chosen yet");
-                    helper.assertTrue(shown(player).get().offers().stream().noneMatch(offer -> offer.kit().isEmpty()), "each shows its kit");
+                    helper.assertTrue(shown(player).get().offers().stream().noneMatch(offer -> offer.kit().isEmpty() || offer.titles().isEmpty()), "each shows its kit and its titles");
                     TutorialUi.request(player, Request.PATH_CHOICE, "frontier");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(shown(player).get().status() == Status.CHOSEN, "the choice is answered"))
                 .thenExecute(() -> {
                     helper.assertTrue(PathMeeting.known(player).equals(Optional.of(PlayerPath.FRONTIER)), "on the path they chose");
-                    helper.assertTrue(PlayerPath.FRONTIER.done(player) == 0, "its first goal is still to do");
+                    helper.assertTrue(shown(player).get().standing().map(standing -> standing.level() == 1).orElse(false), "at its first level");
                     leaveServer(player);
                 })
                 .thenSucceed();

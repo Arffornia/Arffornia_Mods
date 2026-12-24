@@ -8,6 +8,8 @@ import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineType;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
 import fr.thegostsniperfr.arffornia.machine.TankView;
+import fr.thegostsniperfr.arffornia.machine.alloy.MoltenChannelBlock;
+import fr.thegostsniperfr.arffornia.machine.smelter.SmelterControllerBlock;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -65,6 +67,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     private static final int IDLE_AFTER_TICKS = 20;
     private static final int CRAFT_OVER_AFTER_TICKS = 3;
     private static final String LAYOUT_TAG = "layout";
+    private static final String PACKED_PARTS_TAG = "packedParts";
     private static final int NOTICE_RANGE = 32;
 
     private BlockState original = Blocks.AIR.defaultBlockState();
@@ -367,6 +370,20 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return burning || working && fireboxes == 0;
     }
 
+    /** How {@code built}, a block this structure was built from, looks now: fire follows the fuel, everything else the work. */
+    public BlockState lookOf(BlockState built) {
+        if (built.getBlock() instanceof MoltenChannelBlock) {
+            return built.setValue(MoltenChannelBlock.MOLTEN, working);
+        }
+        if (built.getBlock() instanceof SmelterControllerBlock) {
+            return built.setValue(SmelterControllerBlock.LIT, working || burning);
+        }
+        if (built.getBlock() instanceof PortBlock port) {
+            return built.setValue(PortBlock.WORKING, port.kind() == PortKind.FIREBOX ? burning : working);
+        }
+        return built;
+    }
+
     /** Whether a full output stops the machine; on the client, as last sent by the server. */
     public boolean blocked() {
         return blocked;
@@ -502,6 +519,9 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         for (Tag entry : tag.getList("parts", Tag.TAG_INT_ARRAY)) {
             NbtUtils.readBlockPos(wrap(entry), "pos").ifPresent(loaded::add);
         }
+        for (long packed : tag.getLongArray(PACKED_PARTS_TAG)) {
+            loaded.add(BlockPos.of(packed));
+        }
         parts = List.copyOf(loaded);
         bounds = null;
         List<BlockPos> drives = new ArrayList<>();
@@ -536,9 +556,8 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         tag.put("original", NbtUtils.writeBlockState(original));
-        ListTag list = new ListTag();
-        parts.forEach(pos -> list.add(NbtUtils.writeBlockPos(pos)));
-        tag.put("parts", list);
+        // half the bytes of the saved form: this goes out each time the machine starts or stops
+        tag.putLongArray(PACKED_PARTS_TAG, parts.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putBoolean("mirrored", mirrored);
         tag.putInt("units", units);
         tag.putBoolean("working", working);

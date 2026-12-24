@@ -139,6 +139,7 @@
   "hud.arffornia.target.carried": "On you: %s",
   "hud.arffornia.target.demo_chest": "The belt brings them from the red chest to the quay",
   "hud.arffornia.target.launch": "All delivered. Open the launch post and press Launch",
+  "hud.arffornia.target.ready_in": "All delivered. Rocket ready in %s",
   "hud.arffornia.target.in_flight": "Rocket in flight",
   "gui.arffornia.rocket.back_in": "Back in %s",
   "hud.arffornia.target.choose": "Pick your next goal",

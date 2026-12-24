@@ -139,6 +139,7 @@
   "hud.arffornia.target.carried": "Sur toi : %s",
   "hud.arffornia.target.demo_chest": "Le tapis les apporte du coffre rouge au quai",
   "hud.arffornia.target.launch": "Tout est livré. Ouvre le poste de lancement et appuie sur Lancer",
+  "hud.arffornia.target.ready_in": "Tout est livré. Fusée prête dans %s",
   "hud.arffornia.target.in_flight": "Fusée en vol",
   "gui.arffornia.rocket.back_in": "Retour dans %s",
   "hud.arffornia.target.choose": "Choisis ton objectif",

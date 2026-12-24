@@ -52,8 +52,9 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
     /**
      * @param buildStep the step the site waits for, null once it stands
      * @param backIn    how long until the rocket in flight is on its pad again, or null
+     * @param readyIn   how long until the rocket can take the next goal, or null when it can
      */
-    record Site(@Nullable Component buildStep, List<Share> goal, @Nullable String backIn) {
+    record Site(@Nullable Component buildStep, List<Share> goal, @Nullable String backIn, @Nullable String readyIn) {
     }
 
     private static Component text(String key, Object... args) {
@@ -93,7 +94,7 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
                         share.carried() > 0 ? text("carried", Math.min(share.carried(), share.missing())) : null,
                         share.isToBeMade() ? text("how", Component.keybind(TutorialKeys.HELP.getName())) : null,
                         whereToDeliver).filter(Objects::nonNull).toArray(Component[]::new)))
-                .orElseGet(() -> plain.with(null, text("launch")));
+                .orElseGet(() -> plain.with(null, site.readyIn() == null ? text("launch") : text("ready_in", site.readyIn())));
     }
 
     private GoalReminder with(@Nullable Share wanted, Component... said) {
@@ -122,15 +123,17 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
                 .map(elevator -> {
                     int next = elevator.phase() + 1;
                     boolean stands = next > ElevatorPhases.LAST;
-                    RocketPad.Moment now = elevator.pad().moment(mc.level.getGameTime());
+                    long tick = mc.level.getGameTime();
+                    RocketPad.Moment now = elevator.pad().moment(tick);
                     boolean isAway = stands && now.flying() && now.seconds() >= now.timing().liftoff && now.seconds() < now.timing().seated();
                     return new Site(stands ? null : Component.translatable("gui.arffornia.space_elevator.phase_title", ElevatorPhases.name(next), next, ElevatorPhases.LAST),
-                            elevator.wants().stream().filter(Want::isGoal).map(want -> new Share(want.item(), want.given(), want.asked(), mc.player == null ? 0 : mc.player.getInventory().countItem(want.item()))).toList(), isAway ? LaunchStrip.clock(now.timing().seated() - now.seconds()) : null);
+                            elevator.wants().stream().filter(Want::isGoal).map(want -> new Share(want.item(), want.given(), want.asked(), mc.player == null ? 0 : mc.player.getInventory().countItem(want.item()))).toList(), isAway ? LaunchStrip.clock(now.timing().seated() - now.seconds()) : null,
+                            stands && elevator.pad().isBusy(tick) ? LaunchStrip.clock(elevator.pad().awayFor(tick) / 20.0) : null);
                 }).orElse(null);
     }
 
     /** Pins a delivery for screenshots, or nothing. */
     static void pin(@Nullable ClientboundUpdateTargetNamePacket goal, Share share) {
-        pinned = goal == null ? null : of(goal, false, false, true, new Site(null, List.of(share), null), SyncedProgressionState.whereToDeliver());
+        pinned = goal == null ? null : of(goal, false, false, true, new Site(null, List.of(share), null, null), SyncedProgressionState.whereToDeliver());
     }
 }

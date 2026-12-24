@@ -1,7 +1,9 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
@@ -10,6 +12,7 @@ import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
+import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -55,6 +58,8 @@ public final class SiteToast implements Toast {
     private long shownMs;
     private long lastFrameMs = -1;
     private boolean isExpired;
+    /** What lay on the quay when a card that says one can deliver came up, or -1 for the other cards. */
+    private int quayBefore = -1;
 
     private SiteToast(Object token, News news) {
         this.token = token;
@@ -65,8 +70,10 @@ public final class SiteToast implements Toast {
     public static void show(ClientboundSiteNoticePacket step) {
         ToastComponent toasts = Minecraft.getInstance().getToasts();
         SiteToast up = toasts.getToast(SiteToast.class, SITE), next = new SiteToast(SITE, News.of(step));
+        next.quayBefore = step.phase() == ElevatorPhases.DELIVERY_PHASE ? onTheQuay() : -1;
         if (up != null && !up.isExpired && next.slots <= up.slots) {
             up.news = next.news;
+            up.quayBefore = next.quayBefore;
             up.shownMs = 0;
         } else {
             if (up != null) {
@@ -81,6 +88,13 @@ public final class SiteToast implements Toast {
 
     public static void show(ClientboundTeamNewsPacket brought) {
         Minecraft.getInstance().getToasts().addToast(new SiteToast(new Object(), new News(brought.icon(), brought.title(), brought.lines())));
+    }
+
+    /** How much of its goal the player's team has on the quay, as far as this client sees. */
+    private static int onTheQuay() {
+        long team = SyncedProgressionState.get().id();
+        return SpaceElevatorBlockEntity.clientElevators().stream().filter(elevator -> elevator.getLinkedProgressionId() == team)
+                .flatMap(elevator -> elevator.wants().stream()).filter(Want::isGoal).mapToInt(Want::given).sum();
     }
 
     private static int slotsFor(int height) {
@@ -126,6 +140,11 @@ public final class SiteToast implements Toast {
 
     @Override
     public Visibility render(GuiGraphics g, ToastComponent toasts, long timeSinceLastVisible) {
+        if (quayBefore >= 0 && onTheQuay() != quayBefore) {
+            // Somebody delivers already: the card has nothing left to teach, even if it waited for its turn until now.
+            isExpired = true;
+            return Visibility.HIDE;
+        }
         int w = width(), h = height();
         long now = Util.getMillis();
         boolean isPlaced = ToastClearance.place(g, w, h);

@@ -11,6 +11,7 @@ import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.StageNews;
+import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.tutorial.SavedInventory;
 import net.minecraft.gametest.framework.GameTest;
@@ -25,6 +26,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -125,6 +127,35 @@ public final class StageOpeningGameTests {
         helper.runAfterDelay(15, () -> {
             helper.assertTrue(during == RocketShow.Size.ORDINARY, "the flight under way goes on, got " + during);
             helper.assertTrue(site.flight() == RocketShow.Size.STAGE && site.elevator.pad().isBusy(site.now()), "then the big one leaves by itself, got " + site.elevator.pad().show());
+            site.done();
+        });
+    }
+
+    @GameTest(template = "platform_elevator_grown", batch = BATCH, timeoutTicks = 200)
+    public static void theSiteGrowsOnceTheBigFlightIsOverAndNotBefore(GameTestHelper helper) {
+        int team = GameTestIds.next();
+        FakePlayer builder = SpaceElevatorBuildGameTests.builder(helper, team);
+        Site site = new Site(helper, team, builder, RocketElevatorGameTests.grownSite(helper, builder, team, 1));
+        List<Integer> before = new ArrayList<>();
+        site.open(2);
+        RocketMotion.Timing flight = site.elevator.pad().show().timing();
+
+        helper.runAfterDelay(5, () -> {
+            before.add(site.elevator.level());
+            site.jump(flight.liftoff);
+        });
+        helper.runAfterDelay(10, () -> {
+            before.add(site.elevator.level());
+            site.jump(flight.seated());
+        });
+        helper.runAfterDelay(15, () -> {
+            before.add(site.elevator.level());
+            helper.assertTrue(site.flight() == RocketShow.Size.STAGE, "one big flight all along, got " + site.flight());
+            site.jump(flight.end - 0.5);
+        });
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(before.equals(List.of(0, 0, 0)), "small on the crane, in the air and while it is fuelled, got " + before);
+            helper.assertTrue(site.elevator.level() == 1 && !site.elevator.pad().isBusy(site.now()), "then grown, with the rocket at rest, got level " + site.elevator.level());
             site.done();
         });
     }

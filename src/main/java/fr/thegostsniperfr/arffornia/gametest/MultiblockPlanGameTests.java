@@ -13,6 +13,7 @@ import fr.thegostsniperfr.arffornia.creative.ModCreativeTabs;
 import fr.thegostsniperfr.arffornia.item.GuideBook;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.BuildProgress;
+import fr.thegostsniperfr.arffornia.multiblock.BuildStep;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
@@ -28,6 +29,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -47,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /** The building plan of every shipped structure, and what a player learns from an unformed controller. */
@@ -322,6 +325,49 @@ public final class MultiblockPlanGameTests {
         helper.assertTrue(fluid.candidates(ModBlocks.FLUID_INPUT_PORT.get()).equals(List.of(ModBlocks.FLUID_INPUT_PORT.get())) && fluid.offered().lines().isEmpty(),
                 "No gas port in the place of the fluid input, got " + fluid.candidates(ModBlocks.FLUID_INPUT_PORT.get()));
         helper.assertTrue(drive.candidates(ModBlocks.ENERGY_INPUT_PORT.get()).contains(ModBlocks.FIREBOX.get()), "A firebox replaces the energy port, got " + drive);
+        helper.succeed();
+    }
+
+    /** The step of a player in front of a lone Smelter controller, who looks at a free place of {@code aimed} while a casing is suggested. */
+    private static BuildStep step(GameTestHelper helper, FakePlayer player, Block aimed) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        BlockPos trigger = helper.absolutePos(CONTROLLER);
+        MultiblockDefinition smelter = definition(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        MultiblockPlan plan = MultiblockPlan.of(smelter);
+        BuildProgress progress = BuildProgress.of(helper.getLevel(), trigger, smelter.shape().missing(helper.getLevel(), trigger, Direction.NORTH), plan);
+        Optional<BlockPlacement> looked = progress.next().stream().filter(placement -> placement.state().is(aimed)).findFirst();
+        Optional<BlockPlacement> suggested = progress.suggestion(Direction.NORTH, List.of(placement -> placement.state().is(ModBlocks.MACHINE_CASING.get())));
+        return BuildStep.of(progress, false, looked, suggested, player.getInventory(),
+                placement -> smelter.shape().choice(placement.state(), placement.pos().getY() - trigger.getY()).candidates(placement.state().getBlock())).orElseThrow();
+    }
+
+    private static FakePlayer carrier(GameTestHelper helper, Map<Integer, Block> carried) {
+        FakePlayer player = reader(helper, new ArrayList<>());
+        player.getInventory().selected = 0;
+        carried.forEach((slot, block) -> player.getInventory().setItem(slot, new ItemStack(block)));
+        return player;
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theStepIsAboutThePlaceThePlayerLooksAt(GameTestHelper helper) {
+        FakePlayer player = carrier(helper, Map.of(0, ModBlocks.MACHINE_CASING.get()));
+
+        BuildStep firebox = step(helper, player, ModBlocks.FIREBOX.get());
+        BuildStep casing = step(helper, player, ModBlocks.MACHINE_CASING.get());
+
+        helper.assertTrue(firebox.place().orElseThrow().state().is(ModBlocks.FIREBOX.get()) && firebox.action() == BuildStep.Action.GATHER,
+                "With casings in hand and the firebox's place in sight, no casing goes there, got " + firebox);
+        helper.assertTrue(casing.action() == BuildStep.Action.PLACE, "A casing in hand goes in its own place, got " + casing);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aBlockInTheOtherHandIsFound(GameTestHelper helper) {
+        FakePlayer player = carrier(helper, Map.of(0, ModBlocks.SMELTER_CONTROLLER.get(), Inventory.SLOT_OFFHAND, ModBlocks.MACHINE_CASING.get()));
+
+        BuildStep step = step(helper, player, ModBlocks.MACHINE_CASING.get());
+
+        helper.assertTrue(step.action() == BuildStep.Action.TAKE && step.slot() == Inventory.SLOT_OFFHAND, "Expected the casing of the other hand, got " + step);
         helper.succeed();
     }
 

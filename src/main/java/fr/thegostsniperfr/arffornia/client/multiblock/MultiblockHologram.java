@@ -12,6 +12,7 @@ import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.BuildProgress;
+import fr.thegostsniperfr.arffornia.multiblock.BuildStep;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.Formation;
@@ -20,6 +21,7 @@ import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
 import fr.thegostsniperfr.arffornia.multiblock.PlanGrid;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import fr.thegostsniperfr.arffornia.multiblock.PartChoice;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -123,8 +125,6 @@ public final class MultiblockHologram {
     private static BuildSign.Content cachedSign;
     @Nullable
     private static BlockPlacement cachedNext;
-    @Nullable
-    private static Hint cachedHint;
     private static ItemStack cachedHeld = ItemStack.EMPTY;
     @Nullable
     private static BuildSign.Laid laidSign;
@@ -361,7 +361,6 @@ public final class MultiblockHologram {
             isReady = false;
             cachedParts = List.of();
             cachedNext = null;
-            cachedHint = null;
             cachedSign = null;
             cachedChoices = Map.of();
             definition(level, trigger).ifPresent(definition -> refresh(level, trigger, definition));
@@ -399,11 +398,10 @@ public final class MultiblockHologram {
         }
     }
 
-    /** What to place next with the block in hand, and the key that does it. */
+    /** What to place next with the block in hand. */
     private static void suggest(LocalPlayer player, Direction front) {
         cachedHeld = player.getMainHandItem().copy();
         cachedNext = cachedProgress.suggestion(front, List.of(placement -> fits(cachedHeld, placement), placement -> carried(player, placement) > 0)).orElse(null);
-        cachedHint = hint(Minecraft.getInstance(), player, cachedProgress, isReady);
     }
 
     private static AABB bounds(BlockPos trigger, List<BlockPos> positions) {
@@ -439,8 +437,10 @@ public final class MultiblockHologram {
         BuildSign.Content sign = cachedSign;
         double distance = distance(player, cachedBounds);
         BlockPlacement aimed = null;
+        BuildStep step = null;
         if (distance <= GHOST_REACH) {
             aimed = progress.buried() > 0 ? null : aimed(progress, player, minecraft.hitResult).orElse(null);
+            step = BuildStep.of(progress, isReady, Optional.ofNullable(aimed), Optional.ofNullable(cachedNext), player.getInventory(), MultiblockHologram::candidates).orElse(null);
             PoseStack poseStack = event.getPoseStack();
             MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
             Vec3 origin = event.getCamera().getPosition();
@@ -451,7 +451,7 @@ public final class MultiblockHologram {
             } else {
                 ghosts(poseStack, minecraft, buffers, progress.next(), NEXT_SCALE, NEXT_ALPHA);
                 ghosts(poseStack, minecraft, buffers, progress.later(), LATER_SCALE, LATER_ALPHA);
-                outlines(poseStack, buffers, progress, aimed, trigger);
+                outlines(poseStack, buffers, progress, step == null ? Optional.empty() : step.place(), trigger);
             }
             poseStack.popPose();
         }
@@ -462,7 +462,7 @@ public final class MultiblockHologram {
         if (at != null) {
             BuildSign.Reach reach = BuildSign.Reach.of(distance);
             overlay = new Overlay(sign, reach, at, aimed == null || isToldBySign(progress, aimed) ? null : aimOverlay(event, minecraft, player, aimed, progress.wrong().contains(aimed)),
-                    reach == BuildSign.Reach.NEAR && !isTutorialGuiding() ? cachedHint : null);
+                    step != null && reach == BuildSign.Reach.NEAR && !isTutorialGuiding() ? hint(minecraft, player, step) : null);
         }
     }
 
@@ -510,32 +510,24 @@ public final class MultiblockHologram {
         return TutorialClient.INSTANCE.step() != null && TutorialClient.INSTANCE.step().visible();
     }
 
-    @Nullable
-    private static Hint hint(Minecraft minecraft, LocalPlayer player, BuildProgress progress, boolean isReady) {
-        if (isReady) {
-            return new Hint(ArfPlate.keyName(minecraft.options.keyUse), Component.translatable("gui.arffornia.plan.do.wrench"));
-        }
-        if (progress.buried() > 0 || !progress.wrong().isEmpty()) {
-            return new Hint(ArfPlate.keyName(minecraft.options.keyAttack),
-                    Component.translatable(progress.buried() > 0 ? "gui.arffornia.plan.do.break_controller" : "gui.arffornia.plan.do.break"));
-        }
-        return cachedNext == null ? null : placeHint(minecraft, player, cachedNext);
-    }
-
-    /** Place the block in hand, or first take it out; nothing when the player carries none, which the sign says. */
-    @Nullable
-    private static Hint placeHint(Minecraft minecraft, LocalPlayer player, BlockPlacement next) {
-        if (fits(player.getMainHandItem(), next)) {
-            return new Hint(ArfPlate.keyName(minecraft.options.keyUse), Component.translatable("gui.arffornia.plan.do.place", held(player.getMainHandItem())));
-        }
-        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
-            ItemStack stack = player.getInventory().items.get(slot);
-            if (fits(stack, next)) {
-                return new Hint(ArfPlate.keyName(slot < Inventory.getSelectionSize() ? minecraft.options.keyHotbarSlots[slot] : minecraft.options.keyInventory),
-                        Component.translatable("gui.arffornia.plan.do.take", held(stack)));
-            }
-        }
-        return new Hint(ArfPlate.keyName(TutorialKeys.HELP), Component.translatable("gui.arffornia.plan.do.help"));
+    /** The key of a step; the help when the player carries no block for it, since it says how to get one. */
+    private static Hint hint(Minecraft minecraft, LocalPlayer player, BuildStep step) {
+        KeyMapping key = switch (step.action()) {
+            case USE_WRENCH, PLACE -> minecraft.options.keyUse;
+            case BREAK_CONTROLLER, BREAK_WRONG -> minecraft.options.keyAttack;
+            case TAKE -> step.slot() < Inventory.getSelectionSize() ? minecraft.options.keyHotbarSlots[step.slot()]
+                    : step.slot() == Inventory.SLOT_OFFHAND ? minecraft.options.keySwapOffhand : minecraft.options.keyInventory;
+            case GATHER -> TutorialKeys.HELP;
+        };
+        Component action = switch (step.action()) {
+            case USE_WRENCH -> Component.translatable("gui.arffornia.plan.do.wrench");
+            case BREAK_CONTROLLER -> Component.translatable("gui.arffornia.plan.do.break_controller");
+            case BREAK_WRONG -> Component.translatable("gui.arffornia.plan.do.break");
+            case PLACE -> Component.translatable("gui.arffornia.plan.do.place", held(player.getInventory().getItem(step.slot())));
+            case TAKE -> Component.translatable("gui.arffornia.plan.do.take", held(player.getInventory().getItem(step.slot())));
+            case GATHER -> Component.translatable("gui.arffornia.plan.do.help");
+        };
+        return new Hint(ArfPlate.keyName(key), action);
     }
 
     private static boolean fits(ItemStack stack, BlockPlacement placement) {
@@ -573,9 +565,9 @@ public final class MultiblockHologram {
         buffers.endBatch(Sheets.translucentCullBlockSheet());
     }
 
-    /** Red: another block stands there. White: place this one now. Blue: the part under the crosshair can move or be swapped. Teal: the Wrench goes there. */
+    /** Red: another block stands there. White: the place the key hint is about. Teal: the Wrench goes there. */
     private static void outlines(PoseStack poseStack, MultiBufferSource.BufferSource buffers, BuildProgress progress,
-                                 @Nullable BlockPlacement aimed, BlockPos trigger) {
+                                 Optional<BlockPlacement> toFill, BlockPos trigger) {
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         for (BlockPlacement placement : progress.wrong()) {
             LevelRenderer.renderLineBox(poseStack, lines, new AABB(placement.pos()).inflate(0.002), 1.0F, 0.2F, 0.2F, 1.0F);
@@ -583,15 +575,12 @@ public final class MultiblockHologram {
         if (isReady) {
             LevelRenderer.renderLineBox(poseStack, lines, new AABB(trigger).inflate(0.01), 0.37F, 0.88F, 0.82F, 1.0F);
         }
-        BlockPlacement next = aimed == null ? cachedNext : aimed;
-        if (next != null && progress.wrong().isEmpty()) {
-            LevelRenderer.renderLineBox(poseStack, lines, new AABB(next.pos()).deflate(0.06), 1.0F, 1.0F, 1.0F, 1.0F);
-        }
+        toFill.ifPresent(place -> LevelRenderer.renderLineBox(poseStack, lines, new AABB(place.pos()).deflate(0.06), 1.0F, 1.0F, 1.0F, 1.0F));
         buffers.endBatch(RenderType.lines());
-        if (next != null && progress.wrong().isEmpty()) {
-            LevelRenderer.renderLineBox(poseStack, buffers.getBuffer(PlanLines.THROUGH), new AABB(next.pos()).deflate(0.06), 1.0F, 1.0F, 1.0F, HIDDEN_ALPHA);
+        toFill.ifPresent(place -> {
+            LevelRenderer.renderLineBox(poseStack, buffers.getBuffer(PlanLines.THROUGH), new AABB(place.pos()).deflate(0.06), 1.0F, 1.0F, 1.0F, HIDDEN_ALPHA);
             buffers.endBatch(PlanLines.THROUGH);
-        }
+        });
     }
 
     private static PartChoice choice(BlockPlacement placement) {

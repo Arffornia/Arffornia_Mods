@@ -133,7 +133,7 @@ public final class GuiLintRun {
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "problem_report", "problem_report_limit", "problem_report_sent", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
-            "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full");
+            "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card");
     private static final String SHEET = "machine_sheet_";
     /** Set with -PguiLintOnly: only the screens whose name starts with it, for a quick look; the full run leaves it empty. */
     private static final String ONLY = System.getProperty("arffornia.guiLint.only", "");
@@ -449,7 +449,8 @@ public final class GuiLintRun {
             case "hologram_lone" -> lookAtController(mc, LONE, 3, new ItemStack(ModItems.WRENCH.get()));
             case "hologram_half_built" -> lookAtController(mc, HALF_BUILT, 3, new ItemStack(Items.BRICKS));
             case "hologram_buried" -> lookAtController(mc, BURIED, 18, new ItemStack(ModItems.WRENCH.get()));
-            case "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full" ->
+            case "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full",
+                    "machine_sheet_card" ->
                     sheet(mc, inventory, name.substring(SHEET.length()));
             case "crafting_locked" -> {
                 CraftingMenu menu = new CraftingMenu(1, inventory);

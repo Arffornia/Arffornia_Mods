@@ -64,6 +64,31 @@ public final class ArfPlate {
         ArfKit.chamfer(g, x + line, y + line, w - 2 * line, h - 2 * line, 0, 0, 0, 0, fill);
     }
 
+    /** The thinnest border, over what is already drawn there. */
+    public static void frame(GuiGraphics g, float x, float y, float w, float h, int colour) {
+        float line = line();
+        ArfKit.chamfer(g, x, y, w, line, 0, 0, 0, 0, colour);
+        ArfKit.chamfer(g, x, y + h - line, w, line, 0, 0, 0, 0, colour);
+        ArfKit.chamfer(g, x, y, line, h, 0, 0, 0, 0, colour);
+        ArfKit.chamfer(g, x + w - line, y, line, h, 0, 0, 0, 0, colour);
+    }
+
+    /** The square an item of a recipe sits in. */
+    public static void slot(GuiGraphics g, float x, float y, float size, boolean isLit) {
+        box(g, x, y, size, size, isLit ? 0xFFFFD9A0 : 0xFF57465C, isLit ? 0xFF3A2C3E : 0xFF120C13);
+    }
+
+    /** How many of an item, in the corner at (right, bottom), over the item. */
+    public static void count(GuiGraphics g, int count, float right, float bottom) {
+        Component text = Component.literal(Integer.toString(count));
+        float width = ArfKit.width(text, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, OVER_ITEMS);
+        ArfKit.chamfer(g, right - width - 2, bottom - 9, width + 2, 9, 0, 0, 0, 0, 0xD9120C13);
+        ArfKit.centredText(g, text, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, right - 1, bottom - 9, 9, 0xFFFFFFFF, TutorialPaint.Align.RIGHT);
+        g.pose().popPose();
+    }
+
     /** A raised button: a face on a dark thickness, pushed down when {@code isPressed}. */
     public static void button(GuiGraphics g, float x, float y, float w, float h, Component label, boolean isPressed, boolean isLit) {
         int edge = isPressed ? 0xFFB9A7BE : isLit ? 0xFF9D8BA3 : KEY_EDGE;

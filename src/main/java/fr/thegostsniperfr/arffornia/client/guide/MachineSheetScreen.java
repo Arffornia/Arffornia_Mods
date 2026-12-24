@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.guide;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
 import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
@@ -105,6 +106,10 @@ public final class MachineSheetScreen extends FitScreen {
                 case "blocks" -> screen.show(PlanView.Mode.BLOCKS);
                 case "layer" -> screen.showLayer(1);
                 case "apart" -> screen.show(PlanView.Mode.APART);
+                case "card" -> {
+                    screen.show(PlanView.Mode.BLOCKS);
+                    screen.select(ModBlocks.FIREBOX.get());
+                }
                 default -> {
                 }
             }
@@ -142,8 +147,18 @@ public final class MachineSheetScreen extends FitScreen {
         refresh();
     }
 
+    void choose(Block block) {
+        sheet.choose(block);
+        sheet = MachineSheet.of(sheet.plan().definition());
+        view = view.of(sheet.plan());
+        mode = mode == PlanView.Mode.MACHINE ? PlanView.Mode.BLOCKS : mode;
+        applyView();
+        select(block);
+    }
+
     void select(@Nullable Block block) {
         selected = block;
+        tab = block == null ? tab : Tab.BLOCKS;
         if (block != null) {
             List<MachineSheet.Port> ports = sheet.ports().stream().filter(port -> port.block().state().is(block)).toList();
             if (ports.size() == 1) {
@@ -356,7 +371,31 @@ public final class MachineSheetScreen extends FitScreen {
     }
 
     private void addBody() {
-        addList();
+        if (selected != null) {
+            BlockCard.add(this, selected);
+        } else {
+            addList();
+        }
+    }
+
+    /** A quiet text button, underlined. */
+    static SheetButton link(int x, int y, Component text, Runnable action) {
+        int width = (int) Math.ceil(ArfKit.width(text, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION));
+        return new SheetButton(x, y, width, 14, text, (g, button, isLit) -> {
+            int colour = isLit ? 0xFFFFFFFF : ArfPlate.TEXT;
+            ArfKit.centredText(g, text, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, button.getX(), button.getY(), 13, colour, TutorialPaint.Align.LEFT);
+            g.fill(button.getX(), button.getY() + 12, button.getX() + width, button.getY() + 13, isLit ? colour : ArfPlate.KEY_EDGE);
+        }, action);
+    }
+
+    static SheetButton slot(int x, int y, int size, ItemStack stack, int count, boolean isPressed, Runnable action) {
+        return new SheetButton(x, y, size, size, stack.getHoverName(), (g, button, isLit) -> {
+            ArfPlate.slot(g, button.getX(), button.getY(), size, isLit || isPressed);
+            TutorialPaint.item(g, stack, button.getX() + size / 2F, button.getY() + size / 2F, PlanIcons.itemSize(size * 0.8F));
+            if (count > 1) {
+                ArfPlate.count(g, count, button.getX() + size - 1, button.getY() + size - 1);
+            }
+        }, action).tip(stack.getHoverName(), SheetButton.TipSide.ABOVE);
     }
 
     // ------------------------------------------------------------------ the list of blocks

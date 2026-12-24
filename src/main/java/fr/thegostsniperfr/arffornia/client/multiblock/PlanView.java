@@ -105,6 +105,14 @@ public final class PlanView {
         layers = plan.height();
     }
 
+    /** Another plan seen from the same place, taken apart as far as this one. */
+    public PlanView of(MultiblockPlan other) {
+        PlanView view = new PlanView(other, yaw, pitch);
+        view.zoom = zoom;
+        view.spread = spread;
+        return view;
+    }
+
     /** The room kept free beside and above the structure, for labels and buttons. */
     public void margins(float side, float top) {
         this.side = side;

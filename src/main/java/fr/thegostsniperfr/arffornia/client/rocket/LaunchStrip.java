@@ -6,7 +6,9 @@ import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
+import fr.thegostsniperfr.arffornia.rocket.RocketBone;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
+import fr.thegostsniperfr.arffornia.rocket.RocketPose;
 import fr.thegostsniperfr.arffornia.rocket.RocketTimeline;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import net.minecraft.Util;
@@ -15,14 +17,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.Locale;
+import java.util.stream.IntStream;
 
 /**
  * The thin strip of a launch, top middle: one sentence that says what the rocket does and how long until the next thing, the
- * steps as a line, and the key of the camera. It slides in for the countdown and at each new step, then goes by itself.
+ * steps as a line, and the key of the camera. It slides in for the countdown and slides away while the rocket or a board of the quay would be behind it.
  */
 public final class LaunchStrip {
     /** As wide as its sentence with the key beside it, at most {@code WIDE}, or stacked where that would take over 30 % of the window or cut the sentence. */
@@ -30,6 +34,11 @@ public final class LaunchStrip {
     /** A board's middle and half its width in blocks, and from how far it is read. */
     private static final double BOARD_Y = 3.1, BOARD_HALF = 1.6, BOARD_WITHIN = 24;
     private static final long SLIDE_MS = 260;
+    /** It stays away this long after what it hid has moved on, so that a turn of the head does not make it come and go. */
+    private static final long AWAY_MS = 1200;
+    /** Half the hull's width in blocks, and in how many places along the hull it is looked for. */
+    private static final double HULL_HALF = 2.75;
+    private static final int HULL_POINTS = 12;
     private static final int IDLE_SEGMENT = 0xFF4A3A50;
 
     /** @param steps how many steps the flight has, {@code progress} how much of step {@code index} is over */
@@ -38,6 +47,7 @@ public final class LaunchStrip {
 
     private static float slide;
     private static long lastFrame;
+    private static long awayUntil;
     /** How far down the boss bars of this frame go, or 0. */
     private static int bossBars;
     @Nullable
@@ -69,7 +79,10 @@ public final class LaunchStrip {
         }
         RocketTimeline timeline = RocketTimeline.of(seen.timing);
         int current = timeline.index(seen.seconds);
-        slide = Math.clamp(slide + (isFollowed || !hidesABoard(seen) ? elapsed : -elapsed), 0, 1);
+        if (hidesABoard(seen) || hidesTheRocket(seen)) {
+            awayUntil = now + AWAY_MS;
+        }
+        slide = Math.clamp(slide + (isFollowed || now >= awayUntil ? elapsed : -elapsed), 0, 1);
         if (slide == 0) {
             return;
         }
@@ -84,18 +97,29 @@ public final class LaunchStrip {
 
     /** The player reads one of the quay's boards, high in the middle of the picture where the strip would be. */
     private static boolean hidesABoard(RocketView site) {
+        return site.level().stands().stream().map(RocketSite.STANDS::get).anyMatch(at -> isBehindStrip(site.toWorld(at.x() / 16, BOARD_Y, at.z() / 16), BOARD_HALF, BOARD_WITHIN));
+    }
+
+    /** The rocket is off its pad and passes where the strip would be: the player looks up at it. */
+    private static boolean hidesTheRocket(RocketView site) {
+        if (site.seconds < site.timing.liftoff || site.seconds >= site.timing.seated()) {
+            return false;
+        }
+        double x = site.pose.get(RocketBone.SHIP, RocketPose.X) / 16, foot = (RocketMotion.PAD + site.pose.get(RocketBone.SHIP, RocketPose.Y)) / 16, z = site.pose.get(RocketBone.SHIP, RocketPose.Z) / 16;
+        return IntStream.rangeClosed(0, HULL_POINTS).anyMatch(i -> isBehindStrip(site.toWorld(x, foot + site.level().tip() / 16 * i / HULL_POINTS, z), HULL_HALF, Double.MAX_VALUE));
+    }
+
+    private static boolean isBehindStrip(Vec3 at, double half, double within) {
         Minecraft mc = Minecraft.getInstance();
         Camera camera = mc.gameRenderer.getMainCamera();
-        double top = Math.tan(Math.toRadians(mc.options.fov().get()) / 2), side = top * mc.getWindow().getWidth() / mc.getWindow().getHeight() * 0.3;
-        for (int stand : site.level().stands()) {
-            RocketSite.Stand at = RocketSite.STANDS.get(stand);
-            Vector3f to = site.toWorld(at.x() / 16, BOARD_Y, at.z() / 16).subtract(camera.getPosition()).toVector3f();
-            double ahead = to.dot(camera.getLookVector()), up = to.dot(camera.getUpVector()), across = Math.abs(to.dot(camera.getLeftVector()));
-            if (ahead > 1 && ahead < BOARD_WITHIN && across < side * ahead + BOARD_HALF && up + BOARD_HALF > 0.7 * top * ahead && up - BOARD_HALF < top * ahead) {
-                return true;
-            }
-        }
-        return false;
+        double top = Math.tan(Math.toRadians(mc.options.fov().get()) / 2), aspect = (double) mc.getWindow().getWidth() / mc.getWindow().getHeight();
+        Vector3f to = at.subtract(camera.getPosition()).toVector3f();
+        return isBehindStrip(to.dot(camera.getLookVector()), to.dot(camera.getUpVector()), to.dot(camera.getLeftVector()), top, aspect, half, within);
+    }
+
+    /** Whether something {@code half} blocks around a point is drawn where the strip is, for a camera that sees {@code top} blocks up at one block away. */
+    static boolean isBehindStrip(double ahead, double up, double left, double top, double aspect, double half, double within) {
+        return ahead > 1 && ahead < within && Math.abs(left) < top * aspect * 0.3 * ahead + half && up + half > 0.7 * top * ahead && up - half < top * ahead;
     }
 
     /** A boss bar is drawn down to {@code bottom} in this frame: the strip goes below it. */

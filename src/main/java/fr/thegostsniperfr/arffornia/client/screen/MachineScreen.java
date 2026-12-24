@@ -2,13 +2,13 @@ package fr.thegostsniperfr.arffornia.client.screen;
 
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.client.gui.KitContainerScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.recipe.MachineNeeds;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.material.Fluid;
@@ -21,7 +21,7 @@ import net.minecraft.world.entity.player.Inventory;
  * needs no art: slots, an energy gauge, a progress bar and the machine status; for a firebox machine its fuel slot under
  * a flame, as in a furnace, and for a machine with a tank (spec 028) a fluid gauge on the right.
  */
-public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
+public class MachineScreen extends KitContainerScreen<MachineMenu> {
     private static final int GAUGE_X = 10;
     private static final int GAUGE_Y = 17;
     private static final int GAUGE_WIDTH = 12;

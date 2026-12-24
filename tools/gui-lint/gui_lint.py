@@ -35,6 +35,8 @@ clickable targets. Checks, with the rule they implement:
   P0  toast-cover   GUI-02  a toast (ours: tips, notices, achievements) or the tutorial tracker over a widget, button or slot of the open screen:
                             the container and kit screens are shot under a tip and an achievement toast; each must be
                             drawn clear or recorded as waiting, and both drawn where there is room (1080p, scale 1-2)
+  P0  slot-border   GUI-05  two slots side by side whose borders add up: they share one line, like the vanilla inventory's, or
+                            stand apart. Counts the kit's slots and any slot-sized fill drawn by hand
       target-size   GUI-14  a clickable box under 24x24 px at GUI scale 2 (12x12 GUI px)
       near-miss     GUI-05  left edges in one panel 1 to 3 GUI px apart (meant to line up, missed)
 
@@ -50,12 +52,12 @@ from collections import defaultdict
 from PIL import Image
 
 P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing", "scroll-clip", "text-centre", "glyph-raster",
-      "glyph-ink", "toast-cover"]
+      "glyph-ink", "toast-cover", "slot-border"]
 HUD_KINDS = {"panel", "card", "chip", "keycap", "badge"}
 VANILLA_HUD_HALF = 121
 VANILLA_HUD_H = 59
 ADVISORY = ["target-size", "near-miss"]
-CONTAINERS = {"panel", "tracker", "card", "button", "tab", "badge", "keycap", "field", "widget", "well", "chip"}
+CONTAINERS = {"panel", "tracker", "card", "button", "tab", "badge", "keycap", "field", "widget", "well", "chip", "slot"}
 KIT_BORDERED = {"button", "tab", "field", "chip"}
 TOLERANCE = 1.0
 
@@ -362,6 +364,32 @@ def glyph_ink(layout, image, report):
                f"{worst[1]} column(s) and {worst[2]} row(s)")
 
 
+SLOT_SIDE = (17, 20)
+
+
+def slot_borders(layout, boxes, report):
+    """Neighbouring slot frames either overlap by the one line they share or leave a gap: touching frames draw it twice."""
+    gui = layout["guiScale"]
+
+    def is_slot(b):
+        unit = b.get("pixelScale", gui) / gui
+        w, h = b["w"] / unit, b["h"] / unit
+        return b["kind"] == "slot" or b["kind"] in ("fill", "well") and abs(w - h) < 0.01 and SLOT_SIDE[0] < w <= SLOT_SIDE[1]
+
+    slots = [b for b in boxes if is_slot(b)]
+    for side, far, across, along in (("x", right, "y", "w"), ("y", bottom, "x", "h")):
+        rows = defaultdict(list)
+        for b in slots:
+            rows[(round(b[across], 2), round(b[along], 2))].append(b)
+        for row in rows.values():
+            places = sorted({round(b[side], 3): b for b in row}.items())
+            for (_, a), (_, b) in zip(places, places[1:]):
+                unit = a.get("pixelScale", gui) / gui
+                gap = (b[side] - far(a)) / unit
+                if abs(gap + 1) > 0.02 and gap < 0.98:
+                    report("slot-border", b, f"{gap:.2f} px from the slot before it: two borders side by side (share one line, -1, or leave 1 or more)")
+
+
 def check(layout, image):
     screen_w, screen_h, scale = layout["guiWidth"], layout["guiHeight"], layout["guiScale"]
     boxes = [clipped(b) for b in layout["boxes"] if visible(b)]
@@ -509,6 +537,7 @@ def check(layout, image):
             if intersection(toast, b) > 1:
                 report("toast-cover", toast, f"over {b['kind']} {b.get('text', '')[:30]!r}".rstrip())
 
+    slot_borders(layout, boxes, report)
     text_centre(layout, image, boxes, [b for b in boxes if b["kind"] == "text" and not scrolled_off(b)], report)
 
     for need in layout.get("required", []):

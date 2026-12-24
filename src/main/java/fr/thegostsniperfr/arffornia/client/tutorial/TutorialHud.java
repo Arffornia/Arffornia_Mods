@@ -534,7 +534,7 @@ public final class TutorialHud {
         for (int i = 0; i < grid.size(); i++) {
             int cx = x + (i % 3) * GRID_CELL;
             int cy = y + (i / 3) * GRID_CELL;
-            ArfKit.slot(g, cx, cy);
+            ArfKit.slot(g, cx + 1, cy + 1);
             if (!grid.get(i).isEmpty()) {
                 g.renderItem(grid.get(i), cx + 1, cy + 1);
             }

@@ -94,7 +94,7 @@
       "about": "Restarts the tutorial first (pause menu, confirmed): the steps done in the world (crafted, placed and founded Elevator) pass by themselves, so does the goal, which is still the target, and the delivery goes on. The launch closes the screen, so that the player sees it. The Elevator opens on its Goal tab, since a goal is targeted. Opened again before the site stands whole, it shows the Build tab; its Goal tab proposes the next goals: the graph opens from there, and picking one brings the Launch button back.",
       "target_s": 75,
       "budget_s": 180,
-      "clues": ["what your Space Elevator shows", "Restart tutorial", "Click the outlined items to put them on the quay", "Press Launch"],
+      "clues": ["what your launch post shows", "Restart tutorial", "Click the outlined items to put them on the quay", "Press Launch"],
       "actions": [
         {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.restart", "confirm": "gui.arffornia.tutorial.restart.confirm", "expect_step": 5},
         {"do": "expect_guide", "hint": "tutorial.arffornia.first_steps.deliver_goal.open", "at": "arffornia:space_elevator"},

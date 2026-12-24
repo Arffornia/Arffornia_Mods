@@ -773,7 +773,7 @@ def market(z):
                 z.set(hx, F + 3, za + 2, "lantern[hanging=true,waterlogged=false]")
                 z.set(hx, F + 4, za + 2, "trim")
                 bench(z, i, sign_x, 1 if row == "west" else -1, za, facing_aisle)
-        cog(z, 0, F + 6, 25, acc)
+        cog(z, 0, F + 5, 25, acc)
         for zz in range(3, 25, 4):
             z.set(0, G, zz, acc["light"])
             z.set(-3, G, zz + 2, acc["inlay"])
@@ -887,7 +887,7 @@ def hangar(z):
             else:
                 z.slot("crate", x, F + 1, 14, "north", index=i + 1)
         for x in range(-8, 9):
-            z.set(x, G, 11, acc["inlay"])
+            z.set(x, G, 11, "shroomlight" if x in (-7, -2, 2, 7) else acc["inlay"])
         for zz in range(3, 11, 2):
             z.set(0, G, zz, acc["inlay"])
         for x in (-9, 9):
@@ -895,7 +895,7 @@ def hangar(z):
                 z.set(x, G, zz, acc["light"])
         for zz in (4, 8, 12):
             for dx in (-7, -2, 2, 7) if zz == 12 else (-6, 0, 6):
-                hang(z, dx, F + 6 if zz == 12 else F + 5, zz)
+                hang(z, dx, F + 5, zz)
         entrance_text(z, 0, F + 13.5, -1, "hangar")
         z.camera("entrance_hangar", (0.5, F + 1.62, -10.5), (0.5, F + 5, 6.5))
         z.camera("end_hangar", (0.5, F + 1.62, 11.5), (0.5, F + 20, -30))

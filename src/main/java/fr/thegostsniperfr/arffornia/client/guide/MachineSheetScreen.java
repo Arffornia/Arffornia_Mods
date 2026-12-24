@@ -499,6 +499,14 @@ public final class MachineSheetScreen extends FitScreen {
         }, action).tip(stack.getHoverName(), SheetButton.TipSide.ABOVE);
     }
 
+    /** A cell of a grid whose neighbours share its border: it answers clicks up to that line, not on it. */
+    static SheetButton gridCell(int x, int y, int size, ItemStack stack, Runnable action) {
+        return new SheetButton(x, y, size - 1, size - 1, stack.getHoverName(), (g, button, isLit) -> {
+            ArfPlate.gridCell(g, button.getX(), button.getY(), size, isLit);
+            TutorialPaint.item(g, stack, button.getX() + size / 2F, button.getY() + size / 2F, PlanIcons.itemSize(size * 0.8F));
+        }, action).tip(stack.getHoverName(), SheetButton.TipSide.ABOVE);
+    }
+
     // ------------------------------------------------------------------ the list of blocks
 
     private void addList() {

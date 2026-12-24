@@ -13,7 +13,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue KEY_ALERT;
     public static final ModConfigSpec.EnumValue<MachineMotion> MACHINE_MOTION;
     public static final ModConfigSpec.BooleanValue MACHINE_AUTO_STATIC;
-
+    public static final ModConfigSpec.EnumValue<RocketQualityChoice> ROCKET_QUALITY;
     public static final ModConfigSpec.EnumValue<TitlePlace> TITLE_PLACE;
     public static final ModConfigSpec.BooleanValue TITLE_SLIDESHOW;
     public static final ModConfigSpec.LongValue TITLE_NEWS_SEEN;
@@ -26,6 +26,11 @@ public final class ClientConfig {
     /** How much an open-machine screen moves: everything, only state changes (no arrival), or a still picture. */
     public enum MachineMotion {
         FULL, REDUCED, STATIC
+    }
+
+    /** How much smoke and detail the rocket show draws; AUTO follows the video settings and steps down when a flight is slow. */
+    public enum RocketQualityChoice {
+        AUTO, SMALL, MEDIUM, FULL
     }
 
     public enum HudCorner {
@@ -74,6 +79,11 @@ public final class ClientConfig {
         TITLE_NEWS_SEEN = builder
                 .comment("Id of the last news opened from the title screen: only a later one is marked as new.")
                 .defineInRange("newsSeen", 0L, 0L, Long.MAX_VALUE);
+        builder.pop();
+        builder.push("rocket");
+        ROCKET_QUALITY = builder
+                .comment("Smoke and detail of the rocket launches. AUTO follows the video settings and steps down when a launch is slow; /arffornia bench rocket measures which level suits this computer.")
+                .defineEnum("quality", RocketQualityChoice.AUTO);
         builder.pop();
         SPEC = builder.build();
     }

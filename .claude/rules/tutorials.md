@@ -74,4 +74,9 @@ paths:
   same path and wins), so it opens once the sandbox delivered First power. `PlacedElevators` (SavedData)
   records placed Space Elevators per progression for `team_has block`. `machine_unpowered` fires
   after 20 s without energy (`MachineBlockEntity`), `claim_entered` from FTB Chunks (`compat/ftbchunks/ClaimWatch`).
+- `first_line` (docs `specs/023-tutorials/first-line.md`) links a Smelter to an Assembler in the plot `line_v1.nbt` (same provider, `buildLine`), then
+  `first_line_home` follows the same line in the world, where only `machine_output` counts, so any layout passes. `item_obtained` fires for ground
+  pickups only: a step that waits for a stack taken from a container or a filled bucket uses the tick trigger `item_held`. A `place_block` step with
+  `facing` refuses the block pointing elsewhere (`TutorialPlotGuards.facesAsAsked`). `form_smelter` takes the Wrench back so the Assembler cannot
+  form before its own step. The `sheet` step waits for `screen_opened` `machine_sheet` (U on a controller). The `title` action closes an open container, which would hide it. Its GameTests: `FirstLineGameTests`.
 - Tutorial telemetry (spec 023, `tutorial/telemetry/`): `TutorialTelemetry` is a `TutorialHooks` that counts Prometheus metrics (never labelled by player) and queues funnel events in `TutorialEventOutbox` (SavedData) for `POST /api/tutorial/events`, flushed every 20 s, bounded to 5000 events and 14 days. A server stop or a switch to another tutorial is not recorded as the player quitting. The welcome card and the tip category switch must call `TutorialTelemetry.welcomeChoice` and `tipCategoryChanged` from their serverbound packet handlers.

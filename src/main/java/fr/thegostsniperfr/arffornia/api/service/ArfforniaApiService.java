@@ -12,6 +12,7 @@ import java.net.http.HttpRequest;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import static fr.thegostsniperfr.arffornia.config.ApiConfig.*;
 
@@ -52,7 +53,7 @@ public class ArfforniaApiService {
      * @return A CompletableFuture containing the player's data including active progression ID, or null on failure.
      */
     public CompletableFuture<ArfforniaApiDtos.PlayerData> fetchPlayerData(String playerUuid) {
-        return http.getJson("/profile/uuid/" + playerUuid, ArfforniaApiDtos.PlayerData.class, "player " + playerUuid);
+        return http.getJsonAsService("/profile/uuid/" + playerUuid, ArfforniaApiDtos.PlayerData.class, "player " + playerUuid, null);
     }
 
     /**
@@ -73,11 +74,10 @@ public class ArfforniaApiService {
 
     /** The published model; a matching {@code etag} answers 304 without a body. */
     public CompletableFuture<ArfforniaApiDtos.ModelReply> fetchProgressionModel(@Nullable String etag) {
-        HttpRequest.Builder request = http.request("/progression/model").GET();
-        if (etag != null) {
-            request.header("If-None-Match", "\"" + etag + "\"");
-        }
-        return http.send(request.build())
+        Supplier<HttpRequest.Builder> request = () -> etag == null ? http.request("/progression/model").GET()
+                : http.request("/progression/model").GET().header("If-None-Match", "\"" + etag + "\"");
+        return http.sendAuthenticated(bearer -> request.get().header("Authorization", "Bearer " + bearer).build())
+                .thenCompose(response -> response != null ? CompletableFuture.completedFuture(response) : http.send(request.get().build()))
                 .thenApply(response -> {
                     String answeredEtag = response.headers().firstValue("ETag").map(tag -> tag.replaceFirst("^W/", "").replace("\"", "")).orElse(null);
                     if (response.statusCode() != 200) {
@@ -167,7 +167,7 @@ public class ArfforniaApiService {
      * @param minecraftLanguage the player's game language (e.g. {@code fr_fr}), or null for the API default.
      */
     public CompletableFuture<ArfforniaApiDtos.MilestoneDetails> fetchMilestoneDetails(int nodeId, @Nullable String minecraftLanguage) {
-        return http.getJson("/milestone/get/" + nodeId, ArfforniaApiDtos.MilestoneDetails.class, "milestone " + nodeId,
+        return http.getJsonAsService("/milestone/get/" + nodeId, ArfforniaApiDtos.MilestoneDetails.class, "milestone " + nodeId,
                 minecraftLanguage);
     }
 

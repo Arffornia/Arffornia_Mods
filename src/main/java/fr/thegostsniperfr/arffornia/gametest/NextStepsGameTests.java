@@ -111,7 +111,7 @@ public final class NextStepsGameTests {
         String goalKey = "gametest/next_steps_" + GameTestIds.next();
         ProgressionModel published = ProgressionModels.current(player.server);
         Map<String, ProgressionModel.Rule> withGoal = new HashMap<>(published.milestones());
-        withGoal.put(goalKey, new ProgressionModel.Rule(1, List.of(), Map.of("en", "Next steps"), "minecraft:iron_ingot", Map.of("minecraft:iron_ingot", 70)));
+        withGoal.put(goalKey, new ProgressionModel.Rule(1, List.of(), Map.of("en", "Next steps"), "minecraft:iron_ingot", Map.of("minecraft:iron_ingot", 70), List.of()));
         ProgressionModels.apply(player.server, new ProgressionModel(published.version(), "gametest-next-steps", withGoal));
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
 

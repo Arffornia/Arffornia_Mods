@@ -1,8 +1,11 @@
 package fr.thegostsniperfr.arffornia.block.spaceelevator;
 
+import fr.thegostsniperfr.arffornia.progression.TargetNameSync;
+import net.minecraft.world.MenuProvider;
 import com.mojang.serialization.MapCodec;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import net.minecraft.core.GlobalPos;
@@ -12,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,6 +48,7 @@ import java.util.stream.Stream;
 
 public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedBlock {
 
+    private static final long GROW_COOLDOWN_MS = 1000;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final MapCodec<SpaceElevator> CODEC = simpleCodec(SpaceElevator::new);
@@ -115,6 +120,20 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
         return RenderShape.MODEL;
     }
 
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
+            elevator.tick();
+        }
+    }
+
+    /** The post opens its screen itself, with the goal: the game would open it for a spectator without it. */
+    @Nullable
+    @Override
+    protected MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) {
+        return null;
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pPos, BlockState pState) {
@@ -146,6 +165,9 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                     return MachineProgressions.REFUSED;
                 }
 
+                if (ServerPayloadChecks.allowRequest(serverPlayer, "grow_site", GROW_COOLDOWN_MS)) {
+                    be.grow(serverPlayer);
+                }
                 ElevatorGoals.open(serverPlayer, be);
             }
         }
@@ -165,6 +187,7 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                 be.markPlaced(player.getUUID(), pLevel.getGameTime());
                 if (!TutorialSandbox.isSandboxId(progressionId) && pLevel instanceof ServerLevel serverLevel) {
                     PlacedElevators.get(serverLevel.getServer()).add(progressionId, GlobalPos.of(pLevel.dimension(), pPos));
+                    TargetNameSync.sendToTeam(serverLevel.getServer(), progressionId);
                 }
             }
         }
@@ -177,6 +200,9 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                 PlacedElevators.get(serverLevel.getServer()).remove(GlobalPos.of(pLevel.dimension(), pPos));
             }
             if (pLevel.getBlockEntity(pPos) instanceof SpaceElevatorBlockEntity be) {
+                if (pLevel instanceof ServerLevel serverLevel) {
+                    TargetNameSync.sendToTeam(serverLevel.getServer(), be.getLinkedProgressionId());
+                }
                 NonNullList<ItemStack> items = NonNullList.create();
                 for (int i = 0; i < be.itemHandler.getSlots(); i++) {
                     items.add(be.itemHandler.getStackInSlot(i));

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.block.spaceelevator;
 
+import fr.thegostsniperfr.arffornia.api.ApiText;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos.MilestoneDetails;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
@@ -15,8 +16,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
@@ -25,19 +30,47 @@ import java.util.function.Consumer;
  * the server thread.
  */
 public final class ElevatorGoals {
+    private static final int READ_AGAIN_TICKS = 1200, TRY_AGAIN_TICKS = 100;
+    /** By post, then by whether the text is French: the client names its language, so its own word would be no limit. Server thread only. */
+    private static final Map<SpaceElevatorBlockEntity, Map<Boolean, Read>> READS = new WeakHashMap<>();
+
+    private record Read(int id, int tick, CompletableFuture<MilestoneDetails> details) {
+        /** A read under way or failed is good for a shorter while. */
+        boolean isFresh(int now) {
+            return now - tick < (details.getNow(null) != null ? READ_AGAIN_TICKS : TRY_AGAIN_TICKS);
+        }
+    }
+
+    /** The last time the website was asked for the row id of {@code target}, by post. Server thread only. */
+    private static final Map<SpaceElevatorBlockEntity, IdRead> ID_READS = new WeakHashMap<>();
+
+    private record IdRead(String target, int tick, CompletableFuture<Void> done) {
+    }
+
     private ElevatorGoals() {
     }
 
     public static void open(ServerPlayer player, SpaceElevatorBlockEntity elevator) {
-        MinecraftServer server = player.server;
         long progressionId = elevator.getLinkedProgressionId();
         if (TutorialSandbox.isEnding(progressionId)) {
             return;
         }
+        withTargetId(player.server, elevator, () -> openNow(player, elevator));
+    }
+
+    /** Runs {@code then} once the website was asked for the id of the team's goal, whatever it answered; asked once for uses close together. */
+    private static void withTargetId(MinecraftServer server, SpaceElevatorBlockEntity elevator, Runnable then) {
+        long progressionId = elevator.getLinkedProgressionId();
         if (lacksTargetId(server, progressionId)) {
-            Progressions.refreshProgression(server, progressionId).whenCompleteAsync((ignored, error) -> openNow(player, elevator), server);
+            String target = String.valueOf(Progressions.find(server, progressionId).orElseThrow().targetKey());
+            IdRead last = ID_READS.get(elevator);
+            if (last == null || !last.target().equals(target) || server.getTickCount() - last.tick() >= TRY_AGAIN_TICKS) {
+                last = new IdRead(target, server.getTickCount(), Progressions.refreshProgression(server, progressionId));
+                ID_READS.put(elevator, last);
+            }
+            last.done().whenCompleteAsync((ignored, error) -> then.run(), server);
         } else {
-            openNow(player, elevator);
+            then.run();
         }
     }
 
@@ -54,6 +87,7 @@ public final class ElevatorGoals {
 
     /** Sends the current goal to every player who has an Elevator of {@code progressionId} open. */
     public static void refreshOpen(MinecraftServer server, long progressionId) {
+        SpaceElevatorBlockEntity.loaded(server, progressionId).ifPresent(SpaceElevatorBlockEntity::refreshQuay);
         if (lacksTargetId(server, progressionId)) {
             return;
         }
@@ -101,30 +135,51 @@ public final class ElevatorGoals {
         }
         Optional<ProgressionSnapshot> progression = Progressions.find(server, progressionId);
         if (progression.isEmpty() || !progression.get().hasOpenTarget()) {
-            ProgressionModel model = ProgressionModels.current(server);
-            show(elevator, ElevatorGoal.choose(progression.map(known -> model.nextGoals(known, ElevatorGoal.MAX_NEXT)).orElseGet(List::of).stream()
-                    .map(key -> new ElevatorGoal.Next(key, model.titleOf(key, language), model.milestones().get(key).icon())).toList()), shown);
+            show(elevator, ElevatorGoal.choose(progression.map(known -> next(server, known, language)).orElseGet(List::of)), shown);
             return;
         }
         Integer targetId = progression.get().currentMilestoneId();
         if (targetId == null) {
-            show(elevator, ElevatorGoal.target(null), shown);
+            show(elevator, ElevatorGoal.target(null, next(server, progression.get(), language)), shown);
             return;
         }
-        ProgressionBackends.get().fetchMilestoneDetails(targetId, language).exceptionally(error -> null).thenAcceptAsync(details -> {
+        details(server, elevator, targetId, language).thenAcceptAsync(details -> {
             if (elevator.isRemoved()) {
                 return;
             }
-            boolean isCurrent = Progressions.find(server, progressionId)
-                    .filter(now -> now.hasOpenTarget() && targetId.equals(now.currentMilestoneId())).isPresent();
-            if (isCurrent) {
+            Optional<ProgressionSnapshot> current = Progressions.find(server, progressionId)
+                    .filter(now -> now.hasOpenTarget() && targetId.equals(now.currentMilestoneId()));
+            if (current.isPresent()) {
                 // A website that just went down must not take a goal the team can still deliver away.
                 MilestoneDetails known = elevator.getCachedMilestoneDetails();
-                show(elevator, ElevatorGoal.target(details == null && known != null && known.id() == targetId ? known : details), shown);
+                show(elevator, ElevatorGoal.target(details == null && known != null && known.id() == targetId ? known : details,
+                        next(server, current.get(), language)), shown);
             } else {
                 load(player, elevator, shown);
             }
         }, server);
+    }
+
+    /** From the last read while it is fresh: every use of the post comes here, and all teams share the website's limit. */
+    private static CompletableFuture<MilestoneDetails> details(MinecraftServer server, SpaceElevatorBlockEntity elevator, int id, String language) {
+        Map<Boolean, Read> reads = READS.computeIfAbsent(elevator, post -> new HashMap<>());
+        boolean isFrench = "fr".equals(ApiText.toApiLocale(language));
+        Read last = reads.get(isFrench);
+        if (last == null || last.id() != id || !last.isFresh(server.getTickCount())) {
+            last = new Read(id, server.getTickCount(), ProgressionBackends.get().fetchMilestoneDetails(id, language).exceptionally(error -> null));
+            reads.put(isFrench, last);
+        }
+        return last.details();
+    }
+
+    /** What the team can target instead of its present goal, if it has one. */
+    private static List<ElevatorGoal.Next> next(MinecraftServer server, ProgressionSnapshot progression, String language) {
+        ProgressionModel model = ProgressionModels.current(server);
+        return model.nextGoals(progression, ElevatorGoal.MAX_NEXT + 1).stream().filter(key -> !progression.hasOpenTarget() || !key.equals(progression.targetKey()))
+                .limit(ElevatorGoal.MAX_NEXT).map(key -> {
+                    ProgressionModel.Rule rule = model.milestones().get(key);
+                    return new ElevatorGoal.Next(key, model.titleOf(key, language), rule.icon(), rule.unlocks(), rule.deliver());
+                }).toList();
     }
 
     private static void show(SpaceElevatorBlockEntity elevator, ElevatorGoal goal, Consumer<ElevatorGoal> shown) {

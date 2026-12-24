@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
+import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -27,6 +28,7 @@ final class MachineGuide {
     enum Stage {
         FUEL,
         INPUT,
+        FLUID,
         WORKING,
         OUTPUT;
 
@@ -38,12 +40,12 @@ final class MachineGuide {
     private MachineGuide() {
     }
 
-    /** What the machine lacks says what to do next: the fire first, then the recipe. */
-    static Stage stage(boolean hasResult, boolean running, boolean lacksFire) {
+    /** What the machine lacks says what to do next: the fire first, then the recipe. {@code lacksFluid}: only its fluid is missing. */
+    static Stage stage(boolean hasResult, boolean running, boolean lacksFire, boolean lacksFluid) {
         if (hasResult) {
             return Stage.OUTPUT;
         }
-        return running ? Stage.WORKING : lacksFire ? Stage.FUEL : Stage.INPUT;
+        return running ? Stage.WORKING : lacksFire ? Stage.FUEL : lacksFluid ? Stage.FLUID : Stage.INPUT;
     }
 
     static TutorialWidgetHost.Guidance guide(AbstractContainerScreen<?> screen, MachineMenu menu) {
@@ -54,10 +56,11 @@ final class MachineGuide {
         Predicate<ItemStack> ingredient = ingredientOf(menu);
         boolean running = MachineStatus.byOrdinal(menu.data().get(MachineData.STATUS)) == MachineStatus.RUNNING;
         boolean lacksFire = menu.hasFuel() && menu.data().get(MachineData.BURN) == 0 && fuelSlot.stream().noneMatch(Slot::hasItem);
-        Stage stage = stage(results.stream().anyMatch(Slot::hasItem), running, lacksFire);
+        Stage stage = stage(results.stream().anyMatch(Slot::hasItem), running, lacksFire, lacksFluid(menu));
         List<Slot> outlined = new ArrayList<>(switch (stage) {
             case FUEL -> fuelSlot;
             case INPUT -> menu.slots.subList(0, inputs);
+            case FLUID -> List.of();
             case WORKING, OUTPUT -> results;
         });
         if (stage == Stage.FUEL) {
@@ -81,13 +84,24 @@ final class MachineGuide {
         return menu.slots.stream().filter(slot -> slot.container instanceof Inventory && slot.hasItem() && wanted.test(slot.getItem())).toList();
     }
 
-    private static Predicate<ItemStack> ingredientOf(MachineMenu menu) {
+    /** The slots hold the ingredients of a recipe whose fluid the tank does not have. */
+    private static boolean lacksFluid(MachineMenu menu) {
+        List<Slot> inputs = menu.slots.subList(0, menu.layout().inputs());
+        return recipesOf(menu).stream().anyMatch(recipe -> recipe.fluidIngredients().stream().anyMatch(fluid -> fluid.amount() > menu.data().get(MachineData.FLUID_AMOUNT))
+                && recipe.ingredients().stream().allMatch(needed -> inputs.stream().anyMatch(slot -> needed.test(slot.getItem()))));
+    }
+
+    private static List<MachineRecipe> recipesOf(MachineMenu menu) {
         var level = Minecraft.getInstance().level;
         if (level == null || !(level.getBlockEntity(menu.pos()) instanceof MachineBlockEntity machine)) {
-            return stack -> false;
+            return List.of();
         }
-        return stack -> level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream().map(RecipeHolder::value)
-                .filter(recipe -> recipe.machine().equals(machine.type().id()))
-                .anyMatch(recipe -> recipe.ingredients().stream().anyMatch(needed -> needed.ingredient().test(stack)));
+        return level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream().map(RecipeHolder::value)
+                .filter(recipe -> recipe.machine().equals(machine.type().id())).toList();
+    }
+
+    private static Predicate<ItemStack> ingredientOf(MachineMenu menu) {
+        List<MachineRecipe> recipes = recipesOf(menu);
+        return stack -> recipes.stream().anyMatch(recipe -> recipe.ingredients().stream().anyMatch(needed -> needed.ingredient().test(stack)));
     }
 }

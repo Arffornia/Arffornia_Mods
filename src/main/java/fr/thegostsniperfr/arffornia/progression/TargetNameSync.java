@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.i18n.LanguageWatch;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -29,8 +30,13 @@ public final class TargetNameSync {
     /** Call on the server thread. */
     public static void send(ServerPlayer player) {
         LANGUAGES.remember(player.getUUID(), player.clientInformation().language());
-        PacketDistributor.sendToPlayer(player, goalOf(player));
+        PacketDistributor.sendToPlayer(player, goalOf(player).withSite(PlacedElevators.get(player.server).has(Progressions.activeProgressionOf(player))));
         PacketDistributor.sendToPlayer(player, TutorialSandbox.goalsOf(player));
+    }
+
+    /** To every online player whose team {@code progressionId} is. Call on the server thread. */
+    public static void sendToTeam(MinecraftServer server, long progressionId) {
+        server.getPlayerList().getPlayers().stream().filter(player -> Progressions.activeProgressionOf(player) == progressionId).forEach(TargetNameSync::send);
     }
 
     /** What the HUD line says for {@code player}: their team's open target, else that a goal is to be chosen. */

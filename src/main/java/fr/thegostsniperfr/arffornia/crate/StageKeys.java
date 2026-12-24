@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.crate;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.compat.ftbteams.FTBTeamsParty;
 import fr.thegostsniperfr.arffornia.item.CrateKeyItem;
+import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.shop.InventoryRoom;
 import fr.thegostsniperfr.arffornia.shop.LootStash;
@@ -18,6 +19,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
 import java.util.List;
@@ -54,7 +56,7 @@ public final class StageKeys {
         }
         rememberRoster(server, progressionId);
         StageKeyLedger ledger = StageKeyLedger.get(server);
-        Set<UUID> members = ledger.roster(progressionId).map(StageKeys::currentMembers).orElse(Set.of());
+        Set<UUID> members = membersOf(server, progressionId);
         if (members.isEmpty()) {
             Arffornia.LOGGER.warn("Progression {} completed stage(s) {}..{} but none of its players is known: no Stage Crate key", progressionId, fromOpen, toOpen - 1);
             return;
@@ -87,7 +89,8 @@ public final class StageKeys {
         List<Integer> stages = owed.stream().map(StageKeyLedger.Owed::stage).toList();
         List<ItemStack> keys = CrateKeyItem.stacks(CRATE, player, stages.size());
         for (int stage : stages) {
-            player.sendSystemMessage(Component.translatable("chat.arffornia.stage_key.granted", stage).withStyle(ChatFormatting.GREEN));
+            PacketDistributor.sendToPlayer(player, new ClientboundTeamNewsPacket(keys.getFirst().copy(), Component.translatable("toast.arffornia.stage_key.title", stage),
+                    List.of(Component.translatable("toast.arffornia.stage_key"))));
         }
         if (TutorialDimension.hasPlotInventory(player)) {
             LootStash.add(player, keys);
@@ -142,6 +145,11 @@ public final class StageKeys {
         }
         Optional<UUID> party = votes.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
         return Optional.of(new StageKeyLedger.Roster(party, uuids));
+    }
+
+    /** The team's players as last seen, online or not; empty for one nobody was seen in. */
+    public static Set<UUID> membersOf(MinecraftServer server, long progressionId) {
+        return StageKeyLedger.get(server).roster(progressionId).map(StageKeys::currentMembers).orElse(Set.of());
     }
 
     private static Set<UUID> currentMembers(StageKeyLedger.Roster roster) {

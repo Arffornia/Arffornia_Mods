@@ -27,7 +27,7 @@ paths:
   player and those tracking them (`TutorialUi.hideBody`, cleared on `cinematic_done`), the client cancels the render and
   the name tag (`CinematicBodies`) and drops effect particles (`LivingEntityEffectParticlesMixin`). Screenshots: `make tutorial-screens` (EN and FR into `build/tutorials`);
   on NixOS run it as `nix develop -c make tutorial-screens` (the devShell sets `LD_LIBRARY_PATH` and `__GLX_VENDOR_LIBRARY_NAME=mesa` for `Xvfb`).
-- Tutorial playthrough (`client/playthrough/`): `nix develop -c make playthrough TUT=new_player|first_steps` plays a tutorial
+- Tutorial playthrough (`client/playthrough/`): `nix develop -c make playthrough TUT=new_player|first_steps|first_line` plays a tutorial
   as a player would under Xvfb: real key and mouse events through `xdotool` (current bindings, modifiers included),
   container clicks through the client game mode, walking along a path of visible blocks, text found where it is drawn
   (`ScreenText`, fed by `GuiGraphicsTextMixin` only during a run) and on the viewer page (`PlaythroughWeb`, read-only).
@@ -49,6 +49,8 @@ paths:
   In the world it also fails when nothing on screen leads to the outlined block, except to a landmark without a trail.
   `wait_screen` with `recipe` wants the recipe beside that screen; `expect_no_screen` wants the world in view and
   `expect_toast` (`text`) a message on screen.
+  `start.then` lists actions done after the welcome card; `place` with `against` (a side) sneaks and clicks that neighbour; `wait_item` uses the held item
+  on a target until the player has `item`. `point_at` rests the pointer on an item, `take_all` can name one `item`.
   `page_wheel_after_key` (`key`: X key name or code) fails when the page changes size on a wheel turn after that key.
   `page_done` marks the tour's goal as done by the team. A `text` is a lang key, plain text or `{"en", "fr"}`;
   `PLAYTHROUGH_LANG=fr_fr` plays in French, without the clue check (clues are in English). Actions for the rewind and

@@ -101,5 +101,27 @@ class TextCentreTest(unittest.TestCase):
             self.assertEqual([check for check, _ in run_text_centre(text, baseline=21)], ["text-centre"])
 
 
+def slot_border_checks(kind, size, pitch):
+    """What a 2 x 2 grid of slots of this kind, frame size and pitch fails."""
+    boxes = [{"order": i, "kind": kind, "x": 10 + i % 2 * pitch, "y": 10 + i // 2 * pitch, "w": size, "h": size, "pixelScale": GUI} for i in range(4)]
+    found = []
+    gui_lint.slot_borders({"guiScale": GUI}, boxes, lambda check, box, detail: found.append(check))
+    return found
+
+
+class SlotBorders(unittest.TestCase):
+    def test_slots_that_share_their_border_line_pass(self):
+        self.assertEqual(slot_border_checks("slot", 19, 18), [])
+
+    def test_slots_that_stand_apart_pass(self):
+        self.assertEqual(slot_border_checks("slot", 24, 27), [])
+
+    def test_frames_that_touch_draw_the_border_twice(self):
+        self.assertEqual(set(slot_border_checks("slot", 18, 18)), {"slot-border"})
+
+    def test_frames_drawn_by_hand_as_fills_are_caught_too(self):
+        self.assertEqual(set(slot_border_checks("fill", 18, 18)), {"slot-border"})
+
+
 if __name__ == "__main__":
     unittest.main()

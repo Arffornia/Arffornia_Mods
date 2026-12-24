@@ -1,0 +1,216 @@
+package fr.thegostsniperfr.arffornia.client.rocket;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import fr.thegostsniperfr.arffornia.Arffornia;
+import net.minecraft.Util;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.client.settings.KeyModifier;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * The guided view: it reads the show's clock and never drives it. It starts by itself only for the player who pressed
+ * Launch; one key joins it from wherever the player stands and leaves it at once, as many times as wanted.
+ */
+@EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
+final class RocketCamera {
+    /** With Control, because every letter alone already does something in the pack; K alone is Iris's shader switch. */
+    static final KeyMapping KEY = new KeyMapping("key.arffornia.rocket_camera", KeyConflictContext.IN_GAME, KeyModifier.CONTROL, InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_K, "key.category.arffornia");
+    private static final double OFFER_WITHIN = 200;
+    private static final float JOIN_SECONDS = 1;
+    /** The server may first have to hand the goal in to the website. */
+    private static final long LAUNCH_ANSWER_MS = 10_000;
+    private static final int BOSS_BAR_HEIGHT = 5;
+
+    private static final RocketFilm film = new RocketFilm();
+    @Nullable
+    private static Entity eye;
+    /** The flight watched; another rocket leaving nearby does not pull the view away. */
+    @Nullable
+    private static RocketView watched;
+    private static long joinedAt;
+    private static long awaitsLaunchUntil;
+    private static Vec3 joinedFrom = Vec3.ZERO;
+    private static float joinedYaw;
+    private static float joinedPitch;
+    private static float fov;
+
+    private RocketCamera() {
+    }
+
+    @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    static final class Setup {
+        private Setup() {
+        }
+
+        @SubscribeEvent
+        static void onKeys(RegisterKeyMappingsEvent event) {
+            event.register(KEY);
+        }
+
+        @SubscribeEvent
+        static void onLayers(RegisterGuiLayersEvent event) {
+            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "rocket_camera"), (graphics, delta) -> strip(graphics));
+        }
+    }
+
+    /** The benchmark or a film holds the view: no glide, and no leaving between flights. */
+    private static boolean scripted() {
+        return RocketBench.running() || RocketFilmRun.running();
+    }
+
+    static boolean active() {
+        return eye != null;
+    }
+
+    static void joinNextLaunch() {
+        awaitsLaunchUntil = Util.getMillis() + LAUNCH_ANSWER_MS;
+    }
+
+    static void join() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || eye != null) {
+            return;
+        }
+        watched = RocketClient.nearestLaunch() != null ? RocketClient.nearestLaunch() : RocketClient.nearest(false);
+        if (watched == null) {
+            return;
+        }
+        joinedFrom = mc.gameRenderer.getMainCamera().getPosition();
+        joinedYaw = mc.gameRenderer.getMainCamera().getYRot();
+        joinedPitch = mc.gameRenderer.getMainCamera().getXRot();
+        joinedAt = System.nanoTime();
+        eye = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, mc.level);
+        eye.setPos(joinedFrom);
+        mc.setCameraEntity(eye);
+    }
+
+    static void leave() {
+        if (eye == null) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.getCameraEntity() == eye) {
+            mc.setCameraEntity(mc.player);
+        }
+        eye = null;
+        watched = null;
+    }
+
+    /** Called once per frame, after the pose of the frame is known. */
+    static void frame() {
+        if (eye == null) {
+            return;
+        }
+        if (Minecraft.getInstance().getCameraEntity() != eye) {
+            eye = null;
+            return;
+        }
+        film.at(watched.timing, watched.seconds, watched.pose, RocketClient.clock());
+        Vec3 to = watched.toWorld(film.x, film.y, film.z);
+        double dx = film.lookX - film.x, dy = film.lookY - film.y, dz = film.lookZ - film.z;
+        float yaw = (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG) + watched.yaw, pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
+        float u = scripted() ? 1 : Math.min(1, (System.nanoTime() - joinedAt) / 1e9F / JOIN_SECONDS);
+        u = u * u * (3 - 2 * u);
+        place(new Vec3(Mth.lerp(u, joinedFrom.x, to.x), Mth.lerp(u, joinedFrom.y, to.y), Mth.lerp(u, joinedFrom.z, to.z)),
+                Mth.rotLerp(u, joinedYaw, yaw), Mth.lerp(u, joinedPitch, pitch));
+        fov = (float) film.fov;
+    }
+
+    private static void place(Vec3 at, float yaw, float pitch) {
+        eye.setPos(at);
+        eye.setYRot(yaw);
+        eye.setXRot(pitch);
+        eye.setOldPosAndRot();
+    }
+
+    @SubscribeEvent
+    static void onTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean pressed = false;
+        while (KEY.consumeClick()) {
+            pressed = true;
+        }
+        boolean hasLaunched = Util.getMillis() < awaitsLaunchUntil && mc.screen == null && offered(mc);
+        if (pressed || hasLaunched) {
+            awaitsLaunchUntil = 0;
+        }
+        if (pressed) {
+            toggle();
+        } else if (hasLaunched) {
+            join();
+        } else if (eye != null && (!RocketClient.sites().contains(watched) || !scripted() && !watched.launching() || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0)) {
+            leave();
+        }
+    }
+
+    static void toggle() {
+        if (eye != null) {
+            leave();
+        } else if (offered(Minecraft.getInstance())) {
+            join();
+        }
+    }
+
+    private static boolean offered(Minecraft mc) {
+        return offer(mc) != null;
+    }
+
+    private static void strip(GuiGraphics graphics) {
+        LaunchStrip.render(graphics, scripted() ? null : eye != null ? watched : offer(Minecraft.getInstance()), eye != null);
+    }
+
+    @SubscribeEvent
+    static void onBossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
+        LaunchStrip.clearOfBossBar(event.getY() + BOSS_BAR_HEIGHT);
+    }
+
+    @SubscribeEvent
+    static void onFov(ViewportEvent.ComputeFov event) {
+        if (eye != null && event.usedConfiguredFov()) {
+            event.setFOV(fov);
+        }
+    }
+
+    /** The guided view has no hearts, no hotbar and no hand: the experience bar goes too. */
+    @SubscribeEvent
+    static void onLayer(RenderGuiLayerEvent.Pre event) {
+        if (active() && (event.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR) || event.getName().equals(VanillaGuiLayers.EXPERIENCE_LEVEL))) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onHand(RenderHandEvent event) {
+        if (eye != null) {
+            event.setCanceled(true);
+        }
+    }
+
+    @Nullable
+    private static RocketView offer(Minecraft mc) {
+        RocketView flight = RocketClient.nearestLaunch();
+        return flight != null && mc.player != null && mc.player.position().distanceTo(flight.centre) < OFFER_WITHIN ? flight : null;
+    }
+}

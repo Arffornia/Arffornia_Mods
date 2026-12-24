@@ -10,7 +10,7 @@ import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.client.multiblock.AssemblerRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.BuiltBlocksRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockMachineRenderer;
-import fr.thegostsniperfr.arffornia.client.multiblock.SpaceElevatorRenderer;
+import fr.thegostsniperfr.arffornia.client.rocket.QuayRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.SettlingTankRenderer;
 import fr.thegostsniperfr.arffornia.client.multiblock.TunnelKilnRenderer;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
@@ -93,7 +93,6 @@ public class ArfforniaClient {
         event.register(CrateRenderer.BASE);
         event.register(CrateRenderer.LID);
         event.register(CrateRenderer.SEAMS);
-        SpaceElevatorRenderer.registerAdditional(event);
     }
 
     @SubscribeEvent
@@ -114,7 +113,7 @@ public class ArfforniaClient {
         event.registerBlockEntityRenderer(ModBlockEntities.SETTLING_TANK_BE.get(), context -> new SettlingTankRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.TUNNEL_KILN_BE.get(), context -> new TunnelKilnRenderer());
         event.registerBlockEntityRenderer(ModBlockEntities.CRATE_BE.get(), CrateRenderer::new);
-        event.registerBlockEntityRenderer(ModBlockEntities.SPACE_ELEVATOR_BE.get(), context -> new SpaceElevatorRenderer());
+        event.registerBlockEntityRenderer(ModBlockEntities.SPACE_ELEVATOR_BE.get(), QuayRenderer::new);
         if (ModList.get().isLoaded(CreateCompat.MOD_ID)) {
             KineticPortGear.register(event);
         }

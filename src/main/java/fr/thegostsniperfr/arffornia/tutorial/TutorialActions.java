@@ -82,6 +82,10 @@ final class TutorialActions {
         switch (action.type()) {
             case "message" -> player.sendSystemMessage(text(action.args().get("text")).render(language));
             case "title" -> {
+                // A title is drawn behind the open screen, so a machine left open would hide it.
+                if (player.containerMenu != player.inventoryMenu) {
+                    player.closeContainer();
+                }
                 player.connection.send(new ClientboundSetTitleTextPacket(inOurFont(text(action.args().get("text")).render(language), TITLE_FONT)));
                 if (action.args().has("subtitle")) {
                     player.connection.send(new ClientboundSetSubtitleTextPacket(inOurFont(text(action.args().get("subtitle")).render(language), SUBTITLE_FONT)));

@@ -1,0 +1,85 @@
+{
+  "format": "arffornia.tutorial/1",
+  "id": "arffornia:first_line_home",
+  "version": 1,
+  "title": "tutorial.arffornia.first_line_home.title",
+  "minutes": 30,
+  "space": {
+    "type": "world"
+  },
+  "requires": [],
+  "rewards": [],
+  "steps": [
+    {
+      "id": "smelter",
+      "objective": "tutorial.arffornia.first_line_home.smelter.objective",
+      "hint": "tutorial.arffornia.first_line_home.smelter.hint",
+      "on_enter": [
+        {
+          "type": "hud",
+          "icon": "arffornia:smelter_controller"
+        }
+      ],
+      "complete_when": {
+        "trigger": "machine_output",
+        "machine": "arffornia:smelter"
+      },
+      "on_complete": [
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ],
+      "skip_if": [
+        {
+          "type": "has_item",
+          "item": "arffornia:tarred_plank"
+        }
+      ]
+    },
+    {
+      "id": "assembler",
+      "objective": "tutorial.arffornia.first_line_home.assembler.objective",
+      "hint": "tutorial.arffornia.first_line_home.assembler.hint",
+      "on_enter": [
+        {
+          "type": "hud",
+          "icon": "arffornia:assembler_controller"
+        }
+      ],
+      "complete_when": {
+        "trigger": "machine_output",
+        "machine": "arffornia:assembler"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.first_line_home.assembler.toast",
+          "icon": "arffornia:tarred_plank"
+        },
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ],
+      "skip_if": [
+        {
+          "type": "has_item",
+          "item": "arffornia:tarred_plank"
+        }
+      ]
+    }
+  ]
+}

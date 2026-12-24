@@ -3,11 +3,13 @@ package fr.thegostsniperfr.arffornia.progression;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.Comparator;
@@ -86,6 +88,12 @@ public final class PlacedElevators extends SavedData {
 
     public boolean has(long progressionId) {
         return !placed.getOrDefault(progressionId, Map.of()).isEmpty();
+    }
+
+    /** Whether another team's Elevator stands within {@code distance} blocks to the side, in a chunk that is not loaded. */
+    public boolean isUnseenNear(ServerLevel level, BlockPos pos, int distance) {
+        return placed.values().stream().flatMap(positions -> positions.keySet().stream()).filter(at -> at.dimension() == level.dimension()).map(GlobalPos::pos)
+                .anyMatch(at -> Math.abs(at.getX() - pos.getX()) <= distance && Math.abs(at.getZ() - pos.getZ()) <= distance && !level.isLoaded(at));
     }
 
     /** Where the team's Elevator stands, the first one when an older world holds several. */

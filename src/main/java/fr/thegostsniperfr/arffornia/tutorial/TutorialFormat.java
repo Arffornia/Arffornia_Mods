@@ -37,9 +37,10 @@ public final class TutorialFormat {
     public static final Map<String, Trigger> TRIGGERS = Map.ofEntries(
             Map.entry("enter_area", new Trigger(Args.of(Set.of("area"), NONE), Source.TICK)),
             Map.entry("interact_block", new Trigger(Args.of(NONE, Set.of("block")), Source.EVENT)),
-            Map.entry("place_block", new Trigger(Args.of(NONE, Set.of("block", "pos")), Source.EVENT)),
+            Map.entry("place_block", new Trigger(Args.of(NONE, Set.of("block", "pos", "facing")), Source.EVENT)),
             Map.entry("break_block", new Trigger(Args.of(NONE, Set.of("block")), Source.EVENT)),
             Map.entry("item_obtained", new Trigger(Args.of(NONE, Set.of("item", "count")), Source.EVENT)),
+            Map.entry("item_held", new Trigger(Args.of(Set.of("item"), Set.of("count")), Source.TICK)),
             Map.entry("item_crafted", new Trigger(Args.of(NONE, Set.of("item", "count")), Source.EVENT)),
             Map.entry("machine_output", new Trigger(Args.of(NONE, Set.of("machine", "count")), Source.EVENT)),
             Map.entry("multiblock_formed", new Trigger(Args.of(NONE, Set.of("multiblock")), Source.EVENT)),
@@ -94,7 +95,7 @@ public final class TutorialFormat {
     public static final Map<String, Args> SOLUTIONS = Map.ofEntries(
             Map.entry("target_milestone", Args.of(Set.of("milestone"), NONE)),
             Map.entry("deliver_milestone", Args.of(Set.of("milestone"), NONE)),
-            Map.entry("place_block", Args.of(Set.of("pos", "block"), NONE)),
+            Map.entry("place_block", Args.of(Set.of("pos", "block"), Set.of("facing"))),
             Map.entry("build_elevator", Args.of(NONE, Set.of("phase"))),
             Map.entry("break_block", Args.of(Set.of("pos"), NONE)),
             Map.entry("interact_block", Args.of(Set.of("pos"), Set.of("item"))),

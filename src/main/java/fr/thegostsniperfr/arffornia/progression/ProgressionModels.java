@@ -16,7 +16,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 public final class ProgressionModels extends SavedData {
     private static final String NAME = Arffornia.MODID + "_progression_model";
     /** Raised when the model keeps more of the website's document: a copy saved before is read again whole, not answered 304. */
-    private static final int FORMAT = 3;
+    static final int FORMAT = 4;
     private static final long MIN_FETCH_INTERVAL_MS = 60_000;
 
     private static boolean fetching;
@@ -29,7 +29,7 @@ public final class ProgressionModels extends SavedData {
                 new SavedData.Factory<>(ProgressionModels::new, ProgressionModels::load, null), NAME);
     }
 
-    private static ProgressionModels load(CompoundTag tag, HolderLookup.Provider registries) {
+    static ProgressionModels load(CompoundTag tag, HolderLookup.Provider registries) {
         ProgressionModels models = new ProgressionModels();
         ProgressionModel.CODEC.parse(NbtOps.INSTANCE, tag.get("model"))
                 .resultOrPartial(error -> Arffornia.LOGGER.error("Could not read the saved progression model: {}", error))
@@ -43,6 +43,10 @@ public final class ProgressionModels extends SavedData {
         tag.putInt("format", FORMAT);
         tag.put("model", ProgressionModel.CODEC.encodeStart(NbtOps.INSTANCE, model).getOrThrow());
         return tag;
+    }
+
+    ProgressionModel model() {
+        return model;
     }
 
     public static ProgressionModel current(MinecraftServer server) {

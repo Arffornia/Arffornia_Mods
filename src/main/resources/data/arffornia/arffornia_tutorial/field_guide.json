@@ -33,6 +33,41 @@
       ]
     },
     {
+      "id": "first_line",
+      "objective": "tutorial.arffornia.field_guide.first_line.text",
+      "category": "factory",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "milestone_delivered",
+        "milestone": "tutorial/first_power",
+        "conditions": [
+          {
+            "type": "not",
+            "conditions": [
+              {
+                "type": "tutorial_status",
+                "id": "arffornia:first_line",
+                "status": "completed"
+              }
+            ]
+          }
+        ]
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.first_line.text",
+          "icon": "arffornia:tarred_plank"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
       "id": "recipe_locked",
       "objective": "tutorial.arffornia.field_guide.recipe_locked.text",
       "category": "factory",

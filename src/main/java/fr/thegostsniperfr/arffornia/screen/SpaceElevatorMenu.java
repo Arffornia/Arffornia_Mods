@@ -3,43 +3,46 @@ package fr.thegostsniperfr.arffornia.screen;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
+import fr.thegostsniperfr.arffornia.network.ClientboundElevatorModulePacket;
+import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
+import fr.thegostsniperfr.arffornia.progression.StageModule;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.SlotItemHandler;
-import org.jetbrains.annotations.Nullable;
-import fr.thegostsniperfr.arffornia.network.ClientboundElevatorModulePacket;
-import fr.thegostsniperfr.arffornia.progression.StageModule;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+/**
+ * The launch post's screen. What was delivered stays on the quay: its slots only keep the client's counts right, and
+ * neither show nor answer a click. A click on a wanted stack of the player's inventory delivers it, up to what is asked.
+ */
 public class SpaceElevatorMenu extends AbstractContainerMenu {
-    private static final int INVENTORY_SLOTS = 70;
-    /**
-     * The screen is two panels that fit the 320x240 GUI canvas: the storage (7 x 10) and, from {@code SIDE_X}, a tab
-     * row (the goal, or the build), the selected tab and the player.
-     */
-    public static final int STORAGE_COLUMNS = 7;
+    /** {@link #clickMenuButton} ids. */
+    public static final int DEPOSIT_ALL = 0, TAKE_BACK = 1;
+    private static final long BUTTON_COOLDOWN_MS = 150;
+    private static final int STORAGE_SLOTS = 70;
+    /** The screen is two panels on the 320x240 GUI canvas: what the goal unlocks, then from here the goal and the player. */
     public static final int SIDE_X = 144;
-    public static final int DETAILS_Y = 50;
-    public static final int UNLOCKS_X = SIDE_X + 98;
     public static final int PLAYER_INVENTORY_Y = 124;
-    private static final int REQUIREMENT_SLOTS = 3;
-    private static final int UNLOCK_SLOTS = 8;
     public final SpaceElevatorBlockEntity blockEntity;
     private ElevatorGoal goal;
     @Nullable
@@ -47,10 +50,6 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
     @Nullable
     private StageModule module;
     private final Player viewer;
-    private final Container requirementSlots;
-    private final Container unlockSlots;
-    /** Client side: whether the goal tab shows, so its display slots are drawn and hovered. */
-    public boolean showingGoal = true;
 
     public SpaceElevatorMenu(int pContainerId, Inventory inv, FriendlyByteBuf extraData) {
         this(pContainerId, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()), ElevatorGoal.STREAM_CODEC.decode(extraData));
@@ -62,43 +61,22 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
 
     private SpaceElevatorMenu(int pContainerId, Inventory inv, BlockEntity entity, ElevatorGoal goal) {
         super(ModMenuTypes.SPACE_ELEVATOR_MENU.get(), pContainerId);
-
-        if (entity instanceof SpaceElevatorBlockEntity be) {
-            this.blockEntity = be;
-        } else {
+        if (!(entity instanceof SpaceElevatorBlockEntity be)) {
             throw new IllegalStateException("Incorrect BlockEntity type provided to SpaceElevatorMenu!");
         }
-
+        this.blockEntity = be;
         this.viewer = inv.player;
-        this.requirementSlots = new SimpleContainer(REQUIREMENT_SLOTS);
-        this.unlockSlots = new SimpleContainer(UNLOCK_SLOTS);
-
-        for (int k = 0; k < INVENTORY_SLOTS; ++k) {
-            this.addSlot(new SlotItemHandler(this.blockEntity.itemHandler, k, 8 + (k % STORAGE_COLUMNS) * 18, 20 + (k / STORAGE_COLUMNS) * 18) {
-                @Override
-                public void setChanged() {
-                    super.setChanged();
-                    blockEntity.setChanged();
-                }
-            });
+        for (int slot = 0; slot < STORAGE_SLOTS; slot++) {
+            addSlot(new StoredSlot(be, slot));
         }
-
-        for (int i = 0; i < 3; ++i) {
-            for (int j = 0; j < 9; ++j) {
-                this.addSlot(new Slot(inv, j + i * 9 + 9, SIDE_X + 8 + j * 18, PLAYER_INVENTORY_Y + i * 18));
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 9; column++) {
+                addSlot(new Slot(inv, column + row * 9 + 9, SIDE_X + 8 + column * 18, PLAYER_INVENTORY_Y + row * 18));
             }
         }
-        for (int i = 0; i < 9; ++i) {
-            this.addSlot(new Slot(inv, i, SIDE_X + 8 + i * 18, PLAYER_INVENTORY_Y + 58));
+        for (int column = 0; column < 9; column++) {
+            addSlot(new Slot(inv, column, SIDE_X + 8 + column * 18, PLAYER_INVENTORY_Y + 58));
         }
-
-        for (int i = 0; i < REQUIREMENT_SLOTS; i++) {
-            this.addSlot(new GoalSlot(this.requirementSlots, i, SIDE_X + 8, DETAILS_Y + i * 18));
-        }
-        for (int i = 0; i < UNLOCK_SLOTS; i++) {
-            this.addSlot(new GoalSlot(this.unlockSlots, i, UNLOCKS_X + (i % 4) * 18, DETAILS_Y + (i / 4) * 18));
-        }
-
         showGoal(goal);
     }
 
@@ -115,6 +93,16 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
     @Nullable
     public ArfforniaApiDtos.MilestoneDetails details() {
         return details;
+    }
+
+    /** What the Launch button says now. */
+    public LaunchState launchState() {
+        return blockEntity.launchState(details);
+    }
+
+    public void showGoal(ElevatorGoal shown) {
+        this.goal = shown;
+        this.details = shown.details();
     }
 
     /** The open stage's Noyau module, or null while the Elevator cannot take it or it is not known. */
@@ -146,69 +134,77 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
         }
     }
 
-    public void showGoal(ElevatorGoal shown) {
-        this.goal = shown;
-        this.details = shown.details();
-        requirementSlots.clearContent();
-        unlockSlots.clearContent();
-        if (details == null) return;
-
-        // Populate requirements
-        for (int i = 0; i < REQUIREMENT_SLOTS; i++) {
-            if (i < details.requirements().size()) {
-                ArfforniaApiDtos.MilestoneRequirement req = details.requirements().get(i);
-                Item item = SpaceElevatorBlockEntity.requiredItem(req.itemId());
-                this.requirementSlots.setItem(i, item == null ? ItemStack.EMPTY : new ItemStack(item, 1));
-            } else {
-                this.requirementSlots.setItem(i, ItemStack.EMPTY);
-            }
-        }
-
-        // Populate unlocks
-        for (int i = 0; i < UNLOCK_SLOTS; i++) {
-            if (i < details.unlocks().size()) {
-                ArfforniaApiDtos.MilestoneUnlock unlock = details.unlocks().get(i);
-                Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(unlock.itemId()));
-                ItemStack stack = new ItemStack(item);
-                this.unlockSlots.setItem(i, stack);
-            } else {
-                this.unlockSlots.setItem(i, ItemStack.EMPTY);
-            }
+    /** A left click on a stack the quay waits for delivers it. The server alone decides, so nothing is moved ahead of it. */
+    @Override
+    public void clicked(int slotId, int button, ClickType type, Player player) {
+        boolean isPlain = type == ClickType.PICKUP && button == 0 && getCarried().isEmpty() && slotId >= STORAGE_SLOTS && slotId < slots.size();
+        if (isPlain && isWanted(slots.get(slotId).getItem())) {
+            deliver(player, slots.get(slotId));
+        } else {
+            super.clicked(slotId, button, type, player);
         }
     }
 
-    @Override
-    public ItemStack quickMoveStack(Player pPlayer, int pIndex) {
-        ItemStack itemstack = ItemStack.EMPTY;
-        Slot slot = this.slots.get(pIndex);
-
-        if (slot.hasItem()) {
-            ItemStack sourceStack = slot.getItem();
-            itemstack = sourceStack.copy();
-
-            int readOnlySlotsStart = INVENTORY_SLOTS + 36;
-            if (pIndex >= readOnlySlotsStart) {
-                return ItemStack.EMPTY;
-            }
-
-            if (pIndex < INVENTORY_SLOTS) { // from block inventory to player inventory
-                if (!this.moveItemStackTo(sourceStack, INVENTORY_SLOTS, readOnlySlotsStart, true)) {
-                    return ItemStack.EMPTY;
-                }
-            } else { // from player inventory to block inventory
-                if (!this.moveItemStackTo(sourceStack, 0, INVENTORY_SLOTS, false)) {
-                    return ItemStack.EMPTY;
-                }
-            }
-
-            if (sourceStack.isEmpty()) {
-                slot.set(ItemStack.EMPTY);
-            } else {
-                slot.setChanged();
-            }
+    private void deliver(Player player, Slot slot) {
+        if (!(player instanceof ServerPlayer server) || !mayUse(server)) {
+            return;
         }
+        ItemStack stack = slot.getItem();
+        int taken = blockEntity.intake().deliver(stack);
+        if (taken > 0) {
+            stack.shrink(taken);
+            slot.setByPlayer(stack.isEmpty() ? ItemStack.EMPTY : stack);
+            landed(server);
+        }
+    }
 
-        return itemstack;
+    private boolean mayUse(ServerPlayer player) {
+        return ServerPayloadChecks.isInteractingWith(player, this, blockEntity, blockEntity.getBlockPos())
+                && MachineProgressions.checkUse(player, blockEntity.getLinkedProgressionId());
+    }
+
+    private void landed(ServerPlayer player) {
+        player.level().playSound(null, blockEntity.getBlockPos(), SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1, 0.8F);
+    }
+
+    /** What the quay waits for: the server's own list, or on the client the same worked out from what this screen was told. */
+    public List<Want> wants() {
+        return viewer instanceof ServerPlayer ? blockEntity.wants() : Want.of(blockEntity, details == null ? Map.of() : Want.asked(details.requirements()));
+    }
+
+    /** Whether the quay would take some of {@code stack} now. */
+    public boolean isWanted(ItemStack stack) {
+        return !stack.isEmpty() && Want.missing(wants(), stack.getItem()) > 0;
+    }
+
+    /** Whether the quay holds something nobody asks for, left by a goal the team dropped. */
+    public boolean hasSurplus() {
+        return blockEntity.hasSurplus(wants());
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (!(player instanceof ServerPlayer server) || !mayUse(server) || !ServerPayloadChecks.allowRequest(server, "elevator_button", BUTTON_COOLDOWN_MS)) {
+            return false;
+        }
+        int moved = switch (id) {
+            case DEPOSIT_ALL -> blockEntity.intake().deliverAll(player);
+            case TAKE_BACK -> blockEntity.giveSurplusBack(player);
+            default -> 0;
+        };
+        if (moved > 0) {
+            landed(server);
+        }
+        return moved > 0;
+    }
+
+    /** Shift-click means the same as a click on a wanted stack; anything else stays where it is. */
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        if (index >= STORAGE_SLOTS) {
+            deliver(player, slots.get(index));
+        }
+        return ItemStack.EMPTY;
     }
 
     @Override
@@ -217,14 +213,33 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
                 && (!(pPlayer instanceof ServerPlayer serverPlayer) || MachineProgressions.isOwner(serverPlayer, blockEntity.getLinkedProgressionId()));
     }
 
-    private final class GoalSlot extends DisplaySlot {
-        GoalSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+    private static final class StoredSlot extends SlotItemHandler {
+        private final SpaceElevatorBlockEntity elevator;
+
+        StoredSlot(SpaceElevatorBlockEntity elevator, int slot) {
+            super(elevator.itemHandler, slot, 0, 0);
+            this.elevator = elevator;
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            elevator.setChanged();
         }
 
         @Override
         public boolean isActive() {
-            return showingGoal && details != null;
+            return false;
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public boolean mayPickup(Player player) {
+            return false;
         }
     }
 }

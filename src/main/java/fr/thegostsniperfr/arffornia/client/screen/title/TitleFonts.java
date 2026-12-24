@@ -22,7 +22,7 @@ public final class TitleFonts {
     public static final float EM = 12f;
     static final List<Float> TIERS = List.of(0.5f, 0.625f, 0.8f, 1f, 1.25f, 1.6f, 2f, 2.5f, 3.2f, 4f, 5f, 6.4f, 8f, 10f, 12.5f, 16f, 20f);
     static final int[] PIXEL_TIERS = pixelTiers();
-    static final List<String> FAMILIES = List.of("display", "ui", "label", "body", "strong");
+    static final List<String> FAMILIES = List.of("display", "ui", "label", "body", "strong", "text", "text_strong", "action");
 
     private TitleFonts() {}
 

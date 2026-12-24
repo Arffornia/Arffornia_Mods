@@ -59,7 +59,11 @@ public final class ArfKit {
     public enum Variant { PRIMARY, SECONDARY, GHOST }
 
     public enum Font {
-        DISPLAY("display"), UI("ui"), LABEL("label"), BODY("body"), STRONG("strong");
+        DISPLAY("display"), UI("ui"), LABEL("label"), BODY("body"), STRONG("strong"),
+        /** Instrument Sans, for reading: the machine guide and the title menu. */
+        TEXT("text"), TEXT_STRONG("text_strong"),
+        /** Barlow Condensed, for the one main button of a screen. */
+        ACTION("action");
 
         final String family;
 

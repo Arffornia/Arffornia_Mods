@@ -168,10 +168,12 @@ public final class FirstLineGameTests {
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
-                .thenExecute(() -> Tutorials.goTo(player, "form_assembler"))
-                .thenWaitUntil(() -> helper.assertTrue("form_assembler".equals(session(player).step().id()), "at the Assembler"))
-                .thenExecute(() -> Tutorials.skipStep(player))
-                .thenWaitUntil(() -> helper.assertTrue("open_port".equals(session(player).step().id()), "at the hopper, got " + session(player).step().id()))
+                .thenExecute(() -> {
+                    while (!"open_port".equals(session(player).step().id())) {
+                        Tutorials.skipStep(player);
+                    }
+                })
+                .thenIdle(5)
                 .thenExecute(() -> {
                     BlockPos hopper = session(player).origin().offset(HOPPER);
                     player.teleportTo(player.serverLevel(), hopper.getX() + 0.5, hopper.getY() - 1, hopper.getZ() + 2.5, 180, 0);

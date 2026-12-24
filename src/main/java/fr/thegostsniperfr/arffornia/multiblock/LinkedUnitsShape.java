@@ -289,14 +289,13 @@ public final class LinkedUnitsShape implements MultiblockShape {
         network.unitTriggers().forEach(unitPos -> unitShape.match(level, unitPos).ifPresent(unit -> taken.addAll(unit.positions())));
         Direction player = preferredFacing.getAxis().isHorizontal() ? preferredFacing : Direction.NORTH;
         Direction first = network.links().isEmpty() ? player.getClockWise() : network.facing();
-        List<Direction> sides = new ArrayList<>(List.of(first, first.getOpposite(), first.getClockWise(), first.getCounterClockWise()));
-        sides.sort(Comparator.comparing(side -> !level.getBlockState(hub.relative(side, 2)).is(unitTrigger)));
-        for (Direction side : sides) {
+        List<List<BlockPlacement>> candidates = new ArrayList<>();
+        for (Direction side : List.of(first, first.getOpposite(), first.getClockWise(), first.getCounterClockWise())) {
             BlockPos end = hub.relative(side);
             while (network.links().contains(end)) {
                 end = end.relative(side);
             }
-            if (needed == 0 || network.unitTriggers().contains(end)) {
+            if (network.unitTriggers().contains(end)) {
                 continue;
             }
             List<BlockPlacement> unit = new ArrayList<>();
@@ -305,7 +304,12 @@ public final class LinkedUnitsShape implements MultiblockShape {
                 end = end.relative(side);
             }
             unit.addAll(unitShape.missingFacing(level, end, side.getOpposite()));
-            if (unit.stream().noneMatch(placement -> taken.contains(placement.pos()))) {
+            candidates.add(unit);
+        }
+        // A unit already begun stays in the plan: the order of the sides follows the first link, which changes while building.
+        candidates.sort(Comparator.comparing((List<BlockPlacement> unit) -> unit.stream().anyMatch(placement -> placement.state().is(unitTrigger))).thenComparing(List::size));
+        for (List<BlockPlacement> unit : candidates) {
+            if (needed > 0 && unit.stream().noneMatch(placement -> taken.contains(placement.pos()))) {
                 unit.forEach(placement -> taken.add(placement.pos()));
                 missing.addAll(unit);
                 needed--;

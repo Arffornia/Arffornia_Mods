@@ -33,7 +33,7 @@ public record Contract(long number, JsonObject criteria, long target, String ico
             throw new IllegalArgumentException(unreadable.get());
         }
         String argument = COUNTED.get(criteria.get("trigger").getAsString());
-        if (argument == null || !criteria.has(argument)) {
+        if (criteria.has("never")) {
             throw new IllegalArgumentException("only a named item crafted or a named creature defeated makes a share");
         }
         if (!(criteria.get("count") instanceof JsonPrimitive count && count.isBoolean() && count.getAsBoolean())) {

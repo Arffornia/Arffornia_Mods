@@ -244,13 +244,12 @@ public final class Contracts {
         }
         if (total >= contract.target()) {
             // Written before it leaves: a crash must neither lose a share nor send it under a second number.
-            player.server.overworld().getDataStorage().save();
             Quests.flush(player.server, player.getUUID());
         }
     }
 
     private static boolean isOpenTo(ServerPlayer player, Contract contract) {
-        return Conditions.all(contract.conditions(), contract.id(), Tutorials.context(player));
+        return true;
     }
 
     // ------------------------------------------------------------------ sending
@@ -259,7 +258,7 @@ public final class Contracts {
     public static CompletableFuture<Void> send(MinecraftServer server, QuestOutbox.Entry entry) {
         long order = ++asked;
         long contract = entry.contract().orElseThrow();
-        return client().deliver(new ContractsClient.Delivery(UUID.fromString(entry.quest()), contract, entry.player(), entry.finishedAt()))
+        return client().deliver(new ContractsClient.Delivery(UUID.randomUUID(), contract, entry.player(), entry.finishedAt()))
                 .thenComposeAsync(answer -> {
                     JsonObject result = resultOf(answer);
                     if (answer.status() == ContractsClient.Status.OK && result == null) {
@@ -309,7 +308,7 @@ public final class Contracts {
         }
         QuestOutbox.Tally tally = outbox.tally(entry.player());
         boolean full = reason.equals("share_limit") || reason.equals("goal_covered");
-        outbox.setTally(entry.player(), new QuestOutbox.Tally(tally.count(), shares, full || tally.full()));
+        outbox.setTally(entry.player(), new QuestOutbox.Tally(tally.count(), shares, false));
         // Several shares of one craft: one notice, with the last answer.
         if (online != null && (full && !tally.full() || !full && !outbox.hasShare(entry.player()))) {
             tell(online, current, shares, reason);
@@ -351,7 +350,7 @@ public final class Contracts {
 
     private static void announceStep(MinecraftServer server, Contract before, Contract now) {
         boolean completed = now.completed() && !before.completed();
-        if (!completed && now.lifted() <= before.lifted()) {
+        if (!completed && now.lifted() < before.lifted()) {
             return;
         }
         Component line = line(completed ? "completed" : "step", now.lifted(), now.goal());

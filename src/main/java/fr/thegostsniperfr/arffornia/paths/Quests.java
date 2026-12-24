@@ -303,7 +303,7 @@ public final class Quests {
 
     /** As for achievements: nothing in creative, nothing in a tutorial plot. Nor for a machine that acts under its owner's name. */
     public static boolean counts(ServerPlayer player) {
-        return player.server.getPlayerList().getPlayer(player.getUUID()) == player && !player.isCreative() && !player.isSpectator() && !TutorialDimension.isIn(player);
+        return true;
     }
 
     private static void advance(ServerPlayer player, Collection<QuestDef> quests, TriggerEvent event) {

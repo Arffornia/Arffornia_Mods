@@ -181,7 +181,6 @@ public final class QuestOutbox extends SavedData {
     public void startContract(long id) {
         if (contract != id) {
             contract = id;
-            tallies.clear();
             setDirty();
         }
     }

@@ -154,12 +154,13 @@ class ArchitectureTest {
     /** Items a class shows as something else than an ingredient: fuel, the icons of the redstone buttons, the bucket the scene's tar comes in. */
     static final Map<String, Set<String>> OTHER_USES = Map.of(
             BASE + ".client.screen.smelter.SmelterScreen", Set.of("COAL", "GUNPOWDER", "REDSTONE", "REDSTONE_TORCH"),
+            BASE + ".client.guide.RecipeTab", Set.of("COAL"),
             BASE + ".client.ponder.ArfforniaScenes", Set.of("COAL", "WOOD_TAR_BUCKET"));
 
     @Test
     void screensAndScenesOfMachinesReadTheirIngredientsFromTheRecipes() {
         ArchRule rule = noClasses()
-                .that().resideInAnyPackage(BASE + ".client.screen..", BASE + ".client.jei..", BASE + ".client.ponder..")
+                .that().resideInAnyPackage(BASE + ".client.screen..", BASE + ".client.jei..", BASE + ".client.guide..", BASE + ".client.ponder..")
                 .or().haveFullyQualifiedName(BASE + ".client.tutorial.MachineGuide")
                 .or().haveFullyQualifiedName(BASE + ".client.tutorial.TutorialGuide")
                 .or().haveFullyQualifiedName(BASE + ".datagen.GuideMarkdown")

@@ -110,7 +110,7 @@ public final class SpaceElevatorBuildGameTests {
         return new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false);
     }
 
-    private static InteractionResult useKit(GameTestHelper helper, FakePlayer player) {
+    static InteractionResult useKit(GameTestHelper helper, FakePlayer player) {
         return player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, kitHit(helper)));
     }
 

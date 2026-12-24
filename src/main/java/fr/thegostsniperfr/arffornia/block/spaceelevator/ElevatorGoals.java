@@ -18,7 +18,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
@@ -27,6 +30,13 @@ import java.util.function.Consumer;
  * the server thread.
  */
 public final class ElevatorGoals {
+    private static final int READ_AGAIN_TICKS = 1200;
+    /** Server thread only. */
+    private static final Map<SpaceElevatorBlockEntity, Read> READS = new WeakHashMap<>();
+
+    private record Read(int id, String language, int tick, MilestoneDetails details) {
+    }
+
     private ElevatorGoals() {
     }
 
@@ -134,7 +144,7 @@ public final class ElevatorGoals {
             show(elevator, ElevatorGoal.target(null, next(server, progression.get(), language)), shown);
             return;
         }
-        ProgressionBackends.get().fetchMilestoneDetails(targetId, language).exceptionally(error -> null).thenAcceptAsync(details -> {
+        details(server, elevator, targetId, language).thenAcceptAsync(details -> {
             if (elevator.isRemoved()) {
                 return;
             }
@@ -148,6 +158,20 @@ public final class ElevatorGoals {
             } else {
                 load(player, elevator, shown);
             }
+        }, server);
+    }
+
+    /** From the last read while it is fresh: every use of the post comes here, and all teams share the website's limit. */
+    private static CompletableFuture<MilestoneDetails> details(MinecraftServer server, SpaceElevatorBlockEntity elevator, int id, String language) {
+        Read last = READS.get(elevator);
+        if (last != null && last.id() == id && last.language().equals(language) && server.getTickCount() - last.tick() < READ_AGAIN_TICKS) {
+            return CompletableFuture.completedFuture(last.details());
+        }
+        return ProgressionBackends.get().fetchMilestoneDetails(id, language).exceptionally(error -> null).thenApplyAsync(details -> {
+            if (details != null) {
+                READS.put(elevator, new Read(id, language, server.getTickCount(), details));
+            }
+            return details;
         }, server);
     }
 

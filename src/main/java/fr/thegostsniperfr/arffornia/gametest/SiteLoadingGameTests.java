@@ -12,8 +12,10 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
+import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTest;
@@ -150,6 +152,28 @@ public final class SiteLoadingGameTests {
             boolean isBack = isPart(level, lost);
             hold(level, ground, false);
             helper.assertTrue(isBack, "the missing block is back");
+        }).thenSucceed();
+    }
+
+    /** The blocks of a neighbour whose post is not loaded look like the site's own: it waits until they can be told apart. */
+    @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 400)
+    public static void aSiteDoesNotGrowWhileANeighboursPostIsNotLoaded(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = farAway(helper, 12_000);
+        BoundingBox ground = ElevatorLayout.footprint(at, Direction.NORTH, 1);
+        GlobalPos neighbour = GlobalPos.of(level.dimension(), at.north(2 * ElevatorLayout.REACH - 1));
+        hold(level, ground, true);
+        PlacedElevators.get(level.getServer()).add(GameTestIds.next(), neighbour);
+        SpaceElevatorBlockEntity elevator = finished(level, at, GameTestIds.next(), 2);
+
+        helper.startSequence().thenWaitUntil(() -> assertTicks(helper, at)).thenIdle(40).thenExecute(() -> {
+            helper.assertFalse(isLoaded(level, neighbour.pos()), "the neighbour is not loaded");
+            int early = elevator.level();
+            PlacedElevators.get(level.getServer()).remove(neighbour);
+            helper.assertTrue(early == 0, "it waits, got level " + early);
+        }).thenIdle(40).thenExecute(() -> {
+            hold(level, ground, false);
+            helper.assertTrue(elevator.level() == 1, "then it grows, got level " + elevator.level());
         }).thenSucceed();
     }
 

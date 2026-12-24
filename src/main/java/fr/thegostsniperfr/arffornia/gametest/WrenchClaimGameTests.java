@@ -143,6 +143,66 @@ public final class WrenchClaimGameTests {
         helper.succeed();
     }
 
+    /** A neighbour who claims the ground under the post does not open the rest of their land to it. */
+    @GameTest(template = "platform_elevator_grown", batch = "elevator_claim_under")
+    public static void aSiteDoesNotGrowIntoTheClaimOfWhoeverClaimedItsPost(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = RocketElevatorGameTests.grownSite(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, 2);
+        ChunkPos post = new ChunkPos(elevator.getBlockPos());
+        BlockPos added = ElevatorLayout.upTo(1, ElevatorPhases.LAST).stream().filter(cell -> cell.isPart() && !ElevatorLayout.isCell(0, ElevatorPhases.LAST, cell.local()))
+                .map(cell -> SpaceElevatorBuildGameTests.world(helper, elevator, cell.local())).filter(pos -> !new ChunkPos(pos).equals(post)).findFirst().orElseThrow();
+        Claim under = Claim.of(helper, "post_neighbour", elevator.getBlockPos()), beside = Claim.of(helper, "post_neighbour", added);
+        try {
+            elevator.grow(null);
+        } finally {
+            under.release();
+            beside.release();
+        }
+
+        helper.assertTrue(elevator.level() == 0, "the site stays out of the claim, got level " + elevator.level());
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform_elevator", batch = "elevator_claim_build")
+    public static void aBuildStepStaysOutOfAnotherTeamsClaimAndCostsNothing(GameTestHelper helper) {
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, GameTestIds.next());
+        SpaceElevatorBlockEntity elevator = SpaceElevatorBuildGameTests.placed(helper, player);
+        SpaceElevatorBuildGameTests.stock(elevator, ElevatorPhases.FOUNDATION);
+        Claim claim = Claim.of(helper, "build_neighbour", SpaceElevatorBuildGameTests.world(helper, elevator, farthest()));
+        SpaceElevatorBlockEntity.BuildStatus status;
+        try {
+            status = elevator.buildNextPhase(player);
+        } finally {
+            claim.release();
+        }
+
+        helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BLOCKED && elevator.phase() == ElevatorPhases.KIT, "refused, got " + status);
+        helper.assertTrue(elevator.stillNeeded().isEmpty(), "the materials are still there");
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform_elevator", batch = "elevator_claim_kit")
+    public static void aKitIsRefusedWhereItsSiteWouldReachAnotherTeamsClaim(GameTestHelper helper) {
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, GameTestIds.next());
+        Claim claim = Claim.of(helper, "kit_neighbour",
+                ElevatorLayout.toWorld(helper.absolutePos(SpaceElevatorBuildGameTests.CONTROLLER), Direction.NORTH, farthest()));
+        try {
+            SpaceElevatorBuildGameTests.useKit(helper, player);
+        } finally {
+            claim.release();
+        }
+
+        helper.assertTrue(helper.getBlockState(SpaceElevatorBuildGameTests.CONTROLLER).isAir(), "the kit is not placed");
+        helper.succeed();
+    }
+
+    private static BlockPos farthest() {
+        return ElevatorLayout.cells(ElevatorPhases.FOUNDATION).stream().filter(ElevatorLayout.Cell::isPart).map(ElevatorLayout.Cell::local)
+                .max(Comparator.comparingInt(BlockPos::getZ)).orElseThrow();
+    }
+
     private record Claim(FakePlayer owner, Team team, ChunkTeamData data, ChunkDimPos chunk, CommandSourceStack source) {
         static Claim of(GameTestHelper helper, String ownerName) {
             return of(helper, ownerName, helper.absolutePos(MACHINE));

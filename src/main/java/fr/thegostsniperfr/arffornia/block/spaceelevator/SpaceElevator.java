@@ -49,7 +49,7 @@ import java.util.stream.Stream;
 public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedBlock {
 
     /** One pull at a time: the goal may first have to be read from the website. */
-    private static final long LEVER_COOLDOWN_MS = 1000;
+    private static final long LEVER_COOLDOWN_MS = 1000, GROW_COOLDOWN_MS = 1000;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final MapCodec<SpaceElevator> CODEC = simpleCodec(SpaceElevator::new);
@@ -174,7 +174,9 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                     }
                     return InteractionResult.CONSUME;
                 }
-                be.grow(serverPlayer);
+                if (ServerPayloadChecks.allowRequest(serverPlayer, "grow_site", GROW_COOLDOWN_MS)) {
+                    be.grow(serverPlayer);
+                }
                 ElevatorGoals.open(serverPlayer, be);
             }
         }

@@ -18,14 +18,16 @@ import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.scene.RocketDemo;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorGoals;
+import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
+import fr.thegostsniperfr.arffornia.zone.PlacedZones;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -447,13 +449,89 @@ public final class RocketElevatorGameTests {
         elevator.onLoad();
 
         helper.runAfterDelay(30, () -> {
-            boolean isTold = ClientPackets.vanillaSentTo(mate, ClientboundSystemChatPacket.class)
-                    .anyMatch(line -> line.content().getContents() instanceof TranslatableContents words && words.getKey().endsWith("grow_blocked"));
+            boolean isTold = ClientPackets.sentTo(mate, ClientboundTeamNewsPacket.class).findAny().isPresent();
             mate.server.getPlayerList().remove(mate);
             helper.assertTrue(elevator.level() == 0 && !isTold, "blocked, and silent about it: told " + isTold);
             SpaceElevatorBuildGameTests.forget(helper, elevator);
             helper.succeed();
         });
+    }
+
+    /** The launch before it already had its line of chat. */
+    @GameTest(template = GROWN, batch = BATCH, timeoutTicks = 100)
+    public static void aSiteBlockedAfterAFlightTellsTheTeamOnACard(GameTestHelper helper) {
+        int team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = grownSite(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, 2);
+        BlockPos added = parts(1).stream().filter(local -> !ElevatorLayout.isCell(0, ElevatorPhases.LAST, local)).findFirst().orElseThrow();
+        helper.getLevel().setBlockAndUpdate(SpaceElevatorBuildGameTests.world(helper, elevator, added), Blocks.CHEST.defaultBlockState());
+        ServerPlayer mate = TeamGoalGameTests.join(helper, team);
+
+        helper.runAfterDelay(30, () -> {
+            int before = LaunchEffectsGameTests.chat(mate).size();
+            elevator.grow(null);
+            int lines = LaunchEffectsGameTests.chat(mate).size() - before;
+            long cards = ClientPackets.sentTo(mate, ClientboundTeamNewsPacket.class).count();
+            mate.server.getPlayerList().remove(mate);
+            SpaceElevatorBuildGameTests.forget(helper, elevator);
+            helper.assertTrue(lines == 0 && cards == 1, "one card and no chat, got " + cards + " and " + lines);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = GROWN, batch = BATCH)
+    public static void aSiteStaysOutOfAProtectedZone(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = grownSite(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, 2);
+        BlockPos added = parts(1).stream().filter(local -> !ElevatorLayout.isCell(0, ElevatorPhases.LAST, local)).findFirst().orElseThrow();
+        ResourceLocation zone = protect(helper, SpaceElevatorBuildGameTests.world(helper, elevator, added));
+
+        elevator.grow(null);
+
+        PlacedZones.get(helper.getLevel().getServer()).forget(zone);
+        helper.assertTrue(elevator.level() == 0, "it does not grow into the zone, got level " + elevator.level());
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aBuildStepStaysOutOfAProtectedZone(GameTestHelper helper) {
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, GameTestIds.next());
+        SpaceElevatorBlockEntity elevator = SpaceElevatorBuildGameTests.placed(helper, player);
+        SpaceElevatorBuildGameTests.stock(elevator, ElevatorPhases.FOUNDATION);
+        BlockPos part = ElevatorLayout.cells(ElevatorPhases.FOUNDATION).stream().filter(ElevatorLayout.Cell::isPart).map(ElevatorLayout.Cell::local).findFirst().orElseThrow();
+        ResourceLocation zone = protect(helper, SpaceElevatorBuildGameTests.world(helper, elevator, part));
+
+        SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(player);
+
+        PlacedZones.get(helper.getLevel().getServer()).forget(zone);
+        helper.assertTrue(status == SpaceElevatorBlockEntity.BuildStatus.BLOCKED && elevator.phase() == ElevatorPhases.KIT, "refused, got " + status);
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
+    }
+
+    private static ResourceLocation protect(GameTestHelper helper, BlockPos at) {
+        ResourceLocation zone = ResourceLocation.fromNamespaceAndPath("arffornia_test", "site_" + GameTestIds.next());
+        PlacedZones.get(helper.getLevel().getServer()).put(new PlacedZones.Placed(zone, helper.getLevel().dimension(), at, at, 0, new BoundingBox(at)));
+        return zone;
+    }
+
+    /** All the server's teams share the website's limit. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void openingThePostAgainDoesNotAskTheWebsiteAgain(GameTestHelper helper) {
+        int team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = withGoal(helper, player, team, asks("iron_ingot", 1));
+        ArfforniaApiDtos.MilestoneDetails first = elevator.getCachedMilestoneDetails();
+        ProgressionBackends.fake().putMilestone(first);
+        ElevatorGoals.open(player, elevator);
+        ProgressionBackends.fake().putMilestone(new ArfforniaApiDtos.MilestoneDetails(first.id(), first.key(), "Asked again", "", 1, 1, 0, List.of(), first.requirements()));
+
+        ElevatorGoals.open(player, elevator);
+
+        String shown = String.valueOf(elevator.getCachedMilestoneDetails());
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.assertFalse(shown.contains("Asked again"), "the goal read a moment ago is still good");
+        helper.succeed();
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
@@ -551,8 +629,8 @@ public final class RocketElevatorGameTests {
     // ------------------------------------------------------------------ towers of before
 
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
-    public static void aTowerOfTheOldShapeIsTakenDownAndRefunded(GameTestHelper helper) {
-        long team = GameTestIds.next();
+    public static void aTowerOfTheOldShapeIsTakenDownAndRefundedOnceItsTeamIsThere(GameTestHelper helper) {
+        int team = GameTestIds.next();
         FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
         SpaceElevatorBlockEntity elevator = SpaceElevatorBuildGameTests.placed(helper, player);
         SpaceElevatorBuildGameTests.stock(elevator, ElevatorPhases.FOUNDATION);
@@ -566,7 +644,14 @@ public final class RocketElevatorGameTests {
         elevator.loadWithComponents(saved, helper.getLevel().registryAccess());
         elevator.onLoad();
 
+        ServerPlayer[] mate = new ServerPlayer[1];
         helper.runAfterDelay(30, () -> {
+            helper.assertFalse(helper.getLevel().getBlockState(at).isAir(), "it waits for somebody to give the refund to");
+            mate[0] = TeamGoalGameTests.join(helper, team);
+            mate[0].teleportTo(helper.getLevel(), at.getX() + 0.5, at.getY() + 20, at.getZ() - 12.5, 0, 0);
+        });
+        helper.runAfterDelay(60, () -> {
+            mate[0].server.getPlayerList().remove(mate[0]);
             helper.assertTrue(helper.getLevel().getBlockState(at).isAir(), "the controller is gone");
             helper.assertTrue(helper.getLevel().getBlockState(oldMast).isAir(), "and the old mast");
             int bricks = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(5)).stream()

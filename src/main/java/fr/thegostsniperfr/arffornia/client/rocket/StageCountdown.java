@@ -13,7 +13,7 @@ public final class StageCountdown {
 
     public static OptionalInt secondsLeft() {
         RocketView site = RocketClient.nearestLaunch();
-        if (site == null || site.timing.liftoff != RocketShow.Size.STAGE.grade().at(site.timing.level).liftoff) {
+        if (site == null || site.timing.liftoff != RocketShow.Size.STAGE.grade().at(site.timing.level.index()).liftoff) {
             return OptionalInt.empty();
         }
         int left = (int) Math.ceil(site.timing.liftoff - site.seconds);

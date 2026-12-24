@@ -23,6 +23,28 @@ class GoalReminderTest {
         return Component.translatable("hud.arffornia.target." + key);
     }
 
+    private static Component carried(int count) {
+        return Component.translatable("hud.arffornia.target.carried", count);
+    }
+
+    @Test
+    void countsWhatThePlayerCarriesOnlyUpToWhatIsMissing() {
+        assertEquals(List.of(carried(12), QUAY), near(GOAL, new GoalReminder.Site(null, List.of(new GoalReminder.Share(null, 4, 16, 60)), null)).notes());
+    }
+
+    @Test
+    void sendsToTheNoyauTabWhenOnlyTheModuleIsLeft() {
+        GoalReminder shown = near(ClientboundUpdateTargetNamePacket.module(), new GoalReminder.Site(null, List.of(), null));
+
+        assertEquals(line("module"), shown.title());
+        assertEquals(List.of(line("module.where")), shown.notes());
+    }
+
+    @Test
+    void namesTheBuildStepBeforeTheModuleTheSiteCannotTakeYet() {
+        assertEquals(TOWER, near(ClientboundUpdateTargetNamePacket.module(), new GoalReminder.Site(TOWER, List.of(), null)).title());
+    }
+
     @Test
     void namesTheBuildStepWhileTheSiteIsUnfinished() {
         assertEquals(TOWER, near(CHOOSE, new GoalReminder.Site(TOWER, List.of(), null)).title());
@@ -69,14 +91,14 @@ class GoalReminderTest {
         GoalReminder shown = near(GOAL, new GoalReminder.Site(TOWER, List.of(PAID, SHORT), null));
 
         assertEquals(SHORT, shown.next());
-        assertEquals(List.of(QUAY), shown.notes());
+        assertEquals(List.of(carried(12), QUAY), shown.notes());
     }
 
     @Test
     void saysHowToGetAnItemTheBagIsShortOf() {
         GoalReminder shown = near(GOAL, new GoalReminder.Site(null, List.of(new GoalReminder.Share(null, 4, 16, 11)), null));
 
-        assertEquals(List.of(Component.translatable("hud.arffornia.target.how", Component.keybind("key.arffornia.help")), QUAY), shown.notes());
+        assertEquals(List.of(carried(11), Component.translatable("hud.arffornia.target.how", Component.keybind("key.arffornia.help")), QUAY), shown.notes());
     }
 
     @Test

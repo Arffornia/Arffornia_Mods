@@ -18,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * What the goal line says next to the team's own launch site: the build step, or what the goal still waits for. The
@@ -38,8 +40,12 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
 
     /** How much of an item the goal asks for is delivered, and how much of it the player has in their bag. */
     record Share(@Nullable Item item, int given, int asked, int carried) {
+        private int missing() {
+            return Math.max(0, asked - given);
+        }
+
         private boolean isToBeMade() {
-            return carried < asked - given;
+            return carried < missing();
         }
     }
 
@@ -65,6 +71,9 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
         if (isStepShown || goal.kind() == Kind.TOUR) {
             return plain;
         }
+        if (goal.kind() == Kind.MODULE && (site == null || site.buildStep() == null)) {
+            return new GoalReminder(text("lesson"), goal.targetName(), false, null, List.of(text("module.where")));
+        }
         if (site == null) {
             return isChoosing && holdsKit && !goal.hasSite() ? new GoalReminder(null, Component.translatable("gui.arffornia.next.place_elevator"), false, null, List.of()) : plain;
         }
@@ -79,7 +88,10 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
             return plain;
         }
         return site.goal().stream().filter(share -> share.given() < share.asked()).findFirst()
-                .map(share -> share.isToBeMade() ? plain.with(share, text("how", Component.keybind(TutorialKeys.HELP.getName())), whereToDeliver) : plain.with(share, whereToDeliver))
+                .map(share -> plain.with(share, Stream.of(
+                        share.carried() > 0 ? text("carried", Math.min(share.carried(), share.missing())) : null,
+                        share.isToBeMade() ? text("how", Component.keybind(TutorialKeys.HELP.getName())) : null,
+                        whereToDeliver).filter(Objects::nonNull).toArray(Component[]::new)))
                 .orElseGet(() -> plain.with(null, text("launch")));
     }
 

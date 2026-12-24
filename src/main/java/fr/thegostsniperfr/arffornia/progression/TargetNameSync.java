@@ -56,7 +56,8 @@ public final class TargetNameSync {
             return ClientboundUpdateTargetNamePacket.milestone(Component.translatable("hud.arffornia.target.error"));
         }
         if (!progression.get().hasOpenTarget()) {
-            return ClientboundUpdateTargetNamePacket.choose();
+            StageModule module = progression.get().module();
+            return module != null && module.isLastStep() ? ClientboundUpdateTargetNamePacket.module() : ClientboundUpdateTargetNamePacket.choose();
         }
         return ClientboundUpdateTargetNamePacket.milestone(Optional.ofNullable(progression.get().targetKey())
                 .flatMap(key -> ProgressionModels.current(player.server).titleIn(key, language))

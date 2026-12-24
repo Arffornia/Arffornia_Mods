@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.help.NextStep;
@@ -197,5 +198,18 @@ public final class NextStepsGameTests {
         leaveServer(player);
         helper.assertTrue(left.equals("LESSON") && !finished.equals("LESSON"), "left " + left + ", finished " + finished);
         helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void theGoalLineAsksForTheModuleOnceTheStageHasItsMilestones(GameTestHelper helper) {
+        ServerPlayer player = withoutTheTour(helper);
+        long team = player.getData(ModAttachments.ACTIVE_PROGRESSION);
+        ProgressionBackends.fake().createProgression(team).linkPlayer(player.getUUID(), team).setStage(team, 1, 6, 6, 1, "arffornia:seed_core", 16);
+        Progressions.refreshPlayer(player);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(goalLine(player).equals("MODULE"), "the line says " + goalLine(player)))
+                .thenExecute(() -> leaveServer(player))
+                .thenSucceed();
     }
 }

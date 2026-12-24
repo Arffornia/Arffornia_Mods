@@ -76,6 +76,11 @@ public record StageModule(int stage, int done, int total, double threshold, List
                 .map(part -> new Part(part.item(), part.count(), Math.min(part.count(), part.delivered() + uncounted.applyAsInt(part.item())))).toList());
     }
 
+    /** The stage has its milestones: only the module keeps the next one closed. */
+    public boolean isLastStep() {
+        return milestonesMissing() == 0 && !isDelivered();
+    }
+
     public boolean isDelivered() {
         return parts.stream().allMatch(part -> part.missing() == 0);
     }

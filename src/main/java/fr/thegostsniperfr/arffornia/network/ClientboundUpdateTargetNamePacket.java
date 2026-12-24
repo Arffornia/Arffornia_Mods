@@ -26,7 +26,9 @@ public record ClientboundUpdateTargetNamePacket(Kind kind, Component targetName,
         /** In a tutorial plot between two targets: its own panel says what to do. */
         TOUR,
         /** The lesson the next goals need, before the goal itself: the line says how to open it and how to put it off. */
-        LESSON
+        LESSON,
+        /** The stage has its milestones and only waits for its Noyau module: that comes before one more milestone. */
+        MODULE
     }
 
     public static final Type<ClientboundUpdateTargetNamePacket> TYPE = new Type<>(
@@ -46,6 +48,10 @@ public record ClientboundUpdateTargetNamePacket(Kind kind, Component targetName,
 
     public static ClientboundUpdateTargetNamePacket choose() {
         return new ClientboundUpdateTargetNamePacket(Kind.CHOOSE, Component.translatable("hud.arffornia.target.choose"), false);
+    }
+
+    public static ClientboundUpdateTargetNamePacket module() {
+        return new ClientboundUpdateTargetNamePacket(Kind.MODULE, Component.translatable("hud.arffornia.target.module"), false);
     }
 
     public static ClientboundUpdateTargetNamePacket tour() {

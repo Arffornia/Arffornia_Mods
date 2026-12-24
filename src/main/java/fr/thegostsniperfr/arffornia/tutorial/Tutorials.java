@@ -642,6 +642,9 @@ public final class Tutorials {
                         break;
                     }
                 }
+            } else if (when.isHeld() && session.online(server).stream()
+                    .anyMatch(member -> when.isHeldBy(context(member)) && Conditions.all(when.conditions(), session.def().key(), context(member)))) {
+                completeStep(session, false, server);
             }
         }
     }

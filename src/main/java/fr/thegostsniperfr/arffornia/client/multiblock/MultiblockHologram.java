@@ -46,8 +46,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -402,7 +404,7 @@ public final class MultiblockHologram {
         PinnedList.built(level, trigger, definition, isReady ? Map.of() : cachedProgress.remaining());
         formation.ifPresent(formed -> {
             complete = new Complete(trigger, definition, cachedBounds, DRIVES.stream().filter(drive -> formed.positions().stream()
-                    .anyMatch(pos -> BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getPath().equals(drive))).findFirst());
+                    .anyMatch(pos -> BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getPath().equals(drive) && !isFedByHopper(level, pos))).findFirst());
             formedUntil = Long.MIN_VALUE;
         });
         if (formation.isEmpty() && complete != null && complete.trigger().equals(trigger)) {
@@ -488,6 +490,13 @@ public final class MultiblockHologram {
 
     private static Vec3 top(AABB bounds, double lift) {
         return new Vec3(bounds.getCenter().x, bounds.maxY + lift, bounds.getCenter().z);
+    }
+
+    private static boolean isFedByHopper(Level level, BlockPos drive) {
+        return Direction.stream().anyMatch(side -> {
+            BlockState hopper = level.getBlockState(drive.relative(side));
+            return hopper.is(Blocks.HOPPER) && hopper.getValue(HopperBlock.FACING) == side.getOpposite();
+        });
     }
 
     private static void showFormed(RenderLevelStageEvent event, Minecraft minecraft, LocalPlayer player, Complete formed) {

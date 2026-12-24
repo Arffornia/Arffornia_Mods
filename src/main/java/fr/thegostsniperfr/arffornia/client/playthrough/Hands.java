@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
 import fr.thegostsniperfr.arffornia.client.web.PlaythroughWeb;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlock;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -28,6 +29,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.settings.KeyModifier;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWNativeX11;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -261,6 +264,25 @@ final class Hands {
         xdo("mousedown", "1");
         frames(1);
         xdo("mouseup", "1");
+        frames(3);
+        sleep(HUMAN_PAUSE_MS);
+    }
+
+    /** Rests the pointer on the player's own {@code id} in the open container, as before a key that acts on the item under it. */
+    void pointAt(String id) {
+        requireContainer();
+        List<Integer> mine = slots(true, item(id));
+        if (mine.isEmpty()) {
+            throw new Blocked("the player has no " + id + " to point at");
+        }
+        long[] at = client(() -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.screen;
+            Slot slot = screen.getMenu().getSlot(mine.getFirst());
+            double scale = mc.getWindow().getGuiScale();
+            return new long[] {Math.round((screen.getGuiLeft() + slot.x + 8) * scale), Math.round((screen.getGuiTop() + slot.y + 8) * scale)};
+        });
+        run.action("point at " + id);
+        xdo("mousemove", "--window", Long.toString(window), Long.toString(at[0]), Long.toString(at[1]));
         frames(3);
         sleep(HUMAN_PAUSE_MS);
     }
@@ -542,20 +564,55 @@ final class Hands {
         for (int attempt = 0; attempt < 3 && !sees(eye(), pos, null); attempt++) {
             goWhereVisible(pos, null);
         }
-        aimAt(pos, block);
+        // Every part of a formed machine is the same block, but only the port itself takes a bucket.
+        aimAt(pos, block instanceof MultiblockPartBlock ? null : block);
         run.shot("aim");
         press("key.use");
         sleep(HUMAN_PAUSE_MS);
     }
 
-    /** Puts the held block at {@code pos} by clicking a face of a solid neighbour, like a player would. */
-    void place(BlockPos pos) {
+    /** Uses the held item on {@code pos} again every few seconds until the player holds {@code id}, as someone waiting for a tank does. */
+    void retryUse(BlockPos pos, String id, long timeoutMs) {
+        Item wanted = item(id);
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (true) {
+            use(pos);
+            if (waitFor(() -> mc.player.getInventory().contains(new ItemStack(wanted)), 4000)) {
+                return;
+            }
+            if (System.currentTimeMillis() > deadline) {
+                throw new Blocked("no " + id + " after " + timeoutMs / 1000 + " s of trying at " + pos.toShortString());
+            }
+        }
+    }
+
+    /**
+     * Puts the held block at {@code pos} by clicking a face of a solid neighbour, like a player would: any, or the one
+     * on the side {@code only}, sneaking, for a block that points at what it is placed against.
+     */
+    void place(BlockPos pos, @Nullable Direction only) {
         closeScreens();
-        for (int attempt = 0; attempt < 3 && !canPlaceFrom(eye(), pos); attempt++) {
-            walkPath(findPath(cell -> canPlaceNow(Vec3.atBottomCenterOf(cell).add(0, 1.62, 0), pos) && !cell.equals(pos) && !cell.above().equals(pos),
+        for (int attempt = 0; attempt < 3 && !canPlaceFrom(eye(), pos, only); attempt++) {
+            walkPath(findPath(cell -> canPlaceSteadily(Vec3.atBottomCenterOf(cell).add(0, 1.62, 0), pos, only) && !cell.equals(pos) && !cell.above().equals(pos),
                     "a spot from where a face next to " + pos.toShortString() + " can be clicked"));
         }
-        for (Direction side : Direction.values()) {
+        if (only == null) {
+            clickANeighbourOf(pos, Direction.values());
+            return;
+        }
+        String sneak = keyboardKey(mc.options.keyShift, "sneak");
+        xdo("keydown", sneak);
+        try {
+            waitFor(() -> mc.player.isShiftKeyDown(), 1000);
+            sleep(HUMAN_PAUSE_MS);
+            clickANeighbourOf(pos, only);
+        } finally {
+            xdo("keyup", sneak);
+        }
+    }
+
+    private void clickANeighbourOf(BlockPos pos, Direction... sides) {
+        for (Direction side : sides) {
             BlockPos against = pos.relative(side);
             boolean solid = client(() -> !mc.level.getBlockState(against).isAir() && !mc.level.getBlockState(against).canBeReplaced());
             if (!solid) {
@@ -589,13 +646,19 @@ final class Hands {
                 && Math.abs(cell.getY() - target.y) <= 3, "a spot within " + within + " blocks of " + fmt(target)));
     }
 
-    private boolean canPlaceFrom(Vec3 eye, BlockPos pos) {
-        return client(() -> canPlaceNow(eye, pos));
+    private boolean canPlaceFrom(Vec3 eye, BlockPos pos, @Nullable Direction only) {
+        return client(() -> canPlaceSteadily(eye, pos, only));
+    }
+
+    /** Client thread: still true a quarter of a block aside, as a walk never ends at the exact centre of a cell. */
+    private boolean canPlaceSteadily(Vec3 eye, BlockPos pos, @Nullable Direction only) {
+        return canPlaceNow(eye, pos, only) && Direction.Plane.HORIZONTAL.stream()
+                .allMatch(aside -> canPlaceNow(eye.add(Vec3.atLowerCornerOf(aside.getNormal()).scale(0.25)), pos, only));
     }
 
     /** Client thread. */
-    private boolean canPlaceNow(Vec3 eye, BlockPos pos) {
-        for (Direction side : Direction.values()) {
+    private boolean canPlaceNow(Vec3 eye, BlockPos pos, @Nullable Direction only) {
+        for (Direction side : only == null ? Direction.values() : new Direction[] {only}) {
             BlockPos against = pos.relative(side);
             if (!mc.level.getBlockState(against).isAir() && !mc.level.getBlockState(against).canBeReplaced() && seesNow(eye, against, side.getOpposite())) {
                 return true;
@@ -738,7 +801,9 @@ final class Hands {
                             fmt(mc.player.position()), waypoint.toShortString(), mc.options.keyUp.isDown(), mc.player.input.forwardImpulse,
                             mc.screen == null ? "none" : mc.screen.getClass().getSimpleName())));
                 }
-                if (index == path.size() - 1 && d < 1.2) {
+                double feet = client(() -> mc.player.getY());
+                boolean stepsUp = waypoint.getY() > feet + 0.5;
+                if (index == path.size() - 1 && d < 1.2 && !stepsUp) {
                     xdo("keyup", forward);
                     lookAt(new Vec3(centre.x, eye().y, centre.z));
                     xdo("keydown", forward);
@@ -747,8 +812,7 @@ final class Hands {
                     frames(4);
                     continue;
                 }
-                double feet = client(() -> mc.player.getY());
-                if (waypoint.getY() > feet + 0.5 && client(() -> mc.player.onGround())) {
+                if (stepsUp && client(() -> mc.player.onGround())) {
                     // Held until the player leaves the ground, as a player does: the game reads the jump key once per
                     // tick, and a tap shorter than a tick is lost when press and release land in the same frame
                     // (often at the 30 to 40 fps a software-rendered CI runner draws).
@@ -830,11 +894,11 @@ final class Hands {
     }
 
     /** Shift-clicks every stack of the open container into the inventory. */
-    void takeAll() {
+    void takeAll(@Nullable String only) {
         requireContainer();
-        List<Integer> theirs = slots(false, null);
+        List<Integer> theirs = slots(false, only == null ? null : item(only));
         if (theirs.isEmpty()) {
-            throw new Blocked("the open container is empty");
+            throw new Blocked("the open container has nothing to take" + (only == null ? "" : ": no " + only));
         }
         for (int slot : theirs) {
             slotClick(slot, 0, ClickType.QUICK_MOVE, "shift-click container slot " + slot);

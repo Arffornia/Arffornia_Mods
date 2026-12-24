@@ -8,6 +8,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -21,6 +23,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.util.Map;
+import java.util.stream.Stream;
 
 /** Vanilla events published on the {@link TriggerBus} (spec 023 and 024 triggers). */
 @EventBusSubscriber(modid = Arffornia.MODID)
@@ -30,14 +33,21 @@ public final class TriggerEvents {
     private TriggerEvents() {
     }
 
-    private static String block(net.minecraft.world.level.block.state.BlockState state) {
+    private static String block(BlockState state) {
         return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+    }
+
+    /** Where the block points, a hopper's spout included; empty for a block without a front. */
+    public static String facing(BlockState state) {
+        return Stream.of(BlockStateProperties.FACING, BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.FACING_HOPPER)
+                .filter(state::hasProperty).findFirst().map(property -> state.getValue(property).getSerializedName()).orElse("");
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
         if (!event.isCanceled() && event.getEntity() instanceof ServerPlayer player) {
-            TriggerBus.fire(player, TriggerEvent.of("place_block", Map.of("block", block(event.getPlacedBlock()))).at(event.getPos()));
+            TriggerBus.fire(player, TriggerEvent.of("place_block",
+                    Map.of("block", block(event.getPlacedBlock()), "facing", facing(event.getPlacedBlock()))).at(event.getPos()));
         }
     }
 

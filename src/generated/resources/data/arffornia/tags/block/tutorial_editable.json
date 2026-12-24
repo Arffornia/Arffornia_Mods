@@ -8,6 +8,9 @@
     "arffornia:energy_input_port",
     "arffornia:smelter_controller",
     "arffornia:smelter",
-    "arffornia:multiblock_part"
+    "arffornia:multiblock_part",
+    "arffornia:fluid_output_port",
+    "arffornia:firebox",
+    "minecraft:hopper"
   ]
 }

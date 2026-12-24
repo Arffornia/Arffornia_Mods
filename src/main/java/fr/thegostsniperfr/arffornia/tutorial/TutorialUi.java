@@ -45,6 +45,9 @@ import java.util.UUID;
 public final class TutorialUi implements TutorialHooks {
     public static final TutorialUi INSTANCE = new TutorialUi();
     public static final ResourceLocation NEW_PLAYER = PlotAllocator.WARM_TUTORIAL;
+    /** The lesson that links a Smelter to an Assembler, in a plot, then the same line at home. */
+    public static final ResourceLocation FIRST_LINE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "first_line");
+    public static final ResourceLocation FIRST_LINE_HOME = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "first_line_home");
     public static final ResourceLocation FIRST_STEPS = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "first_steps");
     /** The Tutorial chip stays until the player starts a tutorial or closes it. */
     public static final long CHIP_UNTIL_CLOSED = Long.MAX_VALUE;
@@ -147,6 +150,8 @@ public final class TutorialUi implements TutorialHooks {
         send(player, ClientboundTutorialStepPacket.HIDDEN);
         if (session.def().id().equals(NEW_PLAYER)) {
             later(player, () -> afterTour(player));
+        } else if (session.def().id().equals(FIRST_LINE) || session.def().id().equals(FIRST_STEPS)) {
+            later(player, () -> startLineAtHome(player));
         }
     }
 
@@ -512,13 +517,24 @@ public final class TutorialUi implements TutorialHooks {
         PathMeeting.openIfNone(player);
     }
 
+    /** After the lesson, or after the first steps when they were still running then: one world tutorial at a time. */
+    private static void startLineAtHome(ServerPlayer player) {
+        if (Tutorials.progress(player, FIRST_LINE).status() == TutorialStatus.COMPLETED) {
+            startOnce(player, FIRST_LINE_HOME, "lesson");
+        }
+    }
+
     /** {@code first_steps} starts once: after the tour, the rules, a closed card or while waiting for a room. */
     static void startFirstSteps(ServerPlayer player, String entry) {
-        Optional<TutorialDef> def = TutorialRegistry.get(FIRST_STEPS);
-        if (def.isEmpty() || Tutorials.sessionOf(player.getUUID()).isPresent()
-                || player.getData(ModAttachments.TUTORIALS).progress(FIRST_STEPS.toString()).status() != TutorialStatus.NOT_STARTED) {
+        startOnce(player, FIRST_STEPS, entry);
+    }
+
+    /** Starts a world tutorial the player never met, unless another one runs. */
+    private static void startOnce(ServerPlayer player, ResourceLocation id, String entry) {
+        if (TutorialRegistry.get(id).isEmpty() || Tutorials.sessionOf(player.getUUID()).isPresent()
+                || player.getData(ModAttachments.TUTORIALS).progress(id.toString()).status() != TutorialStatus.NOT_STARTED) {
             return;
         }
-        Tutorials.begin(player, FIRST_STEPS, entry);
+        Tutorials.begin(player, id, entry);
     }
 }

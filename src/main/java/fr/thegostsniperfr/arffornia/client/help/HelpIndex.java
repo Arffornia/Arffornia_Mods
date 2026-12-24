@@ -37,6 +37,7 @@ public final class HelpIndex {
             new Topic("power", Show.GUIDE, "multiblocks/heliostat_field.md"),
             new Topic("steel", Show.RECIPE, "arffornia:crucible_steel_ingot"),
             new Topic("machine", Show.GUIDE, "multiblocks/index.md"),
+            new Topic("line", Show.TUTORIAL, "arffornia:first_line"),
             new Topic("elevator", Show.RECIPE, "arffornia:space_elevator"),
             new Topic("deliver", Show.GUIDE, "getting-started/rules.md"),
             new Topic("goals", Show.GOALS, ""),

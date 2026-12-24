@@ -235,7 +235,7 @@ scene-gifs:
 	done
 	ls -la $(SCENE_GIFS)
 
-## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|hand_blocks|ports|hand_machines|machine_smelter|machine_assembler|first_open|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|machine_brick|hand_blocks|ports|hand_machines|machine_smelter|machine_assembler|first_open|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia
@@ -298,7 +298,7 @@ playthrough-deps: webgui-runtime
 	test -f $(SOPHSTORAGE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(SOPHSTORAGE_JAR) $(SOPHSTORAGE_URL)
 	echo "$(SOPHSTORAGE_SHA1)  $(SOPHSTORAGE_JAR)" | sha1sum -c --quiet
 
-## playthrough: plays tutorial TUT (new_player|first_steps) as a player would, screenshots and report into PLAYTHROUGH_OUT (NO_SKIP=1: no skip allowed; PLAYTHROUGH_LANG=fr_fr: the French texts); run through `nix develop -c` (xdotool, Chromium libraries)
+## playthrough: plays tutorial TUT (new_player|first_steps|first_line) as a player would, screenshots and report into PLAYTHROUGH_OUT (NO_SKIP=1: no skip allowed; PLAYTHROUGH_LANG=fr_fr: the French texts); run through `nix develop -c` (xdotool, Chromium libraries)
 playthrough: playthrough-deps
 	rm -rf $(PLAYTHROUGH_DIR)/saves $(PLAYTHROUGH_DIR)/logs $(PLAYTHROUGH_DIR)/crash-reports $(PLAYTHROUGH_DIR)/hs_err_pid*.log $(PLAYTHROUGH_OUT)
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(PLAYTHROUGH_DIR)/config/fml.toml

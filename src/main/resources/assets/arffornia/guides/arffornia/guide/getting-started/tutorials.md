@@ -35,6 +35,14 @@ After the tour, after the rules page or when you close the welcome card, the tra
 world until your first real goal is delivered: craft a Space Elevator, place it, build its foundation, target **First power**, deliver.
 A team that already has a Space Elevator skips the first steps.
 
+## Your first line
+
+About 6 minutes, in a private room. You link a Smelter to an Assembler: tar by bucket, charcoal by hopper. You take home
+the way to make <ItemLink id="arffornia:tarred_plank" />, which the goals after **First power** ask for. The same line then goes on in your
+own world, built your way.
+
+<CommandLink command="/tutorial begin first_line">Start the lesson</CommandLink>: `/tutorial begin first_line`
+
 ## The field guide
 
 The first time something new happens (a locked recipe, a machine without power, joining a team), a short tip

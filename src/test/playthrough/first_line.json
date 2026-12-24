@@ -1,0 +1,400 @@
+{
+  "tutorial": "arffornia:first_line",
+  "about": "A player who never linked two machines finds the lesson by asking the help screen, then plays it with only what the screen shows.",
+  "fixtures": {
+    "progression": 1
+  },
+  "start": {
+    "escape": true,
+    "then": [
+      {
+        "do": "key",
+        "key": "key.arffornia.help"
+      },
+      {
+        "do": "wait_screen",
+        "screen": "HelpScreen"
+      },
+      {
+        "do": "type",
+        "text": {
+          "en": "link machines",
+          "fr": "relier machines"
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "fluid_port",
+      "target_s": 30,
+      "budget_s": 60,
+      "clues": [
+        "Fluid Output Port",
+        "outlined gap",
+        "tar"
+      ],
+      "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.fluid_port.hint",
+          "at": "minecraft:air"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "place",
+          "item": "arffornia:fluid_output_port",
+          "target": "highlight:0"
+        }
+      ]
+    },
+    {
+      "id": "form_smelter",
+      "target_s": 20,
+      "budget_s": 40,
+      "clues": [
+        "Smelter Controller",
+        "Wrench",
+        "key:key.use"
+      ],
+      "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.form_smelter.hint",
+          "at": "arffornia:smelter_controller"
+        },
+        {
+          "do": "select",
+          "item": "arffornia:wrench"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        }
+      ]
+    },
+    {
+      "id": "cook_tar",
+      "target_s": 45,
+      "budget_s": 90,
+      "clues": [
+        "Open the Smelter",
+        "cook the logs",
+        "16 Oak Log",
+        "This slot is the fire"
+      ],
+      "actions": [
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "SmelterScreen"
+        },
+        {
+          "do": "expect_guide",
+          "hint": "gui.arffornia.tutorial.machine.fuel"
+        },
+        {
+          "do": "deposit",
+          "items": [
+            "minecraft:coal"
+          ]
+        },
+        {
+          "do": "expect_guide",
+          "hint": "gui.arffornia.tutorial.machine.input"
+        },
+        {
+          "do": "deposit",
+          "items": [
+            "minecraft:oak_log"
+          ]
+        },
+        {
+          "do": "expect_guide",
+          "hint": "gui.arffornia.tutorial.machine.working"
+        },
+        {
+          "do": "wait",
+          "s": 11
+        }
+      ]
+    },
+    {
+      "id": "firebox",
+      "target_s": 40,
+      "budget_s": 80,
+      "clues": [
+        "Firebox",
+        "left end",
+        "under the Smelter"
+      ],
+      "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "gui.arffornia.tutorial.machine.leave"
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.firebox.hint",
+          "at": "minecraft:air"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "place",
+          "item": "arffornia:firebox",
+          "target": "highlight:0"
+        }
+      ]
+    },
+    {
+      "id": "hopper",
+      "target_s": 30,
+      "budget_s": 60,
+      "clues": [
+        "Hopper",
+        "on the Firebox's side",
+        "key:key.sneak"
+      ],
+      "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.hopper.hint",
+          "at": "minecraft:air"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "place",
+          "item": "minecraft:hopper",
+          "target": "highlight:0",
+          "against": "east"
+        }
+      ]
+    },
+    {
+      "id": "form_assembler",
+      "target_s": 25,
+      "budget_s": 50,
+      "clues": [
+        "Assembler Controller",
+        "Wrench"
+      ],
+      "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.form_assembler.hint",
+          "at": "arffornia:assembler_controller"
+        },
+        {
+          "do": "select",
+          "item": "arffornia:wrench"
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        }
+      ]
+    },
+    {
+      "id": "fill_bucket",
+      "target_s": 40,
+      "budget_s": 80,
+      "clues": [
+        "Fluid Output Port",
+        "Bucket",
+        "1,000 mB"
+      ],
+      "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.fill_bucket.hint",
+          "at": "arffornia:multiblock_part"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "select",
+          "item": "minecraft:bucket"
+        },
+        {
+          "do": "wait_item",
+          "item": "arffornia:wood_tar_bucket",
+          "target": "highlight:0",
+          "timeout_s": 60
+        }
+      ]
+    },
+    {
+      "id": "first_part",
+      "target_s": 60,
+      "budget_s": 120,
+      "clues": [
+        "outlined port",
+        "Open the Assembler",
+        "Tarred Plank"
+      ],
+      "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.first_part.pour",
+          "at": "arffornia:multiblock_part"
+        },
+        {
+          "do": "select",
+          "item": "arffornia:wood_tar_bucket"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        },
+        {
+          "do": "expect_guide",
+          "hint": "tutorial.arffornia.first_line.first_part.planks",
+          "at": "arffornia:assembler"
+        },
+        {
+          "do": "walk_to",
+          "target": "highlight:0",
+          "within": 2.5
+        },
+        {
+          "do": "use",
+          "target": "highlight:0"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "MachineScreen"
+        },
+        {
+          "do": "expect_guide",
+          "hint": "gui.arffornia.tutorial.machine.input"
+        },
+        {
+          "do": "deposit",
+          "items": [
+            "minecraft:oak_planks"
+          ]
+        },
+        {
+          "do": "expect_guide",
+          "hint": "gui.arffornia.tutorial.machine.working"
+        },
+        {
+          "do": "wait",
+          "s": 11
+        },
+        {
+          "do": "expect_guide",
+          "hint": "gui.arffornia.tutorial.machine.output"
+        },
+        {
+          "do": "take_all",
+          "item": "arffornia:tarred_plank"
+        }
+      ]
+    },
+    {
+      "id": "sheet",
+      "target_s": 20,
+      "budget_s": 40,
+      "clues": [
+        "Smelter Controller",
+        "key:key.jei.showUses",
+        "key:key.inventory"
+      ],
+      "actions": [
+        {
+          "do": "expect_no_screen"
+        },
+        {
+          "do": "key",
+          "key": "key.inventory"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "InventoryScreen"
+        },
+        {
+          "do": "point_at",
+          "item": "arffornia:smelter_controller"
+        },
+        {
+          "do": "key",
+          "key": "key.jei.showUses"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "MachineSheetScreen"
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "target_s": 15,
+      "budget_s": 30,
+      "clues": [
+        "build your own line",
+        "one block higher"
+      ],
+      "actions": [
+        {
+          "do": "wait",
+          "s": 2
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "wait",
+          "s": 1
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "TutorialCardScreen"
+        },
+        {
+          "do": "click_text",
+          "text": "gui.arffornia.tutorial.card.continue"
+        }
+      ]
+    }
+  ]
+}

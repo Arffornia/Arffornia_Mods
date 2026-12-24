@@ -30,7 +30,7 @@ Each page lists the blocks to gather and shows the structure layer by layer.
 ## Find a plan
 
 - **Controller in hand:** place it, then right-click it. The plan shows around it, lowest layer first. Blocks outlined in red are wrong.
-- **In a menu:** point at the controller, a casing or a port and press JEI's uses key (U by default). The Structure tab shows the machine in 3D, layer by layer.
+- **In a menu:** point at the controller in a slot and press JEI's uses key (U by default): the machine sheet shows the machine in 3D, layer by layer. On a casing or a port, the same key opens JEI, where the Structure tab does it.
 - **In this guide:** pick a machine below.
 
 When every block is in place, hold the <ItemLink id="arffornia:wrench" optional /> and right-click the controller. The blocks become the machine.

@@ -7,7 +7,7 @@ crafting recipes (`arffornia:staged`), the multiblock machines, recipe banning f
 FTB Teams sync, an in-game progression viewer (key `G`, the website page in the WebGUI embedded browser, required on the client), a HUD target label and JEI integration.
 It talks to the Laravel website API (`ApiConfig.baseUrl`) over HTTP.
 
-Architecture docs (coming soon): https://arffornia.github.io/docs/
+Architecture docs: https://arffornia.github.io/docs/components/mod/
 
 ## Requirements
 - JDK 21 (Temurin recommended). Gradle is provided by the wrapper.

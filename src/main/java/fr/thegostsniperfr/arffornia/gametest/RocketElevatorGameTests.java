@@ -385,7 +385,7 @@ public final class RocketElevatorGameTests {
     }
 
     @GameTest(template = GROWN, batch = BATCH)
-    public static void theSiteGrowsToTheTeamsStageWithItsNewPorts(GameTestHelper helper) {
+    public static void theSiteGrowsToTheTeamsStageAndKeepsItsTwoDocks(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
         SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 3);
@@ -393,10 +393,10 @@ public final class RocketElevatorGameTests {
         elevator.grow(player);
 
         helper.assertTrue(elevator.level() == 2, "stage 3 is level 2, got " + elevator.level());
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 2; i++) {
             BlockPos port = port(helper, elevator, i);
             helper.assertTrue(helper.getLevel().getBlockState(port).getBlock() instanceof SpaceElevatorPartBlock
-                    && helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port, null) != null, "port " + i + " of four works");
+                    && helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, port, null) != null, "port " + i + " of two works");
         }
         SpaceElevatorBuildGameTests.forget(helper, elevator);
         helper.succeed();

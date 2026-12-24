@@ -17,7 +17,7 @@ import fr.thegostsniperfr.arffornia.rocket.RocketPose;
  */
 final class RocketFilm {
     /** Seconds after the separation spent beside the ship, and how high the grid fins sit on a booster at rest. */
-    private static final double SHIP_CLIMBS = 6, FINS = 588 / 16.0;
+    private static final double SHIP_CLIMBS = 4.5, FINS = 588 / 16.0;
     private static final double FOOT = 21;
 
     /** Heights of the picked level: middle of the rocket, ring that catches the ship, jaws that catch the boosters. */
@@ -124,7 +124,8 @@ final class RocketFilm {
         }
         double upright = RocketMotion.UPRIGHT[1];
         if (v < SHIP_CLIMBS) {
-            set(26, shipY + 47, 34, 0, shipY + 42 + v, 0, 58);
+            double sx = pose.get(RocketBone.SHIP, RocketPose.X) / 16, sz = pose.get(RocketBone.SHIP, RocketPose.Z) / 16;
+            set(sx + 26, shipY + 56, sz + 34, sx, shipY + 50, sz, 50);
             return;
         }
         if (v < upright - 0.3) {

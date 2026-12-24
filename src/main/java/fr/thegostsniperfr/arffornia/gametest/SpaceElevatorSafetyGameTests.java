@@ -53,7 +53,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
@@ -77,10 +76,10 @@ public final class SpaceElevatorSafetyGameTests {
     private static final ElevatorLayout.Cell EAST = ElevatorLayout.cells(ElevatorPhases.FOUNDATION).stream().filter(cell -> cell.isPart() && cell.local().getY() == 1)
             .max(Comparator.comparingInt(cell -> cell.local().getX())).orElseThrow();
     private static final BlockPos EAST_LEG = CONTROLLER.offset(EAST.local());
-    /** Where the pad's foot rises, in the middle of the foundation: local (0, 0, 11). */
-    private static final Vec3 ON_THE_BAY_FLOOR = new Vec3(18.5, 2, 25.5);
-    /** On the kerb, the middle of the east edge: local (16, 0, 9). */
-    private static final Vec3 ON_THE_EAST_PORT = new Vec3(34.5, 2, 23.5);
+    /** Where the pad's foot rises, in the middle of the foundation: local (0, 0, 17). */
+    private static final Vec3 ON_THE_BAY_FLOOR = new Vec3(18.5, 2, 31.5);
+    /** On the easternmost foot, one column inside the footprint: local (11, 0, 17). */
+    private static final Vec3 ON_THE_EAST_PORT = new Vec3(29.5, 2, 31.5);
 
     private SpaceElevatorSafetyGameTests() {
     }
@@ -291,19 +290,11 @@ public final class SpaceElevatorSafetyGameTests {
 
     /**
      * An iron golem is 1.4 wide: on the column next to the footprint it would stick into the wall that rises there, so
-     * it must go one column further. The platform leaves 2 columns east of the footprint, then the GameTest barrier
-     * wall, opened here at the golem's height so that column has room for it.
+     * it must go one column further.
      */
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aWideMobAtTheEdgeIsMovedClearOfTheRisingWall(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        List<BlockPos> barrier = new ArrayList<>();
-        for (int z = 0; z < 42; z++) {
-            for (int y = 2; y <= 4; y++) {
-                barrier.add(helper.absolutePos(new BlockPos(38, y, z)));
-            }
-        }
-        barrier.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
         Mob golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, ON_THE_EAST_PORT);
         stock(elevator, ElevatorPhases.FOUNDATION);
 
@@ -317,7 +308,6 @@ public final class SpaceElevatorSafetyGameTests {
                 helper.assertTrue(golem.getHealth() == golem.getMaxHealth(), "the golem took no suffocation damage");
             } finally {
                 golem.discard();
-                barrier.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.BARRIER.defaultBlockState(), Block.UPDATE_CLIENTS));
             }
             helper.succeed();
         });
@@ -388,7 +378,7 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void anEmptyMinecartIsMovedOutOfTheFootprint(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        Entity cart = helper.spawn(EntityType.MINECART, new Vec3(22.5, 2, 25.5));
+        Entity cart = helper.spawn(EntityType.MINECART, new Vec3(22.5, 2, 31.5));
         stock(elevator, ElevatorPhases.FOUNDATION);
 
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
@@ -403,7 +393,7 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aMobIsNotMovedOntoAHazard(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        BlockPos magma = new BlockPos(36, 1, 23);
+        BlockPos magma = new BlockPos(31, 1, 31);
         helper.setBlock(magma, Blocks.MAGMA_BLOCK);
         Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, ON_THE_EAST_PORT);
         stock(elevator, ElevatorPhases.FOUNDATION);
@@ -431,7 +421,7 @@ public final class SpaceElevatorSafetyGameTests {
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 100)
     public static void aSquidIsMovedIntoTheNearestWater(GameTestHelper helper) {
         SpaceElevatorBlockEntity elevator = placedElevator(helper);
-        BlockPos pool = new BlockPos(36, 2, 23);
+        BlockPos pool = new BlockPos(31, 2, 31);
         helper.setBlock(pool, Blocks.WATER);
         Squid squid = wildSquid(helper, ON_THE_EAST_PORT);
         stock(elevator, ElevatorPhases.FOUNDATION);

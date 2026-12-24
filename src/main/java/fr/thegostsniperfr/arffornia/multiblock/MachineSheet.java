@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,8 +23,6 @@ import java.util.Set;
  * @param plan    the same plan with the player's choices
  */
 public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
-    /** The machines that have a sheet, in the order of the list. */
-    public static final List<String> MACHINES = List.of("smelter", "assembler");
     private static final Set<PortKind> DRIVES = Set.of(PortKind.FIREBOX, PortKind.ENERGY_INPUT);
     private static final Map<ResourceLocation, Map<Block, Block>> CHOSEN = new HashMap<>();
 
@@ -35,11 +34,17 @@ public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
         return MultiblockDefinitions.client().stream().filter(definition -> definition.id().getPath().equals(machine)).findFirst();
     }
 
+    /** Every machine the server described, the smallest first: that is all a machine needs to have a sheet. */
+    public static List<MultiblockDefinition> machines() {
+        return MultiblockDefinitions.client().stream().sorted(Comparator.<MultiblockDefinition>comparingInt(definition -> MultiblockPlan.of(definition).blocks().size())
+                .thenComparing(MultiblockDefinition::id)).toList();
+    }
+
     public static MachineSheet of(MultiblockDefinition definition) {
         MultiblockPlan pattern = MultiblockPlan.of(definition);
         Map<Block, Block> chosen = CHOSEN.getOrDefault(definition.id(), Map.of());
         List<BlockPlacement> blocks = pattern.blocks().stream().map(block -> chosen.containsKey(block.state().getBlock())
-                ? new BlockPlacement(block.pos(), turned(chosen.get(block.state().getBlock()), front(block.state()))) : block).toList();
+                ? new BlockPlacement(block.pos(), inPlaceOf(block.state(), chosen.get(block.state().getBlock()))) : block).toList();
         return new MachineSheet(pattern, new MultiblockPlan(definition, blocks, pattern.trigger()));
     }
 
@@ -55,6 +60,11 @@ public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
         Map<Block, Integer> counts = new LinkedHashMap<>();
         asked.forEach((block, count) -> counts.merge(chosen.getOrDefault(block, block), count, Integer::sum));
         return counts;
+    }
+
+    /** {@code block} in the place of {@code asked}, looking the same way. */
+    static BlockState inPlaceOf(BlockState asked, Block block) {
+        return asked.is(block) ? asked : turned(block, front(asked));
     }
 
     private static BlockState turned(Block block, Direction front) {
@@ -90,6 +100,11 @@ public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
     public Optional<Block> drive() {
         return plan.blocks().stream().map(block -> block.state().getBlock())
                 .filter(block -> block instanceof PortBlock port ? DRIVES.contains(port.kind()) : !options(block).isEmpty()).findFirst();
+    }
+
+    /** Whether the drive the player chose is fed with FE; a fire or a shaft hides that cost from them. */
+    public boolean takesEnergy() {
+        return drive().map(block -> block instanceof PortBlock port && port.kind() == PortKind.ENERGY_INPUT).orElse(true);
     }
 
     /** What the machine also accepts, in a limited number, without needing it. */

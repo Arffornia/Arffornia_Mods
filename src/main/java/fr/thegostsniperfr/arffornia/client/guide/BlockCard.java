@@ -111,7 +111,7 @@ final class BlockCard {
         int top = y + 13;
         for (Block option : options) {
             screen.add(new SheetButton(x, top, screen.sideWidth(), 17, PartNames.of(option), (g, button, isLit) -> {
-                MachineSheetScreen.row(g, button, new ItemStack(option), isLit || option == block);
+                MachineSheetScreen.row(g, button, new ItemStack(option), isLit || option == block, button.getX() + button.getWidth() - 3);
                 if (option == block) {
                     ArfPlate.frame(g, button.getX(), button.getY(), button.getWidth(), button.getHeight(), ArfPlate.LACKING);
                 }

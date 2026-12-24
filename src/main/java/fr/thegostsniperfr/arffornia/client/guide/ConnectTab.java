@@ -11,6 +11,7 @@ import fr.thegostsniperfr.arffornia.multiblock.PortKind;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.item.ItemStack;
@@ -44,26 +45,32 @@ final class ConnectTab {
         for (Block block : blocks) {
             Component how = how(sheet, block);
             int height = ROW + LINE * Math.max(0, lines(how, screen.sideWidth()).size() - LINES + 1);
-            screen.add(new SheetButton(screen.sideX(), y, screen.sideWidth(), height, PortLabels.name(block, controller), (g, button, isLit) -> row(g, button, block, how, isLit || screen.isSelected(block)),
+            screen.add(new SheetButton(screen.sideX(), y, screen.sideWidth(), height, PortLabels.name(block, sheet.plan().definition()), (g, button, isLit) -> row(g, button, block, how, isLit || screen.isSelected(block)),
                     () -> screen.point(block)).lights(block));
             y += height + 1;
         }
     }
 
     private static Component how(MachineSheet sheet, Block block) {
-        String key = "gui.arffornia.guide.connect.";
-        if (sheet.drive().filter(drive -> drive == block).isPresent()) {
-            if (!(block instanceof PortBlock port)) {
-                return Component.translatable(key + "rotation", KineticDrive.MIN_RPM);
-            }
-            List<MachineRecipe> recipes = RecipeTab.recipes(sheet);
-            if (recipes.isEmpty()) {
-                return Component.empty();
-            }
-            return port.kind() == PortKind.FIREBOX ? Component.translatable(key + "fire", Math.max(1, recipes.stream().mapToInt(RecipeTab::craftsPerCoal).max().orElseThrow()))
-                    : Component.translatable(key + "energy", RecipeTab.number(recipes.stream().mapToInt(MachineRecipe::energy).min().orElseThrow()));
+        boolean isDrive = sheet.drive().filter(drive -> drive == block).isPresent();
+        if (!isDrive) {
+            return say(sheet, BuiltInRegistries.BLOCK.getKey(block).getPath());
         }
-        return Component.translatable(key + sheet.plan().definition().id().getPath() + "." + BuiltInRegistries.BLOCK.getKey(block).getPath());
+        if (!(block instanceof PortBlock port)) {
+            return say(sheet, "rotation", KineticDrive.MIN_RPM);
+        }
+        List<MachineRecipe> recipes = RecipeTab.recipes(sheet);
+        if (recipes.isEmpty()) {
+            return say(sheet, BuiltInRegistries.BLOCK.getKey(block).getPath());
+        }
+        return port.kind() == PortKind.FIREBOX ? say(sheet, "fire", Math.max(1, recipes.stream().mapToInt(RecipeTab::craftsPerCoal).max().orElseThrow()))
+                : say(sheet, "energy", RecipeTab.number(recipes.stream().mapToInt(MachineRecipe::energy).min().orElseThrow()));
+    }
+
+    /** What the machine says of this port, or what holds for every machine. */
+    private static Component say(MachineSheet sheet, String port, Object... values) {
+        String own = "gui.arffornia.guide.connect." + sheet.plan().definition().id().getPath() + "." + port;
+        return Component.translatable(Language.getInstance().has(own) ? own : "gui.arffornia.guide.connect." + port, values);
     }
 
     private static List<FormattedText> lines(Component how, int width) {

@@ -51,15 +51,21 @@ public final class GuideMarkdown {
      */
     public static String multiblockPage(Language language, String title, String triggerId, List<String[]> layers, Map<Character, String> blockIds,
                                         String notes) {
-        return multiblockPage(language, title, triggerId, layers, blockIds, Map.of(), notes);
+        return multiblockPage(language, title, triggerId, List.of(), layers, blockIds, Map.of(), notes);
     }
 
-    /** @param facings the facing of the pattern characters that do not face north */
-    public static String multiblockPage(Language language, String title, String triggerId, List<String[]> layers, Map<Character, String> blockIds,
+    /**
+     * @param made    what the machine makes that no other page is about: GuideME prints an error in place of a link to an
+     *                item of ours without a page
+     * @param facings the facing of the pattern characters that do not face north
+     */
+    public static String multiblockPage(Language language, String title, String triggerId, List<String> made, List<String[]> layers, Map<Character, String> blockIds,
                                         Map<Character, String> facings, String notes) {
         StringBuilder page = new StringBuilder();
         page.append("---\nnavigation:\n  title: ").append(title).append("\n  parent: multiblocks/index.md\n  icon: ").append(triggerId)
-                .append("\nitem_ids:\n  - ").append(triggerId).append("\n---\n\n# ").append(title).append("\n\n")
+                .append("\nitem_ids:\n  - ").append(triggerId).append("\n");
+        made.forEach(id -> page.append("  - ").append(id).append("\n"));
+        page.append("---\n\n# ").append(title).append("\n\n")
                 .append(language.howToForm.formatted(itemLink(triggerId))).append("\n\n");
         if (!notes.isEmpty()) {
             page.append(notes).append("\n\n");
@@ -67,7 +73,7 @@ public final class GuideMarkdown {
 
         page.append("## ").append(language.blocks).append("\n\n| ").append(language.blockColumn).append(" | ").append(language.countColumn)
                 .append(" |\n|---|---|\n");
-        counts(layers, blockIds).forEach((id, count) -> page.append("| <ItemLink id=\"").append(id).append("\" optional /> | ").append(count).append(" |\n"));
+        counts(layers, blockIds).forEach((id, count) -> page.append("| <ItemLink id=\"").append(id).append("\" /> | ").append(count).append(" |\n"));
 
         page.append("\n## ").append(language.whole).append("\n\n");
         scene(page, layers, 0, layers.size(), blockIds, facings, true);
@@ -83,7 +89,7 @@ public final class GuideMarkdown {
     }
 
     static String itemLink(String id) {
-        return "<ItemLink id=\"" + id + "\" optional />";
+        return "<ItemLink id=\"" + id + "\" />";
     }
 
     /** What a machine takes and makes, one row per recipe. */

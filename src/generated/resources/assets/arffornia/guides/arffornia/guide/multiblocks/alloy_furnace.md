@@ -5,11 +5,12 @@ navigation:
   icon: arffornia:alloy_crucible
 item_ids:
   - arffornia:alloy_crucible
+  - arffornia:gunmetal_ingot
 ---
 
 # Alloy Furnace
 
-Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:alloy_crucible" optional />, the Wrench in hand.
+Build the structure, then finish with the last step: right-click the <ItemLink id="arffornia:alloy_crucible" />, the Wrench in hand.
 
 The Alloy Furnace is a crucible fed by two to four kilns. Run Molten Channels, all at the crucible's height and 16 at most, from the crucible to each kiln. A Smelter Controller stands in the middle of each kiln's front, against its channel. Leave the kilns unformed: use the Wrench on the crucible only.
 
@@ -19,15 +20,15 @@ A kiln is not laid out like a Smelter: follow the layers below. Its Energy Input
 
 | Block | Count |
 |---|---|
-| <ItemLink id="minecraft:bricks" optional /> | 26 |
-| <ItemLink id="arffornia:machine_casing" optional /> | 18 |
-| <ItemLink id="arffornia:energy_input_port" optional /> | 2 |
-| <ItemLink id="arffornia:item_input_port" optional /> | 2 |
-| <ItemLink id="arffornia:item_output_port" optional /> | 2 |
-| <ItemLink id="arffornia:molten_channel" optional /> | 2 |
-| <ItemLink id="arffornia:smelter_controller" optional /> | 2 |
-| <ItemLink id="minecraft:magma_block" optional /> | 2 |
-| <ItemLink id="arffornia:alloy_crucible" optional /> | 1 |
+| <ItemLink id="minecraft:bricks" /> | 26 |
+| <ItemLink id="arffornia:machine_casing" /> | 18 |
+| <ItemLink id="arffornia:energy_input_port" /> | 2 |
+| <ItemLink id="arffornia:item_input_port" /> | 2 |
+| <ItemLink id="arffornia:item_output_port" /> | 2 |
+| <ItemLink id="arffornia:molten_channel" /> | 2 |
+| <ItemLink id="arffornia:smelter_controller" /> | 2 |
+| <ItemLink id="minecraft:magma_block" /> | 2 |
+| <ItemLink id="arffornia:alloy_crucible" /> | 1 |
 
 ## Whole structure
 
@@ -167,4 +168,4 @@ A kiln is not laid out like a Smelter: follow the layers below. Its Energy Input
 
 ### Last step
 
-Hold the <ItemLink id="arffornia:wrench" optional /> and right-click the <ItemLink id="arffornia:alloy_crucible" optional />. The blocks become the machine.
+Hold the <ItemLink id="arffornia:wrench" /> and right-click the <ItemLink id="arffornia:alloy_crucible" />. The blocks become the machine.

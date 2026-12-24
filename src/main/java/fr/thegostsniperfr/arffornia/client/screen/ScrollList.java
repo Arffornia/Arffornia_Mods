@@ -70,6 +70,7 @@ final class ScrollList {
     }
 
     boolean dragged(double py) {
+        isDragged &= scrolls();
         if (isDragged) {
             scrollTo((int) Math.round((py - y - thumb() / 2.0) / (height() - thumb()) * (rows - visible)));
         }

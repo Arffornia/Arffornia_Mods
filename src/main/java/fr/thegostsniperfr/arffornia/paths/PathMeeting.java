@@ -5,9 +5,11 @@ import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket.Status;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -15,19 +17,19 @@ import net.minecraft.world.item.ItemStack;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 /**
  * The meeting: four ways to play, shown to a player who has none, who leaves it with a path, its kit and a first goal.
  * The website keeps the choice and gives the kit as a pending reward. Call on the server thread.
  */
 public final class PathMeeting {
-    private static final Map<UUID, String> KNOWN = new ConcurrentHashMap<>();
     private static final Map<UUID, CompletableFuture<PathsClient.Meeting>> ASKING = new ConcurrentHashMap<>();
     private static final Set<UUID> CHOOSING = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, Answer> LAST = new ConcurrentHashMap<>();
@@ -50,62 +52,69 @@ public final class PathMeeting {
         return client;
     }
 
-    /** The path the player is on; empty before the first pick, or before the website said it. */
+    /** The path the player is on, as the website last said; empty before the first pick. */
     public static Optional<PlayerPath> known(ServerPlayer player) {
-        return Optional.ofNullable(KNOWN.get(player.getUUID())).flatMap(PlayerPath::of);
+        return player.getData(ModAttachments.PATHS).active().flatMap(PlayerPath::of);
+    }
+
+    /** The website said something that contradicts the last answer: ask again. */
+    static void refreshNow(ServerPlayer player) {
+        LAST.remove(player.getUUID());
+        ASKING.remove(player.getUUID());
+        meet(player, (online, meeting) -> {
+        });
     }
 
     /** Reads the player's path without showing anything; {@code found} runs when the website knows one. */
     public static void refresh(ServerPlayer player, Runnable found) {
-        meet(player, meeting -> known(player).ifPresent(path -> found.run()));
+        meet(player, (online, meeting) -> known(online).ifPresent(path -> found.run()));
     }
 
     /** One question to the website at a time per player, whose answer serves every request made meanwhile. */
-    private static void meet(ServerPlayer player, Consumer<PathsClient.Meeting> then) {
+    private static void meet(ServerPlayer player, BiConsumer<ServerPlayer, PathsClient.Meeting> then) {
         UUID id = player.getUUID();
         Answer last = LAST.get(id);
         if (last != null && Util.getMillis() - last.at() < REST_MS) {
-            then.accept(last.meeting());
+            then.accept(player, last.meeting());
             return;
         }
+        boolean choosing = CHOOSING.contains(id);
+        Long choseAt = CHOSE_AT.get(id);
+        PathState known = player.getData(ModAttachments.PATHS);
         CompletableFuture<PathsClient.Meeting> asked = ASKING.computeIfAbsent(id, client()::meet);
         asked.whenComplete((meeting, error) -> ASKING.remove(id, asked));
         asked.whenCompleteAsync((meeting, error) -> {
-            if (!player.hasDisconnected()) {
-                LAST.put(id, new Answer(meeting, Util.getMillis()));
-                remember(player, meeting);
-                then.accept(meeting);
+            // An answer from before a choice would put the player back on their old path.
+            boolean outdated = choosing || !Objects.equals(choseAt, CHOSE_AT.get(id));
+            // Not the entity that asked: a respawn meanwhile replaced it.
+            ServerPlayer online = player.server.getPlayerList().getPlayer(id);
+            if (online == null || outdated) {
+                return;
             }
+            LAST.put(id, new Answer(meeting, Util.getMillis()));
+            // A report answered meanwhile knows more than this read, which may be older.
+            if (meeting != null && known.equals(online.getData(ModAttachments.PATHS))) {
+                Quests.accept(online, meeting.state());
+            }
+            then.accept(online, meeting);
         }, player.server);
     }
 
-    private static void remember(ServerPlayer player, PathsClient.Meeting meeting) {
-        if (meeting == null) {
-            return;
-        }
-        if (meeting.active() == null) {
-            KNOWN.remove(player.getUUID());
-        } else {
-            KNOWN.put(player.getUUID(), meeting.active());
-        }
-    }
-
     public static void forget(UUID player) {
-        KNOWN.remove(player);
         LAST.remove(player);
         CHOSE_AT.remove(player);
     }
 
     /** Opens the four paths; a website that does not answer is said on the same screen. */
     public static void open(ServerPlayer player) {
-        meet(player, meeting -> show(player, meeting, meeting == null ? Status.UNAVAILABLE : Status.OPEN));
+        meet(player, (online, meeting) -> show(online, meeting, meeting == null ? Status.UNAVAILABLE : Status.OPEN));
     }
 
     /** After the tour: only a player without a path meets them, and a silent website never interrupts anyone. */
     public static void openIfNone(ServerPlayer player) {
-        meet(player, meeting -> {
-            if (meeting != null && meeting.active() == null) {
-                show(player, meeting, Status.OPEN);
+        meet(player, (online, meeting) -> {
+            if (meeting != null && meeting.state().active().isEmpty()) {
+                show(online, meeting, Status.OPEN);
             }
         });
     }
@@ -116,33 +125,41 @@ public final class PathMeeting {
         }
         Long before = CHOSE_AT.get(player.getUUID());
         if (before != null && Util.getMillis() - before < REST_MS) {
-            meet(player, meeting -> show(player, meeting, Status.UNAVAILABLE));
+            meet(player, (online, meeting) -> show(online, meeting, Status.UNAVAILABLE));
             return;
         }
         if (!CHOOSING.add(player.getUUID())) {
             return;
         }
         CHOSE_AT.put(player.getUUID(), Util.getMillis());
-        client().choose(player.getUUID(), key).whenCompleteAsync((choice, error) -> {
+        // The website refuses a quest of a path the player left: what they finished on this one goes first.
+        Quests.flush(player.server, player.getUUID()).thenCompose(sent -> client().choose(player.getUUID(), key)).whenCompleteAsync((choice, error) -> {
             CHOOSING.remove(player.getUUID());
             ASKING.remove(player.getUUID());
             LAST.remove(player.getUUID());
-            if (player.hasDisconnected()) {
+            ServerPlayer online = player.server.getPlayerList().getPlayer(player.getUUID());
+            if (online == null) {
                 return;
             }
+            boolean started = online.getData(ModAttachments.PATHS).standings().containsKey(key);
             if (choice == PathsClient.Choice.CHOSEN) {
-                KNOWN.put(player.getUUID(), key);
+                Quests.accept(online, online.getData(ModAttachments.PATHS).withActive(key));
             }
-            Status answer = choice == PathsClient.Choice.CHOSEN ? Status.CHOSEN : choice == PathsClient.Choice.TOO_SOON ? Status.TOO_SOON : Status.UNAVAILABLE;
-            meet(player, meeting -> show(player, meeting, answer));
+            Status answer = choice == PathsClient.Choice.CHOSEN ? started ? Status.RETURNED : Status.CHOSEN
+                    : choice == PathsClient.Choice.TOO_SOON ? Status.TOO_SOON : Status.UNAVAILABLE;
+            meet(online, (now, meeting) -> show(now, meeting, answer));
         }, player.server);
     }
 
     private static void show(ServerPlayer player, PathsClient.Meeting meeting, Status status) {
-        Map<String, List<PathsClient.KitItem>> kits = meeting == null ? Map.of() : meeting.firstKits();
-        List<ClientboundPathsPacket.Offer> offers = Arrays.stream(PlayerPath.values())
-                .map(path -> new ClientboundPathsPacket.Offer(path.key(), stacks(kits.getOrDefault(path.key(), List.of())))).toList();
-        TutorialUi.sendTo(player, new ClientboundPathsPacket(status, known(player).map(PlayerPath::key).orElse(""), offers));
+        Map<String, PathsClient.Offer> offers = meeting == null ? Map.of() : meeting.offers();
+        List<ClientboundPathsPacket.Offer> shown = Arrays.stream(PlayerPath.values()).map(path -> {
+            PathsClient.Offer offer = offers.getOrDefault(path.key(), PathsClient.Offer.NONE);
+            return new ClientboundPathsPacket.Offer(path.key(), player.getData(ModAttachments.PATHS).standings().containsKey(path.key()), stacks(offer.kit()), offer.levelNames().stream().<Component>map(PathTitles::text).toList());
+        }).toList();
+        String active = known(player).map(PlayerPath::key).orElse("");
+        Optional<ClientboundPathsPacket.Standing> standing = active.isEmpty() ? Optional.empty() : Optional.of(Quests.standing(player, active));
+        TutorialUi.sendTo(player, new ClientboundPathsPacket(status, active, shown, standing));
     }
 
     private static List<ItemStack> stacks(List<PathsClient.KitItem> kit) {

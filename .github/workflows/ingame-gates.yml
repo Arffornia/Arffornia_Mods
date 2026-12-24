@@ -36,7 +36,7 @@ jobs:
       matrix:
         lang: [en_us, fr_fr]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,11 +55,11 @@ jobs:
           sudo apt-get install -y xvfb mesa-utils libgl1-mesa-dri libopenal1 python3-numpy python3-pil
 
       # Each client run is watched by tools/gui-lint/watch-client.sh (killed on a mod loading failure, after 180 s
-      # without output or shot, or after 14 min; retried once). A healthy language takes about 10 min.
+      # without output or shot, or after 20 min; retried once). A healthy language takes about 14 min.
       - name: GUI lint
-        timeout-minutes: 30
+        timeout-minutes: 42
         env:
-          GUI_LINT_ATTEMPT_MINUTES: '14'
+          GUI_LINT_ATTEMPT_MINUTES: '20'
         run: make gui-lint GUI_LINT_LANGS=${{ matrix.lang }}
 
       - name: Report

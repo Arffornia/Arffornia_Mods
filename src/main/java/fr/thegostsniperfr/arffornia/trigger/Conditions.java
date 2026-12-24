@@ -176,6 +176,74 @@ public final class Conditions {
         return Optional.empty();
     }
 
+    /** {@link #validate}, and its arguments have the types {@link #holds} reads: evaluating it never throws. */
+    public static Optional<String> unreadable(JsonElement element) {
+        Optional<String> error;
+        try {
+            error = validate(element);
+        } catch (RuntimeException e) {
+            return Optional.of("a malformed condition");
+        }
+        if (error.isPresent()) {
+            return error;
+        }
+        JsonObject condition = element.getAsJsonObject();
+        String type = condition.get("type").getAsString();
+        if (Set.of("all", "any", "not").contains(type)) {
+            for (JsonElement nested : list(condition)) {
+                Optional<String> inner = unreadable(nested);
+                if (inner.isPresent()) {
+                    return inner;
+                }
+            }
+            return Optional.empty();
+        }
+        try {
+            holds(condition, "", NOWHERE);
+            return Optional.empty();
+        } catch (RuntimeException e) {
+            return Optional.of("condition '" + type + "' has an argument of the wrong type");
+        }
+    }
+
+    /** Asked only to read a condition's arguments. */
+    private static final Context NOWHERE = new Context() {
+        @Override
+        public long dayTime() {
+            return 0;
+        }
+
+        @Override
+        public String dimension() {
+            return "";
+        }
+
+        @Override
+        public boolean blockNearby(String block, int radius, boolean below) {
+            return false;
+        }
+
+        @Override
+        public boolean inTeam() {
+            return false;
+        }
+
+        @Override
+        public int stage() {
+            return 1;
+        }
+
+        @Override
+        public boolean hasPermission(String node) {
+            return false;
+        }
+
+        @Override
+        public boolean firstOnServer(String achievementId) {
+            return false;
+        }
+    };
+
     private static final Set<String> STATUSES = Set.of("not_started", "in_progress", "paused", "completed", "skipped");
 
     /** A range that may wrap past midnight (from 22000 to 2000). */

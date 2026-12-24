@@ -195,50 +195,22 @@ public final class Achievements {
         }
         Instant now = Instant.now();
         AchievementState original = player.getData(ModAttachments.ACHIEVEMENTS);
-        AchievementState state = original;
-        List<Pending> unlocks = new ArrayList<>();
-        for (AchievementDef def : candidates) {
-            Set<Integer> held = state.levelsOf(def.id());
-            if (held.size() >= def.levels().size() || !def.inWindow(now) || !Criteria.matches(def, event)
-                    || !Conditions.all(def.conditions(), def.id(), context(player, event))) {
-                continue;
-            }
-            List<AchievementDef.Level> reached;
-            if (def.isCounter()) {
-                if (def.distinctPositions()) {
-                    String position = event.position().orElse(null);
-                    if (position == null || state.hasPosition(def.id(), position)) {
-                        continue;
-                    }
-                    state = state.withPosition(def.id(), position);
-                }
-                long before = state.progressOf(def.id());
-                long after = before + Math.max(0, Criteria.increment(def, event));
-                state = state.withProgress(def.id(), after);
-                AchievementOutbox.get(player.server).setProgress(player.getUUID(), def.id(), after);
-                reached = Ladder.reached(def.levels(), after, held);
-                if (reached.isEmpty()) {
-                    Optional<AchievementDef.Level> half = Ladder.halfWayCrossed(def.levels(), before, after, held);
-                    half.ifPresent(level -> sendProgressToast(player, def, level, after));
-                }
-            } else {
-                long value = event.args().get("value") instanceof Number n ? n.longValue() : 1L;
-                reached = Ladder.reached(def.levels(), value, held);
-            }
-            for (AchievementDef.Level level : reached) {
-                state = state.withUnlock(def.id(), level.level(), now.toEpochMilli());
-                unlocks.add(new Pending(def, level));
+        GoalEvaluator.Outcome<AchievementDef> outcome = GoalEvaluator.evaluate(original, candidates, event, now.toEpochMilli(),
+                def -> def.inWindow(now) && Conditions.all(def.conditions(), def.id(), context(player, event)));
+        for (GoalEvaluator.Counted<AchievementDef> counted : outcome.counted()) {
+            AchievementDef def = counted.goal();
+            AchievementOutbox.get(player.server).setProgress(player.getUUID(), def.id(), counted.after());
+            if (outcome.reached().stream().noneMatch(reached -> reached.goal() == def)) {
+                Ladder.halfWayCrossed(def.levels(), counted.before(), counted.after(), original.levelsOf(def.id()))
+                        .ifPresent(level -> sendProgressToast(player, def, level, counted.after()));
             }
         }
-        if (state != original) {
-            player.setData(ModAttachments.ACHIEVEMENTS, state);
+        if (outcome.state() != original) {
+            player.setData(ModAttachments.ACHIEVEMENTS, outcome.state());
         }
-        for (Pending pending : unlocks) {
-            unlocked(player, pending.def(), pending.level(), event, now.toEpochMilli());
+        for (GoalEvaluator.Reached<AchievementDef> reached : outcome.reached()) {
+            unlocked(player, reached.goal(), reached.level(), event, now.toEpochMilli());
         }
-    }
-
-    private record Pending(AchievementDef def, AchievementDef.Level level) {
     }
 
     private static void unlocked(ServerPlayer player, AchievementDef def, AchievementDef.Level level, TriggerEvent event, long at) {
@@ -359,16 +331,21 @@ public final class Achievements {
 
     /** {@code minecraft:custom:minecraft.play_time}: only custom statistics are read. */
     public static Optional<Integer> statValue(ServerPlayer player, String stat) {
+        // StatType.get looks the value up by identity: pass the registered instance, never a parsed copy.
+        return customStat(stat).map(id -> player.getStats().getValue(Stats.CUSTOM.get(BuiltInRegistries.CUSTOM_STAT.get(id))));
+    }
+
+    public static boolean isKnownStat(String stat) {
+        return customStat(stat).isPresent();
+    }
+
+    private static Optional<ResourceLocation> customStat(String stat) {
         String[] parts = stat.split(":", 3);
         if (parts.length != 3 || !"minecraft:custom".equals(parts[0] + ":" + parts[1])) {
             return Optional.empty();
         }
         ResourceLocation id = ResourceLocation.tryParse(parts[2].replaceFirst("\\.", ":"));
-        if (id == null || !BuiltInRegistries.CUSTOM_STAT.containsKey(id)) {
-            return Optional.empty();
-        }
-        // StatType.get looks the value up by identity: pass the registered instance, never a parsed copy.
-        return Optional.of(player.getStats().getValue(Stats.CUSTOM.get(BuiltInRegistries.CUSTOM_STAT.get(id))));
+        return Optional.ofNullable(id).filter(BuiltInRegistries.CUSTOM_STAT::containsKey);
     }
 
     // ------------------------------------------------------------------ the moment: toast, firework, chat

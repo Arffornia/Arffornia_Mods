@@ -2,6 +2,9 @@ package fr.thegostsniperfr.arffornia.client.achievement;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.network.ServerboundOpenAchievementsPacket;
+import fr.thegostsniperfr.arffornia.client.gui.PauseMenuButtons;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
+import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -32,8 +35,20 @@ public final class AchievementClientEvents {
         if (!Minecraft.getInstance().getConnection().hasChannel(ServerboundOpenAchievementsPacket.TYPE)) {
             return;
         }
-        event.addListener(Button.builder(Component.translatable("gui.arffornia.achievements.button"),
+        Component achievements = Component.translatable("gui.arffornia.achievements.button");
+        Component path = Component.translatable("gui.arffornia.paths.button");
+        boolean compact = PauseMenuButtons.isCompact(pause);
+        int achievementsWidth = compact ? PauseMenuButtons.widthOf(achievements) : 110;
+        int y = PauseMenuButtons.bottomRow(pause);
+        event.addListener(Button.builder(achievements,
                         button -> PacketDistributor.sendToServer(new ServerboundOpenAchievementsPacket()))
-                .bounds(6, event.getScreen().height - 26, 110, 20).build());
+                .bounds(PauseMenuButtons.MARGIN, y, achievementsWidth, PauseMenuButtons.HEIGHT).build());
+        event.addListener(Button.builder(path, button -> {
+                    // The answer waits behind any open screen.
+                    Minecraft.getInstance().setScreen(null);
+                    TutorialClient.request(Request.PATHS, "");
+                })
+                .bounds(PauseMenuButtons.MARGIN + achievementsWidth + PauseMenuButtons.GAP, y,
+                        compact ? PauseMenuButtons.widthOf(path) : 90, PauseMenuButtons.HEIGHT).build());
     }
 }

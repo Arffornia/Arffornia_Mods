@@ -41,7 +41,7 @@ public final class AchievementToast implements Toast {
         this.packet = packet;
         this.tier = Tier.of(packet.tier());
         float headerW = ArfKit.width(header(), ArfKit.Font.LABEL, ArfKit.CAPTION)
-                + (isProgress() ? ArfKit.width(packet.detail(), ArfKit.Font.BODY, ArfKit.CAPTION) + 8 : 0);
+                + (hasDetail() ? ArfKit.width(packet.detail(), ArfKit.Font.BODY, ArfKit.CAPTION) + 8 : 0);
         int wanted = TEXT_X + (int) Math.ceil(Math.max(headerW, ArfKit.width(second(), ArfKit.Font.UI, ArfKit.BODY))) + 8;
         this.width = Math.clamp(wanted, MIN_WIDTH, MAX_WIDTH);
         this.lines = ArfKit.wrap(second(), ArfKit.Font.UI, ArfKit.BODY, width - TEXT_X - 6, 2);
@@ -49,6 +49,15 @@ public final class AchievementToast implements Toast {
 
     private boolean isProgress() {
         return packet.kind() == ClientboundAchievementToastPacket.Kind.PROGRESS;
+    }
+
+    /** A second figure on the header's line. */
+    private boolean hasDetail() {
+        return isProgress() || packet.kind() == ClientboundAchievementToastPacket.Kind.QUEST;
+    }
+
+    private boolean isPath() {
+        return packet.kind() == ClientboundAchievementToastPacket.Kind.QUEST || packet.kind() == ClientboundAchievementToastPacket.Kind.LEVEL;
     }
 
     private Component second() {
@@ -75,6 +84,8 @@ public final class AchievementToast implements Toast {
             case SECRET -> Component.translatable("toast.arffornia.achievement.secret");
             case PROGRESS -> Component.translatable("toast.arffornia.achievement.progress_header");
             case BACKFILL -> packet.title();
+            case QUEST -> Component.translatable("toast.arffornia.quest.done");
+            case LEVEL -> Component.translatable("toast.arffornia.quest.level");
         };
     }
 
@@ -95,11 +106,12 @@ public final class AchievementToast implements Toast {
         ArfKit.framed(graphics, 0, 0, w, h, ArfKit.CUT, 0, ArfKit.CUT, 0, rim, ArfTokens.SURFACE);
         AchievementBadge.draw(graphics, packet.icon(), tier, 6, (h - 24) / 2, 24, false);
 
-        ArfKit.text(graphics, header(), ArfKit.Font.LABEL, ArfKit.CAPTION, TEXT_X, 5,
+        int top = isPath() && lines.size() == 1 ? 7 : 5;
+        ArfKit.text(graphics, header(), ArfKit.Font.LABEL, ArfKit.CAPTION, TEXT_X, top,
                 packet.kind() == ClientboundAchievementToastPacket.Kind.SECRET ? ArfTokens.TIER_8 : ArfKit.GOLD, TutorialPaint.Align.LEFT);
-        ArfKit.lines(graphics, lines, ArfKit.BODY, 11, TEXT_X, 15, ArfTokens.TEXT);
-        if (isProgress()) {
-            ArfKit.text(graphics, packet.detail(), ArfKit.Font.BODY, ArfKit.CAPTION, w - 6, 5, ArfTokens.TEXT_MUTED, TutorialPaint.Align.RIGHT);
+        ArfKit.lines(graphics, lines, ArfKit.BODY, 11, TEXT_X, top + 10, ArfTokens.TEXT);
+        if (hasDetail()) {
+            ArfKit.text(graphics, packet.detail(), ArfKit.Font.BODY, ArfKit.CAPTION, w - 6, top, ArfTokens.TEXT_MUTED, TutorialPaint.Align.RIGHT);
         }
 
         if (!playedSound && !expired && shownMs > 0) {

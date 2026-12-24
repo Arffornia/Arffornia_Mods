@@ -123,6 +123,23 @@ public final class RewardHandlerGameTests {
         });
     }
 
+    /** The game gives the tour's items itself; the website's copy stays claimable until the tour's report closes it. */
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void theTourKitOfTheWebsiteIsNeverGivenAgain(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        PendingReward tour = new PendingReward(GameTestIds.next(), "tutorial", List.of(new RewardEntry.Item("minecraft:diamond", 1)));
+        PendingReward bought = diamonds(GameTestIds.next(), 2);
+        ScriptedClient client = new ScriptedClient();
+        client.pending.add(new RewardsClient.PendingResult.Found(List.of(tour, bought)));
+        client.claims.add(new RewardsClient.ClaimResult.Claimed(bought));
+
+        claimOnce(helper, player, client, () -> {
+            helper.assertTrue(client.claimKeys.size() == 1 && client.claimKeys.getFirst().startsWith(bought.id() + ":"),
+                    "only the other reward is claimed, got " + client.claimKeys);
+            helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 2, "and given");
+        });
+    }
+
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void deliveredRewardIsInThePlayerFileBeforeTheNextAutosave(GameTestHelper helper) {
         ServerPlayer player = player(helper);
@@ -349,12 +366,6 @@ public final class RewardHandlerGameTests {
     @GameTest(template = "platform", timeoutTicks = 100)
     public static void pathKitWithACosmeticIsDeliveredWithoutTheItemAbsentFromThePack(GameTestHelper helper) {
         isGivenWithoutTheAbsentItem(helper, pathKit(GameTestIds.next(), new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16)));
-    }
-
-    @GameTest(template = "platform", timeoutTicks = 100)
-    public static void tourKitIsDeliveredWithoutTheItemAbsentFromThePack(GameTestHelper helper) {
-        isGivenWithoutTheAbsentItem(helper, new PendingReward(GameTestIds.next(), "tutorial",
-                List.of(new RewardEntry.Item("minecraft:spyglass", 1), new RewardEntry.Item("othermod:pipe", 16))));
     }
 
     private static void staysPending(GameTestHelper helper, PendingReward reward) {

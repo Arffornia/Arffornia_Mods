@@ -369,7 +369,8 @@
       "budget_s": 30,
       "clues": [
         "build your own line",
-        "each part and its height"
+        "Magma Block",
+        "for your Smelter"
       ],
       "actions": [
         {
@@ -412,6 +413,21 @@
         {
           "do": "click_text",
           "text": "gui.arffornia.tutorial.card.continue"
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "target_s": 5,
+      "budget_s": 10,
+      "clues": [
+        "Back to your world",
+        "Magma Block"
+      ],
+      "actions": [
+        {
+          "do": "wait",
+          "s": 1
         }
       ]
     }

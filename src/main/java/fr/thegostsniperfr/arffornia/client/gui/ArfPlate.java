@@ -91,7 +91,7 @@ public final class ArfPlate {
     }
 
     public static float keyWidth(Component key) {
-        return Math.max(11, ArfKit.width(key, ArfKit.Font.LABEL, ArfKit.CAPTION) + 8);
+        return Math.max(11, ArfKit.width(key, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION) + 8);
     }
 
     /** A key cap {@link #KEY_H} high, its lip along the bottom. */
@@ -100,12 +100,12 @@ public final class ArfPlate {
         float line = line();
         ArfKit.chamfer(g, x, y, w, KEY_H, 0, 0, 0, 0, KEY_EDGE);
         ArfKit.chamfer(g, x + line, y + line, w - 2 * line, KEY_H - line - 2.5F, 0, 0, 0, 0, KEY_FILL);
-        ArfKit.centredText(g, key, ArfKit.Font.LABEL, ArfKit.CAPTION, x + w / 2, y, KEY_H - 2, TEXT, TutorialPaint.Align.CENTER);
+        ArfKit.centredText(g, key, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, x + w / 2, y, KEY_H - 2, TEXT, TutorialPaint.Align.CENTER);
         GuiLint.box(g, "keycap", x, y, w, KEY_H - 2, KEY_EDGE, 0, key.getString(), false);
     }
 
     public static float hintWidth(Component key, Component action) {
-        return 12 + keyWidth(key) + 4 + ArfKit.width(action, ArfKit.Font.BODY, ArfKit.CAPTION);
+        return 12 + keyWidth(key) + 4 + ArfKit.width(action, ArfKit.Font.TEXT, ArfKit.CAPTION);
     }
 
     /** One key and what it does, on a dark strip centred on the window with its bottom at {@code bottom}. */
@@ -121,6 +121,6 @@ public final class ArfPlate {
         ArfKit.chamfer(g, x + line, y + line, w - 2 * line, h - 2 * line, 0, 0, 0, 0, 0xFF1B131D);
         GuiLint.box(g, "panel", x, y, w, h, 0xFF57465C, 0, "", false);
         key(g, key, x + 6, y + 3);
-        ArfKit.centredText(g, action, ArfKit.Font.BODY, ArfKit.CAPTION, x + 6 + keyWidth + 4, y, h, TEXT, TutorialPaint.Align.LEFT);
+        ArfKit.centredText(g, action, ArfKit.Font.TEXT, ArfKit.CAPTION, x + 6 + keyWidth + 4, y, h, TEXT, TutorialPaint.Align.LEFT);
     }
 }

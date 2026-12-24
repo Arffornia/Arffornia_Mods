@@ -11,7 +11,7 @@ import fr.thegostsniperfr.arffornia.client.screen.title.TitleFonts;
 public final class FontMetrics {
     public static final float BASELINE = 7f;
     public static final float BITMAP_CAP_HEIGHT = 7f;
-    /** Chakra Petch and Montserrat, every weight we ship: cap height 700 of 1000 units per em. */
+    /** Chakra Petch, Montserrat and Barlow Condensed: cap height 700 of 1000 units per em. Instrument Sans has 720, too close to tell. */
     public static final float TTF_CAP_HEIGHT = 0.7f * TitleFonts.EM;
     public static final float ORIGIN_DROP = TitleFonts.EM / 2 - (BASELINE - TTF_CAP_HEIGHT / 2);
     /** Height of the math axis (the middle of + and the minus sign) over the baseline, in em: Chakra Petch's sits low. */

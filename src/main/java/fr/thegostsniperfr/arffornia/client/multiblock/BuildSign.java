@@ -163,7 +163,7 @@ final class BuildSign {
             columns = kinds > PARTS_PER_ROW ? Math.min(PARTS_PER_ROW, Math.ceilDiv(kinds, 2)) : Math.max(1, kinds);
             columnWidths = new float[columns];
             for (int i = 0; i < kinds; i++) {
-                columnWidths[i % columns] = Math.max(columnWidths[i % columns], part + COUNT_GAP + ArfKit.width(count(sign.parts().get(i).left()), ArfKit.Font.LABEL, COUNT));
+                columnWidths[i % columns] = Math.max(columnWidths[i % columns], part + COUNT_GAP + ArfKit.width(count(sign.parts().get(i).left()), ArfKit.Font.TEXT_STRONG, COUNT));
             }
             int missing = sign.lacking();
             lacking = missing == 0 || this.reach != Reach.NEAR ? null
@@ -171,7 +171,7 @@ final class BuildSign {
             float content = icon + GAP + ArfKit.width(title, ArfKit.Font.DISPLAY, TITLE);
             float h = Math.max(icon, TITLE_H);
             if (this.reach == Reach.NEAR) {
-                content = Math.max(content, icon + GAP + ArfKit.width(sign.line(), ArfKit.Font.BODY, TEXT));
+                content = Math.max(content, icon + GAP + ArfKit.width(sign.line(), ArfKit.Font.TEXT, TEXT));
                 h = Math.max(icon, TITLE_H + LINE_H);
                 if (sign.built() >= 0) {
                     h += 4 + GAUGE_H;
@@ -187,7 +187,7 @@ final class BuildSign {
                 h += 4 + rows * part + (rows - 1) * ROW_GAP;
             }
             if (lacking != null) {
-                content = Math.max(content, ArfKit.width(lacking, ArfKit.Font.LABEL, TEXT));
+                content = Math.max(content, ArfKit.width(lacking, ArfKit.Font.TEXT_STRONG, TEXT));
                 h += 3 + LINE_H;
             }
             if (this.reach != Reach.FAR) {
@@ -202,7 +202,7 @@ final class BuildSign {
 
         private static float swapWidth(Swap swap) {
             float item = itemSize(18);
-            return (swap.found().isEmpty() ? 0 : item + 12) + (swap.wanted().isEmpty() ? 0 : item + 4) + ArfKit.width(swap.name(), ArfKit.Font.LABEL, TEXT);
+            return (swap.found().isEmpty() ? 0 : item + 12) + (swap.wanted().isEmpty() ? 0 : item + 4) + ArfKit.width(swap.name(), ArfKit.Font.TEXT_STRONG, TEXT);
         }
 
         void draw(GuiGraphics g, float x, float y) {
@@ -216,7 +216,7 @@ final class BuildSign {
             if (near) {
                 float textTop = top + (head - TITLE_H - LINE_H) / 2;
                 ArfKit.text(g, title, ArfKit.Font.DISPLAY, TITLE, textX, textTop, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
-                ArfKit.text(g, sign.line(), ArfKit.Font.BODY, TEXT, textX, textTop + TITLE_H + 1, sign.tone().soft, TutorialPaint.Align.LEFT);
+                ArfKit.text(g, sign.line(), ArfKit.Font.TEXT, TEXT, textX, textTop + TITLE_H + 1, sign.tone().soft, TutorialPaint.Align.LEFT);
             } else {
                 ArfKit.centredText(g, title, ArfKit.Font.DISPLAY, TITLE, textX, top, head, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
             }
@@ -229,7 +229,7 @@ final class BuildSign {
                 at = parts(g, left, at + 4);
             }
             if (lacking != null) {
-                ArfKit.text(g, lacking, ArfKit.Font.LABEL, TEXT, left, at + 4, ArfPlate.LACKING, TutorialPaint.Align.LEFT);
+                ArfKit.text(g, lacking, ArfKit.Font.TEXT_STRONG, TEXT, left, at + 4, ArfPlate.LACKING, TutorialPaint.Align.LEFT);
                 at += 3 + LINE_H;
             }
             if (reach != Reach.FAR) {
@@ -250,7 +250,7 @@ final class BuildSign {
                 }
                 Part kind = sign.parts().get(i);
                 TutorialPaint.item(g, kind.item(), ArfKit.pixel(x) + part / 2, ArfKit.pixel(y) + part / 2, part);
-                ArfKit.centredText(g, count(kind.left()), ArfKit.Font.LABEL, COUNT, x + part + COUNT_GAP, y, part,
+                ArfKit.centredText(g, count(kind.left()), ArfKit.Font.TEXT_STRONG, COUNT, x + part + COUNT_GAP, y, part,
                         kind.lacking() > 0 ? ArfPlate.LACKING : ArfPlate.TEXT, TutorialPaint.Align.LEFT);
                 x += columnWidths[i % columns] + PART_GAP;
             }
@@ -271,7 +271,7 @@ final class BuildSign {
                 TutorialPaint.item(g, swap.wanted(), ArfKit.pixel(x) + item / 2, y + item / 2, item);
                 x += item + 4;
             }
-            ArfKit.centredText(g, swap.name(), ArfKit.Font.LABEL, TEXT, x, y, item, ArfPlate.TEXT, TutorialPaint.Align.LEFT);
+            ArfKit.centredText(g, swap.name(), ArfKit.Font.TEXT_STRONG, TEXT, x, y, item, ArfPlate.TEXT, TutorialPaint.Align.LEFT);
         }
     }
 
@@ -301,10 +301,10 @@ final class BuildSign {
 
         LaidAim(Aim aim) {
             this.aim = aim;
-            choices = aim.choices().stream().flatMap(line -> ArfKit.wrap(line, ArfKit.Font.BODY, TEXT, WRAP, 4).stream()).toList();
-            float content = textLeft() + Math.max(ArfKit.width(aim.name(), ArfKit.Font.DISPLAY, TITLE), ArfKit.width(aim.line(), ArfKit.Font.BODY, TEXT));
+            choices = aim.choices().stream().flatMap(line -> ArfKit.wrap(line, ArfKit.Font.TEXT, TEXT, WRAP, 4).stream()).toList();
+            float content = textLeft() + Math.max(ArfKit.width(aim.name(), ArfKit.Font.DISPLAY, TITLE), ArfKit.width(aim.line(), ArfKit.Font.TEXT, TEXT));
             for (Component line : aim.choices()) {
-                content = Math.max(content, Math.min(WRAP, ArfKit.width(line, ArfKit.Font.BODY, TEXT)));
+                content = Math.max(content, Math.min(WRAP, ArfKit.width(line, ArfKit.Font.TEXT, TEXT)));
             }
             width = (float) Math.ceil(content) + 11;
             height = 7 + TITLE_H + LINE_H + (choices.isEmpty() ? 0 : 3 + choices.size() * LINE_H);
@@ -321,7 +321,7 @@ final class BuildSign {
                 TutorialPaint.item(g, aim.item(), ArfKit.pixel(left) + icon / 2, ArfKit.pixel(y + 3 + (TITLE_H + LINE_H - icon) / 2) + icon / 2, icon);
             }
             ArfKit.text(g, aim.name(), ArfKit.Font.DISPLAY, TITLE, left + textLeft(), y + 3, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
-            ArfKit.text(g, aim.line(), ArfKit.Font.BODY, TEXT, left + textLeft(), y + 4 + TITLE_H, aim.isWrong() ? ArfPlate.SOFT_WRONG : ArfPlate.SOFT,
+            ArfKit.text(g, aim.line(), ArfKit.Font.TEXT, TEXT, left + textLeft(), y + 4 + TITLE_H, aim.isWrong() ? ArfPlate.SOFT_WRONG : ArfPlate.SOFT,
                     TutorialPaint.Align.LEFT);
             ArfKit.lines(g, choices, TEXT, LINE_H, left, y + 7 + TITLE_H + LINE_H, ArfPlate.SOFT);
         }

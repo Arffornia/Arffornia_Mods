@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.scene;
 
+import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.PortKind;
@@ -20,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -50,7 +52,7 @@ final class PortsScene {
     private static List<Shot> placed(ServerLevel level, ServerPlayer player, BlockPos ground) {
         MachineModelsScene.pave(level, ground);
         List<Block> row = List.of(ModBlocks.ITEM_INPUT_PORT.get(), ModBlocks.ENERGY_INPUT_PORT.get(), ModBlocks.FLUID_INPUT_PORT.get(),
-                ModBlocks.FLUID_OUTPUT_PORT.get(), ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.ASSEMBLER_CONTROLLER.get(), ModBlocks.FIREBOX.get());
+                ModBlocks.FLUID_OUTPUT_PORT.get(), gasPort("input"), gasPort("output"), ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.ASSEMBLER_CONTROLLER.get(), ModBlocks.FIREBOX.get());
         BlockPos first = ground.offset(-row.size() + 1, 1, 0);
         for (int i = 0; i < row.size(); i++) {
             level.setBlock(first.offset(2 * i, 0, 0), facingSouth(row.get(i)), Block.UPDATE_CLIENTS);
@@ -98,9 +100,13 @@ final class PortsScene {
 
     private static List<Shot> settlingTank(ServerLevel level, ServerPlayer player, BlockPos ground) {
         MachineModelsScene.pave(level, ground);
-        SceneBuilder.settlingTank(level, player, ground);
+        SceneBuilder.settlingTank(level, player, ground, Map.of(
+                new BlockPos(1, 3, -2), gasPort("input").defaultBlockState().setValue(BlockStateProperties.FACING, Direction.NORTH),
+                new BlockPos(-2, 3, 1), gasPort("output").defaultBlockState().setValue(BlockStateProperties.FACING, Direction.WEST)));
         pipe(level, "basic_mechanical_pipe", ground.offset(0, 3, -3), Direction.NORTH);
         pipe(level, "basic_mechanical_pipe", ground.offset(-3, 3, 0), Direction.WEST);
+        pipe(level, "basic_pressurized_tube", ground.offset(1, 3, -3), Direction.NORTH);
+        pipe(level, "basic_pressurized_tube", ground.offset(-3, 3, 1), Direction.WEST);
         Vec3 in = Vec3.atCenterOf(ground.offset(0, 3, -2));
         Vec3 out = Vec3.atCenterOf(ground.offset(-2, 3, 0));
         return List.of(
@@ -117,6 +123,11 @@ final class PortsScene {
         for (int i = 0; i < 3; i++) {
             level.setBlock(from.relative(away, i), pipe.defaultBlockState(), Block.UPDATE_ALL);
         }
+    }
+
+    private static Block gasPort(String direction) {
+        return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "gas_" + direction + "_port"))
+                .orElseThrow(() -> new IllegalStateException("The ports scene needs Mekanism"));
     }
 
     private static BlockState facingSouth(Block block) {

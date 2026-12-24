@@ -13,6 +13,8 @@ item_ids:
   - arffornia:fluid_output_port
   - arffornia:firebox
   - arffornia:kinetic_input_port
+  - arffornia:gas_input_port
+  - arffornia:gas_output_port
   - arffornia:molten_channel
   - arffornia:settling_tank_casing
   - arffornia:tunnel_kiln_casing
@@ -32,5 +34,9 @@ Each page lists the blocks to gather and shows the structure layer by layer.
 - **In this guide:** pick a machine below.
 
 When every block is in place, hold the <ItemLink id="arffornia:wrench" optional /> and right-click the controller. The blocks become the machine.
+
+## Gas
+
+With Mekanism, a <ItemLink id="arffornia:gas_input_port" optional /> or a <ItemLink id="arffornia:gas_output_port" optional /> fits where a machine takes a fluid port. The machine gets one tank of 4,000 mB: fill it through the input port, empty it through the output port, or click either port with a gas tank in hand. Right-click a port to see what is inside. No recipe uses gas yet.
 
 <SubPages />

@@ -194,6 +194,7 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                 be.markPlaced(player.getUUID(), pLevel.getGameTime());
                 if (!TutorialSandbox.isSandboxId(progressionId) && pLevel instanceof ServerLevel serverLevel) {
                     PlacedElevators.get(serverLevel.getServer()).add(progressionId, GlobalPos.of(pLevel.dimension(), pPos));
+                    TargetNameSync.sendToTeam(serverLevel.getServer(), progressionId);
                 }
             }
         }
@@ -206,6 +207,9 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                 PlacedElevators.get(serverLevel.getServer()).remove(GlobalPos.of(pLevel.dimension(), pPos));
             }
             if (pLevel.getBlockEntity(pPos) instanceof SpaceElevatorBlockEntity be) {
+                if (pLevel instanceof ServerLevel serverLevel) {
+                    TargetNameSync.sendToTeam(serverLevel.getServer(), be.getLinkedProgressionId());
+                }
                 NonNullList<ItemStack> items = NonNullList.create();
                 for (int i = 0; i < be.itemHandler.getSlots(); i++) {
                     items.add(be.itemHandler.getStackInSlot(i));

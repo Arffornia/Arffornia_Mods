@@ -29,6 +29,14 @@ class GoalReminderTest {
     }
 
     @Test
+    void namesTheBuildStepWhenTheGoalWasChosenBeforeTheQuayStands() {
+        GoalReminder shown = near(GOAL, new GoalReminder.Site(TOWER, List.of(), null));
+
+        assertEquals(TOWER, shown.title());
+        assertEquals(List.of(line("at_post")), shown.notes());
+    }
+
+    @Test
     void asksForAGoalOnceTheSiteStands() {
         assertEquals(CHOOSE.targetName(), near(CHOOSE, new GoalReminder.Site(null, List.of(), null)).title());
     }
@@ -49,6 +57,11 @@ class GoalReminderTest {
     @Test
     void asksToPlaceTheKitInTheBagBeforeChoosingAGoal() {
         assertEquals(Component.translatable("gui.arffornia.next.place_elevator"), GoalReminder.of(CHOOSE, false, true, true, null, QUAY).title());
+    }
+
+    @Test
+    void doesNotAskToPlaceASecondKitWhileTheSiteIsTooFarAwayToSee() {
+        assertEquals(CHOOSE.targetName(), GoalReminder.of(CHOOSE.withSite(true), false, true, true, null, QUAY).title());
     }
 
     @Test

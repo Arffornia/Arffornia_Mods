@@ -29,6 +29,12 @@ import java.util.List;
 record GoalReminder(@Nullable Component lead, Component title, boolean opensGraph, @Nullable Share next, List<Component> notes) {
     @Nullable
     private static GoalReminder pinned;
+    /** The HUD asks several times a frame, for heights and for the line itself. */
+    @Nullable
+    private static Seen seen;
+
+    private record Seen(int tick, ClientboundUpdateTargetNamePacket goal, boolean isStepShown, GoalReminder shown) {
+    }
 
     /** How much of an item the goal asks for is delivered. */
     record Share(@Nullable Item item, int given, int asked) {
@@ -53,11 +59,13 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
             return plain;
         }
         if (site == null) {
-            return isChoosing && holdsKit ? new GoalReminder(null, Component.translatable("gui.arffornia.next.place_elevator"), false, null, List.of()) : plain;
+            return isChoosing && holdsKit && !goal.hasSite() ? new GoalReminder(null, Component.translatable("gui.arffornia.next.place_elevator"), false, null, List.of()) : plain;
+        }
+        if (site.buildStep() != null && (isChoosing || site.goal().isEmpty())) {
+            return new GoalReminder(text("build"), site.buildStep(), false, null, List.of(text("at_post")));
         }
         if (isChoosing) {
-            return site.buildStep() != null ? new GoalReminder(text("build"), site.buildStep(), false, null, List.of(text("at_post")))
-                    : site.backIn() == null ? hasGraph ? plain : plain.with(null, text("at_post"))
+            return site.backIn() == null ? hasGraph ? plain : plain.with(null, text("at_post"))
                     : plain.with(null, text("in_flight"), Component.translatable("gui.arffornia.rocket.back_in", site.backIn()));
         }
         if (site.goal().isEmpty()) {
@@ -76,8 +84,11 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
             return pinned;
         }
         Minecraft mc = Minecraft.getInstance();
-        boolean holdsKit = mc.player != null && mc.player.getInventory().contains(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
-        return of(goal, isStepShown, holdsKit, WebProgression.isAvailable(), site(mc), SyncedProgressionState.whereToDeliver());
+        if (seen == null || seen.tick != mc.gui.getGuiTicks() || seen.goal != goal || seen.isStepShown != isStepShown) {
+            boolean holdsKit = mc.player != null && mc.player.getInventory().contains(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
+            seen = new Seen(mc.gui.getGuiTicks(), goal, isStepShown, of(goal, isStepShown, holdsKit, WebProgression.isAvailable(), site(mc), SyncedProgressionState.whereToDeliver()));
+        }
+        return seen.shown;
     }
 
     @Nullable

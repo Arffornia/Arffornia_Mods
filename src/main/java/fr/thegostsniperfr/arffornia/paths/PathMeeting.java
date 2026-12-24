@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.paths;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
+import fr.thegostsniperfr.arffornia.contract.Contracts;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket.Status;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -159,7 +160,7 @@ public final class PathMeeting {
         }).toList();
         String active = known(player).map(PlayerPath::key).orElse("");
         Optional<ClientboundPathsPacket.Standing> standing = active.isEmpty() ? Optional.empty() : Optional.of(Quests.standing(player, active));
-        TutorialUi.sendTo(player, new ClientboundPathsPacket(status, active, shown, standing));
+        TutorialUi.sendTo(player, new ClientboundPathsPacket(status, active, shown, standing, active.isEmpty() ? Optional.empty() : Contracts.standing(player)));
     }
 
     private static List<ItemStack> stacks(List<PathsClient.KitItem> kit) {

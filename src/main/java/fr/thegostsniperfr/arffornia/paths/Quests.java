@@ -4,9 +4,11 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.achievement.AchievementCatalogue;
 import fr.thegostsniperfr.arffornia.achievement.AchievementState;
 import fr.thegostsniperfr.arffornia.achievement.Achievements;
+import fr.thegostsniperfr.arffornia.achievement.Goal;
 import fr.thegostsniperfr.arffornia.achievement.GoalEvaluator;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.contract.Contracts;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -268,25 +270,26 @@ public final class Quests {
         return isInThisPack(player.server, quest) && Conditions.all(quest.conditions(), quest.id(), Tutorials.context(player));
     }
 
-    private static boolean isInThisPack(MinecraftServer server, QuestDef quest) {
-        return exists(BuiltInRegistries.ITEM, quest, "item") && exists(BuiltInRegistries.BLOCK, quest, "block")
-                && exists(BuiltInRegistries.BLOCK, quest, "multiblock") && exists(BuiltInRegistries.ENTITY_TYPE, quest, "entity")
-                && (argument(quest, "stat") == null || Achievements.isKnownStat(argument(quest, "stat")))
-                && (argument(quest, "advancement") == null || advancement(server, quest) != null);
+    /** Whether everything the goal names exists on this server. */
+    public static boolean isInThisPack(MinecraftServer server, Goal goal) {
+        return exists(BuiltInRegistries.ITEM, goal, "item") && exists(BuiltInRegistries.BLOCK, goal, "block")
+                && exists(BuiltInRegistries.BLOCK, goal, "multiblock") && exists(BuiltInRegistries.ENTITY_TYPE, goal, "entity")
+                && (argument(goal, "stat") == null || Achievements.isKnownStat(argument(goal, "stat")))
+                && (argument(goal, "advancement") == null || advancement(server, goal) != null);
     }
 
-    private static boolean exists(Registry<?> registry, QuestDef quest, String field) {
-        String id = argument(quest, field);
+    private static boolean exists(Registry<?> registry, Goal goal, String field) {
+        String id = argument(goal, field);
         ResourceLocation location = id == null ? null : ResourceLocation.tryParse(id);
         return id == null || location != null && registry.containsKey(location);
     }
 
-    private static @Nullable String argument(QuestDef quest, String field) {
-        return quest.criteria().has(field) ? quest.criteria().get(field).getAsString() : null;
+    private static @Nullable String argument(Goal goal, String field) {
+        return goal.criteria().has(field) ? goal.criteria().get(field).getAsString() : null;
     }
 
-    private static @Nullable AdvancementHolder advancement(MinecraftServer server, QuestDef quest) {
-        ResourceLocation id = ResourceLocation.tryParse(argument(quest, "advancement"));
+    private static @Nullable AdvancementHolder advancement(MinecraftServer server, Goal goal) {
+        ResourceLocation id = ResourceLocation.tryParse(argument(goal, "advancement"));
         return id == null ? null : server.getAdvancements().get(id);
     }
 
@@ -298,9 +301,9 @@ public final class Quests {
         }
     }
 
-    /** As for achievements: nothing in creative, nothing in a tutorial plot. */
-    private static boolean counts(ServerPlayer player) {
-        return !player.isCreative() && !player.isSpectator() && !TutorialDimension.isIn(player);
+    /** As for achievements: nothing in creative, nothing in a tutorial plot. Nor for a machine that acts under its owner's name. */
+    public static boolean counts(ServerPlayer player) {
+        return player.server.getPlayerList().getPlayer(player.getUUID()) == player && !player.isCreative() && !player.isSpectator() && !TutorialDimension.isIn(player);
     }
 
     private static void advance(ServerPlayer player, Collection<QuestDef> quests, TriggerEvent event) {
@@ -358,7 +361,7 @@ public final class Quests {
         }
     }
 
-    /** Sends what the player finished, one at a time; completes when nothing is left or the website stopped answering. */
+    /** Sends the quests and contract shares the player finished, one at a time; completes when nothing is left or the website stopped answering. */
     public static CompletableFuture<Void> flush(MinecraftServer server, UUID player) {
         CompletableFuture<Void> underWay = SENDING.get(player);
         if (underWay != null) {
@@ -371,13 +374,17 @@ public final class Quests {
     }
 
     private static void sendNext(MinecraftServer server, UUID player, CompletableFuture<Void> round) {
-        Optional<QuestOutbox.Entry> next = QuestOutbox.get(server).next(player);
+        Optional<QuestOutbox.Entry> next = QuestOutbox.get(server).next(player, Contracts.canSend());
         if (next.isEmpty()) {
             SENDING.remove(player);
             round.complete(null);
             return;
         }
         QuestOutbox.Entry entry = next.get();
+        if (entry.isShare()) {
+            Contracts.send(server, entry).thenRun(() -> sendNext(server, player, round));
+            return;
+        }
         PathsClient client = PathMeeting.client();
         CompletableFuture<PathsClient.Answer> sent = entry.isTour() ? client.tourDone(player)
                 : client.questDone(player, entry.path(), entry.quest(), entry.idempotencyKey());

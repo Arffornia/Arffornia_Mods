@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.particle.ModParticles;
 import net.minecraft.ChatFormatting;
 import com.mojang.logging.LogUtils;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.contract.Contracts;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
@@ -111,6 +112,7 @@ public class Arffornia {
         TriggerBus.subscribe(Achievements.LISTENER);
         TriggerBus.subscribe(Tutorials.LISTENER);
         TriggerBus.subscribe(Quests.LISTENER);
+        TriggerBus.subscribe(Contracts.LISTENER);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC, "arffornia-common.toml");
         modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC, "arffornia-client.toml");
@@ -144,6 +146,7 @@ public class Arffornia {
         }
         this.rewardHandler = new RewardHandler(new HttpRewardsClient(ArfforniaApiService.getInstance().http(), LOGGER), event.getServer());
         Quests.onKitWaiting(this.rewardHandler::announceWaiting);
+        Contracts.onRewardWaiting(this.rewardHandler::announceWaiting);
         ArfforniaCommand.register(event.getServer().getCommands().getDispatcher(), this.rewardHandler);
     }
 
@@ -201,6 +204,7 @@ public class Arffornia {
     private void syncRegisteredPlayer(ServerPlayer player) {
         this.rewardHandler.onPlayerJoined(player);
         Quests.onJoin(player);
+        Contracts.onJoin(player);
         CompletableFuture<Boolean> teamSynced = ModList.get().isLoaded("ftbteams")
                 ? FTBTeamsEventHandler.syncCurrentTeam(player.getUUID())
                 : CompletableFuture.completedFuture(true);

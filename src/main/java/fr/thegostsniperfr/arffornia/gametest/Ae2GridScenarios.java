@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.gametest;
 import appeng.api.parts.PartHelper;
 import appeng.core.definitions.AEItems;
 import appeng.core.definitions.AEParts;
+import appeng.crafting.CraftingEvent;
 import appeng.helpers.InventoryAction;
 import appeng.menu.SlotSemantics;
 import appeng.menu.me.items.CraftingTermMenu;
@@ -10,6 +11,7 @@ import appeng.menu.me.items.PatternEncodingTermMenu;
 import appeng.menu.slot.CraftingTermSlot;
 import appeng.parts.encoding.PatternEncodingTerminalPart;
 import appeng.parts.reporting.CraftingTerminalPart;
+import fr.thegostsniperfr.arffornia.paths.QuestOutbox;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
@@ -19,9 +21,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -152,6 +156,34 @@ final class Ae2GridScenarios {
 
         close(player);
         helper.assertTrue(AEItems.CRAFTING_PATTERN.is(encoded), "a locked recipe can still be encoded into a pattern (G1), got " + encoded);
+        helper.succeed();
+    }
+
+    static void contractCountsWhatTheTerminalMakes(GameTestHelper helper) {
+        ServerPlayer player = ContractGameTests.playerWith(helper, ContractGameTests.BREAD, 1000);
+        player.getInventory().clearContent();
+        CraftingTermMenu menu = openTerminal(helper, player, Collections.nCopies(3, new ItemStack(Items.WHEAT, 64)));
+
+        output(menu).doClick(InventoryAction.CRAFT_ITEM, player);
+        output(menu).doClick(InventoryAction.CRAFT_SHIFT, player);
+        int made = menu.getCarried().getCount() + player.getInventory().countItem(Items.BREAD);
+        long counted = ContractGameTests.counted(player);
+
+        player.containerMenu = player.inventoryMenu;
+        ContractGameTests.close(helper, player);
+        helper.assertTrue(made == 64 && counted == made, "one loaf, then the other 63, got " + made + " made and " + counted + " counted");
+        helper.succeed();
+    }
+
+    /** What AE2 announces for each pattern a molecular assembler finishes. */
+    static void autocraftingMakesNoShare(GameTestHelper helper) {
+        ServerPlayer player = ContractGameTests.playerWith(helper, ContractGameTests.BREAD, 16);
+
+        CraftingEvent.fireAutoCraftingEvent(helper.getLevel(), null, new ItemStack(Items.BREAD, 16), new TransientCraftingContainer(player.inventoryMenu, 3, 3));
+        int shares = QuestOutbox.get(player.server).senders().size();
+
+        ContractGameTests.close(helper, player);
+        helper.assertTrue(shares == 0, "a machine makes no share, got " + shares);
         helper.succeed();
     }
 }

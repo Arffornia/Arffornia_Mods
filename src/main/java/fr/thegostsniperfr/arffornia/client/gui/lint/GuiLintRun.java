@@ -61,6 +61,7 @@ import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import io.netty.buffer.Unpooled;
 import net.minecraft.Util;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.client.help.PathScreen;
@@ -126,7 +127,7 @@ public final class GuiLintRun {
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_contract", "paths_contract_done", "paths_chosen", "paths_change", "quest_toasts", "contract_toasts", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     /**
@@ -302,7 +303,7 @@ public final class GuiLintRun {
         List<ClientboundPathsPacket.Offer> offers = Arrays.stream(PlayerPath.values())
                 .map(path -> new ClientboundPathsPacket.Offer(path.key(), onOne && path != PlayerPath.ARCANE && path != PlayerPath.FRONTIER, kits.get(path.key()), titles.get(path.key()))).toList();
         if (!onOne) {
-            return new ClientboundPathsPacket(status, "", offers, Optional.empty());
+            return new ClientboundPathsPacket(status, "", offers, Optional.empty(), Optional.empty());
         }
         ClientboundPathsPacket.Gain gain = new ClientboundPathsPacket.Gain(50, 30);
         boolean fresh = status == ClientboundPathsPacket.Status.CHOSEN;
@@ -314,7 +315,15 @@ public final class GuiLintRun {
                         say("Finish 16 recipes in Arffornia machines. The Smelter is a good start, and your team's machines count too.",
                                 "Termine 16 recettes dans des machines Arffornia. La fonderie est un bon début, et les machines de ton équipe comptent aussi."), fresh ? 0 : 3, 16, gain),
                 new ClientboundPathsPacket.Quest(new ItemStack(Items.WATER_BUCKET), say("Turning wheels", "Roues qui tournent"),
-                        say("Place a Water Wheel in a stream and let the river work.", "Pose une roue à eau dans un courant et laisse la rivière travailler."), 0, 1, gain)))));
+                        say("Place a Water Wheel in a stream and let the river work.", "Pose une roue à eau dans un courant et laisse la rivière travailler."), 0, 1, gain)))), Optional.empty());
+    }
+
+    /** The same path while a contract runs, with the longest task of the website's catalogue. */
+    private static ClientboundPathsPacket pathsWithContract(boolean done) {
+        ClientboundPathsPacket mine = paths(ClientboundPathsPacket.Status.OPEN, true);
+        return new ClientboundPathsPacket(mine.status(), mine.active(), mine.offers(), mine.standing(), Optional.of(done
+                ? new ClientboundPathsPacket.Contract(new ItemStack(Items.CRAFTING_TABLE), say("Craft 6 Mechanical Crafters", "Fabriquer 6 fabricateurs mécaniques"), 6, 6, 20, 20)
+                : new ClientboundPathsPacket.Contract(new ItemStack(Items.BREAD), say("Craft 16 loaves of bread", "Fabriquer 16 pains"), 4, 16, 8, 20)));
     }
 
     private static Component say(String en, String fr) {
@@ -325,7 +334,7 @@ public final class GuiLintRun {
         mc.setScreen(null);
         Keybindings.OPEN_GRAPH_KEY.setToDefault();
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("quest_toasts") && !UNDER_TOASTS.contains(name);
+        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("quest_toasts") && !name.equals("contract_toasts") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         LockedCraftPreview.showForTests(null);
@@ -480,6 +489,8 @@ public final class GuiLintRun {
             }
             case "paths" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, false)));
             case "paths_quests" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, true)));
+            case "paths_contract" -> mc.setScreen(new PathScreen(pathsWithContract(false)));
+            case "paths_contract_done" -> mc.setScreen(new PathScreen(pathsWithContract(true)));
             case "paths_chosen" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.CHOSEN, true)));
             case "paths_change" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, true)).changing("frontier"));
             case "quest_toasts" -> {
@@ -487,6 +498,17 @@ public final class GuiLintRun {
                         "bronze", say("Small gears", "Petits rouages"), Component.translatable("toast.arffornia.quest.gain", 50, 30))));
                 mc.getToasts().addToast(new AchievementToast(new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.LEVEL, new ItemStack(Items.PISTON),
                         "gold", say("Mechanic", "Mécanicien"), Component.empty())));
+            }
+            case "contract_toasts" -> {
+                for (String text : List.of("first_share", "share_limit")) {
+                    mc.getToasts().addToast(new AchievementToast(new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.CONTRACT, new ItemStack(Items.BREAD),
+                            "bronze", Component.translatable("toast.arffornia.contract." + text), Component.translatable("toast.arffornia.contract.together", 9, 20))));
+                }
+                Component task = say("Craft 16 loaves of bread", "Fabriquer 16 pains");
+                for (Component line : List.of(Component.translatable("chat.arffornia.contract.join", 8, 20, task), Component.translatable("chat.arffornia.contract.step", 14, 20))) {
+                    mc.gui.getChat().addMessage(Component.translatable("chat.arffornia.contract.label").withStyle(ChatFormatting.GOLD).append(" ")
+                            .append(line.copy().withStyle(ChatFormatting.WHITE)));
+                }
             }
             case "beginner_keys" -> mc.setScreen(new BeginnerKeysScreen());
             case "beginner_keys_missing" -> {

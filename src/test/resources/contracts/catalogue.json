@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "contracts": [
+    {
+      "key": "crew_bread",
+      "criteria": {
+        "trigger": "item_crafted",
+        "item": "minecraft:bread",
+        "count": true
+      },
+      "target": 16,
+      "icon": "minecraft:bread",
+      "decor": "minecraft:orange_glazed_terracotta",
+      "name": {
+        "en": "Bread for the orbital crew",
+        "fr": "Du pain pour l’équipage"
+      },
+      "task": {
+        "en": "Craft 16 loaves of bread",
+        "fr": "Fabriquer 16 pains"
+      },
+      "brief": {
+        "en": "The crew of the orbital station has eaten its last ration. Bake something that smells like home.",
+        "fr": "L’équipage de la station orbitale a fini ses rations. Prépare-lui de quoi se rappeler la maison."
+      },
+      "evidence": "TriggerEvents.onCraft fires item_crafted with the amount made. Demo dump 2026-12-22: made by hand from wheat, and no recipe turns it back."
+    },
+    {
+      "key": "quiet_nights",
+      "criteria": {
+        "trigger": "entity_killed",
+        "entity": "minecraft:zombie",
+        "count": true
+      },
+      "target": 8,
+      "icon": "minecraft:zombie_head",
+      "decor": "minecraft:lime_glazed_terracotta",
+      "name": {
+        "en": "Quiet nights",
+        "fr": "Des nuits tranquilles"
+      },
+      "task": {
+        "en": "Defeat 8 zombies",
+        "fr": "Vaincre 8 zombies"
+      },
+      "brief": {
+        "en": "The noise carries all the way up, and nobody sleeps on board. Clear the fields around your base.",
+        "fr": "Le bruit monte jusqu’à la Station et personne ne dort à bord. Nettoie les champs autour de ta base."
+      },
+      "evidence": "TriggerEvents.onDeath fires entity_killed for the player who struck the last blow, with the entity type id."
+    },
+    {
+      "key": "logbook_paper",
+      "criteria": {
+        "trigger": "item_crafted",
+        "item": "minecraft:paper",
+        "count": true
+      },
+      "target": 48,
+      "icon": "minecraft:paper",
+      "decor": "minecraft:white_glazed_terracotta",
+      "name": {
+        "en": "Paper for the logbooks",
+        "fr": "Du papier pour les journaux de bord"
+      },
+      "task": {
+        "en": "Craft 48 sheets of paper",
+        "fr": "Fabriquer 48 feuilles de papier"
+      },
+      "brief": {
+        "en": "The crew writes everything down by hand, in case the screens go dark. The last notebook is almost full.",
+        "fr": "L’équipage note tout à la main, au cas où les écrans s’éteindraient. Le dernier carnet est presque plein."
+      },
+      "evidence": "TriggerEvents.onCraft fires item_crafted with the amount made. Demo dump 2026-12-22: made by hand from sugar cane, and no recipe turns it back."
+    },
+    {
+      "key": "spare_gears",
+      "criteria": {
+        "trigger": "item_crafted",
+        "item": "create:cogwheel",
+        "count": true
+      },
+      "target": 16,
+      "icon": "create:cogwheel",
+      "decor": "minecraft:chiseled_tuff_bricks",
+      "name": {
+        "en": "Spare gears",
+        "fr": "Des rouages de rechange"
+      },
+      "task": {
+        "en": "Craft 16 Cogwheels",
+        "fr": "Fabriquer 16 roues dentées"
+      },
+      "brief": {
+        "en": "The great clock of the Station skips a tooth every hour. It needs new gears.",
+        "fr": "La grande horloge de la Station saute une dent toutes les heures. Il lui faut des rouages neufs."
+      },
+      "evidence": "TriggerEvents.onCraft fires item_crafted with the amount made. Demo dump 2026-12-22: made by hand from a shaft and planks, and no recipe turns it back."
+    },
+    {
+      "key": "station_water",
+      "criteria": {
+        "trigger": "item_crafted",
+        "item": "create:fluid_pipe",
+        "count": true,
+        "conditions": [
+          {
+            "type": "stage_at_least",
+            "n": 2
+          }
+        ]
+      },
+      "target": 16,
+      "icon": "create:fluid_pipe",
+      "decor": "minecraft:light_blue_glazed_terracotta",
+      "name": {
+        "en": "Water for the Station",
+        "fr": "De l’eau pour la Station"
+      },
+      "task": {
+        "en": "Craft 16 Fluid Pipes",
+        "fr": "Fabriquer 16 tuyaux à fluide"
+      },
+      "brief": {
+        "en": "The greenhouse is dry, and the tank is at the other end of the ship.",
+        "fr": "La serre est à sec, et le réservoir est à l’autre bout du vaisseau."
+      },
+      "evidence": "TriggerEvents.onCraft fires item_crafted with the amount made. Demo dump 2026-12-22: made by hand from copper, unlocked at stage 2, and no recipe turns it back."
+    },
+    {
+      "key": "crew_dessert",
+      "criteria": {
+        "trigger": "item_crafted",
+        "item": "farmersdelight:pie_crust",
+        "count": true,
+        "conditions": [
+          {
+            "type": "stage_at_least",
+            "n": 2
+          }
+        ]
+      },
+      "target": 8,
+      "icon": "farmersdelight:pie_crust",
+      "decor": "minecraft:yellow_glazed_terracotta",
+      "name": {
+        "en": "Dessert for the crew",
+        "fr": "Le dessert de l’équipage"
+      },
+      "task": {
+        "en": "Craft 8 Pie Crusts",
+        "fr": "Fabriquer 8 pâtes à tarte"
+      },
+      "brief": {
+        "en": "It is somebody’s birthday up there. The oven is hot, only the crusts are missing.",
+        "fr": "Là-haut, c’est l’anniversaire de quelqu’un. Le four est chaud, il ne manque que les pâtes."
+      },
+      "evidence": "TriggerEvents.onCraft fires item_crafted with the amount made. Demo dump 2026-12-22: made by hand from wheat and milk, unlocked at stage 2, and no recipe turns it back."
+    },
+    {
+      "key": "helping_hands",
+      "criteria": {
+        "trigger": "item_crafted",
+        "item": "create:mechanical_crafter",
+        "count": true,
+        "conditions": [
+          {
+            "type": "stage_at_least",
+            "n": 3
+          }
+        ]
+      },
+      "target": 6,
+      "icon": "create:mechanical_crafter",
+      "decor": "minecraft:orange_glazed_terracotta",
+      "name": {
+        "en": "Hands for the orbital workshop",
+        "fr": "Des mains pour l’atelier orbital"
+      },
+      "task": {
+        "en": "Craft 6 Mechanical Crafters",
+        "fr": "Fabriquer 6 fabricateurs mécaniques"
+      },
+      "brief": {
+        "en": "The workshop on board has more orders than hands. Mechanical ones will do.",
+        "fr": "L’atelier de bord a plus de commandes que de mains. Des mains mécaniques feront l’affaire."
+      },
+      "evidence": "TriggerEvents.onCraft fires item_crafted with the amount made. Demo dump 2026-12-22: made by hand from brass casings, unlocked at stage 3, and no recipe turns it back."
+    },
+    {
+      "key": "put_out_the_fires",
+      "criteria": {
+        "trigger": "entity_killed",
+        "entity": "minecraft:blaze",
+        "count": true,
+        "conditions": [
+          {
+            "type": "stage_at_least",
+            "n": 3
+          }
+        ]
+      },
+      "target": 8,
+      "icon": "minecraft:blaze_rod",
+      "decor": "minecraft:red_glazed_terracotta",
+      "name": {
+        "en": "Put out the fires",
+        "fr": "Éteindre les brasiers"
+      },
+      "task": {
+        "en": "Defeat 8 Blazes",
+        "fr": "Vaincre 8 Blazes"
+      },
+      "brief": {
+        "en": "The Station’s sensors see sparks coming from the Nether. Go and calm the fortress down.",
+        "fr": "Les capteurs de la Station voient des étincelles monter du Nether. Va calmer la forteresse."
+      },
+      "evidence": "TriggerEvents.onDeath fires entity_killed for the player who struck the last blow, with the entity type id."
+    }
+  ]
+}

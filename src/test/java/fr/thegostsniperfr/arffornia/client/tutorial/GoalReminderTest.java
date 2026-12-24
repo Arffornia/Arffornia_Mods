@@ -42,6 +42,11 @@ class GoalReminderTest {
     }
 
     @Test
+    void offersNoKeyToAGraphThatCannotOpenAwayFromTheSite() {
+        assertFalse(GoalReminder.of(CHOOSE, false, false, false, null, QUAY).opensGraph());
+    }
+
+    @Test
     void asksToPlaceTheKitInTheBagBeforeChoosingAGoal() {
         assertEquals(Component.translatable("gui.arffornia.next.place_elevator"), GoalReminder.of(CHOOSE, false, true, true, null, QUAY).title());
     }

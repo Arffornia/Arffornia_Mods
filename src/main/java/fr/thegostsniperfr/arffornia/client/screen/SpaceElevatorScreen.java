@@ -36,6 +36,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.Map;
 
 /**
@@ -462,7 +463,8 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     }
 
     private void title(GuiGraphics g, Component text, int width) {
-        ArfKit.text(g, ArfKit.fit(text, ArfKit.Font.DISPLAY, ArfKit.TITLE, width), ArfKit.Font.DISPLAY, ArfKit.TITLE, SIDE, NAME_Y, ArfTokens.ACCENT_TEXT,
+        float size = Stream.of(ArfKit.TITLE, ArfKit.BODY).filter(fits -> ArfKit.width(text, ArfKit.Font.DISPLAY, fits) <= width).findFirst().orElse(ArfKit.CAPTION);
+        ArfKit.text(g, ArfKit.fit(text, ArfKit.Font.DISPLAY, size, width), ArfKit.Font.DISPLAY, size, SIDE, NAME_Y + (ArfKit.TITLE - size) / 2, ArfTokens.ACCENT_TEXT,
                 TutorialPaint.Align.LEFT);
     }
 

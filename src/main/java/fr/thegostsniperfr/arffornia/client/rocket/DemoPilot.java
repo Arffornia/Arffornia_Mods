@@ -15,9 +15,11 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -44,7 +46,7 @@ import java.util.function.Predicate;
 public final class DemoPilot {
     private static final boolean IS_ON = Boolean.getBoolean("arffornia.scene.pilot");
     private static final long STEP_MS = 420_000;
-    private static final int REST = 25, MOVE = 10;
+    private static final int REST = 25, MOVE = 10, NETHER_ROOF = 128;
     private static final String GUI = "gui.arffornia.space_elevator.";
 
     /** @param shot whether a picture is taken once {@code until} holds */
@@ -157,6 +159,10 @@ public final class DemoPilot {
         see(name + "_camera", RocketCamera::join, () -> ticks > 60);
         see(name + "_ascent", () -> { }, () -> seconds() > 14);
         run(name + "_camera_left", RocketCamera::leave, () -> !RocketCamera.active());
+        if (opensStage) {
+            see("other_world_without_a_rocket", () -> travel(Level.NETHER), () -> ticks > 100 && mc.level.dimension() == Level.NETHER && RocketClient.nearest(false) == null);
+            see("back_with_the_rocket", () -> travel(Level.OVERWORLD), () -> ticks > 100 && mc.level.dimension() == Level.OVERWORLD && RocketClient.nearest(true) != null);
+        }
         see(name + "_home", () -> { }, () -> opensStage ? site().level() == 2 : !site().pad().isBusy(player().serverLevel().getGameTime()));
     }
 
@@ -218,6 +224,13 @@ public final class DemoPilot {
         mc.player.moveTo(at.x, at.y, at.z, yaw, pitch);
         ServerPlayer player = player();
         player.server.submit(() -> player.teleportTo(player.serverLevel(), at.x, at.y, at.z, yaw, pitch)).join();
+    }
+
+    /** To the same place of another world, as through a portal but in no time. */
+    private static void travel(ResourceKey<Level> world) {
+        ServerPlayer player = player();
+        BlockPos home = player.getRespawnPosition(), at = world == Level.NETHER ? home.atY(NETHER_ROOF) : home;
+        player.server.execute(() -> player.teleportTo(player.server.getLevel(world), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, player.getRespawnAngle(), -20));
     }
 
     private static void hold(Predicate<ItemStack> wanted) {

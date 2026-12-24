@@ -21,7 +21,10 @@ public enum PortKind implements StringRepresentable {
     FLUID_INPUT(SideMode.INPUT),
     FLUID_OUTPUT(SideMode.OUTPUT),
     /** Spec 028 firebox: takes furnace fuel for the machine's fire, nothing else. */
-    FIREBOX(SideMode.INPUT);
+    FIREBOX(SideMode.INPUT),
+    /** Spec 035: their blocks are registered only with Mekanism. */
+    GAS_INPUT(SideMode.INPUT),
+    GAS_OUTPUT(SideMode.OUTPUT);
 
     public static final Codec<PortKind> CODEC = StringRepresentable.fromEnum(PortKind::values);
     public static final StreamCodec<ByteBuf, PortKind> STREAM_CODEC = ByteBufCodecs.idMapper(i -> values()[i], PortKind::ordinal);
@@ -46,6 +49,10 @@ public enum PortKind implements StringRepresentable {
 
     public boolean carriesFluids() {
         return this == FLUID_INPUT || this == FLUID_OUTPUT;
+    }
+
+    public boolean carriesGas() {
+        return this == GAS_INPUT || this == GAS_OUTPUT;
     }
 
     @Override

@@ -42,6 +42,9 @@ public final class ModBlockTagProvider extends BlockTagsProvider {
                 ModBlocks.ASSEMBLER_CONTROLLER.get(), ModBlocks.ASSEMBLER.get());
         // Registered only with Create (spec 028 kinetic input port).
         tag(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "kinetic_input_port"));
+        // Registered only with Mekanism (spec 035 gas ports).
+        tag(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "gas_input_port"))
+                .addOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "gas_output_port"));
         // A contraption removes the block entity before the block, so a moved port could not take its structure apart.
         tag(BlockTags.create(ResourceLocation.fromNamespaceAndPath("create", "non_movable")))
                 .addOptional(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "kinetic_input_port"));

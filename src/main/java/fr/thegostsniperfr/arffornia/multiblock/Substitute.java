@@ -35,7 +35,10 @@ public record Substitute(Block block, List<Block> with, Optional<Integer> layer,
      * Blocks registered only with an optional mod. Missing ones are dropped, as are ids of a mod that is not loaded; any
      * other unknown id is a typo and fails. Without Create a structure stays buildable with its other drives.
      */
-    private static final Set<ResourceLocation> OPTIONAL_BLOCKS = Set.of(ResourceLocation.fromNamespaceAndPath("arffornia", "kinetic_input_port"));
+    private static final Set<ResourceLocation> OPTIONAL_BLOCKS = Set.of(
+            ResourceLocation.fromNamespaceAndPath("arffornia", "kinetic_input_port"),
+            ResourceLocation.fromNamespaceAndPath("arffornia", "gas_input_port"),
+            ResourceLocation.fromNamespaceAndPath("arffornia", "gas_output_port"));
 
     private static final Codec<List<Block>> PRESENT_BLOCKS = ResourceLocation.CODEC.listOf(1, 8).comapFlatMap(
             Substitute::presentBlocks, blocks -> blocks.stream().map(BuiltInRegistries.BLOCK::getKey).toList());

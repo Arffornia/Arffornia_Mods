@@ -8,6 +8,12 @@
         "arffornia:firebox",
         "arffornia:kinetic_input_port"
       ]
+    },
+    {
+      "block": "arffornia:fluid_input_port",
+      "with": [
+        "arffornia:gas_input_port"
+      ]
     }
   ],
   "trigger": "arffornia:assembler_controller"

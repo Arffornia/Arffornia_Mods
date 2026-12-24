@@ -495,15 +495,54 @@
       ]
     },
     {
-      "id": "done",
-      "objective": "tutorial.arffornia.first_line.done.objective",
-      "hint": "tutorial.arffornia.first_line.done.hint",
+      "id": "sheet",
+      "objective": "tutorial.arffornia.first_line.sheet.objective",
+      "hint": "tutorial.arffornia.first_line.sheet.hint",
       "on_enter": [
         {
           "type": "title",
           "text": "tutorial.arffornia.first_line.done.title",
           "subtitle": "tutorial.arffornia.first_line.done.subtitle"
         },
+        {
+          "type": "sound",
+          "id": "minecraft:ui.toast.challenge_complete"
+        },
+        {
+          "type": "clear"
+        },
+        {
+          "type": "give",
+          "item": "arffornia:smelter_controller"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "slot": 0
+          }
+        },
+        {
+          "type": "hud",
+          "icon": "arffornia:smelter_controller"
+        }
+      ],
+      "complete_when": {
+        "trigger": "screen_opened",
+        "screen": "recipes"
+      },
+      "solution": [
+        {
+          "type": "client_report",
+          "trigger": "screen_opened",
+          "screen": "recipes"
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "objective": "tutorial.arffornia.first_line.done.objective",
+      "hint": "tutorial.arffornia.first_line.done.hint",
+      "on_enter": [
         {
           "type": "highlight",
           "target": {
@@ -517,21 +556,16 @@
         {
           "type": "hud",
           "icon": "arffornia:tarred_plank"
-        },
-        {
-          "type": "sound",
-          "id": "minecraft:ui.toast.challenge_complete"
         }
       ],
       "complete_when": {
-        "trigger": "wait",
-        "seconds": 10
+        "trigger": "confirm"
       },
       "on_complete": [],
       "solution": [
         {
-          "type": "wait",
-          "seconds": 10
+          "type": "client_report",
+          "trigger": "confirm"
         }
       ],
       "checkpoint": false

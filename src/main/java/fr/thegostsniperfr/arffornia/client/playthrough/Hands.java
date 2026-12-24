@@ -268,6 +268,25 @@ final class Hands {
         sleep(HUMAN_PAUSE_MS);
     }
 
+    /** Rests the pointer on the player's own {@code id} in the open container, as before a key that acts on the item under it. */
+    void pointAt(String id) {
+        requireContainer();
+        List<Integer> mine = slots(true, item(id));
+        if (mine.isEmpty()) {
+            throw new Blocked("the player has no " + id + " to point at");
+        }
+        long[] at = client(() -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.screen;
+            Slot slot = screen.getMenu().getSlot(mine.getFirst());
+            double scale = mc.getWindow().getGuiScale();
+            return new long[] {Math.round((screen.getGuiLeft() + slot.x + 8) * scale), Math.round((screen.getGuiTop() + slot.y + 8) * scale)};
+        });
+        run.action("point at " + id);
+        xdo("mousemove", "--window", Long.toString(window), Long.toString(at[0]), Long.toString(at[1]));
+        frames(3);
+        sleep(HUMAN_PAUSE_MS);
+    }
+
     /** Clicks the text the player reads on the current screen; the topmost exact match wins over a partial one. */
     void clickText(String text, long timeoutMs) {
         String want = text.toLowerCase(Locale.ROOT).trim();
@@ -875,11 +894,11 @@ final class Hands {
     }
 
     /** Shift-clicks every stack of the open container into the inventory. */
-    void takeAll() {
+    void takeAll(@Nullable String only) {
         requireContainer();
-        List<Integer> theirs = slots(false, null);
+        List<Integer> theirs = slots(false, only == null ? null : item(only));
         if (theirs.isEmpty()) {
-            throw new Blocked("the open container is empty");
+            throw new Blocked("the open container has nothing to take" + (only == null ? "" : ": no " + only));
         }
         for (int slot : theirs) {
             slotClick(slot, 0, ClickType.QUICK_MOVE, "shift-click container slot " + slot);

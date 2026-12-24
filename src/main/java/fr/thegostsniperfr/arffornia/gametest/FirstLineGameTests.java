@@ -186,7 +186,7 @@ public final class FirstLineGameTests {
                     helper.assertTrue(player.containerMenu != player.inventoryMenu, "the Assembler is open");
                     player.getInventory().add(new ItemStack(ModItems.TARRED_PLANK.get()));
                 })
-                .thenWaitUntil(() -> helper.assertTrue("done".equals(session(player).step().id()), "the part ends the step"))
+                .thenWaitUntil(() -> helper.assertTrue("sheet".equals(session(player).step().id()), "the part ends the step"))
                 .thenExecute(() -> {
                     helper.assertTrue(player.containerMenu == player.inventoryMenu, "the screen is closed");
                     leaveServer(player);

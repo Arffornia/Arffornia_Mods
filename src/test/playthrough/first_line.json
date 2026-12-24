@@ -89,6 +89,7 @@
       "clues": [
         "Open the Smelter",
         "cook the logs",
+        "16 Oak Log",
         "This slot is the fire"
       ],
       "actions": [
@@ -132,9 +133,6 @@
         {
           "do": "wait",
           "s": 11
-        },
-        {
-          "do": "escape"
         }
       ]
     },
@@ -144,9 +142,17 @@
       "budget_s": 80,
       "clues": [
         "Firebox",
-        "at the back of the Assembler"
+        "left end",
+        "under the Smelter"
       ],
       "actions": [
+        {
+          "do": "expect_guide",
+          "hint": "gui.arffornia.tutorial.machine.leave"
+        },
+        {
+          "do": "escape"
+        },
         {
           "do": "expect_guide",
           "hint": "tutorial.arffornia.first_line.firebox.hint",
@@ -221,7 +227,7 @@
       "target_s": 40,
       "budget_s": 80,
       "clues": [
-        "tar port",
+        "Fluid Output Port",
         "Bucket",
         "1,000 mB"
       ],
@@ -317,26 +323,75 @@
           "hint": "gui.arffornia.tutorial.machine.output"
         },
         {
-          "do": "take_all"
+          "do": "take_all",
+          "item": "arffornia:tarred_plank"
+        }
+      ]
+    },
+    {
+      "id": "sheet",
+      "target_s": 20,
+      "budget_s": 40,
+      "clues": [
+        "Smelter Controller",
+        "key:key.jei.showUses",
+        "key:key.inventory"
+      ],
+      "actions": [
+        {
+          "do": "expect_no_screen"
+        },
+        {
+          "do": "key",
+          "key": "key.inventory"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "InventoryScreen"
+        },
+        {
+          "do": "point_at",
+          "item": "arffornia:smelter_controller"
+        },
+        {
+          "do": "key",
+          "key": "key.jei.showUses"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "RecipesGui"
         }
       ]
     },
     {
       "id": "done",
-      "target_s": 10,
-      "budget_s": 20,
+      "target_s": 15,
+      "budget_s": 30,
       "clues": [
-        "At home",
-        "First part made!"
+        "build your own line"
       ],
       "actions": [
         {
           "do": "wait",
-          "s": 3
+          "s": 2
+        },
+        {
+          "do": "escape"
         },
         {
           "do": "wait",
-          "s": 8
+          "s": 1
+        },
+        {
+          "do": "escape"
+        },
+        {
+          "do": "wait_screen",
+          "screen": "TutorialCardScreen"
+        },
+        {
+          "do": "click_text",
+          "text": "gui.arffornia.tutorial.card.continue"
         }
       ]
     }

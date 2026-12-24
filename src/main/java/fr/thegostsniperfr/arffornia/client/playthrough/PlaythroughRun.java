@@ -1051,6 +1051,7 @@ public final class PlaythroughRun {
                 String id = action.get("item").getAsString();
                 hands.retryUse(target(hands, action.get("target").getAsString()), id, action.get("timeout_s").getAsLong() * 1000);
             }
+            case "point_at" -> hands.pointAt(action.get("item").getAsString());
             case "select" -> hands.select(action.get("item").getAsString());
             case "place" -> {
                 hands.select(action.get("item").getAsString());
@@ -1058,7 +1059,7 @@ public final class PlaythroughRun {
                         action.has("against") ? Direction.byName(action.get("against").getAsString()) : null);
             }
             case "place_ghosts" -> placeGhosts(hands);
-            case "take_all" -> hands.takeAll();
+            case "take_all" -> hands.takeAll(action.has("item") ? action.get("item").getAsString() : null);
             case "deposit" -> {
                 List<String> items = new ArrayList<>();
                 action.getAsJsonArray("items").forEach(i -> items.add(i.getAsString()));

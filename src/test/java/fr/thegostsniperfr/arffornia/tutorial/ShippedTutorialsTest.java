@@ -164,17 +164,18 @@ class ShippedTutorialsTest {
                 .mapToInt(action -> action.has("count") ? action.get("count").getAsInt() : 1).sum();
     }
 
-    /** The lesson's text promises that its logs fill a bucket: true only while the recipe gives that much tar. */
+    /** The lesson asks for all its logs, then for a full bucket: true only while the recipe gives that much tar. */
     @Test
-    void theLogsOfTheFirstLineFillExactlyTheBucketItsTextPromises() throws IOException {
+    void theLogsTheFirstLineAsksForFillExactlyItsBucket() throws IOException {
         JsonObject tar = recipe("smelter/wood_tar");
         int logsPerBatch = tar.getAsJsonArray("ingredients").get(0).getAsJsonObject().get("count").getAsInt();
         int tarPerBatch = tar.getAsJsonArray("fluid_results").get(0).getAsJsonObject().get("amount").getAsInt();
         int logs = given("first_line", "cook_tar", "minecraft:oak_log");
 
         assertEquals(1000, logs / logsPerBatch * tarPerBatch);
-        assertTrue(lang("en_us").get("tutorial.arffornia.first_line.fill_bucket.hint").contains(logs + " logs"));
-        assertTrue(lang("fr_fr").get("tutorial.arffornia.first_line.fill_bucket.hint").contains(logs + " bûches"));
+        for (String language : List.of("en_us", "fr_fr")) {
+            assertTrue(lang(language).get("tutorial.arffornia.first_line.cook_tar.hint").contains(logs + " %item:minecraft:oak_log%"), language);
+        }
     }
 
     @Test

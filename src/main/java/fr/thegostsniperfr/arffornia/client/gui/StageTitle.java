@@ -45,8 +45,8 @@ public final class StageTitle {
     private static final int TITLE_TOP = 24, TEXT_TOP = 66;
     /** Of the window: how far from its edge, and how high. */
     private static final float LEFT = 0.03F, TOP = 0.2F, MOST_OF_WINDOW = 0.3F;
-    /** Clear of the flight banner, whose height is fixed. */
-    private static final int UNDER_BANNER = 58;
+    /** Beside the flight banner a little lower than its top; in a small window the card climbs, so as to end above the hotbar. */
+    private static final int UNDER_BANNER = 58, HOTBAR = 24;
 
     @Nullable
     private static ClientboundStageOpenedPacket shown;
@@ -169,9 +169,11 @@ public final class StageTitle {
         int width = widthIn(g.guiWidth()), room = width - 2 * PAD;
         List<FormattedText> lines = sentence == null ? List.of() : ArfKit.wrap(sentence, ArfKit.Font.STRONG, SMALL, room, MOST_LINES);
         List<FormattedText> overLines = ArfKit.wrap(over, ArfKit.Font.UI, SMALL, room, 2);
-        int lower = (overLines.size() - 1) * LINE, h = TEXT_TOP + lower + lines.size() * LINE + (lines.isEmpty() ? 0 : PAD - 2);
+        // Flat: the wordmark's shading does not reach the accent of a capital nor the tail of a letter.
+        float size = Math.min(TITLE, TITLE * room / ArfKit.width(title, ArfKit.Font.DISPLAY, TITLE));
+        int lower = (overLines.size() - 1) * LINE, textTop = TEXT_TOP + lower - (int) (TITLE - size), h = textTop + lines.size() * LINE + (lines.isEmpty() ? 0 : PAD - 2);
         float left = g.guiWidth() * LEFT;
-        int x = Math.round(left - (1 - in) * (width + left)), y = Math.max(UNDER_BANNER, Math.round(g.guiHeight() * TOP));
+        int x = Math.round(left - (1 - in) * (width + left)), y = Math.min(Math.max(UNDER_BANNER, Math.round(g.guiHeight() * TOP)), g.guiHeight() - HOTBAR - h);
         BrandPaint.panel(g, x, y, width, h, BrandPaint.HUD_GLASS);
         GuiLint.box(g, "panel", x, y, width, h, BrandPaint.EDGE, 0, "", false);
         if (BrandPaint.eyebrowWidth(over, true) <= room) {
@@ -179,9 +181,7 @@ public final class StageTitle {
         } else {
             ArfKit.lines(g, overLines, SMALL, LINE, x + PAD, y + PAD - 1, BrandPaint.ACCENT);
         }
-        // Flat: the wordmark's shading does not reach the accent of a capital nor the tail of a letter.
-        float size = Math.min(TITLE, TITLE * room / ArfKit.width(title, ArfKit.Font.DISPLAY, TITLE));
-        ArfKit.text(g, title, ArfKit.Font.DISPLAY, size, x + PAD, y + lower + TITLE_TOP + (TITLE - size) / 2, BrandPaint.GOLD, TutorialPaint.Align.LEFT);
-        TutorialPaint.lines(g, lines, SMALL, LINE, x + PAD, y + lower + TEXT_TOP, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        ArfKit.text(g, title, ArfKit.Font.DISPLAY, size, x + PAD, y + lower + TITLE_TOP, BrandPaint.GOLD, TutorialPaint.Align.LEFT);
+        TutorialPaint.lines(g, lines, SMALL, LINE, x + PAD, y + textTop, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
     }
 }

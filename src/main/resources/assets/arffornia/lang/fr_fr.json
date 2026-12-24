@@ -1266,7 +1266,7 @@
   "tutorial.arffornia.first_line.done.objective": "Rentre chez toi et bâtis ta propre ligne",
   "tutorial.arffornia.first_line.done.hint": "Ce que tu as fait reste dans cette salle. Chez toi, la même disposition marche.",
   "tutorial.arffornia.first_line.done.title": "Première pièce !",
-  "tutorial.arffornia.first_line.done.subtitle": "Apprends maintenant à la bâtir chez toi.",
+  "tutorial.arffornia.first_line.done.subtitle": "À toi, chez toi.",
   "tutorial.arffornia.first_line_home.title": "Ta première ligne, chez toi",
   "tutorial.arffornia.first_line_home.smelter.objective": "Bâtis une fonderie avec un %item:arffornia:fluid_output_port% et cuis des bûches",
   "tutorial.arffornia.first_line_home.smelter.hint": "%key:key.jei.showUses% sur un %item:arffornia:smelter_controller% liste ses blocs. Le port remplace une brique de la couche 2.",

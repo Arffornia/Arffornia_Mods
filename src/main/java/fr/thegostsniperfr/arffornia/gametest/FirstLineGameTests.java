@@ -185,7 +185,7 @@ public final class FirstLineGameTests {
                 .thenExecute(() -> Tutorials.goTo(player, "first_part"))
                 .thenIdle(5)
                 .thenExecute(() -> {
-                    player.openMenu(new SimpleMenuProvider((id, inventory, who) -> ChestMenu.threeRows(id, inventory), Component.literal("open")));
+                    player.openMenu(new SimpleMenuProvider((id, inventory, who) -> ChestMenu.threeRows(id, inventory), Component.empty()));
                     helper.assertTrue(player.containerMenu != player.inventoryMenu, "a screen is open");
                     player.getInventory().add(new ItemStack(ModItems.TARRED_PLANK.get()));
                 })

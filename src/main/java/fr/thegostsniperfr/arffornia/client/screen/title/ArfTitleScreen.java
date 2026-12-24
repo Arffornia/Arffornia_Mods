@@ -409,7 +409,7 @@ public class ArfTitleScreen extends Screen {
         float w = layout.width(), h = layout.height(), m = layout.menuX() - 440;
         c.gradient(0, 0, w, 420, night(0.76f), night(0), false);
         c.glow(0, 180, 860, NIGHT, 0.5f);
-        c.glow(260, 350, 420, NIGHT, 0.5f);
+        c.glow(280, 340, 520, NIGHT, 0.74f);
         c.gradient(m - 260, 0, 420, h, night(0), night(0.36f), true);
         c.gradient(m + 160, 0, w - m - 160, h, night(0.36f), night(0.42f), true);
         c.gradient(0, h - 220, w, 220, night(0), night(0.9f), false);
@@ -464,13 +464,13 @@ public class ArfTitleScreen extends Screen {
             return;
         }
         String line = layout.small() ? "" : subtitle(tile.id());
-        c.text(label(tile.id()), TitleCanvas.DISPLAY, 25 * v, small(layout.texel() == 1 ? 10 : 12), tile.x(), y + (line.isEmpty() ? 79 : 69) * v, lit ? DARK : INK, Align.CENTER);
+        c.text(label(tile.id()), TitleCanvas.DISPLAY, 25 * v, small(layout.texel() == 1 ? 10 : 12), tile.x(), y + (line.isEmpty() ? 79 : 70) * v, lit ? DARK : INK, Align.CENTER);
         String family = lit ? TitleCanvas.STRONG : TitleCanvas.BODY;
-        c.text(fit(c, line, family, 16 * v, 176 * v), family, 16 * v, 0, tile.x(), y + 91 * v, lit ? 0xff3a1500 : MUTED, Align.CENTER);
+        c.text(fit(c, line, family, 17.5f * v, 180 * v), family, 17.5f * v, 0, tile.x(), y + 92 * v, lit ? 0xff3a1500 : 0xffeadfe7, Align.CENTER);
         ArfforniaApiDtos.NewsHeadline headline = status.news();
         if (tile.id().equals("news") && layout.k() >= 0.4f && headline != null && headline.id() != ClientConfig.TITLE_NEWS_SEEN.get()) {
             String chip = tr("gui.arffornia.title.news.new");
-            float w = c.trackedWidth(chip, TitleCanvas.DISPLAY, 15, small(10), 0.05f) + 22, h = layout.small() ? 30 : 26, x = tile.x() - 62 * v, chipY = top + 10 * v;
+            float w = c.trackedWidth(chip, TitleCanvas.DISPLAY, 15, small(10), 0.05f) + 22, h = layout.small() ? 34 : 26, x = tile.x() - 62 * v, chipY = top + 10 * v;
             block(c, x - w / 2, chipY - h / 2, w, h, LIT);
             c.text(chip, TitleCanvas.DISPLAY, 15, small(10), x, chipY, DARK, Align.CENTER, 0.05f, 0);
         }
@@ -612,7 +612,7 @@ public class ArfTitleScreen extends Screen {
         c.text(tr("gui.arffornia.brand.eyebrow", TitleBrand.SEASON), TitleCanvas.DISPLAY, 22, small(11), x + 58, y, AMBER, Align.LEFT, 0.12f, 0);
         int[] word = TitleTextures.art().word();
         float wordWidth = wordHeight * word[0] / word[1];
-        c.glow(x + 625, y + 210, 300, NIGHT, 0.72f);
+        c.glow(x + 625, y + 210, 340, NIGHT, 0.86f);
         c.image(TitleTextures.id("word.png"), x - 3, wordTop, wordWidth, wordHeight, 1);
         splashLeft = 0;
         if (splash == null) return;
@@ -638,7 +638,7 @@ public class ArfTitleScreen extends Screen {
         }
         float extra = lineY + 12;
         if (current.equals("play") && status.serverState() == TitleStatus.Server.OFFLINE) {
-            c.text(tr("gui.arffornia.title.play.retry", status.retrySeconds()), TitleCanvas.BODY, 23, min, x, extra, GOLD, Align.LEFT, 0, TEXT_SHADOW);
+            c.text(tr("gui.arffornia.title.play.retryNow"), TitleCanvas.BODY, 23, min, x, extra, GOLD, Align.LEFT, 0, TEXT_SHADOW);
         }
         ArfforniaApiDtos.ProgressionState p = status.progression();
         if (current.equals("mile") && p != null) {

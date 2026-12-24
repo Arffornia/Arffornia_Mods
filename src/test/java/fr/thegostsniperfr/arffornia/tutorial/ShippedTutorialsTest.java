@@ -64,7 +64,7 @@ class ShippedTutorialsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"new_player", "first_steps", "field_guide"})
+    @ValueSource(strings = {"new_player", "first_steps", "first_line", "first_line_home", "field_guide"})
     void theFileLoads(String id) throws Exception {
         TutorialDef def = TutorialParser.parse(ResourceLocation.fromNamespaceAndPath("arffornia", id), file(id));
 
@@ -72,7 +72,7 @@ class ShippedTutorialsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"new_player", "first_steps", "field_guide"})
+    @ValueSource(strings = {"new_player", "first_steps", "first_line", "first_line_home", "field_guide"})
     void everyTextIsInBothLanguagesWithinItsBudget(String id) throws IOException {
         Map<String, String> en = lang("en_us");
         Map<String, String> fr = lang("fr_fr");
@@ -151,5 +151,36 @@ class ShippedTutorialsTest {
                 assertTrue(!text.matches("(?i).*\\bores?\\b.*"), key + ": " + text);
             }
         });
+    }
+
+    private static JsonObject recipe(String path) throws IOException {
+        return JsonParser.parseString(Files.readString(Path.of("src/generated/resources/data/arffornia/recipe/" + path + ".json"))).getAsJsonObject();
+    }
+
+    private static int given(String tutorial, String stepId, String item) throws IOException {
+        return file(tutorial).getAsJsonArray("steps").asList().stream().map(JsonElement::getAsJsonObject).filter(step -> step.get("id").getAsString().equals(stepId))
+                .flatMap(step -> step.getAsJsonArray("on_enter").asList().stream()).map(JsonElement::getAsJsonObject)
+                .filter(action -> action.get("type").getAsString().equals("give") && action.get("item").getAsString().equals(item))
+                .mapToInt(action -> action.has("count") ? action.get("count").getAsInt() : 1).sum();
+    }
+
+    /** The lesson's text promises that its logs fill a bucket: true only while the recipe gives that much tar. */
+    @Test
+    void theLogsOfTheFirstLineFillExactlyTheBucketItsTextPromises() throws IOException {
+        JsonObject tar = recipe("smelter/wood_tar");
+        int logsPerBatch = tar.getAsJsonArray("ingredients").get(0).getAsJsonObject().get("count").getAsInt();
+        int tarPerBatch = tar.getAsJsonArray("fluid_results").get(0).getAsJsonObject().get("amount").getAsInt();
+        int logs = given("first_line", "cook_tar", "minecraft:oak_log");
+
+        assertEquals(1000, logs / logsPerBatch * tarPerBatch);
+        assertTrue(lang("en_us").get("tutorial.arffornia.first_line.fill_bucket.hint").contains(logs + " logs"));
+        assertTrue(lang("fr_fr").get("tutorial.arffornia.first_line.fill_bucket.hint").contains(logs + " bûches"));
+    }
+
+    @Test
+    void thePlanksOfTheFirstLineAreEnoughForAPartWithABatchToSpare() throws IOException {
+        int planks = recipe("assembler/tarred_plank").getAsJsonArray("ingredients").get(0).getAsJsonObject().get("count").getAsInt();
+
+        assertEquals(2 * planks, given("first_line", "first_part", "minecraft:oak_planks"));
     }
 }

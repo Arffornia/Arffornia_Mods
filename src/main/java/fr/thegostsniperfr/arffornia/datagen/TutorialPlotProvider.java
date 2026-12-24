@@ -74,9 +74,15 @@ public final class TutorialPlotProvider implements DataProvider {
 
     @Override
     public CompletableFuture<?> run(CachedOutput cache) {
+        Path plots = output.getOutputFolder(PackOutput.Target.DATA_PACK).resolve(Arffornia.MODID).resolve("structure/tutorial");
         build();
-        Path data = output.getOutputFolder(PackOutput.Target.DATA_PACK).resolve(Arffornia.MODID);
-        return CompletableFuture.runAsync(() -> writeNbt(cache, data.resolve("structure/tutorial/factory_v1.nbt"), template()));
+        CompoundTag tour = template();
+        buildLine();
+        CompoundTag line = template();
+        return CompletableFuture.runAsync(() -> {
+            writeNbt(cache, plots.resolve("factory_v1.nbt"), tour);
+            writeNbt(cache, plots.resolve("line_v1.nbt"), line);
+        });
     }
 
     // ------------------------------------------------------------------ the island
@@ -98,6 +104,67 @@ public final class TutorialPlotProvider implements DataProvider {
         BlockPos anchor = new BlockPos(17, DECK + 3, 27);
         BlockPos toTower = TOWER.subtract(anchor);
         markers.put(anchor, "tower:" + toTower.getX() + "," + toTower.getY() + "," + toTower.getZ());
+    }
+
+    /**
+     * The plot of {@code first_line}: the tour's deck with a Smelter on legs and an Assembler at its right, one block
+     * lower, so a hopper under the Smelter's output port points at the Assembler's drive. The player adds the fluid port,
+     * the firebox and the hopper.
+     */
+    private void buildLine() {
+        blocks.clear();
+        markers.clear();
+        island();
+        deck();
+        railing();
+        firstLine();
+        silos();
+        cargoYards();
+        pathLanterns();
+        markers.put(new BlockPos(17, DECK + 1, 24), "spawn:180");
+    }
+
+    private void firstLine() {
+        floor(11, 9, 23, 16, Blocks.POLISHED_BLACKSTONE);
+        for (int x = 13; x <= 20; x++) {
+            for (int z = 11; z <= 13; z++) {
+                put(x, DECK + 1, z, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+            }
+        }
+        for (int x : new int[]{13, 14}) {
+            for (int z : new int[]{11, 13}) {
+                put(x, DECK + 2, z, Blocks.POLISHED_DEEPSLATE_WALL.defaultBlockState());
+            }
+        }
+        machine(new BlockPos(13, DECK + 3, 11), new String[][]{{"CCC", "CCO", "CHC"}, {"BBB", "B#B", "BK "}, {"BBB", "BIB", "BBB"}}, ModBlocks.SMELTER_CONTROLLER.get());
+        machine(new BlockPos(16, DECK + 2, 12), new String[][]{{" CCCF", "CCKCO"}, {"CCCCC", "CCCCC"}, {"CCCCC", "ICCCC"}}, ModBlocks.ASSEMBLER_CONTROLLER.get());
+        markers.put(new BlockPos(11, DECK + 1, 14), "power:smelter");
+        markers.put(new BlockPos(22, DECK + 1, 14), "power:assembler");
+    }
+
+    /** A machine facing south, layers from the bottom, rows from the back; a space is left for the player to fill. */
+    private void machine(BlockPos corner, String[][] layers, Block controller) {
+        for (int y = 0; y < layers.length; y++) {
+            for (int z = 0; z < layers[y].length; z++) {
+                for (int x = 0; x < layers[y][z].length(); x++) {
+                    BlockState state = switch (layers[y][z].charAt(x)) {
+                        case ' ' -> null;
+                        case 'C' -> ModBlocks.MACHINE_CASING.get().defaultBlockState();
+                        case 'B' -> Blocks.BRICKS.defaultBlockState();
+                        case '#' -> Blocks.MAGMA_BLOCK.defaultBlockState();
+                        case 'I' -> PortBlock.of(PortKind.ITEM_INPUT, Direction.UP);
+                        case 'O' -> PortBlock.of(PortKind.ITEM_OUTPUT, controller == ModBlocks.SMELTER_CONTROLLER.get() ? Direction.EAST : Direction.SOUTH);
+                        case 'F' -> PortBlock.of(PortKind.FLUID_INPUT, Direction.EAST);
+                        case 'H' -> PortBlock.of(PortKind.FIREBOX, Direction.SOUTH);
+                        case 'K' -> controller.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH);
+                        default -> throw new IllegalStateException("machine key " + layers[y][z].charAt(x));
+                    };
+                    if (state != null) {
+                        put(corner.getX() + x, corner.getY() + y, corner.getZ() + z, state);
+                    }
+                }
+            }
+        }
     }
 
     /** Deck footprint: x 1..33, z 1..29 with the corners cut. */

@@ -298,7 +298,7 @@ playthrough-deps: webgui-runtime
 	test -f $(SOPHSTORAGE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(SOPHSTORAGE_JAR) $(SOPHSTORAGE_URL)
 	echo "$(SOPHSTORAGE_SHA1)  $(SOPHSTORAGE_JAR)" | sha1sum -c --quiet
 
-## playthrough: plays tutorial TUT (new_player|first_steps) as a player would, screenshots and report into PLAYTHROUGH_OUT (NO_SKIP=1: no skip allowed; PLAYTHROUGH_LANG=fr_fr: the French texts); run through `nix develop -c` (xdotool, Chromium libraries)
+## playthrough: plays tutorial TUT (new_player|first_steps|first_line) as a player would, screenshots and report into PLAYTHROUGH_OUT (NO_SKIP=1: no skip allowed; PLAYTHROUGH_LANG=fr_fr: the French texts); run through `nix develop -c` (xdotool, Chromium libraries)
 playthrough: playthrough-deps
 	rm -rf $(PLAYTHROUGH_DIR)/saves $(PLAYTHROUGH_DIR)/logs $(PLAYTHROUGH_DIR)/crash-reports $(PLAYTHROUGH_DIR)/hs_err_pid*.log $(PLAYTHROUGH_OUT)
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(PLAYTHROUGH_DIR)/config/fml.toml

@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.tutorial;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import fr.thegostsniperfr.arffornia.trigger.Conditions;
 import fr.thegostsniperfr.arffornia.trigger.TriggerArgs;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
 import net.minecraft.core.BlockPos;
@@ -70,6 +71,15 @@ public record CompleteWhen(String trigger, JsonObject args, JsonArray conditions
 
     public int waitTicks() {
         return (int) Math.ceil(args.get("seconds").getAsDouble() * 20);
+    }
+
+    /** Whether the step waits for an item in the inventory, however it got there: no event says a stack left a container. */
+    public boolean isHeld() {
+        return "item_held".equals(trigger);
+    }
+
+    public boolean isHeldBy(Conditions.Context player) {
+        return player.itemCount(args.get("item").getAsString()) >= (args.has("count") ? args.get("count").getAsInt() : 1);
     }
 
     public boolean isArea() {

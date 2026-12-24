@@ -29,6 +29,8 @@ import net.neoforged.neoforge.client.settings.KeyModifier;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWNativeX11;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -548,14 +550,48 @@ final class Hands {
         sleep(HUMAN_PAUSE_MS);
     }
 
-    /** Puts the held block at {@code pos} by clicking a face of a solid neighbour, like a player would. */
-    void place(BlockPos pos) {
+    /** Uses the held item on {@code pos} again every few seconds until the player holds {@code id}, as someone waiting for a tank does. */
+    void retryUse(BlockPos pos, String id, long timeoutMs) {
+        Item wanted = item(id);
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (true) {
+            use(pos);
+            if (waitFor(() -> mc.player.getInventory().contains(new ItemStack(wanted)), 4000)) {
+                return;
+            }
+            if (System.currentTimeMillis() > deadline) {
+                throw new Blocked("no " + id + " after " + timeoutMs / 1000 + " s of trying at " + pos.toShortString());
+            }
+        }
+    }
+
+    /**
+     * Puts the held block at {@code pos} by clicking a face of a solid neighbour, like a player would: any, or the one
+     * on the side {@code only}, sneaking, for a block that points at what it is placed against.
+     */
+    void place(BlockPos pos, @Nullable Direction only) {
         closeScreens();
-        for (int attempt = 0; attempt < 3 && !canPlaceFrom(eye(), pos); attempt++) {
-            walkPath(findPath(cell -> canPlaceNow(Vec3.atBottomCenterOf(cell).add(0, 1.62, 0), pos) && !cell.equals(pos) && !cell.above().equals(pos),
+        for (int attempt = 0; attempt < 3 && !canPlaceFrom(eye(), pos, only); attempt++) {
+            walkPath(findPath(cell -> canPlaceNow(Vec3.atBottomCenterOf(cell).add(0, 1.62, 0), pos, only) && !cell.equals(pos) && !cell.above().equals(pos),
                     "a spot from where a face next to " + pos.toShortString() + " can be clicked"));
         }
-        for (Direction side : Direction.values()) {
+        if (only == null) {
+            clickANeighbourOf(pos, Direction.values());
+            return;
+        }
+        String sneak = keyboardKey(mc.options.keyShift, "sneak");
+        xdo("keydown", sneak);
+        try {
+            waitFor(() -> mc.player.isShiftKeyDown(), 1000);
+            sleep(HUMAN_PAUSE_MS);
+            clickANeighbourOf(pos, only);
+        } finally {
+            xdo("keyup", sneak);
+        }
+    }
+
+    private void clickANeighbourOf(BlockPos pos, Direction... sides) {
+        for (Direction side : sides) {
             BlockPos against = pos.relative(side);
             boolean solid = client(() -> !mc.level.getBlockState(against).isAir() && !mc.level.getBlockState(against).canBeReplaced());
             if (!solid) {
@@ -589,13 +625,13 @@ final class Hands {
                 && Math.abs(cell.getY() - target.y) <= 3, "a spot within " + within + " blocks of " + fmt(target)));
     }
 
-    private boolean canPlaceFrom(Vec3 eye, BlockPos pos) {
-        return client(() -> canPlaceNow(eye, pos));
+    private boolean canPlaceFrom(Vec3 eye, BlockPos pos, @Nullable Direction only) {
+        return client(() -> canPlaceNow(eye, pos, only));
     }
 
     /** Client thread. */
-    private boolean canPlaceNow(Vec3 eye, BlockPos pos) {
-        for (Direction side : Direction.values()) {
+    private boolean canPlaceNow(Vec3 eye, BlockPos pos, @Nullable Direction only) {
+        for (Direction side : only == null ? Direction.values() : new Direction[] {only}) {
             BlockPos against = pos.relative(side);
             if (!mc.level.getBlockState(against).isAir() && !mc.level.getBlockState(against).canBeReplaced() && seesNow(eye, against, side.getOpposite())) {
                 return true;

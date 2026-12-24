@@ -7,6 +7,7 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaFieldAccess;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -144,5 +145,29 @@ class ArchitectureTest {
                         + "and add the key to assets/arffornia/lang/en_us.json and fr_fr.json; style with ChatFormatting, not "
                         + "section-sign codes. Raw data (numbers, names) goes in as translatable args.");
         FreezingArchRule.freeze(rule).check(CLASSES);
+    }
+
+    // ------------------------------------------------------------------ rule 4: machine pictures come from recipes
+
+    /** Items that are not what a machine takes: the tool, furnace fuel, the bucket a text names and the icons of buttons. */
+    static final Set<String> NOT_INGREDIENTS = Set.of("WRENCH", "COAL", "WOOD_TAR_BUCKET", "GUNPOWDER", "REDSTONE", "REDSTONE_TORCH", "AIR", "BOOK");
+
+    @Test
+    void screensAndScenesOfMachinesReadTheirIngredientsFromTheRecipes() {
+        ArchRule rule = noClasses()
+                .that().resideInAnyPackage(BASE + ".client.screen..", BASE + ".client.jei..", BASE + ".client.guide..", BASE + ".client.ponder..")
+                .should().accessFieldWhere(new DescribedPredicate<JavaFieldAccess>("the field is an item a machine could take") {
+                    @Override
+                    public boolean test(JavaFieldAccess access) {
+                        String owner = access.getTargetOwner().getName();
+                        // the Space Elevator scenes show a delivery, not a machine
+                        boolean isDelivery = access.getOrigin().getName().matches("(lambda\\$)?(spaceElevator|stageBand)(\\$.*)?");
+                        return (owner.equals("net.minecraft.world.item.Items") || owner.equals(BASE + ".item.ModItems"))
+                                && !NOT_INGREDIENTS.contains(access.getName()) && !isDelivery;
+                    }
+                })
+                .because("an ingredient named by hand is wrong as soon as the recipes change (the Smelter showed ore while it takes ingots). "
+                        + "Fix: take the icons and names from recipe.MachineNeeds.");
+        rule.check(CLASSES);
     }
 }

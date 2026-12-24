@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
@@ -26,11 +27,19 @@ class MachineTextsMatchRecipesTest {
     private static final Pattern ORE_WORDS = Pattern.compile("(?iu)\\b(ores?|raw \\w+|minerais?)\\b");
     private static final Pattern ORE_IDS = Pattern.compile("(raw_|_ore\\b|:ores|raw_materials)");
 
-    private static List<JsonObject> recipesOf(String machine) throws IOException {
+    private static List<JsonObject> machineRecipes() throws IOException {
         try (Stream<Path> files = Files.walk(GENERATED.resolve("data/arffornia/recipe"))) {
-            return files.filter(file -> file.toString().endsWith(".json")).map(MachineTextsMatchRecipesTest::json)
-                    .filter(json -> json.has("machine") && json.get("machine").getAsString().equals("arffornia:" + machine)).toList();
+            return files.filter(file -> file.toString().endsWith(".json")).map(MachineTextsMatchRecipesTest::json).filter(json -> json.has("machine")).toList();
         }
+    }
+
+    /** Every machine with a shipped recipe, so a new one is checked without being named here. */
+    static List<String> machines() throws IOException {
+        return machineRecipes().stream().map(recipe -> recipe.get("machine").getAsString().replace("arffornia:", "")).distinct().toList();
+    }
+
+    private static List<JsonObject> recipesOf(String machine) throws IOException {
+        return machineRecipes().stream().filter(json -> json.get("machine").getAsString().equals("arffornia:" + machine)).toList();
     }
 
     private static JsonObject json(Path file) {
@@ -42,7 +51,7 @@ class MachineTextsMatchRecipesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"smelter", "assembler", "alloy_furnace"})
+    @MethodSource("machines")
     void noTextAsksForOreWhileNoRecipeTakesAny(String machine) throws IOException {
         List<JsonObject> recipes = recipesOf(machine);
         assertTrue(!recipes.isEmpty() && recipes.stream().noneMatch(recipe -> ORE_IDS.matcher(recipe.get("ingredients").toString()).find()),

@@ -1193,7 +1193,7 @@
   "gui.arffornia.guide.connect.smelter.item_output_port": "Steel comes out here.",
   "gui.arffornia.guide.connect.smelter.fluid_output_port": "Optional: replaces a brick on layer 2. Only to make charcoal from wood.",
   "gui.arffornia.guide.connect.assembler.item_input_port": "Put the items here.",
-  "gui.arffornia.guide.connect.assembler.fluid_input_port": "Only for recipes with tar: by bucket or pipe.",
+  "gui.arffornia.guide.connect.assembler.fluid_input_port": "Only for recipes with tar.",
   "gui.arffornia.guide.connect.assembler.item_output_port": "The part comes out here.",
   "gui.arffornia.guide.connect.particle_injector.fluid_input_port": "The fluid of the beam goes in here.",
   "gui.arffornia.guide.connect.particle_injector.item_input_port": "The matter of the beam goes in here.",

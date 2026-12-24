@@ -1193,7 +1193,7 @@
   "gui.arffornia.guide.connect.smelter.item_output_port": "L'acier sort ici.",
   "gui.arffornia.guide.connect.smelter.fluid_output_port": "Facultatif : remplace une brique, couche 2. Pour faire du charbon de bois.",
   "gui.arffornia.guide.connect.assembler.item_input_port": "Mets les objets ici.",
-  "gui.arffornia.guide.connect.assembler.fluid_input_port": "Seulement pour les recettes au goudron : au seau ou au tuyau.",
+  "gui.arffornia.guide.connect.assembler.fluid_input_port": "Seulement pour les recettes au goudron.",
   "gui.arffornia.guide.connect.assembler.item_output_port": "La pièce sort ici.",
   "gui.arffornia.guide.connect.particle_injector.fluid_input_port": "Le fluide du faisceau entre ici.",
   "gui.arffornia.guide.connect.particle_injector.item_input_port": "La matière du faisceau entre ici.",

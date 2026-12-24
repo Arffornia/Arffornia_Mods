@@ -7,9 +7,11 @@ import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanView;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -20,9 +22,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /** The names of a machine's ports along the two sides of its 3D view, each with a line to its port. */
 final class PortLabels {
@@ -35,8 +40,8 @@ final class PortLabels {
     private static final float TOP = 6;
     private static final float TOP_UNDER_HINT = 17;
     private static final float BOTTOM = 28;
-    /** Above the column of layer buttons. */
-    private static final float BOTTOM_RIGHT = 98;
+    /** Above the layer slider. */
+    private static final float BOTTOM_RIGHT = LayerSlider.HEIGHT + 9;
     private static final float MIN_SIDE = 48;
     private static final int LINE = 0xFFFFD9A0;
     private static final int LINE_EDGE = 0xBF120C13;
@@ -52,9 +57,9 @@ final class PortLabels {
         private boolean isRight;
         private float y;
 
-        private Label(MachineSheet.Port port, Block controller, PlanView view) {
+        private Label(MachineSheet.Port port, MultiblockDefinition machine, PlanView view) {
             block = port.block().state().getBlock();
-            name = name(block, controller);
+            name = name(block, machine);
             width = 2 + PlanIcons.itemSize(ICON) + 3 + ArfKit.width(name, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION) + 4;
             Direction front = port.front();
             at = view.project(port.block().pos(), Vec3.atCenterOf(port.block().pos()).relative(front, 0.5));
@@ -86,13 +91,16 @@ final class PortLabels {
     private List<Label> labels = List.of();
     private int width;
 
-    static Component name(Block block, Block controller) {
-        return Component.translatable("gui.arffornia.guide.port." + (block == controller ? "controller" : BuiltInRegistries.BLOCK.getKey(block).getPath()));
+    /** A machine may name what goes through one of its ports. */
+    static Component name(Block block, MultiblockDefinition machine) {
+        String port = block == machine.trigger() ? "controller" : BuiltInRegistries.BLOCK.getKey(block).getPath();
+        String own = "gui.arffornia.guide.port." + machine.id().getPath() + "." + port;
+        return Component.translatable(Language.getInstance().has(own) ? own : "gui.arffornia.guide.port." + port);
     }
 
     /** The room the labels need beside the machine. */
     static float side(MachineSheet sheet, int viewWidth) {
-        float widest = (float) sheet.ports().stream().map(port -> name(port.block().state().getBlock(), sheet.plan().definition().trigger()))
+        float widest = (float) sheet.ports().stream().map(port -> name(port.block().state().getBlock(), sheet.plan().definition()))
                 .mapToDouble(name -> 9 + PlanIcons.itemSize(ICON) + ArfKit.width(name, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION)).max().orElse(0);
         return Math.min(Math.max(MIN_SIDE, widest + 8), viewWidth * 0.25F);
     }
@@ -105,7 +113,9 @@ final class PortLabels {
         this.width = width;
         Block controller = sheet.plan().definition().trigger();
         labels = new ArrayList<>(sheet.ports().stream().filter(port -> layer == 0 || port.block().pos().getY() < layer)
-                .filter(port -> !isMachine || !port.block().state().is(controller)).map(port -> new Label(port, controller, view)).toList());
+                .filter(port -> !isMachine || !port.block().state().is(controller)).map(port -> new Label(port, sheet.plan().definition(), view))
+                // of several ports of a kind, one is named, on the side the player sees
+                .collect(Collectors.toMap(label -> label.block, Function.identity(), (known, other) -> known.isFacing || !other.isFacing ? known : other, LinkedHashMap::new)).values());
         for (Label label : labels) {
             float off = (label.at.x - width / 2F) / width;
             // a port near the middle keeps its side, so its label does not jump while the machine turns
@@ -114,7 +124,7 @@ final class PortLabels {
         }
         for (boolean isRight : new boolean[]{false, true}) {
             stack(labels.stream().filter(label -> label.isRight == isRight).sorted(Comparator.comparingDouble(label -> label.at.y)).toList(),
-                    isRight || !hasHint ? TOP : TOP_UNDER_HINT, height - (isRight && !isMachine ? BOTTOM_RIGHT : BOTTOM) - H);
+                    isRight || !hasHint ? TOP : TOP_UNDER_HINT, height - (isRight ? BOTTOM_RIGHT : BOTTOM) - H);
         }
         for (int pass = 0; pass < 3; pass++) {
             for (Label upper : labels) {

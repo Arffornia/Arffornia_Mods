@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.compat.create.KineticInputPortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import fr.thegostsniperfr.arffornia.multiblock.Materials;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import net.minecraft.gametest.framework.GameTest;
@@ -51,8 +52,8 @@ public final class MachineSheetGameTests {
 
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void layersOfASheetAddUpToTheWhole(GameTestHelper helper) {
-        for (Block controller : List.of(ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.ASSEMBLER_CONTROLLER.get())) {
-            MachineSheet sheet = sheet(helper, controller);
+        for (MultiblockDefinition definition : MultiblockDefinitions.server()) {
+            MachineSheet sheet = MachineSheet.of(definition);
             Map<Block, Integer> sum = new HashMap<>();
             for (int layer = 1; layer <= sheet.plan().height(); layer++) {
                 sheet.needs(layer).forEach((block, count) -> sum.merge(block, count, Integer::sum));

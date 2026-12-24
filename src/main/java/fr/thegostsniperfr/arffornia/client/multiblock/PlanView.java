@@ -51,6 +51,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 /**
  * A plan in 3D inside a screen: the finished machine at work, its blocks, or its blocks taken apart. It turns, zooms,
@@ -234,7 +235,7 @@ public final class PlanView {
         if (mode == Mode.MACHINE && spread == 0) {
             machine(pose, buffers, partialTick);
         } else {
-            blocks(pose, buffers);
+            blocks(pose, buffers, UnaryOperator.identity());
         }
         buffers.endBatch();
         pose.popPose();
@@ -270,13 +271,13 @@ public final class PlanView {
         return Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
     }
 
-    private void blocks(PoseStack pose, MultiBufferSource buffers) {
+    private void blocks(PoseStack pose, MultiBufferSource buffers, UnaryOperator<BlockState> look) {
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         RandomSource random = RandomSource.create();
         boolean isTogether = spread == 0;
         boolean isAnyLit = shown.stream().anyMatch(block -> block.state().is(highlighted));
         for (BlockPlacement block : shown) {
-            BlockState state = block.state();
+            BlockState state = look.apply(block.state());
             BlockPos pos = block.pos();
             PlanLevel level = isTogether ? together : alone.computeIfAbsent(block, only -> new PlanLevel(List.of(only)));
             boolean isBright = isAnyLit ? state.is(highlighted) : layers == plan.height() || pos.getY() == layers - 1;
@@ -308,8 +309,9 @@ public final class PlanView {
     private void machine(PoseStack pose, MultiBufferSource buffers, float partialTick) {
         MultiblockMachineBlockEntity shown = formed();
         BlockEntityRenderer<MultiblockMachineBlockEntity> renderer = shown == null ? null : Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(shown);
-        if (renderer == null) {
-            blocks(pose, buffers);
+        // the other renderers read the blocks of a machine that stands in the world
+        if (!(renderer instanceof MultiblockMachineRenderer)) {
+            blocks(pose, buffers, shown == null ? UnaryOperator.identity() : shown::lookOf);
             return;
         }
         RenderSystem.setShaderLights(lit(pose, SUN_0), lit(pose, SUN_1));

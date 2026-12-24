@@ -417,19 +417,24 @@ public final class MultiblockPlanGameTests {
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
-    public static void controllerAnswersAnEmptyHandAndLetsBlocksBePlaced(GameTestHelper helper) {
+    public static void controllerAnswersAnEmptyHandOrABlockOfItsPlanAndLetsOthersBePlaced(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
         List<Component> answers = new ArrayList<>();
         FakePlayer player = reader(helper, answers);
         BlockPos pos = helper.absolutePos(CONTROLLER);
+        player.moveTo(Vec3.atBottomCenterOf(pos.north(3)));
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
 
         InteractionResult emptyHand = helper.getBlockState(CONTROLLER).useWithoutItem(helper.getLevel(), player, hit);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.MACHINE_CASING.get()));
         InteractionResult withCasing = helper.getBlockState(CONTROLLER).useWithoutItem(helper.getLevel(), player, hit);
+        List<InteractionResult> withOthers = Stream.of(Blocks.DIRT, ModBlocks.SMELTER_CONTROLLER.get()).map(block -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block));
+            return helper.getBlockState(CONTROLLER).useWithoutItem(helper.getLevel(), player, hit);
+        }).toList();
 
-        helper.assertTrue(emptyHand.consumesAction() && withCasing == InteractionResult.PASS && answers.size() == 1,
-                "Got " + emptyHand + " and " + withCasing + ", answers " + answers);
+        helper.assertTrue(emptyHand.consumesAction() && withCasing.consumesAction() && withOthers.stream().allMatch(result -> result == InteractionResult.PASS) && answers.size() == 1,
+                "Got " + emptyHand + ", " + withCasing + " and " + withOthers + ", answers " + answers);
         helper.succeed();
     }
 

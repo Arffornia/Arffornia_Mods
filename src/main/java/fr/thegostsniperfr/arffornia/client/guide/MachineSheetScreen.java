@@ -8,10 +8,10 @@ import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.jei.JeiLookup;
+import fr.thegostsniperfr.arffornia.client.jei.RecipeCard;
 import fr.thegostsniperfr.arffornia.client.multiblock.PartNames;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanView;
-import fr.thegostsniperfr.arffornia.client.tutorial.TutorialGuide;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
@@ -23,6 +23,7 @@ import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.item.ItemStack;
@@ -40,7 +41,6 @@ public final class MachineSheetScreen extends FitScreen {
     static final int ROW_LIT = 0xFF4A3A4F;
     static final int ENOUGH = ArfPlate.EDGE_DONE;
     static final int QUIET = 0xFFC9BBC7;
-    private static final List<String> ARTICLES = List.of("alloy_furnace", "tunnel_kiln", "settling_tank");
     private static final int MAX_W = 580;
     private static final int MAX_H = 330;
     private static final int WIDE = 500;
@@ -52,6 +52,10 @@ public final class MachineSheetScreen extends FitScreen {
     private static final int TAB_H = 19;
     private static final int FOOT = 25;
     private static final int RAIL_ROW = 27;
+    /** With more machines than rows this high, the list scrolls. */
+    private static final int LOWEST_RAIL_ROW = 18;
+    private static final int RAIL_GAP = 2;
+    private static final List<PlanView.Mode> VIEWS = List.of(PlanView.Mode.MACHINE, PlanView.Mode.APART);
     /** Under this height the text of two rows would touch. */
     private static final int LOWEST_ROW = 13;
     private static final int VIEW_FILL = 0xFF17101A;
@@ -75,7 +79,10 @@ public final class MachineSheetScreen extends FitScreen {
     private PlanView.Mode mode = PlanView.Mode.MACHINE;
     private Tab tab = Tab.BLOCKS;
     private int layer;
-    private int recipe;
+    private int recipePage;
+    /** The first machine of the list in sight. */
+    private int railFrom;
+    private List<RecipeCard> cards = List.of();
     private boolean hasTurned;
     /** The list tab shows what to gather to craft the blocks, instead of the blocks. */
     private boolean isRaw;
@@ -102,9 +109,6 @@ public final class MachineSheetScreen extends FitScreen {
 
     /** Opens the sheet of {@code machine}, over {@code parent} which comes back when it closes. Returns whether the machine has one. */
     public static boolean open(String machine, @Nullable Screen parent) {
-        if (!MachineSheet.MACHINES.contains(machine)) {
-            return false;
-        }
         return MachineSheet.definition(machine).map(definition -> {
             Minecraft.getInstance().setScreen(new MachineSheetScreen(definition, parent));
             return true;
@@ -113,22 +117,18 @@ public final class MachineSheetScreen extends FitScreen {
 
     /** Opens the sheet in one of the states the GUI lint shoots, its camera already still. */
     public static void openForTests(String state) {
-        open(state.endsWith("assembler") || state.equals("apart") ? "assembler" : "smelter", null);
+        String machine = state.contains("of_") ? state.substring(state.indexOf("of_") + 3) : state.endsWith("assembler") || state.equals("apart") ? "assembler" : "smelter";
+        open(machine, null);
         if (Minecraft.getInstance().screen instanceof MachineSheetScreen screen) {
             switch (state) {
-                case "blocks" -> screen.show(PlanView.Mode.BLOCKS);
                 case "layer" -> screen.showLayer(1);
                 case "apart" -> screen.show(PlanView.Mode.APART);
-                case "card" -> {
-                    screen.show(PlanView.Mode.BLOCKS);
-                    screen.select(ModBlocks.FIREBOX.get());
-                }
+                case "card" -> screen.select(ModBlocks.FIREBOX.get());
                 case "card_assembler" -> screen.select(ModBlocks.ENERGY_INPUT_PORT.get());
                 case "materials_assembler" -> screen.showRaw(true);
                 case "recipes", "recipes_assembler" -> screen.showTab(Tab.RECIPES);
                 case "connect", "connect_assembler" -> screen.showTab(Tab.CONNECT);
-                default -> {
-                }
+                default -> screen.showTab(state.startsWith("connect_") ? Tab.CONNECT : Tab.BLOCKS);
             }
             screen.view.settle();
         }
@@ -138,13 +138,16 @@ public final class MachineSheetScreen extends FitScreen {
         sheet = MachineSheet.of(definition);
         view = new PlanView(sheet.plan(), YAW, PITCH);
         layer = 0;
-        recipe = 0;
+        recipePage = 0;
+        cards = JeiLookup.cards(definition.id());
+        tab = tab == Tab.RECIPES && cards.isEmpty() ? Tab.BLOCKS : tab;
         selected = null;
         applyView();
     }
 
     private void applyView() {
-        view.show(mode);
+        // the finished machine hides the blocks it is made of
+        view.show(mode == PlanView.Mode.MACHINE && tab == Tab.BLOCKS && selected != null ? PlanView.Mode.BLOCKS : mode);
         view.showLayers(layer == 0 ? sheet.plan().height() : layer);
     }
 
@@ -152,7 +155,7 @@ public final class MachineSheetScreen extends FitScreen {
 
     void show(PlanView.Mode mode) {
         this.mode = mode;
-        layer = mode == PlanView.Mode.MACHINE ? 0 : layer;
+        layer = 0;
         applyView();
         refresh();
     }
@@ -161,7 +164,11 @@ public final class MachineSheetScreen extends FitScreen {
         this.layer = layer;
         isRaw = false;
         selected = null;
-        mode = mode == PlanView.Mode.MACHINE ? PlanView.Mode.BLOCKS : mode;
+        if (layer == 0) {
+            mode = mode == PlanView.Mode.BLOCKS ? PlanView.Mode.MACHINE : mode;
+        } else {
+            mode = mode == PlanView.Mode.MACHINE ? PlanView.Mode.BLOCKS : mode;
+        }
         tab = Tab.BLOCKS;
         applyView();
         refresh();
@@ -170,12 +177,14 @@ public final class MachineSheetScreen extends FitScreen {
     private void showTab(Tab shown) {
         tab = shown;
         selected = null;
+        applyView();
         refresh();
     }
 
     private void showRaw(boolean isRaw) {
         this.isRaw = isRaw;
         layer = 0;
+        mode = mode == PlanView.Mode.BLOCKS ? PlanView.Mode.MACHINE : mode;
         applyView();
         refresh();
         if (minecraft.getLastInputType().isKeyboard()) {
@@ -200,8 +209,6 @@ public final class MachineSheetScreen extends FitScreen {
         sheet.choose(block);
         sheet = MachineSheet.of(sheet.plan().definition());
         view = view.of(sheet.plan());
-        mode = mode == PlanView.Mode.MACHINE ? PlanView.Mode.BLOCKS : mode;
-        applyView();
         select(block);
     }
 
@@ -219,13 +226,14 @@ public final class MachineSheetScreen extends FitScreen {
         return block == selected;
     }
 
-    void showRecipe(int index) {
-        recipe = index;
+    void showRecipes(int page) {
+        recipePage = page;
         refresh();
     }
 
     private void light(@Nullable Block block) {
         selected = block;
+        applyView();
         if (block != null) {
             List<MachineSheet.Port> ports = sheet.ports().stream().filter(port -> port.block().state().is(block)).toList();
             if (ports.size() == 1) {
@@ -237,10 +245,11 @@ public final class MachineSheetScreen extends FitScreen {
 
     private void refresh() {
         Component focus = getFocused() instanceof SheetButton button && minecraft.getLastInputType().isKeyboard() ? button.getMessage() : null;
-        boolean isViewFocused = getFocused() instanceof ViewArea;
+        // the drag in progress goes on in the new control
+        Class<?> held = getFocused() instanceof ViewArea || getFocused() instanceof LayerSlider ? getFocused().getClass() : null;
         rebuildWidgets();
-        if (isViewFocused) {
-            children().stream().filter(ViewArea.class::isInstance).findFirst().ifPresent(this::setFocused);
+        if (held != null) {
+            children().stream().filter(held::isInstance).findFirst().ifPresent(this::setFocused);
         }
         if (focus != null) {
             children().stream().filter(child -> child instanceof SheetButton button && button.getMessage().equals(focus)).findFirst().ifPresent(this::setFocused);
@@ -254,6 +263,11 @@ public final class MachineSheetScreen extends FitScreen {
     @Override
     public void tick() {
         super.tick();
+        children().forEach(child -> {
+            if (child instanceof RecipeTab.CardArea card) {
+                card.tick();
+            }
+        });
         // new buttons would lose the drag in progress
         if (!isDragging() && !needs().equals(listed)) {
             refresh();
@@ -329,6 +343,10 @@ public final class MachineSheetScreen extends FitScreen {
         addRenderableWidget(button);
     }
 
+    void addCard(RecipeTab.CardArea card) {
+        addRenderableWidget(card);
+    }
+
     void draw(Renderable drawn) {
         addRenderableOnly(drawn);
     }
@@ -355,88 +373,80 @@ public final class MachineSheetScreen extends FitScreen {
         addWidget(area);
         addTabs();
         addBody();
-        int footY = panelY + panelH - GAP - FOOT + 1;
-        int pinWidth = Math.max(ArfPlate.buttonWidth(Component.translatable("gui.arffornia.guide.pin")), ArfPlate.buttonWidth(Component.translatable("gui.arffornia.guide.unpin")));
-        pinButton = new SheetButton(sideX(), footY, pinWidth, FOOT - 1, pinName(), (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(),
-                button.getHeight(), button.getMessage(), PinnedList.isPinned(sheet.plan().definition(), kind()), isLit), this::togglePin);
-        add(pinButton);
-        Component article = Component.translatable("gui.arffornia.guide.article");
-        add(new SheetButton(sideX() + pinWidth + 3, footY, sideWidth() - pinWidth - 3, FOOT - 1, article,
-                (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(), button.getHeight(), article, false, isLit),
-                () -> article(sheet.plan().definition().id().getPath())));
+        addFoot();
     }
 
-    private static void article(String machine) {
-        TutorialGuide.open("multiblocks/" + machine + ".md");
+    /** What the tab leads to: the list goes with the player, the recipes to all that is made from their products. */
+    private void addFoot() {
+        int y = panelY + panelH - GAP - FOOT + 1;
+        pinButton = null;
+        if (tab == Tab.BLOCKS) {
+            pinButton = new SheetButton(sideX(), y, sideWidth(), FOOT - 1, pinName(), (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(),
+                    button.getHeight(), button.getMessage(), PinnedList.isPinned(sheet.plan().definition(), kind()), isLit), this::togglePin);
+            add(pinButton);
+        } else if (tab == Tab.RECIPES) {
+            add(pushed(sideX(), y, sideWidth(), FOOT - 1, Component.translatable("gui.arffornia.guide.unlocks"), false,
+                    () -> JeiLookup.uses(JeiLookup.products(sheet.plan().definition().id()))));
+        }
     }
 
     private void addRail() {
-        int y = panelY + 7;
-        for (String machine : Stream.concat(MachineSheet.MACHINES.stream(), ARTICLES.stream()).toList()) {
-            MultiblockDefinition definition = MachineSheet.definition(machine).orElse(null);
-            if (definition == null) {
-                continue;
-            }
-            boolean hasSheet = MachineSheet.MACHINES.contains(machine);
+        List<MultiblockDefinition> machines = MachineSheet.machines();
+        int room = panelH - 12;
+        int rows = Math.min(machines.size(), (room + RAIL_GAP) / (LOWEST_RAIL_ROW + RAIL_GAP));
+        int height = Math.min(RAIL_ROW, (room + RAIL_GAP) / rows - RAIL_GAP);
+        railFrom = Math.clamp(railFrom, 0, machines.size() - rows);
+        int y = panelY + 6;
+        for (MultiblockDefinition definition : machines.subList(railFrom, railFrom + rows)) {
             Component name = definition.master().getName();
             boolean isCurrent = definition.id().equals(sheet.plan().definition().id());
-            SheetButton button = new SheetButton(panelX + 5, y, rail() - 8, RAIL_ROW, name, (g, self, isLit) -> railFace(g, self, definition, isCurrent, isLit), () -> {
-                if (hasSheet) {
-                    show(definition);
-                    refresh();
-                } else {
-                    article(machine);
-                }
+            SheetButton button = new SheetButton(panelX + 5, y, rail() - 8, height, name, (g, self, isLit) -> railFace(g, self, definition, isCurrent, isLit), () -> {
+                show(definition);
+                refresh();
             });
-            if (!hasSheet) {
-                button.tip(isWide ? Component.translatable("gui.arffornia.guide.article") : Component.translatable("gui.arffornia.guide.article_of", name), SheetButton.TipSide.RIGHT);
-            } else if (!isWide) {
+            if (!isWide) {
                 button.tip(name, SheetButton.TipSide.RIGHT);
             }
             add(button);
-            y += RAIL_ROW + 3;
+            y += height + RAIL_GAP;
         }
     }
 
-    private void railFace(GuiGraphics g, SheetButton button, MultiblockDefinition definition, boolean isCurrent, boolean isLit) {
-        int x = button.getX(), y = button.getY();
-        if (isCurrent) {
-            ArfPlate.box(g, x, y, button.getWidth(), RAIL_ROW, 0xFF8F7D94, ROW_LIT);
-        } else if (isLit) {
-            g.fill(x, y, x + button.getWidth(), y + RAIL_ROW, 0xFF2B2030);
+    @Override
+    protected boolean fitScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (mouseX >= panelX && mouseX < panelX + rail()) {
+            int before = railFrom;
+            railFrom = Math.max(0, railFrom - (int) Math.signum(scrollY));
+            refresh();
+            return railFrom != before;
         }
-        float icon = PlanIcons.machineSize(definition, 23);
-        PlanIcons.machine(g, definition, ArfKit.pixel(x + 1.5F + (23 - icon) / 2), ArfKit.pixel(y + (RAIL_ROW - icon) / 2F), icon);
+        return super.fitScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    private void railFace(GuiGraphics g, SheetButton button, MultiblockDefinition definition, boolean isCurrent, boolean isLit) {
+        int x = button.getX(), y = button.getY(), height = button.getHeight();
+        if (isCurrent) {
+            ArfPlate.box(g, x, y, button.getWidth(), height, 0xFF8F7D94, ROW_LIT);
+        } else if (isLit) {
+            g.fill(x, y, x + button.getWidth(), y + height, 0xFF2B2030);
+        }
+        float icon = PlanIcons.machineSize(definition, Math.min(23, height - 2));
+        PlanIcons.machine(g, definition, ArfKit.pixel(x + 1.5F + (23 - icon) / 2), ArfKit.pixel(y + (height - icon) / 2F), icon);
         if (isWide) {
-            var lines = ArfKit.wrap(button.getMessage(), ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, button.getWidth() - 30, 2);
-            TutorialPaint.lines(g, lines, ArfKit.CAPTION, 10, x + 28, y + (RAIL_ROW - 10 * lines.size()) / 2F, isCurrent ? ArfPlate.TITLE : QUIET, TutorialPaint.Align.LEFT);
+            var lines = ArfKit.wrap(button.getMessage(), ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, button.getWidth() - 30, height / 10);
+            TutorialPaint.lines(g, lines, ArfKit.CAPTION, 10, x + 28, y + (height - 10 * lines.size()) / 2F, isCurrent ? ArfPlate.TITLE : QUIET, TutorialPaint.Align.LEFT);
         }
     }
 
     private void addViewButtons() {
         int x = viewX() + 5;
-        for (PlanView.Mode shown : PlanView.Mode.values()) {
+        for (PlanView.Mode shown : VIEWS) {
             Component name = Component.translatable("gui.arffornia.guide.view." + shown.name().toLowerCase(java.util.Locale.ROOT));
             int width = ArfPlate.buttonWidth(name);
             add(pushed(x, viewY() + viewHeight() - 24, width, 20, name, mode == shown, () -> show(shown)));
             x += width + 2;
         }
-        if (mode == PlanView.Mode.MACHINE) {
-            return;
-        }
-        Component all = Component.translatable("gui.arffornia.guide.layers.all");
-        Component title = Component.translatable("gui.arffornia.guide.layers");
-        int width = Math.max(ArfPlate.buttonWidth(all), (int) Math.ceil(ArfKit.width(title, ArfKit.Font.TEXT, ArfKit.CAPTION)));
-        int y = viewY() + viewHeight() - 4 - 17;
-        for (int shown = 0; shown <= sheet.plan().height(); shown++) {
-            int layer = shown;
-            Component name = shown == 0 ? all : Component.translatable("gui.arffornia.plan.count", shown);
-            add(pushed(viewX() + viewWidth() - 5 - width, y, width, 17, name, this.layer == shown, () -> showLayer(layer)));
-            y -= 18;
-        }
-        float centre = viewX() + viewWidth() - 5 - width / 2F;
-        int titleY = y + 6;
-        draw((g, mouseX, mouseY, partialTick) -> ArfKit.text(g, title, ArfKit.Font.TEXT, ArfKit.CAPTION, centre, titleY, QUIET, TutorialPaint.Align.CENTER));
+        addRenderableWidget(new LayerSlider(viewX() + viewWidth() - 4 - LayerSlider.WIDTH, viewY() + viewHeight() - 5 - LayerSlider.HEIGHT, sheet.plan().height(), layer, this::showLayer));
     }
 
     private static SheetButton pushed(int x, int y, int width, int height, Component name, boolean isPressed, Runnable action) {
@@ -445,11 +455,12 @@ public final class MachineSheetScreen extends FitScreen {
     }
 
     private void addTabs() {
-        List<Component> names = Stream.of(Tab.values()).<Component>map(shown -> Component.translatable("gui.arffornia.guide.tab." + shown.name().toLowerCase(java.util.Locale.ROOT))).toList();
+        List<Tab> tabs = Stream.of(Tab.values()).filter(shown -> shown != Tab.RECIPES || !cards.isEmpty()).toList();
+        List<Component> names = tabs.stream().<Component>map(shown -> Component.translatable("gui.arffornia.guide.tab." + shown.name().toLowerCase(java.util.Locale.ROOT))).toList();
         int natural = names.stream().mapToInt(ArfPlate::buttonWidth).sum() + 2 * (names.size() - 1);
         int x = sideX();
         for (int i = 0; i < names.size(); i++) {
-            Tab shown = Tab.values()[i];
+            Tab shown = tabs.get(i);
             int width = i == names.size() - 1 ? sideX() + sideWidth() - x : ArfPlate.buttonWidth(names.get(i)) + (sideWidth() - natural) / names.size();
             add(pushed(x, panelY + HEAD, width, TAB_H, names.get(i), tab == shown, () -> showTab(shown)));
             x += width + 2;
@@ -463,7 +474,7 @@ public final class MachineSheetScreen extends FitScreen {
         }
         switch (tab) {
             case BLOCKS -> addList();
-            case RECIPES -> RecipeTab.add(this, recipe);
+            case RECIPES -> RecipeTab.add(this, cards, recipePage);
             case CONNECT -> ConnectTab.add(this);
         }
     }
@@ -557,11 +568,12 @@ public final class MachineSheetScreen extends FitScreen {
         ArfPlate.plate(g, panelX, panelY, panelW, panelH, 6, ArfPlate.EDGE);
         ArfKit.chamfer(g, panelX + 1, panelY + 1, rail() - 1, panelH - 2, 5.6F, 0, 0, 0, 0xFF150F18);
         float x = viewX() + ArfKit.text(g, title(), ArfKit.Font.DISPLAY, ArfKit.DISPLAY, viewX(), panelY + 7, ArfPlate.TITLE, TutorialPaint.Align.LEFT) + 7;
-        Component about = Component.translatable("gui.arffornia.guide.about." + sheet.plan().definition().id().getPath());
+        String key = "gui.arffornia.guide.about." + sheet.plan().definition().id().getPath();
+        Component about = Language.getInstance().has(key) ? Component.translatable(key) : Component.empty();
         ArfKit.centredText(g, ArfKit.fit(about, ArfKit.Font.TEXT, ArfKit.CAPTION, panelX + panelW - 50 - x), ArfKit.Font.TEXT, ArfKit.CAPTION, x, panelY + 5, 18, QUIET, TutorialPaint.Align.LEFT);
     }
 
-    private Component title() {
+    Component title() {
         return sheet.plan().definition().master().getName();
     }
 
@@ -575,6 +587,8 @@ public final class MachineSheetScreen extends FitScreen {
         super.fitRender(g, mouseX, mouseY, partialTick);
         SheetButton lit = children().stream().filter(child -> child instanceof SheetButton button && button.isHovered()).map(SheetButton.class::cast).findFirst()
                 .orElse(minecraft.getLastInputType() != InputType.MOUSE && getFocused() instanceof SheetButton button ? button : null);
+        children().stream().filter(child -> child instanceof RecipeTab.CardArea card && card.isHovered()).map(RecipeTab.CardArea.class::cast).findFirst()
+                .ifPresent(card -> card.renderOver(g, mouseX, mouseY));
         if (lit != null) {
             hovered = lit.block();
             if (lit.tip() != null) {
@@ -603,9 +617,13 @@ public final class MachineSheetScreen extends FitScreen {
 
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
-        PlanView.Mode[] modes = PlanView.Mode.values();
-        if (key >= GLFW.GLFW_KEY_1 && key < GLFW.GLFW_KEY_1 + modes.length) {
-            show(modes[key - GLFW.GLFW_KEY_1]);
+        if (key >= GLFW.GLFW_KEY_1 && key < GLFW.GLFW_KEY_1 + VIEWS.size()) {
+            show(VIEWS.get(key - GLFW.GLFW_KEY_1));
+            return true;
+        }
+        double mouseX = minecraft.mouseHandler.xpos() * minecraft.getWindow().getGuiScaledWidth() / minecraft.getWindow().getScreenWidth() / fitScale();
+        double mouseY = minecraft.mouseHandler.ypos() * minecraft.getWindow().getGuiScaledHeight() / minecraft.getWindow().getScreenHeight() / fitScale();
+        if (children().stream().anyMatch(child -> child instanceof RecipeTab.CardArea card && card.key(key, scan, mouseX, mouseY))) {
             return true;
         }
         if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN) {
@@ -639,7 +657,7 @@ public final class MachineSheetScreen extends FitScreen {
 
         @Override
         protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            boolean isMachine = mode == PlanView.Mode.MACHINE;
+            boolean isMachine = mode == PlanView.Mode.MACHINE && (tab != Tab.BLOCKS || selected == null);
             ArfPlate.box(g, getX(), getY(), width, height, VIEW_EDGE, VIEW_FILL);
             SheetButton over = children().stream().filter(child -> child instanceof SheetButton button && button.isMouseOver(mouseX, mouseY)).map(SheetButton.class::cast)
                     .findFirst().orElse(null);

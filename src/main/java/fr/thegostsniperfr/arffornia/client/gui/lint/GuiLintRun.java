@@ -139,18 +139,22 @@ public final class GuiLintRun {
             "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
-            "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
+            "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
             "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler",
-            "machine_sheet_materials_assembler", "pin_blocks");
+            "machine_sheet_materials_assembler", "machine_sheet_of_alloy_furnace", "machine_sheet_of_spectrometer", "pin_blocks");
     private static final String PIN = "pin_";
     private static final String SHEET = "machine_sheet_";
     /** Set with -PguiLintOnly: only the screens whose name starts with it, for a quick look; the full run leaves it empty. */
     private static final String ONLY = System.getProperty("arffornia.guiLint.only", "");
 
+    /** The other machines have the same sheet: they are shot only on demand, the full run is long enough. */
+    private static final List<String> ON_DEMAND = Stream.of("tunnel_kiln", "settling_tank", "particle_injector", "alloy_furnace", "spectrometer", "calorimeter", "quantum_trap", "void_analyser")
+            .flatMap(machine -> Stream.of("of_" + machine, "connect_of_" + machine)).map(SHEET::concat).filter(screen -> !ONLY.isEmpty() && !SCREENS.contains(screen)).toList();
+
     private record Stop(Config config, String screen) {
     }
 
-    private static final List<Stop> STOPS = Stream.concat(CONFIGS.stream().flatMap(config -> SCREENS.stream().map(screen -> new Stop(config, screen))),
+    private static final List<Stop> STOPS = Stream.concat(CONFIGS.stream().flatMap(config -> Stream.concat(SCREENS.stream(), ON_DEMAND.stream()).map(screen -> new Stop(config, screen))),
                     SCREENS.stream().filter(screen -> screen.startsWith(SHEET)).map(screen -> new Stop(new Config("720p-s2", 1280, 720, 2), screen)))
             .filter(stop -> stop.screen().startsWith(ONLY)).toList();
     /**
@@ -388,6 +392,10 @@ public final class GuiLintRun {
             stand(mc, base, homeYaw, homePitch, ItemStack.EMPTY);
         }
         var inventory = mc.player.getInventory();
+        if (name.startsWith(SHEET)) {
+            sheet(mc, inventory, name.substring(SHEET.length()));
+            return;
+        }
         switch (name) {
             case "space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step",
                  "space_elevator_step_ready" -> {
@@ -504,10 +512,6 @@ public final class GuiLintRun {
             case "hologram_lone" -> lookAtController(mc, LONE, 3, new ItemStack(ModItems.WRENCH.get()));
             case "hologram_half_built" -> lookAtController(mc, HALF_BUILT, 3, new ItemStack(Items.BRICKS));
             case "hologram_buried" -> lookAtController(mc, BURIED, 18, new ItemStack(ModItems.WRENCH.get()));
-            case "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full",
-                    "machine_sheet_card", "machine_sheet_card_assembler", "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler",
-                    "machine_sheet_materials_assembler" ->
-                    sheet(mc, inventory, name.substring(SHEET.length()));
             case "crafting_locked" -> {
                 CraftingMenu menu = new CraftingMenu(1, inventory);
                 for (int slot : new int[]{1, 2, 3, 4, 6, 7, 8, 9}) {

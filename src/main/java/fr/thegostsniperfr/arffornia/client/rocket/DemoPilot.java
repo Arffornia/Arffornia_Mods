@@ -162,11 +162,6 @@ public final class DemoPilot {
         }, () -> ticks > 100);
         fly("first", false);
         see("line", () -> stand(line().getX() - site().getBlockPos().getX(), line().getZ() - site().getBlockPos().getZ() - 6, -20), mc.levelRenderer::hasRenderedAllSections);
-        see("choose_second", DemoPilot::openPost, DemoPilot::isOpen);
-        run("second_picked", () -> clickGoal(1), () -> true);
-        see("second_picked_screen", () -> { }, () -> true);
-        run("second_chosen", () -> click("target"), DemoPilot::hasTarget);
-        run("second_closed", () -> mc.player.closeContainer(), () -> true);
         see("line_running", () -> stand(line().getX() - site().getBlockPos().getX(), line().getZ() - site().getBlockPos().getZ() - 5, -20), () -> ticks > 70);
         fly("second", true);
         see("grown", () -> stand(-24, -24, 22), () -> site().level() == 2);
@@ -176,6 +171,16 @@ public final class DemoPilot {
         run("third_chosen", () -> click("target"), DemoPilot::hasTarget);
         run("third_closed", () -> mc.player.closeContainer(), () -> true);
         flyBoosters();
+    }
+
+    /** While the first rocket is away: the next goal waits on the quay. */
+    private static void chooseSecond() {
+        Minecraft mc = Minecraft.getInstance();
+        see("choose_second", DemoPilot::openPost, DemoPilot::isOpen);
+        run("second_picked", () -> clickGoal(1), () -> true);
+        see("second_picked_screen", () -> { }, () -> true);
+        run("second_chosen", () -> click("target"), DemoPilot::hasTarget);
+        run("second_closed", () -> mc.player.closeContainer(), () -> true);
     }
 
     /** Waits for the crane, presses Launch, then looks at the strip, the camera, and the landing. */
@@ -196,6 +201,7 @@ public final class DemoPilot {
             see("back_with_the_rocket", () -> travel(Level.OVERWORLD), () -> ticks > 100 && mc.level.dimension() == Level.OVERWORLD && RocketClient.nearest(true) != null);
         }
         if (!opensStage) {
+            chooseSecond();
             run("descent_begins", () -> stand(-24, -24, 22), () -> seconds() >= site().pad().show().timing().lowering() - 1);
             film("descent", () -> { }, () -> seconds() >= site().pad().show().timing().seated() + 1);
         }

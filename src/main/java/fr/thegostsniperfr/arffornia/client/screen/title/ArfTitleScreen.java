@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -500,7 +499,7 @@ public class ArfTitleScreen extends Screen {
         return p != null && p.completed().isEmpty();
     }
 
-    /** False too when the website does not answer: then the screen says neither "your base" nor "first visit". */
+    /** False too when the website does not answer, or answers 404 as it does for a newcomer: "First visit?" is a question, so it fits both. */
     private boolean hasPlayed() {
         ArfforniaApiDtos.ProgressionState p = status.progression();
         return p != null && !p.completed().isEmpty();
@@ -510,11 +509,11 @@ public class ArfTitleScreen extends Screen {
     private List<String> help(String id) {
         return switch (id) {
             case "play" -> switch (status.serverState()) {
-                case ONLINE -> Stream.of(switch (status.onlinePlayers()) {
+                case ONLINE -> List.of(switch (status.onlinePlayers()) {
                     case 0 -> tr("gui.arffornia.title.help.play.nobody");
                     case 1 -> tr("gui.arffornia.title.help.play.one");
                     default -> tr("gui.arffornia.title.help.play.many", status.onlinePlayers());
-                }, hasPlayed() ? tr("gui.arffornia.title.help.play.base") : firstVisit() ? tr("gui.arffornia.title.help.play.first") : "").filter(said -> !said.isEmpty()).toList();
+                }, tr(hasPlayed() ? "gui.arffornia.title.help.play.base" : "gui.arffornia.title.help.play.first"));
                 case CHECKING -> List.of(tr("gui.arffornia.title.help.play.checking"));
                 case OFFLINE -> List.of(tr("gui.arffornia.title.help.play.offline"), tr("gui.arffornia.title.help.play.solo"));
                 case NONE -> List.of(tr("gui.arffornia.title.help.play.choose"));

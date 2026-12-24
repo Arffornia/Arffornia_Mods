@@ -27,20 +27,20 @@ import java.util.stream.Stream;
  * @param pattern the plan as defined
  * @param plan    the same plan with the player's choices
  */
-record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
+public record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
     /** The machines that have a sheet, in the order of the list. */
     static final List<String> MACHINES = List.of("smelter", "assembler");
     private static final Map<ResourceLocation, Map<Block, Block>> CHOSEN = new HashMap<>();
 
     /** A way in, a way out or the controller, and the side it looks to. */
-    record Port(BlockPlacement block, Direction front) {
+    public record Port(BlockPlacement block, Direction front) {
     }
 
     static Optional<MultiblockDefinition> definition(String machine) {
         return MultiblockDefinitions.client().stream().filter(definition -> definition.id().getPath().equals(machine)).findFirst();
     }
 
-    static MachineSheet of(MultiblockDefinition definition) {
+    public static MachineSheet of(MultiblockDefinition definition) {
         MultiblockPlan pattern = MultiblockPlan.of(definition);
         Map<Block, Block> chosen = CHOSEN.getOrDefault(definition.id(), Map.of());
         List<BlockPlacement> blocks = pattern.blocks().stream().map(block -> chosen.containsKey(block.state().getBlock())
@@ -49,7 +49,7 @@ record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
     }
 
     /** Puts {@code wanted} where the plan would have another block of the same group. */
-    void choose(Block wanted) {
+    public void choose(Block wanted) {
         pattern.blocks().stream().map(block -> block.state().getBlock()).distinct().filter(asked -> group(asked).contains(wanted)).findFirst()
                 .ifPresent(asked -> CHOSEN.computeIfAbsent(pattern.definition().id(), id -> new HashMap<>()).put(asked, wanted));
     }
@@ -75,23 +75,23 @@ record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
     }
 
     /** The blocks the player may put in the place of {@code block}, itself included; empty when there is no choice. */
-    List<Block> options(Block block) {
+    public List<Block> options(Block block) {
         return pattern.blocks().stream().map(placed -> placed.state().getBlock()).distinct().map(this::group)
                 .filter(group -> group.size() > 1 && group.contains(block)).findFirst().orElse(List.of());
     }
 
     /** The block that powers the machine: the one the player may choose. */
-    Optional<Block> drive() {
+    public Optional<Block> drive() {
         return plan.blocks().stream().map(block -> block.state().getBlock()).filter(block -> !options(block).isEmpty()).findFirst();
     }
 
     /** What the machine also accepts, in a limited number, without needing it. */
-    List<Block> extras() {
+    public List<Block> extras() {
         return pattern.blocks().stream().flatMap(block -> pattern.choice(block).alternatives().stream()).filter(alternative -> alternative.max().isPresent())
                 .map(PartChoice.Alternative::block).distinct().toList();
     }
 
-    List<Port> ports() {
+    public List<Port> ports() {
         List<Port> ports = new ArrayList<>();
         for (int i = 0; i < plan.blocks().size(); i++) {
             BlockState asked = pattern.blocks().get(i).state();
@@ -103,7 +103,7 @@ record MachineSheet(MultiblockPlan pattern, MultiblockPlan plan) {
     }
 
     /** How many of each block, on one layer counted from 1 or, with 0, in the whole machine. */
-    Map<Block, Integer> needs(int layer) {
+    public Map<Block, Integer> needs(int layer) {
         Map<Block, Integer> needs = new LinkedHashMap<>(plan.counts());
         if (layer > 0) {
             needs.replaceAll((block, all) -> (int) plan.blocks().stream().filter(placed -> placed.pos().getY() == layer - 1 && placed.state().is(block)).count());

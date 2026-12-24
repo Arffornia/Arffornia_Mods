@@ -111,8 +111,8 @@ paths:
   per lap of `L/64` s, draws `booster_fe_per_tick` per boost level, and collides once per detector every 20 ticks,
   taking inputs and giving results in one step. A redstone signal or empty inputs dump the beam (half its energy is
   kept); lost power, overheating (boost levels over `free_boost_levels + coolers x cooler_capacity`) or a broken ring
-  lose it: `BeamLoss` breaks the first block within `beam_loss_range` (code cap 16) as the ring's owner, never
-  unbreakable or accelerator blocks, never in unloaded chunks, then 30 s cool-down. The run reads no pylon; a detector
+  lose it: `BeamLoss` stops at the first block within `beam_loss_range` (code cap 16) and never breaks it, hurts only
+  players in its way, never loads a chunk (owner decision 2026-12-24), then 30 s cool-down. The run reads no pylon; a detector
   in an unloaded chunk idles. Detectors: Spectrometer, Calorimeter, Quantum Trap, Void Analyser (same 5x5x5 shell).
   GameTests: `AcceleratorRunGameTests`.
 - Particle Accelerator FX (spec 022 item 8, `client/accelerator/`): client-only, animated from the Injector's state

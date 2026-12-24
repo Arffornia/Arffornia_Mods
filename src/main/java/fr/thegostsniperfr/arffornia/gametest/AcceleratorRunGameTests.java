@@ -21,23 +21,26 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
@@ -47,8 +50,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -70,8 +71,6 @@ public final class AcceleratorRunGameTests {
     private static final ResourceLocation RECIPE = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/accelerator_iron");
     private static final int RECIPE_ENERGY = 100;
     private static final BlockPos CORE = new BlockPos(28, BEAM_Y, 12);
-    private static final Set<BlockPos> CLAIMED = ConcurrentHashMap.newKeySet();
-    private static final AtomicBoolean CLAIM_LISTENER = new AtomicBoolean();
 
     private AcceleratorRunGameTests() {
     }
@@ -248,7 +247,7 @@ public final class AcceleratorRunGameTests {
     // ---- beam loss -------------------------------------------------------------------------------------------------
 
     @GameTest(batch = BATCH, template = PLATFORM, timeoutTicks = 300)
-    public static void brokenPylonMidRunLosesTheBeamBreaksTheFirstBlockOnlyAndKeepsTheInputs(GameTestHelper helper) {
+    public static void brokenPylonMidRunLosesTheBeamBreaksNoBlockAndKeepsTheInputs(GameTestHelper helper) {
         Rig rig = rig(helper, 32);
         InjectorBlockEntity injector = rig.injector();
         BlockPos first = new BlockPos(20, BEAM_Y, 20);
@@ -264,11 +263,10 @@ public final class AcceleratorRunGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(injector.runState() == RunState.BEAM_LOSS, "Breaking a pylon mid-run loses the beam, state " + injector.runState());
-            helper.assertTrue(injector.lastLoss() != null && injector.lastLoss().end() == BeamLoss.End.BROKE
-                    && injector.lastLoss().at().equals(helper.absolutePos(first)), "It breaks the first block on its way: " + injector.lastLoss());
-            helper.assertBlockPresent(Blocks.AIR, first);
+            helper.assertTrue(injector.lastLoss() != null && injector.lastLoss().end() == BeamLoss.End.STOPPED
+                    && injector.lastLoss().at().equals(helper.absolutePos(first)), "It stops at the first block on its way: " + injector.lastLoss());
+            helper.assertBlockPresent(Blocks.COBBLESTONE, first);
             helper.assertBlockPresent(Blocks.COBBLESTONE, second);
-            helper.assertTrue(dropped(helper, first, Items.COBBLESTONE, 2) == 1, "The broken block keeps its drop");
             helper.assertTrue(iron(injector) == ironBefore.get(), "The inputs are kept: only collisions take them");
             helper.assertTrue(injector.beamEnergy() == 0 && injector.keptEnergy() == 0, "The beam's energy is lost");
         });
@@ -297,7 +295,7 @@ public final class AcceleratorRunGameTests {
         BlockPos from = new BlockPos(2, BEAM_Y, 30);
         helper.setBlock(new BlockPos(11, BEAM_Y, 30), Blocks.STONE);
 
-        BeamLoss.Outcome outcome = BeamLoss.fire(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(from.east(20)), 8, null);
+        BeamLoss.Outcome outcome = BeamLoss.fire(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(from.east(20)), 8);
 
         helper.assertTrue(outcome.end() == BeamLoss.End.DISSIPATED && outcome.cells() == 8, "Nothing within 8 blocks: sparks, got " + outcome);
         helper.assertBlockPresent(Blocks.STONE, new BlockPos(11, BEAM_Y, 30));
@@ -309,7 +307,7 @@ public final class AcceleratorRunGameTests {
         BlockPos from = new BlockPos(2, BEAM_Y, 30);
         helper.setBlock(new BlockPos(19, BEAM_Y, 30), Blocks.STONE);
 
-        BeamLoss.Outcome outcome = BeamLoss.fire(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(from.east(40)), 40, null);
+        BeamLoss.Outcome outcome = BeamLoss.fire(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(from.east(40)), 40);
 
         helper.assertTrue(outcome.end() == BeamLoss.End.DISSIPATED && outcome.cells() == BeamLoss.CODE_CAP, "The code caps the range at 16: " + outcome);
         helper.assertBlockPresent(Blocks.STONE, new BlockPos(19, BEAM_Y, 30));
@@ -324,9 +322,9 @@ public final class AcceleratorRunGameTests {
         BlockPos pylon = AcceleratorRingGameTests.pylon(helper, ModBlocks.PYLON_MK1.get(), 5, 34, player);
 
         BeamLoss.Outcome bedrock = BeamLoss.fire(helper.getLevel(), helper.absolutePos(new BlockPos(2, BEAM_Y, 30)),
-                helper.absolutePos(new BlockPos(12, BEAM_Y, 30)), 8, null);
+                helper.absolutePos(new BlockPos(12, BEAM_Y, 30)), 8);
         BeamLoss.Outcome part = BeamLoss.fire(helper.getLevel(), helper.absolutePos(new BlockPos(2, BEAM_Y, 34)),
-                helper.absolutePos(new BlockPos(12, BEAM_Y, 34)), 8, null);
+                helper.absolutePos(new BlockPos(12, BEAM_Y, 34)), 8);
 
         helper.assertTrue(bedrock.end() == BeamLoss.End.STOPPED, "Bedrock stops the beam: " + bedrock);
         helper.assertBlockPresent(Blocks.BEDROCK, new BlockPos(5, BEAM_Y, 30));
@@ -337,24 +335,38 @@ public final class AcceleratorRunGameTests {
     }
 
     @GameTest(batch = BATCH, template = PLATFORM)
-    public static void lostBeamStopsAtAClaimedBlock(GameTestHelper helper) {
-        if (CLAIM_LISTENER.compareAndSet(false, true)) {
-            NeoForge.EVENT_BUS.addListener((BlockEvent.BreakEvent event) -> {
-                if (CLAIMED.contains(event.getPos())) {
-                    event.setCanceled(true);
-                }
-            });
+    public static void lostBeamLeavesEveryBlockItHitsWhole(GameTestHelper helper) {
+        List<Block> hit = List.of(Blocks.STONE, Blocks.GLASS, Blocks.TNT, Blocks.CHEST, Blocks.OAK_LEAVES);
+        List<BeamLoss.Outcome> outcomes = new ArrayList<>();
+        for (int row = 0; row < hit.size(); row++) {
+            helper.setBlock(new BlockPos(6, BEAM_Y, 28 + 2 * row), hit.get(row));
+            BlockPos from = new BlockPos(2, BEAM_Y, 28 + 2 * row);
+
+            outcomes.add(BeamLoss.fire(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(from.east(10)), 8));
         }
-        BlockPos claimed = new BlockPos(6, BEAM_Y, 32);
-        helper.setBlock(claimed, Blocks.STONE);
-        CLAIMED.add(helper.absolutePos(claimed));
 
-        BeamLoss.Outcome outcome = BeamLoss.fire(helper.getLevel(), helper.absolutePos(new BlockPos(2, BEAM_Y, 32)),
-                helper.absolutePos(new BlockPos(12, BEAM_Y, 32)), 8, null);
+        for (int row = 0; row < hit.size(); row++) {
+            helper.assertBlockPresent(hit.get(row), new BlockPos(6, BEAM_Y, 28 + 2 * row));
+        }
+        helper.assertTrue(outcomes.stream().allMatch(outcome -> outcome.end() == BeamLoss.End.STOPPED && outcome.cells() == 4), "Each stops the beam: " + outcomes);
+        helper.succeed();
+    }
 
-        CLAIMED.remove(helper.absolutePos(claimed));
-        helper.assertTrue(outcome.end() == BeamLoss.End.STOPPED, "A cancelled break (a claim) stops the beam: " + outcome);
-        helper.assertBlockPresent(Blocks.STONE, claimed);
+    @GameTest(batch = BATCH, template = PLATFORM)
+    public static void lostBeamHurtsAPlayerInItsWayAndNoAnimal(GameTestHelper helper) {
+        BlockPos from = new BlockPos(2, BEAM_Y, 30);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(from.east(3))));
+        helper.getLevel().addFreshEntity(player);
+        Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, from.east(6));
+
+        BeamLoss.fire(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(from.east(10)), 8);
+        float playerLost = player.getMaxHealth() - player.getHealth();
+        float cowLost = cow.getMaxHealth() - cow.getHealth();
+
+        player.discard();
+        cow.discard();
+        helper.assertTrue(playerLost == BeamLoss.DAMAGE && cowLost == 0, "player lost " + playerLost + ", cow lost " + cowLost);
         helper.succeed();
     }
 
@@ -364,7 +376,7 @@ public final class AcceleratorRunGameTests {
         BlockPos far = helper.absolutePos(new BlockPos(2, BEAM_Y, 30)).offset(200_000, 0, 0);
         helper.assertTrue(!level.isLoaded(far.east()), "fixture: a chunk far away is not loaded");
 
-        BeamLoss.Outcome outcome = BeamLoss.fire(level, far, far.east(10), 8, null);
+        BeamLoss.Outcome outcome = BeamLoss.fire(level, far, far.east(10), 8);
 
         helper.assertTrue(outcome.end() == BeamLoss.End.UNLOADED && outcome.cells() == 0, "The trace stops at the first unloaded cell: " + outcome);
         helper.assertTrue(!level.isLoaded(far.east()), "and never loads it");

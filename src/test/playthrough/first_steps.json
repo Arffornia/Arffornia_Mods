@@ -56,7 +56,7 @@
       "budget_s": 60,
       "clues": ["Place your Space Elevator where its preview shows green"],
       "actions": [
-        {"do": "walk_to", "target": "ahead:-20,0", "within": 1.5},
+        {"do": "walk_to", "target": "ahead:-30,0", "within": 1.5},
         {"do": "place", "item": "arffornia:space_elevator", "target": "ahead:2,0"}
       ]
     },

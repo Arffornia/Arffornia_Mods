@@ -48,9 +48,10 @@ class TextCentreTest(unittest.TestCase):
     def test_a_low_label_without_letters_is_still_reported(self):
         self.assertEqual([check for check, _ in run_text_centre("-")], ["text-centre"])
 
-    def test_sevens_are_measured_by_their_font_baseline(self):
-        self.assertEqual(run_text_centre("7/7"), [])
-        self.assertEqual([check for check, _ in run_text_centre("7/7", baseline=21)], ["text-centre"])
+    def test_fours_and_sevens_are_measured_by_their_font_baseline(self):
+        for text in ("4", "7/7"):
+            self.assertEqual(run_text_centre(text), [])
+            self.assertEqual([check for check, _ in run_text_centre(text, baseline=21)], ["text-centre"])
 
 
 if __name__ == "__main__":

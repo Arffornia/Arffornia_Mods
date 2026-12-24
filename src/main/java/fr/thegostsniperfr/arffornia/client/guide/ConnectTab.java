@@ -32,6 +32,8 @@ final class ConnectTab {
     private static final int ROW = 31;
     private static final int LINES = 3;
     private static final int LINE = 10;
+    /** A sheet drawn at a smaller scale than it was laid out at has slightly wider text, which may wrap once more. */
+    private static final int WRAP_SLACK = 4;
     private static final List<PortKind> ORDER = List.of(PortKind.ITEM_INPUT, PortKind.FIREBOX, PortKind.ENERGY_INPUT, PortKind.FLUID_INPUT, PortKind.ITEM_OUTPUT, PortKind.FLUID_OUTPUT);
 
     private ConnectTab() {
@@ -50,11 +52,11 @@ final class ConnectTab {
         Component notice = notice(sheet);
         int top = screen.bodyY();
         draw(screen, notice, top);
-        int y = top + 4 + LINE * notice(notice, screen.sideWidth()).size();
+        int y = top + 4 + LINE * notice(notice, screen.sideWidth() - WRAP_SLACK).size();
         Optional<MachineRecipe> example = MachineWork.first(Minecraft.getInstance().level.getRecipeManager(), sheet.plan().definition());
         for (Block block : blocks) {
             Component how = how(sheet, block, example);
-            int height = ROW + LINE * Math.max(0, lines(how, screen.sideWidth()).size() - LINES + 1);
+            int height = ROW + LINE * Math.max(0, lines(how, screen.sideWidth() - WRAP_SLACK).size() - LINES + 1);
             screen.add(new SheetButton(screen.sideX(), y, screen.sideWidth(), height, PortLabels.name(block, sheet.plan().definition()), (g, button, isLit) -> row(g, button, block, how, isLit || screen.isSelected(block)),
                     () -> screen.point(block)).lights(block));
             y += height + 1;

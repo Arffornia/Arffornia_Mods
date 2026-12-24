@@ -710,6 +710,20 @@
    "loop": true,
    "animation_length": 1,
    "bones": {
+    "heat_needle": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       110
+      ],
+      "1.0": [
+       0,
+       0,
+       110
+      ]
+     }
+    },
     "stream": {
      "scale": {
       "0.0": [

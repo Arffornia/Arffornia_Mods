@@ -630,6 +630,7 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         if (!state.running()) {
             geo.sample("idle", 0);
         }
+        geo.sampleOutside(state.running() ? "working" : "idle", state.running() && live ? workClock : 1);
         boolean burning = state.burning();
         for (String bone : new String[]{"fire", "flames", "fire_front"}) {
             CutawayModel.Pose fire = geo.pose(bone);

@@ -126,6 +126,14 @@ final class EarlyPictures implements TitleScenery.Pictures, AutoCloseable {
         }
     }
 
+    /** Minecraft leaves the row length and the skips of its last upload, a frame of an animated texture for one. */
+    static void wholePictures() {
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+        glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+        glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+    }
+
     private static int upload(Pixels p) {
         try {
             int id = glGenTextures();
@@ -134,7 +142,7 @@ final class EarlyPictures implements TitleScenery.Pictures, AutoCloseable {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-            glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+            wholePictures();
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, p.w(), p.h(), 0, GL_RGBA, GL_UNSIGNED_BYTE, p.data());
             glGenerateMipmap(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, 0);

@@ -37,9 +37,7 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
 
     /** The place moves slowly: 30 pictures a second look the same as 60 and leave the processor to the loading. */
     private static final int PAINT_MILLIS = 33;
-    /** Held by whoever has the window's context on the paint thread, so that Minecraft never takes it in the middle. */
-    private final Object paintTurn = new Object();
-    private boolean handedOver;
+    private final PaintTurn paintTurn = new PaintTurn();
     private EarlyScene scene;
 
     @Override
@@ -59,7 +57,7 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         // initRender was queued on the single render thread just before; a task queued now runs
         // after it and before the first 50 ms paint.
         ScheduledExecutorService renderThread = read("renderScheduler");
-        renderThread.schedule(() -> inTurn(this::takeOver), 2, TimeUnit.MILLISECONDS);
+        renderThread.schedule(() -> paintTurn.run(this::takeOver), 2, TimeUnit.MILLISECONDS);
         return tick;
     }
 
@@ -89,29 +87,27 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         ScheduledFuture<?> fmlTick = read("windowTick");
         fmlTick.cancel(false);
         // The tick stays in windowTick, which FML cancels before handing the window to Minecraft.
-        write("windowTick", renderThread.scheduleAtFixedRate(() -> inTurn(() -> {
+        write("windowTick", renderThread.scheduleAtFixedRate(() -> paintTurn.run(() -> {
             if (!fits(window)) withContext(window, () -> fitFramebuffer(window));
             invoke(paint);
         }), 1, PAINT_MILLIS, TimeUnit.MILLISECONDS));
         LOGGER.info("Arffornia early window active ({}x{}, {})", context().width(), context().height(), scene.place());
     }
 
-    private void inTurn(Runnable work) {
-        synchronized (paintTurn) {
-            if (!handedOver) work.run();
-        }
-    }
-
-    /**
-     * FML cancels the paint task and takes the context, but a task that had started and not yet reached FML's own lock
-     * would take it back: BadAccess, and the driver crashes. Here the last paint ends first and no other starts.
-     */
     @Override
     public long setupMinecraftWindow(IntSupplier width, IntSupplier height, Supplier<String> title, LongSupplier monitor) {
-        synchronized (paintTurn) {
-            handedOver = true;
-        }
+        paintTurn.end();
         return super.setupMinecraftWindow(width, height, title, monitor);
+    }
+
+    /** Between the hand-over and the loading overlay FML paints from here, on Minecraft's thread and without its size callbacks. */
+    @Override
+    public void periodicTick() {
+        if (paintTurn.isOver()) {
+            long window = read("window");
+            if (!fits(window)) fitFramebuffer(window);
+        }
+        super.periodicTick();
     }
 
     /** The loading overlay's frames, on Minecraft's thread: the window may have changed size, by the full screen option for one. */
@@ -135,7 +131,7 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
 
     /** GLFW only answers on the main thread: the paint thread reads what FML's window callbacks noted. */
     private int[] size(long window) {
-        if (!handedOver) return new int[] { this.<Integer>read("fbWidth"), this.<Integer>read("fbHeight") };
+        if (!paintTurn.isOver()) return new int[] { this.<Integer>read("fbWidth"), this.<Integer>read("fbHeight") };
         int[] w = new int[1], h = new int[1];
         GLFW.glfwGetFramebufferSize(window, w, h);
         return new int[] { w[0], h[0] };
@@ -159,7 +155,9 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         if (size[0] <= 0 || size[1] <= 0) return;
         RenderElement.DisplayContext old = context();
         var fitted = new RenderElement.DisplayContext(size[0], size[1], 1, old.elementShader(), ColourScheme.BLACK, old.performance());
-        // Minecraft remembers which texture each unit holds: the new framebuffer must not change that behind its back.
+        // Minecraft remembers which texture each unit holds, and its loading overlay draws into the framebuffer bound now:
+        // the new framebuffer must not change either behind its back.
+        int drawn = GL32C.glGetInteger(GL32C.GL_DRAW_FRAMEBUFFER_BINDING), readFrom = GL32C.glGetInteger(GL32C.GL_READ_FRAMEBUFFER_BINDING);
         int unit = GL32C.glGetInteger(GL32C.GL_ACTIVE_TEXTURE);
         GL32C.glActiveTexture(GL32C.GL_TEXTURE0);
         int bound = GL32C.glGetInteger(GL32C.GL_TEXTURE_BINDING_2D);
@@ -175,7 +173,11 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         } finally {
             GL32C.glBindTexture(GL32C.GL_TEXTURE_2D, bound);
             GL32C.glActiveTexture(unit);
+            GL32C.glBindFramebuffer(GL32C.GL_DRAW_FRAMEBUFFER, drawn);
+            GL32C.glBindFramebuffer(GL32C.GL_READ_FRAMEBUFFER, readFrom);
         }
+        write("fbWidth", size[0]);
+        write("fbHeight", size[1]);
         write("context", fitted);
     }
 

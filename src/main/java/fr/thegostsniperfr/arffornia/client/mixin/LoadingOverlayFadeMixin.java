@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 /**
  * NeoForge 21.1 fills the bar above its loading picture from the wrong edge: it covers the whole window, so the title
  * screen behind goes through black while the loading window fades. The bar starts where the picture ends.
+ * Not required: on another NeoForge the fade only gets darker, which is no reason to stop the game.
  */
 @Mixin(NeoForgeLoadingOverlay.class)
 abstract class LoadingOverlayFadeMixin {

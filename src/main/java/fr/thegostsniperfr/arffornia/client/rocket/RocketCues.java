@@ -4,7 +4,6 @@ import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Grade;
 import fr.thegostsniperfr.arffornia.rocket.RocketPose;
 import fr.thegostsniperfr.arffornia.sound.ArfSound;
-import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,14 +14,13 @@ import java.util.List;
  */
 final class RocketCues {
     /** Where a sound comes from. */
-    enum From { PAD, TOWER, SHIP, BOOSTERS }
+    enum From { PAD, TOWER, SHIP, RIGHT, LEFT }
 
     record Cue(double at, ArfSound sound, float volume, float pitch, From from) {
     }
 
     interface Level {
-        /** @param distance from the listener to where the sound comes from, in blocks */
-        float at(RocketView site, double distance);
+        float at(RocketMotion.Timing timing, RocketHearing.Heard heard);
     }
 
     record Loop(ArfSound sound, From from, Level volume, Level pitch) {
@@ -30,42 +28,58 @@ final class RocketCues {
 
     /** The arms' last knock falls this long after the start of its sound, on the moment they close. */
     private static final double ARMS_CLOSE = 1.8;
-    /** The left booster is caught this long after the right one. */
-    private static final double SECOND_CATCH = 0.45;
+    /** The left booster's own sounds are a little lower, so that the ear counts two. */
+    private static final float LEFT_PITCH = 0.93F;
+    /** Each booster roars alone once they have left the ship. */
+    private static final float ONE_BOOSTER = 0.75F;
+    /** A long sound of work is full for this long, then sinks to a background. */
+    private static final double SETTLES_FROM = 6, SETTLES_TO = 14, SETTLED = 0.4;
     /** Between these distances the far roar takes over from the near one, which it would double at the foot of the tower. */
     private static final double FAR_FROM = 40, FAR_TO = 110;
 
-    static final List<Loop> LOOPS = List.of(
-            engine(ArfSound.ROAR_NEAR, From.SHIP, Grade.ORDINARY), engine(ArfSound.ROAR_NEAR, From.BOOSTERS, Grade.ORDINARY),
-            engine(ArfSound.ROAR_DEEP, From.SHIP, Grade.GOAL), engine(ArfSound.ROAR_DEEP, From.BOOSTERS, Grade.GOAL),
-            engine(ArfSound.ROAR_CRACKLE, From.SHIP, Grade.STAGE), engine(ArfSound.ROAR_CRACKLE, From.BOOSTERS, Grade.STAGE),
-            farEngine(From.SHIP), farEngine(From.BOOSTERS),
-            new Loop(ArfSound.ARMS_MOVE, From.TOWER, (site, distance) -> armsClosing(site) ? 0.8F : winching(site) ? 0.9F : 0,
-                    (site, distance) -> winching(site) ? 0.84F : 1),
-            new Loop(ArfSound.PUMP_LOOP, From.PAD, (site, distance) -> fuelling(site) ? 0.9F : 0,
-                    (site, distance) -> 0.9F + 0.2F * (float) Mth.clamp(Mth.inverseLerp(site.seconds, site.timing.refuel(), site.timing.refuelled()), 0, 1)));
+    static final List<Loop> LOOPS = loops();
 
     private RocketCues() {
     }
 
-    private static Loop engine(ArfSound sound, From from, Grade smallest) {
-        return new Loop(sound, from, (site, distance) -> site.timing.grade.compareTo(smallest) < 0 ? 0 : power(site, from), (site, distance) -> 1);
+    private static List<Loop> loops() {
+        List<Loop> loops = new ArrayList<>();
+        for (From from : List.of(From.SHIP, From.RIGHT, From.LEFT)) {
+            loops.add(new Loop(ArfSound.ROAR_NEAR, from, (timing, heard) -> power(timing, heard, from) * (float) Math.sqrt(1 - farness(heard)), RocketCues::flat));
+            loops.add(new Loop(ArfSound.ROAR_FAR, from, (timing, heard) -> power(timing, heard, from) * (float) Math.sqrt(farness(heard)), RocketCues::flat));
+            loops.add(layer(ArfSound.ROAR_DEEP, from, Grade.GOAL));
+            loops.add(layer(ArfSound.ROAR_CRACKLE, from, Grade.STAGE));
+        }
+        loops.add(new Loop(ArfSound.ARMS_MOVE, From.TOWER,
+                (timing, heard) -> armsClosing(timing, heard.seconds()) ? 0.8F : winching(timing, heard.seconds()) ? 0.9F * settled(heard.seconds() - timing.lowering()) : 0,
+                (timing, heard) -> winching(timing, heard.seconds()) ? 0.84F : 1));
+        loops.add(new Loop(ArfSound.PUMP_LOOP, From.PAD, (timing, heard) -> fuelling(timing, heard.seconds()) ? 0.9F * settled(heard.seconds() - timing.refuel()) : 0,
+                (timing, heard) -> 0.9F + 0.2F * (float) RocketMotion.linear(heard.seconds(), timing.refuel(), timing.refuelled())));
+        return List.copyOf(loops);
     }
 
-    private static Loop farEngine(From from) {
-        return new Loop(ArfSound.ROAR_FAR, from, (site, distance) -> power(site, from) * (float) Mth.smoothstep(Mth.clamp(Mth.inverseLerp(distance, FAR_FROM, FAR_TO), 0, 1)),
-                (site, distance) -> 1);
+    private static Loop layer(ArfSound sound, From from, Grade smallest) {
+        return new Loop(sound, from, (timing, heard) -> timing.grade.compareTo(smallest) < 0 ? 0 : power(timing, heard, from), RocketCues::flat);
+    }
+
+    private static float flat(RocketMotion.Timing timing, RocketHearing.Heard heard) {
+        return 1;
+    }
+
+    private static double farness(RocketHearing.Heard heard) {
+        return RocketMotion.ramp(heard.distance(), FAR_FROM, FAR_TO);
+    }
+
+    private static float settled(double since) {
+        return (float) RocketMotion.mix(1, SETTLED, RocketMotion.ramp(since, SETTLES_FROM, SETTLES_TO));
     }
 
     /** How hard the engines burn. Until the boosters leave, the ship's roar stands for all of them. */
-    private static float power(RocketView site, From from) {
-        if (!site.flying()) {
-            return 0;
-        }
-        float[] flames = site.pose.flames;
+    private static float power(RocketMotion.Timing timing, RocketHearing.Heard heard, From from) {
+        float[] flames = heard.pose().flames;
         float flame = from == From.SHIP ? flames[RocketPose.SHIP]
-                : site.seconds < site.timing.separation ? 0 : Math.max(flames[RocketPose.RIGHT], flames[RocketPose.LEFT]);
-        return flame * strength(site.timing.grade);
+                : heard.seconds() < timing.separation ? 0 : ONE_BOOSTER * flames[from == From.RIGHT ? RocketPose.RIGHT : RocketPose.LEFT];
+        return flame * strength(timing.grade);
     }
 
     private static float strength(Grade grade) {
@@ -76,16 +90,16 @@ final class RocketCues {
         };
     }
 
-    private static boolean armsClosing(RocketView site) {
-        return site.timing.boosters && site.seconds >= site.timing.hugFrom && site.seconds < site.timing.hugTo - ARMS_CLOSE;
+    private static boolean armsClosing(RocketMotion.Timing timing, double seconds) {
+        return timing.boosters && seconds >= timing.hugFrom && seconds < timing.hugTo - ARMS_CLOSE;
     }
 
-    private static boolean winching(RocketView site) {
-        return site.seconds >= site.timing.lowering() && site.seconds < site.timing.seated();
+    private static boolean winching(RocketMotion.Timing timing, double seconds) {
+        return seconds >= timing.lowering() && seconds < timing.seated();
     }
 
-    private static boolean fuelling(RocketView site) {
-        return site.seconds >= site.timing.refuel() && site.seconds < site.timing.refuelled();
+    private static boolean fuelling(RocketMotion.Timing timing, double seconds) {
+        return seconds >= timing.refuel() && seconds < timing.refuelled();
     }
 
     static List<Cue> of(RocketMotion.Timing g) {
@@ -106,12 +120,15 @@ final class RocketCues {
         cues.add(new Cue(g.liftoff, ArfSound.METAL_CATCH, 0.45F, 1.25F, From.PAD));
         if (g.boosters) {
             cues.add(new Cue(g.liftoff - 3.6, ArfSound.ARMS_CLOSE, 0.8F, 1.06F, From.TOWER));
-            cues.add(new Cue(g.separation, ArfSound.SEPARATION, 1, 1, From.BOOSTERS));
-            cues.add(new Cue(g.separation + RocketMotion.BOOST[0], ArfSound.RELIGHT, 0.5F, 1.1F, From.BOOSTERS));
-            cues.add(new Cue(g.boostersCaught - RocketMotion.WARM - 0.6, ArfSound.SONIC_KNOCK, 1, 1, From.BOOSTERS));
-            cues.add(new Cue(g.boostersCaught - RocketMotion.WARM, ArfSound.RELIGHT, 0.9F, 1, From.BOOSTERS));
-            cues.add(new Cue(g.boostersCaught, ArfSound.METAL_CATCH, 0.9F, 1.1F, From.TOWER));
-            cues.add(new Cue(g.boostersCaught + SECOND_CATCH, ArfSound.METAL_CATCH, 0.9F, 1.02F, From.TOWER));
+            cues.add(new Cue(g.separation, ArfSound.SEPARATION, 1, 1, From.RIGHT));
+            cues.add(new Cue(g.separation + RocketMotion.BOOST[0], ArfSound.RELIGHT, 0.5F, 1.1F, From.RIGHT));
+            for (From side : List.of(From.RIGHT, From.LEFT)) {
+                double caught = RocketMotion.caught(g, side == From.RIGHT ? 1 : -1);
+                float pitch = side == From.RIGHT ? 1 : LEFT_PITCH;
+                cues.add(new Cue(caught - RocketMotion.WARM - 0.6, ArfSound.SONIC_KNOCK, 1, pitch, side));
+                cues.add(new Cue(caught - RocketMotion.WARM, ArfSound.RELIGHT, 0.9F, pitch, side));
+                cues.add(new Cue(caught, ArfSound.METAL_CATCH, 0.9F, 1.1F * pitch, From.TOWER));
+            }
             cues.add(new Cue(g.boostersCaught + 2.5, ArfSound.COOLDOWN_TICKS, 0.8F, 1.05F, From.TOWER));
             cues.add(new Cue(g.hugTo - ARMS_CLOSE, ArfSound.ARMS_CLOSE, 0.9F, 1, From.TOWER));
         }

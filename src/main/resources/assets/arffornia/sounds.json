@@ -83,6 +83,7 @@
     ]
   },
   "rocket.roar_deep": {
+    "subtitle": "subtitles.arffornia.rocket.roar_near",
     "sounds": [
       {
         "name": "arffornia:rocket/roar_deep",
@@ -91,6 +92,7 @@
     ]
   },
   "rocket.roar_crackle": {
+    "subtitle": "subtitles.arffornia.rocket.roar_near",
     "sounds": [
       {
         "name": "arffornia:rocket/roar_crackle",

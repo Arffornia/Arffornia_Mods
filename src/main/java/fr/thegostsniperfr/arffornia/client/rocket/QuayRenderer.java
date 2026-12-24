@@ -145,7 +145,7 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
             int ink = want.missing() == 0 ? DONE : INK;
             String count = want.given() + " / " + want.asked();
             if (lines == 1) {
-                write(font.plainSubstrByWidth(want.item().getDescription().getString(), 90), textLeft, middle + 7, 4, ink, pose, buffers);
+                write(font.plainSubstrByWidth(want.item().getDescription().getString(), 160), textLeft, middle + 7, 4, ink, pose, buffers);
                 write(count, textLeft, middle - 0.5F, 7, ink, pose, buffers);
             } else {
                 write(count, textLeft, middle + 2.5F, 5, ink, pose, buffers);

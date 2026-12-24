@@ -143,10 +143,12 @@ public final class RocketScene {
                 builtAt.set(server.overworld().getGameTime());
             }, pad -> server(level).overworld().getGameTime() - builtAt.get() > RISE_TICKS));
         }
+        AtomicLong finishedAt = new AtomicLong();
         shots.add(play(base, "details_one_item_1_asked_full", 0, 4, 27, 0, 2, 10, server -> {
             elevator(server, base).assumeBuilt(ElevatorPhases.LAST);
             goal(server, base, "one", "copper_ingot 16");
-        }, pad -> true));
+            finishedAt.set(server.overworld().getGameTime());
+        }, pad -> server(level).overworld().getGameTime() - finishedAt.get() > RISE_TICKS));
         shots.add(play(base, "details_one_item_2_line_full", -13, 3, 21, -9.5, 1, 14.5, server -> hopper(server, base, 0, new ItemStack(Items.COPPER_INGOT, 16)), RocketPad::isLoading));
         for (int seconds : new int[] {-29, -26, -23, -20, -17, -14, -11}) {
             shots.add(play(base, "details_one_item_3_crane_" + -seconds + "_full", 9, 14, 34, 0, 16, 4, server -> { }, pad -> seconds(server(level), base) > seconds));

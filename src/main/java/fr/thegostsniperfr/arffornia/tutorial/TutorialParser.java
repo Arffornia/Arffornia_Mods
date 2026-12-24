@@ -301,6 +301,12 @@ public final class TutorialParser {
                     && !(args.getAsJsonObject("target").get("trail") instanceof JsonPrimitive trail && trail.isBoolean())) {
                 throw new TutorialFormatException(at + ".target.trail: expected true or false");
             }
+            if ("highlight".equals(type) && args.getAsJsonObject("target").has("stand")) {
+                if (!args.getAsJsonObject("target").has("block") && !args.getAsJsonObject("target").has("area")) {
+                    throw new TutorialFormatException(at + ".target.stand: only with a highlighted block or area");
+                }
+                position(args.getAsJsonObject("target").get("stand"), at + ".target.stand");
+            }
             if ("highlight".equals(type) && (args.has("when") || args.has("text"))
                     && !args.getAsJsonObject("target").has("block") && !args.getAsJsonObject("target").has("area")
                     && !args.getAsJsonObject("target").has(TutorialRoute.TEAM_BLOCK)) {

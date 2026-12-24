@@ -822,9 +822,9 @@ public final class PlaythroughRun {
                 }
                 int motes = TutorialTrail.lastVisible();
                 if (motes > 0) {
-                    return "trail in view: " + motes + " motes toward " + Hands.fmt(TutorialTrail.target().getCenter());
+                    return "trail in view: " + motes + " motes toward " + leadsTo();
                 }
-                return TutorialTrail.pointerShown() ? "edge pointer toward " + Hands.fmt(TutorialTrail.target().getCenter()) : "";
+                return TutorialTrail.pointerShown() ? "edge pointer toward " + leadsTo() : "";
             });
             if (!seen.isEmpty()) {
                 return seen;
@@ -834,6 +834,11 @@ public final class PlaythroughRun {
             }
             Hands.sleep(100);
         }
+    }
+
+    private static String leadsTo() {
+        return TutorialTrail.stand() == null ? Hands.fmt(TutorialTrail.target().getCenter())
+                : "the place to stand, " + Hands.fmt(TutorialTrail.stand().getBottomCenter());
     }
 
     private boolean advanced(Hands hands, int index) {

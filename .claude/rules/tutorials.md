@@ -27,7 +27,8 @@ paths:
   places blocks or completes a real milestone), then ends the step if the solution did not.
   A step's block highlights are stops of a route (`TutorialRoute`): the server shows only the last whose `when` holds for a member
   (`has_ingredients`, `has_delivery`, `has_item`...) and re-checks every 5 ticks; its `text` replaces the step's hint. The target `team_block` is the team's
-  Space Elevator in the real world, a landmark without trail or arrow. Never outline
+  Space Elevator in the real world, a landmark without trail or arrow. When a wall stands between the usual spot and the block, its target names where to `stand` (feet block): the trail, the arrow and a lit tile lead there first, until the player is there or has the
+  middle of the block in sight within 4.5 blocks. Never outline
   something the player cannot use yet: give it a `when` (`TutorialLintTest`, `TutorialGuidanceGameTests`). In a plot `place_block`
   has a `pos` and the block is refused elsewhere, tour blocks cannot be broken, and the tour's goal cannot be cleared once targeted
   (`TutorialSandbox.target`), so what later steps point at is always there. A resume replays the done steps like a rebuild.
@@ -80,6 +81,7 @@ paths:
   `facing` refuses the block pointing elsewhere (`TutorialPlotGuards.facesAsAsked`). `form_smelter` takes the Wrench back so the Assembler cannot
   form before its own step. `open_port` comes last of the links: `port_opened` fires when the Wrench opens a side of a formed port, here the one above the hopper. The `sheet` step waits for `screen_opened` `machine_sheet` (U on a controller). The `title` action closes an open container, which would hide it. Its GameTests: `FirstLineGameTests`.
   Its reward is one magma block, so it ends on a short `wait` step: a rewarded file cannot end on a client report.
+  From First power until it is finished or put off (`TutorialUi.dueLesson`), the goal line shows this lesson instead of the goal (`Kind.LESSON`): the menu key opens it, the hint key held puts it off.
   `FirstLine` is the same line as a plan, drawn by `LineScreen` (last card of the lesson, "Connect" tab of both machines): change it with the room.
 - Everything a stage 1 or 2 text or goal asks for must exist in the small beta pack: `SmallPackTest`, against the committed copy that
   `tools/progression/refresh-small-pack.sh <provisioning> <docs>` refreshes.

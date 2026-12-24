@@ -23,8 +23,12 @@ public record ClientboundUpdateTargetNamePacket(Kind kind, Component targetName,
         MILESTONE,
         /** The team has no open target: the line asks to choose one and shows the graph's key. */
         CHOOSE,
-        /** In the tour between two targets: its own panel says what to do. */
-        TOUR
+        /** In a tutorial plot between two targets: its own panel says what to do. */
+        TOUR,
+        /** The lesson the next goals need, before the goal itself: the line says how to open it and how to put it off. */
+        LESSON,
+        /** The stage has its milestones and only waits for its Noyau module: that comes before one more milestone. */
+        MODULE
     }
 
     public static final Type<ClientboundUpdateTargetNamePacket> TYPE = new Type<>(
@@ -46,8 +50,20 @@ public record ClientboundUpdateTargetNamePacket(Kind kind, Component targetName,
         return new ClientboundUpdateTargetNamePacket(Kind.CHOOSE, Component.translatable("hud.arffornia.target.choose"), false);
     }
 
+    public static ClientboundUpdateTargetNamePacket module() {
+        return new ClientboundUpdateTargetNamePacket(Kind.MODULE, Component.translatable("hud.arffornia.target.module"), false);
+    }
+
     public static ClientboundUpdateTargetNamePacket tour() {
-        return new ClientboundUpdateTargetNamePacket(Kind.TOUR, Component.translatable("hud.arffornia.target.tour"), false);
+        return plot(Component.translatable("hud.arffornia.target.tour"));
+    }
+
+    public static ClientboundUpdateTargetNamePacket plot(Component tutorial) {
+        return new ClientboundUpdateTargetNamePacket(Kind.TOUR, tutorial, false);
+    }
+
+    public static ClientboundUpdateTargetNamePacket lesson(Component title) {
+        return new ClientboundUpdateTargetNamePacket(Kind.LESSON, title, false);
     }
 
     public ClientboundUpdateTargetNamePacket withSite(boolean hasSite) {

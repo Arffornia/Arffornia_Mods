@@ -15,6 +15,8 @@ import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
+import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import net.minecraft.client.Minecraft;
@@ -78,6 +80,10 @@ public final class TutorialClientEvents {
         return step != null && step.visible();
     }
 
+    private static boolean isLessonDue() {
+        return SyncedProgressionState.goal().kind() == ClientboundUpdateTargetNamePacket.Kind.LESSON;
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
@@ -93,7 +99,7 @@ public final class TutorialClientEvents {
             return;
         }
         while (TutorialKeys.MENU.consumeClick()) {
-            TutorialMenuScreen.open("");
+            TutorialMenuScreen.open(isLessonDue() ? "tutorials" : "");
         }
         while (TutorialKeys.HELP.consumeClick()) {
             mc.setScreen(new HelpScreen());
@@ -103,9 +109,9 @@ public final class TutorialClientEvents {
         }
         if (TutorialKeys.HINT.isDown() && mc.screen == null) {
             hintHeld++;
-            if (hintHeld >= TutorialKeys.HOLD_TO_SKIP_TICKS && !skipSent && tracking()) {
+            if (hintHeld >= TutorialKeys.HOLD_TO_SKIP_TICKS && !skipSent && (tracking() || isLessonDue())) {
                 skipSent = true;
-                TutorialClient.request(Request.SKIP_STEP, "");
+                TutorialClient.request(tracking() ? Request.SKIP_STEP : Request.LESSON_LATER, "");
             }
         } else {
             if (hintHeld > 0 && hintHeld < TutorialKeys.HOLD_TO_SKIP_TICKS && tracking()) {
@@ -209,11 +215,11 @@ public final class TutorialClientEvents {
         TutorialTrail.render(event);
     }
 
-    /** The game's own toasts are stacked over the tracker, and say nothing a step needs. */
+    /** The game's own toasts are stacked over the tracker, and say nothing a step or the lesson to take needs. */
     @SubscribeEvent
     public static void onToast(ToastAddEvent event) {
         ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
-        if (step != null && step.visible() && (event.getToast() instanceof RecipeToast || event.getToast() instanceof AdvancementToast)) {
+        if ((step != null && step.visible() || isLessonDue()) && (event.getToast() instanceof RecipeToast || event.getToast() instanceof AdvancementToast)) {
             event.setCanceled(true);
         }
     }

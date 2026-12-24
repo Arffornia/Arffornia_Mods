@@ -11,6 +11,8 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
+import net.minecraft.client.renderer.debug.DebugRenderer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
@@ -66,6 +68,12 @@ public final class TutorialHighlights {
             BeaconRenderer.renderBeaconBeam(pose, buffers, BeaconRenderer.BEAM_LOCATION, event.getPartialTick().getGameTimeDeltaPartialTick(false), 1f,
                     mc.level.getGameTime(), 0, 24, 0xFFFF8C2E, 0.12f, 0.2f + 0.05f * pulse);
             pose.popPose();
+        }
+        BlockPos stand = TutorialTrail.stand();
+        if (stand != null) {
+            AABB tile = new AABB(stand.getX() + 0.08, stand.getY() + 0.01, stand.getZ() + 0.08, stand.getX() + 0.92, stand.getY() + 0.03, stand.getZ() + 0.92);
+            DebugRenderer.renderFilledBox(pose, buffers, tile, 1f, g, 0.1f, 0.35f + 0.2f * pulse);
+            LevelRenderer.renderLineBox(pose, buffers.getBuffer(RenderType.lines()), tile, 1f, g, 0.1f, 1f);
         }
         buffers.endBatch();
         pose.popPose();

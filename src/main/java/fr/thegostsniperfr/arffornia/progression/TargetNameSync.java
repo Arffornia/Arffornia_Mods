@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.i18n.LanguageWatch;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,12 +47,17 @@ public final class TargetNameSync {
         if (tour.isPresent()) {
             return tour.get();
         }
+        Optional<Component> lesson = TutorialUi.dueLesson(player);
+        if (lesson.isPresent()) {
+            return ClientboundUpdateTargetNamePacket.lesson(lesson.get());
+        }
         Optional<ProgressionSnapshot> progression = Progressions.find(player.server, Progressions.activeProgressionOf(player));
         if (progression.isEmpty()) {
             return ClientboundUpdateTargetNamePacket.milestone(Component.translatable("hud.arffornia.target.error"));
         }
         if (!progression.get().hasOpenTarget()) {
-            return ClientboundUpdateTargetNamePacket.choose();
+            StageModule module = progression.get().module();
+            return module != null && module.isLastStep() ? ClientboundUpdateTargetNamePacket.module() : ClientboundUpdateTargetNamePacket.choose();
         }
         return ClientboundUpdateTargetNamePacket.milestone(Optional.ofNullable(progression.get().targetKey())
                 .flatMap(key -> ProgressionModels.current(player.server).titleIn(key, language))

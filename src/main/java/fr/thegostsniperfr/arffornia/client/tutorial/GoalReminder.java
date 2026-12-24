@@ -18,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * What the goal line says next to the team's own launch site: the build step, or what the goal still waits for. The
@@ -36,8 +38,15 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
     private record Seen(int tick, ClientboundUpdateTargetNamePacket goal, boolean isStepShown, GoalReminder shown) {
     }
 
-    /** How much of an item the goal asks for is delivered. */
-    record Share(@Nullable Item item, int given, int asked) {
+    /** How much of an item the goal asks for is delivered, and how much of it the player has in their bag. */
+    record Share(@Nullable Item item, int given, int asked, int carried) {
+        private int missing() {
+            return Math.max(0, asked - given);
+        }
+
+        private boolean isToBeMade() {
+            return carried < missing();
+        }
     }
 
     /**
@@ -52,14 +61,22 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
     }
 
     static GoalReminder of(ClientboundUpdateTargetNamePacket goal, boolean isStepShown, boolean holdsKit, boolean hasGraph, @Nullable Site site, Component whereToDeliver) {
+        if (goal.kind() == Kind.LESSON) {
+            return new GoalReminder(text("lesson"), goal.targetName(), false, null, List.of(text("lesson.why"),
+                    text("lesson.open", Component.keybind(TutorialKeys.MENU.getName())), text("lesson.later", Component.keybind(TutorialKeys.HINT.getName()))));
+        }
         boolean isChoosing = goal.kind() == Kind.CHOOSE;
         GoalReminder plain = new GoalReminder(goal.kind() == Kind.MILESTONE ? text("label") : null, goal.targetName(), isChoosing && hasGraph, null, List.of());
         // A tutorial step on screen says itself what to do.
         if (isStepShown || goal.kind() == Kind.TOUR) {
             return plain;
         }
+        boolean isToBePlaced = site == null && holdsKit && !goal.hasSite();
+        if (goal.kind() == Kind.MODULE && !isToBePlaced && (site == null || site.buildStep() == null)) {
+            return new GoalReminder(text("lesson"), goal.targetName(), false, null, List.of(text("module.where")));
+        }
         if (site == null) {
-            return isChoosing && holdsKit && !goal.hasSite() ? new GoalReminder(null, Component.translatable("gui.arffornia.next.place_elevator"), false, null, List.of()) : plain;
+            return isToBePlaced && (isChoosing || goal.kind() == Kind.MODULE) ? new GoalReminder(null, Component.translatable("gui.arffornia.next.place_elevator"), false, null, List.of()) : plain;
         }
         if (site.buildStep() != null && (isChoosing || site.goal().isEmpty())) {
             return new GoalReminder(text("build"), site.buildStep(), false, null, List.of(text("at_post")));
@@ -71,7 +88,11 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
         if (site.goal().isEmpty()) {
             return plain;
         }
-        return site.goal().stream().filter(share -> share.given() < share.asked()).findFirst().map(share -> plain.with(share, whereToDeliver))
+        return site.goal().stream().filter(share -> share.given() < share.asked()).findFirst()
+                .map(share -> plain.with(share, Stream.of(
+                        share.carried() > 0 ? text("carried", Math.min(share.carried(), share.missing())) : null,
+                        share.isToBeMade() ? text("how", Component.keybind(TutorialKeys.HELP.getName())) : null,
+                        whereToDeliver).filter(Objects::nonNull).toArray(Component[]::new)))
                 .orElseGet(() -> plain.with(null, text("launch")));
     }
 
@@ -104,7 +125,7 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
                     RocketPad.Moment now = elevator.pad().moment(mc.level.getGameTime());
                     boolean isAway = stands && now.flying() && now.seconds() >= now.timing().liftoff && now.seconds() < now.timing().seated();
                     return new Site(stands ? null : Component.translatable("gui.arffornia.space_elevator.phase_title", ElevatorPhases.name(next), next, ElevatorPhases.LAST),
-                            elevator.wants().stream().filter(Want::isGoal).map(want -> new Share(want.item(), want.given(), want.asked())).toList(), isAway ? LaunchStrip.clock(now.timing().seated() - now.seconds()) : null);
+                            elevator.wants().stream().filter(Want::isGoal).map(want -> new Share(want.item(), want.given(), want.asked(), mc.player == null ? 0 : mc.player.getInventory().countItem(want.item()))).toList(), isAway ? LaunchStrip.clock(now.timing().seated() - now.seconds()) : null);
                 }).orElse(null);
     }
 

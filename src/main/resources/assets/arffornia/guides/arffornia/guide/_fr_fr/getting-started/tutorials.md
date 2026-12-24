@@ -37,7 +37,7 @@ Après la visite, après la page des règles ou quand tu fermes la carte d'accue
 monde jusqu'à ton premier vrai objectif livré : fabrique un ascenseur spatial, pose-le, bâtis ses fondations, cible le premier objectif,
 livre. Une équipe qui a déjà un ascenseur spatial passe les premières étapes.
 
-## Ta première ligne
+## Première ligne
 
 Environ 6 minutes, dans une salle privée. Tu relies une Fonderie à une Assembleuse : le goudron au seau, le charbon de bois
 à l'entonnoir. Tu apprends à faire la <ItemLink id="arffornia:tarred_plank" />, que demandent les objectifs après **Première énergie**. La

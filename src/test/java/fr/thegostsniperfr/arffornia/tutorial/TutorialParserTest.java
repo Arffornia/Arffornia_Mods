@@ -70,6 +70,22 @@ class TutorialParserTest {
     }
 
     @Test
+    void aPlaceToStandForAHighlightThatIsNoBlockIsRefused() {
+        String message = refusal(file -> TutorialFiles.step(file, 1).getAsJsonArray("on_enter").add(JsonParser.parseString(
+                "{\"type\": \"highlight\", \"target\": {\"widget\": \"launch\", \"stand\": [1, 2, 3]}}")));
+
+        assertTrue(message.endsWith(".target.stand: only with a highlighted block or area"), message);
+    }
+
+    @Test
+    void aPlaceToStandThatIsNoPositionIsRefused() {
+        String message = refusal(file -> TutorialFiles.step(file, 1).getAsJsonArray("on_enter").add(JsonParser.parseString(
+                "{\"type\": \"highlight\", \"target\": {\"block\": [1, 2, 3], \"stand\": [1, 2]}}")));
+
+        assertTrue(message.contains(".target.stand"), message);
+    }
+
+    @Test
     void aPlaceToPutABlockOutsideAPlotIsRefused() {
         String message = refusal(file -> {
             file.add("space", JsonParser.parseString("{\"type\": \"world\"}"));

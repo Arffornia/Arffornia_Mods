@@ -1257,7 +1257,7 @@
   "gui.arffornia.guide.connect.get": "Cet exemple donne %s.",
   "gui.arffornia.guide.connect.fire": "Mets du charbon : un seul fait jusqu'à %s recettes.",
   "gui.arffornia.guide.connect.energy": "Branche un câble d'énergie, dès %s FE par recette.",
-  "gui.arffornia.guide.connect.rotation": "Un rotor de Create, à %s tr/min ou plus.",
+  "gui.arffornia.guide.connect.rotation": "Un axe de Create, à %s tr/min ou plus.",
   "gui.arffornia.guide.connect.smelter.put": "Par le haut : %s.",
   "gui.arffornia.guide.connect.smelter.item_input_port": "Pose un entonnoir dessus.",
   "gui.arffornia.guide.connect.smelter.item_output_port": "L'acier ou le charbon sort ici.",

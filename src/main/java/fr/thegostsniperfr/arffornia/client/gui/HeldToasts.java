@@ -28,8 +28,7 @@ public final class HeldToasts {
 
     @SubscribeEvent
     static void onToast(ToastAddEvent event) {
-        if (event.getToast() instanceof AdvancementToast && Minecraft.getInstance().screen instanceof SpaceElevatorScreen) {
-            HELD.add(event.getToast());
+        if (event.getToast() instanceof AdvancementToast && hold(event.getToast(), Minecraft.getInstance().screen instanceof SpaceElevatorScreen)) {
             event.setCanceled(true);
         }
     }
@@ -37,11 +36,21 @@ public final class HeldToasts {
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (!HELD.isEmpty() && !(mc.screen instanceof SpaceElevatorScreen)) {
-            List<Toast> waiting = List.copyOf(HELD);
-            HELD.clear();
-            waiting.forEach(mc.getToasts()::addToast);
+        release(mc.screen instanceof SpaceElevatorScreen).forEach(mc.getToasts()::addToast);
+    }
+
+    static boolean hold(Toast toast, boolean isPostOpen) {
+        return isPostOpen && HELD.add(toast);
+    }
+
+    /** The toasts to show now, in the order they came. */
+    static List<Toast> release(boolean isPostOpen) {
+        if (isPostOpen || HELD.isEmpty()) {
+            return List.of();
         }
+        List<Toast> waiting = List.copyOf(HELD);
+        HELD.clear();
+        return waiting;
     }
 
     @SubscribeEvent

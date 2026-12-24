@@ -681,7 +681,8 @@ public final class Tutorials {
 
     // ------------------------------------------------------------------ conditions
 
-    static Conditions.Context context(ServerPlayer player) {
+    /** What the conditions of a tutorial or a path quest can ask about a player. */
+    public static Conditions.Context context(ServerPlayer player) {
         return new Conditions.Context() {
             @Override
             public long dayTime() {

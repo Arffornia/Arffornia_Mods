@@ -65,8 +65,10 @@ import net.minecraft.client.Minecraft;
 import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.client.help.PathScreen;
 import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
+import fr.thegostsniperfr.arffornia.client.report.ProblemReportScreen;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.paths.PlayerPath;
+import fr.thegostsniperfr.arffornia.report.ReportDesk.Status;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -125,7 +127,7 @@ public final class GuiLintRun {
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
+            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "problem_report", "problem_report_limit", "problem_report_sent", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "toast", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong");
     /**
@@ -448,6 +450,10 @@ public final class GuiLintRun {
             }
             case "paths" -> mc.setScreen(new PathScreen(new ClientboundPathsPacket(ClientboundPathsPacket.Status.OPEN, "", Arrays.stream(PlayerPath.values())
                     .map(path -> new ClientboundPathsPacket.Offer(path.key(), List.of(new ItemStack(Items.SPYGLASS), new ItemStack(Items.MAP), new ItemStack(Items.TORCH, 32)))).toList())));
+            case "problem_report" -> mc.setScreen(new ProblemReportScreen(""));
+            case "problem_report_limit" -> mc.setScreen(ProblemReportScreen.forTests(say("My Smelter stopped in the middle of a batch and never starts again, even after I broke the controller and built it a second time.",
+                    "Mon four s'est arrêté au milieu d'une fournée et ne repart plus, même après avoir cassé le contrôleur et tout reconstruit une seconde fois.").getString(), Status.LIMIT, 42));
+            case "problem_report_sent" -> mc.setScreen(ProblemReportScreen.forTests("", Status.SENT, 1204));
             case "beginner_keys" -> mc.setScreen(new BeginnerKeysScreen());
             case "beginner_keys_missing" -> {
                 Keybindings.OPEN_GRAPH_KEY.setKey(InputConstants.UNKNOWN);

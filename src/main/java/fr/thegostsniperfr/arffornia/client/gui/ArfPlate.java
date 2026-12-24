@@ -101,14 +101,18 @@ public final class ArfPlate {
         ArfKit.chamfer(g, x, y, w, KEY_H, 0, 0, 0, 0, KEY_EDGE);
         ArfKit.chamfer(g, x + line, y + line, w - 2 * line, KEY_H - line - 2.5F, 0, 0, 0, 0, KEY_FILL);
         ArfKit.centredText(g, key, ArfKit.Font.LABEL, ArfKit.CAPTION, x + w / 2, y, KEY_H - 2, TEXT, TutorialPaint.Align.CENTER);
-        GuiLint.box(g, "keycap", x, y, w, KEY_H, KEY_EDGE, 0, key.getString(), false);
+        GuiLint.box(g, "keycap", x, y, w, KEY_H - 2, KEY_EDGE, 0, key.getString(), false);
+    }
+
+    public static float hintWidth(Component key, Component action) {
+        return 12 + keyWidth(key) + 4 + ArfKit.width(action, ArfKit.Font.BODY, ArfKit.CAPTION);
     }
 
     /** One key and what it does, on a dark strip centred on the window with its bottom at {@code bottom}. */
-    public static void hint(GuiGraphics g, Component key, Component action, int bottom) {
+    public static void hint(GuiGraphics g, Component key, Component action, float bottom) {
         Minecraft minecraft = Minecraft.getInstance();
         float keyWidth = keyWidth(key);
-        float w = 12 + keyWidth + 4 + ArfKit.width(action, ArfKit.Font.BODY, ArfKit.CAPTION);
+        float w = hintWidth(key, action);
         float h = HINT_H;
         float x = ArfKit.pixel((minecraft.getWindow().getGuiScaledWidth() - w) / 2);
         float y = bottom - h;

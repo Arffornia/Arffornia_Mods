@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.item.ModItems;
@@ -278,7 +280,7 @@ public final class MultiblockHologram {
             laidSign = new BuildSign.Laid(shown.sign(), shown.reach());
         }
         BuildSign.Laid sign = laidSign;
-        int hintBottom = HINT_BOTTOM + (minecraft.level != null && minecraft.level.getGameTime() < messageUntil ? MESSAGE_H : 0);
+        float hintBottom = hintBottom(graphics, minecraft, shown.hint());
         float x = BuildSign.inside(shown.at().x, sign.width, graphics.guiWidth());
         float y = BuildSign.inside(shown.at().y - sign.height / 2, sign.height, graphics.guiHeight());
         sign.draw(graphics, x, y);
@@ -287,12 +289,23 @@ public final class MultiblockHologram {
             float aimX = BuildSign.inside(shown.aim().over().x, aim.width, graphics.guiWidth());
             float aimY = BuildSign.inside(shown.aim().over().y - aim.height / 2, aim.height, graphics.guiHeight());
             boolean hitsSign = aimX < x + sign.width && x < aimX + aim.width && aimY < y + sign.height && y < aimY + aim.height;
-            float free = shown.hint() == null ? graphics.guiHeight() : graphics.guiHeight() - hintBottom - ArfPlate.HINT_H - AIM_GAP;
+            float free = shown.hint() == null ? graphics.guiHeight() : hintBottom - ArfPlate.HINT_H - AIM_GAP;
             aim.draw(graphics, aimX, Math.min(free - aim.height, hitsSign ? BuildSign.inside(shown.aim().under().y + aim.height / 2, aim.height, graphics.guiHeight()) : aimY));
         }
         if (shown.hint() != null) {
-            ArfPlate.hint(graphics, shown.hint().key(), shown.hint().action(), graphics.guiHeight() - hintBottom);
+            ArfPlate.hint(graphics, shown.hint().key(), shown.hint().action(), hintBottom);
         }
+    }
+
+    /** Over the hotbar, a message of the action bar and, in a narrow window, the line of the current goal. */
+    private static float hintBottom(GuiGraphics graphics, Minecraft minecraft, @Nullable Hint hint) {
+        float bottom = graphics.guiHeight() - HINT_BOTTOM - (minecraft.level != null && minecraft.level.getGameTime() < messageUntil ? MESSAGE_H : 0);
+        ToastClearance.Area goal = TutorialHud.targetLineArea();
+        if (hint == null || goal == null) {
+            return bottom;
+        }
+        float w = ArfPlate.hintWidth(hint.key(), hint.action());
+        return goal.overlaps(new ToastClearance.Area((graphics.guiWidth() - w) / 2, bottom - ArfPlate.HINT_H, w, ArfPlate.HINT_H)) ? goal.y() - AIM_GAP : bottom;
     }
 
     /** Where a world point shows in the window, in GUI pixels; null when it is behind the player. */

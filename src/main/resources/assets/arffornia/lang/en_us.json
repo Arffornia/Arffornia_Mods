@@ -1308,6 +1308,7 @@
   "gui.arffornia.space_elevator.chip.missing": "To load",
   "gui.arffornia.space_elevator.chip.loading": "Loading",
   "gui.arffornia.space_elevator.chip.ready": "Ready",
+  "gui.arffornia.space_elevator.asked_count": "%s",
   "gui.arffornia.space_elevator.steps": "Launch site",
   "gui.arffornia.report.button": "Report a problem",
   "gui.arffornia.report.title": "Report a problem",

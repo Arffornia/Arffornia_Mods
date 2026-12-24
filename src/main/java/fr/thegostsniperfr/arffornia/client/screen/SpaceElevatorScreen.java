@@ -806,7 +806,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         for (int i = 0; i < asked.size(); i++) {
             int left = x + i % columns * ASKED_W, top = y + i / columns * ASKED_H;
             g.renderItem(asked.get(i), left, top);
-            PixelText.text(g, Component.literal(String.valueOf(asked.get(i).getCount())), left + 18, top + 5, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+            PixelText.text(g, say("asked_count", asked.get(i).getCount()), left + 18, top + 5, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
             spots.add(new Spot(new Rect(left, top, ASKED_W - 2, ASKED_H - 1), asked.get(i).copyWithCount(1)));
         }
         return Math.ceilDiv(asked.size(), columns) * ASKED_H;

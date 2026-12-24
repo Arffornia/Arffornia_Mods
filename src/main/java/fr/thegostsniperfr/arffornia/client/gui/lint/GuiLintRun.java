@@ -392,6 +392,9 @@ public final class GuiLintRun {
             stand(mc, base, homeYaw, homePitch, ItemStack.EMPTY);
         }
         var inventory = mc.player.getInventory();
+        // a sheet lists every machine in creative, not what most players see
+        GameType mode = name.startsWith(SHEET) ? GameType.SURVIVAL : GameType.CREATIVE;
+        mc.getSingleplayerServer().execute(() -> mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst().setGameMode(mode));
         if (name.startsWith(SHEET)) {
             sheet(mc, inventory, name.substring(SHEET.length()));
             return;

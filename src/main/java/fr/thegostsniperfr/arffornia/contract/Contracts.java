@@ -316,7 +316,7 @@ public final class Contracts {
         Contract contract = current;
         if (contract == null || contract.number() != entry.contract().orElseThrow()) {
             if (online != null && isFirst) {
-                toast(online, ItemStack.EMPTY, "first_share", Component.empty());
+                toast(online, ItemStack.EMPTY, "only_share", Component.empty());
                 rewardWaiting.accept(online);
             } else if (online != null && !accepted && !moreToCome) {
                 toast(online, ItemStack.EMPTY, "closed", Component.empty());
@@ -330,7 +330,7 @@ public final class Contracts {
             return CompletableFuture.completedFuture(null);
         }
         if (isFirst) {
-            tell(online, contract, "first_share");
+            tell(online, contract, isFull ? "only_share" : "first_share");
             if (contract.completed()) {
                 rewardWaiting.accept(online);
             }

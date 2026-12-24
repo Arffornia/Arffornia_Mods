@@ -350,7 +350,9 @@ public final class PathScreen extends FitScreen {
         Component mine = contract.progress() == contract.target() ? Component.translatable("gui.arffornia.paths.contract.done")
                 : Component.translatable("gui.arffornia.paths.contract.share", contract.progress(), contract.target());
         float textW = right - textX - 8 - Math.max(ArfKit.width(together, ArfKit.Font.BODY, BrandPaint.SIZE), ArfKit.width(mine, ArfKit.Font.BODY, BrandPaint.SIZE));
-        ArfKit.text(g, Component.translatable("gui.arffornia.paths.contract"), ArfKit.Font.LABEL, BrandPaint.SIZE, textX, y + 3, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+        boolean isReached = contract.delivered() >= contract.goal();
+        ArfKit.text(g, Component.translatable(isReached ? "gui.arffornia.paths.contract.reached" : "gui.arffornia.paths.contract"), ArfKit.Font.LABEL, BrandPaint.SIZE, textX, y + 3,
+                isReached ? BrandPaint.TEXT : BrandPaint.MUTED, TutorialPaint.Align.LEFT);
         ArfKit.text(g, ArfKit.fit(contract.task(), ArfKit.Font.STRONG, 10, (int) textW), ArfKit.Font.STRONG, 10, textX, y + 13, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         ArfKit.text(g, together, ArfKit.Font.BODY, BrandPaint.SIZE, right, y + 3, BrandPaint.MUTED, TutorialPaint.Align.RIGHT);
         ArfKit.text(g, mine, ArfKit.Font.BODY, BrandPaint.SIZE, right, y + 14, BrandPaint.TEXT, TutorialPaint.Align.RIGHT);

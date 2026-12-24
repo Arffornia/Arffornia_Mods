@@ -448,7 +448,7 @@ public final class ContractGameTests {
         List<String> told = toasts(player);
         close(helper, player);
         helper.assertTrue(shares == 2 && sent == 2, "two of four, then nothing leaves, got " + shares + " of " + sent);
-        helper.assertTrue(told.equals(List.of("First share done: the reward is yours!", "You did your half. The others do the rest.")), "told once, got " + told);
+        helper.assertTrue(told.equals(List.of("Reward earned! You can do one more share.", "That was your last share. Now the others!")), "told once, got " + told);
         helper.succeed();
     }
 
@@ -469,7 +469,7 @@ public final class ContractGameTests {
         List<String> told = toasts(player);
         close(helper, player);
         helper.assertTrue(shares == 1 && sent == 2 && paid.equals(List.of(player)), "one share of the two, paid once, got " + shares + " of " + sent + " sent");
-        helper.assertTrue(told.equals(List.of("First share done: the reward is yours!")), "got " + told);
+        helper.assertTrue(told.equals(List.of("Share done: reward earned!")), "got " + told);
         helper.succeed();
     }
 
@@ -485,7 +485,7 @@ public final class ContractGameTests {
         int sent = sent(player);
         List<String> told = toasts(player);
         close(helper, player);
-        helper.assertTrue(sent == 2 && told.equals(List.of("First share done: the reward is yours!", "The goal is reached. Nothing left to do!")), "got " + sent + " and " + told);
+        helper.assertTrue(sent == 2 && told.equals(List.of("Reward earned! You can do one more share.", "The goal is reached. Nothing left to do!")), "got " + sent + " and " + told);
         helper.succeed();
     }
 
@@ -594,7 +594,7 @@ public final class ContractGameTests {
         List<Component> details = ClientPackets.sentTo(player, ClientboundAchievementToastPacket.class)
                 .filter(toast -> toast.kind() == ClientboundAchievementToastPacket.Kind.CONTRACT).map(ClientboundAchievementToastPacket::detail).toList();
         close(helper, player);
-        helper.assertTrue(details.stream().map(Component::getString).toList().equals(List.of("8 / 20", "10 / 20")), "one notice for each craft, got " + details);
+        helper.assertTrue(details.stream().map(Component::getString).toList().equals(List.of("Together 8 / 20", "Together 10 / 20")), "one notice for each craft, got " + details);
         helper.succeed();
     }
 

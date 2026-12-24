@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
+import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.SideConfig;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
 import net.minecraft.core.BlockPos;
@@ -12,15 +13,20 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.Container;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.Hopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -90,6 +96,30 @@ public class MultiblockPartBlockEntity extends BlockEntity {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
         return Optional.of(mode);
+    }
+
+    /**
+     * The way from a hopper, a pipe, a belt or a funnel at {@code pos} to a formed port that is closed on the side they touch.
+     * A hopper only counts what it draws from and gives to; another block that already has an open port is where it should be.
+     */
+    public static Optional<Direction> closedPortBeside(BlockGetter level, BlockPos pos) {
+        BlockEntity carrier = level.getBlockEntity(pos);
+        if (carrier == null || carrier instanceof MultiblockPartBlockEntity || carrier instanceof MachineBlockEntity || carrier instanceof FormsInPlace
+                || carrier instanceof Container && !(carrier instanceof Hopper)) {
+            return Optional.empty();
+        }
+        List<Direction> ways = carrier instanceof Hopper ? List.of(Direction.UP, level.getBlockState(pos).getOptionalValue(HopperBlock.FACING).orElse(Direction.DOWN)) : List.of(Direction.values());
+        Optional<Direction> closed = Optional.empty();
+        for (Direction way : ways) {
+            if (level.getBlockEntity(pos.relative(way)) instanceof MultiblockPartBlockEntity part && part.port().isPresent()) {
+                if (part.side(way.getOpposite()) == SideMode.NONE) {
+                    closed = closed.or(() -> Optional.of(way));
+                } else if (!(carrier instanceof Hopper)) {
+                    return Optional.empty();
+                }
+            }
+        }
+        return closed;
     }
 
     /** A port is reached through its faces only: a query without a face gets nothing, so a switched-off face cannot be bypassed. */

@@ -36,6 +36,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -52,8 +53,12 @@ public final class PortSight {
     @Nullable
     private static BuildSign.LaidAim laid;
 
-    /** @param isFixed whether the Wrench can do nothing to {@code side} */
-    private record Seen(Block port, Direction side, Set<Direction> open, boolean isFixed, boolean hasWrench) {
+    /**
+     * @param pos      where the port is
+     * @param isBeside whether the player aims at a hopper, a pipe or a belt against {@code side}, not at the port
+     * @param isFixed  whether the Wrench can do nothing to {@code side}
+     */
+    private record Seen(BlockPos pos, Block port, Direction side, Set<Direction> open, boolean isBeside, boolean isFixed, boolean hasWrench) {
         boolean isOpen() {
             return open.contains(side);
         }
@@ -69,20 +74,22 @@ public final class PortSight {
             return null;
         }
         boolean hasWrench = minecraft.player.isHolding(ModItems.WRENCH.get());
-        Direction side = hit.getDirection();
-        BlockState state = level.getBlockState(hit.getBlockPos());
+        Optional<Direction> toPort = MultiblockPartBlockEntity.closedPortBeside(level, hit.getBlockPos());
+        BlockPos pos = toPort.map(hit.getBlockPos()::relative).orElse(hit.getBlockPos());
+        Direction side = toPort.map(Direction::getOpposite).orElse(hit.getDirection());
+        BlockState state = level.getBlockState(pos);
         Set<Direction> open = EnumSet.noneOf(Direction.class);
-        if (level.getBlockEntity(hit.getBlockPos()) instanceof MultiblockPartBlockEntity part && part.port().isPresent()) {
+        if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.port().isPresent()) {
             Direction.stream().filter(face -> part.side(face) != SideMode.NONE).forEach(open::add);
-            return new Seen(part.original().getBlock(), side, open, false, hasWrench);
+            return new Seen(pos, part.original().getBlock(), side, open, toPort.isPresent(), false, hasWrench);
         }
-        if (state.getBlock() instanceof PortMouth port && level.getBlockEntity(hit.getBlockPos()) instanceof FormsInPlace part && part.structure() != null) {
+        if (state.getBlock() instanceof PortMouth port && level.getBlockEntity(pos) instanceof FormsInPlace part && part.structure() != null) {
             Direction mouth = port.mouth(state);
             open.add(mouth);
             if (state.getValue(PortMouth.EVERY_SIDE)) {
                 open.add(mouth.getOpposite());
             }
-            return new Seen(state.getBlock(), side, open, side != mouth.getOpposite(), hasWrench);
+            return new Seen(pos, state.getBlock(), side, open, false, side != mouth.getOpposite(), hasWrench);
         }
         return null;
     }
@@ -97,13 +104,12 @@ public final class PortSight {
         if (seen == null) {
             return;
         }
-        BlockPos pos = ((BlockHitResult) minecraft.hitResult).getBlockPos();
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         pose.pushPose();
         pose.translate(-camera.x, -camera.y, -camera.z);
-        seen.open().forEach(side -> LevelRenderer.renderLineBox(pose, buffers.getBuffer(RenderType.lines()), face(pos, side), 0.37F, 0.88F, 0.82F, 1.0F));
+        seen.open().forEach(side -> LevelRenderer.renderLineBox(pose, buffers.getBuffer(RenderType.lines()), face(seen.pos(), side), 0.37F, 0.88F, 0.82F, 1.0F));
         buffers.endBatch(RenderType.lines());
         pose.popPose();
     }
@@ -131,7 +137,7 @@ public final class PortSight {
         if (laid == null || !seen.equals(laidFor)) {
             laidFor = seen;
             laid = new BuildSign.LaidAim(new BuildSign.Aim(new ItemStack(seen.port()), seen.port().getName(),
-                    Component.translatable(seen.isOpen() ? "gui.arffornia.port.open" : "gui.arffornia.port.closed"), !seen.isOpen(), more(seen)));
+                    Component.translatable(seen.isOpen() ? "gui.arffornia.port.open" : seen.isBeside() ? "gui.arffornia.port.closed_beside" : "gui.arffornia.port.closed"), !seen.isOpen(), more(seen)));
         }
         laid.draw(event.getGuiGraphics(), BuildSign.inside(event.getGuiGraphics().guiWidth() / 2F, laid.width, event.getGuiGraphics().guiWidth()),
                 event.getGuiGraphics().guiHeight() / 2F + UNDER_CROSSHAIR);
@@ -144,7 +150,7 @@ public final class PortSight {
                     side -> Component.translatable("gui.arffornia.machine.face." + side.getSerializedName()))));
         }
         if (!seen.isFixed() && (!seen.isOpen() || seen.hasWrench())) {
-            lines.add(Component.translatable(seen.isOpen() ? "gui.arffornia.port.wrench_closes" : "gui.arffornia.port.wrench_opens"));
+            lines.add(Component.translatable(seen.isOpen() ? "gui.arffornia.port.wrench_closes" : seen.isBeside() ? "gui.arffornia.port.wrench_opens_beside" : "gui.arffornia.port.wrench_opens"));
         }
         return lines;
     }

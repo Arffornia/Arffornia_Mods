@@ -300,6 +300,36 @@ public final class PortFacesGameTests {
         });
     }
 
+    /** Under a Smelter one block off the ground nobody can aim at the underside of its output. */
+    @GameTest(template = FIELD, batch = BATCH, timeoutTicks = 100)
+    public static void theWrenchOnAHopperOpensThePortAboveIt(GameTestHelper helper) {
+        Built built = smelter(helper);
+        fillOutput(built);
+        BlockPos under = built.beside(PortKind.ITEM_OUTPUT, Direction.DOWN);
+        hopper(built.level(), under, Direction.DOWN);
+
+        built.wrench(under, Direction.WEST);
+
+        assertOpen(helper, built, PortKind.ITEM_OUTPUT, Direction.WEST, Direction.DOWN);
+        HopperBlockEntity hopper = (HopperBlockEntity) built.level().getBlockEntity(under);
+        helper.succeedWhen(() -> helper.assertTrue(hopper.countItem(Items.IRON_INGOT) == 4, "The hopper takes nothing"));
+    }
+
+    @GameTest(template = FIELD, batch = BATCH)
+    public static void theWrenchOnABlockThatHasItsPortOrPassesByChangesNothing(GameTestHelper helper) {
+        Built built = smelter(helper);
+        BlockPos beside = built.beside(PortKind.ITEM_OUTPUT, Direction.WEST);
+        BlockPos under = built.beside(PortKind.ITEM_OUTPUT, Direction.DOWN);
+        hopper(built.level(), beside, Direction.DOWN);
+        built.level().setBlockAndUpdate(under, Blocks.CHEST.defaultBlockState());
+
+        built.wrench(beside, Direction.WEST);
+        built.wrench(under, Direction.WEST);
+
+        assertOpen(helper, built, PortKind.ITEM_OUTPUT, Direction.WEST);
+        helper.succeed();
+    }
+
     @GameTest(template = FIELD, batch = BATCH, timeoutTicks = 100)
     public static void aHopperFeedsAnInputByItsMouthAndNotByItsSide(GameTestHelper helper) {
         Built built = formed(helper, ModBlocks.ASSEMBLER_CONTROLLER.get(), Direction.NORTH, BlockPlacement::state);

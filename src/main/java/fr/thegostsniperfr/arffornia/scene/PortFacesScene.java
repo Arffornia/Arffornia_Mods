@@ -120,7 +120,10 @@ final class PortFacesScene {
                 shot(level, "port_faces_look_closed", under.add(out.scale(1.4)).add(0, -1.6, 0.5), under, true),
                 new Shot("port_faces_look_opened", under.add(out.scale(1.4)).add(0, -1.6, 0.5), under, Optional.empty(), server -> true, noon(level).andThen(hold).andThen(server -> {
                     open(level, port, Direction.DOWN);
-                    level.setBlockAndUpdate(port.below(2), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
+                }), true),
+                new Shot("port_faces_look_hopper", under.add(out.scale(2)).add(0, 0.6, 1.4), under.add(0, -0.4, 0), Optional.empty(), server -> true, noon(level).andThen(server -> {
+                    open(level, port, Direction.DOWN);
+                    level.setBlockAndUpdate(port.below(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
                 }), true));
     }
 

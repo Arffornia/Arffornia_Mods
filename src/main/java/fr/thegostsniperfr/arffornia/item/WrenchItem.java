@@ -32,6 +32,7 @@ import net.neoforged.neoforge.common.CommonHooks;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Forms a structure when used on its trigger block, links a heliostat mirror to a receiver (mirror first), links the
@@ -118,6 +119,15 @@ public class WrenchItem extends Item {
         if (MultiblockDefinitions.forTrigger(level, level.getBlockState(pos).getBlock()).isPresent()) {
             if (context.getPlayer() instanceof ServerPlayer player && level instanceof ServerLevel serverLevel) {
                 Multiblocks.tryForm(serverLevel, pos, player);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
+        // the block against a port can hide the side to open: a hopper under an output leaves no room to aim at it
+        Optional<Direction> toPort = context.isSecondaryUseActive() ? Optional.empty() : MultiblockPartBlockEntity.closedPortBeside(level, pos);
+        if (toPort.isPresent() && level.getBlockEntity(pos.relative(toPort.get())) instanceof MultiblockPartBlockEntity part) {
+            if (context.getPlayer() instanceof ServerPlayer player && Multiblocks.mayConfigure(player, part)) {
+                Direction side = toPort.get().getOpposite();
+                part.cycleSide(side).ifPresent(mode -> tellSide(player, side, mode));
             }
             return InteractionResult.sidedSuccess(level.isClientSide());
         }

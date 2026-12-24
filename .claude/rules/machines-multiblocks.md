@@ -44,7 +44,7 @@ paths:
   The property `every_side` is true only on a port saved before that rule (a missing property loads as the default, true): such a port keeps every side it had, and a formed part
   keeps its saved `sides`. So `defaultBlockState()` is an old port: build new ones with `PortBlock.of(kind, side)`. On forming, `Multiblocks.turnPorts` turns a new port to where the machine's
   model draws it (`MultiblockMasterBlock.modelledPorts`, `MultiblockShape.mouth`), else outwards; `MultiblockMachineRenderer` draws the ports the model does not have. The Wrench turns a loose
-  port and opens or closes one side of a formed one; the look-at plate is `PortSight`. GameTests: `PortFacesGameTests`; pictures: `make scene SCENE=port_faces`.
+  port and opens or closes one side of a formed one; on a hopper, pipe or belt against a closed side it opens that side (`MultiblockPartBlockEntity.closedPortBeside`). The look-at plate is `PortSight`. GameTests: `PortFacesGameTests`; pictures: `make scene SCENE=port_faces`.
   Fluid ports (`fluid_input`, `fluid_output`) reach `MultiblockMachineBlockEntity.fluidView`. A master refuses a
   definition past its code caps in `MultiblockMasterBlock.checkShape` (spec 022 caps rule). The Settling Tank
   (`machine/settling/`, `SettlingTankGameTests`, 12x11x12 `platform_tank`) sizes its tank from the interior volume.

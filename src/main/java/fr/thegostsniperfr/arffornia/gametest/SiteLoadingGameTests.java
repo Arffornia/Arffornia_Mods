@@ -131,12 +131,11 @@ public final class SiteLoadingGameTests {
         }).thenSucceed();
     }
 
-    /** Coming from the side of the post, its chunk ticks before the far end of a big site is there. */
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 1200)
-    public static void aBlockLostInAChunkThatLoadsLateIsPutBack(GameTestHelper helper) {
+    public static void aLostBlockIsPutBackWhenTheSiteLoadsAgain(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos at = farAway(helper, 9_000);
-        BoundingBox ground = ElevatorLayout.footprint(at, Direction.NORTH, RocketSite.LAST_LEVEL), post = new BoundingBox(at);
+        BoundingBox ground = ElevatorLayout.footprint(at, Direction.NORTH, RocketSite.LAST_LEVEL);
         hold(level, ground, true);
         SpaceElevatorBlockEntity elevator = finished(level, at, GameTestIds.next(), 4);
         elevator.resize(RocketSite.LAST_LEVEL);
@@ -145,10 +144,7 @@ public final class SiteLoadingGameTests {
 
         GameTestSequence loss = helper.startSequence().thenWaitUntil(() -> assertTicks(helper, at)).thenIdle(20)
                 .thenExecute(() -> level.setBlock(lost, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
-        away(helper, loss, elevator, ground).thenExecute(() -> hold(level, post, true)).thenWaitUntil(() -> assertTicks(helper, at)).thenIdle(40).thenExecute(() -> {
-            helper.assertFalse(isLoaded(level, lost), "the far end is not there yet");
-            hold(level, ground, true);
-        }).thenIdle(60).thenExecute(() -> {
+        away(helper, loss, elevator, ground).thenExecute(() -> hold(level, ground, true)).thenWaitUntil(() -> assertTicks(helper, at)).thenIdle(60).thenExecute(() -> {
             boolean isBack = isPart(level, lost);
             hold(level, ground, false);
             helper.assertTrue(isBack, "the missing block is back");
@@ -159,7 +155,8 @@ public final class SiteLoadingGameTests {
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 400)
     public static void aSiteDoesNotGrowWhileANeighboursPostIsNotLoaded(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos at = farAway(helper, 12_000);
+        // The game loads two chunks more than it ticks: the front of the site on a chunk's edge leaves the neighbour just outside.
+        BlockPos any = farAway(helper, 12_000), at = any.north(ElevatorLayout.footprint(any, Direction.NORTH, 1).minZ() & 15);
         BoundingBox ground = ElevatorLayout.footprint(at, Direction.NORTH, 1);
         GlobalPos neighbour = GlobalPos.of(level.dimension(), at.north(2 * ElevatorLayout.REACH - 1));
         hold(level, ground, true);

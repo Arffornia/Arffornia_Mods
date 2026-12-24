@@ -1,5 +1,5 @@
 """Write the GameTest templates platform_elevator.nbt and platform_elevator_grown.nbt: a stone floor under air, wide
-and tall enough for a whole site at its first level, and at its last, with two free columns on every side.
+and tall enough for a whole site at its first level, and at its last, with room beside it for what the tests add.
 
     python3 tools/elevator/platform.py
 """
@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/build"))
 import nbt  # noqa: E402
 
-MARGIN = 2
+# Width and depth: the tests give their places on this ground.
+GROUND = {"platform_elevator": (38, 42), "platform_elevator_grown": (84, 45)}
 OUT = ROOT / "src/main/resources/data/arffornia/structure"
 DATA_VERSION = 3955
 
@@ -27,7 +28,9 @@ def box(level):
 def main():
     for name, level in (("platform_elevator", 0), ("platform_elevator_grown", 3)):
         width, height, depth = box(level)
-        size = [width + 2 * MARGIN, height + 2, depth + 2 * MARGIN]
+        if width + 4 > GROUND[name][0] or depth + 4 > GROUND[name][1]:
+            raise SystemExit(f"{name}: the site is {width} x {depth}, its ground {GROUND[name]}")
+        size = [GROUND[name][0], height + 2, GROUND[name][1]]
         # Only the floor is listed: the test space is cleared before the template goes in.
         nbt.write(OUT / f"{name}.nbt", {
             "size": size,

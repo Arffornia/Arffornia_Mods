@@ -48,6 +48,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The launch console, on the Smelter's plan ({@link ConsoleLayout}): the goal and what it unlocks, the site in 3D as it
@@ -87,6 +88,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private final List<Spot> spots = new ArrayList<>();
     private ConsoleLayout L;
     private final ScrollList unlocks = new ScrollList(), cardRows = new ScrollList(), nextRows = new ScrollList();
+    private ConsoleLayout.Rows shownRows = new ConsoleLayout.Rows(ConsoleLayout.ROW, 1, false);
     private final List<NextGoalButton> nextGoals = new ArrayList<>();
     private ArfButton launchButton, buildButton, deliverButton, depositButton, changeButton, chooseButton, otherButton, surplusButton;
     private int laidOutStage;
@@ -125,7 +127,9 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             PacketDistributor.sendToServer(new ServerboundLaunchElevatorPacket(this.menu.blockEntity.getBlockPos()));
             this.isLaunchSent = true;
             if (!TutorialSandbox.isSandboxId(this.menu.blockEntity.getLinkedProgressionId())) {
-                RocketClient.watchNextLaunch();
+                if (!isBuilding()) {
+                    RocketClient.watchNextLaunch();
+                }
                 onClose();
             }
         });
@@ -476,7 +480,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         List<int[]> missing = new ArrayList<>();
         for (int i = cardRows.first(); i < Math.min(cards.size(), cardRows.end()); i++) {
             if (!cards.get(i).isDone()) {
-                missing.add(new int[] {leftPos + listArea().x(), topPos + cardRows.rowY(i), listArea().w(), ConsoleLayout.ROW - 2});
+                missing.add(new int[] {leftPos + listArea().x(), topPos + cardRows.rowY(i), listArea().w(), shownRows.height() - 2});
             }
         }
         return new Guidance(missing, Component.translatable(withoutItems));
@@ -719,15 +723,32 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         } else if (cards == null) {
             words(g, say(buildTab ? "complete_body" : this.laidOut.kind() == ElevatorGoal.Kind.TOUR ? "tour_body" : "unavailable_body"), list.y());
         } else {
-            cardRows.place(list.x(), list.y(), list.w(), L.listRows(ConsoleLayout.ROW), ConsoleLayout.ROW, cards.size());
+            List<FormattedText> note = note().map(text -> PixelText.wrap(text, list.w(), 2)).orElse(List.of());
+            shownRows = L.rows(cards.size(), note.isEmpty() ? 0 : note.size() * PixelText.LINE + 3);
+            cardRows.place(list.x(), list.y(), list.w(), shownRows.visible(), shownRows.height(), cards.size());
             for (int i = cardRows.first(); i < cardRows.end(); i++) {
                 renderRow(g, cards.get(i), list.x(), cardRows.rowY(i), list.w() - (cardRows.scrolls() ? ScrollList.BAR_W + 3 : 0));
             }
             cardRows.renderBar(g);
+            int under = list.y() + shownRows.visible() * shownRows.height();
+            if (cardRows.end() < cards.size()) {
+                PixelText.text(g, say("more_below", cards.size() - cardRows.end()), list.x() + 20, under + 1, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+            } else if (shownRows.hasNote()) {
+                PixelText.lines(g, note, list.x(), under + 2, ArfTokens.TEXT_MUTED);
+            }
             if (L.compact() && this.menu.module() != null && buildTab && cards.size() == 1) {
                 words(g, moduleState(), list.y() + ConsoleLayout.ROW + 3);
             }
         }
+    }
+
+    /** Under the goal's items, why no big rocket leaves yet, or that the wait is the crane at work. */
+    private Optional<Component> note() {
+        if (buildTab) {
+            return Optional.empty();
+        }
+        return isBuilding() && this.menu.blockEntity.deliveriesOpen() ? Optional.of(say("small_shot", ElevatorPhases.LAST))
+                : this.menu.launchState().kind() == LaunchState.Kind.LOADING ? Optional.of(say("crane_loads")) : Optional.empty();
     }
 
     private void words(GuiGraphics g, Component text, int y) {
@@ -740,7 +761,12 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         if (card.item() != null) {
             ItemStack stack = new ItemStack(card.item());
             g.renderItem(stack, x, y);
-            spots.add(new Spot(new Rect(x, y, w, ConsoleLayout.ROW - 2), stack));
+            spots.add(new Spot(new Rect(x, y, w, shownRows.height() - 1), stack));
+        }
+        if (shownRows.isDense()) {
+            PixelText.text(g, PixelText.fit(card.name(), w - 20 - countW - 6), textX, y + 4, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+            PixelText.text(g, count, x + w, y + 4, card.isDone() ? ArfTokens.SECOND_TEXT : ArfKit.GOLD, TutorialPaint.Align.RIGHT);
+            return;
         }
         List<FormattedText> name = PixelText.wrap(card.name(), w - 20 - countW - 6, 2);
         PixelText.lines(g, name, textX, y + (name.size() == 1 ? 5 : 0), ArfTokens.TEXT);

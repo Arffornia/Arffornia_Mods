@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
+import fr.thegostsniperfr.arffornia.rocket.CargoShot;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.rocket.RocketPose;
@@ -12,12 +13,14 @@ import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 /** One site as this client sees it now: where it stands, which way it is turned, and the pose of this frame. */
 final class RocketView {
@@ -33,6 +36,7 @@ final class RocketView {
     final RocketLights lights = new RocketLights();
     final QuayGoods goods = new QuayGoods();
     final Matrix4f matrix = new Matrix4f();
+    final BlockPos post;
     /** The rocket's axis on the ground, in the world. */
     final Vec3 centre;
     final float yaw;
@@ -48,10 +52,17 @@ final class RocketView {
     @Nullable
     private RocketMotion.Timing cuesOf;
     private List<RocketCues.Cue> cues = List.of();
+    /** What left the quay of a site without a rocket, and when; null once it is over. */
+    @Nullable
+    private List<ItemStack> cargo;
+    double sinceCargo;
+    /** Up to when the smoke and sounds of that were made. */
+    double playedCargo;
     /** The lever was pulled, even if the crane still works. */
     private boolean isCommitted;
 
     RocketView(BlockPos controller, Direction facing) {
+        post = controller;
         yaw = facing.toYRot();
         sin = Math.round(Math.sin(yaw * Mth.DEG_TO_RAD));
         cos = Math.round(Math.cos(yaw * Mth.DEG_TO_RAD));
@@ -120,11 +131,36 @@ final class RocketView {
         if (!isCommitted || seconds >= 0) {
             // Between the lever and the launch the crane still loads what was handed in; the wants are the next goal's by then.
             goods.set(elevator.wants(), level().stands());
+        } else if (!elevator.pad().aboard().isEmpty()) {
+            goods.put(items(elevator.pad().aboard()), level().stands());
         }
         for (int i = 0; i < shares.length; i++) {
             shares[i] = targets[i] < shares[i] ? targets[i] : Math.min(targets[i], shares[i] + elapsed * SHARE_SPEED);
         }
         RocketMotion.pose(pose, timing, seconds, shares, clock);
+        if (cargo != null) {
+            sinceCargo += elapsed;
+            if (phase >= ElevatorPhases.LAST || sinceCargo >= CargoShot.end(level().stands().size())) {
+                cargo = null;
+            } else {
+                goods.put(cargo, level().stands());
+                CargoShot.pose(pose, level().stands(), sinceCargo);
+            }
+        }
+    }
+
+    /** The pallets of a site without a rocket leave with {@code goods}. */
+    void shoot(List<ItemStack> goods) {
+        cargo = goods;
+        sinceCargo = 0;
+    }
+
+    boolean isShooting() {
+        return cargo != null;
+    }
+
+    private static List<ItemStack> items(List<String> ids) {
+        return ids.stream().map(SpaceElevatorBlockEntity::requiredItem).filter(Objects::nonNull).map(ItemStack::new).toList();
     }
 
     /** The sounds of this flight, worked out once for each kind of flight. */

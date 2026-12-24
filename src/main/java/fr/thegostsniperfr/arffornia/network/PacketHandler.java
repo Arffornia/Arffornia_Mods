@@ -52,6 +52,8 @@ public final class PacketHandler {
                 ClientboundSiteNoticePacket::handle
         );
 
+        registrar.playToClient(ClientboundCargoShotPacket.TYPE, ClientboundCargoShotPacket.STREAM_CODEC, ClientboundCargoShotPacket::handle);
+        registrar.playToClient(ClientboundStageOpenedPacket.TYPE, ClientboundStageOpenedPacket.STREAM_CODEC, ClientboundStageOpenedPacket::handle);
         registrar.playToClient(ClientboundTeamNewsPacket.TYPE, ClientboundTeamNewsPacket.STREAM_CODEC, ClientboundTeamNewsPacket::handle);
 
         registrar.playToClient(

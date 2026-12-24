@@ -55,6 +55,7 @@ public record NoyauPort(SpaceElevatorBlockEntity elevator) implements IItemHandl
         int taken = stack.isEmpty() ? 0 : Math.min(stack.getCount(), missing(stack.getItem()));
         if (taken > 0) {
             elevator.noyau().add(module().orElseThrow().stage(), idOf(stack.getItem()), taken, player == null ? null : player.getUUID());
+            elevator.pad().bringModule(idOf(stack.getItem()));
             elevator.setChanged();
             NoyauDeliveries.waiting(elevator);
         }

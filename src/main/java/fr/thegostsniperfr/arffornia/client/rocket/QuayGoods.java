@@ -51,6 +51,16 @@ final class QuayGoods {
         }
     }
 
+    /** {@code goods} on every stand in use, one after the other. */
+    void put(List<ItemStack> goods, List<Integer> stands) {
+        clear();
+        for (int stand : stands) {
+            for (int unit = 0; unit < UNITS && !goods.isEmpty(); unit++) {
+                units[stand * UNITS + unit] = goods.get(unit % goods.size());
+            }
+        }
+    }
+
     static List<Want> brought(List<Want> wants, int place, int stands) {
         return ElevatorLayout.ofStand(wants, place, stands).stream().filter(want -> want.given() > 0).toList();
     }

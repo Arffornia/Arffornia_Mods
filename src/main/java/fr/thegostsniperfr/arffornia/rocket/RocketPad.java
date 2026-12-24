@@ -4,16 +4,32 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
  * What the server remembers of one team's rocket: how big its site is, its last flight, since when the crane loads and
- * how big the next flight has to be. Changes only when something happens, never per tick; where
+ * the last stage its big flight was flown for. Changes only when something happens, never per tick; where
  * everything stands between two changes follows from the world clock.
  */
 public final class RocketPad {
     public static final int LOADING_TICKS = (int) (RocketMotion.LOADING * 20);
     private static final long NOT_LOADING = Long.MIN_VALUE;
+    /** The stage flown for is not known: a new site, or one saved before stages had their flight. */
+    private static final int NOT_KNOWN = 0;
+
+    /** What a stage that opened does to the rocket. */
+    public enum Opening {
+        /** Its flight is known already, or the site is new. */
+        NONE,
+        /** The goal's flight that opened it is the big one. */
+        CARRIED,
+        /** The crane takes the module aboard, then the rocket leaves. */
+        LEAVES,
+        /** Another flight is out: this one leaves when that rocket is back. */
+        WAITS
+    }
 
     /** A moment to draw: {@code seconds} after the lever on {@code timing}'s clock; before the crane starts it is far below zero. */
     public record Moment(RocketMotion.Timing timing, double seconds) {
@@ -22,24 +38,28 @@ public final class RocketPad {
         }
     }
 
-    private record Saved(int level, Optional<RocketShow> show, long loadingSince, Optional<RocketShow.Size> waiting) {
+    private record Saved(int level, Optional<RocketShow> show, long loadingSince, int flownStage, List<String> module, List<String> aboard) {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.intRange(0, RocketSite.LAST_LEVEL).fieldOf("level").forGetter(Saved::level),
                 RocketShow.CODEC.optionalFieldOf("show").forGetter(Saved::show),
                 Codec.LONG.optionalFieldOf("loading_since", NOT_LOADING).forGetter(Saved::loadingSince),
-                RocketShow.Size.CODEC.optionalFieldOf("waiting").forGetter(Saved::waiting)
+                Codec.INT.optionalFieldOf("flown_stage", NOT_KNOWN).forGetter(Saved::flownStage),
+                Codec.STRING.listOf().optionalFieldOf("module", List.of()).forGetter(Saved::module),
+                Codec.STRING.listOf().optionalFieldOf("aboard", List.of()).forGetter(Saved::aboard)
         ).apply(instance, Saved::new));
     }
 
     public static final Codec<RocketPad> CODEC = Saved.CODEC.xmap(RocketPad::new, pad ->
-            new Saved(pad.level, Optional.ofNullable(pad.show), pad.loadingSince, Optional.ofNullable(pad.waiting)));
+            new Saved(pad.level, Optional.ofNullable(pad.show), pad.loadingSince, pad.flownStage, List.copyOf(pad.module), pad.aboard));
 
     private int level;
     @Nullable
     private RocketShow show;
     private long loadingSince = NOT_LOADING;
-    @Nullable
-    private RocketShow.Size waiting;
+    private int flownStage = NOT_KNOWN;
+    /** Item ids of the module brought here since the last stage opened, and those the crane takes aboard for the flight under way. */
+    private final List<String> module = new ArrayList<>();
+    private List<String> aboard = List.of();
 
     public RocketPad() {
     }
@@ -48,7 +68,9 @@ public final class RocketPad {
         level = saved.level();
         show = saved.show().orElse(null);
         loadingSince = saved.loadingSince();
-        waiting = saved.waiting().orElse(null);
+        flownStage = saved.flownStage();
+        module.addAll(saved.module());
+        aboard = saved.aboard();
     }
 
     public int level() {
@@ -68,13 +90,26 @@ public final class RocketPad {
     public void setShow(@Nullable RocketShow show) {
         this.show = show;
         loadingSince = NOT_LOADING;
-        waiting = null;
+        aboard = List.of();
     }
 
-    /** The least the next flight will be, or null. */
-    @Nullable
-    public RocketShow.Size waiting() {
-        return waiting;
+    /** The team is at {@code stage} without anything to celebrate: a site just finished, first read, or a team that started over. */
+    public void stageWas(int stage) {
+        if (flownStage == NOT_KNOWN || flownStage > stage) {
+            flownStage = stage;
+        }
+    }
+
+    /** Part of the module was delivered here. */
+    public void bringModule(String item) {
+        if (!module.contains(item)) {
+            module.add(item);
+        }
+    }
+
+    /** What the crane takes aboard before the flight under way: the module that opened a stage, or nothing for a goal's flight. */
+    public List<String> aboard() {
+        return aboard;
     }
 
     /** From the lever, or from the crane when it was pulled early, until the rocket is fuelled again. */
@@ -117,19 +152,60 @@ public final class RocketPad {
             return -1;
         }
         long lever = tick + loadingLeft(tick);
-        show = RocketShow.at(waiting != null && waiting.compareTo(size) > 0 ? waiting : size, level, lever);
+        show = RocketShow.at(size, level, lever);
         loadingSince = NOT_LOADING;
-        waiting = null;
+        aboard = List.of();
         return lever - tick;
     }
 
-    /** A stage opened: the flight that opened it becomes the big one while its engines are cold, otherwise the next one the team launches is. */
-    public void stageOpened(long tick) {
-        if (show != null && isBusy(tick) && !show.holding() && show.seconds(tick) < 1) {
-            show = RocketShow.at(RocketShow.Size.STAGE, show.level(), show.leverTick());
-        } else if (!isBusy(tick) || show.size() != RocketShow.Size.STAGE) {
-            waiting = RocketShow.Size.STAGE;
+    /** Whether a stage opened that no flight was flown for yet. */
+    public boolean owesFlight(int openStage) {
+        return flownStage != NOT_KNOWN && openStage > flownStage;
+    }
+
+    /**
+     * Flies for {@code openStage} if that is still owed. Asked when the stage opens, when a flight ends and when the site
+     * loads, so neither another flight nor a restart loses it.
+     */
+    public Opening openStage(int openStage, long tick) {
+        if (!owesFlight(openStage)) {
+            return Opening.NONE;
         }
+        Opening opening;
+        if (!isBusy(tick)) {
+            show = RocketShow.at(RocketShow.Size.STAGE, level, tick + boardingTicks());
+            loadingSince = NOT_LOADING;
+            aboard = List.copyOf(module);
+            opening = Opening.LEAVES;
+        } else if (!show.holding() && (show.seconds(tick) < 1 || isStageStillDown(tick))) {
+            show = RocketShow.at(RocketShow.Size.STAGE, show.level(), show.leverTick());
+            opening = Opening.CARRIED;
+        } else {
+            return Opening.WAITS;
+        }
+        flownStage = openStage;
+        module.clear();
+        return opening;
+    }
+
+    /** The crane's last trip: from there its work reads whole, without the wait of a full load. */
+    private int boardingTicks() {
+        return LOADING_TICKS / RocketSite.level(level).stands().size();
+    }
+
+    /** Whether the news of {@code openStage} waits for a lift-off that is on its way. */
+    public boolean holdsNews(int openStage, long tick) {
+        return isBusy(tick) && !show.holding() && (owesFlight(openStage) || isStageStillDown(tick));
+    }
+
+    private boolean isStageStillDown(long tick) {
+        return show.size() == RocketShow.Size.STAGE && show.seconds(tick) < show.timing().liftoff;
+    }
+
+    /** Ticks until the big flight lifts off, the one under way or the one after it. */
+    public long untilStageLiftoff(int openStage, long tick) {
+        double liftoff = RocketShow.Size.STAGE.grade().at(level).liftoff;
+        return owesFlight(openStage) ? awayFor(tick) + boardingTicks() + Math.round(liftoff * 20) : isBusy(tick) ? Math.round((liftoff - show.seconds(tick)) * 20) : 0;
     }
 
     public Moment moment(double tick) {

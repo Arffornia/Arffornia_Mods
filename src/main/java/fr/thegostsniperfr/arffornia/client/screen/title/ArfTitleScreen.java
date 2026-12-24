@@ -189,7 +189,7 @@ public class ArfTitleScreen extends Screen {
         if (arrow != null) {
             takeKeyboard();
             current = TitleNavigation.move(layout.tiles().stream().map(t -> new TitleNavigation.Node(t.id(), t.x(), t.y())).toList(), !still(), current, arrow);
-            minecraft.getNarrator().sayNow(Component.literal(label(current) + ". " + String.join(" ", help(current))));
+            minecraft.getNarrator().sayNow(Component.translatable("gui.arffornia.title.narrate", label(current), String.join(" ", help(current))));
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) {
@@ -464,11 +464,11 @@ public class ArfTitleScreen extends Screen {
             return;
         }
         String line = layout.small() ? "" : subtitle(tile.id());
-        c.text(label(tile.id()), TitleCanvas.DISPLAY, 25 * v, small(12), tile.x(), y + (line.isEmpty() ? 79 : 69) * v, lit ? DARK : INK, Align.CENTER);
+        c.text(label(tile.id()), TitleCanvas.DISPLAY, 25 * v, small(layout.texel() == 1 ? 10 : 12), tile.x(), y + (line.isEmpty() ? 79 : 69) * v, lit ? DARK : INK, Align.CENTER);
         String family = lit ? TitleCanvas.STRONG : TitleCanvas.BODY;
         c.text(fit(c, line, family, 16 * v, 176 * v), family, 16 * v, 0, tile.x(), y + 91 * v, lit ? 0xff3a1500 : MUTED, Align.CENTER);
         ArfforniaApiDtos.NewsHeadline headline = status.news();
-        if (tile.id().equals("news") && headline != null && headline.id() != ClientConfig.TITLE_NEWS_SEEN.get()) {
+        if (tile.id().equals("news") && layout.k() >= 0.4f && headline != null && headline.id() != ClientConfig.TITLE_NEWS_SEEN.get()) {
             String chip = tr("gui.arffornia.title.news.new");
             float w = c.trackedWidth(chip, TitleCanvas.DISPLAY, 15, small(10), 0.05f) + 22, h = layout.small() ? 30 : 26, x = tile.x() - 62 * v, chipY = top + 10 * v;
             block(c, x - w / 2, chipY - h / 2, w, h, LIT);
@@ -700,7 +700,7 @@ public class ArfTitleScreen extends Screen {
     private void drawFooter(TitleCanvas c) {
         float x = TitleLayout.MARGIN, right = layout.width() - 60, h = layout.height(), min = small(10);
         String version = ModList.get().getModContainerById(Arffornia.MODID).map(m -> m.getModInfo().getVersion().toString()).orElse("?");
-        c.text(tr("gui.arffornia.title.disclaimer"), TitleCanvas.BODY, 17, min, x, h - 46, MUTED, Align.LEFT);
+        c.text(tr("gui.arffornia.title.disclaimer"), TitleCanvas.BODY, 17, min, x, h - 20 - Math.max(26, small(11) / layout.k()), MUTED, Align.LEFT);
         c.text(tr("gui.arffornia.title.version", version, FMLLoader.versionInfo().neoForgeVersion()), TitleCanvas.BODY, 17, min, x, h - 20, MUTED, Align.LEFT);
         c.text(tr("title.credits"), TitleCanvas.BODY, 17, min, right, h - 20, MUTED, Align.RIGHT);
         if (layout.small()) return;

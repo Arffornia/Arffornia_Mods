@@ -364,6 +364,7 @@
   "gui.arffornia.title.place.mill": "The windmill",
   "gui.arffornia.title.place.cave": "Underground workshop",
   "gui.arffornia.title.place.slideshow": "Slideshow",
+  "gui.arffornia.title.narrate": "%s. %s",
   "gui.arffornia.title.narration": "Arffornia title screen",
   "guide.arffornia.name": "Arffornia Guide",
   "block.arffornia.alloy_crucible": "Alloy Crucible",

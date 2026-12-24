@@ -364,6 +364,7 @@
   "gui.arffornia.title.place.mill": "Le moulin",
   "gui.arffornia.title.place.cave": "Atelier souterrain",
   "gui.arffornia.title.place.slideshow": "Défilement",
+  "gui.arffornia.title.narrate": "%s. %s",
   "gui.arffornia.title.narration": "Écran titre d’Arffornia",
   "guide.arffornia.name": "Guide d'Arffornia",
   "block.arffornia.alloy_crucible": "Creuset d'alliage",

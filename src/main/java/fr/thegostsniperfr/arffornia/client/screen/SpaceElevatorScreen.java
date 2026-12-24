@@ -195,8 +195,8 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
 
     @Override
     public Rect2i freeCorner() {
-        int x = leftPos + L.drawer().right(), y = topPos + L.bodyHeight();
-        return new Rect2i(x, y, width - x, height - y);
+        int x = leftPos + L.drawer().right(), y = topPos + L.bodyHeight(), leftRoom = leftPos + L.drawer().x();
+        return leftRoom > width - x ? new Rect2i(0, y, leftRoom, height - y) : new Rect2i(x, y, width - x, height - y);
     }
 
     private Rect listArea() {
@@ -766,7 +766,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private void renderGoalCard(GuiGraphics g, Rect card) {
         int x = card.x() + INSET, w = card.w() - 2 * INSET, y = card.y() + 5;
         if (isUnderSidebar() && leftPos + x < ArfKit.SIDEBAR_W) {
-            y = Math.max(y, ArfKit.SIDEBAR_H + 1 - topPos);
+            y = Math.max(y, ArfKit.SIDEBAR_H + 4 - topPos);
         }
         if (isChoosing()) {
             List<ItemStack> asked = askedByPicked();

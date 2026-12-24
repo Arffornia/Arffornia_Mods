@@ -17,6 +17,7 @@ import fr.thegostsniperfr.arffornia.multiblock.BuildStep;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.Formation;
+import fr.thegostsniperfr.arffornia.multiblock.GuidedBuild;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
 import fr.thegostsniperfr.arffornia.multiblock.PlanGrid;
@@ -215,7 +216,7 @@ public final class MultiblockHologram {
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (event.getLevel() instanceof ClientLevel level && definition(level, event.getPos()).isPresent()
-                && !(event.getItemStack().getItem() instanceof BlockItem)) {
+                && (!(event.getItemStack().getItem() instanceof BlockItem) || GuidedBuild.takesUse(level, event.getPos(), event.getEntity()))) {
             TARGET.click(Multiblocks.planTrigger(level, event.getPos()), level.getGameTime());
         }
     }
@@ -478,7 +479,7 @@ public final class MultiblockHologram {
         if (at != null) {
             BuildSign.Reach reach = BuildSign.Reach.of(distance);
             overlay = new Overlay(sign, reach, at, aimed == null || isToldBySign(progress, aimed) ? null : aimOverlay(event, minecraft, player, aimed, progress.wrong().contains(aimed)),
-                    step != null && reach == BuildSign.Reach.NEAR && !isTutorialGuiding() ? hint(minecraft, player, step) : null);
+                    step != null && reach == BuildSign.Reach.NEAR && !isTutorialGuiding() ? hint(minecraft, player, step, isAt(minecraft.hitResult, trigger) && GuidedBuild.takesUse(level, trigger, player)) : null);
         }
     }
 
@@ -534,7 +535,10 @@ public final class MultiblockHologram {
     }
 
     /** The key of a step; the help when the player carries no block for it, since it says how to get one. */
-    private static Hint hint(Minecraft minecraft, LocalPlayer player, BuildStep step) {
+    private static Hint hint(Minecraft minecraft, LocalPlayer player, BuildStep step, boolean buildsOnUse) {
+        if (buildsOnUse && (step.action() == BuildStep.Action.PLACE || step.action() == BuildStep.Action.TAKE)) {
+            return new Hint(ArfPlate.keyName(minecraft.options.keyUse), Component.translatable("gui.arffornia.plan.do.build"));
+        }
         KeyMapping key = switch (step.action()) {
             case USE_WRENCH, PLACE -> minecraft.options.keyUse;
             case BREAK_CONTROLLER, BREAK_WRONG -> minecraft.options.keyAttack;
@@ -551,6 +555,10 @@ public final class MultiblockHologram {
             case GATHER -> Component.translatable("gui.arffornia.plan.do.help");
         };
         return new Hint(ArfPlate.keyName(key), action);
+    }
+
+    private static boolean isAt(@Nullable HitResult looked, BlockPos pos) {
+        return looked instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos);
     }
 
     private static boolean fits(ItemStack stack, BlockPlacement placement) {

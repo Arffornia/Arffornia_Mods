@@ -95,12 +95,16 @@ public final class WrenchClaimGameTests {
         helper.succeed();
     }
 
-    private record Claim(FakePlayer owner, Team team, ChunkTeamData data, ChunkDimPos chunk, CommandSourceStack source) {
+    record Claim(FakePlayer owner, Team team, ChunkTeamData data, ChunkDimPos chunk, CommandSourceStack source) {
         static Claim of(GameTestHelper helper, String ownerName) {
+            return of(helper, ownerName, helper.absolutePos(MACHINE));
+        }
+
+        static Claim of(GameTestHelper helper, String ownerName, BlockPos claimed) {
             FakePlayer owner = known(helper, ownerName);
             Team team = FTBTeamsAPI.api().getManager().getTeamForPlayerID(owner.getUUID()).orElseThrow();
             ChunkTeamData data = FTBChunksAPI.api().getManager().getOrCreateData(team);
-            ChunkDimPos chunk = new ChunkDimPos(helper.getLevel().dimension(), new ChunkPos(helper.absolutePos(MACHINE)));
+            ChunkDimPos chunk = new ChunkDimPos(helper.getLevel().dimension(), new ChunkPos(claimed));
             CommandSourceStack source = helper.getLevel().getServer().createCommandSourceStack();
             if (!data.claim(source, chunk, false).isSuccess()) {
                 helper.fail("could not claim " + chunk);
@@ -114,7 +118,7 @@ public final class WrenchClaimGameTests {
     }
 
     /** FTB Teams knows players from their login; fake players never log in. */
-    private static FakePlayer known(GameTestHelper helper, String name) {
+    static FakePlayer known(GameTestHelper helper, String name) {
         FakePlayer player = TutorialEngineGameTests.player(helper, name);
         ((TeamManagerImpl) FTBTeamsAPI.api().getManager()).playerLoggedIn(player, player.getUUID(), name);
         return player;

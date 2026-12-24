@@ -26,6 +26,8 @@ import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -34,6 +36,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,6 +57,7 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import top.theillusivec4.curios.api.CuriosApi;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -165,6 +169,36 @@ public final class TutorialPlotGameTests {
                     helper.assertTrue(player.getData(ModAttachments.TUTORIALS).savedInventory().isEmpty(), "the save is forgotten");
                     helper.assertTrue(Tutorials.progress(player, def.id()).status() == TutorialStatus.PAUSED, "paused");
                     leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    private static ItemStack worn(ServerPlayer player) {
+        return CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("back").orElseThrow().getStacks().getStackInSlot(0);
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void aWornBackpackStaysOutOfThePlotAndComesBackTheSame(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        ItemStack backpack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("sophisticatedbackpacks:backpack")));
+        backpack.set(DataComponents.REPAIR_COST, 3);
+        CuriosApi.getCuriosInventory(player).orElseThrow().setEquippedCurio("back", 0, backpack.copy());
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    ItemStack inPlot = worn(player).copy();
+                    CuriosApi.getCuriosInventory(player).orElseThrow().setEquippedCurio("back", 0, new ItemStack(backpack.getItem()));
+
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    ItemStack home = worn(player).copy();
+
+                    leaveServer(player);
+                    helper.assertTrue(!backpack.isEmpty() && inPlot.isEmpty(), "no backpack in the plot, got " + inPlot);
+                    helper.assertTrue(ItemStack.matches(backpack, home), "the player's own backpack is back, got " + home);
                 })
                 .thenSucceed();
     }

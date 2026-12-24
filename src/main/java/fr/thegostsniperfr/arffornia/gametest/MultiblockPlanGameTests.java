@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
+import fr.thegostsniperfr.arffornia.multiblock.GuidedBuild;
 import fr.thegostsniperfr.arffornia.multiblock.LoadedBlocks;
 import net.minecraft.world.level.block.state.BlockState;
 import fr.thegostsniperfr.arffornia.multiblock.PlanGrid;
@@ -417,19 +418,24 @@ public final class MultiblockPlanGameTests {
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
-    public static void controllerAnswersAnEmptyHandAndLetsBlocksBePlaced(GameTestHelper helper) {
+    public static void controllerAnswersAnEmptyHandOrABlockOfItsPlanAndLetsOthersBePlaced(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
         List<Component> answers = new ArrayList<>();
         FakePlayer player = reader(helper, answers);
         BlockPos pos = helper.absolutePos(CONTROLLER);
+        player.moveTo(Vec3.atBottomCenterOf(pos.north(3)));
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
 
         InteractionResult emptyHand = helper.getBlockState(CONTROLLER).useWithoutItem(helper.getLevel(), player, hit);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.MACHINE_CASING.get()));
         InteractionResult withCasing = helper.getBlockState(CONTROLLER).useWithoutItem(helper.getLevel(), player, hit);
+        List<InteractionResult> withOthers = Stream.of(Blocks.DIRT, ModBlocks.SMELTER_CONTROLLER.get()).map(block -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block));
+            return helper.getBlockState(CONTROLLER).useWithoutItem(helper.getLevel(), player, hit);
+        }).toList();
 
-        helper.assertTrue(emptyHand.consumesAction() && withCasing == InteractionResult.PASS && answers.size() == 1,
-                "Got " + emptyHand + " and " + withCasing + ", answers " + answers);
+        helper.assertTrue(emptyHand.consumesAction() && withCasing.consumesAction() && withOthers.stream().allMatch(result -> result == InteractionResult.PASS) && answers.size() == 1,
+                "Got " + emptyHand + ", " + withCasing + " and " + withOthers + ", answers " + answers);
         helper.succeed();
     }
 
@@ -446,6 +452,19 @@ public final class MultiblockPlanGameTests {
         }).toList();
 
         helper.assertTrue(results.stream().allMatch(result -> result == InteractionResult.PASS), "Got " + results);
+        helper.succeed();
+    }
+
+    /** The hint "Hold: place the blocks" asks the same question, so it never shows over a Wrench, which reports or forms. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aWrenchInHandNeverBuilds(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "wrench_hand"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+
+        boolean takesUse = GuidedBuild.takesUse(helper.getLevel(), helper.absolutePos(CONTROLLER), player);
+
+        helper.assertFalse(takesUse, "A controller used with a Wrench must be left to the Wrench");
         helper.succeed();
     }
 

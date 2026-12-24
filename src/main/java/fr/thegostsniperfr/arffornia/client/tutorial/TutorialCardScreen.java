@@ -22,7 +22,19 @@ import java.util.List;
  * waits on it. {@code Esc} is the second button.
  */
 public class TutorialCardScreen extends Screen {
-    public enum Kind { ROOM_READY, RESUME, CONFIRM, FRIEND_REQUEST, TELEPORT }
+    public enum Kind {
+        ROOM_READY, RESUME, CONFIRM, FRIEND_REQUEST, TELEPORT;
+
+        /** A room is lost with its card, so nothing takes its place; a request comes from another player at any moment and takes no place. */
+        boolean mayReplace(Kind open) {
+            return this == ROOM_READY || this != FRIEND_REQUEST && open != ROOM_READY;
+        }
+
+        /** A key pressed for the card before must not let a stranger into the team. */
+        boolean isAcceptedByEnter() {
+            return this != FRIEND_REQUEST;
+        }
+    }
 
     private final Kind kind;
     private final String tutorial;
@@ -51,6 +63,19 @@ public class TutorialCardScreen extends Screen {
 
     public Kind kind() {
         return kind;
+    }
+
+    boolean isRequestFrom(String player) {
+        return kind == Kind.FRIEND_REQUEST && tutorial.equals(player);
+    }
+
+    private boolean isOver() {
+        return seconds > 0 && kind != Kind.RESUME && Util.getMillis() - openedAt > seconds * 1000L;
+    }
+
+    /** Whether it waited behind another screen for longer than its request or offer lasts. */
+    boolean isStale() {
+        return kind != Kind.ROOM_READY && isOver();
     }
 
     private boolean wide() {
@@ -159,7 +184,7 @@ public class TutorialCardScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         float t = (Util.getMillis() - openedAt) / 1000f;
-        if ((kind == Kind.ROOM_READY || kind == Kind.FRIEND_REQUEST) && t > seconds && seconds > 0) {
+        if (isOver()) {
             onClose();
             return;
         }
@@ -229,7 +254,13 @@ public class TutorialCardScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-            answer(true);
+            if (kind.isAcceptedByEnter()) {
+                answer(true);
+            }
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE && kind == Kind.FRIEND_REQUEST) {
+            answer(false);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);

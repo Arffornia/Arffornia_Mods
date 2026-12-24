@@ -42,7 +42,7 @@ paths:
 - Tutorial plots (spec 023 item 3): dimension `arffornia:tutorial` (void, `data/arffornia/dimension*/tutorial.json`),
   `PlotAllocator` (config `tutorial.maxPlots` 6, `warmPlots` 2 for `arffornia:new_player`; grid 1,024 blocks apart;
   clear then paste over ticks; queue with a 30 s `roomReady` offer; plots of disconnected members held 2 min). Entering
-  writes `SavedInventory` into the `arffornia:tutorials` attachment **before** the swap (same player file as the
+  writes `SavedInventory` (inventory, Curios slots, XP, position) into the `arffornia:tutorials` attachment **before** the swap (same player file as the
   inventory, so a crash cannot split them); every way out (leave, disconnect, server stop, `/kill`, login with a save
   present) goes through `PlotAllocator.restore`. `TutorialPlotGuards` refuse entry to non-members, any exit not made by
   the allocator, blocked commands (`tutorial.blockedCommands`), drops, the ender chest, damage, mobs and blocks outside

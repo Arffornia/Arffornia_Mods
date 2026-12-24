@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.compat.create.KineticInputPortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import fr.thegostsniperfr.arffornia.multiblock.Materials;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import net.minecraft.gametest.framework.GameTest;
@@ -51,8 +52,8 @@ public final class MachineSheetGameTests {
 
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void layersOfASheetAddUpToTheWhole(GameTestHelper helper) {
-        for (Block controller : List.of(ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.ASSEMBLER_CONTROLLER.get())) {
-            MachineSheet sheet = sheet(helper, controller);
+        for (MultiblockDefinition definition : MultiblockDefinitions.server()) {
+            MachineSheet sheet = MachineSheet.of(definition);
             Map<Block, Integer> sum = new HashMap<>();
             for (int layer = 1; layer <= sheet.plan().height(); layer++) {
                 sheet.needs(layer).forEach((block, count) -> sum.merge(block, count, Integer::sum));
@@ -146,6 +147,20 @@ public final class MachineSheetGameTests {
         BlockPlacement placed = after.plan().blocks().stream().filter(block -> block.state().is(kinetic)).findFirst().orElseThrow();
         helper.assertTrue(placed.pos().equals(asked.pos()) && KineticInputPortBlock.front(placed.state()) == asked.state().getValue(PortBlock.FACING)
                 && after.drive().equals(Optional.of(kinetic)), "Expected the kinetic port to replace " + asked + ", got " + placed);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = CHOICE_BATCH)
+    public static void onlyAnEnergyPortAsksThePlayerForFe(GameTestHelper helper) {
+        Block energy = ModBlocks.ENERGY_INPUT_PORT.get();
+        MachineSheet assembler = sheet(helper, ModBlocks.ASSEMBLER_CONTROLLER.get());
+
+        boolean withPort = assembler.takesEnergy();
+        assembler.choose(ModBlocks.FIREBOX.get());
+        boolean withFirebox = sheet(helper, ModBlocks.ASSEMBLER_CONTROLLER.get()).takesEnergy();
+        assembler.choose(energy);
+
+        helper.assertTrue(withPort && !withFirebox, "Expected FE with the port only, got " + withPort + " and " + withFirebox);
         helper.succeed();
     }
 }

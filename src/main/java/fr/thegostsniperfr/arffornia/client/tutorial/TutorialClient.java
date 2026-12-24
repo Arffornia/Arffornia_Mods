@@ -360,8 +360,11 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
                 offer(new TutorialCardScreen(TutorialCardScreen.Kind.ROOM_READY, packet.tutorial(), packet.title(), 0, packet.seconds()));
             }
             case RESUME -> offer(new TutorialCardScreen(TutorialCardScreen.Kind.RESUME, packet.tutorial(), packet.title(), packet.number(), 0));
-            case FRIEND_REQUEST -> offer(new TutorialCardScreen(TutorialCardScreen.Kind.FRIEND_REQUEST, packet.tutorial(), packet.title(), 0, packet.seconds()));
-            case TELEPORT -> offer(new TutorialCardScreen(TutorialCardScreen.Kind.TELEPORT, packet.tutorial(), packet.title(), 0, 0));
+            case FRIEND_REQUEST -> {
+                pendingCards.removeIf(waiting -> waiting instanceof TutorialCardScreen card && card.isRequestFrom(packet.tutorial()));
+                offer(new TutorialCardScreen(TutorialCardScreen.Kind.FRIEND_REQUEST, packet.tutorial(), packet.title(), 0, packet.seconds()));
+            }
+            case TELEPORT -> offer(new TutorialCardScreen(TutorialCardScreen.Kind.TELEPORT, packet.tutorial(), packet.title(), 0, packet.seconds()));
             case NOTICE -> Minecraft.getInstance().getToasts().addToast(new TipToast(ItemStack.EMPTY, packet.title(), true));
         }
     }
@@ -393,10 +396,11 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         }
     }
 
-    /** A card opens now over the world or over another tutorial card; otherwise when the player closes their screen. */
+    /** A card opens now over the world or over a tutorial card it may replace; otherwise when the player closes their screen. */
     private void offer(Screen card) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen == null || mc.screen instanceof TutorialCardScreen || mc.screen instanceof TutorialMenuScreen && card instanceof TutorialMenuScreen) {
+        boolean isReplacing = mc.screen instanceof TutorialCardScreen open && (!(card instanceof TutorialCardScreen next) || next.kind().mayReplace(open.kind()));
+        if (mc.screen == null || isReplacing || mc.screen instanceof TutorialMenuScreen && card instanceof TutorialMenuScreen) {
             mc.setScreen(card);
         } else {
             pendingCards.addLast(card);
@@ -422,6 +426,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
                 return;
             }
         }
+        pendingCards.removeIf(waiting -> waiting instanceof TutorialCardScreen card && card.isStale());
         if (welcomePending) {
             welcomePending = false;
             mc.setScreen(new WelcomeScreen());

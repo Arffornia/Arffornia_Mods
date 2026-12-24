@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.gift;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.achievement.AchievementDef;
 import fr.thegostsniperfr.arffornia.api.WebsiteText;
+import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.PlayerRefreshRetries;
 import fr.thegostsniperfr.arffornia.shop.InventoryRoom;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.common.IOUtilities;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -138,21 +140,21 @@ public final class MilestoneGifts {
         List<ItemStack> leftovers = InventoryRoom.give(player.getInventory(), gift.items());
 
         Component items = ComponentUtils.formatList(gift.items(), MilestoneGifts::nameOf);
-        tell(player, ServerLang.translatable("chat.arffornia.gift.received", items), gift);
+        tell(player, items, gift);
         if (!leftovers.isEmpty()) {
             LootStash.add(player, leftovers);
             player.sendSystemMessage(ServerLang.translatable("chat.arffornia.rewards.stashed", InventoryRoom.slotsFor(leftovers),
                     Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
         }
         onlineMembers(player.server, grant.progressionId()).stream().filter(member -> member != player)
-                .forEach(member -> tell(member, ServerLang.translatable("chat.arffornia.gift.received_by", player.getDisplayName(), items), gift));
+                .forEach(member -> tell(member, ServerLang.translatable("toast.arffornia.gift.received_by", player.getDisplayName(), items), gift));
         Arffornia.LOGGER.info("Gave milestone gift {} of progression {} to {}, waiting for room: {}", gift.id(), grant.progressionId(),
                 player.getName().getString(), leftovers);
     }
 
     private static void tell(ServerPlayer player, Component line, MilestoneGift gift) {
-        player.sendSystemMessage(line.copy().withStyle(ChatFormatting.GREEN));
-        player.sendSystemMessage(WebsiteText.of(AchievementDef.text(gift.text(), player.clientInformation().language())).withStyle(ChatFormatting.YELLOW));
+        PacketDistributor.sendToPlayer(player, new ClientboundTeamNewsPacket(gift.items().getFirst().copy(), ServerLang.translatable("toast.arffornia.gift.title"),
+                List.of(line, WebsiteText.of(AchievementDef.text(gift.text(), player.clientInformation().language())))));
     }
 
     private static Component nameOf(ItemStack stack) {

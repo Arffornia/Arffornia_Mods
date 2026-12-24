@@ -139,7 +139,11 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     }
 
     public InMemoryProgressionBackend putModelMilestone(String key, Map<String, String> title, int stage, String[] requires) {
-        modelMilestones.put(key, new ArfforniaApiDtos.ModelMilestone(key, stage, List.of(requires), title, null, null));
+        return putModelMilestone(new ArfforniaApiDtos.ModelMilestone(key, stage, List.of(requires), title, null, null));
+    }
+
+    public InMemoryProgressionBackend putModelMilestone(ArfforniaApiDtos.ModelMilestone milestone) {
+        modelMilestones.put(milestone.key(), milestone);
         return this;
     }
 

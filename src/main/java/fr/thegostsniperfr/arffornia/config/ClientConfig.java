@@ -13,10 +13,16 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue KEY_ALERT;
     public static final ModConfigSpec.EnumValue<MachineMotion> MACHINE_MOTION;
     public static final ModConfigSpec.BooleanValue MACHINE_AUTO_STATIC;
+    public static final ModConfigSpec.EnumValue<RocketQualityChoice> ROCKET_QUALITY;
 
     /** How much an open-machine screen moves: everything, only state changes (no arrival), or a still picture. */
     public enum MachineMotion {
         FULL, REDUCED, STATIC
+    }
+
+    /** How much smoke and detail the rocket show draws; AUTO follows the video settings and steps down when a flight is slow. */
+    public enum RocketQualityChoice {
+        AUTO, SMALL, MEDIUM, FULL
     }
 
     public enum HudCorner {
@@ -54,6 +60,11 @@ public final class ClientConfig {
         MACHINE_AUTO_STATIC = builder
                 .comment("Switch to a still picture by itself when frames take longer than 50 ms for 3 seconds.")
                 .define("autoStatic", true);
+        builder.pop();
+        builder.push("rocket");
+        ROCKET_QUALITY = builder
+                .comment("Smoke and detail of the rocket launches. AUTO follows the video settings and steps down when a launch is slow; /arffornia bench rocket measures which level suits this computer.")
+                .defineEnum("quality", RocketQualityChoice.AUTO);
         builder.pop();
         SPEC = builder.build();
     }

@@ -32,8 +32,8 @@ public final class ArfKit {
     public static final float DISPLAY = 14;
 
     public static final int GRID = ArfTokens.SPACE_1;
-    private static final int SIDEBAR_W = 72;
-    private static final int SIDEBAR_H = 32;
+    public static final int SIDEBAR_W = 72;
+    public static final int SIDEBAR_H = 32;
     public static final int PAD = ArfTokens.SPACE_2;
     public static final int CUT = ArfTokens.RADIUS_SM;
     /** The cut of a screen panel's two big corners. */
@@ -254,6 +254,13 @@ public final class ArfKit {
      * label on a flat plate.
      */
     public static void button(GuiGraphics g, int x, int y, int w, int h, Component label, Variant variant, boolean hovered, boolean active) {
+        int text = buttonPlate(g, x, y, w, h, label, variant, hovered, active);
+        Component shown = fit(label, Font.UI, BODY, w - (w >= 40 ? 2 * PAD : 4));
+        centredText(g, shown, Font.UI, BODY, x + w / 2f, y, h, text, TutorialPaint.Align.CENTER);
+    }
+
+    /** A {@link #button} without its label. Returns the colour the label takes. */
+    public static int buttonPlate(GuiGraphics g, int x, int y, int w, int h, Component label, Variant variant, boolean hovered, boolean active) {
         int text;
         int boundary;
         if (!active) {
@@ -273,9 +280,8 @@ public final class ArfKit {
             text = variant == Variant.GHOST && !hovered ? ArfTokens.TEXT_MUTED : ArfTokens.TEXT;
             boundary = CONTROL_BORDER;
         }
-        Component shown = fit(label, Font.UI, BODY, w - (w >= 40 ? 2 * PAD : 4));
-        centredText(g, shown, Font.UI, BODY, x + w / 2f, y, h, text, TutorialPaint.Align.CENTER);
         GuiLint.box(g, "button", x, y, w, h, boundary, ArfTokens.SURFACE, label.getString(), active);
+        return text;
     }
 
     /** The width a button needs for {@code label}, rounded up to the grid. */
@@ -296,15 +302,20 @@ public final class ArfKit {
 
     /** A tab of a given width (rows of tabs stretched to a panel). */
     public static void tab(GuiGraphics g, int x, int y, int w, Component label, boolean selected, boolean hovered) {
+        centredText(g, fit(label, Font.UI, BODY, w - 4), Font.UI, BODY, x + w / 2f, y, TAB_H - 2, tabPlate(g, x, y, w, label, selected, hovered),
+                TutorialPaint.Align.CENTER);
+    }
+
+    /** A {@link #tab} without its label. Returns the colour the label takes. */
+    public static int tabPlate(GuiGraphics g, int x, int y, int w, Component label, boolean selected, boolean hovered) {
         if (selected || hovered) {
             g.fill(x, y, x + w, y + TAB_H, selected ? ArfTokens.SURFACE_RAISED : 0x80000000 | (ArfTokens.SURFACE_RAISED & 0xFFFFFF));
         }
         if (selected || hovered) {
             g.fill(x, y + TAB_H - 2, x + w, y + TAB_H, selected ? ArfTokens.ACCENT : CONTROL_BORDER);
         }
-        centredText(g, fit(label, Font.UI, BODY, w - 4), Font.UI, BODY, x + w / 2f, y, TAB_H - 2, selected || hovered ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED,
-                TutorialPaint.Align.CENTER);
         GuiLint.box(g, "tab", x, y, w, TAB_H, selected ? ArfTokens.ACCENT : ArfTokens.TEXT_MUTED, ArfTokens.SURFACE, label.getString(), true);
+        return selected || hovered ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED;
     }
 
     /** The rule under a tab row, from {@code x} to {@code x + w}. */
@@ -328,17 +339,28 @@ public final class ArfKit {
         GuiLint.box(g, "well", x, y, w, h, ArfTokens.PLUM_700, ArfTokens.SURFACE, "", false);
     }
 
-    /** The 18x18 frame of a vanilla slot whose item sits at ({@code slotX}, {@code slotY}). */
-    public static void slot(GuiGraphics g, int slotX, int slotY) {
-        well(g, slotX - 1, slotY - 1, SLOT, SLOT);
+    static void paintSlot(Fill canvas, int slotX, int slotY, int ring) {
+        canvas.fill(slotX - 1, slotY - 1, slotX + SLOT, slotY + SLOT, ring);
+        canvas.fill(slotX, slotY, slotX + SLOT - 1, slotY + SLOT - 1, WELL);
     }
 
-    /** A selected or highlighted slot frame: the orange border. */
-    public static void slotSelected(GuiGraphics g, int slotX, int slotY) {
-        int x = slotX - 1;
-        int y = slotY - 1;
-        g.fill(x, y, x + SLOT, y + SLOT, ArfTokens.ACCENT);
-        g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, 0xFF2A1A12);
+    /**
+     * The frame of a vanilla slot whose item sits at ({@code slotX}, {@code slotY}). It is one pixel wider than the
+     * {@link #SLOT} pitch, so two slots side by side share one border line, as thin between them as around them.
+     */
+    public static void slot(GuiGraphics g, int slotX, int slotY) {
+        slot(g, slotX, slotY, ArfTokens.PLUM_700);
+    }
+
+    /** {@link #slot} with a border of {@code ring}: draw it after its neighbours, whose shared line it recolours. */
+    public static void slot(GuiGraphics g, int slotX, int slotY, int ring) {
+        paintSlot(g::fill, slotX, slotY, ring);
+        GuiLint.box(g, "slot", slotX - 1, slotY - 1, SLOT + 1, SLOT + 1, ring, ArfTokens.SURFACE, "", false);
+    }
+
+    /** A plate over the inside of a slot, up to its border. */
+    public static void slotPlate(GuiGraphics g, int slotX, int slotY, int colour) {
+        g.fill(slotX, slotY, slotX + SLOT - 1, slotY + SLOT - 1, colour);
     }
 
     /** A horizontal progress bar: a well and its gold-to-orange fill, ends cut like the website's meters. */

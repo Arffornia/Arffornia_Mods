@@ -4,33 +4,42 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ArfKitSlotTest {
-    /** The hover highlight covers the item's 16x16: with a border on all four sides, it fills the well exactly. */
-    @Test
-    void aSlotIsAWellTheSizeOfItsItemInsideABorderOnAllFourSides() {
-        int[][] pixels = new int[ArfKit.SLOT][ArfKit.SLOT];
+    private static final int COLUMNS = 3;
 
-        ArfKit.paintWell((left, top, right, bottom, colour) -> {
-            for (int y = top; y < bottom; y++) {
-                for (int x = left; x < right; x++) {
-                    pixels[y][x] = colour;
+    /** The pixels of the row through the middle of slots side by side, one letter each: # border, . inside, space around. */
+    private static String rowThrough(List<Integer> drawOrder) {
+        int width = COLUMNS * ArfKit.SLOT + 5;
+        int[] row = new int[width];
+        int middle = ArfKit.SLOT / 2;
+        for (int column : drawOrder) {
+            ArfKit.paintSlot((left, top, right, bottom, colour) -> {
+                for (int x = left; x < right && top <= middle && middle < bottom; x++) {
+                    row[x] = colour;
                 }
-            }
-        }, 0, 0, ArfKit.SLOT, ArfKit.SLOT);
-
-        int last = ArfKit.SLOT - 1;
-        List<String> wrong = new ArrayList<>();
-        for (int y = 0; y <= last; y++) {
-            for (int x = 0; x <= last; x++) {
-                boolean isBorder = x == 0 || y == 0 || x == last || y == last;
-                if (pixels[y][x] != (isBorder ? ArfTokens.PLUM_700 : ArfKit.WELL)) {
-                    wrong.add(x + "," + y);
-                }
-            }
+            }, 3 + column * ArfKit.SLOT, 1, ArfTokens.PLUM_700);
         }
-        assertEquals(List.of(), wrong);
+        return IntStream.of(row).mapToObj(colour -> colour == ArfTokens.PLUM_700 ? "#" : colour == ArfKit.WELL ? "." : " ").collect(Collectors.joining());
+    }
+
+    @Test
+    void slotsSideBySideShareOneBorderLineAsThinAsTheOuterOnes() {
+        String inside = ".".repeat(ArfKit.SLOT - 1);
+
+        String row = rowThrough(List.of(0, 1, 2));
+
+        assertEquals("  " + "#" + (inside + "#").repeat(COLUMNS) + "  ", row);
+    }
+
+    @Test
+    void theOrderSlotsAreDrawnInDoesNotChangeTheirBorders() {
+        List<Integer> reversed = new ArrayList<>(List.of(2, 1, 0));
+
+        assertEquals(rowThrough(List.of(0, 1, 2)), rowThrough(reversed));
     }
 }

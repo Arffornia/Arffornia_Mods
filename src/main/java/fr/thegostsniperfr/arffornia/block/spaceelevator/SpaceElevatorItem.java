@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
@@ -63,7 +64,12 @@ public class SpaceElevatorItem extends BlockItem {
                 return Optional.of(Component.translatable("chat.arffornia.space_elevator.team_has_one", pos.getX(), pos.getY(), pos.getZ()));
             }
         }
-        return ElevatorSite.check(level, context.getClickedPos(), facingFor(context)).problem();
+        Optional<Component> problem = ElevatorSite.check(level, context.getClickedPos(), facingFor(context)).problem();
+        if (problem.isEmpty() && level instanceof ServerLevel server && context.getPlayer() instanceof ServerPlayer player) {
+            return SiteLand.problem(server, Progressions.activeProgressionOf(player), player,
+                    ElevatorLayout.all().stream().map(cell -> ElevatorLayout.toWorld(context.getClickedPos(), facingFor(context), cell.local())).toList());
+        }
+        return problem;
     }
 
     /** The controller faces the player who places it; the Elevator stands behind it. */

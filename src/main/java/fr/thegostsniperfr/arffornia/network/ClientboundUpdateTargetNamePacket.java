@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -14,8 +15,10 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * The HUD's goal line. A milestone name is a {@link Component} so the server can send either a literal name (website
  * data) or a translation key for a fallback; the client renders it in its own language.
+ *
+ * @param hasSite the team has a launch site somewhere, also where this client has no chunk of it
  */
-public record ClientboundUpdateTargetNamePacket(Kind kind, Component targetName) implements CustomPacketPayload {
+public record ClientboundUpdateTargetNamePacket(Kind kind, Component targetName, boolean hasSite) implements CustomPacketPayload {
     public enum Kind {
         MILESTONE,
         /** The team has no open target: the line asks to choose one and shows the graph's key. */
@@ -31,19 +34,24 @@ public record ClientboundUpdateTargetNamePacket(Kind kind, Component targetName)
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundUpdateTargetNamePacket> STREAM_CODEC = StreamCodec.composite(
             NeoForgeStreamCodecs.enumCodec(Kind.class), ClientboundUpdateTargetNamePacket::kind,
             ComponentSerialization.STREAM_CODEC, ClientboundUpdateTargetNamePacket::targetName,
+            ByteBufCodecs.BOOL, ClientboundUpdateTargetNamePacket::hasSite,
             ClientboundUpdateTargetNamePacket::new
     );
 
     public static ClientboundUpdateTargetNamePacket milestone(Component name) {
-        return new ClientboundUpdateTargetNamePacket(Kind.MILESTONE, name);
+        return new ClientboundUpdateTargetNamePacket(Kind.MILESTONE, name, false);
     }
 
     public static ClientboundUpdateTargetNamePacket choose() {
-        return new ClientboundUpdateTargetNamePacket(Kind.CHOOSE, Component.translatable("hud.arffornia.target.choose"));
+        return new ClientboundUpdateTargetNamePacket(Kind.CHOOSE, Component.translatable("hud.arffornia.target.choose"), false);
     }
 
     public static ClientboundUpdateTargetNamePacket tour() {
-        return new ClientboundUpdateTargetNamePacket(Kind.TOUR, Component.translatable("hud.arffornia.target.tour"));
+        return new ClientboundUpdateTargetNamePacket(Kind.TOUR, Component.translatable("hud.arffornia.target.tour"), false);
+    }
+
+    public ClientboundUpdateTargetNamePacket withSite(boolean hasSite) {
+        return new ClientboundUpdateTargetNamePacket(kind, targetName, hasSite);
     }
 
     public static void handle(final ClientboundUpdateTargetNamePacket packet, final IPayloadContext context) {

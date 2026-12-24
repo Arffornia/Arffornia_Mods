@@ -28,7 +28,10 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -82,6 +85,11 @@ public final class TeamGoalGameTests {
 
     private static String shown(String name, int id) {
         return "MILESTONE:" + key(name, id);
+    }
+
+    /** A connected player of team {@code progressionId}; take them out of the player list when done. */
+    static ServerPlayer join(GameTestHelper helper, int progressionId) {
+        return member(helper, progressionId).player();
     }
 
     private static Member member(GameTestHelper helper, int progressionId) {
@@ -225,6 +233,8 @@ public final class TeamGoalGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(elevator.getCachedMilestoneDetails() != null, "The Elevator knows the target"))
                 .thenExecute(() -> {
                     backend().forgetMilestone(key("first", id));
+                    // Another language is another read: the last one is still fresh.
+                    courier.player().updateOptions(new ClientInformation("fr_fr", 2, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false));
                     ElevatorGoals.refreshOpen(server, id);
                 })
                 .thenExecuteAfter(5, () -> {

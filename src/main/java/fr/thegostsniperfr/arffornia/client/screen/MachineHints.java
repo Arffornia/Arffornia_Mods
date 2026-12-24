@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.screen;
 
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import fr.thegostsniperfr.arffornia.progression.Stages;
@@ -99,12 +100,12 @@ public final class MachineHints {
 
     /** A faded item on the light plate, with its count when more than one is needed. */
     public static void draw(GuiGraphics graphics, ItemStack hint, int x, int y) {
-        graphics.fill(x, y, x + 16, y + 16, PLATE);
+        ArfKit.slotPlate(graphics, x, y, PLATE);
         graphics.renderFakeItem(hint, x, y);
         graphics.pose().pushPose();
         // over the hint item (about z 158), under the stack counts of the slots beside it (z 200)
         graphics.pose().translate(0, 0, 160);
-        graphics.fill(x, y, x + 16, y + 16, VEIL);
+        ArfKit.slotPlate(graphics, x, y, VEIL);
         graphics.pose().popPose();
         graphics.renderItemDecorations(Minecraft.getInstance().font, hint, x, y);
     }

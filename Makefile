@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: scene-gifs scene-gpu perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
+.PHONY: rocket-model rocket-demo rocket-demo-check scene-gifs scene-gpu perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -103,7 +103,7 @@ GUI_LINT_OUT ?= $(CURDIR)/build/gui-lint
 
 GUI_LINT_LANGS ?= en_us fr_fr
 
-## gui-lint: every Arffornia screen and the HUD at GUI scales 1-4 (1080p), 4 (1280x960) and auto (4K), EN and FR, then the checker (tools/gui-lint); report in GUI_LINT_OUT/report.md
+## gui-lint: every Arffornia screen and the HUD at GUI scales 1-4 (1080p), 4 (1280x960) and auto (4K), EN and FR, then the checker (tools/gui-lint); report in GUI_LINT_OUT/report.md. GUI_LINT_ONLY=toast,hud shoots only the screens whose name starts so
 gui-lint:
 	rm -rf $(GUI_LINT_OUT)/shots $(GUI_LINT_OUT)/diagnostics $(GUI_LINT_OUT)/retries.md run/screens/saves/arffornia-gui-lint*
 	mkdir -p run/screens/mods
@@ -113,7 +113,7 @@ gui-lint:
 	for lang in $(GUI_LINT_LANGS); do \
 		printf 'onboardAccessibility:false\nlang:%s\nguiScale:2\ntutorialStep:none\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nrenderDistance:4\n' $$lang > run/screens/options.txt && \
 		tools/gui-lint/watch-client.sh $(GUI_LINT_OUT) $$lang \
-			$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots || exit 1; \
+			$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintOut=$(GUI_LINT_OUT)/shots -PguiLintOnly=$(GUI_LINT_ONLY) || exit 1; \
 	done
 	$(MAKE) gui-lint-check
 
@@ -218,10 +218,12 @@ capsule-preview:
 	done
 	ls -la $(CAPSULE_GIFS)
 
-## scene-gpu: the scene on a headless weston with the real GPU (frame times worth comparing, 1080p window, SCENE_FPS_FRAMES frames per _fps shot); never on the desktop
+## scene-gpu: the scene on a headless weston with the real GPU (frame times worth comparing, SCENE_WIDTH x SCENE_HEIGHT window, SCENE_FPS_FRAMES frames per _fps shot); never on the desktop
 SCENE_FPS_FRAMES ?= 1500
+SCENE_WIDTH ?= 1920
+SCENE_HEIGHT ?= 1080
 scene-gpu:
-	ARF_GPU_WIDTH=1920 ARF_GPU_HEIGHT=1080 $(MAKE) scene SCENE=$(SCENE) SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) XVFB_RUN=$(CURDIR)/tools/perf/gpu-run.sh GRADLE_ARGS="$(GRADLE_ARGS) -PsceneFpsFrames=$(SCENE_FPS_FRAMES)"
+	ARF_GPU_WIDTH=$(SCENE_WIDTH) ARF_GPU_HEIGHT=$(SCENE_HEIGHT) $(MAKE) scene SCENE=$(SCENE) SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) XVFB_RUN=$(CURDIR)/tools/perf/gpu-run.sh GRADLE_ARGS="$(GRADLE_ARGS) -PsceneFpsFrames=$(SCENE_FPS_FRAMES) -PsceneWidth=$(SCENE_WIDTH) -PsceneHeight=$(SCENE_HEIGHT)"
 
 ## scene-gifs: one GIF per frame sequence (<name>_00.png, <name>_01.png...) of the last scene in SCENE_OUT, 33 ms a frame as shot, the first frame held 0.3 s and the last 1.2 s, GIF_WIDTH px wide, into SCENE_GIFS
 SCENE_GIFS ?= $(SCENE_OUT)/gifs
@@ -235,7 +237,29 @@ scene-gifs:
 	done
 	ls -la $(SCENE_GIFS)
 
-## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|machine_brick|hand_blocks|ports|hand_machines|machine_smelter|machine_assembler|first_open|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## rocket-model: bakes the rocket site (meshes, texture, ports, collision, reference motion) from commit ROCKET_REF of the checkout ASSETS
+ROCKET_REF ?= HEAD
+rocket-model: ROCKET_SRC := $(CURDIR)/build/rocket-model
+rocket-model:
+	rm -rf $(ROCKET_SRC) && mkdir -p $(ROCKET_SRC)
+	git -C $(ASSETS) archive --output=$(ROCKET_SRC)/assets.tar $(ROCKET_REF) concepts/space-elevator-2
+	tar xf $(ROCKET_SRC)/assets.tar -C $(ROCKET_SRC) --strip-components=2
+	python3 tools/rocket/bake.py $(ROCKET_SRC)/models/c6_rocket.bbmodel $(ROCKET_SRC)
+	node tools/rocket/golden.mjs $(ROCKET_SRC) > src/test/resources/rocket/motion.txt
+	python3 tools/elevator/platform.py
+	git -C $(ASSETS) rev-parse $(ROCKET_REF) > tools/rocket/model-commit.txt
+
+## rocket-demo: opens the game on the desktop in a clearing of a generated landscape with the Space Elevator kit, its materials, the first goals of the real progression and a Create belt; DEMO_RENDER_DISTANCE chunks are drawn
+DEMO_RENDER_DISTANCE ?= 16
+DEMO_DISPLAY ?= $(CURDIR)/tools/scene/on-desktop.sh
+rocket-demo:
+	$(MAKE) scene SCENE=rocket_demo SCENE_LANG=$(SCENE_LANG) SCENE_RENDER_DISTANCE=$(DEMO_RENDER_DISTANCE) XVFB_RUN=$(DEMO_DISPLAY)
+
+## rocket-demo-check: plays the demo by itself on a headless weston with the real GPU, from the kit to the bigger site, and writes a picture per step into SCENE_OUT; fails when a step never ends
+rocket-demo-check:
+	ARF_GPU_WIDTH=$(SCENE_WIDTH) ARF_GPU_HEIGHT=$(SCENE_HEIGHT) $(MAKE) rocket-demo SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) DEMO_DISPLAY=$(CURDIR)/tools/perf/gpu-run.sh GRADLE_ARGS="$(GRADLE_ARGS) -PscenePilot=true"
+
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|machine_brick|rocket|rocket_details|rocket_fps|rocket_live|rocket_play|rocket_film|rocket_bench|hand_blocks|ports|hand_machines|machine_smelter|machine_assembler|first_open|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia
@@ -245,18 +269,20 @@ scene:
 	test -f $(MEKANISM_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(MEKANISM_JAR) $(MEKANISM_URL)
 	echo "$(MEKANISM_SHA1)  $(MEKANISM_JAR)" | sha1sum -c --quiet
 	if [ "$(SCENE)" = gifts ]; then \
+		test ! -f $(AE2_JAR).unused || mv $(AE2_JAR).unused $(AE2_JAR); \
 		test -f $(AE2_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(AE2_JAR) $(AE2_URL); \
 		echo "$(AE2_SHA1)  $(AE2_JAR)" | sha1sum -c --quiet; \
-	else rm -f $(AE2_JAR); fi
-	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = hand_machines ] || [ "$(SCENE)" = machine_smelter ] || [ "$(SCENE)" = machine_assembler ] || [ "$(SCENE)" = gifts ]; then \
+	else test ! -f $(AE2_JAR) || mv $(AE2_JAR) $(AE2_JAR).unused; fi
+	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = hand_machines ] || [ "$(SCENE)" = machine_smelter ] || [ "$(SCENE)" = machine_assembler ] || [ "$(SCENE)" = gifts ] || [ "$(SCENE)" = rocket_demo ]; then \
+		test ! -f $(CREATE_JAR).unused || mv $(CREATE_JAR).unused $(CREATE_JAR); \
 		test -f $(CREATE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(CREATE_JAR) $(CREATE_URL); \
 		echo "$(CREATE_SHA1)  $(CREATE_JAR)" | sha1sum -c --quiet; \
-	else rm -f $(CREATE_JAR); fi
+	else test ! -f $(CREATE_JAR) || mv $(CREATE_JAR) $(CREATE_JAR).unused; fi
 	printf 'earlyWindowWidth = 1600\nearlyWindowHeight = 900\n' > $(SCENE_DIR)/config/fml.toml
 	printf 'onboardAccessibility:false\nrenderDistance:$(SCENE_RENDER_DISTANCE)\nsimulationDistance:$(SCENE_RENDER_DISTANCE)\nmaxFps:260\nenableVsync:false\npauseOnLostFocus:false\ntutorialStep:none\nlang:$(SCENE_LANG)\n' > $(SCENE_DIR)/options.txt
 	cd tools/scene/recipe-pack && python3 -c "import sys,zipfile,pathlib; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.write(p) for p in sorted(pathlib.Path('.').rglob('*')) if p.is_file()]" $(CURDIR)/$(SCENE_DIR)/arffornia/recipe-pack.zip
 	$(XVFB_RUN) -a -s "-screen 0 1600x900x24" $(GRADLE) $(GRADLE_ARGS) runClientScene -Pscene=$(SCENE) -PsceneOut=$(SCENE_OUT)
-	cat $(SCENE_OUT)/shots.txt
+	[ "$(SCENE)" = rocket_demo ] || cat $(SCENE_OUT)/shots.txt
 
 TUT ?= new_player
 # NO_SKIP=1: a failed step ends the run instead of being skipped, so a pass means the tutorial was played without a skip.

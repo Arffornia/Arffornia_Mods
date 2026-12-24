@@ -67,6 +67,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     private static final int IDLE_AFTER_TICKS = 20;
     private static final int CRAFT_OVER_AFTER_TICKS = 3;
     private static final String LAYOUT_TAG = "layout";
+    private static final String PACKED_PARTS_TAG = "packedParts";
     private static final int NOTICE_RANGE = 32;
 
     private BlockState original = Blocks.AIR.defaultBlockState();
@@ -518,6 +519,9 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         for (Tag entry : tag.getList("parts", Tag.TAG_INT_ARRAY)) {
             NbtUtils.readBlockPos(wrap(entry), "pos").ifPresent(loaded::add);
         }
+        for (long packed : tag.getLongArray(PACKED_PARTS_TAG)) {
+            loaded.add(BlockPos.of(packed));
+        }
         parts = List.copyOf(loaded);
         bounds = null;
         List<BlockPos> drives = new ArrayList<>();
@@ -552,9 +556,8 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         tag.put("original", NbtUtils.writeBlockState(original));
-        ListTag list = new ListTag();
-        parts.forEach(pos -> list.add(NbtUtils.writeBlockPos(pos)));
-        tag.put("parts", list);
+        // half the bytes of the saved form: this goes out each time the machine starts or stops
+        tag.putLongArray(PACKED_PARTS_TAG, parts.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putBoolean("mirrored", mirrored);
         tag.putInt("units", units);
         tag.putBoolean("working", working);

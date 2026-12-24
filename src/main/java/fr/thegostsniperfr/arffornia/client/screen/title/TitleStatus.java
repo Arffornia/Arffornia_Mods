@@ -3,7 +3,10 @@ package fr.thegostsniperfr.arffornia.client.screen.title;
 import com.mojang.logging.LogUtils;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -14,6 +17,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.ServerStatusPinger;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.LevelSummary;
 import org.slf4j.Logger;
 
 /**
@@ -28,6 +33,7 @@ final class TitleStatus {
     enum Server { CHECKING, ONLINE, OFFLINE, NONE }
 
     static final long TIMEOUT_MS = 3000;
+    static final long RETRY_MS = 15_000;
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final ExecutorService PINGS = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "Arffornia title ping");
@@ -45,7 +51,10 @@ final class TitleStatus {
     @Nullable private ArfforniaApiDtos.NewsHeadline cachedNews;
     @Nullable private String cachedNewsLanguage;
     @Nullable private final ServerData server;
-    private final long startedAt = Util.getMillis();
+    private final CompletableFuture<Optional<String>> lastWorld;
+    private long attemptAt;
+    private boolean retried;
+    @Nullable private Server pretended;
     private volatile boolean pinged;
     private volatile boolean failed;
     private volatile Map<String, String> motd = Map.of();
@@ -56,17 +65,8 @@ final class TitleStatus {
         ServerList list = new ServerList(minecraft);
         list.load();
         this.server = list.size() > 0 ? list.get(0) : null;
-        if (server != null) {
-            ServerData target = server;
-            PINGS.execute(() -> {
-                try {
-                    pinger.pingServer(target, () -> {}, this::onPinged);
-                } catch (Exception e) {
-                    LOGGER.debug("Title screen ping of {} failed: {}", target.ip, e.toString());
-                    failed = true;
-                }
-            });
-        }
+        ping();
+        this.lastWorld = lastWorld(minecraft.getLevelSource());
         if (progression == null) {
             String uuid = minecraft.getUser().getProfileId().toString().replace("-", "");
             progression = ArfforniaApiService.getInstance().http()
@@ -75,6 +75,44 @@ final class TitleStatus {
                     .exceptionally(e -> null);
         }
         refreshNews(minecraft.getLanguageManager().getSelected());
+    }
+
+    private void ping() {
+        attemptAt = Util.getMillis();
+        failed = false;
+        if (server == null) return;
+        ServerData target = server;
+        PINGS.execute(() -> {
+            try {
+                pinger.pingServer(target, () -> {}, this::onPinged);
+            } catch (Exception e) {
+                LOGGER.debug("Title screen ping of {} failed: {}", target.ip, e.toString());
+                failed = true;
+            }
+        });
+    }
+
+    /** The name of the world played last; reads that one world only, off the render thread. */
+    private static CompletableFuture<Optional<String>> lastWorld(LevelStorageSource worlds) {
+        return CompletableFuture.supplyAsync(() -> worlds.findLevelCandidates().levels().stream()
+                        .max(Comparator.comparingLong(w -> w.dataFile().toFile().lastModified())), Util.backgroundExecutor())
+                .thenCompose(newest -> newest.isEmpty() ? CompletableFuture.completedFuture(List.<LevelSummary>of())
+                        : worlds.loadLevelSummaries(new LevelStorageSource.LevelCandidates(List.of(newest.get()))))
+                .thenApply(found -> found.stream().findFirst().map(LevelSummary::getLevelName))
+                .exceptionally(e -> {
+                    LOGGER.debug("No last world for the title screen: {}", e.toString());
+                    return Optional.empty();
+                });
+    }
+
+    Optional<String> lastWorld() {
+        return lastWorld.getNow(Optional.empty());
+    }
+
+    /** Fixes the server's state and the player's progression for the screen tests; null keeps the real one. */
+    void pretend(@Nullable Server state, @Nullable ArfforniaApiDtos.ProgressionState shown) {
+        pretended = state;
+        if (shown != null) progression = CompletableFuture.completedFuture(shown);
     }
 
     /** Render thread only, like the static futures it replaces. */
@@ -108,6 +146,11 @@ final class TitleStatus {
 
     void tick() {
         pinger.tick();
+        if (serverState() == Server.OFFLINE && pretended == null && Util.getMillis() - attemptAt >= RETRY_MS) {
+            retried = true;
+            pinger.removeAll();
+            ping();
+        }
     }
 
     void close() {
@@ -120,11 +163,17 @@ final class TitleStatus {
     }
 
     Server serverState() {
+        if (pretended != null) return pretended;
         if (server == null) return Server.NONE;
         // The pinger calls back only after a full status + pong exchange.
         if (pinged) return Server.ONLINE;
-        if (failed || Util.getMillis() - startedAt > TIMEOUT_MS) return Server.OFFLINE;
+        if (failed || retried || Util.getMillis() - attemptAt > TIMEOUT_MS) return Server.OFFLINE;
         return Server.CHECKING;
+    }
+
+    /** Until the next try at an unreachable server. */
+    int retrySeconds() {
+        return pretended != null ? 12 : (int) Math.max(1, (attemptAt + RETRY_MS - Util.getMillis() + 999) / 1000);
     }
 
     /** The splash line per language from this screen's ping, empty until it answered. */
@@ -133,6 +182,7 @@ final class TitleStatus {
     }
 
     int onlinePlayers() {
+        if (pretended != null) return 3;
         return server != null && server.players != null ? server.players.online() : 0;
     }
 

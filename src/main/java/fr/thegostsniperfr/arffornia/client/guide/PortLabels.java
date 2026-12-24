@@ -176,6 +176,12 @@ final class PortLabels {
                 .map(label -> label.block).findFirst();
     }
 
+    /** The middle of the top edge of the label at (x, y), when its port is on a side the player does not see. */
+    Optional<Vec2> hiddenAt(double x, double y) {
+        return labels.stream().filter(label -> !label.isFacing && at(x, y).filter(block -> block == label.block).isPresent())
+                .map(label -> new Vec2(label.left(width) + label.width / 2, label.y)).findFirst();
+    }
+
     void draw(GuiGraphics g, @Nullable Block lit) {
         for (Label label : labels) {
             Vec2 from = label.start(width, label.y);

@@ -26,6 +26,8 @@ import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialTrail;
 import fr.thegostsniperfr.arffornia.client.web.PlaythroughWeb;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
+import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
+import fr.thegostsniperfr.arffornia.multiblock.FirstLine;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.client.Minecraft;
@@ -50,6 +52,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
@@ -991,7 +994,13 @@ public final class PlaythroughRun {
                 }
             }
             case "type" -> hands.type(text(action.get("text")));
-            case "click_text" -> hands.clickText(text(action.get("text")), 5000);
+            case "click_text" -> {
+                if (action.has("row")) {
+                    hands.clickTextBeside(text(action.get("row")), text(action.get("text")));
+                } else {
+                    hands.clickText(text(action.get("text")), 5000);
+                }
+            }
             case "expect_guide" -> expectGuide(hands, action);
             case "click_widget" -> hands.clickWidget(action.get("id").getAsString());
             case "expect_widget" -> {
@@ -1055,9 +1064,10 @@ public final class PlaythroughRun {
             case "select" -> hands.select(action.get("item").getAsString());
             case "place" -> {
                 hands.select(action.get("item").getAsString());
-                hands.place(target(hands, action.get("target").getAsString()),
-                        action.has("against") ? Direction.byName(action.get("against").getAsString()) : null);
+                BlockPos at = target(hands, action.get("target").getAsString());
+                hands.place(at, action.has("against") ? side(hands, at, action.get("against").getAsString()) : null);
             }
+            case "build" -> hands.useWhileItPlaces(target(hands, action.get("target").getAsString()));
             case "place_ghosts" -> placeGhosts(hands);
             case "take_all" -> hands.takeAll(action.has("item") ? action.get("item").getAsString() : null);
             case "deposit" -> {
@@ -1218,6 +1228,13 @@ public final class PlaythroughRun {
             var box = highlights.get(n).box();
             return BlockPos.containing(box.getCenter());
         }
+        if (target.startsWith("line:")) {
+            return linePlace(hands, offset(target.substring("line:".length())));
+        }
+        if (target.startsWith("block:") && target.contains("+")) {
+            int plus = target.indexOf('+');
+            return target(hands, target.substring(0, plus)).offset(offset(target.substring(plus + 1)));
+        }
         if (target.startsWith("block:")) {
             ResourceLocation id = ResourceLocation.parse(target.substring("block:".length()));
             var block = BuiltInRegistries.BLOCK.get(id);
@@ -1271,6 +1288,36 @@ public final class PlaythroughRun {
             return pinned;
         }
         throw new IllegalArgumentException("unknown target " + target);
+    }
+
+    private BlockPos lineController;
+    private Direction lineFront;
+
+    /** A place of the machine sheet's picture of a whole line ({@link FirstLine}), from where the player put its Assembler Controller, the first part to build. */
+    private BlockPos linePlace(Hands hands, BlockPos inPicture) {
+        if (lineController == null) {
+            lineController = target(hands, "block:arffornia:assembler_controller");
+            lineFront = hands.client(() -> Minecraft.getInstance().level.getBlockState(lineController).getValue(ControllerBlock.FACING));
+        }
+        Rotation turn = switch (lineFront) {
+            case EAST -> Rotation.CLOCKWISE_90;
+            case SOUTH -> Rotation.CLOCKWISE_180;
+            case WEST -> Rotation.COUNTERCLOCKWISE_90;
+            default -> Rotation.NONE;
+        };
+        return lineController.offset(inPicture.subtract(FirstLine.ASSEMBLER_CONTROLLER).rotate(turn));
+    }
+
+    private static BlockPos offset(String numbers) {
+        String[] parts = numbers.split(",");
+        return new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+    }
+
+    /** The side of {@code at} a block is clicked on: a direction's name, or the neighbour as a target. */
+    private Direction side(Hands hands, BlockPos at, String against) {
+        Direction named = Direction.byName(against);
+        BlockPos step = named == null ? target(hands, against).subtract(at) : BlockPos.ZERO;
+        return named == null ? Direction.fromDelta(step.getX(), step.getY(), step.getZ()) : named;
     }
 
     private static BlockPos pinnedHologram() {

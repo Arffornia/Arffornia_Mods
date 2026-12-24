@@ -52,6 +52,9 @@ public final class ComponentRecipeProvider implements DataProvider {
 
     private static List<Recipe> recipes() {
         List<Recipe> list = new ArrayList<>();
+        // The first goal needs plates before Create's press unlocks, and the small pack has no Engineer's Hammer.
+        list.add(new Recipe("iron_sheet_manual_only", "create:iron_sheet", List.of("create"),
+                flatten(times(2, tag("c:ingots/iron")), item(own("wrench")))));
         list.add(new Recipe("drive_core_manual_only", own("drive_core"), List.of("create"),
                 flatten(times(2, item("create:andesite_alloy")), IRON_PLATE)));
         list.add(recipe("osmium_lattice", List.of("mekanism", "create"), times(2, tag("c:ingots/osmium")), REDSTONE, IRON_PLATE));
@@ -99,7 +102,6 @@ public final class ComponentRecipeProvider implements DataProvider {
     /** The basics' Assembler recipes, at {@code recipe/assembler/<name>.json}: each base, then its alternatives. */
     private static List<MachineRecipe> assemblerRecipes() {
         List<MachineRecipe> list = new ArrayList<>();
-        // Create's press is locked until the tour's first automation, and the tour's first Drive Cores need a plate.
         list.add(assembler("iron_sheet", "forming", List.of("create"), List.of(), entries(2, tag("c:ingots/iron")),
                 0, "create:iron_sheet", 1, 200));
 

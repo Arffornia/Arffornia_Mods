@@ -37,6 +37,11 @@ public abstract class MultiblockMasterBlock extends MachineBlock {
     public void checkShape(MultiblockShape shape) {
     }
 
+    /** Whether this machine has a use of its own, in code. Any other one is of no use in a pack that gives it no recipe. */
+    public boolean worksWithoutRecipes() {
+        return false;
+    }
+
     /** One {@code animateTick} of smoke from a chimney's mouth. */
     protected static void smoke(Level level, RandomSource random, Vec3 chimney) {
         // animateTick reaches one block only a few times a second, and rarely at 16 blocks: each call sends up three

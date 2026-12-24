@@ -163,20 +163,19 @@ public final class ComponentRecipeGameTests {
         helper.succeed();
     }
 
-    /** The hint of {@code first_steps/deliver_goal}: the press comes with a later goal, the hammer does not. */
+    /** The hint of {@code first_steps/deliver_goal}: the press comes with a later goal, and the small pack has no hammer. */
     @GameTest(template = PLATFORM)
-    public static void aDriveCoreNeedsNoPressWithAnEngineersHammer(GameTestHelper helper) {
+    public static void theWrenchFlattensIronAndStaysInTheGrid(GameTestHelper helper) {
         var manager = helper.getLevel().getRecipeManager();
-        var hammered = grid(helper, List.of("minecraft:iron_ingot", "immersiveengineering:hammer"));
+        var input = grid(helper, List.of("minecraft:iron_ingot", "minecraft:iron_ingot", "arffornia:wrench"));
 
-        var plate = manager.getRecipeFor(RecipeType.CRAFTING, hammered, helper.getLevel()).orElseThrow().value()
-                .assemble(hammered, helper.getLevel().registryAccess());
-        var plateId = BuiltInRegistries.ITEM.getKey(plate.getItem()).toString();
-        var core = grid(helper, List.of("create:andesite_alloy", "create:andesite_alloy", plateId));
-        var crafted = manager.getRecipeFor(RecipeType.CRAFTING, core, helper.getLevel()).orElseThrow().value()
-                .assemble(core, helper.getLevel().registryAccess());
+        var recipe = manager.getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel()).orElseThrow().value();
+        var plate = recipe.assemble(input, helper.getLevel().registryAccess());
+        var left = recipe.getRemainingItems(input).stream().filter(stack -> !stack.isEmpty()).toList();
 
-        helper.assertValueEqual(BuiltInRegistries.ITEM.getKey(crafted.getItem()).toString(), "arffornia:drive_core", "crafted from a hammered " + plateId);
+        helper.assertValueEqual(BuiltInRegistries.ITEM.getKey(plate.getItem()).toString(), "create:iron_sheet", "two ingots and the Wrench");
+        helper.assertTrue(left.size() == 1 && BuiltInRegistries.ITEM.getKey(left.getFirst().getItem()).toString().equals("arffornia:wrench"),
+                "the Wrench must stay in the grid, left: " + left);
         helper.succeed();
     }
 

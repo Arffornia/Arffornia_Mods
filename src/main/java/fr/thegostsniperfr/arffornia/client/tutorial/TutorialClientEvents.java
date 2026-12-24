@@ -11,6 +11,7 @@ import net.minecraft.client.gui.components.toasts.RecipeToast;
 import net.minecraft.client.gui.components.toasts.AdvancementToast;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.gui.PauseMenuButtons;
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
@@ -23,7 +24,9 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -39,6 +42,7 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import java.util.List;
@@ -57,6 +61,11 @@ public final class TutorialClientEvents {
             "InventoryScreen", "inventory",
             "CraftingScreen", "crafting_table",
             "MachineSheetScreen", "machine_sheet");
+
+    /** Between the pointer and a vanilla tooltip. */
+    private static final int TOOLTIP_GAP = 12;
+    /** The frame around its text. */
+    private static final int TOOLTIP_EDGE = 4;
 
     private static int hintHeld;
     private static boolean skipSent;
@@ -109,6 +118,29 @@ public final class TutorialClientEvents {
 
     static float holdProgress() {
         return hintHeld <= 2 || skipSent ? 0 : Math.min(1, hintHeld / (float) TutorialKeys.HOLD_TO_SKIP_TICKS);
+    }
+
+    /** A tooltip that would cover the tracker opens on the other side of the pointer, or above the tracker when it is too wide for that side. */
+    @SubscribeEvent
+    public static void onTooltip(RenderTooltipEvent.Pre event) {
+        ToastClearance.Area tracker = TutorialHud.trackerArea();
+        if (tracker == null || Minecraft.getInstance().screen == null) {
+            return;
+        }
+        int tooltipWidth = event.getComponents().stream().mapToInt(line -> line.getWidth(event.getFont())).max().orElse(0);
+        int tooltipHeight = event.getComponents().stream().mapToInt(ClientTooltipComponent::getHeight).sum() + 2;
+        ToastClearance.Area tooltip = new ToastClearance.Area(event.getX() + TOOLTIP_GAP - TOOLTIP_EDGE, event.getY() - TOOLTIP_GAP - TOOLTIP_EDGE,
+                tooltipWidth + 2 * TOOLTIP_EDGE, tooltipHeight + 2 * TOOLTIP_EDGE);
+        if (!tooltip.overlaps(tracker)) {
+            return;
+        }
+        int left = event.getX() - TOOLTIP_GAP - tooltipWidth;
+        int above = Mth.floor(tracker.y()) - TOOLTIP_EDGE - tooltipHeight;
+        if (left >= TOOLTIP_EDGE) {
+            event.setX(left - TOOLTIP_GAP);
+        } else if (above >= TOOLTIP_EDGE) {
+            event.setY(above + TOOLTIP_GAP);
+        }
     }
 
     @SubscribeEvent

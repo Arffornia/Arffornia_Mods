@@ -1,4 +1,4 @@
-# Tutorial playthroughs (spec 023): a dev client under Xvfb with llvmpipe plays new_player, first_steps and first_line with real
+# Tutorial playthroughs (spec 023): a dev client under Xvfb with llvmpipe plays new_player, first_steps, first_line and first_line_home with real
 # keys and mouse, no skip allowed. Runs on every PR that can change what a player does (main has no required checks:
 # agents merge only on green): the tutorials touch the engine, blocks, recipes, the elevator, screens and lang files,
 # so only top-level docs, docs/ and agent files are left out; in-game guide pages (*.md under src/) still run it.
@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tutorial: [new_player, first_steps, first_line]
+        tutorial: [new_player, first_steps, first_line, first_line_home]
     steps:
       - uses: actions/checkout@v7
         with:

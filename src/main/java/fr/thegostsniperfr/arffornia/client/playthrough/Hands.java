@@ -314,6 +314,19 @@ final class Hands {
         clickGui(found.centerX(), found.centerY(), "\"" + found.text() + "\"");
     }
 
+    /** Clicks the {@code text} on the row of a list that is named {@code row}. */
+    void clickTextBeside(String row, String text) {
+        waitFor(() -> named(row).findAny().isPresent() && named(text).findAny().isPresent(), 5000);
+        ScreenText.Drawn title = named(row).findFirst().orElseThrow(() -> new Blocked("no row \"" + row + "\" on screen " + run.screenName()));
+        ScreenText.Drawn found = named(text).min(Comparator.comparingDouble(d -> Math.abs(d.centerY() - title.centerY())))
+                .orElseThrow(() -> new Blocked("no text \"" + text + "\" on screen " + run.screenName()));
+        clickGui(found.centerX(), found.centerY(), "\"" + found.text() + "\" of \"" + row + "\"");
+    }
+
+    private static java.util.stream.Stream<ScreenText.Drawn> named(String text) {
+        return ScreenText.lastFrame().stream().filter(d -> d.text().trim().equalsIgnoreCase(text));
+    }
+
     /** A widget a tutorial outlines by id ({@code highlight widget}), clicked at its centre. */
     void clickWidget(String id) {
         int[] box = client(() -> mc.screen instanceof TutorialWidgetHost host ? host.tutorialWidget(id) : null);
@@ -569,6 +582,20 @@ final class Hands {
         run.shot("aim");
         press("key.use");
         sleep(HUMAN_PAUSE_MS);
+    }
+
+    /** Uses the controller at {@code pos} again and again, as long as each use puts a block of the inventory in its place. */
+    void useWhileItPlaces(BlockPos pos) {
+        use(pos);
+        for (int idle = 0; idle < 3; ) {
+            int before = client(this::carried);
+            press("key.use");
+            idle = waitFor(() -> carried() < before, 600) ? 0 : idle + 1;
+        }
+    }
+
+    private int carried() {
+        return mc.player.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
     }
 
     /** Uses the held item on {@code pos} again every few seconds until the player holds {@code id}, as someone waiting for a tank does. */

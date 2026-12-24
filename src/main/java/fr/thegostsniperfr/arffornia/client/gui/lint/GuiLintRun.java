@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
 import fr.thegostsniperfr.arffornia.client.rocket.SiteToast;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import net.minecraft.core.Direction;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
@@ -135,7 +136,7 @@ public final class GuiLintRun {
     private static final List<String> ONLY = List.of(System.getProperty("arffornia.guiLintOnly", "").split(","));
     private static final List<String> SCREENS = Stream.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "problem_report", "problem_report_limit", "problem_report_sent", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "goal_line_deliver", "toast", "site_toast", "launch_strip", "launch_strip_followed", "glyph_probe_display", "glyph_probe_ui",
+            "team_news", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "problem_report", "problem_report_limit", "problem_report_sent", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "goal_line_deliver", "toast", "site_toast", "launch_strip", "launch_strip_followed", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong").filter(name -> ONLY.stream().anyMatch(name::startsWith)).toList();
     /**
@@ -303,7 +304,7 @@ public final class GuiLintRun {
         mc.setScreen(null);
         Keybindings.OPEN_GRAPH_KEY.setToDefault();
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("site_toast") && !name.startsWith("launch_strip") && !UNDER_TOASTS.contains(name);
+        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("site_toast") && !name.equals("team_news") && !name.startsWith("launch_strip") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         TutorialHud.showDeliveryForTests(!name.equals("goal_line_deliver") ? null : ClientboundUpdateTargetNamePacket.milestone(say("Automated steel production", "Production d'acier automatisée")),
@@ -353,6 +354,8 @@ public final class GuiLintRun {
                 }
             }
             case "site_toast" -> SiteToast.show(new ClientboundSiteNoticePacket(ElevatorPhases.LAST, 2, true));
+            case "team_news" -> SiteToast.show(new ClientboundTeamNewsPacket(new ItemStack(ModItems.CRATE_KEY.get()), Component.translatable("toast.arffornia.stage_key.title", 2),
+                    List.of(Component.translatable("toast.arffornia.stage_key"))));
             case "launch_strip" -> TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
             case "launch_strip_followed" -> {
             }

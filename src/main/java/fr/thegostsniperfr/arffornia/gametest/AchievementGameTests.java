@@ -8,9 +8,12 @@ import fr.thegostsniperfr.arffornia.achievement.AchievementState;
 import fr.thegostsniperfr.arffornia.achievement.Achievements;
 import fr.thegostsniperfr.arffornia.achievement.InMemoryAchievementsClient;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.level.GameType;
@@ -56,6 +59,29 @@ public final class AchievementGameTests {
             helper.assertTrue(sentFor(player.getUUID(), "arffornia:some_assembly") == 1, "sent once, got " + sentFor(player.getUUID(), "arffornia:some_assembly"));
             helper.succeed();
         });
+    }
+
+    /** Alone in its batch: goals completed by other tests are told to every player online. */
+    @GameTest(template = "platform", batch = "launch_achievement")
+    public static void whatADeliveryUnlocksIsACardForEachMateAndNoChat(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        ServerPlayer earner = StageKeyGameTests.newPlayer(helper, team), mate = StageKeyGameTests.newPlayer(helper, team);
+        StageKeyGameTests.party(earner, mate);
+        earner.setGameMode(GameType.SURVIVAL);
+        Achievements.useCatalogue(AchievementCatalogue.bundled());
+        int before = LaunchEffectsGameTests.chat(earner).size() + LaunchEffectsGameTests.chat(mate).size();
+
+        Achievements.fire(earner, TriggerEvent.of("milestone_delivered", Map.of("milestone", "gametest/any", "all", false)));
+
+        int said = LaunchEffectsGameTests.chat(earner).size() + LaunchEffectsGameTests.chat(mate).size() - before;
+        long own = ClientPackets.sentTo(earner, ClientboundAchievementToastPacket.class).count(), news = ClientPackets.sentTo(mate, ClientboundTeamNewsPacket.class).count();
+        boolean isEarned = earner.getData(ModAttachments.ACHIEVEMENTS).has("arffornia:signed_delivered", 1);
+        StageKeyGameTests.leave(mate);
+        StageKeyGameTests.leave(earner);
+        helper.assertTrue(isEarned, "the first delivery is an achievement");
+        helper.assertTrue(own == 1 && news == 1, "a card for the earner and one for the mate, got " + own + " and " + news);
+        helper.assertTrue(said == 0, "no line of chat, got " + said);
+        helper.succeed();
     }
 
     @GameTest(template = "platform")

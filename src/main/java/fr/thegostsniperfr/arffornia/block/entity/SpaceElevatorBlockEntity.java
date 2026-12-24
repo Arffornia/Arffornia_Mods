@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Collections;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.achievement.Tier;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorClearance;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
@@ -36,6 +37,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
@@ -50,11 +52,9 @@ import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.server.MinecraftServer;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Containers;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -70,14 +70,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.FireworkExplosion;
-import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
@@ -91,6 +86,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvider {
     /** Players this close to the site read its news on screen, not in the chat. */
@@ -116,7 +113,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     /** While a goal is handed in, so the crane does not see the hold emptied under it. */
     private boolean handingIn;
     private boolean outdated;
-    /** From loading to the first tick: a site that still has no room to grow does not tell its team again. */
+    /** From loading until all its ground was seen: missing blocks are put back, and a site that still has no room to grow does not tell its team again. */
     private boolean justLoaded;
     private boolean isAwake;
     /** {@link Want#of} as it was at {@link #wantsAt}: a pipe asks many times a tick. */
@@ -317,17 +314,15 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         });
     }
 
-    private void launchRocket(RocketShow.Size size) {
-        if (phase < ElevatorPhases.LAST || !(level instanceof ServerLevel server)) {
-            return;
-        }
-        long now = server.getGameTime();
-        long wait = pad.launch(size, now);
+    /** Sends the rocket up, and returns what the launch line says of it to a player of the team. */
+    private Function<ServerPlayer, Optional<Component>> launchRocket(ServerLevel server, RocketShow.Size size) {
+        long wait = pad.launch(size, server.getGameTime());
         Component line = Component.translatable(wait < 0 ? "chat.arffornia.rocket.queued" : wait > 0 ? "chat.arffornia.rocket.loading"
                 : "chat.arffornia.rocket.launch." + size.getSerializedName(), (wait + 19) / 20);
         // Whoever is there sees the crane, the countdown and the strip; only a flight that has to wait needs words.
-        team().stream().filter(mate -> wait < 0 || !isWatching(mate)).forEach(mate -> mate.sendSystemMessage(line));
+        Set<ServerPlayer> told = team().stream().filter(mate -> wait < 0 || !isWatching(mate)).collect(Collectors.toSet());
         flightChanged();
+        return player -> told.contains(player) ? Optional.of(line) : Optional.empty();
     }
 
     /** The flight as it is now goes to the clients, and this block is called back at its end. */
@@ -377,6 +372,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (justLoaded && phase >= ElevatorPhases.FOUNDATION && isGroundLoaded(server, pad.level()) && servesATeam()) {
             repair(server);
         }
+        pad.settle(server.getGameTime());
         if (pad.isBusy(server.getGameTime())) {
             flightChanged();
         } else {
@@ -500,16 +496,16 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
     /**
      * Tells of a build step or of a bigger site, once: a notification for {@code builder} and for the team around the
-     * site, a line of chat for the rest of the team, and a word to anybody else who was moved.
+     * site, and to all of it when the site grew by itself; a line of chat for the rest of the team after a build step,
+     * and a word to anybody else who was moved.
      */
     private void announce(int builtPhase, int grownTo, Set<ServerPlayer> moved, @Nullable ServerPlayer builder) {
-        Component line = builtPhase == 0 ? Component.translatable("chat.arffornia.space_elevator.grown." + grownTo)
-                : Component.translatable("chat.arffornia.space_elevator.built", builder == null ? getDisplayName() : builder.getDisplayName(),
+        Component line = Component.translatable("chat.arffornia.space_elevator.built", builder == null ? getDisplayName() : builder.getDisplayName(),
                 ElevatorPhases.name(builtPhase), builtPhase, ElevatorPhases.LAST);
         Set<ServerPlayer> told = new HashSet<>();
         for (ServerPlayer mate : team()) {
             told.add(mate);
-            if (mate == builder || isWatching(mate)) {
+            if (builtPhase == 0 || mate == builder || isWatching(mate)) {
                 PacketDistributor.sendToPlayer(mate, new ClientboundSiteNoticePacket(builtPhase, grownTo, moved.contains(mate)));
             } else {
                 mate.sendSystemMessage(line.copy().withStyle(ChatFormatting.GREEN));
@@ -657,14 +653,13 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         Progressions.recordCompleted(server, progressionId, details.id());
         setChanged();
 
-        MilestoneAnnouncement.broadcast(server, player.getDisplayName(), milestoneKey, details.name());
+        Function<ServerPlayer, Optional<Component>> flight = mate -> Optional.empty();
         if (phase >= ElevatorPhases.LAST) {
-            launchRocket(size);
+            flight = launchRocket((ServerLevel) level, size);
         } else {
-            for (int i = 0; i < 2; i++) {
-                spawnFirework();
-            }
+            showFireworks(2);
         }
+        MilestoneAnnouncement.broadcast(server, player.getDisplayName(), milestoneKey, details.name(), flight);
         return result;
     }
 
@@ -673,9 +668,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         MilestoneResult result = TutorialSandbox.deliver(player, milestoneKey);
         cachedMilestoneDetails = null;
         setChanged();
-        for (int i = 0; i < 3; i++) {
-            spawnFirework();
-        }
+        showFireworks(3);
         return result;
     }
 
@@ -932,40 +925,21 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return (1 << lastPhase + 1) - 1;
     }
 
-    private void spawnFirework() {
-        if (this.level == null || this.level.isClientSide()) return;
-
-        ItemStack fireworkStack = new ItemStack(Items.FIREWORK_ROCKET);
-        RandomSource random = this.level.random;
-
-        FireworkExplosion.Shape shape = FireworkExplosion.Shape.values()[random.nextInt(FireworkExplosion.Shape.values().length)];
-        IntArrayList colors = new IntArrayList();
-        for (int i = 0; i < 1 + random.nextInt(4); i++) {
-            colors.add(DyeColor.byId(random.nextInt(16)).getFireworkColor());
+    /**
+     * Bursts above the launch post, as particles on the clients. A firework entity starts between the blocks of the
+     * post once the quay is built, explodes there at once and hurts who stands around.
+     */
+    private void showFireworks(int count) {
+        if (!(level instanceof ServerLevel server)) {
+            return;
         }
-
-        IntArrayList fadeColors = new IntArrayList();
-        if (random.nextBoolean()) {
-            for (int i = 0; i < 1 + random.nextInt(3); i++) {
-                fadeColors.add(DyeColor.byId(random.nextInt(16)).getFireworkColor());
-            }
+        RandomSource random = server.random;
+        for (int i = 0; i < count; i++) {
+            PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(worldPosition), new ClientboundAchievementFireworkPacket(
+                    worldPosition.getX() + 0.5 + random.triangle(0, 3), worldPosition.getY() + 8 + random.nextInt(4), worldPosition.getZ() + 0.5 + random.triangle(0, 3),
+                    Tier.values()[random.nextInt(Tier.values().length)].id()));
         }
-
-        FireworkExplosion explosion = new FireworkExplosion(shape, colors, fadeColors, true, true);
-
-        Fireworks fireworks = new Fireworks((byte) (1 + random.nextInt(3)), List.of(explosion));
-
-        fireworkStack.set(DataComponents.FIREWORKS, fireworks);
-
-        FireworkRocketEntity fireworkEntity = new FireworkRocketEntity(this.level,
-                this.worldPosition.getX() + 0.5,
-                this.worldPosition.getY() + 2.5,
-                this.worldPosition.getZ() + 0.5,
-                fireworkStack);
-
-        this.level.addFreshEntity(fireworkEntity);
     }
-
 
     @Override
     protected void saveAdditional(CompoundTag pTag, HolderLookup.Provider pRegistries) {

@@ -141,7 +141,8 @@ paths:
   which one is in). A new lamp class or a lost moving bone stops the export. A film: `make scene-gpu SCENE=rocket_film`. `ElevatorLayout` turns them into cells by level and build phase.
 - Levels: a finished site (three phases of `ElevatorPhases`, paid from its storage) follows the team's stage
   (`SpaceElevatorBlockEntity.grow`: stage 1 is level 0, stage 4 and later level 3), never under a flying rocket, and only when
-  every new cell is free; otherwise it stays as it is and tells the team what is in the way.
+  every new cell is free; otherwise it stays as it is and tells the team what is in the way. A claim counts as the team's
+  own by its last seen roster (`StageKeys.membersOf`), so a site also grows with nobody online.
 - Quay: `Want.of` lists what the goal then the next build phase still ask, on the server. Every port of a stand takes any
   of it, by pipe (`QuayIntake`, a plain item handler: hoppers, Create, AE2) or by hand (`QuayHand`), never more than asked,
   and gives nothing back. The ports of the winch, fuel and power plants take nothing yet. The module goes in its own port
@@ -153,6 +154,12 @@ paths:
   when the crane loads, and the flight that waits. It changes only on events; every pose is `RocketMotion.pose` of the world
   clock, so late joiners and restarts need nothing. The goal counts when the post is used; lift-off waits for the crane, or for
   the rocket to come back. The controller has no ticker: `scheduleTick` calls it back at the end of a flight.
+- After a load, `SiteWakeUps` calls the controller once its chunk ticks, then until all its ground was seen: the block tick
+  saved with a chunk still counts what was left at the unload. That is when a site repairs its own cells (`repair`).
+- News of a launch: one chat line per player (`MilestoneAnnouncement`, with what the rocket does for a teammate who does not
+  see it). Keys, gifts, a teammate's achievement and the grown site are cards (`ClientboundTeamNewsPacket`,
+  `ClientboundSiteNoticePacket`, drawn by `SiteToast`). Fireworks at the post are client particles: a firework entity
+  there hurts who stands at the post. GameTests: `LaunchEffectsGameTests`, `SiteLoadingGameTests`.
 - The part blocks draw nothing (the rocket renderer draws the site, `QuayRenderer` the boards and the module port). They
   cannot be mined while their controller stands: hardness -1 (what Create drills check), `MINING_HARDNESS` through
   `getDestroyProgress` for the console and orphans, and `ElevatorPartGuard` cancels the break event (creative players).

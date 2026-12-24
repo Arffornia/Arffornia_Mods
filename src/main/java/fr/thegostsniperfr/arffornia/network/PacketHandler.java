@@ -20,7 +20,7 @@ public final class PacketHandler {
     // 1.11: machine menu opens with a fuel slot and a tank (spec 028 Assembler); no new packet.
     // 1.12: tutorial menu and step name the member who leads the plot.
     // 1.13: problem reports: open the screen, the report, its screenshot in parts, the answer.
-    // 1.14: the rocket: notices of the launch site, and what the quay and the pad say in the Space Elevator's tag.
+    // 1.14: the rocket: notices of the launch site, cards of the team's news, and what the quay and the pad say in the Space Elevator's tag.
     private static final String PROTOCOL_VERSION = "1.14";
 
     @SubscribeEvent
@@ -51,6 +51,8 @@ public final class PacketHandler {
                 ClientboundSiteNoticePacket.STREAM_CODEC,
                 ClientboundSiteNoticePacket::handle
         );
+
+        registrar.playToClient(ClientboundTeamNewsPacket.TYPE, ClientboundTeamNewsPacket.STREAM_CODEC, ClientboundTeamNewsPacket::handle);
 
         registrar.playToClient(
                 ClientboundElevatorGoalPacket.TYPE,

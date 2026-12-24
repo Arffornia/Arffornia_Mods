@@ -4,6 +4,7 @@ import org.joml.Vector3f;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import java.util.Set;
@@ -64,6 +65,7 @@ public final class RocketClient {
         @SubscribeEvent
         static void onSetup(FMLClientSetupEvent event) {
             ClientboundSiteNoticePacket.showWith(SiteToast::show);
+            ClientboundTeamNewsPacket.showWith(SiteToast::show);
         }
     }
 

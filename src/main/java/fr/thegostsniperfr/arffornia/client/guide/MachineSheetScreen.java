@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
 import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
+import fr.thegostsniperfr.arffornia.client.jei.JeiLookup;
 import fr.thegostsniperfr.arffornia.client.multiblock.PartNames;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanView;
@@ -23,14 +24,14 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
 /** The sheet of a machine: what it looks like, whole, block by block or taken apart, and what the player still needs to build it. */
@@ -51,6 +52,8 @@ public final class MachineSheetScreen extends FitScreen {
     private static final int TAB_H = 19;
     private static final int FOOT = 25;
     private static final int RAIL_ROW = 27;
+    /** Under this height the text of two rows would touch. */
+    private static final int LOWEST_ROW = 13;
     private static final int VIEW_FILL = 0xFF17101A;
     private static final int VIEW_EDGE = 0xFF57465C;
     private static final int TIP_DEPTH = 400;
@@ -74,6 +77,10 @@ public final class MachineSheetScreen extends FitScreen {
     private int layer;
     private int recipe;
     private boolean hasTurned;
+    /** The list tab shows what to gather to craft the blocks, instead of the blocks. */
+    private boolean isRaw;
+    @Nullable
+    private SheetButton pinButton;
     @Nullable
     private Block selected;
     @Nullable
@@ -83,7 +90,7 @@ public final class MachineSheetScreen extends FitScreen {
     private int panelW;
     private int panelH;
     private boolean isWide;
-    private List<Integer> held = List.of();
+    private List<Stock.Need> listed = List.of();
 
     private MachineSheetScreen(MultiblockDefinition definition, @Nullable Screen parent) {
         super(definition.master().getName());
@@ -115,6 +122,7 @@ public final class MachineSheetScreen extends FitScreen {
                     screen.select(ModBlocks.FIREBOX.get());
                 }
                 case "card_assembler" -> screen.select(ModBlocks.ENERGY_INPUT_PORT.get());
+                case "materials", "materials_assembler" -> screen.showRaw(true);
                 case "recipes", "recipes_assembler" -> screen.showTab(Tab.RECIPES);
                 case "connect", "connect_assembler" -> screen.showTab(Tab.CONNECT);
                 default -> {
@@ -149,6 +157,7 @@ public final class MachineSheetScreen extends FitScreen {
 
     void showLayer(int layer) {
         this.layer = layer;
+        isRaw = false;
         selected = null;
         mode = mode == PlanView.Mode.MACHINE ? PlanView.Mode.BLOCKS : mode;
         tab = Tab.BLOCKS;
@@ -160,6 +169,26 @@ public final class MachineSheetScreen extends FitScreen {
         tab = shown;
         selected = null;
         refresh();
+    }
+
+    private void showRaw(boolean isRaw) {
+        this.isRaw = isRaw;
+        layer = 0;
+        applyView();
+        refresh();
+    }
+
+    private PinnedList.Kind kind() {
+        return isRaw ? PinnedList.Kind.MATERIALS : PinnedList.Kind.BLOCKS;
+    }
+
+    private Component pinName() {
+        return Component.translatable(PinnedList.isPinned(sheet.plan().definition(), kind()) ? "gui.arffornia.guide.unpin" : "gui.arffornia.guide.pin");
+    }
+
+    private void togglePin() {
+        PinnedList.toggle(sheet.plan().definition(), kind());
+        pinButton.setMessage(pinName());
     }
 
     void choose(Block block) {
@@ -213,15 +242,15 @@ public final class MachineSheetScreen extends FitScreen {
         }
     }
 
-    private List<Integer> heldBlocks() {
-        return sheet.needs(0).keySet().stream().map(MachineSheetScreen::carried).toList();
+    private List<Stock.Need> needs() {
+        return isRaw ? Stock.materials(sheet, sheet.needs(0)) : Stock.blocks(sheet.needs(layer));
     }
 
     @Override
     public void tick() {
         super.tick();
         // new buttons would lose the drag in progress
-        if (!isDragging() && !heldBlocks().equals(held)) {
+        if (!isDragging() && !needs().equals(listed)) {
             refresh();
         }
     }
@@ -308,7 +337,7 @@ public final class MachineSheetScreen extends FitScreen {
         panelY = (height - panelH) / 2;
         isWide = panelW >= WIDE;
         hovered = null;
-        held = heldBlocks();
+        listed = needs();
         addRail();
         Component close = InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_ESCAPE).getDisplayName();
         int closeWidth = (int) Math.ceil(ArfPlate.keyWidth(close));
@@ -321,8 +350,13 @@ public final class MachineSheetScreen extends FitScreen {
         addWidget(area);
         addTabs();
         addBody();
+        int footY = panelY + panelH - GAP - FOOT + 1;
+        int pinWidth = Math.max(ArfPlate.buttonWidth(Component.translatable("gui.arffornia.guide.pin")), ArfPlate.buttonWidth(Component.translatable("gui.arffornia.guide.unpin")));
+        pinButton = new SheetButton(sideX(), footY, pinWidth, FOOT - 1, pinName(), (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(),
+                button.getHeight(), button.getMessage(), PinnedList.isPinned(sheet.plan().definition(), kind()), isLit), this::togglePin);
+        add(pinButton);
         Component article = Component.translatable("gui.arffornia.guide.article");
-        add(new SheetButton(sideX(), panelY + panelH - GAP - FOOT + 1, sideWidth(), FOOT - 1, article,
+        add(new SheetButton(sideX() + pinWidth + 3, footY, sideWidth() - pinWidth - 3, FOOT - 1, article,
                 (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(), button.getHeight(), article, false, isLit),
                 () -> article(sheet.plan().definition().id().getPath())));
     }
@@ -451,39 +485,56 @@ public final class MachineSheetScreen extends FitScreen {
 
     // ------------------------------------------------------------------ the list of blocks
 
-    static int carried(Block block) {
-        return Minecraft.getInstance().player == null ? 0 : Minecraft.getInstance().player.getInventory().countItem(block.asItem());
-    }
-
     private void addList() {
-        Map<Block, Integer> needs = sheet.needs(layer);
-        int lacking = needs.entrySet().stream().mapToInt(need -> Math.max(0, need.getValue() - carried(need.getKey()))).sum();
-        Component title = layer > 0 ? Component.translatable("gui.arffornia.guide.layer_of", layer, sheet.plan().height())
+        int lacking = listed.stream().mapToInt(Stock.Need::lacking).sum();
+        Component title = isRaw ? Component.translatable(listed.isEmpty() ? "gui.arffornia.guide.materials.none" : "gui.arffornia.guide.materials.title")
+                : layer > 0 ? Component.translatable("gui.arffornia.guide.layer_of", layer, sheet.plan().height())
                 : lacking == 0 ? Component.translatable("gui.arffornia.guide.have_all")
                 : lacking == 1 ? Component.translatable("gui.arffornia.plan.lacking_one") : Component.translatable("gui.arffornia.plan.lacking", lacking);
         int titleColour = lacking == 0 ? ENOUGH : ArfPlate.LACKING;
         int top = bodyY();
-        draw((g, mouseX, mouseY, partialTick) -> ArfKit.centredText(g, title, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, sideX(), top, 14, titleColour, TutorialPaint.Align.LEFT));
-        int y = top + 15;
-        for (Map.Entry<Block, Integer> need : needs.entrySet().stream().sorted(Comparator.comparing(entry -> carried(entry.getKey()) >= entry.getValue())).toList()) {
-            Block block = need.getKey();
-            int wanted = need.getValue();
-            int held = Math.min(wanted, carried(block));
-            add(new SheetButton(sideX(), y, sideWidth(), rowHeight(), PartNames.of(block), (g, button, isLit) -> {
-                row(g, button, block, isLit || block == selected);
-                ArfKit.centredText(g, Component.translatable("gui.arffornia.guide.held_of", held, wanted), ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, button.getX() + button.getWidth() - 3, button.getY(),
-                        button.getHeight(), held >= wanted ? ENOUGH : ArfPlate.LACKING, TutorialPaint.Align.RIGHT);
-            }, () -> select(block)).lights(block));
-            y += rowHeight();
+        SheetButton other = link(0, top, Component.translatable(isRaw ? "gui.arffornia.guide.back" : "gui.arffornia.guide.materials"), () -> showRaw(!isRaw));
+        other.setX(sideX() + sideWidth() - other.getWidth());
+        add(other);
+        List<FormattedText> lines = ArfKit.wrap(title, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, sideWidth() - other.getWidth() - 6, 2);
+        draw((g, mouseX, mouseY, partialTick) -> TutorialPaint.lines(g, lines, ArfKit.CAPTION, 11, sideX(), top + 2, titleColour, TutorialPaint.Align.LEFT));
+        int y = top + 4 + 11 * lines.size();
+        int height = Math.max(LOWEST_ROW, Math.min(rowHeight(), (bodyBottom() - y) / Math.max(1, listed.size())));
+        for (Stock.Need need : listed) {
+            addNeed(need, y, height);
+            y += height;
         }
     }
 
-    static void row(GuiGraphics g, SheetButton button, Block block, boolean isLit) {
+    private void addNeed(Stock.Need need, int y, int height) {
+        ItemStack stack = new ItemStack(need.item());
+        Block block = isRaw ? null : Block.byItem(need.item());
+        Component count = Component.translatable("gui.arffornia.guide.held_of", need.held(), need.wanted());
+        SheetButton button = new SheetButton(sideX(), y, sideWidth(), height, block == null ? need.item().getDescription() : PartNames.of(block), (g, self, isLit) -> {
+            row(g, self, stack, isLit || block != null && block == selected);
+            int right = self.getX() + self.getWidth() - 3;
+            ArfKit.centredText(g, count, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, right, self.getY(), height, need.lacking() == 0 ? ENOUGH : ArfPlate.LACKING, TutorialPaint.Align.RIGHT);
+            if (need.needsChests()) {
+                float chest = PlanIcons.itemSize(10);
+                TutorialPaint.item(g, new ItemStack(Items.CHEST), ArfKit.pixel(right - ArfKit.width(count, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION) - 3 - chest) + chest / 2,
+                        self.getY() + height / 2F, chest);
+            }
+        }, block == null ? () -> JeiLookup.recipe(stack) : () -> select(block));
+        if (block != null) {
+            button.lights(block);
+        }
+        if (need.needsChests()) {
+            button.tip(Component.translatable("gui.arffornia.guide.stock", need.carried(), need.inChests()), SheetButton.TipSide.LEFT);
+        }
+        add(button);
+    }
+
+    static void row(GuiGraphics g, SheetButton button, ItemStack stack, boolean isLit) {
         int x = button.getX(), y = button.getY(), h = button.getHeight();
         g.fill(x, y, x + button.getWidth(), y + h, isLit ? ROW_LIT : ROW_FILL);
         g.fill(x, y + h - 1, x + button.getWidth(), y + h, 0xFF2A1F2D);
-        float icon = PlanIcons.itemSize(15);
-        TutorialPaint.item(g, new ItemStack(block), x + 2 + icon / 2, y + h / 2F, icon);
+        float icon = PlanIcons.itemSize(Math.min(15, h));
+        TutorialPaint.item(g, stack, x + 2 + icon / 2, y + h / 2F, icon);
         ArfKit.centredText(g, button.getMessage(), ArfKit.Font.TEXT, ArfKit.CAPTION, x + 6 + icon, y, h, ArfPlate.TEXT, TutorialPaint.Align.LEFT);
     }
 

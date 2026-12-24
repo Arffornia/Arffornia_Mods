@@ -82,6 +82,11 @@ public final class RocketPad {
         return show != null && !show.isOver(tick);
     }
 
+    /** Whether the rocket stands on its pad: until it lifts off, and again once the tower has set it down. */
+    public boolean isRocketThere(long tick) {
+        return !isBusy(tick) || show.seconds(tick) < show.timing().liftoff || show.seconds(tick) >= show.timing().seated();
+    }
+
     public boolean isLoading() {
         return loadingSince != NOT_LOADING;
     }

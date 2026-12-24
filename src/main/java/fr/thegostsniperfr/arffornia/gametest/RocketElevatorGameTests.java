@@ -6,6 +6,7 @@ import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.PartLook;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
@@ -47,6 +48,7 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -197,6 +199,24 @@ public final class RocketElevatorGameTests {
     private static Direction freeSide(GameTestHelper helper, BlockPos port) {
         return Direction.Plane.HORIZONTAL.stream().filter(side -> helper.getLevel().getBlockState(port.relative(side)).isAir()).findFirst()
                 .orElseThrow(() -> new IllegalStateException("no free side at " + port));
+    }
+
+    /** A player with an elytra hits the rocket on its pad, and flies through the place it left. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theRocketIsAWallOnlyWhileItStandsOnItsPad(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = withGoal(helper, SpaceElevatorBuildGameTests.builder(helper, team), team, asks("iron_ingot", 4));
+        ElevatorLayout.Cell hull = ElevatorLayout.cells(0, ElevatorPhases.LAST).stream().filter(cell -> cell.look() == PartLook.HULL).findFirst().orElseThrow();
+        BlockPos at = SpaceElevatorBuildGameTests.world(helper, elevator, hull.local());
+        helper.getLevel().setBlockAndUpdate(at, SpaceElevatorPartBlock.of(hull, elevator.facing()));
+        ItemEntity faller = new ItemEntity(helper.getLevel(), at.getX(), at.getY(), at.getZ(), new ItemStack(Items.IRON_INGOT));
+        long now = helper.getLevel().getGameTime();
+
+        helper.assertFalse(helper.getLevel().getBlockState(at).getCollisionShape(helper.getLevel(), at, CollisionContext.of(faller)).isEmpty(), "the standing rocket stops a player");
+        elevator.pad().setShow(RocketShow.at(RocketShow.Size.ORDINARY, 0, now - 400));
+        helper.assertTrue(helper.getLevel().getBlockState(at).getCollisionShape(helper.getLevel(), at, CollisionContext.of(faller)).isEmpty(), "nothing is left there while it flies");
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.succeed();
     }
 
     @GameTest(template = PLATFORM, batch = BATCH, timeoutTicks = 200)
@@ -403,17 +423,15 @@ public final class RocketElevatorGameTests {
         helper.succeed();
     }
 
-    /** Ground paint of one level that the next level fills: the chest there is the player's, whatever the paint said. */
+    /** Air that the next level fills: a chest there is the player's, so the site waits. */
     @GameTest(template = GROWN, batch = BATCH)
-    public static void aChestOnPaintThatTheNextLevelFillsStopsTheGrowth(GameTestHelper helper) {
+    public static void aChestWhereTheNextLevelRisesStopsTheGrowth(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
         SpaceElevatorBlockEntity elevator = grownSite(helper, player, team, 3);
         elevator.resize(1);
-        Set<BlockPos> next = parts(2);
-        BlockPos painted = ElevatorLayout.upTo(1, ElevatorPhases.LAST).stream().filter(cell -> !cell.isPart() && next.contains(cell.local()))
-                .map(ElevatorLayout.Cell::local).findFirst().orElseThrow();
-        BlockPos chest = SpaceElevatorBuildGameTests.world(helper, elevator, painted);
+        BlockPos above = parts(2).stream().filter(local -> !ElevatorLayout.isCell(1, ElevatorPhases.LAST, local)).findFirst().orElseThrow();
+        BlockPos chest = SpaceElevatorBuildGameTests.world(helper, elevator, above);
         helper.getLevel().setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
 
         elevator.grow(player);

@@ -25,16 +25,22 @@ ASSETS = ROOT / "src/main/resources/assets/arffornia"
 SITE = ROOT / "src/main/resources/arffornia/rocket/site.txt"
 MOVING = {name.lower() for name in re.findall(r"\b[A-Z][A-Z0-9_]+\b", re.search(r"enum RocketBone \{(.*?);", (
     ROOT / "src/main/java/fr/thegostsniperfr/arffornia/rocket/RocketBone.java").read_text(), re.S).group(1))}
-# Marks of later flights, which nothing shows yet; the launch post, for which the game's own console stands; the lamp posts, which stood in the ways through.
-DROPPED = re.compile(r"^(badge\d|mark\d|post|ms_c\d|lp_\w+)$")
-# The same for loose cubes: the dock under the post, its rails, and a drawn console that answered nobody.
-DROPPED_CUBES = re.compile(r"^(dock(_\w+)?|pad_(foot|plate|slab)|column(_head)?|desk|lever_\w+|conduit(_port)?)([#-]?\d+)*$")
+# Marks of later flights, which nothing shows yet; the launch post, for which the game's own console stands; everything around the pad,
+# which stays 24 x 30 blocks at every level: side quays, tanks, wheel, power hall, paths, fences, signs and lamp posts.
+DROPPED = re.compile(r"^(badge\d|mark\d|post|ms_c\d|lp_\w+|lm_[lr]|(stand|pal|miss)[12]|ground_\d|kerb_\d_\d|studs_go|bar_[lr]|in_\w+|farm|pipes_\w+|plot_\w+)$")
+# The same for loose cubes: the dock under the post, its rails, a drawn console that answered nobody, and the drains and their covers.
+DROPPED_CUBES = re.compile(r"^(gr_\w+|dock(_\w+)?|pad_(foot|plate|slab)|column(_head)?|desk|lever_\w+|conduit(_port)?)([#-]?\d+)*$")
 # The motion hangs the hook this far under the top of its ropes; the model's ropes are shorter, and left a gap once stretched.
 ROPE_LENGTH = 100
 # Which build step raises a bone; everything else belongs to the first one.
 STEPS = [(3, re.compile(r"^(slew|ship|booster_\w+|bst|in_\w+|plot_\w+|pipes_\w+|hose_\w+|yard4|soot\w*|mv_qd_\w+)$")),
          (2, re.compile(r"^(bay\d?|tw_top|carriage|fl_g\w|mast_top|mv_lift|frost_t\w)$"))]
 CONTROLLER = (0, 0, 9)
+# The site's ground, x then z: players build right up to it, so no level may pass it. The tower's railings lean out by a hair.
+GROUND = (-12, 12, -12, 18)
+# What leaves the pad, and what lies on its skin or in its hold: no wall of its own.
+FLYING = ("ship", "booster_l", "booster_r")
+SKIN = re.compile(r"^(load|soot|frost)")
 PAD_TOP = 23 * 16
 # Lamp classes, in the order of RocketLights.Lamp; the longest match wins.
 LAMPS = ["red", "fl", "arm", "ca", "lever", "house", "dock", "sign", "guide", "stand", "yard", "plot", "gauge", "cap", "bay", "go", "warn", "other"]
@@ -110,7 +116,7 @@ def lengthen_ropes(nodes, by_id):
             lengthen_ropes(node["children"], by_id)
 
 
-def bake(model, spec, level, cells):
+def bake(model, spec, level, cells, hull):
     by_id = {e["uuid"]: e for e in model["elements"]}
     width, height = model["resolution"]["width"], model["resolution"]["height"]
     pose = spec["poses"][level]
@@ -119,13 +125,15 @@ def bake(model, spec, level, cells):
     bones = [(f"step{n}", -1, IDENTITY, (0, 0, 0), n) for n in (1, 2, 3)]
     quads, ports = [], {}
 
-    def cube(e, bone, m, pivot, step, port, staked):
+    def cube(e, bone, m, pivot, step, port, staked, stood):
         m = mul(m, about(e.get("origin") or pivot, e.get("rotation")))
         # The pad is 21 blocks high: a loose cube that passes it belongs to the tower.
         if bone == 0 and max(at(m, p)[1] for face in ("up", "down") for p in FACES[face](e["from"], e["to"])) > PAD_TOP:
             bone, step = 1, 2
         if bone < 3 and not staked:
-            solid(e, m, step, port)
+            solid(e, m, step, port, cells)
+        elif stood:
+            solid(e, mul(stood, m), 3, None, hull)
         for side, corners in FACES.items():
             face = e["faces"].get(side)
             if not face or face.get("texture") is None:
@@ -140,7 +148,7 @@ def bake(model, spec, level, cells):
             uv = [(u0, v0), (u1, v0), (u0, v1), (u1, v1)]
             quads.append((math.sqrt(area) / 16, bone, lamp(e["name"]), [(*[x / 16 for x in c[i]], *uv[i]) for i in (0, 2, 3, 1)], [v / area for v in n]))
 
-    def solid(e, m, step, port):
+    def solid(e, m, step, port, cells):
         """Marks the texels this cube fills, two apart, in the cells it enters."""
         axes = []
         for lo, hi in zip(map(min, zip(e["from"], e["to"])), map(max, zip(e["from"], e["to"]))):
@@ -158,11 +166,11 @@ def bake(model, spec, level, cells):
         if port is not None:
             ports.setdefault(port, []).append(world)
 
-    def walk(nodes, bone, m, pivot, step, port, staked):
+    def walk(nodes, bone, m, pivot, step, port, staked, stood=None):
         for node in nodes:
             if isinstance(node, str):
                 if by_id[node].get("visibility") is not False:
-                    cube(by_id[node], bone, m, pivot, step, port, staked)
+                    cube(by_id[node], bone, m, pivot, step, port, staked, stood)
                 continue
             name = node["name"]
             still = pose.get(name, {})
@@ -176,13 +184,15 @@ def bake(model, spec, level, cells):
             if name in MOVING:
                 rel = mul(m, shift(o))
                 bones.append((name, bone, tuple((*row[:3], row[3] / 16) for row in rel), r, here))
-                walk(node["children"], len(bones) - 1, shift([-v for v in o]), o, here, socket, marks)
+                flies = name in FLYING and (not name.startswith("booster") or spec["levels"][level]["boosters"])
+                placed = mul(mul(stood or IDENTITY, rel), turn(r)) if flies or stood and not SKIN.match(name) else None
+                walk(node["children"], len(bones) - 1, shift([-v for v in o]), o, here, socket, marks, placed)
                 continue
             turned = [a + b for a, b in zip(r, still.get("r") or (0, 0, 0))]
             grown = still.get("s") or (1, 1, 1)
             scale = ((grown[0], 0, 0, 0), (0, grown[1], 0, 0), (0, 0, grown[2], 0))
             moved = mul(m, mul(shift(still.get("p") or (0, 0, 0)), mul(shift(o), mul(mul(turn(turned), scale), shift([-v for v in o])))))
-            walk(node["children"], here - 1 if bone < 3 else bone, moved, o, here, socket, marks)
+            walk(node["children"], here - 1 if bone < 3 else bone, moved, o, here, socket, marks, stood)
 
     walk([node for node in model["outliner"] if not (isinstance(node, str) and DROPPED_CUBES.match(by_id[node]["name"]))], 0, IDENTITY, (0, 0, 0), 1, None, False)
     if len(bones) > 127:
@@ -215,6 +225,18 @@ def octants(points):
     return mask
 
 
+def runs(head, rows):
+    """One line per run of equal cells along x."""
+    lines = []
+    for (step, y, z), row in sorted(rows.items()):
+        xs, start = sorted(row), 0
+        for i in range(1, len(xs) + 1):
+            if i == len(xs) or xs[i] != xs[i - 1] + 1 or row[xs[i]] != row[xs[start]]:
+                lines.append(f"{head} {step} {y} {z} {xs[start]} {xs[i - 1]} {row[xs[start]]}")
+                start = i
+    return lines
+
+
 def main():
     model = json.loads(Path(sys.argv[1]).read_text())
     check_groups(json.loads(Path(sys.argv[1]).with_name("c6_groups.json").read_text()))
@@ -223,14 +245,15 @@ def main():
     (ASSETS / "textures/rocket").mkdir(exist_ok=True)
     (ASSETS / "textures/rocket/site.png").write_bytes(base64.b64decode(model["textures"][0]["source"].split(",", 1)[1]))
     lines = ["# Generated by tools/rocket/bake.py, do not edit. Blocks and texels of the model: x east, y up, z towards the front.",
+             "# hull: the same as cell, for the rocket itself, solid only while it stands on its pad",
              "# cell <level> <step> <y> <z> <first x> <last x> <solid eighths, bit x + 2y + 4z>"]
     lines += [f"stand {i} {x:g} {z:g} {yaw:g}" for i, ((x, z), yaw) in enumerate(zip(spec["stands"], spec["yaw"]))]
     for level in spec["levels"]:
         lines.append(f"level {level['i']} top {level['top']:g} tip {level.get('tip') or 508 + level['top']:g} tow {level['tow']:g} lift {level['lift']:g} boosters {int(level['boosters'])} bells {level['bells']} "
                      f"ship {level['ship']:.6f} boost {level['boost']:.6f} power {level['power']:g} stands {','.join(map(str, level['stands']))}")
     for level in range(len(spec["levels"])):
-        cells = {}
-        ports = bake(model, spec, level, cells)
+        cells, hull = {}, {}
+        ports = bake(model, spec, level, cells, hull)
         taken = {}
         for name, clouds in ports.items():
             middle = np.concatenate(clouds)
@@ -239,18 +262,20 @@ def main():
             lines.append(f"port {level} {name[4:]} {cell[0]} {cell[1]} {cell[2]}")
         rows = {}
         for cell, (step, clouds, _) in cells.items():
-            if cell == CONTROLLER or cell == (CONTROLLER[0], 1, CONTROLLER[2]) or cell[1] < 0 or cell in taken:
+            if cell == CONTROLLER or cell == (CONTROLLER[0], 1, CONTROLLER[2]) or cell[1] < 0 or cell in taken or not (GROUND[0] <= cell[0] < GROUND[1] and GROUND[2] <= cell[2] < GROUND[3]):
                 continue
             mask = octants(np.concatenate(clouds))
             if mask or cell[1] == 0:
                 rows.setdefault((step, cell[1], cell[2]), {})[cell[0]] = mask
-        for (step, y, z), row in sorted(rows.items()):
-            xs = sorted(row)
-            start = 0
-            for i in range(1, len(xs) + 1):
-                if i == len(xs) or xs[i] != xs[i - 1] + 1 or row[xs[i]] != row[xs[start]]:
-                    lines.append(f"cell {level} {step} {y} {z} {xs[start]} {xs[i - 1]} {row[xs[start]]}")
-                    start = i
+        lines += runs(f"cell {level}", rows)
+        used = {(x, y, z) for (_, y, z), row in rows.items() for x in row} | set(taken)
+        shell = {}
+        for cell, (step, clouds, _) in hull.items():
+            mask = octants(np.concatenate(clouds))
+            if mask and cell not in used and cell[1] > 1:
+                shell.setdefault((step, cell[1], cell[2]), {})[cell[0]] = mask
+        lines += runs(f"hull {level}", shell)
+        print(f"  {sum(map(len, shell.values()))} cells of the rocket itself")
         solid = [c for row in rows.items() for c in row[1].items() if c[1]]
         box = np.array([(x, y, z) for (_, y, z), row in rows.items() for x in row])
         print(f"  {len(solid)} solid cells and {sum(len(r) for r in rows.values()) - len(solid)} films, from {box.min(0)} to {box.max(0)}, ports {taken}")

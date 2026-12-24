@@ -6,19 +6,14 @@ import fr.thegostsniperfr.arffornia.client.jei.JeiLookup;
 import fr.thegostsniperfr.arffornia.client.multiblock.PartNames;
 import fr.thegostsniperfr.arffornia.client.multiblock.PlanIcons;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
-import fr.thegostsniperfr.arffornia.multiblock.MachineSheet;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.block.Block;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,19 +26,6 @@ final class BlockCard {
     private static final int RESULT = 24;
 
     private BlockCard() {
-    }
-
-    /** The crafting recipe named after the block if there is one, since that is the one this mod or the game gives it. */
-    private static Optional<CraftingRecipe> recipe(Block block) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null) {
-            return Optional.empty();
-        }
-        return minecraft.level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream()
-                .filter(holder -> holder.value().getResultItem(minecraft.level.registryAccess()).is(block.asItem()) && !holder.value().getIngredients().isEmpty()
-                        && holder.value().canCraftInDimensions(GRID, GRID))
-                .min(Comparator.comparing((RecipeHolder<CraftingRecipe> holder) -> !holder.id().equals(BuiltInRegistries.BLOCK.getKey(block))).thenComparing(RecipeHolder::id))
-                .map(RecipeHolder::value);
     }
 
     /** What the cell of the grid holds; a recipe one column wide stands in the middle, as a player would lay it. */
@@ -63,18 +45,20 @@ final class BlockCard {
         y += 17;
         int head = y;
         int needed = screen.sheet().needs(0).getOrDefault(block, 0);
-        int carried = MachineSheetScreen.carried(block);
-        Component have = carried == 0 ? Component.translatable("gui.arffornia.plan.have_none") : Component.translatable("gui.arffornia.plan.have", carried);
+        Stock.Need need = Stock.Need.of(block.asItem(), needed);
+        int carried = need.carried();
+        Component have = need.needsChests() ? Component.translatable("gui.arffornia.guide.stock", carried, need.inChests())
+                : carried == 0 ? Component.translatable("gui.arffornia.plan.have_none") : Component.translatable("gui.arffornia.plan.have", carried);
         screen.draw((g, mouseX, mouseY, partialTick) -> {
             float icon = PlanIcons.itemSize(28);
             TutorialPaint.item(g, new ItemStack(block), x + icon / 2, head + 17, icon);
             float left = x + icon + 5;
             ArfKit.text(g, ArfKit.fit(PartNames.of(block), ArfKit.Font.DISPLAY, 11, screen.sideWidth() - icon - 5), ArfKit.Font.DISPLAY, 11, left, head, ArfPlate.TITLE, TutorialPaint.Align.LEFT);
             ArfKit.text(g, Component.translatable("gui.arffornia.guide.to_place", needed), ArfKit.Font.TEXT, ArfKit.CAPTION, left, head + 13, MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT);
-            ArfKit.text(g, have, ArfKit.Font.TEXT, ArfKit.CAPTION, left, head + 24, carried >= needed ? MachineSheetScreen.ENOUGH : MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT);
+            ArfKit.text(g, have, ArfKit.Font.TEXT, ArfKit.CAPTION, left, head + 24, need.lacking() == 0 ? MachineSheetScreen.ENOUGH : MachineSheetScreen.QUIET, TutorialPaint.Align.LEFT);
         });
         y += 40;
-        Optional<CraftingRecipe> recipe = recipe(block);
+        Optional<CraftingRecipe> recipe = Stock.recipe(block);
         if (recipe.isPresent()) {
             addGrid(screen, recipe.get(), block, x, y);
             y += GRID * PITCH + 5;
@@ -129,7 +113,7 @@ final class BlockCard {
         int top = y + 13;
         for (Block option : options) {
             screen.add(new SheetButton(x, top, screen.sideWidth(), 17, PartNames.of(option), (g, button, isLit) -> {
-                MachineSheetScreen.row(g, button, option, isLit || option == block);
+                MachineSheetScreen.row(g, button, new ItemStack(option), isLit || option == block);
                 if (option == block) {
                     ArfPlate.frame(g, button.getX(), button.getY(), button.getWidth(), button.getHeight(), ArfPlate.LACKING);
                 }

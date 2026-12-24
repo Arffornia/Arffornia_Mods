@@ -21,6 +21,7 @@ import fr.thegostsniperfr.arffornia.creative.ModCreativeTabs;
 import fr.thegostsniperfr.arffornia.item.ModDataComponents;
 import fr.thegostsniperfr.arffornia.fluid.ModFluids;
 import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.paths.Quests;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.JoinSync;
 import fr.thegostsniperfr.arffornia.progression.PlayerRefreshRetries;
@@ -109,6 +110,7 @@ public class Arffornia {
         NeoForge.EVENT_BUS.register(RecipePackUpdater.class);
         TriggerBus.subscribe(Achievements.LISTENER);
         TriggerBus.subscribe(Tutorials.LISTENER);
+        TriggerBus.subscribe(Quests.LISTENER);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC, "arffornia-common.toml");
         modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC, "arffornia-client.toml");
@@ -141,6 +143,7 @@ public class Arffornia {
             return;
         }
         this.rewardHandler = new RewardHandler(new HttpRewardsClient(ArfforniaApiService.getInstance().http(), LOGGER), event.getServer());
+        Quests.onKitWaiting(this.rewardHandler::announceWaiting);
         ArfforniaCommand.register(event.getServer().getCommands().getDispatcher(), this.rewardHandler);
     }
 
@@ -198,6 +201,7 @@ public class Arffornia {
 
     private void syncRegisteredPlayer(ServerPlayer player) {
         this.rewardHandler.onPlayerJoined(player);
+        Quests.onJoin(player);
         CompletableFuture<Boolean> teamSynced = ModList.get().isLoaded("ftbteams")
                 ? FTBTeamsEventHandler.syncCurrentTeam(player.getUUID())
                 : CompletableFuture.completedFuture(true);

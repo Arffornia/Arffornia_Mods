@@ -42,6 +42,8 @@ import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
 import fr.thegostsniperfr.arffornia.client.guide.MachineSheetScreen;
+import fr.thegostsniperfr.arffornia.client.guide.PinnedList;
+import fr.thegostsniperfr.arffornia.client.guide.SeenChests;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.tutorial.TipToast;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
@@ -77,7 +79,9 @@ import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.paths.PlayerPath;
 import fr.thegostsniperfr.arffornia.report.ReportDesk.Status;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractStringWidget;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -115,6 +119,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -137,11 +142,13 @@ public final class GuiLintRun {
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "space_elevator_ready", "space_elevator_away", "space_elevator_loading", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "team_news", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "problem_report", "problem_report_limit", "problem_report_sent", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "goal_line_deliver", "toast", "site_toast", "launch_strip", "launch_strip_followed", "glyph_probe_display", "glyph_probe_ui",
+            "team_news", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_tour", "goal_line_deliver", "toast", "site_toast", "launch_strip", "launch_strip_followed", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_half_built", "hologram_buried",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
             "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
-            "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler");
+            "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler",
+            "machine_sheet_materials_assembler", "pin_blocks");
+    private static final String PIN = "pin_";
     private static final String SHEET = "machine_sheet_";
     /** Set with -PguiLintOnly=a,b: only the screens whose name starts with one of them, for a quick look; the full run leaves it empty. */
     private static final List<String> ONLY = List.of(System.getProperty("arffornia.guiLint.only", "").split(","));
@@ -178,6 +185,8 @@ public final class GuiLintRun {
     /** Unformed Smelter controllers for the hologram shots, one block above the ground but the buried one. */
     private static final BlockPos LONE = new BlockPos(20, 1, 0);
     private static final BlockPos HALF_BUILT = new BlockPos(30, 1, 0);
+    /** A barrel under the ground, for the counts of the chests seen. */
+    private static final BlockPos STORE = new BlockPos(0, -2, 0);
     private static final BlockPos BURIED = new BlockPos(40, 0, 0);
 
     private GuiLintRun() {
@@ -299,6 +308,7 @@ public final class GuiLintRun {
             // or the first bricks in hand bring vanilla's recipe toast into the shot
             server.getPlayerList().getPlayers().getFirst().awardRecipes(server.getRecipeManager().getRecipes());
             level.setBlockAndUpdate(base.offset(-2, 0, -6), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
+            level.setBlockAndUpdate(STORE.offset(base), Blocks.BARREL.defaultBlockState());
             level.setBlockAndUpdate(LONE.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
             level.setBlockAndUpdate(BURIED.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
             BlockPos half = HALF_BUILT.offset(base);
@@ -311,18 +321,59 @@ public final class GuiLintRun {
         });
     }
 
-    /** The sheet of a player who carries part of the blocks, or all of them. */
+    /** The Workshop path with the texts of the website, the longest title and a quest under way. */
+    private static ClientboundPathsPacket paths(ClientboundPathsPacket.Status status, boolean onOne) {
+        Map<String, List<Component>> titles = Map.of(
+                "workshop", List.of(say("Tinkerer", "Bricoleur"), say("Mechanic", "Mécanicien"), say("Engineer", "Ingénieur")),
+                "arcane", List.of(say("Apprentice Mage", "Apprenti mage"), say("Mage", "Mage")),
+                "grower", List.of(say("Gardener", "Jardinier"), say("Grower", "Cultivateur")),
+                "frontier", List.of(say("Scout", "Éclaireur"), say("Explorer", "Explorateur")));
+        Map<String, List<ItemStack>> kits = Map.of(
+                "workshop", List.of(new ItemStack(ModItems.WRENCH.get()), new ItemStack(Items.IRON_HELMET), new ItemStack(Items.PISTON, 8), new ItemStack(Items.LEATHER, 4)),
+                "arcane", List.of(new ItemStack(Items.WRITABLE_BOOK), new ItemStack(Items.BOOK), new ItemStack(Items.OAK_SAPLING, 2), new ItemStack(Items.BONE_MEAL, 16)),
+                "grower", List.of(new ItemStack(Items.IRON_SWORD), new ItemStack(Items.WHEAT_SEEDS, 8), new ItemStack(Items.MELON_SEEDS, 8), new ItemStack(Items.PUMPKIN_SEEDS, 8),
+                        new ItemStack(Items.BEETROOT_SEEDS, 8), new ItemStack(Items.BONE_MEAL, 32)),
+                "frontier", List.of(new ItemStack(Items.SPYGLASS), new ItemStack(Items.MAP), new ItemStack(Items.OAK_CHEST_BOAT), new ItemStack(Items.TORCH, 32)));
+        List<ClientboundPathsPacket.Offer> offers = Arrays.stream(PlayerPath.values())
+                .map(path -> new ClientboundPathsPacket.Offer(path.key(), onOne && path != PlayerPath.ARCANE && path != PlayerPath.FRONTIER, kits.get(path.key()), titles.get(path.key()))).toList();
+        if (!onOne) {
+            return new ClientboundPathsPacket(status, "", offers, Optional.empty());
+        }
+        ClientboundPathsPacket.Gain gain = new ClientboundPathsPacket.Gain(50, 30);
+        boolean fresh = status == ClientboundPathsPacket.Status.CHOSEN;
+        return new ClientboundPathsPacket(status, "workshop", offers, Optional.of(new ClientboundPathsPacket.Standing(titles.get("workshop").getFirst(), 1, fresh ? 100 : 150, 200,
+                0, List.of(
+                new ClientboundPathsPacket.Quest(new ItemStack(Items.CLOCK), say("Small gears", "Petits rouages"),
+                        say("Craft 16 Cogwheels. Every Create machine turns on them.", "Fabrique 16 roues dentées. Toutes les machines de Create tournent grâce à elles."), fresh ? 0 : 12, 16, gain),
+                new ClientboundPathsPacket.Quest(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), say("First batch", "Première fournée"),
+                        say("Finish 16 recipes in Arffornia machines. The Smelter is a good start, and your team's machines count too.",
+                                "Termine 16 recettes dans des machines Arffornia. La fonderie est un bon début, et les machines de ton équipe comptent aussi."), fresh ? 0 : 3, 16, gain),
+                new ClientboundPathsPacket.Quest(new ItemStack(Items.WATER_BUCKET), say("Turning wheels", "Roues qui tournent"),
+                        say("Place a Water Wheel in a stream and let the river work.", "Pose une roue à eau dans un courant et laisse la rivière travailler."), 0, 1, gain)))));
+    }
+
+    /** The sheet of a player who carries part of the blocks, or has all of them with a barrel they opened. */
     private static void sheet(Minecraft mc, Inventory inventory, String state) {
+        carry(inventory, state);
+        if (state.equals("full")) {
+            List<ItemStack> stored = new ArrayList<>(Collections.nCopies(27, ItemStack.EMPTY));
+            stored.set(0, new ItemStack(Items.BRICKS, 40));
+            stored.set(1, new ItemStack(Items.MAGMA_BLOCK));
+            SeenChests.rememberForTests(STORE.offset(base), stored);
+        }
+        MachineSheetScreen.openForTests(state);
+    }
+
+    private static void carry(Inventory inventory, String state) {
         inventory.clearContent();
         List<ItemStack> carried = state.equals("full")
                 ? List.of(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), new ItemStack(Items.BRICKS, 20), new ItemStack(ModBlocks.MACHINE_CASING.get(), 8), new ItemStack(ModBlocks.FIREBOX.get()),
-                        new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), new ItemStack(ModBlocks.ITEM_OUTPUT_PORT.get()), new ItemStack(Items.MAGMA_BLOCK))
+                        new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), new ItemStack(ModBlocks.ITEM_OUTPUT_PORT.get()))
                 : List.of(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), new ItemStack(ModBlocks.ASSEMBLER_CONTROLLER.get()), new ItemStack(Items.BRICKS, 12),
                         new ItemStack(ModBlocks.MACHINE_CASING.get(), 18), new ItemStack(ModBlocks.ITEM_INPUT_PORT.get()), new ItemStack(ModBlocks.ENERGY_INPUT_PORT.get()));
         for (int slot = 0; slot < carried.size(); slot++) {
             inventory.setItem(slot, carried.get(slot));
         }
-        MachineSheetScreen.openForTests(state);
     }
 
     private static Component say(String en, String fr) {
@@ -333,13 +384,15 @@ public final class GuiLintRun {
         mc.setScreen(null);
         Keybindings.OPEN_GRAPH_KEY.setToDefault();
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("site_toast") && !name.equals("team_news") && !name.startsWith("launch_strip") && !UNDER_TOASTS.contains(name);
+        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith(PIN) && !name.startsWith("goal_line") && !name.equals("toast") && !name.equals("quest_toasts") && !name.equals("site_toast") && !name.equals("team_news") && !name.startsWith("launch_strip") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         TutorialHud.showDeliveryForTests(!name.equals("goal_line_deliver") ? null : ClientboundUpdateTargetNamePacket.milestone(say("Automated steel production", "Production d'acier automatisée")),
                 ModItems.DRIVE_CORE.get(), 64, 128);
         LaunchStrip.showForTests(name.startsWith("launch_strip"), name.endsWith("_followed"));
         LockedCraftPreview.showForTests(null);
+        PinnedList.clear();
+        SeenChests.forgetForTests();
         if (!name.startsWith("hologram") && !mc.player.blockPosition().closerThan(base, 3)) {
             stand(mc, base, homeYaw, homePitch, ItemStack.EMPTY);
         }
@@ -477,7 +530,8 @@ public final class GuiLintRun {
             case "hologram_half_built" -> lookAtController(mc, HALF_BUILT, 3, new ItemStack(Items.BRICKS));
             case "hologram_buried" -> lookAtController(mc, BURIED, 18, new ItemStack(ModItems.WRENCH.get()));
             case "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_blocks", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full",
-                    "machine_sheet_card", "machine_sheet_card_assembler", "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler" ->
+                    "machine_sheet_card", "machine_sheet_card_assembler", "machine_sheet_recipes", "machine_sheet_recipes_assembler", "machine_sheet_connect", "machine_sheet_connect_assembler",
+                    "machine_sheet_materials_assembler" ->
                     sheet(mc, inventory, name.substring(SHEET.length()));
             case "crafting_locked" -> {
                 CraftingMenu menu = new CraftingMenu(1, inventory);
@@ -508,12 +562,24 @@ public final class GuiLintRun {
                 mc.setScreen(help);
                 help.ask(name.equals("help") ? "" : say("make electricity", "avoir de l'électricité").getString());
             }
-            case "paths" -> mc.setScreen(new PathScreen(new ClientboundPathsPacket(ClientboundPathsPacket.Status.OPEN, "", Arrays.stream(PlayerPath.values())
-                    .map(path -> new ClientboundPathsPacket.Offer(path.key(), List.of(new ItemStack(Items.SPYGLASS), new ItemStack(Items.MAP), new ItemStack(Items.TORCH, 32)))).toList())));
+            case "paths" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, false)));
+            case "paths_quests" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, true)));
+            case "paths_chosen" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.CHOSEN, true)));
+            case "paths_change" -> mc.setScreen(new PathScreen(paths(ClientboundPathsPacket.Status.OPEN, true)).changing("frontier"));
+            case "quest_toasts" -> {
+                mc.getToasts().addToast(new AchievementToast(new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.QUEST, new ItemStack(Items.CLOCK),
+                        "bronze", say("Small gears", "Petits rouages"), Component.translatable("toast.arffornia.quest.gain", 50, 30))));
+                mc.getToasts().addToast(new AchievementToast(new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.LEVEL, new ItemStack(Items.PISTON),
+                        "gold", say("Mechanic", "Mécanicien"), Component.empty())));
+            }
             case "problem_report" -> mc.setScreen(new ProblemReportScreen(""));
             case "problem_report_limit" -> mc.setScreen(ProblemReportScreen.forTests(say("My Smelter stopped in the middle of a batch and never starts again, even after I broke the controller and built it a second time.",
                     "Mon four s'est arrêté au milieu d'une fournée et ne repart plus, même après avoir cassé le contrôleur et tout reconstruit une seconde fois.").getString(), Status.LIMIT, 42));
             case "problem_report_sent" -> mc.setScreen(ProblemReportScreen.forTests("", Status.SENT, 1204));
+            case "pause", "pause_tutorial" -> {
+                TutorialClient.INSTANCE.showForTests(name.equals("pause") ? null : TutorialScreenTestRun.demoStep(), 0, 0, 0);
+                mc.setScreen(new PauseScreen(true));
+            }
             case "beginner_keys" -> mc.setScreen(new BeginnerKeysScreen());
             case "beginner_keys_missing" -> {
                 Keybindings.OPEN_GRAPH_KEY.setKey(InputConstants.UNKNOWN);
@@ -527,6 +593,11 @@ public final class GuiLintRun {
                         say("Craft a piston", "Fabrique un piston"), Optional.of(say("The tracker lists what is missing.", "Le suivi liste ce qui manque.")),
                         new ItemStack(net.minecraft.world.item.Items.PISTON), "item_crafted", true, ""), 0, 0, 0);
                 TutorialClient.INSTANCE.action(new ClientboundTutorialActionPacket("hud", "{\"progress\":\"recipe:minecraft:piston\"}", Optional.empty()));
+            }
+            case "pin_blocks" -> {
+                SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.milestone(say("Basic Smelting", "Fonte de base")));
+                carry(inventory, name);
+                PinnedList.pinForTests("smelter");
             }
             case "goal_line_choose" -> SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.choose());
             case "goal_line_deliver" -> {
@@ -632,7 +703,7 @@ public final class GuiLintRun {
     /** Clickable things nobody recorded while drawing: vanilla widgets and container slots. */
     private static void targets(Screen screen) {
         for (var child : screen.children()) {
-            if (child instanceof AbstractWidget widget && widget.visible) {
+            if (child instanceof AbstractWidget widget && !(child instanceof AbstractStringWidget) && widget.visible) {
                 float fit = screen instanceof fr.thegostsniperfr.arffornia.client.gui.FitScreen fitted ? fitted.fitScale() : 1;
                 GuiLint.target(child instanceof GuiLint.Surface ? "surface" : "widget", widget.getX() * fit, widget.getY() * fit, widget.getWidth() * fit, widget.getHeight() * fit,
                         widget.getMessage().getString());

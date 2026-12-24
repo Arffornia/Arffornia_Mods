@@ -64,4 +64,15 @@ class ElevatorLayoutTest {
             assertTrue(tower.getX() * facing.getStepX() + tower.getZ() * facing.getStepZ() < 0, facing + " tower " + tower);
         }
     }
+
+    /** Players build right up to the pad: a later level may only grow upwards. */
+    @Test
+    void noLevelLeavesTheTwentyFourByThirtyGround() {
+        for (RocketSite.Level level : RocketSite.LEVELS) {
+            for (RocketSite.Cell cell : RocketSite.cells(level.index())) {
+                assertTrue(cell.x() >= -12 && cell.x() < 12 && cell.z() >= -12 && cell.z() < 18, "level " + level.index() + " " + cell);
+            }
+            assertEquals(ElevatorLayout.itemPorts(0), ElevatorLayout.itemPorts(level.index()), "the docks of level " + level.index());
+        }
+    }
 }

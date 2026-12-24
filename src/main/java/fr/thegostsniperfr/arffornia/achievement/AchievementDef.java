@@ -1,6 +1,5 @@
 package fr.thegostsniperfr.arffornia.achievement;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.jetbrains.annotations.Nullable;
@@ -23,36 +22,13 @@ import java.util.Optional;
 public record AchievementDef(String id, String category, String source, String status, Map<String, String> name,
                              Map<String, String> description, Map<String, String> hint, String iconItem, String visibility,
                              String scope, JsonObject criteria, List<Level> levels, @Nullable Instant from,
-                             @Nullable Instant until, boolean showToast, Map<Integer, Double> rarity) {
+                             @Nullable Instant until, boolean showToast, Map<Integer, Double> rarity) implements Goal {
 
     public record Level(int level, Tier tier, long target, String announce) {
     }
 
     public static final String GAME = "game";
     public static final String PUBLISHED = "published";
-
-    public String trigger() {
-        return criteria.has("trigger") ? criteria.get("trigger").getAsString() : "";
-    }
-
-    /** {@code count: true} counts each firing; {@code count: "<field>"} sums that field of the event. */
-    public boolean isCounter() {
-        JsonElement count = criteria.get("count");
-        return count != null && count.isJsonPrimitive() && (count.getAsJsonPrimitive().isString() || count.getAsBoolean());
-    }
-
-    public Optional<String> countField() {
-        JsonElement count = criteria.get("count");
-        return count != null && count.isJsonPrimitive() && count.getAsJsonPrimitive().isString() ? Optional.of(count.getAsString()) : Optional.empty();
-    }
-
-    public boolean distinctPositions() {
-        return criteria.has("distinct_positions") && criteria.get("distinct_positions").getAsBoolean();
-    }
-
-    public JsonArray conditions() {
-        return criteria.has("conditions") && criteria.get("conditions").isJsonArray() ? criteria.getAsJsonArray("conditions") : new JsonArray();
-    }
 
     public boolean isPublished() {
         return PUBLISHED.equals(status);

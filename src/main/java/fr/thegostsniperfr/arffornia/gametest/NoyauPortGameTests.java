@@ -102,7 +102,9 @@ public final class NoyauPortGameTests {
     }
 
     private static Direction outward(SpaceElevatorBlockEntity elevator) {
-        return Direction.Plane.HORIZONTAL.stream().filter(side -> elevator.getLevel().getBlockState(elevator.itemPorts().getFirst().relative(side)).isAir()).findFirst().orElseThrow();
+        return Direction.Plane.HORIZONTAL.stream()
+                .filter(side -> !ElevatorLayout.isPart(elevator.level(), ElevatorPhases.LAST,
+                        ElevatorLayout.toLocal(elevator.getBlockPos(), elevator.facing(), elevator.itemPorts().getFirst().relative(side)))).findFirst().orElseThrow();
     }
 
     private static IItemHandler handler(GameTestHelper helper, BlockPos port) {

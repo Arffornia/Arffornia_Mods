@@ -10,6 +10,7 @@ import net.neoforged.neoforge.client.event.ToastAddEvent;
 import net.minecraft.client.gui.components.toasts.RecipeToast;
 import net.minecraft.client.gui.components.toasts.AdvancementToast;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.gui.PauseMenuButtons;
 import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
@@ -256,22 +257,22 @@ public final class TutorialClientEvents {
         List<Component> labels = List.of(Component.translatable("gui.arffornia.tutorial.menu.skip_step"),
                 Component.translatable("gui.arffornia.tutorial.pause.previous_step"), Component.translatable("gui.arffornia.tutorial.pause.restart"),
                 Component.translatable("gui.arffornia.tutorial.pause.leave"));
-        int w = 110;
-        for (Component label : labels) {
-            w = Math.max(w, mc.font.width(label) + 16);
-        }
-        int height = event.getScreen().height;
-        int right = event.getScreen().width - 6 - w;
+        boolean compact = PauseMenuButtons.isCompact(pause);
+        int widest = Math.max(110, labels.stream().mapToInt(PauseMenuButtons::widthOf).max().orElseThrow());
+        int[] widths = labels.stream().mapToInt(label -> compact ? PauseMenuButtons.widthOf(label) : widest).toArray();
+        int left = PauseMenuButtons.MARGIN;
+        int bottom = PauseMenuButtons.bottomRow(pause);
+        int above = bottom - PauseMenuButtons.HEIGHT - 2;
         event.addListener(Button.builder(labels.get(0), b -> {
             TutorialClient.send(ServerboundTutorialRequestPacket.of(Request.SKIP_STEP));
             mc.setScreen(null);
-        }).bounds(6, height - 48, w, 20).build());
+        }).bounds(left, compact ? PauseMenuButtons.MARGIN : above, widths[0], PauseMenuButtons.HEIGHT).build());
         Button previous = Button.builder(labels.get(1), b -> {
             TutorialClient.send(ServerboundTutorialRequestPacket.of(Request.PREVIOUS_STEP));
             mc.setScreen(null);
-        }).bounds(6, height - 70, w, 20).build();
+        }).bounds(left, compact ? PauseMenuButtons.SECOND_ROW : above - PauseMenuButtons.HEIGHT - 2, widths[1], PauseMenuButtons.HEIGHT).build();
         Button restart = Button.builder(labels.get(2), b -> RestartConfirm.open(pause, step.title(), step.inPlot()))
-                .bounds(right, height - (step.inPlot() ? 48 : 26), w, 20).build();
+                .bounds(PauseMenuButtons.fromRight(pause, widths[2]), step.inPlot() && !compact ? above : bottom, widths[2], PauseMenuButtons.HEIGHT).build();
         boolean leads = step.leader().isEmpty();
         previous.active = leads && step.step() > 1;
         restart.active = leads;
@@ -286,7 +287,7 @@ public final class TutorialClientEvents {
             event.addListener(Button.builder(labels.get(3), b -> {
                 TutorialClient.send(ServerboundTutorialRequestPacket.of(Request.LEAVE));
                 mc.setScreen(null);
-            }).bounds(right, height - 26, w, 20).build());
+            }).bounds(PauseMenuButtons.fromRight(pause, widths[3]), compact ? PauseMenuButtons.SECOND_ROW : bottom, widths[3], PauseMenuButtons.HEIGHT).build());
         }
     }
 

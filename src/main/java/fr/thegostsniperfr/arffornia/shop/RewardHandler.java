@@ -87,7 +87,7 @@ public class RewardHandler {
     public CompletableFuture<Void> onPlayerJoined(ServerPlayer player) {
         UUID uuid = player.getUUID();
         return client.recordDailyConnection(uuid)
-                .thenCompose(streak -> client.fetchPending(uuid).thenApply(result -> new JoinState(
+                .thenCompose(streak -> fetchPending(uuid).thenApply(result -> new JoinState(
                         streak != null && streak.firstConnectionToday() ? streak.dayStreak() : null, result)))
                 .thenComposeAsync(state -> claimKeysOnJoin(uuid, state.pending())
                         .thenApply(outcome -> new JoinNotice(state.streakDay(), outcome)), server)
@@ -96,6 +96,23 @@ public class RewardHandler {
                     Arffornia.LOGGER.error("Join rewards for {} failed", uuid, error);
                     return null;
                 });
+    }
+
+    /** The website queued something for a player already here: the keys that fit are given, the rest is announced. */
+    public CompletableFuture<Void> announceWaiting(ServerPlayer player) {
+        UUID uuid = player.getUUID();
+        return fetchPending(uuid)
+                .thenComposeAsync(pending -> claimKeysOnJoin(uuid, pending), server)
+                .thenAcceptAsync(outcome -> announce(uuid, new JoinNotice(null, outcome)), server)
+                .exceptionally(error -> {
+                    Arffornia.LOGGER.error("Rewards waiting for {} could not be announced", uuid, error);
+                    return null;
+                });
+    }
+
+    private CompletableFuture<RewardsClient.PendingResult> fetchPending(UUID uuid) {
+        return client.fetchPending(uuid).thenApply(result -> result instanceof RewardsClient.PendingResult.Found found
+                ? new RewardsClient.PendingResult.Found(found.rewards().stream().filter(reward -> !reward.isGivenByTheGame()).toList()) : result);
     }
 
     private record JoinState(@Nullable Integer streakDay, RewardsClient.PendingResult pending) {
@@ -212,7 +229,7 @@ public class RewardHandler {
         }
         int stashMissing = LootStash.deliver(player);
 
-        return client.fetchPending(uuid)
+        return fetchPending(uuid)
                 .thenComposeAsync(result -> claimAll(uuid, result, stashMissing), server)
                 .whenComplete((ignored, error) -> {
                     claimsInFlight.remove(uuid);

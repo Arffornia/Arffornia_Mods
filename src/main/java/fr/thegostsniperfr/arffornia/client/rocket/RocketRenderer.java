@@ -264,7 +264,7 @@ final class RocketRenderer {
         // The size in blocks of one pixel at that distance: smaller faces would only shimmer.
         float smallest = (float) (nearest * 2 / projection.m11() / mc.getWindow().getHeight() * quality.pixels);
         RocketMesh mesh = mesh(site.level().index());
-        mesh.pose(pose, site.phase);
+        mesh.pose(pose, site.phase, site.sunk());
         if (RocketShaderPacks.inUse()) {
             drawCalls += RocketPackRenderer.model(mesh, TEXTURE, site.matrix, projection);
             return;

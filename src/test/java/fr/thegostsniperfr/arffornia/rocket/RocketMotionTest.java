@@ -72,4 +72,28 @@ class RocketMotionTest {
             assertEquals(alive, smoke.alive(t), "at " + t);
         }
     }
+
+    @Test
+    void theGridFinsStayFoldedUntilTheBoosterIsUpright() {
+        RocketMotion.Timing timing = RocketMotion.Grade.GOAL.at(2);
+        RocketPose pose = new RocketPose();
+
+        RocketMotion.pose(pose, timing, timing.separation + RocketMotion.UPRIGHT[1], RocketMotion.even(timing.level, 0), 0);
+        assertEquals(0, pose.get(RocketBone.GRIDFIN_R0, RocketPose.TURN_X), 0.01);
+
+        RocketMotion.pose(pose, timing, timing.separation + RocketMotion.UPRIGHT[1] + 2, RocketMotion.even(timing.level, 0), 0);
+        assertEquals(88, pose.get(RocketBone.GRIDFIN_R0, RocketPose.TURN_X), 0.01);
+    }
+
+    @Test
+    void theColdVapourWaitsForTheFirstItems() {
+        RocketMotion.Timing timing = RocketMotion.Grade.ORDINARY.at(0);
+        RocketPose pose = new RocketPose();
+
+        RocketMotion.pose(pose, timing, -100, RocketMotion.even(timing.level, 0), 0);
+        assertEquals(0, pose.vent);
+
+        RocketMotion.pose(pose, timing, -100, RocketMotion.even(timing.level, 0.2), 0);
+        assertTrue(pose.vent > 0.3);
+    }
 }

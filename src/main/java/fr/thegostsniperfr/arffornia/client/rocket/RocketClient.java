@@ -1,12 +1,20 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.Map;
 import java.util.List;
@@ -41,6 +49,9 @@ import java.io.IOException;
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class RocketClient {
     private static final Map<SpaceElevatorBlockEntity, RocketView> sites = new IdentityHashMap<>();
+    /** Elevators seen as a kit, not built yet. */
+    private static final Set<SpaceElevatorBlockEntity> kits = new HashSet<>();
+    private static long lastDust;
     /** A rocket only this client sees (the benchmark); it hides the others. */
     @Nullable
     private static RocketView local;
@@ -123,18 +134,41 @@ public final class RocketClient {
         smoothTick = 0;
     }
 
+    /** Dust at the sides of the pad, never before the console, and the sound of masonry while a build step comes up. */
+    private static void dust(RocketView site, long tick) {
+        lastDust = tick;
+        ClientLevel level = Minecraft.getInstance().level;
+        for (int i = 0; i < 5; i++) {
+            double along = level.random.nextDouble() * 18 - 9, side = level.random.nextBoolean() ? 9 : -9;
+            Vec3 at = i == 0 ? site.toWorld(along, 0.4, -9) : site.toWorld(side, 0.4, along);
+            level.addParticle(ParticleTypes.POOF, at.x, at.y, at.z, 0, 0.04, 0);
+            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE_BRICKS.defaultBlockState()), at.x, at.y, at.z, 0, 0.3, 0);
+        }
+        if (tick % 8 == 0) {
+            level.playLocalSound(site.centre.x, site.centre.y, site.centre.z, tick % 16 == 0 ? SoundEvents.STONE_PLACE : SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 3, 0.6F, false);
+        }
+    }
+
     private static void moments(double tick, float elapsed) {
         Set<SpaceElevatorBlockEntity> known = SpaceElevatorBlockEntity.clientElevators();
         // The game drops a whole level without telling its block entities.
         known.removeIf(elevator -> elevator.getLevel() != Minecraft.getInstance().level);
         sites.keySet().removeIf(elevator -> !known.contains(elevator));
+        kits.retainAll(known);
         for (SpaceElevatorBlockEntity elevator : known) {
             if (elevator.builtPhase() > ElevatorPhases.KIT) {
                 RocketView site = sites.computeIfAbsent(elevator, at -> new RocketView(at.getBlockPos(), at.facing()));
+                if (kits.remove(elevator)) {
+                    site.built();
+                }
                 double before = site.seconds;
                 site.moment(elevator, tick, clock(), elapsed);
                 RocketSounds.play(site, before);
+                if (site.isRising() && (long) tick != lastDust) {
+                    dust(site, (long) tick);
+                }
             } else {
+                kits.add(elevator);
                 sites.remove(elevator);
             }
         }

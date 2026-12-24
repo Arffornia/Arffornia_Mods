@@ -1,10 +1,12 @@
 package fr.thegostsniperfr.arffornia.help;
 
+import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.help.NextStep.Show;
 import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.paths.PlayerPath;
+import fr.thegostsniperfr.arffornia.paths.Quests;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
@@ -157,10 +159,9 @@ public final class NextSteps {
         if (known.isEmpty()) {
             return Optional.of(new NextStep(new ItemStack(Items.COMPASS), text("meet_paths"), text("meet_paths.why"), Show.PATHS, ""));
         }
-        PlayerPath path = known.get();
-        int done = path.done(player);
-        return done >= path.target() ? Optional.empty() : Optional.of(new NextStep(path.goalIcon(), path.goal(),
-                text("path_goal.why", path.title(), done, path.target()), Show.RECIPE, BuiltInRegistries.ITEM.getKey(path.goalIcon().getItem()).toString()));
+        return Quests.next(player).stream().findFirst().map(quest -> new NextStep(Quests.icon(player.server, quest),
+                WebsiteText.of(quest.nameIn(player.clientInformation().language())),
+                text("quest.why", known.get().title(), Quests.progress(player, quest), quest.target()), Show.PATHS, ""));
     }
 
     private static List<NextStep> lastResorts() {

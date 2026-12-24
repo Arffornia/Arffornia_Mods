@@ -80,11 +80,11 @@ public final class RocketMotion {
                 hugFrom = liftoff + 147;
                 hugTo = liftoff + 161;
                 downFrom = liftoff + 169;
-                downTo = liftoff + 213;
-                hosesFrom = liftoff + 217;
-                hosesTo = fuelFrom = liftoff + 221;
-                fuelTo = liftoff + 312;
-                end = liftoff + 322;
+                downTo = liftoff + 201;
+                hosesFrom = liftoff + 205;
+                hosesTo = fuelFrom = liftoff + 209;
+                fuelTo = liftoff + 300;
+                end = liftoff + 310;
                 return;
             }
             boostersCaught = hugFrom = hugTo = Double.POSITIVE_INFINITY;
@@ -92,20 +92,20 @@ public final class RocketMotion {
                 lampsBack = liftoff + 4;
                 shipCaught = 46;
                 downFrom = 49;
-                downTo = 62;
-                hosesFrom = 63;
-                hosesTo = fuelFrom = 65.5;
-                fuelTo = 73;
-                end = 76;
+                downTo = 59;
+                hosesFrom = 60;
+                hosesTo = fuelFrom = 62.5;
+                fuelTo = 70;
+                end = 73;
             } else {
                 lampsBack = liftoff + 10;
                 shipCaught = liftoff + 80;
                 downFrom = liftoff + 84;
-                downTo = liftoff + 108;
-                hosesFrom = liftoff + 110;
-                hosesTo = fuelFrom = liftoff + 113;
-                fuelTo = liftoff + 146;
-                end = liftoff + 152;
+                downTo = liftoff + 101;
+                hosesFrom = liftoff + 103;
+                hosesTo = fuelFrom = liftoff + 106;
+                fuelTo = liftoff + 139;
+                end = liftoff + 145;
             }
         }
 
@@ -526,7 +526,7 @@ public final class RocketMotion {
         soot(o, false);
         frost(o, level, linear(f, 0.02, 1), 0.96, 0.95 - 0.55 * f);
         o.ready = done;
-        o.vent = (float) (0.25 + 0.75 * f);
+        o.vent = (float) (ramp(f, 0, 0.05) * (0.25 + 0.75 * f));
         o.work = busy ? 1 : 0.35F;
     }
 
@@ -614,8 +614,8 @@ public final class RocketMotion {
         } else {
             o.move(bone, jx, 0, jz);
         }
-        double deployed = ramp(t, g.separation + UPRIGHT[0], g.separation + UPRIGHT[0] + 1.8) - ramp(t, c + 4, c + 8);
-        double fly = ramp(t, g.separation + UPRIGHT[0] + 2, g.separation + UPRIGHT[0] + 4) * (1 - ramp(t, c - 3, c - 0.6));
+        double deployed = ramp(t, g.separation + UPRIGHT[1], g.separation + UPRIGHT[1] + 1.8) - ramp(t, c + 4, c + 8);
+        double fly = ramp(t, g.separation + UPRIGHT[1] + 2, g.separation + UPRIGHT[1] + 4) * (1 - ramp(t, c - 3, c - 0.6));
         for (int i = 0; i < 4; i++) {
             o.turn((left ? GRIDFIN_L0 : GRIDFIN_R0).then(i), 88 * deployed, 0, fly * 9 * Math.sin(t * 2.3 + i * 1.6 + side));
         }

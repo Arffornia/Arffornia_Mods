@@ -16,6 +16,8 @@ import fr.thegostsniperfr.arffornia.rocket.RocketPose;
  * {@code c5_page/film.js}. Blocks from the foot of the tower.
  */
 final class RocketFilm {
+    /** Seconds after the separation spent beside the ship, and how high the grid fins sit on a booster at rest. */
+    private static final double SHIP_CLIMBS = 6, FINS = 588 / 16.0;
     private static final double FOOT = 21;
 
     /** Heights of the picked level: middle of the rocket, ring that catches the ship, jaws that catch the boosters. */
@@ -108,7 +110,10 @@ final class RocketFilm {
         set(shot[0], shot[1], shot[2], shot[3], shot[4], shot[5], shot[6]);
     }
 
-    /** One shot from the separation to the hands of the tower: both boosters, then the right one, square to the plane it turns in. */
+    /**
+     * From the separation to the hands of the tower. The boosters turn round out of sight: the view climbs with the
+     * ship, waits at the tower, then finds the right booster upright, its grid fins opening.
+     */
     private void boosters(Timing g, double t, double sway, double shipY, RocketPose pose) {
         double rx = pose.get(RocketBone.BOOSTER_R, RocketPose.X) / 16, ry = pose.get(RocketBone.BOOSTER_R, RocketPose.Y) / 16, rz = pose.get(RocketBone.BOOSTER_R, RocketPose.Z) / 16;
         double c = g.boostersCaught, v = t - g.separation;
@@ -117,13 +122,21 @@ final class RocketFilm {
             set(Math.sin(a) * away + sway * 2 * (1 - k), gripped + mix(2, 4, k), Math.cos(a) * away, 5 * k, gripped - mix(5, 3, k), -4, mix(62, 54, k));
             return;
         }
+        double upright = RocketMotion.UPRIGHT[1];
+        if (v < SHIP_CLIMBS) {
+            set(26, shipY + 47, 34, 0, shipY + 42 + v, 0, 58);
+            return;
+        }
+        if (v < upright - 0.3) {
+            orbit(-0.5 + v * 0.012, 58, gripped - 14, gripped - 3, 58);
+            return;
+        }
         RocketMotion.Flight f = g.flight(1);
-        double k = ramp(v, 0.8, 3.4), gap = 60 * Math.tanh((shipY - ry) / 60), cx = mix(0, rx + RocketMotion.BX / 16, k), heart = ry + (PAD + f.heart) / 16;
-        double cy = heart + gap * 0.3 * (1 - k), away = mix(mix(74, 96, ramp(v, 0, 0.8)), Math.max(46, f.heart / 5), k), stay = ramp(t, c - 4, c);
+        double cx = rx + RocketMotion.BX / 16, heart = ry + (PAD + f.heart) / 16, fins = ry + FINS, stay = ramp(t, c - 4, c);
         double aside = (rx + RocketMotion.BX / 16) * 0.8 * (1 - ramp(t, c - 10, c - 4));
-        shot(from, cx + f.backZ * away * mix(0.9, 1, k), cy + mix(-6, 9, k), rz - f.backX * away, cx, cy, rz, 56);
+        shot(from, cx + 9, fins + 4, rz + 15, cx, fins - 1.5, rz, 52);
         shot(to, mix(16, sway * 2, stay) + aside, mix(heart + 2, gripped + 2, stay), 48, aside, mix(heart - 1, gripped - 5, stay), -4, 62);
-        blend(from, to, ramp(v, RocketMotion.UPRIGHT[0], f.burn + 1.5));
+        blend(from, to, ramp(v, upright + 2.2, upright + 6));
         set(from);
     }
 

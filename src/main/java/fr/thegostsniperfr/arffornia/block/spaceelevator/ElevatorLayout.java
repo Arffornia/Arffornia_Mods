@@ -58,7 +58,7 @@ public final class ElevatorLayout {
         }
         for (RocketSite.Cell cell : RocketSite.cells(level)) {
             phases.get(cell.step()).add(new Cell(new BlockPos(-cell.x(), cell.y(), POST_Z - cell.z()), cell.solid(),
-                    cell.step() == ElevatorPhases.FOUNDATION ? PartLook.SMOOTH_STONE : PartLook.IRON));
+                    cell.isHull() ? PartLook.HULL : cell.step() == ElevatorPhases.FOUNDATION ? PartLook.SMOOTH_STONE : PartLook.IRON));
         }
         Map<BlockPos, Integer> phaseAt = new HashMap<>(), partAt = new HashMap<>();
         BlockPos.MutableBlockPos low = new BlockPos.MutableBlockPos(), high = new BlockPos.MutableBlockPos();

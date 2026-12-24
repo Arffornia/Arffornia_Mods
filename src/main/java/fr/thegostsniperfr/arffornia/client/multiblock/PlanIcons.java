@@ -29,6 +29,13 @@ public final class PlanIcons {
         return (float) (Math.max(1, Math.round(size * pixels / 16)) * 16 / pixels);
     }
 
+    /** The same, kept inside a row {@code height} high unless a single pixel per texel is already too tall. */
+    public static float itemSize(float size, float height) {
+        double pixels = FitScale.pixelScale();
+        float closest = itemSize(size);
+        return closest <= height ? closest : (float) (Math.max(1, Math.floor(height * pixels / 16)) * 16 / pixels);
+    }
+
     private static int machinePixels(float size) {
         double wanted = size * FitScale.pixelScale();
         return IntStream.of(MACHINE_PIXELS).boxed().min(Comparator.comparingDouble(pixels -> Math.abs(pixels - wanted))).orElseThrow();

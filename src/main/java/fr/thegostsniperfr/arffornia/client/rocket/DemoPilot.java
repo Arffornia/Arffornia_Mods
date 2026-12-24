@@ -130,6 +130,10 @@ public final class DemoPilot {
             run("paid_" + phase, () -> click("deposit"), () -> site().stillNeeded().isEmpty());
             run("built_" + phase, () -> click("build"), () -> site().phase() == built);
             see("notice_" + phase, () -> mc.player.closeContainer(), () -> true);
+            see("sign_" + phase, () -> {
+                BlockPos from = site().getBlockPos().relative(site().facing(), 7);
+                go(Vec3.atBottomCenterOf(from), site().facing().getOpposite().toYRot(), -8);
+            }, () -> ticks > 40);
         }
         see("site", () -> stand(-16, -14, 18), mc.levelRenderer::hasRenderedAllSections);
         see("choose_first", DemoPilot::openPost, DemoPilot::isOpen);
@@ -159,7 +163,7 @@ public final class DemoPilot {
     /** Waits for the crane, presses Launch, then looks at the strip, the camera, and the landing. */
     private static void fly(String name, boolean opensStage) {
         Minecraft mc = Minecraft.getInstance();
-        run(name + "_ready", () -> { }, () -> site().isReady());
+        run(name + "_ready", () -> { }, DemoPilot::isLoaded);
         run(name + "_post", DemoPilot::openPost, DemoPilot::isOpen);
         run(name + "_launched", () -> click("launch"), DemoPilot::isFlying);
         see(name + "_watching", () -> { }, () -> ticks > 60 && RocketCamera.active());
@@ -178,7 +182,7 @@ public final class DemoPilot {
 
     /** The flight with boosters, seen by a player who leaves the camera, changes world and joins again, then the next flight. */
     private static void flyBoosters() {
-        run("third_ready", () -> { }, () -> site().isReady());
+        run("third_ready", () -> { }, DemoPilot::isLoaded);
         run("third_post", DemoPilot::openPost, DemoPilot::isOpen);
         run("third_launched", () -> click("launch"), DemoPilot::isFlying);
         run("third_camera", RocketCamera::join, RocketCamera::active);
@@ -214,6 +218,11 @@ public final class DemoPilot {
 
     private static void seeAt(String name, ToDoubleFunction<RocketMotion.Timing> moment) {
         see(name, () -> { }, () -> seconds() >= moment.applyAsDouble(site().pad().show().timing()));
+    }
+
+    /** The crane is done: the Launch button lights up. */
+    private static boolean isLoaded() {
+        return site().isReady() && site().pad().loadingLeft(player().serverLevel().getGameTime()) == 0;
     }
 
     /** The pad keeps the last flight after its end. */

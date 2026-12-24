@@ -727,6 +727,10 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
      * The phases standing in the world. Unlike {@link #phase()}, a tutorial plot's compact Elevator counts as unbuilt
      * here: the plot has no room for the tower, so it is not drawn there.
      */
+    public boolean isRocketOnPad() {
+        return level == null || pad.isRocketThere(level.getGameTime());
+    }
+
     public int builtPhase() {
         return phase;
     }

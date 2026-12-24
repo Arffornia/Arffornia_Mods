@@ -7,24 +7,18 @@ import fr.thegostsniperfr.arffornia.util.ServerLang;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Join a friend (spec 023 work item 9): a player asks an online friend to join their FTB party team; once the friend
- * accepts, the player is in the team and is offered one teleport to them. Requests last two minutes. Server thread only.
+ * accepts, the player is in the team and is offered one teleport to them. Requests and the offer last two minutes.
+ * Server thread only.
  */
 public final class TutorialFriends {
-    static final long REQUEST_MILLIS = 120_000;
+    private static final FriendRequests REQUESTS = new FriendRequests();
 
-    /** Friend to (asking player to expiry). */
-    private static final Map<UUID, Map<UUID, Long>> REQUESTS = new HashMap<>();
-    /** Player to the friend they may teleport to once. */
-    private static final Map<UUID, UUID> TELEPORTS = new HashMap<>();
-
-    public enum Asked { SENT, NO_TEAMS, NOT_ONLINE, ALREADY_TOGETHER, IN_ANOTHER_PARTY }
+    public enum Asked { SENT, NO_TEAMS, NOT_ONLINE, ALREADY_TOGETHER, IN_ANOTHER_PARTY, FRIEND_NOT_OFFICER, TOO_SOON }
 
     private TutorialFriends() {
     }
@@ -57,19 +51,24 @@ public final class TutorialFriends {
             asked = Asked.ALREADY_TOGETHER;
         } else if (FTBTeamsJoin.inParty(player)) {
             asked = Asked.IN_ANOTHER_PARTY;
+        } else if (!FTBTeamsJoin.mayInvite(friend.get())) {
+            asked = Asked.FRIEND_NOT_OFFICER;
+        } else if (!REQUESTS.ask(player.getUUID(), friend.get().getUUID(), System.currentTimeMillis())) {
+            asked = Asked.TOO_SOON;
         } else {
             asked = Asked.SENT;
         }
         switch (asked) {
             case SENT -> {
-                REQUESTS.computeIfAbsent(friend.get().getUUID(), k -> new HashMap<>()).put(player.getUUID(), System.currentTimeMillis() + REQUEST_MILLIS);
                 TutorialUi.sendTo(friend.get(), new ClientboundTutorialCardPacket(Card.FRIEND_REQUEST, player.getStringUUID(), player.getName(), 0,
-                        (int) (REQUEST_MILLIS / 1000)));
+                        (int) (FriendRequests.REQUEST_MILLIS / 1000)));
                 TutorialUi.notice(player, ServerLang.translatable("gui.arffornia.tutorial.friend.sent", friend.get().getName()));
             }
             case NO_TEAMS, NOT_ONLINE -> TutorialUi.notice(player, ServerLang.translatable("gui.arffornia.tutorial.friend.not_online"));
             case ALREADY_TOGETHER -> TutorialUi.notice(player, ServerLang.translatable("gui.arffornia.tutorial.friend.already", friend.get().getName()));
             case IN_ANOTHER_PARTY -> TutorialUi.notice(player, ServerLang.translatable("gui.arffornia.tutorial.friend.leave_first"));
+            case FRIEND_NOT_OFFICER -> TutorialUi.notice(player, ServerLang.translatable("gui.arffornia.tutorial.friend.not_officer", friend.get().getName()));
+            case TOO_SOON -> TutorialUi.notice(player, ServerLang.translatable("gui.arffornia.tutorial.friend.too_soon", friend.get().getName()));
         }
         return asked;
     }
@@ -80,9 +79,7 @@ public final class TutorialFriends {
     }
 
     public static boolean answer(ServerPlayer friend, Optional<ServerPlayer> asker, boolean accept) {
-        Map<UUID, Long> pending = REQUESTS.get(friend.getUUID());
-        Long expiry = pending == null || asker.isEmpty() ? null : pending.remove(asker.get().getUUID());
-        if (expiry == null || expiry < System.currentTimeMillis()) {
+        if (asker.isEmpty() || !REQUESTS.answer(asker.get().getUUID(), friend.getUUID(), accept, System.currentTimeMillis())) {
             TutorialUi.notice(friend, ServerLang.translatable("gui.arffornia.tutorial.friend.expired"));
             return false;
         }
@@ -97,22 +94,24 @@ public final class TutorialFriends {
             TutorialUi.notice(friend, ServerLang.translatable("gui.arffornia.tutorial.friend.failed"));
             return false;
         }
-        TELEPORTS.put(asker.get().getUUID(), friend.getUUID());
+        REQUESTS.offerTeleport(asker.get().getUUID(), friend.getUUID(), System.currentTimeMillis());
         TutorialUi.notice(friend, ServerLang.translatable("gui.arffornia.tutorial.friend.joined", asker.get().getName()));
-        TutorialUi.sendTo(asker.get(), new ClientboundTutorialCardPacket(Card.TELEPORT, friend.getStringUUID(), friend.getName(), 0, 0));
+        TutorialUi.sendTo(asker.get(), new ClientboundTutorialCardPacket(Card.TELEPORT, friend.getStringUUID(), friend.getName(), 0,
+                (int) (FriendRequests.TELEPORT_MILLIS / 1000)));
         return true;
     }
 
-    /** The one teleport to the friend, offered after they accepted; false when it was used or the friend left. */
+    /** The one teleport to the friend, offered after they accepted; false when it was used or too old, or the two are no longer a team. */
     public static boolean teleport(ServerPlayer player, String friendId) {
         return teleport(player, online(player, friendId));
     }
 
     public static boolean teleport(ServerPlayer player, Optional<ServerPlayer> friend) {
-        if (friend.isEmpty() || !friend.get().getUUID().equals(TELEPORTS.get(player.getUUID()))) {
+        if (friend.isEmpty() || !REQUESTS.useTeleport(player.getUUID(), friend.get().getUUID(), System.currentTimeMillis())
+                || !FTBTeamsJoin.together(player, friend.get())) {
+            TutorialUi.notice(player, ServerLang.translatable("gui.arffornia.tutorial.friend.teleport_over"));
             return false;
         }
-        TELEPORTS.remove(player.getUUID());
         ServerPlayer target = friend.get();
         if (TutorialDimension.isIn(target) || TutorialDimension.isIn(player)) {
             TutorialUi.notice(player, ServerLang.translatable("gui.arffornia.tutorial.friend.in_tutorial", target.getName()));
@@ -123,8 +122,6 @@ public final class TutorialFriends {
     }
 
     public static void forget(UUID player) {
-        REQUESTS.remove(player);
-        REQUESTS.values().forEach(asked -> asked.remove(player));
-        TELEPORTS.remove(player);
+        REQUESTS.forget(player);
     }
 }

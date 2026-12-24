@@ -10,6 +10,7 @@ import fr.thegostsniperfr.arffornia.recipe.staged.StagedShapedRecipe;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
+import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.gui.handlers.IGuiClickableArea;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
@@ -30,8 +31,7 @@ import java.util.List;
 @JeiPlugin
 public class ArfforniaJeiPlugin implements IModPlugin {
     public static IJeiRuntime RUNTIME;
-    @Nullable
-    private MachineRecipeCategory assembler;
+    private List<MachineRecipeCategory> machines = List.of();
     @Nullable
     private MachineRecipeCategory smelter;
 
@@ -53,10 +53,12 @@ public class ArfforniaJeiPlugin implements IModPlugin {
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new AcceleratorRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
-        assembler = new MachineRecipeCategory(registration.getJeiHelpers().getGuiHelper(), MachineTypes.ASSEMBLER, ModBlocks.ASSEMBLER_CONTROLLER.get());
-        registration.addRecipeCategories(assembler);
-        smelter = new MachineRecipeCategory(registration.getJeiHelpers().getGuiHelper(), MachineTypes.SMELTER, ModBlocks.SMELTER_CONTROLLER.get());
-        registration.addRecipeCategories(smelter);
+        IGuiHelper helper = registration.getJeiHelpers().getGuiHelper();
+        smelter = new MachineRecipeCategory(helper, MachineTypes.SMELTER, ModBlocks.SMELTER_CONTROLLER.get());
+        machines = List.of(smelter, new MachineRecipeCategory(helper, MachineTypes.ASSEMBLER, ModBlocks.ASSEMBLER_CONTROLLER.get()),
+                new MachineRecipeCategory(helper, MachineTypes.ALLOY_FURNACE, ModBlocks.ALLOY_CRUCIBLE.get()),
+                new MachineRecipeCategory(helper, MachineTypes.TUNNEL_KILN, ModBlocks.TUNNEL_KILN_ENTRY.get()));
+        machines.forEach(registration::addRecipeCategories);
         registration.addRecipeCategories(new StructureCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
@@ -75,11 +77,9 @@ public class ArfforniaJeiPlugin implements IModPlugin {
         }
         registration.addRecipes(AcceleratorRecipeCategory.TYPE,
                 Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipes.ACCELERATOR_TYPE.get()));
-        for (MachineRecipeCategory machine : new MachineRecipeCategory[]{assembler, smelter}) {
-            if (machine != null) {
-                registration.addRecipes(machine.type(), Minecraft.getInstance().level.getRecipeManager()
-                        .getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream().filter(machine::accepts).toList());
-            }
+        for (MachineRecipeCategory machine : machines) {
+            registration.addRecipes(machine.type(), Minecraft.getInstance().level.getRecipeManager()
+                    .getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream().filter(machine::accepts).toList());
         }
     }
 
@@ -101,11 +101,6 @@ public class ArfforniaJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.INJECTOR_CONTROLLER.get()), AcceleratorRecipeCategory.TYPE);
-        if (assembler != null) {
-            registration.addRecipeCatalyst(new ItemStack(ModBlocks.ASSEMBLER_CONTROLLER.get()), assembler.type());
-        }
-        if (smelter != null) {
-            registration.addRecipeCatalyst(new ItemStack(ModBlocks.SMELTER_CONTROLLER.get()), smelter.type());
-        }
+        machines.forEach(machine -> registration.addRecipeCatalyst(machine.controller(), machine.type()));
     }
 }

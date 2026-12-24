@@ -39,7 +39,7 @@ public record BuildStep(Action action, Optional<BlockPlacement> place, int slot)
     }
 
     /** The hand first, then every slot {@link Inventory#countItem} counts, the other hand last. */
-    private static int slot(Inventory inventory, List<Block> blocks) {
+    static int slot(Inventory inventory, List<Block> blocks) {
         return IntStream.concat(IntStream.of(inventory.selected), IntStream.range(0, inventory.getContainerSize()))
                 .filter(slot -> inventory.getItem(slot).getItem() instanceof BlockItem item && blocks.contains(item.getBlock())).findFirst().orElse(NOWHERE);
     }

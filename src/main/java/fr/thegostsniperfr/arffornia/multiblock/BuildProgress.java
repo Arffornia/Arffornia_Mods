@@ -79,10 +79,15 @@ public record BuildProgress(List<BlockPlacement> next, List<BlockPlacement> late
      * @param front where the structure's front looks
      */
     public Optional<BlockPlacement> suggestion(Direction front, List<Predicate<BlockPlacement>> preferred) {
-        Comparator<BlockPlacement> backFirst = Comparator.comparingInt(placement -> along(placement.pos(), front));
-        List<BlockPlacement> ordered = next.stream().sorted(backFirst.thenComparingInt(placement -> along(placement.pos(), front.getClockWise()))).toList();
+        List<BlockPlacement> ordered = ordered(front);
         return Stream.concat(preferred.stream(), Stream.of(placement -> true))
                 .flatMap(wanted -> ordered.stream().filter(wanted).limit(1)).findFirst();
+    }
+
+    /** The places of the lowest free layer, back row first. */
+    public List<BlockPlacement> ordered(Direction front) {
+        Comparator<BlockPlacement> backFirst = Comparator.comparingInt(placement -> along(placement.pos(), front));
+        return next.stream().sorted(backFirst.thenComparingInt(placement -> along(placement.pos(), front.getClockWise()))).toList();
     }
 
     private static int along(BlockPos pos, Direction direction) {

@@ -24,16 +24,18 @@ paths:
   `MultiblockPlan` is the one plan of a structure, computed from `shape.missing()` around a lone trigger: a new shape
   must give a plan that forms (`MultiblockPlanGameTests`) and implement `choice` and `sizes`. The hologram follows one
   trigger at a time (`HologramTarget`), lowest layer first, while the player holds the Wrench or a block of the plan,
-  for 12 s after, or for 30 s after a right-click, which also prints `Multiblocks.status` unless the hologram
+  for 12 s after, or for 30 s after a right-click, which also places a block (below) or prints `Multiblocks.status` unless the hologram
   already says it on that controller (too low, complete). Over the machine stands one plate (`BuildSign`), drawn on the HUD at the projected
   point so its text stays sharp: full up to 6 blocks, shorter to 12, name and count to 24. It counts blocks by type from `BuildProgress.remaining()`
   (a substitute counts as the block the plan asks for; `PartChoice.candidates()` is the one list of what a player may gather for a place, without gas ports and substitutes that have a limit) and outlines the place the key hint is about (`BuildStep`): the one in sight, else `BuildProgress.suggestion()`. Look at every state with
-  `make scene SCENE=guide_labels`. The Smelter and the Assembler also have a sheet (`client/guide/MachineSheetScreen`,
-  model `multiblock/MachineSheet`, 3D in `client/multiblock/PlanView`, shared with the JEI page); a machine joins it through `MachineSheet.MACHINES`,
-  the `gui.arffornia.guide.about.*` and `.connect.*` keys and the pictures `textures/gui/machine/<id>_<px>.png`. Look at it with
+  `make scene SCENE=guide_labels`. Every definition has a sheet (`client/guide/MachineSheetScreen`,
+  model `multiblock/MachineSheet`, 3D in `client/multiblock/PlanView`, shared with the JEI page): a new machine needs no screen, only
+  `gui.arffornia.guide.about.<id>` (`MachineSheetTextsTest`), and if the general words do not fit, `.connect.<id>.<port>` and `.port.<id>.<port>`; pictures
+  `textures/gui/machine/<id>_<px>.png` are optional. Its recipes are JEI's own cards (`client/jei/RecipeCard`, `JeiLookup`), so a machine type also goes in the list of
+  `ArfforniaJeiPlugin.registerCategories`. Look at it with
   `make gui-lint GUI_LINT_ONLY=machine_sheet,pin_`. Its list can be pinned to the HUD (`client/guide/PinnedList`, blocks or
   `Materials`: the plan's and this mod's blocks taken apart, whole crafts) and follows the last controller of that machine looked at. Chests count
-  only from `ChestMemory`: what the client saw in the chests the player opened, 32 blocks and 10 minutes at most. Never ask the server what a chest holds: it cannot tell whether the player could open it. Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
+  only from `ChestMemory`: what the client saw in the chests the player opened, 32 blocks and 10 minutes at most. Never ask the server what a chest holds: it cannot tell whether the player could open it. Using a controller builds: `GuidedBuild` places one block of the lowest free layer per use, through the item's own placement (`ItemStack.useOn`), so claims and every other mod answer as for a hand; there is no packet, and it must stay so (`GuidedBuildGameTests`). Every part of a plan drops itself when broken by hand. The plan faces where its controller faces,
   never the player, whatever blocks stand around it (a cuboid whose connected blocks put the controller in one side face takes that front; a structure built another way and one block short keeps its own); a kiln's controller shows its crucible's plan but never forms it (`Multiblocks.planTrigger`). `Formation.units` is stored on the master (`units()`), and
   `MachineBlockEntity.craftTicks` lets a machine scale recipe time with it. GameTests: `CuboidMultiblockGameTests`,
   `AlloyFurnaceGameTests` (13x5x13 `platform_wide` template).

@@ -697,10 +697,7 @@ public final class PlotAllocator implements TutorialSpaces {
             Arffornia.LOGGER.info("Tutorial: saved {} item stacks and {} XP levels of {} before plot {}", saved.itemStacks(), player.experienceLevel,
                     player.getName().getString(), plot.index);
         }
-        player.getInventory().clearContent();
-        player.experienceLevel = 0;
-        player.experienceProgress = 0;
-        player.totalExperience = 0;
+        SavedInventory.strip(player);
         player.inventoryMenu.broadcastChanges();
         teleport(player, level(), plot.spawn.getX() + 0.5, plot.spawn.getY(), plot.spawn.getZ() + 0.5,
                 Float.isNaN(plot.spawnYaw) ? player.getYRot() : plot.spawnYaw, Float.isNaN(plot.spawnYaw) ? player.getXRot() : 10f);

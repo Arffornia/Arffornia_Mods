@@ -226,7 +226,7 @@ public final class WrenchClaimGameTests {
                 .max(Comparator.comparingInt(BlockPos::getZ)).orElseThrow();
     }
 
-    private record Claim(FakePlayer owner, Team team, ChunkTeamData data, ChunkDimPos chunk, CommandSourceStack source) {
+    record Claim(FakePlayer owner, Team team, ChunkTeamData data, ChunkDimPos chunk, CommandSourceStack source) {
         static Claim of(GameTestHelper helper, String ownerName) {
             return of(helper, ownerName, helper.absolutePos(MACHINE));
         }
@@ -252,7 +252,7 @@ public final class WrenchClaimGameTests {
     }
 
     /** FTB Teams knows players from their login; fake players never log in. */
-    private static FakePlayer known(GameTestHelper helper, String name) {
+    static FakePlayer known(GameTestHelper helper, String name) {
         FakePlayer player = TutorialEngineGameTests.player(helper, name);
         ((TeamManagerImpl) FTBTeamsAPI.api().getManager()).playerLoggedIn(player, player.getUUID(), name);
         return player;

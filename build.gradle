@@ -330,6 +330,8 @@ dependencies {
     gameTestPackMods "curse.maven:refined-storage-243076:6391989"
     gameTestPackMods "curse.maven:crafting-tweaks-233071:6023041"
     gameTestPackMods "curse.maven:balm-531761:6552755"
+    // A backpack worn in an accessory slot stays out of the tutorial rooms.
+    gameTestPackMods "curse.maven:curios-309927:6529130"
 }
 def syncGameTestPackMods = tasks.register('syncGameTestPackMods', Sync) {
     from configurations.gameTestPackMods
@@ -376,6 +378,8 @@ dependencies {
     compileOnly("curse.maven:sophisticated-core-618298:6555839") { transitive = false }
     compileOnly("curse.maven:sophisticated-backpacks-422301:6538419") { transitive = false }
     compileOnly("curse.maven:refined-storage-243076:6391989") { transitive = false }
+    // The accessory slots are saved with the inventory around a tutorial room; the pack ships this file.
+    compileOnly("curse.maven:curios-309927:6529130") { transitive = false }
     compileOnly("curse.maven:crafting-tweaks-233071:6023041") { transitive = false }
 
     // Animated machine models (formed multiblocks); the pack ships this exact file (Provisioning modList, fileId 6304958).

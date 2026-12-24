@@ -34,30 +34,29 @@ class RocketPadTest {
     }
 
     @Test
-    void goalsFinishedDuringAFlightLeaveAsOneFlightOfTheBiggestSize() {
+    void nothingIsLaunchedNorPromisedWhileTheRocketIsOut() {
         RocketPad pad = new RocketPad();
         pad.launch(RocketShow.Size.ORDINARY, NOW);
+        RocketShow flight = pad.show();
 
-        assertEquals(-1, pad.launch(RocketShow.Size.GOAL, NOW + 200));
-        pad.launch(RocketShow.Size.ORDINARY, NOW + 400);
-        assertFalse(pad.settle(NOW + ORDINARY_FLIGHT - 1));
-        assertTrue(pad.settle(NOW + ORDINARY_FLIGHT));
+        long refused = pad.launch(RocketShow.Size.GOAL, NOW + ORDINARY_FLIGHT - 1);
 
-        assertEquals(RocketShow.Size.GOAL, pad.show().size());
-        assertEquals(NOW + ORDINARY_FLIGHT + RocketPad.LOADING_TICKS, pad.show().leverTick());
+        assertEquals(-1, refused);
+        assertEquals(1, pad.awayFor(NOW + ORDINARY_FLIGHT - 1));
+        assertEquals(flight, pad.show());
         assertNull(pad.waiting());
+        assertEquals(0, pad.launch(RocketShow.Size.GOAL, NOW + ORDINARY_FLIGHT));
     }
 
     @Test
-    void aGoalHandedInWhileTheCraneStillLoadsGoesUpWithTheSameFlight() {
+    void aStageOpenedWhileTheRocketStandsMakesTheNextFlightTheBigOneWithoutLaunchingIt() {
         RocketPad pad = new RocketPad();
-        pad.goal(true, NOW);
+
+        pad.stageOpened(NOW);
+
+        assertNull(pad.show());
         pad.launch(RocketShow.Size.ORDINARY, NOW + 100);
-        long lever = pad.show().leverTick();
-
-        pad.launch(RocketShow.Size.GOAL, NOW + 200);
-
-        assertEquals(RocketShow.at(RocketShow.Size.GOAL, 0, lever), pad.show());
+        assertEquals(RocketShow.Size.STAGE, pad.show().size());
         assertNull(pad.waiting());
     }
 
@@ -98,7 +97,7 @@ class RocketPadTest {
         RocketPad pad = new RocketPad();
         pad.setLevel(2);
         pad.launch(RocketShow.Size.GOAL, NOW);
-        pad.launch(RocketShow.Size.STAGE, NOW + 50);
+        pad.stageOpened(NOW + 50);
 
         RocketPad read = RocketPad.CODEC.parse(JsonOps.INSTANCE, RocketPad.CODEC.encodeStart(JsonOps.INSTANCE, pad).getOrThrow()).getOrThrow();
 

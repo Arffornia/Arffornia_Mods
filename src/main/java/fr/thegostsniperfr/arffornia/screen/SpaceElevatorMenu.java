@@ -95,6 +95,11 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
         return details;
     }
 
+    /** What the Launch button says now. */
+    public LaunchState launchState() {
+        return blockEntity.launchState(details);
+    }
+
     public void showGoal(ElevatorGoal shown) {
         this.goal = shown;
         this.details = shown.details();

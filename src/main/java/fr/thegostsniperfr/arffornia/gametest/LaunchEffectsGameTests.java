@@ -7,7 +7,6 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.crate.StageKeys;
-import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -102,14 +101,11 @@ public final class LaunchEffectsGameTests {
         return all.subList(before, all.size());
     }
 
-    private static void launchIsOneLine(GameTestHelper helper, boolean isBehindAnother) {
+    private static void launchIsOneLine(GameTestHelper helper) {
         int team = GameTestIds.next();
         FakePlayer builder = SpaceElevatorBuildGameTests.builder(helper, team);
         SpaceElevatorBlockEntity elevator = RocketElevatorGameTests.withGoal(helper, builder, team, new ArfforniaApiDtos.MilestoneRequirement("minecraft:iron_ingot", "Iron", 1));
         elevator.itemHandler.setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
-        if (isBehindAnother) {
-            elevator.pad().setShow(RocketShow.at(RocketShow.Size.ORDINARY, 0, helper.getLevel().getGameTime() - 200));
-        }
         ServerPlayer near = TeamGoalGameTests.join(helper, team), far = TeamGoalGameTests.join(helper, team);
         Vec3 site = Vec3.atCenterOf(elevator.getBlockPos());
         near.teleportTo(helper.getLevel(), site.x, site.y, site.z - 3, 0, 0);
@@ -132,11 +128,6 @@ public final class LaunchEffectsGameTests {
     /** Alone in its batch: goals completed by other tests are told to every player online. */
     @GameTest(template = PLATFORM, batch = "launch_chat")
     public static void aLaunchThatOpensAStageIsOneChatLine(GameTestHelper helper) {
-        launchIsOneLine(helper, false);
-    }
-
-    @GameTest(template = PLATFORM, batch = "launch_chat_queued")
-    public static void aLaunchBehindAnotherFlightIsOneChatLine(GameTestHelper helper) {
-        launchIsOneLine(helper, true);
+        launchIsOneLine(helper);
     }
 }

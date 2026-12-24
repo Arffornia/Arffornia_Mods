@@ -19,7 +19,9 @@ import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
 import fr.thegostsniperfr.arffornia.progression.StageModule;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
+import fr.thegostsniperfr.arffornia.screen.LaunchState;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
+import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -37,6 +39,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -76,7 +79,10 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     private boolean isChanging;
     private boolean isRefused;
     private boolean buildTab;
-    private boolean tooltipShowsClosed;
+    /** What the Launch button's tooltip is about. */
+    @Nullable
+    private LaunchState.Kind explained;
+    private boolean laidOutAway;
     private int goalTabX, goalTabW, buildTabX, buildTabW;
 
     public SpaceElevatorScreen(SpaceElevatorMenu pMenu, Inventory pPlayerInventory, Component pTitle) {
@@ -94,7 +100,8 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         this.topPos = ArfKit.clearOfSidebar(this.leftPos, this.topPos, this.imageHeight, this.height);
         this.laidOut = this.menu.goal();
         // The buttons are made again, without their tooltips.
-        this.tooltipShowsClosed = false;
+        this.explained = null;
+        this.laidOutAway = isRocketAway();
         int left = SIDE, right = SIDE + INNER_W - HALF_W;
         this.launchButton = button(left, "launch", ArfKit.Variant.PRIMARY, () -> {
             PacketDistributor.sendToServer(new ServerboundLaunchElevatorPacket(this.menu.blockEntity.getBlockPos()));
@@ -176,7 +183,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     }
 
     private Component goalTabLabel() {
-        return Component.translatable("gui.arffornia.space_elevator.tab.goal");
+        return Component.translatable("gui.arffornia.space_elevator.tab." + (this.laidOutAway ? "next_goal" : "goal"));
     }
 
     private Component buildTabLabel() {
@@ -217,13 +224,15 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     }
 
     private void sync() {
-        boolean isOpen = this.menu.blockEntity.deliveriesOpen(), choosing = isChoosing();
+        boolean choosing = isChoosing();
+        LaunchState launch = this.menu.launchState();
         this.launchButton.visible = showsGoal();
         this.launchButton.active = canLaunch();
-        if (this.tooltipShowsClosed == isOpen) {
-            this.tooltipShowsClosed = !isOpen;
-            this.launchButton.setTooltip(isOpen ? null : Tooltip.create(Component.translatable("gui.arffornia.space_elevator.launch_closed",
-                    ElevatorPhases.name(ElevatorPhases.DELIVERY_PHASE))));
+        this.launchButton.setMessage(launchLabel(launch));
+        if (this.explained != launch.kind()) {
+            this.explained = launch.kind();
+            Component reason = launchReason(launch.kind());
+            this.launchButton.setTooltip(reason == null ? null : Tooltip.create(reason));
         }
         this.buildButton.visible = buildTab && isBuilding();
         this.buildButton.active = this.menu.blockEntity.stillNeeded().isEmpty();
@@ -253,7 +262,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
             this.unlocks.scrollTo(0);
             this.cardRows.scrollTo(0);
             rebuildWidgets();
-        } else if (moduleStage() != this.laidOutStage) {
+        } else if (moduleStage() != this.laidOutStage || isRocketAway() != this.laidOutAway) {
             rebuildWidgets();
         }
     }
@@ -356,6 +365,10 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         if (canLaunch()) {
             return new Guidance(List.of(bounds(launchButton)), Component.translatable("gui.arffornia.space_elevator.guide.launch"));
         }
+        LaunchState.Kind kind = this.menu.launchState().kind();
+        if (kind == LaunchState.Kind.LOADING || kind == LaunchState.Kind.AWAY && this.menu.blockEntity.areRequirementsMet(goal)) {
+            return new Guidance(List.of(), Component.translatable("gui.arffornia.space_elevator.guide.wait"));
+        }
         return missingGuidance("gui.arffornia.space_elevator.guide.get_items");
     }
 
@@ -394,7 +407,29 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
     }
 
     private boolean canLaunch() {
-        return this.menu.blockEntity.deliveriesOpen() && !this.isLaunchSent && this.menu.blockEntity.areRequirementsMet(this.menu.details());
+        return !this.isLaunchSent && this.menu.launchState().isReady();
+    }
+
+    private boolean isRocketAway() {
+        return this.menu.launchState().kind() == LaunchState.Kind.AWAY;
+    }
+
+    private static Component launchLabel(LaunchState state) {
+        String key = "gui.arffornia.space_elevator.launch";
+        return switch (state.kind()) {
+            case AWAY -> Component.translatable(key + ".away", LaunchStrip.clock(state.secondsLeft()));
+            case LOADING -> Component.translatable(key + ".loading", LaunchStrip.clock(state.secondsLeft()));
+            default -> Component.translatable(key);
+        };
+    }
+
+    @Nullable
+    private static Component launchReason(LaunchState.Kind kind) {
+        return switch (kind) {
+            case NOT_BUILT -> Component.translatable("gui.arffornia.space_elevator.launch_closed", ElevatorPhases.name(ElevatorPhases.DELIVERY_PHASE));
+            case AWAY, LOADING, MISSING -> Component.translatable("gui.arffornia.space_elevator.launch_tooltip." + kind.name().toLowerCase(Locale.ROOT));
+            default -> null;
+        };
     }
 
     private int[] tabBounds(int x, int w) {

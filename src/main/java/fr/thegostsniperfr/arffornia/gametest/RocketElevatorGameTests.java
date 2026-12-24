@@ -11,6 +11,7 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorSite;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevator;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.compat.create.QuayLine;
+import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
@@ -291,20 +292,41 @@ public final class RocketElevatorGameTests {
         helper.succeed();
     }
 
+    private static Set<String> completed(GameTestHelper helper, long team) {
+        return Progressions.find(helper.getLevel().getServer(), team).orElseThrow().completedKeys();
+    }
+
+    /** One rocket, one goal: the next one may be chosen and filled while the rocket is out, and is handed in once it is back. */
     @GameTest(template = PLATFORM, batch = BATCH)
-    public static void aGoalFinishedDuringAFlightCountsNowAndFliesNext(GameTestHelper helper) {
+    public static void goalsFilledDuringAFlightAreOnlyPreparedAndWaitForTheRocket(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
         SpaceElevatorBlockEntity elevator = withGoal(helper, player, team, asks("iron_ingot", 1));
-        left(elevator.itemHandler, Items.IRON_INGOT, 1);
-        elevator.pad().setShow(RocketShow.at(RocketShow.Size.ORDINARY, 0, helper.getLevel().getGameTime() - 200));
-
+        left(elevator.intake(), Items.IRON_INGOT, 1);
         elevator.launch(player);
+        RocketShow flight = elevator.pad().show();
+        int afterFirst = completed(helper, team).size();
 
-        helper.assertTrue(elevator.countItems(Items.IRON_INGOT) == 0, "the goal is handed in at once");
-        helper.assertTrue(elevator.pad().waiting() == RocketShow.Size.ORDINARY, "its flight waits, got " + elevator.pad().waiting());
-        elevator.pad().setShow(RocketShow.at(RocketShow.Size.ORDINARY, 0, 0));
+        target(helper, elevator, team, asks("gold_ingot", 2));
+        left(elevator.intake(), Items.GOLD_INGOT, 2);
+        MilestoneResult second = elevator.launch(player);
+        int afterSecond = completed(helper, team).size();
+        target(helper, elevator, team, asks("copper_ingot", 3));
+        left(elevator.intake(), Items.COPPER_INGOT, 3);
+        MilestoneResult third = elevator.launch(player);
+        int afterThird = completed(helper, team).size();
+
         SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.assertTrue(afterFirst == 1, "the first goal is done, got " + afterFirst);
+        helper.assertTrue(second == null && afterSecond == 0 && third == null && afterThird == 0,
+                "nothing else counts while the rocket is out, got " + second + " and " + third);
+        helper.assertTrue(elevator.countItems(Items.GOLD_INGOT) == 2 && elevator.countItems(Items.COPPER_INGOT) == 3, "what was brought stays on the quay");
+        helper.assertTrue(elevator.pad().show().equals(flight) && elevator.pad().waiting() == null, "and no second flight is promised, got " + elevator.pad().waiting());
+
+        elevator.pad().setShow(null);
+        elevator.launch(player);
+        helper.assertTrue(completed(helper, team).size() == 1 && elevator.pad().show() != null && elevator.countItems(Items.COPPER_INGOT) == 0, "once it is back the prepared goal flies");
+        helper.assertTrue(elevator.countItems(Items.GOLD_INGOT) == 2 && elevator.hasSurplus(elevator.wants()), "what the goal given up asked for can be taken back");
         helper.succeed();
     }
 

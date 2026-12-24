@@ -77,6 +77,11 @@ public final class ServerPayloadChecks {
                 && !progression.isCompleted(key) && model.isAvailable(key, progression);
     }
 
+    /** False for a player who left while the payload waited for the server thread. */
+    public static boolean isPlaying(ServerPlayer player) {
+        return !player.hasDisconnected() && player.server.getPlayerList().getPlayer(player.getUUID()) == player;
+    }
+
     /** At most one request of this kind per player every {@code cooldownMs}; payloads that reach the website go through it. */
     public static boolean allowRequest(ServerPlayer player, String kind, long cooldownMs) {
         long now = System.currentTimeMillis();

@@ -7,11 +7,13 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.alloy.AlloyFurnaceBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.smelter.SmelterControllerBlock;
 import fr.thegostsniperfr.arffornia.multiblock.LinkedUnitsShape;
 import fr.thegostsniperfr.arffornia.multiblock.LinkedUnitsShape.Problem;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
+import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
@@ -19,8 +21,11 @@ import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -32,6 +37,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
@@ -415,6 +421,66 @@ public final class AlloyFurnaceGameTests {
         helper.succeedWhen(() -> helper.assertTrue(output(furnace).getCount() == 1, "Three kilns should make the three-metal alloy"));
     }
 
+    // ---- looks ---------------------------------------------------------------------------------------------------
+
+    private static boolean isLit(AlloyFurnaceBlockEntity furnace) {
+        return furnace.lookOf(ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState()).getValue(SmelterControllerBlock.LIT);
+    }
+
+    private static boolean moves(AlloyFurnaceBlockEntity furnace, PortBlock port) {
+        return furnace.lookOf(port.defaultBlockState()).getValue(PortBlock.WORKING);
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aColdFurnaceShowsItsControllersUnlitAndAWorkingOneLit(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        registerTwoMetalRecipe(helper, id, Items.OXIDIZED_CUT_COPPER, 400);
+        AlloyFurnaceBlockEntity furnace = formed(helper, WEST, EAST);
+
+        helper.runAfterDelay(5, () -> {
+            helper.assertFalse(isLit(furnace), "A cold furnace should show no flame in its controllers");
+            feed(helper, Items.OXIDIZED_CUT_COPPER, WEST, EAST);
+            helper.succeedWhen(() -> helper.assertTrue(isLit(furnace), "A working furnace should show the flame"));
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aFireboxStaysDarkWhileTheFurnaceRunsOnElectricity(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        registerTwoMetalRecipe(helper, id, Items.WAXED_CUT_COPPER, 400);
+        build(helper, WEST, EAST);
+        helper.setBlock(EAST.energyPort(), ModBlocks.FIREBOX.get());
+        helper.assertTrue(wrench(helper, GameTestIds.next()) == Multiblocks.Result.FORMED, "A furnace with one firebox should form");
+        AlloyFurnaceBlockEntity furnace = (AlloyFurnaceBlockEntity) helper.getBlockEntity(CRUCIBLE);
+
+        feed(helper, Items.WAXED_CUT_COPPER, WEST, EAST);
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(moves(furnace, ModBlocks.ITEM_INPUT_PORT.get()), "The input port should move while the furnace works");
+            helper.assertFalse(moves(furnace, ModBlocks.FIREBOX.get()), "An empty firebox should show no fire");
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void aFireboxBurnsWhileItsFuelDoes(GameTestHelper helper) {
+        int id = GameTestIds.next();
+        registerTwoMetalRecipe(helper, id, Items.WAXED_EXPOSED_COPPER, 20);
+        build(helper, WEST, EAST);
+        helper.setBlock(WEST.energyPort(), ModBlocks.FIREBOX.get());
+        helper.setBlock(EAST.energyPort(), ModBlocks.FIREBOX.get());
+        helper.assertTrue(wrench(helper, GameTestIds.next()) == Multiblocks.Result.FORMED, "A furnace with fireboxes should form");
+        AlloyFurnaceBlockEntity furnace = (AlloyFurnaceBlockEntity) helper.getBlockEntity(CRUCIBLE);
+        furnace.fuel().insertItem(0, new ItemStack(Items.COAL), false);
+        feed(helper, WEST, new ItemStack(Items.WAXED_EXPOSED_COPPER, 3));
+        feed(helper, EAST, new ItemStack(Items.GOLD_INGOT, 1));
+
+        helper.runAfterDelay(70, () -> {
+            helper.assertFalse(moves(furnace, ModBlocks.ITEM_INPUT_PORT.get()), "The craft is over: the input port should stand still");
+            helper.assertTrue(moves(furnace, ModBlocks.FIREBOX.get()), "The coal still burns: the firebox should show it");
+            helper.succeed();
+        });
+    }
+
     // ---- disassembly ---------------------------------------------------------------------------------------------
 
     @GameTest(template = PLATFORM)
@@ -448,6 +514,17 @@ public final class AlloyFurnaceGameTests {
             }
         });
         helper.assertItemEntityPresent(Items.COPPER_INGOT, CRUCIBLE, 2.0);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aControllerSavedBeforeItHadALitStateStillPlays(GameTestHelper helper) {
+        CompoundTag saved = NbtUtils.writeBlockState(ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState());
+        saved.getCompound("Properties").remove("lit");
+
+        BlockState loaded = NbtUtils.readBlockState(helper.getLevel().holderLookup(Registries.BLOCK), saved);
+
+        helper.assertTrue(loaded.getValue(SmelterControllerBlock.LIT), "It loads as " + loaded);
         helper.succeed();
     }
 }

@@ -128,9 +128,10 @@ public final class TutorialFriendGameTests {
         helper.succeed();
     }
 
+    /** With the owner online: the invitation could be sent in their name. */
     @GameTest(template = "platform")
     public static void onlyTheOwnerAndOfficersLetAFriendIntoTheirTeam(GameTestHelper helper) throws CommandSyntaxException {
-        FakePlayer owner = known(helper, "chief", new BlockPos(1, 2, 1));
+        ServerPlayer owner = TutorialPlotGameTests.equipped(helper);
         FakePlayer member = known(helper, "member", new BlockPos(2, 2, 2));
         FakePlayer outsider = known(helper, "outsider", new BlockPos(3, 2, 3));
         FTBTeamsJoin.join(owner, member);
@@ -141,6 +142,7 @@ public final class TutorialFriendGameTests {
         FTBTeamsJoin.join(member, outsider);
         boolean isInByOfficer = FTBTeamsJoin.together(member, outsider);
 
+        TutorialPlotGameTests.leaveServer(owner);
         helper.assertTrue(!isInByMember, "a member lets nobody in");
         helper.assertTrue(isInByOfficer, "an officer does");
         helper.succeed();

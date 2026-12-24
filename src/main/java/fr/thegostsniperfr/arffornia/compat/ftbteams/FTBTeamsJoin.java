@@ -17,7 +17,7 @@ import java.util.Optional;
  * when FTB Teams is loaded.
  */
 public final class FTBTeamsJoin {
-    public enum Result { JOINED, ALREADY_TOGETHER, IN_ANOTHER_PARTY, FAILED }
+    public enum Result { JOINED, ALREADY_TOGETHER, IN_ANOTHER_PARTY, NOT_OFFICER, FAILED }
 
     private FTBTeamsJoin() {
     }
@@ -31,6 +31,12 @@ public final class FTBTeamsJoin {
         return FTBTeamsParty.of(player.getUUID()).isPresent();
     }
 
+    /** As in FTB Teams, the owner and officers of a party let players in. Without a party the player founds one. */
+    public static boolean mayInvite(ServerPlayer player) {
+        return FTBTeamsAPI.api().getManager().getTeamForPlayer(player).filter(Team::isPartyTeam)
+                .map(party -> party.getRankForPlayer(player.getUUID()).isOfficerOrBetter()).orElse(true);
+    }
+
     public static Result join(ServerPlayer friend, ServerPlayer joiner) {
         if (!FTBTeamsAPI.api().isManagerLoaded()) {
             return Result.FAILED;
@@ -41,6 +47,9 @@ public final class FTBTeamsJoin {
         if (inParty(joiner)) {
             return Result.IN_ANOTHER_PARTY;
         }
+        if (!mayInvite(friend)) {
+            return Result.NOT_OFFICER;
+        }
         try {
             Optional<Team> current = FTBTeamsAPI.api().getManager().getTeamForPlayer(friend).filter(Team::isPartyTeam);
             Team team = current.isPresent() ? current.get()
@@ -48,8 +57,7 @@ public final class FTBTeamsJoin {
             if (!(team instanceof PartyTeam party)) {
                 return Result.FAILED;
             }
-            ServerPlayer owner = friend.server.getPlayerList().getPlayer(party.getOwner());
-            party.invite(owner != null ? owner : friend, List.of(joiner.getGameProfile()));
+            party.invite(friend, List.of(joiner.getGameProfile()));
             party.join(joiner);
             return together(friend, joiner) ? Result.JOINED : Result.FAILED;
         } catch (CommandSyntaxException | RuntimeException e) {

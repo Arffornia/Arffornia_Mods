@@ -181,7 +181,7 @@ public final class TutorialPlotGameTests {
     public static void aWornBackpackStaysOutOfThePlotAndComesBackTheSame(GameTestHelper helper) {
         ServerPlayer player = equipped(helper);
         ItemStack backpack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("sophisticatedbackpacks:backpack")));
-        backpack.set(DataComponents.CUSTOM_NAME, Component.literal("Mine"));
+        backpack.set(DataComponents.REPAIR_COST, 3);
         CuriosApi.getCuriosInventory(player).orElseThrow().setEquippedCurio("back", 0, backpack.copy());
         TutorialDef def = instanced(WAIT_FOREVER, "[]");
 

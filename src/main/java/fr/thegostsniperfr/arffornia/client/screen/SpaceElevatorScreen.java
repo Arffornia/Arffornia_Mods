@@ -79,7 +79,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         this.imageHeight = 208;
         this.inventoryLabelX = SIDE;
         this.inventoryLabelY = SpaceElevatorMenu.PLAYER_INVENTORY_Y - 12;
-        this.buildTab = !pMenu.blockEntity.deliveriesOpen();
+        this.buildTab = pMenu.blockEntity.phase() < ElevatorPhases.LAST;
     }
 
     @Override
@@ -258,6 +258,11 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
         sync();
     }
 
+    /** For the demo's pilot. */
+    public boolean showsBuildTab() {
+        return buildTab;
+    }
+
     /** Whether {@code widget} is a row of the goal list; for the demo's pilot. */
     public static boolean isGoalRow(AbstractWidget widget) {
         return widget instanceof NextGoalButton;
@@ -312,6 +317,7 @@ public class SpaceElevatorScreen extends AbstractContainerScreen<SpaceElevatorMe
             case "build" -> buildButton != null && buildButton.visible ? bounds(buildButton) : null;
             case "deliver" -> deliverButton != null && deliverButton.visible ? bounds(deliverButton) : null;
             case "build_tab" -> tabBounds(buildTabX, buildTabW);
+            case "goal_tab" -> tabBounds(goalTabX, goalTabW);
             default -> null;
         };
     }

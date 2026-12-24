@@ -20,9 +20,9 @@ public record PendingReward(long id, String source, List<RewardEntry> contents, 
         return source.equals(SOURCE_TUTORIAL);
     }
 
-    /** A kit of the player paths, earned by playing rather than bought. */
+    /** A kit of the player paths or of the tour, earned by playing rather than bought. */
     public boolean isEarnedKit() {
-        return source.equals(SOURCE_PATH_LEVEL);
+        return source.equals(SOURCE_PATH_LEVEL) || source.equals(SOURCE_TUTORIAL);
     }
 
     public boolean isFullySupported() {

@@ -153,7 +153,9 @@ public final class RocketDemo {
             if (!here.equals(fed) && ModList.get().isLoaded("create")) {
                 if (line != null) {
                     line.remove(level);
-                    supplied = null;
+                    if (!team.completedKeys().isEmpty()) {
+                        supplied = null;
+                    }
                 }
                 fed = here;
                 line = linesOf(elevator).getFirst();

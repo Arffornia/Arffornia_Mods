@@ -9,7 +9,7 @@ text runs (with their em size and colour), fills, textures, items, kit boxes (pa
 clickable targets. Checks, with the rule they implement:
 
   P0  overflow      GUI-02  text past its box, its scissor or the screen
-  P0  overlap       GUI-02  two clickable boxes overlap
+  P0  overlap       GUI-02  two clickable boxes overlap; a button may lie whole on a 3D view ("surface") that is asked after it
   P0  fit           GUI-01  a panel or clickable box past the screen (the 960p-s4 run is the 320x240 canvas)
   P0  contrast      GUI-06  text under 4.5:1 against the pixels behind it (3:1 for large text), kit borders under 3:1
   P0  text-size     GUI-08  text under 18 physical px (9 at GUI scale 1, the player's choice of small text)
@@ -114,6 +114,28 @@ def same_target(a, b):
     """The kit's drawn button and the click box the screen registers for it: one target, maybe cut differently by a scissor."""
     smaller = min(a["w"] * a["h"], b["w"] * b["h"])
     return smaller > 0 and intersection(a, b) >= 0.8 * smaller and abs(a["x"] - b["x"]) < 0.5 and abs(a["w"] - b["w"]) < 0.5
+
+
+def click_boxes(boxes):
+    """One box per click target, in the order the screen asks them for a click. The kit's face may be shorter than the click box
+    around it (a button's lip), so the larger counts, except in a scrolled list, where the face is what its scissor leaves."""
+    targets = []
+    for b in boxes:
+        if not b["interactive"] or b["w"] * b["h"] <= 0:
+            continue
+        same = next((i for i, o in enumerate(targets) if "surface" not in (b["kind"], o["kind"]) and same_target(b, o)), None)
+        if same is None:
+            targets.append(b)
+            continue
+        drawn = targets[same]
+        is_larger = not b.get("clip") and not drawn.get("clip") and b["w"] * b["h"] > drawn["w"] * drawn["h"]
+        targets[same] = dict(b if is_larger else drawn, order=b["order"])
+    return targets
+
+
+def is_on_surface(surface, b):
+    """A button that lies whole on a 3D view and is asked before it: covering the view is its purpose."""
+    return surface["kind"] == "surface" and b["kind"] != "surface" and contains(surface, b) and b["order"] < surface["order"]
 
 
 def clipped(b):
@@ -372,14 +394,11 @@ def check(layout, image):
             if over > TOLERANCE:
                 report("overflow", t, f"{over:.1f} px past its {owner['kind']} {owner.get('text', '')[:30]!r}".rstrip())
 
-    interactive = []
-    for b in boxes:
-        if b["interactive"] and b["w"] * b["h"] > 0 and not any(same_target(b, o) for o in interactive):
-            interactive.append(b)
+    interactive = click_boxes(boxes)
     for i, a in enumerate(interactive):
         for b in interactive[i + 1:]:
             area = intersection(a, b)
-            if area > 1:
+            if area > 1 and not is_on_surface(a, b) and not is_on_surface(b, a):
                 report("overlap", a, f"overlaps {b['kind']} {b.get('text', '')[:30]!r} by {area:.0f} px2")
         if a["w"] < 12 or a["h"] < 12:
             report("target-size", a, f"{a['w']:.0f}x{a['h']:.0f} GUI px, {a['w'] * 2:.0f}x{a['h'] * 2:.0f} px at scale 2")

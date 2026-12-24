@@ -263,7 +263,7 @@ public final class GuiLint {
         }
     }
 
-    /** A widget its own buttons lie on, such as a 3D view: they take the click first, so covering it is no overlap. */
+    /** A widget its own buttons lie on, such as a 3D view. Buttons added before it take the click first, so only those may cover it. */
     public interface Surface {
     }
 

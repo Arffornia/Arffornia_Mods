@@ -23,6 +23,7 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -39,6 +40,7 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import java.util.List;
@@ -57,6 +59,9 @@ public final class TutorialClientEvents {
             "InventoryScreen", "inventory",
             "CraftingScreen", "crafting_table",
             "MachineSheetScreen", "machine_sheet");
+
+    /** Between the pointer and a vanilla tooltip. */
+    private static final int TOOLTIP_GAP = 12;
 
     private static int hintHeld;
     private static boolean skipSent;
@@ -109,6 +114,17 @@ public final class TutorialClientEvents {
 
     static float holdProgress() {
         return hintHeld <= 2 || skipSent ? 0 : Math.min(1, hintHeld / (float) TutorialKeys.HOLD_TO_SKIP_TICKS);
+    }
+
+    /** A tooltip that would run under the tracker at the right of the screen opens on the left of the pointer, as at the screen's edge. */
+    @SubscribeEvent
+    public static void onTooltip(RenderTooltipEvent.Pre event) {
+        int right = TutorialHud.screenColumn().map(Rect2i::getX).filter(x -> x > 0).orElse(Integer.MAX_VALUE);
+        int tooltipWidth = event.getComponents().stream().mapToInt(line -> line.getWidth(event.getFont())).max().orElse(0);
+        int left = event.getX() - TOOLTIP_GAP - tooltipWidth;
+        if (event.getX() < right && event.getX() + TOOLTIP_GAP + tooltipWidth > right && left > 0) {
+            event.setX(left - TOOLTIP_GAP);
+        }
     }
 
     @SubscribeEvent

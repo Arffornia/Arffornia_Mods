@@ -27,12 +27,12 @@ paths:
   player and those tracking them (`TutorialUi.hideBody`, cleared on `cinematic_done`), the client cancels the render and
   the name tag (`CinematicBodies`) and drops effect particles (`LivingEntityEffectParticlesMixin`). Screenshots: `make tutorial-screens` (EN and FR into `build/tutorials`);
   on NixOS run it as `nix develop -c make tutorial-screens` (the devShell sets `LD_LIBRARY_PATH` and `__GLX_VENDOR_LIBRARY_NAME=mesa` for `Xvfb`).
-- Tutorial playthrough (`client/playthrough/`): `nix develop -c make playthrough TUT=new_player|first_steps|first_line` plays a tutorial
+- Tutorial playthrough (`client/playthrough/`): `nix develop -c make playthrough TUT=new_player|first_steps|first_line|first_line_home` plays a tutorial
   as a player would under Xvfb: real key and mouse events through `xdotool` (current bindings, modifiers included),
   container clicks through the client game mode, walking along a path of visible blocks, text found where it is drawn
   (`ScreenText`, fed by `GuiGraphicsTextMixin` only during a run) and on the viewer page (`PlaythroughWeb`, read-only).
   The player solution is `src/test/playthrough/<id>.json` (actions, clues that must have been on screen, budgets of
-  twice the spec targets; `fixtures` only stand for play the tutorial assumes: `chest`, `progression` (the website
+  twice the spec targets; a target `line:x,y,z` is a place of the `FirstLine` picture, counted from the Smelter Controller the player placed; `fixtures` only stand for play the tutorial assumes: `chest`, `progression` (the website
   account), `model_snapshot` (milestones with their real cost from the committed model snapshot), `page_state` (the
   page gets the player's state from the dev backend, since the website's state endpoint needs a real token)). `start.after_escape` checks
   the closed welcome card: tip on screen, tracker on the HUD, choices back within `max_inputs`. A failed step is skipped

@@ -79,4 +79,7 @@ paths:
   pickups only: a step that waits for a stack taken from a container or a filled bucket uses the tick trigger `item_held`. A `place_block` step with
   `facing` refuses the block pointing elsewhere (`TutorialPlotGuards.facesAsAsked`). `form_smelter` takes the Wrench back so the Assembler cannot
   form before its own step. The `sheet` step waits for `screen_opened` `machine_sheet` (U on a controller). The `title` action closes an open container, which would hide it. Its GameTests: `FirstLineGameTests`.
+  `FirstLine` is the same line as a plan, drawn by `LineScreen` (last card of the lesson, "Connect" tab of both machines): change it with the room.
+- Everything a stage 1 or 2 text or goal asks for must exist in the small beta pack: `SmallPackTest`, against the committed copy that
+  `tools/progression/refresh-small-pack.sh <provisioning> <docs>` refreshes.
 - Tutorial telemetry (spec 023, `tutorial/telemetry/`): `TutorialTelemetry` is a `TutorialHooks` that counts Prometheus metrics (never labelled by player) and queues funnel events in `TutorialEventOutbox` (SavedData) for `POST /api/tutorial/events`, flushed every 20 s, bounded to 5000 events and 14 days. A server stop or a switch to another tutorial is not recorded as the player quitting. The welcome card and the tip category switch must call `TutorialTelemetry.welcomeChoice` and `tipCategoryChanged` from their serverbound packet handlers.

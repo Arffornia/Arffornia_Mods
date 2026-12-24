@@ -1432,7 +1432,7 @@
   "tutorial.arffornia.first_line.sheet.hint": "Fais %key:key.inventory%, vise le %item:arffornia:smelter_controller%, fais %key:key.jei.showUses%.",
   "tutorial.arffornia.first_line.done.objective": "Rentre chez toi et bâtis ta propre ligne",
   "tutorial.arffornia.first_line.done.hint": "Regarde la ligne entière : chaque pièce et sa hauteur. Elle reste dans la fiche, onglet Brancher.",
-  "tutorial.arffornia.first_line.done.title": "Première pièce !",
+  "tutorial.arffornia.first_line.done.title": "Réussi !",
   "tutorial.arffornia.first_line.done.subtitle": "À toi, chez toi.",
   "tutorial.arffornia.first_line_home.title": "Ta première ligne, chez toi",
   "tutorial.arffornia.first_line_home.smelter.objective": "Bâtis une fonderie avec un %item:arffornia:fluid_output_port% et cuis des bûches",

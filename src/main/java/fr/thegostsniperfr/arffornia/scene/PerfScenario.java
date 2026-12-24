@@ -113,7 +113,6 @@ public final class PerfScenario {
     public static Layout build(MinecraftServer server, ServerLevel level, ServerPlayer player, BlockPos origin, int smelters) {
         Map<String, List<BlockPos>> masters = new LinkedHashMap<>();
 
-        SceneBuilder.registerSmelterRecipe(server);
         for (int i = 0; i < smelters; i++) {
             BlockPos ground = origin.offset(i % SMELTER_COLUMNS * SMELTER_SPACING, 0, i / SMELTER_COLUMNS * SMELTER_SPACING);
             SceneBuilder.smelter(level, player, ground, "perf_smelter", true);

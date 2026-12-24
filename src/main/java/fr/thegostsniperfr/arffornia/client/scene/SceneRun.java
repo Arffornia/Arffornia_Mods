@@ -27,6 +27,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -51,6 +52,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -96,6 +98,11 @@ public final class SceneRun {
     private static final List<Long> frameNanos = new ArrayList<>();
     private static boolean timingFrames;
     private static long lastFrameNanos;
+
+    private static final int OPENING_FRAMES = 60;
+    private static final List<Long> openingNanos = new ArrayList<>();
+    private static final List<String> openings = new ArrayList<>();
+    private static boolean timingOpening;
 
     private SceneRun() {
     }
@@ -182,11 +189,22 @@ public final class SceneRun {
                 if (captureArmed || ticks < MIN_SHOT_TICKS || !mc.levelRenderer.hasRenderedAllSections()) {
                     return;
                 }
+                if (shot.name().endsWith(Shot.OPENING_SUFFIX) && mc.screen == null) {
+                    boolean isReady = server.submit(() -> shot.ready().test(server)).join();
+                    if (isReady && !timingOpening) {
+                        timingOpening = true;
+                        shot.openMenu().ifPresentOrElse(pos -> server.execute(() -> openMenu(server, pos)), () -> mc.setScreen(new InventoryScreen(mc.player)));
+                    }
+                    return;
+                }
                 if (shot.openMenu().isPresent() && !(mc.screen instanceof AbstractContainerScreen<?>)) {
                     return;
                 }
                 if (shot.name().endsWith(JEI_SUFFIX) && mc.screen == null && ArfforniaJeiPlugin.RUNTIME != null) {
                     ArfforniaJeiPlugin.RUNTIME.getRecipesGui().showTypes(List.of(AcceleratorRecipeCategory.TYPE));
+                    return;
+                }
+                if (timingOpening) {
                     return;
                 }
                 boolean ready = server.submit(() -> shot.ready().test(server)).join();
@@ -223,6 +241,9 @@ public final class SceneRun {
         if (timingFrames && lastFrameNanos != 0 && frameNanos.size() < FPS_FRAMES) {
             frameNanos.add(now - lastFrameNanos);
         }
+        if (timingOpening) {
+            timeOpening(now - lastFrameNanos);
+        }
         lastFrameNanos = now;
         if (!captureArmed || System.getProperty(PROPERTY) == null) {
             return;
@@ -258,6 +279,9 @@ public final class SceneRun {
                 mc.setScreen(null);
             }
             if (++next >= shots.size()) {
+                if (!openings.isEmpty()) {
+                    Files.writeString(dir.resolve("opening.txt"), String.join("\n", openings) + "\n", StandardCharsets.UTF_8);
+                }
                 Files.writeString(dir.resolve("shots.txt"), String.join("\n", written) + "\n", StandardCharsets.UTF_8);
                 Arffornia.LOGGER.info("Scene run done: {} shots in {}", written.size(), dir);
                 Runtime.getRuntime().halt(0);
@@ -283,7 +307,7 @@ public final class SceneRun {
         double mean = sorted.stream().mapToLong(Long::longValue).average().orElse(0) / 1e6;
         double median = sorted.get(sorted.size() / 2) / 1e6;
         double p95 = sorted.get((int) (sorted.size() * 0.95)) / 1e6;
-        return String.format(java.util.Locale.ROOT, "%s frames=%d mean_ms=%.2f median_ms=%.2f p95_ms=%.2f fps=%.1f",
+        return String.format(Locale.ROOT, "%s frames=%d mean_ms=%.2f median_ms=%.2f p95_ms=%.2f fps=%.1f",
                 name, sorted.size(), mean, median, p95, 1000 / mean);
     }
 
@@ -325,16 +349,34 @@ public final class SceneRun {
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
             float[] rotation = rotation(shot);
             player.teleportTo(server.overworld(), shot.eye().x, shot.eye().y - player.getEyeHeight(), shot.eye().z, rotation[0], rotation[1]);
-            shot.openMenu().ifPresent(pos -> {
-                if (server.overworld().getBlockEntity(pos) instanceof MachineBlockEntity machine) {
-                    machine.openMenu(player);
-                } else if (server.overworld().getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
-                    ElevatorGoal goal = ElevatorGoal.target(elevator.getCachedMilestoneDetails());
-                    player.openMenu(elevator, buf -> SpaceElevatorMenu.writeOpenData(buf, pos, goal));
-                }
-            });
+            if (!shot.name().endsWith(Shot.OPENING_SUFFIX)) {
+                shot.openMenu().ifPresent(pos -> openMenu(server, pos));
+            }
         });
         aim(mc, shot);
+    }
+
+    private static void openMenu(IntegratedServer server, BlockPos pos) {
+        ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+        if (server.overworld().getBlockEntity(pos) instanceof MachineBlockEntity machine) {
+            machine.openMenu(player);
+        } else if (server.overworld().getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
+            ElevatorGoal goal = ElevatorGoal.target(elevator.getCachedMilestoneDetails());
+            player.openMenu(elevator, buf -> SpaceElevatorMenu.writeOpenData(buf, pos, goal));
+        }
+    }
+
+    private static void timeOpening(long nanos) {
+        openingNanos.add(nanos);
+        boolean isOpen = Minecraft.getInstance().screen instanceof AbstractContainerScreen<?>;
+        if (!isOpen) {
+            // keep only the frame in which the screen appears
+            openingNanos.clear();
+        } else if (openingNanos.size() == OPENING_FRAMES) {
+            openings.add(shots.get(next).name() + " ms=" + openingNanos.stream().map(time -> String.format(Locale.ROOT, "%.1f", time / 1e6)).toList());
+            openingNanos.clear();
+            timingOpening = false;
+        }
     }
 
     private static void setGuiScale(Minecraft mc, int guiScale) {

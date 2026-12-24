@@ -7,6 +7,7 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaFieldAccess;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -14,6 +15,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.freeze.FreezingArchRule;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -144,5 +146,37 @@ class ArchitectureTest {
                         + "and add the key to assets/arffornia/lang/en_us.json and fr_fr.json; style with ChatFormatting, not "
                         + "section-sign codes. Raw data (numbers, names) goes in as translatable args.");
         FreezingArchRule.freeze(rule).check(CLASSES);
+    }
+
+    // ------------------------------------------------------------------ rule 4: machine pictures come from recipes
+
+    static final Set<String> NEVER_INGREDIENTS = Set.of("WRENCH", "AIR", "BOOK");
+    /** Items a class shows as something else than an ingredient: fuel, the icons of the redstone buttons, the bucket the scene's tar comes in. */
+    static final Map<String, Set<String>> OTHER_USES = Map.of(
+            BASE + ".client.screen.smelter.SmelterScreen", Set.of("COAL", "GUNPOWDER", "REDSTONE", "REDSTONE_TORCH"),
+            BASE + ".client.guide.RecipeTab", Set.of("COAL"),
+            BASE + ".client.ponder.ArfforniaScenes", Set.of("COAL", "WOOD_TAR_BUCKET"));
+
+    @Test
+    void screensAndScenesOfMachinesReadTheirIngredientsFromTheRecipes() {
+        ArchRule rule = noClasses()
+                .that().resideInAnyPackage(BASE + ".client.screen..", BASE + ".client.jei..", BASE + ".client.guide..", BASE + ".client.ponder..")
+                .or().haveFullyQualifiedName(BASE + ".client.tutorial.MachineGuide")
+                .or().haveFullyQualifiedName(BASE + ".client.tutorial.TutorialGuide")
+                .or().haveFullyQualifiedName(BASE + ".datagen.GuideMarkdown")
+                .should().accessFieldWhere(new DescribedPredicate<JavaFieldAccess>("the field is an item a machine could take") {
+                    @Override
+                    public boolean test(JavaFieldAccess access) {
+                        String owner = access.getTargetOwner().getName();
+                        // the Space Elevator scenes show a delivery, not a machine
+                        boolean isDelivery = access.getOrigin().getName().matches("(lambda\\$)?(spaceElevator|stageBand)(\\$.*)?");
+                        return (owner.equals("net.minecraft.world.item.Items") || owner.equals(BASE + ".item.ModItems"))
+                                && !NEVER_INGREDIENTS.contains(access.getName()) && !isDelivery
+                                && !OTHER_USES.getOrDefault(access.getOriginOwner().getName(), Set.of()).contains(access.getName());
+                    }
+                })
+                .because("an ingredient named by hand is wrong as soon as the recipes change (the Smelter showed ore while it takes ingots). "
+                        + "Fix: take the icons and names from recipe.MachineNeeds.");
+        rule.check(CLASSES);
     }
 }

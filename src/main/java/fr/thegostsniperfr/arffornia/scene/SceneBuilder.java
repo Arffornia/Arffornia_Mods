@@ -21,6 +21,7 @@ import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.ControllerBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.multiblock.PortKind;
@@ -34,7 +35,6 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,6 +48,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
@@ -56,6 +57,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -89,6 +91,8 @@ public final class SceneBuilder {
          * {@code fps.txt}, so two builds can be compared on the same view.
          */
         public static final String FPS_SUFFIX = "_fps";
+        /** A shot whose name ends with this times its screen's first frames, from before the screen opens. */
+        public static final String OPENING_SUFFIX = "_opening";
 
         public Shot(String name, Vec3 eye, Vec3 target, Optional<BlockPos> openMenu, Predicate<MinecraftServer> ready,
                     Consumer<MinecraftServer> setup, boolean gui) {
@@ -105,7 +109,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "hand_machines", "machine_smelter", "machine_assembler", "perf", "rocket", "rocket_levels", "rocket_fps", "rocket_live", "rocket_play", "rocket_film", "rocket_bench", "rocket_bench_quick", "smelter_screen", "gifts", "guide_labels", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "hand_machines", "machine_smelter", "machine_assembler", "perf", "rocket", "rocket_levels", "rocket_fps", "rocket_live", "rocket_play", "rocket_film", "rocket_bench", "rocket_bench_quick", "smelter_screen", "first_open", "gifts", "guide_labels", "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -121,7 +125,6 @@ public final class SceneBuilder {
         List<Shot> shots = new ArrayList<>();
         int slot = 0;
         if (scene.equals("smelter") || scene.equals("all")) {
-            registerSmelterRecipe(server);
             shots.addAll(smelter(level, player, origin.offset(SPACING * slot, 0, 0), "smelter_idle", false));
             // the working one stands beyond the render distance of the idle one's shots, so each shot shows one machine
             shots.addAll(smelter(level, player, origin.offset(SPACING * slot++, 0, SMELTER_APART), "smelter_working", true));
@@ -158,8 +161,10 @@ public final class SceneBuilder {
             shots.addAll(ZoneScene.build(server, level, scene.substring("zone:".length())));
         }
         if (scene.equals("smelter_screen")) {
-            registerSmelterRecipe(server);
             shots.addAll(smelterScreen(level, player, origin));
+        }
+        if (scene.equals("first_open")) {
+            shots.addAll(firstOpen(level, player, origin));
         }
         if (scene.equals("elevator")) {
             shots.addAll(ElevatorScene.build(server, level, player, origin));
@@ -171,7 +176,7 @@ public final class SceneBuilder {
             shots.addAll(PortsScene.build(level, player, origin));
         }
         if (scene.equals("hand_machines")) {
-            shots.addAll(HandMachinesScene.build(server, level, player, origin));
+            shots.addAll(HandMachinesScene.build(level, player, origin));
         }
         if (scene.equals("rocket")) {
             shots.addAll(RocketScene.pictures(level, player, origin));
@@ -201,7 +206,7 @@ public final class SceneBuilder {
             shots.addAll(GiftScene.build(player, origin));
         }
         if (scene.equals("machine_smelter")) {
-            shots.addAll(MachineModelsScene.smelter(server, level, player, origin));
+            shots.addAll(MachineModelsScene.smelter(level, player, origin));
         }
         if (scene.equals("machine_assembler")) {
             shots.addAll(MachineModelsScene.assembler(level, player, origin));
@@ -237,18 +242,13 @@ public final class SceneBuilder {
 
     // ---- Smelter ---------------------------------------------------------------------------------------------------
 
-    /** The Smelter has no shipped recipes yet; a scene-only one makes it work. */
-    static void registerSmelterRecipe(MinecraftServer server) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "scene/smelter_iron");
-        MachineRecipe recipe = new MachineRecipe(MachineTypes.SMELTER.id(), Optional.empty(),
-                List.of(SizedIngredient.of(Items.RAW_IRON, 1)), List.of(new ItemStack(Items.IRON_INGOT)), 400, 200);
-        RecipeManager manager = server.getRecipeManager();
-        List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
-        recipes.removeIf(holder -> holder.id().equals(id));
-        recipes.add(new RecipeHolder<>(id, recipe));
-        manager.replaceRecipes(recipes);
-        // as a datapack reload would: the screen looks up what the charge makes in the client's copy
-        server.getPlayerList().broadcastAll(new ClientboundUpdateRecipesPacket(manager.getRecipes()));
+    /** Iron ingots and charcoal for its shipped blister steel recipe, whole batches, so pictures show what players really put in. */
+    static void chargeSmelter(IItemHandler input) {
+        for (ItemStack stack : List.of(new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.CHARCOAL, 64))) {
+            if (!ItemHandlerHelper.insertItem(input, stack, false).isEmpty()) {
+                throw new IllegalStateException("The Smelter refused " + stack);
+            }
+        }
     }
 
     static List<Shot> smelter(ServerLevel level, ServerPlayer player, BlockPos ground, String name, boolean working) {
@@ -275,6 +275,23 @@ public final class SceneBuilder {
                 new Shot(name + "_far16", middle.add(9.2, 7.5, 11.2), middle.add(0, 1, 0), Optional.empty(), ready));
     }
 
+    /**
+     * What the first open of the Smelter's screen costs ({@code make scene-gpu SCENE=first_open}): the time of every frame from the click on, written to
+     * {@code opening.txt}, for the player's inventory (what any first screen costs), then twice for the Smelter.
+     */
+    private static List<Shot> firstOpen(ServerLevel level, ServerPlayer player, BlockPos origin) {
+        BlockPos controller = origin.above();
+        smelter(level, player, origin, "first_open", true);
+        Vec3 middle = Vec3.atCenterOf(controller.north());
+        List<Shot> shots = new ArrayList<>();
+        for (String name : List.of("inventory", "smelter", "smelter_again")) {
+            shots.add(new Shot(name + Shot.OPENING_SUFFIX, middle.add(2.5, 2.5, 7.5), middle.add(0, 0.5, -3),
+                    name.equals("inventory") ? Optional.empty() : Optional.of(controller), isWorking(level, controller), server -> {
+            }, true));
+        }
+        return shots;
+    }
+
     /** Frames shot per arrival, 33 ms each: a whole second, longer than the arrival, so its end and the still screen are in. */
     private static final int ARRIVAL_FRAMES = 30;
 
@@ -282,7 +299,7 @@ public final class SceneBuilder {
      * The Smelter's open-machine screen ({@code make scene-gpu SCENE=smelter_screen}): frame times of a working Smelter with no screen, then
      * with its screen open, at GUI scale 2 and 4; the arrival frame by frame from two places, each after its world view
      * (33 ms per frame so the GIFs play at their real speed), and timed at its busiest moment
-     * ({@code _at<ms>_fps}); the screen still at GUI scale 2, 3 and 4; and a second Smelter fed ore but no coal, stopped,
+     * ({@code _at<ms>_fps}); the screen still at GUI scale 2, 3 and 4; and a second Smelter fed iron but no coal, stopped,
      * with its screen.
      */
     private static List<Shot> smelterScreen(ServerLevel level, ServerPlayer player, BlockPos origin) {
@@ -330,7 +347,7 @@ public final class SceneBuilder {
         BlockPos hopper = stopped.north().above().above();
         level.setBlock(hopper, Blocks.HOPPER.defaultBlockState(), Block.UPDATE_ALL);
         if (level.getBlockEntity(hopper) instanceof HopperBlockEntity hopperEntity) {
-            hopperEntity.setItem(0, new ItemStack(Items.RAW_IRON, 64));
+            hopperEntity.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
         }
         Vec3 stoppedMiddle = Vec3.atCenterOf(stopped.north());
         for (String scale : List.of("_gs2", "_gs3")) {
@@ -341,13 +358,14 @@ public final class SceneBuilder {
         return shots;
     }
 
-    /** Coal in the Smelter's hatch and raw iron in a vanilla hopper set on its input port, as a player feeds it. */
+    /** Coal in the Smelter's hatch, its charge in the input port and more iron in a vanilla hopper on top, as a player feeds it. */
     private static void fireSmelter(ServerLevel level, BlockPos inputPort, BlockPos firebox) {
+        chargeSmelter(level.getCapability(Capabilities.ItemHandler.BLOCK, inputPort, Direction.UP));
         BlockPos hopper = inputPort.above();
         level.setBlock(hopper, Blocks.HOPPER.defaultBlockState(), Block.UPDATE_ALL);
         if (level.getBlockEntity(hopper) instanceof HopperBlockEntity hopperEntity) {
             for (int slot = 0; slot < hopperEntity.getContainerSize(); slot++) {
-                hopperEntity.setItem(slot, new ItemStack(Items.RAW_IRON, 64));
+                hopperEntity.setItem(slot, new ItemStack(Items.IRON_INGOT, 64));
             }
         }
         IItemHandler fuel = level.getCapability(Capabilities.ItemHandler.BLOCK, firebox, Direction.SOUTH);
@@ -381,17 +399,37 @@ public final class SceneBuilder {
         BlockPos crucible = crucibleAt(ground);
         placeAlloyTriggers(level, crucible, kilns);
         fill(level, crucible, Direction.SOUTH);
+        // no energy in it: fire shows only while the furnace runs on coal
+        level.setBlock(crucible.relative(Direction.WEST, 4), PortBlock.of(PortKind.FIREBOX, Direction.WEST), Block.UPDATE_ALL);
         MachineBlockEntity furnace = form(level, player, crucible);
         if (working) {
-            feed(furnace, new ItemStack(Items.COPPER_INGOT, 64));
-            feed(furnace, new ItemStack(item("mekanism:ingot_tin"), 32));
+            ((MultiblockMachineBlockEntity) furnace).fuel().insertItem(0, new ItemStack(Items.COAL, 64), false);
+            insert(furnace, new ItemStack(Items.COPPER_INGOT, 64));
+            insert(furnace, new ItemStack(item("mekanism:ingot_tin"), 32));
         }
         Vec3 centre = Vec3.atCenterOf(crucible).add(0, 0, kilns == 3 ? -1.5 : 0);
         Predicate<MinecraftServer> ready = working ? isWorking(level, crucible) : server -> true;
         List<Shot> shots = new ArrayList<>(orbit(name, centre, kilns == 3 ? 11 : 9, ready));
         Vec3 crucibleCentre = Vec3.atCenterOf(crucible);
         shots.add(new Shot(name + "_channels", crucibleCentre.add(0, 3.5, 2.5), crucibleCentre, Optional.empty(), ready));
+        for (Block block : List.of(ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.FIREBOX.get(), ModBlocks.ITEM_INPUT_PORT.get())) {
+            closeUp(level, (MultiblockMachineBlockEntity) furnace, block, name, ready).ifPresent(shots::add);
+        }
         return shots;
+    }
+
+    /** Frames of the first {@code block} of the furnace from right in front of it, a few turns of its animation if it moves. */
+    private static Optional<Shot> closeUp(ServerLevel level, MultiblockMachineBlockEntity furnace, Block block, String name, Predicate<MinecraftServer> ready) {
+        return furnace.parts().stream()
+                .filter(pos -> level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.original().is(block)).findFirst()
+                .map(pos -> {
+                    BlockState built = ((MultiblockPartBlockEntity) level.getBlockEntity(pos)).original();
+                    Direction front = built.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElseGet(() -> built.getValue(BlockStateProperties.FACING));
+                    Vec3 centre = Vec3.atCenterOf(pos);
+                    Vec3 eye = centre.add(Vec3.atLowerCornerOf(front.getNormal()).scale(1.6)).add(0.3, 0.4, 0.3);
+                    return new Shot(name + "_" + BuiltInRegistries.BLOCK.getKey(block).getPath(), eye, centre, Optional.empty(), ready, server -> {
+                    }, false, 12);
+                });
     }
 
     /** An unformed furnace with one brick missing, seen with the Wrench in hand: the hologram should show it. */
@@ -537,7 +575,7 @@ public final class SceneBuilder {
         return machine;
     }
 
-    static void feed(MachineBlockEntity machine, ItemStack stack) {
+    private static void insert(MachineBlockEntity machine, ItemStack stack) {
         IItemHandler inputs = machine.itemView(SideMode.INPUT);
         ItemStack rest = stack;
         for (int slot = 0; slot < inputs.getSlots() && !rest.isEmpty(); slot++) {
@@ -546,6 +584,10 @@ public final class SceneBuilder {
         if (!rest.isEmpty()) {
             throw new IllegalStateException("The machine refused " + rest);
         }
+    }
+
+    static void feed(MachineBlockEntity machine, ItemStack stack) {
+        insert(machine, stack);
         IEnergyStorage energy = machine.energyView(SideMode.INPUT);
         int received;
         do {

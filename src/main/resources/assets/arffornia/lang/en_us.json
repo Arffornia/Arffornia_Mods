@@ -1420,6 +1420,8 @@
   "gui.arffornia.rocket.moment.ship": "The rocket is back on its pad in %s",
   "gui.arffornia.rocket.moment.lowering": "The rocket settles on its pad in %s",
   "gui.arffornia.rocket.moment.refuel": "The next goal can leave in %s",
+  "gui.arffornia.rocket.altitude": "Alt. %s km",
+  "gui.arffornia.rocket.speed": "%s km/h",
   "gui.arffornia.rocket.clock": "%s",
   "gui.arffornia.rocket.moment.loading": "Loading the goal, lift-off in %s",
   "toast.arffornia.site.built": "%1$s: built (%2$s/%3$s)",

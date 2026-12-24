@@ -1321,7 +1321,7 @@
   "gui.arffornia.guide.about.particle_injector": "Starts the beam of the Particle Accelerator.",
   "gui.arffornia.guide.about.settling_tank": "Lava at rest leaves slag.",
   "gui.arffornia.guide.about.tunnel_kiln": "Bakes items while they cross. Longer bakes more at once.",
-  "gui.arffornia.guide.about.alloy_furnace": "Two to four kilns melt alloys together.",
+  "gui.arffornia.guide.about.alloy_furnace": "One kiln per metal: three for gunmetal.",
   "gui.arffornia.guide.port.controller": "Controller",
   "gui.arffornia.guide.port.item_input_port": "Input",
   "gui.arffornia.guide.port.item_output_port": "Output",

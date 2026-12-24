@@ -501,14 +501,20 @@ public final class MachineSheetScreen extends FitScreen {
         listLink = link(0, top, Component.translatable(isRaw ? "gui.arffornia.guide.back" : "gui.arffornia.guide.materials"), () -> showRaw(!isRaw));
         listLink.setX(sideX() + sideWidth() - listLink.getWidth());
         add(listLink);
-        List<FormattedText> lines = ArfKit.wrap(title, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, sideWidth() - listLink.getWidth() - 6, 2);
-        draw((g, mouseX, mouseY, partialTick) -> TutorialPaint.lines(g, lines, ArfKit.CAPTION, 11, sideX(), top + 2, titleColour, TutorialPaint.Align.LEFT));
-        int y = top + 4 + 11 * lines.size();
+        int titleWidth = sideWidth() - listLink.getWidth() - 6;
+        draw((g, mouseX, mouseY, partialTick) -> TutorialPaint.lines(g, titleLines(title, titleWidth), ArfKit.CAPTION, 11, sideX(), top + 2, titleColour,
+                TutorialPaint.Align.LEFT));
+        int y = top + 4 + 11 * titleLines(title, titleWidth).size();
         int height = Math.max(LOWEST_ROW, Math.min(rowHeight(), (bodyBottom() - y) / Math.max(1, listed.size())));
         for (Stock.Need need : listed) {
             addNeed(need, y, height);
             y += height;
         }
+    }
+
+    /** Wrapped again at each draw: the lines carry the font of the scale they are wrapped at, and the sheet may be drawn at a smaller one. */
+    private static List<FormattedText> titleLines(Component title, int width) {
+        return ArfKit.wrap(title, ArfKit.Font.TEXT_STRONG, ArfKit.CAPTION, width, 2);
     }
 
     private void addNeed(Stock.Need need, int y, int height) {

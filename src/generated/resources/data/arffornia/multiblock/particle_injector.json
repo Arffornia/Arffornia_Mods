@@ -1,5 +1,13 @@
 {
   "master": "arffornia:particle_injector",
   "structure": "arffornia:multiblock/particle_injector",
+  "substitutes": [
+    {
+      "block": "arffornia:fluid_input_port",
+      "with": [
+        "arffornia:gas_input_port"
+      ]
+    }
+  ],
   "trigger": "arffornia:injector_controller"
 }

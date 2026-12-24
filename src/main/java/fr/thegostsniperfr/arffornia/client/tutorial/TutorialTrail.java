@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.tutorial;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.accelerator.AcceleratorRenderTypes;
 import fr.thegostsniperfr.arffornia.client.accelerator.BeamBrush;
@@ -12,6 +13,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -47,6 +49,7 @@ public final class TutorialTrail {
     private static final double SEEN_PART = 0.85;
     /** Half the side of the square the edge pointer needs, in GUI px. */
     private static final int POINTER_ROOM = 18;
+    private static final int TURN_PLATE_HEIGHT = 42;
     /** How far along the trail the pointer leads when a wall hides the target, in blocks. */
     private static final double WAY_AHEAD = 4;
     private static final double FACING_DEGREES = 20;
@@ -355,6 +358,9 @@ public final class TutorialTrail {
         }
         float pulse = 0.75f + 0.25f * (float) Math.sin(Util.getMillis() / 220.0);
         int alpha = (int) (255 * shown * pulse);
+        if (stand != null && Math.abs(Math.cos(angle)) > 0.7) {
+            cx = turnPlate(g, cx, cy, Math.cos(angle) < 0, tracker);
+        }
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
         g.pose().mulPose(Axis.ZP.rotation((float) angle));
@@ -362,6 +368,23 @@ public final class TutorialTrail {
         arrow(g, 0, (alpha << 24) | (ArfTokens.ACCENT & 0xFFFFFF));
         g.pose().popPose();
         pointerShown = true;
+    }
+
+    /**
+     * The plate that says to turn, under an arrow that leads round something: on a bare machine panel the arrow alone
+     * reads as "this panel". Returns the arrow's x.
+     */
+    private static float turnPlate(GuiGraphics g, float cx, float cy, boolean left, @Nullable ToastClearance.Area tracker) {
+        Component words = Component.translatable(left ? "gui.arffornia.tutorial.turn_left" : "gui.arffornia.tutorial.turn_right");
+        int plateWidth = Mth.ceil(ArfKit.width(words, ArfKit.Font.LABEL, ArfKit.CAPTION)) + 16;
+        int x = Math.max(4, Math.min(Math.round(cx) - plateWidth / 2, g.guiWidth() - 4 - plateWidth));
+        int y = Math.round(cy) - 15;
+        if (tracker != null && tracker.overlaps(new ToastClearance.Area(x, y, plateWidth, TURN_PLATE_HEIGHT))) {
+            x = Math.round(tracker.x() > g.guiWidth() / 2f ? tracker.x() - 4 - plateWidth : tracker.x() + tracker.w() + 4);
+        }
+        BrandPaint.panel(g, x, y, plateWidth, TURN_PLATE_HEIGHT, 0xFF000000 | ArfTokens.PLUM_900);
+        ArfKit.text(g, words, ArfKit.Font.LABEL, ArfKit.CAPTION, x + plateWidth / 2f, y + 28, ArfTokens.TEXT, TutorialPaint.Align.CENTER);
+        return x + plateWidth / 2f;
     }
 
     /** An arrow along +x around the origin, {@code grow} px larger on every side. */

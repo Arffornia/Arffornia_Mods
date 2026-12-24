@@ -687,6 +687,8 @@
   "gui.arffornia.tutorial.machine.input": "Ces cases prennent les ingrédients. Maj + clic sur les objets entourés.",
   "gui.arffornia.tutorial.machine.fluid": "Les ingrédients y sont. Verse maintenant le fluide par le port de fluide, dehors.",
   "gui.arffornia.tutorial.machine.working": "Elle travaille toute seule. Le résultat arrive dans la case entourée.",
+  "gui.arffornia.tutorial.turn_left": "Tourne à gauche",
+  "gui.arffornia.tutorial.turn_right": "Tourne à droite",
   "gui.arffornia.tutorial.machine.leave": "La machine continue seule. Fais [Échap] : la suite est dehors.",
   "gui.arffornia.tutorial.machine.output": "C'est fini. Prends le résultat.",
   "gui.arffornia.tutorial.key_unset": "%s : touche non réglée",

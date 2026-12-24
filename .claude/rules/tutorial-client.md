@@ -50,7 +50,7 @@ paths:
   `wait_screen` with `recipe` wants the recipe beside that screen; `expect_no_screen` wants the world in view and
   `expect_toast` (`text`) a message on screen.
   `start.then` lists actions done after the welcome card; `place` with `against` (a side) sneaks and clicks that neighbour; `wait_item` uses the held item
-  on a target until the player has `item`.
+  on a target until the player has `item`. `point_at` rests the pointer on an item, `take_all` can name one `item`.
   `page_wheel_after_key` (`key`: X key name or code) fails when the page changes size on a wheel turn after that key.
   `page_done` marks the tour's goal as done by the team. A `text` is a lang key, plain text or `{"en", "fr"}`;
   `PLAYTHROUGH_LANG=fr_fr` plays in French, without the clue check (clues are in English). Actions for the rewind and

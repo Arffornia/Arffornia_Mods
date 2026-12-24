@@ -368,7 +368,8 @@
       "target_s": 15,
       "budget_s": 30,
       "clues": [
-        "build your own line"
+        "build your own line",
+        "one block higher"
       ],
       "actions": [
         {

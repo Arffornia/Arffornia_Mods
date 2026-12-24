@@ -213,7 +213,9 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
             stepAt = Util.getMillis();
         }
         if (entered && packet.waitsOn().equals("confirm")) {
-            offer(new TutorialCardScreen(TutorialCardScreen.Kind.CONFIRM, packet.tutorial(), packet.objective(), 0, 0));
+            // The card covers the tracker, so it says the hint too.
+            Component said = packet.hint().<Component>map(hint -> packet.objective().copy().append(". ").append(hint)).orElse(packet.objective());
+            offer(new TutorialCardScreen(TutorialCardScreen.Kind.CONFIRM, packet.tutorial(), said, 0, 0));
         }
     }
 

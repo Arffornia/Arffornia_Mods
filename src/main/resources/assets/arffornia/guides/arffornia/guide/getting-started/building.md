@@ -20,12 +20,12 @@ there. Build near your team so you can share materials.
 Open the map (FTB Chunks) and select chunks to claim them for your team. Nobody outside your team can break or
 place blocks there.
 
-## Decoration workbenches
+## Cutting stone
 
-<ItemImage id="minecraft:chiseled_stone_bricks" scale="2" />
+<ItemImage id="minecraft:stonecutter" scale="2" />
 
-The Chipped workbenches and the Rechiseled chisel give you every variant of a block, for free: put in one
-block, pick the variant you want. Framed Blocks and Domum Ornamentum make shapes from any texture.
+The stonecutter gives you the variants of a stone with no waste: put in one block, pick the variant you want.
+Create adds its own stones, such as limestone and scorchia, and they are cut the same way.
 
 ## Materials from your team
 

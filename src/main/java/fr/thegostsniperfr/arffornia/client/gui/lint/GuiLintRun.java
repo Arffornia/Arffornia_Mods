@@ -588,7 +588,7 @@ public final class GuiLintRun {
     private static ArfforniaApiDtos.MilestoneDetails longMilestone() {
         return new ArfforniaApiDtos.MilestoneDetails(8, "long", say("Up on the Scaffold again", "Encore sur l'échafaudage").getString(), "", 2, 2, 40,
                 itemIds("stone", 70).stream().map(id -> new ArfforniaApiDtos.MilestoneUnlock(id, id, null)).toList(),
-                Stream.of("iron_ingot", "copper_ingot", "redstone", "gold_ingot", "quartz", "diamond")
+                Stream.of("iron_ingot", "copper_ingot", "redstone", "gold_ingot", "quartz", "exposed_cut_copper_stairs")
                         .map(id -> new ArfforniaApiDtos.MilestoneRequirement("minecraft:" + id, id, 190)).toList());
     }
 

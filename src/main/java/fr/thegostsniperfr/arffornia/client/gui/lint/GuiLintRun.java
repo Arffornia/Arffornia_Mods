@@ -274,6 +274,8 @@ public final class GuiLintRun {
         homePitch = mc.player.getXRot();
         server.execute(() -> {
             var level = server.overworld();
+            // or the first bricks in hand bring vanilla's recipe toast into the shot
+            server.getPlayerList().getPlayers().getFirst().awardRecipes(server.getRecipeManager().getRecipes());
             level.setBlockAndUpdate(base.offset(-2, 0, -6), ModBlocks.SPACE_ELEVATOR.get().defaultBlockState());
             level.setBlockAndUpdate(LONE.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
             level.setBlockAndUpdate(BURIED.offset(base), ModBlocks.SMELTER_CONTROLLER.get().defaultBlockState().setValue(ControllerBlock.FACING, Direction.SOUTH));
@@ -295,7 +297,7 @@ public final class GuiLintRun {
         mc.setScreen(null);
         Keybindings.OPEN_GRAPH_KEY.setToDefault();
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("goal_line") && !name.equals("toast") && !UNDER_TOASTS.contains(name);
+        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith("goal_line") && !name.equals("toast") && !UNDER_TOASTS.contains(name);
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         LockedCraftPreview.showForTests(null);

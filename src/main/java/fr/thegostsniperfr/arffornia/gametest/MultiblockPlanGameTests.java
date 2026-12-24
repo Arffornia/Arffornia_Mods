@@ -13,6 +13,7 @@ import fr.thegostsniperfr.arffornia.creative.ModCreativeTabs;
 import fr.thegostsniperfr.arffornia.item.GuideBook;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.BuildProgress;
+import fr.thegostsniperfr.arffornia.multiblock.BuildStep;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
@@ -28,6 +29,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -44,7 +46,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.stream.Stream;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /** The building plan of every shipped structure, and what a player learns from an unformed controller. */
@@ -164,6 +169,21 @@ public final class MultiblockPlanGameTests {
         helper.succeed();
     }
 
+    /** The plate over the machine hides the messages that say the same as it does, and no other. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void onlyTheProgressOfAStructureIsHiddenByItsPlate(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        Component toPlace = status(helper, CONTROLLER);
+        build(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        Component ready = status(helper, CONTROLLER);
+
+        List<String> hidden = Stream.of("port_side", "sneak_on_formed", "port_count", "incomplete").map(key -> "chat.arffornia.multiblock." + key)
+                .filter(key -> Multiblocks.isProgress(Component.translatable(key))).toList();
+        helper.assertTrue(Multiblocks.isProgress(toPlace) && Multiblocks.isProgress(ready), "The plate already says " + toPlace + " and " + ready);
+        helper.assertTrue(hidden.isEmpty(), "The player would never read " + hidden);
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void controllerSetOnTheGroundIsReportedAsBuried(GameTestHelper helper) {
         BlockPos onTheFloor = CONTROLLER.below();
@@ -177,6 +197,177 @@ public final class MultiblockPlanGameTests {
         helper.assertTrue(progress.buried() == 1 && progress.next().stream().allMatch(block -> block.pos().getY() == trigger.getY()),
                 "The bottom layer is in the floor, got buried " + progress.buried());
         assertStatus(helper, status(helper, onTheFloor), "status_buried", 1);
+        helper.succeed();
+    }
+
+    private static Map<Block, Integer> remaining(GameTestHelper helper) {
+        BlockPos trigger = helper.absolutePos(CONTROLLER);
+        MultiblockDefinition definition = definition(helper, helper.getBlockState(CONTROLLER).getBlock());
+        Direction facing = Multiblocks.planFacing(helper.getBlockState(CONTROLLER));
+        return BuildProgress.of(helper.getLevel(), trigger, definition.shape().missing(helper.getLevel(), trigger, facing), MultiblockPlan.of(definition)).remaining();
+    }
+
+    private static BlockPos planned(MultiblockPlan plan, Block block) {
+        BlockPos pos = plan.blocks().stream().filter(placement -> placement.state().is(block)).findFirst().orElseThrow().pos();
+        return CONTROLLER.offset(pos.subtract(plan.trigger()));
+    }
+
+    private static void assertRemaining(GameTestHelper helper, Map<Block, Integer> expected) {
+        Map<Block, Integer> found = remaining(helper);
+        helper.assertTrue(found.equals(expected), "Expected " + expected + " to gather, got " + found);
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void loneSmelterControllerCountsEveryOtherBlockByType(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+
+        assertRemaining(helper, Map.of(Blocks.BRICKS, 15, ModBlocks.MACHINE_CASING.get(), 7, ModBlocks.FIREBOX.get(), 1,
+                ModBlocks.ITEM_INPUT_PORT.get(), 1, ModBlocks.ITEM_OUTPUT_PORT.get(), 1, Blocks.MAGMA_BLOCK, 1));
+        helper.assertTrue(List.copyOf(remaining(helper).keySet()).subList(0, 2).equals(List.of(Blocks.BRICKS, ModBlocks.MACHINE_CASING.get())),
+                "The most numerous come first, got " + remaining(helper));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void loneAssemblerControllerCountsEveryOtherBlockByType(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.ASSEMBLER_CONTROLLER.get());
+
+        assertRemaining(helper, Map.of(ModBlocks.MACHINE_CASING.get(), 25, ModBlocks.ENERGY_INPUT_PORT.get(), 1, ModBlocks.ITEM_INPUT_PORT.get(), 1,
+                ModBlocks.ITEM_OUTPUT_PORT.get(), 1, ModBlocks.FLUID_INPUT_PORT.get(), 1));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void halfBuiltSmelterCountsOnlyWhatItsTopLayerLacks(GameTestHelper helper) {
+        MultiblockPlan plan = build(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        plan.blocks().stream().filter(block -> block.pos().getY() == 2)
+                .forEach(block -> helper.setBlock(CONTROLLER.offset(block.pos().subtract(plan.trigger())), Blocks.AIR));
+
+        assertRemaining(helper, Map.of(Blocks.BRICKS, 8, ModBlocks.ITEM_INPUT_PORT.get(), 1));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aWrongBlockCountsAsTheOneThePlanAsksFor(GameTestHelper helper) {
+        MultiblockPlan plan = build(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        helper.setBlock(planned(plan, ModBlocks.FIREBOX.get()), Blocks.DIRT);
+
+        assertRemaining(helper, Map.of(ModBlocks.FIREBOX.get(), 1));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aCompletePlanHasNothingLeftToGather(GameTestHelper helper) {
+        build(helper, ModBlocks.SMELTER_CONTROLLER.get());
+
+        assertRemaining(helper, Map.of());
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aSubstituteFillsThePlaceOfTheBlockThePlanAsksFor(GameTestHelper helper) {
+        MultiblockPlan plan = build(helper, ModBlocks.ASSEMBLER_CONTROLLER.get());
+        helper.setBlock(planned(plan, ModBlocks.ENERGY_INPUT_PORT.get()), ModBlocks.FIREBOX.get());
+        helper.setBlock(planned(plan, ModBlocks.MACHINE_CASING.get()), Blocks.AIR);
+
+        assertRemaining(helper, Map.of(ModBlocks.MACHINE_CASING.get(), 1));
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theNextBlockIsInTheBackRowUnlessAPreferredOneFits(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        BlockPos trigger = helper.absolutePos(CONTROLLER);
+        MultiblockDefinition smelter = definition(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        BuildProgress progress = BuildProgress.of(helper.getLevel(), trigger, smelter.shape().missing(helper.getLevel(), trigger, Direction.NORTH),
+                MultiblockPlan.of(smelter));
+
+        BlockPlacement any = progress.suggestion(Direction.NORTH, List.of(placement -> placement.state().is(Blocks.BRICKS))).orElseThrow();
+        BlockPlacement firebox = progress.suggestion(Direction.NORTH, List.of(placement -> placement.state().is(ModBlocks.FIREBOX.get()))).orElseThrow();
+
+        helper.assertTrue(any.pos().getY() == trigger.getY() - 1 && any.pos().getZ() == trigger.getZ() + 2 && firebox.state().is(ModBlocks.FIREBOX.get()),
+                "Expected the back of the bottom layer, then the firebox, got " + any + " and " + firebox);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theFirstPreferenceThatFitsWinsOverTheNext(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        BlockPos trigger = helper.absolutePos(CONTROLLER);
+        MultiblockDefinition smelter = definition(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        BuildProgress progress = BuildProgress.of(helper.getLevel(), trigger, smelter.shape().missing(helper.getLevel(), trigger, Direction.NORTH),
+                MultiblockPlan.of(smelter));
+
+        BlockPlacement suggested = progress.suggestion(Direction.NORTH, List.of(placement -> placement.state().is(ModBlocks.ITEM_OUTPUT_PORT.get()),
+                placement -> placement.state().is(ModBlocks.MACHINE_CASING.get()))).orElseThrow();
+
+        helper.assertTrue(suggested.state().is(ModBlocks.ITEM_OUTPUT_PORT.get()), "Expected the held output port before the carried casing, got " + suggested);
+        helper.succeed();
+    }
+
+    private static BlockPlacement asking(MultiblockPlan plan, Block block) {
+        return plan.blocks().stream().filter(placement -> placement.state().is(block)).max(Comparator.comparingInt(placement -> plan.choice(placement).alternatives().size()))
+                .orElseThrow();
+    }
+
+    /** With no bricks and one tar port in the bag, the player has no bricks; the Assembler's tar recipes stop with a gas port. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aTarOrGasPortIsNotOfferedForTheBlockItReplaces(GameTestHelper helper) {
+        MultiblockPlan smelter = MultiblockPlan.of(definition(helper, ModBlocks.SMELTER_CONTROLLER.get()));
+        MultiblockPlan assembler = MultiblockPlan.of(definition(helper, ModBlocks.ASSEMBLER_CONTROLLER.get()));
+        PartChoice bricks = smelter.choice(asking(smelter, Blocks.BRICKS));
+        PartChoice fluid = assembler.choice(asking(assembler, ModBlocks.FLUID_INPUT_PORT.get()));
+        PartChoice drive = assembler.choice(asking(assembler, ModBlocks.ENERGY_INPUT_PORT.get()));
+
+        helper.assertTrue(bricks.accepts(ModBlocks.FLUID_OUTPUT_PORT.get()) && !fluid.alternatives().isEmpty(), "The structures must accept what the plate leaves out");
+        helper.assertTrue(bricks.candidates(Blocks.BRICKS).equals(List.of(Blocks.BRICKS)) && bricks.offered().lines().isEmpty(),
+                "Only bricks go for bricks, got " + bricks.candidates(Blocks.BRICKS));
+        helper.assertTrue(fluid.candidates(ModBlocks.FLUID_INPUT_PORT.get()).equals(List.of(ModBlocks.FLUID_INPUT_PORT.get())) && fluid.offered().lines().isEmpty(),
+                "No gas port in the place of the fluid input, got " + fluid.candidates(ModBlocks.FLUID_INPUT_PORT.get()));
+        helper.assertTrue(drive.candidates(ModBlocks.ENERGY_INPUT_PORT.get()).contains(ModBlocks.FIREBOX.get()), "A firebox replaces the energy port, got " + drive);
+        helper.succeed();
+    }
+
+    /** The step of a player in front of a lone Smelter controller, who looks at a free place of {@code aimed} while a casing is suggested. */
+    private static BuildStep step(GameTestHelper helper, FakePlayer player, Block aimed) {
+        helper.setBlock(CONTROLLER, ModBlocks.SMELTER_CONTROLLER.get());
+        BlockPos trigger = helper.absolutePos(CONTROLLER);
+        MultiblockDefinition smelter = definition(helper, ModBlocks.SMELTER_CONTROLLER.get());
+        MultiblockPlan plan = MultiblockPlan.of(smelter);
+        BuildProgress progress = BuildProgress.of(helper.getLevel(), trigger, smelter.shape().missing(helper.getLevel(), trigger, Direction.NORTH), plan);
+        Optional<BlockPlacement> looked = progress.next().stream().filter(placement -> placement.state().is(aimed)).findFirst();
+        Optional<BlockPlacement> suggested = progress.suggestion(Direction.NORTH, List.of(placement -> placement.state().is(ModBlocks.MACHINE_CASING.get())));
+        return BuildStep.of(progress, false, looked, suggested, player.getInventory(),
+                placement -> smelter.shape().choice(placement.state(), placement.pos().getY() - trigger.getY()).candidates(placement.state().getBlock())).orElseThrow();
+    }
+
+    private static FakePlayer carrier(GameTestHelper helper, Map<Integer, Block> carried) {
+        FakePlayer player = reader(helper, new ArrayList<>());
+        player.getInventory().selected = 0;
+        carried.forEach((slot, block) -> player.getInventory().setItem(slot, new ItemStack(block)));
+        return player;
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theStepIsAboutThePlaceThePlayerLooksAt(GameTestHelper helper) {
+        FakePlayer player = carrier(helper, Map.of(0, ModBlocks.MACHINE_CASING.get()));
+
+        BuildStep firebox = step(helper, player, ModBlocks.FIREBOX.get());
+        BuildStep casing = step(helper, player, ModBlocks.MACHINE_CASING.get());
+
+        helper.assertTrue(firebox.place().orElseThrow().state().is(ModBlocks.FIREBOX.get()) && firebox.action() == BuildStep.Action.GATHER,
+                "With casings in hand and the firebox's place in sight, no casing goes there, got " + firebox);
+        helper.assertTrue(casing.action() == BuildStep.Action.PLACE, "A casing in hand goes in its own place, got " + casing);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aBlockInTheOtherHandIsFound(GameTestHelper helper) {
+        FakePlayer player = carrier(helper, Map.of(0, ModBlocks.SMELTER_CONTROLLER.get(), Inventory.SLOT_OFFHAND, ModBlocks.MACHINE_CASING.get()));
+
+        BuildStep step = step(helper, player, ModBlocks.MACHINE_CASING.get());
+
+        helper.assertTrue(step.action() == BuildStep.Action.TAKE && step.slot() == Inventory.SLOT_OFFHAND, "Expected the casing of the other hand, got " + step);
         helper.succeed();
     }
 

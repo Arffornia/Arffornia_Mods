@@ -2,13 +2,20 @@ package fr.thegostsniperfr.arffornia.multiblock;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.IntSummaryStatistics;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * What is left to do on an unformed structure, in building order.
@@ -52,6 +59,34 @@ public record BuildProgress(List<BlockPlacement> next, List<BlockPlacement> late
 
     public int toPlace() {
         return next.size() + later.size();
+    }
+
+    /** Blocks still to gather by type, the most numerous first: a wrong block counts as the one the plan asks for there. */
+    public Map<Block, Integer> remaining() {
+        Map<Block, Integer> counts = new LinkedHashMap<>();
+        Stream.of(next, later, wrong).flatMap(List::stream).filter(placement -> !placement.state().isAir())
+                .forEach(placement -> counts.merge(placement.state().getBlock(), 1, Integer::sum));
+        Map<Block, Integer> sorted = new LinkedHashMap<>();
+        counts.entrySet().stream().sorted(Map.Entry.<Block, Integer>comparingByValue().reversed())
+                .forEach(entry -> sorted.put(entry.getKey(), entry.getValue()));
+        return sorted;
+    }
+
+    /**
+     * The one place to fill now, in the lowest free layer: where the first of {@code preferred} that fits anywhere goes, else
+     * any; the back row first, so that a placed block never hides the next one from a player in front.
+     *
+     * @param front where the structure's front looks
+     */
+    public Optional<BlockPlacement> suggestion(Direction front, List<Predicate<BlockPlacement>> preferred) {
+        Comparator<BlockPlacement> backFirst = Comparator.comparingInt(placement -> along(placement.pos(), front));
+        List<BlockPlacement> ordered = next.stream().sorted(backFirst.thenComparingInt(placement -> along(placement.pos(), front.getClockWise()))).toList();
+        return Stream.concat(preferred.stream(), Stream.of(placement -> true))
+                .flatMap(wanted -> ordered.stream().filter(wanted).limit(1)).findFirst();
+    }
+
+    private static int along(BlockPos pos, Direction direction) {
+        return pos.getX() * direction.getStepX() + pos.getZ() * direction.getStepZ();
     }
 
     public boolean isComplete() {

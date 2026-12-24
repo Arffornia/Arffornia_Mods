@@ -152,6 +152,12 @@ public final class RocketScene {
             shots.add(play(base, "details_one_item_3_crane_" + -seconds + "_full", 9, 14, 34, 0, 16, 4, server -> { }, pad -> seconds(server(level), base) > seconds));
         }
         shots.add(play(base, "details_one_item_4_ready_full", 0, 4, 27, 0, 2, 10, server -> { }, pad -> seconds(server(level), base) > -0.01));
+        // Items whose picture does not reach the bottom, and blocks that are not whole: all must rest on the pallet.
+        shots.add(play(base, "details_goods_rest_full", 0, 3, 23, 0, 1, 14, server -> {
+            goal(server, base, "shapes", "stick 4", "oak_slab 4", "redstone 4", "furnace 4", "chest 4", "string 4");
+            hopper(server, base, 0, new ItemStack(Items.STICK, 2), new ItemStack(Items.OAK_SLAB, 2), new ItemStack(Items.REDSTONE, 2));
+            hopper(server, base, 3, new ItemStack(Items.FURNACE, 2), new ItemStack(Items.CHEST, 2), new ItemStack(Items.STRING, 2));
+        }, pad -> elevator(server(level), base).wants().stream().allMatch(want -> want.given() >= 2)));
         return shots;
     }
 

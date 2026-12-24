@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
@@ -9,9 +10,12 @@ import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -64,6 +68,19 @@ final class QuayGoods {
         }
     }
 
+    /** How far above the bottom of its square an item starts, from 0 to 1: a plank fills the middle of its picture only, and would float. */
+    private static float foot(BakedModel look) {
+        float lowest = 1;
+        for (Direction cull : new Direction[] {null, Direction.DOWN}) {
+            for (BakedQuad quad : look.getQuads(null, cull, RandomSource.create(0))) {
+                for (int corner = 0; corner < 4 && quad.getDirection() == Direction.DOWN; corner++) {
+                    lowest = Math.min(lowest, Float.intBitsToFloat(quad.getVertices()[corner * DefaultVertexFormat.BLOCK.getVertexSize() / 4 + 1]));
+                }
+            }
+        }
+        return lowest < 1 ? Math.max(0, lowest) : 0;
+    }
+
     private static void draw(ItemStack good, RocketModel model, int part, float x, float y, RocketView site, PoseStack pose, MultiBufferSource buffers) {
         if (part < 0 || !model.isShown(part)) {
             return;
@@ -74,7 +91,7 @@ final class QuayGoods {
         BakedModel look = mc.getItemRenderer().getModel(good, mc.level, null, 0);
         pose.pushPose();
         pose.mulPose(model.world(part));
-        pose.translate(x / 16, (y + SIZE / 2) / 16, 0);
+        pose.translate(x / 16, (y + SIZE * (0.5F - foot(look))) / 16, 0);
         if (look.isGui3d()) {
             // The game shows a block at half its size there.
             pose.scale(SIZE / 8, SIZE / 8, SIZE / 8);

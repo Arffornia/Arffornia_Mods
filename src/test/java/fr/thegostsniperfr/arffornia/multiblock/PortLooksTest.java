@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import net.minecraft.core.Direction;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -12,6 +13,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,6 +54,21 @@ class PortLooksTest {
     void onlyTheWorkingLookIsAnimated(String port) throws IOException {
         assertFalse(isAnimated(modelOf(port, false)), port + " should stand still");
         assertTrue(isAnimated(modelOf(port, true)), port + " should move while the machine works");
+    }
+
+    /** Minecraft refuses a whole model for one box without a face, and draws the missing texture instead. */
+    @Test
+    void everyBoxOfAShippedModelHasAFace() throws IOException {
+        List<Path> models;
+        try (Stream<Path> files = Files.list(BLOCKSTATES.resolveSibling("models/block"))) {
+            models = files.filter(file -> file.toString().endsWith(".json")).toList();
+        }
+        for (Path model : models) {
+            JsonObject json = JsonParser.parseString(Files.readString(model)).getAsJsonObject();
+            if (json.has("elements")) {
+                json.getAsJsonArray("elements").forEach(box -> assertFalse(box.getAsJsonObject().getAsJsonObject("faces").isEmpty(), model + " has a box without a face: " + box));
+            }
+        }
     }
 
     /** The controller is hidden once its machine is formed: its window plays while it stands alone, or never. */

@@ -71,7 +71,7 @@ final class PortsScene {
             shots.add(new Shot("ports_window_" + name(controller), block.add(0.4, 0.4, 1.6), block, Optional.empty(), server -> true, at(NOON), false, WINDOW_FRAMES));
         }
         for (Block block : row) {
-            shots.add(new Shot("ports_hand_" + name(block), middle.add(0, EYE - 0.5, 6), middle.add(0, 0.6, 0), Optional.empty(), server -> true,
+            shots.add(new Shot("ports_hand_" + name(block), middle.add(0, EYE - 0.5, 24), middle.add(0, 1, 40), Optional.empty(), server -> true,
                     at(NOON).andThen(server -> player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block))), true));
         }
         return shots;
@@ -84,7 +84,11 @@ final class PortsScene {
         pipe(level, "basic_mechanical_pipe", controller.offset(3, 0, -1), Direction.EAST);
         Vec3 floor = Vec3.atBottomCenterOf(controller);
         Predicate<MinecraftServer> working = server -> ((MultiblockMachineBlockEntity) level.getBlockEntity(controller)).working();
-        Consumer<MinecraftServer> run = server -> MachineModelsScene.assemble((MultiblockMachineBlockEntity) level.getBlockEntity(controller));
+        Consumer<MinecraftServer> run = server -> {
+            MultiblockMachineBlockEntity machine = (MultiblockMachineBlockEntity) level.getBlockEntity(controller);
+            machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
+            MachineModelsScene.assemble(machine);
+        };
         return List.of(
                 new Shot("ports_assembler_energy", floor.add(-5, EYE, 2), floor.add(-2, 0.6, -1), Optional.empty(), working, at(NOON).andThen(run), false),
                 new Shot("ports_assembler_fluid", floor.add(5, EYE, 2), floor.add(2, 0.6, -1), Optional.empty(), working, at(NOON), false),

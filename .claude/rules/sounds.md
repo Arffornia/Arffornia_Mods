@@ -22,5 +22,5 @@ paths:
 - `NearestFew` keeps the three nearest machines at work, together as loud as one. Raise `MachineSounds.MOST_AT_WORK` with care.
 - `MachineSounds` holds how long after the start each working loop begins, so that its knocks fall with the model's
   `working` clip. A change of clip length changes them, and the file in Arffornia_Assets.
-- `make scene-gpu SCENE=rocket_sound` plays a launch from 20 and from 150 blocks, then the two machines, and logs every sound
-  with the time of the flight. It is silent unless an audio device is given (`tools/scene/record-sound.sh`).
+- `nix develop -c make scene-sound` plays a launch from 20 and from 150 blocks, the start of the guided view, the two machines
+  and twenty of them, records what the game really plays without a sound in the speakers, and lists each sound with its time.

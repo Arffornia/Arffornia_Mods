@@ -26,6 +26,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -76,6 +77,63 @@ final class MachineModelsScene {
             shots.add(shot("smelter_kinetic", base.add(3.4, EYE, 4.2), base.add(0, 1.2, 0), NOON, ignored -> machine(level, kinetic).working(), nothing()));
         }
         return shots;
+    }
+
+    /** What a player hears of each machine alone, from its start to a full output, then of twenty of them in one room. */
+    static List<Shot> sound(ServerLevel level, ServerPlayer player, BlockPos ground) {
+        List<Shot> shots = new ArrayList<>();
+        for (boolean isSmelter : new boolean[] {true, false}) {
+            BlockPos controller = isSmelter ? ground.above(2) : ground.offset(APART, 1, 0);
+            add(level, player, controller, isSmelter);
+            Vec3 floor = Vec3.atBottomCenterOf(controller);
+            Vec3 eye = floor.add(1, EYE, 4);
+            String name = RocketScene.SOUND + (isSmelter ? "smelter_" : "assembler_");
+            shots.add(heard(level, name + "1_rest", eye, floor, 3, nothing()));
+            shots.add(heard(level, name + "2_start", eye, floor, 40, ignored -> run(machine(level, controller), isSmelter)));
+            shots.add(heard(level, name + "3_full", eye, floor, 8, ignored -> fillOutputs(machine(level, controller),
+                    new ItemStack(isSmelter ? ModItems.BLISTER_STEEL_INGOT.get() : ModItems.TARRED_PLANK.get(), 64))));
+        }
+        BlockPos room = ground.offset(2 * APART, 0, 0);
+        List<BlockPos> machines = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            BlockPos controller = room.offset(7 * (i % 5) - 14, i % 2 == 0 ? 2 : 1, 7 * (i / 5) - 10);
+            add(level, player, controller, i % 2 == 0);
+            machines.add(controller);
+        }
+        Vec3 middle = Vec3.atBottomCenterOf(room.offset(3, 1, 0));
+        shots.add(heard(level, RocketScene.SOUND + "room_1_rest", middle.add(0, EYE, 0), middle.add(3, 1, -8), 3, nothing()));
+        shots.add(heard(level, RocketScene.SOUND + "room_2_start", middle.add(0, EYE, 0), middle.add(3, 1, -8), 25, ignored -> {
+            for (int i = 0; i < machines.size(); i++) {
+                run(machine(level, machines.get(i)), i % 2 == 0);
+            }
+        }));
+        return shots;
+    }
+
+    private static void add(ServerLevel level, ServerPlayer player, BlockPos controller, boolean isSmelter) {
+        if (isSmelter) {
+            formed(level, player, controller, ModBlocks.SMELTER_CONTROLLER.get());
+        } else {
+            assemblerDriven(level, player, controller, PortKind.FIREBOX);
+        }
+    }
+
+    private static void run(MultiblockMachineBlockEntity machine, boolean isSmelter) {
+        if (!isSmelter) {
+            assemble(machine);
+            return;
+        }
+        machine.fuelSlot().setStackInSlot(0, new ItemStack(Items.COAL, 64));
+        SceneBuilder.chargeSmelter(machine.itemView(SideMode.INPUT));
+    }
+
+    /** The picture is taken after that many seconds of listening. */
+    private static Shot heard(ServerLevel level, String name, Vec3 eye, Vec3 target, int seconds, Consumer<MinecraftServer> setup) {
+        AtomicLong from = new AtomicLong();
+        return shot(name, eye, target, NOON, ignored -> level.getGameTime() - from.get() >= seconds * 20L, server -> {
+            from.set(level.getGameTime());
+            setup.accept(server);
+        });
     }
 
     /** The brick a player lays beside the brick of the finished machine, close by and from fifteen blocks, by day and by night. */

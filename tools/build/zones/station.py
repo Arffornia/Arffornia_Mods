@@ -152,8 +152,12 @@ TRAILS = ((60.5, 37.5, 60.5, 1.5), (47.5, 108.5, 25.5, 118.5), (76.5, 106.5, 104
           (33.5, 52.5, 6.5, 40.5), (100.5, 48.5, 118.5, 34.5))
 
 
-def on_trail(x, zz, margin):
-    for x0, z0, x1, z1 in TRAILS:
+# Straight from the arrival disc to the two places a first visit needs.
+DIRECT = {"simulator": [(58.5, 94.5), (55.5, 85.5), (36.5, 73.5)], "hangar": [(62.5, 94.5), (65.5, 85.5), (85.5, 73.5)]}
+
+
+def on_trail(x, zz, margin, lines=None):
+    for x0, z0, x1, z1 in lines or TRAILS:
         t = max(0.0, min(1.0, ((x - x0) * (x1 - x0) + (zz - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2)))
         if math.dist((x, zz), (x0 + t * (x1 - x0), z0 + t * (z1 - z0))) < margin:
             return True
@@ -872,9 +876,9 @@ def crate_bay(z, x, zz, back, name):
         z.set(x + dx, G, back - 2, "shroomlight" if dx else c["inlay"])
     front = back - 1.56
     # No name here: the crate already shows its own above the lid.
-    z.text(x, F + 5.35, front, f"zone.arffornia.station.key_{name}", "", color=c["color"], scale=0.9, billboard="fixed")
-    z.text(x, F + 4.8, front, "zone.arffornia.station.crate_use", "Right-click with the key", color="#FFFFFF", scale=0.7, billboard="fixed")
-    z.item(x, F + 3.75, front, "arffornia:crate_key", {"arffornia:crate_key": {"crate": f"arffornia:{name}", "owner": nbt.ints([0, 0, 0, 0])}}, scale=1.7)
+    z.text(x, F + 5.0, front, f"zone.arffornia.station.key_{name}", "", color=c["color"], scale=0.7, billboard="fixed")
+    z.text(x, F + 4.6, front, "zone.arffornia.station.crate_use", "Right-click with the key", color="#FFFFFF", scale=0.7, billboard="fixed")
+    z.item(x, F + 3.75, front, "arffornia:crate_key", {"arffornia:crate_key": {"crate": f"arffornia:{name}", "owner": nbt.ints([0, 0, 0, 0])}}, scale=1.4)
 
 
 def hangar(z):
@@ -1114,6 +1118,8 @@ def paths(z):
     }
     for name, pts in routes.items():
         path(z, pts, 5, ACCENTS[name]["inlay"], glow=ACCENTS[name]["light"])
+    for name, pts in DIRECT.items():
+        path(z, pts, 5, ACCENTS[name]["inlay"], glow=ACCENTS[name]["light"])
     # Straight from the arrival disc to the two places a first visit needs.
     for name, pts in (("simulator", [(58.5, 94.5), (55.5, 85.5), (36.5, 73.5)]), ("hangar", [(62.5, 94.5), (65.5, 85.5), (85.5, 73.5)])):
         path(z, pts, 5, ACCENTS[name]["inlay"], lamp_every=6, glow=ACCENTS[name]["light"])
@@ -1121,6 +1127,7 @@ def paths(z):
 
 def planters(z):
     cx, cz = C
+    direct = [(*p, *q) for pts in DIRECT.values() for p, q in zip(pts, pts[1:])]
     for x in range(cx - 27, cx + 28):
         for zz in range(cz - 27, cz + 28):
             inside = z.in_octagon(cx, cz, 26, x, zz, cut=16)
@@ -1128,14 +1135,15 @@ def planters(z):
             if inside and not inner:
                 ang = (math.degrees(math.atan2(x + 0.5 - cx, -(zz + 0.5 - cz))) + 360) % 360
                 near = min(min(abs(ang - t), 360 - abs(ang - t)) for t in BRANCHES.values())
-                if near < 13 or on_trail(x + 0.5, zz + 0.5, 4):
+                if near < 13 or on_trail(x + 0.5, zz + 0.5, 4) or on_trail(x + 0.5, zz + 0.5, 4, direct):
                     continue
                 ring = z.in_octagon(cx, cz, 25, x, zz, cut=16) and not z.in_octagon(cx, cz, 24, x, zz, cut=15)
                 z.set(x, F, zz, "planter" if not ring else "moss_block")
                 if ring:
                     r = hash3(z.seed + 1, x, 0, zz)
                     z.set(x, F + 1, zz, "azalea" if r < 0.18 else "flowering_azalea" if r < 0.25 else "short_grass" if r < 0.7 else "air")
-    for k, a in enumerate((72, 144, 216, 288)):
+    # None on the south side: they would hide the two halls from the arrival.
+    for k, a in enumerate((72, 288)):
         x, zz = polar(a, 25.5)
         if any(min(abs(a - t), 360 - abs(a - t)) < 14 for t in BRANCHES.values()):
             continue

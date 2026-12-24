@@ -121,7 +121,6 @@ final class CargoShots {
                 if (power > 0) {
                     Vec3 foot = foot(site, stands.get(place), since).subtract(camera);
                     PoseStack pose = new PoseStack();
-                    pose.mulPose(event.getModelViewMatrix());
                     pose.translate(foot.x, foot.y, foot.z);
                     float flicker = 1 + 0.12F * (float) Math.sin(since * 61) + 0.08F * (float) Math.sin(since * 97);
                     float length = Math.min(3.6F * power * flicker, (float) CargoShot.height(since) + 0.25F);

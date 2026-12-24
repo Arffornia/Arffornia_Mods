@@ -1397,7 +1397,7 @@
   "sign.arffornia.site.part": "%1$s: %2$s / %3$s",
   "chat.arffornia.rocket.loading": "The crane is loading your rocket. Lift-off in %s s.",
   "chat.arffornia.rocket.away": "The rocket is still out. It is ready again in %s s; your goal waits on the quay.",
-  "chat.arffornia.rocket.cargo_shot": "a small shot leaves the quay. The big rocket comes at the end of the build (%1$s/%2$s)",
+  "chat.arffornia.rocket.cargo_shot": "A small shot leaves the quay. The big rocket comes at the end of the build (%1$s/%2$s)",
   "chat.arffornia.rocket.stage.leaves": "Stage %1$s is open! The crane takes the module aboard: lift-off in %2$s s.",
   "chat.arffornia.rocket.stage.waits": "Stage %1$s is open! Your rocket comes back first, then leaves with the module: lift-off in %2$s s.",
   "gui.arffornia.stage_opened.eyebrow": "New stage",

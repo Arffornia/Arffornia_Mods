@@ -707,7 +707,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (phase >= ElevatorPhases.LAST) {
             flight = launchRocket((ServerLevel) level, size);
         } else {
-            PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level, new ChunkPos(worldPosition), new ClientboundCargoShotPacket(worldPosition, goods));
+            PacketDistributor.sendToPlayersNear((ServerLevel) level, null, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), WATCH_WITHIN, new ClientboundCargoShotPacket(worldPosition, goods));
             Set<ServerPlayer> team = Set.copyOf(team());
             Component line = Component.translatable("chat.arffornia.rocket.cargo_shot", phase, ElevatorPhases.LAST);
             flight = mate -> team.contains(mate) ? Optional.of(line) : Optional.empty();

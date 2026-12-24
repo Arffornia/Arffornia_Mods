@@ -1397,7 +1397,7 @@
   "sign.arffornia.site.part": "%1$s : %2$s / %3$s",
   "chat.arffornia.rocket.loading": "La grue charge votre fusée. Décollage dans %s s.",
   "chat.arffornia.rocket.away": "La fusée n'est pas encore prête. Encore %s s ; ton objectif attend sur le quai.",
-  "chat.arffornia.rocket.cargo_shot": "un petit envoi part du quai. La grande fusée viendra à la fin du chantier (%1$s/%2$s)",
+  "chat.arffornia.rocket.cargo_shot": "Un petit envoi part du quai. La grande fusée viendra à la fin du chantier (%1$s/%2$s)",
   "chat.arffornia.rocket.stage.leaves": "L'étape %1$s est ouverte ! La grue monte le module à bord : décollage dans %2$s s.",
   "chat.arffornia.rocket.stage.waits": "L'étape %1$s est ouverte ! Votre fusée revient d'abord, puis repart avec le module : décollage dans %2$s s.",
   "gui.arffornia.stage_opened.eyebrow": "Nouvelle étape",

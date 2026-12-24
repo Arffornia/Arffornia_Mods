@@ -2,7 +2,6 @@ package fr.thegostsniperfr.arffornia.client.gui;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
-import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
@@ -28,16 +27,18 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * The title of a stage that opened, above the middle of the view, and under it one sentence: what is new and what to do.
- * The middle stays free for the rocket. Toasts wait until it is gone, and it waits for an open screen to close.
+ * The title of a stage that opened and one sentence under it: what is new and what to do. On the left, the one side no
+ * other notice uses, so the middle stays free for the rocket. Toasts wait until it is gone, and it waits for an open screen to close.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class StageTitle {
-    private static final long TITLE_MS = 6000, ALL_MS = 12_000, FADE_MS = 500;
+    private static final long SHOWN_MS = 12_000, SLIDE_MS = 500;
     private static final float TITLE = 34, SMALL = 9;
-    private static final int LINE = 12, WIDEST = 240, PAD = 8;
-    /** Of the window's height: where the title starts and where the sentence does. */
-    private static final float TITLE_AT = 0.19F, SENTENCE_AT = 0.6F;
+    private static final int LINE = 12, WIDTH = 156, PAD = 9;
+    /** From the card's top: the title leaves room for the accent of a capital, the sentence for the title. */
+    private static final int TITLE_TOP = 24, TEXT_TOP = 66;
+    /** Of the window: how far from its edge, and how high. */
+    private static final float LEFT = 0.03F, TOP = 0.2F;
 
     @Nullable
     private static ClientboundStageOpenedPacket shown;
@@ -103,38 +104,21 @@ public final class StageTitle {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1, 0.7F));
         }
         shownMs += Math.max(1, elapsed);
-        if (shownMs >= ALL_MS) {
+        if (shownMs >= SHOWN_MS) {
             shown = null;
             return;
         }
-        float middle = g.guiWidth() / 2F;
-        if (shownMs < TITLE_MS) {
-            title(g, text(shown.isLiftingOff() ? "liftoff" : "eyebrow"), text("title", shown.stage()), middle, slide(TITLE_MS));
-        }
-        sentence(g, sentence(shown), middle, slide(ALL_MS));
+        card(g, shown, TutorialPaint.easeOut(TutorialPaint.clamp01(Math.min(shownMs, SHOWN_MS - shownMs) / (float) SLIDE_MS)));
     }
 
-    /** 0 off its place, 1 on it. */
-    private static float slide(long until) {
-        return TutorialPaint.easeOut(TutorialPaint.clamp01(Math.min(shownMs, until - shownMs) / (float) FADE_MS));
-    }
-
-    private static void title(GuiGraphics g, Component over, Component title, float middle, float in) {
-        float w = Math.max(ArfKit.width(title, ArfKit.Font.DISPLAY, TITLE), BrandPaint.eyebrowWidth(over, true)) + 4 * PAD, h = TITLE + 22;
-        int x = Math.round(middle - w / 2), y = Math.round(g.guiHeight() * TITLE_AT * in - (1 - in) * h), boxW = Math.round(w), boxH = Math.round(h);
-        BrandPaint.panel(g, x, y, boxW, boxH, BrandPaint.HUD_GLASS);
-        BrandPaint.eyebrow(g, over, middle - BrandPaint.eyebrowWidth(over, true) / 2, y + 7, BrandPaint.ACCENT, true);
-        BrandPaint.wordmark(g, title, middle - ArfKit.width(title, ArfKit.Font.DISPLAY, TITLE) / 2, y + 17, TITLE);
-        GuiLint.box(g, "stage_title", x, y, boxW, boxH, BrandPaint.EDGE, 0, "", false);
-    }
-
-    private static void sentence(GuiGraphics g, Component text, float middle, float in) {
-        float room = Math.min(WIDEST, g.guiWidth() - 4 * PAD);
-        List<FormattedText> lines = ArfKit.wrap(text, ArfKit.Font.STRONG, SMALL, room, 4);
-        float widest = (float) lines.stream().mapToDouble(line -> ArfKit.width(Component.literal(line.getString()), ArfKit.Font.STRONG, SMALL)).max().orElse(0);
-        int w = Math.round(widest) + 2 * PAD, h = lines.size() * LINE + 2 * PAD - 3;
-        int x = Math.round(middle - w / 2F), y = Math.round(g.guiHeight() * SENTENCE_AT + (1 - in) * (g.guiHeight() * (1 - SENTENCE_AT) + 1));
-        BrandPaint.panel(g, x, y, w, h, BrandPaint.HUD_GLASS);
-        TutorialPaint.lines(g, lines, SMALL, LINE, middle, y + PAD - 1, BrandPaint.TEXT, TutorialPaint.Align.CENTER);
+    /** {@code in} is 0 beyond the edge of the window, 1 in place. */
+    private static void card(GuiGraphics g, ClientboundStageOpenedPacket news, float in) {
+        List<FormattedText> lines = ArfKit.wrap(sentence(news), ArfKit.Font.STRONG, SMALL, WIDTH - 2 * PAD, 6);
+        int h = TEXT_TOP + lines.size() * LINE + PAD - 2;
+        int x = Math.round(g.guiWidth() * LEFT - (1 - in) * (WIDTH + g.guiWidth() * LEFT)), y = Math.round(g.guiHeight() * TOP);
+        BrandPaint.panel(g, x, y, WIDTH, h, BrandPaint.HUD_GLASS);
+        BrandPaint.eyebrow(g, text(news.isLiftingOff() ? "liftoff" : "eyebrow"), x + PAD, y + PAD - 1, BrandPaint.ACCENT, true);
+        BrandPaint.wordmark(g, text("title", news.stage()), x + PAD, y + TITLE_TOP, TITLE);
+        TutorialPaint.lines(g, lines, SMALL, LINE, x + PAD, y + TEXT_TOP, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
     }
 }

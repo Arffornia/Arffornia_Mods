@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.rocket;
 import java.io.IOException;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
+import fr.thegostsniperfr.arffornia.client.screen.SpaceElevatorScreen;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.InteractionHand;
@@ -12,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import fr.thegostsniperfr.arffornia.scene.RocketScene;
+import fr.thegostsniperfr.arffornia.scene.StageOpeningScene;
 
 import java.util.Locale;
 
@@ -48,6 +50,9 @@ public final class RocketSceneHooks {
         if (ticks == 20 && shot.startsWith(RocketScene.FILM) && !RocketFilmRun.isDone(shot)) {
             RocketView site = RocketClient.nearest(false);
             RocketFilmRun.start(shot, BlockPos.containing(site.toWorld(0.5, 0.5, 9.5)), Direction.fromYRot(site.yaw), RocketShow.Size.GOAL, site.level().index());
+        }
+        if (ticks == 6 && shot.startsWith(StageOpeningScene.SCENE) && mc.screen instanceof SpaceElevatorScreen screen) {
+            screen.showBuildTab(false);
         }
         if (!shot.startsWith(RocketScene.PREFIX + "live")) {
             return;

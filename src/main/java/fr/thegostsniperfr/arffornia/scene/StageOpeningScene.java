@@ -31,8 +31,8 @@ import java.util.function.Predicate;
  * What a team sees at the end of its first stage: a goal sent from a site without a rocket, the crane at work on the
  * next one, and the flight of the stage that opens. Films start with what they show, in {@link Shot#ready}.
  */
-final class StageOpeningScene {
-    static final String SCENE = "stage_opening";
+public final class StageOpeningScene {
+    public static final String SCENE = "stage_opening";
     private static final int NOON = 5000, GOALS_OF_A_STAGE = 12;
     /** A frame is two ticks: the whole pallet shot, then the crane's trip, the countdown and the climb. */
     private static final int SHOT_FRAMES = 95, FLIGHT_FRAMES = 420;
@@ -107,7 +107,7 @@ final class StageOpeningScene {
         long team = elevator(server, post).getLinkedProgressionId();
         Progressions.store(server, new ProgressionSnapshot(team, Set.of(), name.hashCode(), false, Set.of(), 1, name));
         elevator(server, post).setCachedMilestoneDetails(new ArfforniaApiDtos.MilestoneDetails(name.hashCode(), name, "Alloy Furnace", "", 1, 1, 0, List.of(), List.of(
-                asks("iron_block", 4), asks("smooth_stone", 32), asks("glass", 16), asks("redstone_block", 2))));
+                asks("copper_block", 4), asks("smooth_stone", 32), asks("glass", 16), asks("redstone_block", 2))));
     }
 
     private static ArfforniaApiDtos.MilestoneRequirement asks(String item, int count) {
@@ -116,7 +116,7 @@ final class StageOpeningScene {
 
     private static void give(MinecraftServer server, BlockPos post) {
         SpaceElevatorBlockEntity elevator = elevator(server, post);
-        for (ItemStack stack : List.of(new ItemStack(Items.IRON_BLOCK, 4), new ItemStack(Items.SMOOTH_STONE, 32), new ItemStack(Items.GLASS, 16), new ItemStack(Items.REDSTONE_BLOCK, 2))) {
+        for (ItemStack stack : List.of(new ItemStack(Items.COPPER_BLOCK, 4), new ItemStack(Items.SMOOTH_STONE, 32), new ItemStack(Items.GLASS, 16), new ItemStack(Items.REDSTONE_BLOCK, 2))) {
             ItemHandlerHelper.insertItemStacked(elevator.itemHandler, stack, false);
         }
         elevator.refreshQuay();

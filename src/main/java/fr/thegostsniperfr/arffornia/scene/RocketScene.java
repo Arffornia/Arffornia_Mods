@@ -136,6 +136,44 @@ public final class RocketScene {
         return shots;
     }
 
+    /**
+     * The site at night against the same views by day: from afar, from the quay, at lift-off and on the way back, at the
+     * best and the lowest quality; the flames under the clouds by day; then what a night view costs.
+     */
+    static List<Shot> night(ServerLevel level, ServerPlayer player, BlockPos base) {
+        ElevatorScene.place(level, player, controller(base), Direction.SOUTH, ElevatorPhases.LAST);
+        List<Shot> shots = new ArrayList<>();
+        for (int size : new int[] {0, RocketSite.LAST_LEVEL}) {
+            Timing g = Grade.GOAL.at(size);
+            double tip = (RocketMotion.PAD + RocketSite.level(size).tip()) / 16;
+            for (int time : new int[] {NOON, NIGHT}) {
+                String name = "rocket_night_" + size + (time == NOON ? "_day_" : "_night_");
+                shots.add(shot(base, size, name + "1_far_full", -0.001, time, 105, 4, 150, 0, tip * 0.6, 0));
+                shots.add(shot(base, size, name + "2_whole_full", -0.001, time, tip * 0.55, 9, tip * 0.95, 0, tip * 0.52, 0));
+                shots.add(shot(base, size, name + "3_quay_full", -0.001, time, -5, 1.7, 27, 0, tip * 0.45, 0));
+                shots.add(shot(base, size, name + "4_back_full", -0.001, time, -34, 12, -52, 0, tip * 0.5, 0));
+                shots.add(shot(base, size, name + "5_deck_full", -0.001, time, 15, 30, 17, 0, 24, 0));
+                shots.add(shot(base, size, name + "6_liftoff_full", g.liftoff + 2.5, time, -tip * 0.6, 5, tip, 0, tip * 0.7, 0));
+                shots.add(shot(base, size, name + "7_blast_full", g.liftoff - 0.2, time, 26, 3, 44, 0, 24, 0));
+                shots.add(shot(base, size, name + "8_return_full", (size == 0 ? g.shipCaught : g.boostersCaught) - 2, time, 30, 30, 62, 0, 52, 0));
+                shots.add(shot(base, size, name + "9_ship_catch_full", g.shipCaught + 1.5, time, 26, 48, 50, 0, 56, 0));
+            }
+            shots.add(shot(base, size, "rocket_night_" + size + "_night_2_whole_small", -0.001, NIGHT, tip * 0.55, 9, tip * 0.95, 0, tip * 0.52, 0));
+            shots.add(shot(base, size, "rocket_night_" + size + "_night_6_liftoff_small", g.liftoff + 2.5, NIGHT, -tip * 0.6, 5, tip, 0, tip * 0.7, 0));
+        }
+        Timing g = Grade.GOAL.at(LEVEL);
+        for (int after = 3; after <= 8; after++) {
+            shots.add(shot(base, "rocket_night_clouds_" + after + "_full", g.liftoff + after, NOON, -14, 1.7, 34, 0, 30 + after * after * 1.7, 0));
+        }
+        shots.add(shot(base, "rocket_warm_full" + Shot.FPS_SUFFIX, g.liftoff + 1.2, NIGHT, 18, 3, 30, 0, 24, 0));
+        for (String quality : List.of("off", "small", "full")) {
+            shots.add(shot(base, RocketSite.LAST_LEVEL, "rocket_night_idle_" + quality + Shot.FPS_SUFFIX, -0.001, NIGHT, 30, 6, 40, 0, 34, 0));
+            shots.add(shot(base, RocketSite.LAST_LEVEL, "rocket_night_launch_" + quality + Shot.FPS_SUFFIX, g.liftoff + 1.2, NIGHT, 18, 3, 30, 0, 24, 0));
+            shots.add(shot(base, RocketSite.LAST_LEVEL, "rocket_day_launch_" + quality + Shot.FPS_SUFFIX, g.liftoff + 1.2, NOON, 18, 3, 30, 0, 24, 0));
+        }
+        return shots;
+    }
+
     /** What each part hangs on, seen close: the lamps and their halos, the quay, and the goods of a goal that asks one item. */
     static List<Shot> details(ServerLevel level, ServerPlayer player, BlockPos base) {
         ElevatorScene.place(level, player, controller(base), Direction.SOUTH, ElevatorPhases.LAST);

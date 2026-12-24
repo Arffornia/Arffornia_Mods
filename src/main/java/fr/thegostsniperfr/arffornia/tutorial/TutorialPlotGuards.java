@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.tutorial;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.TutorialConfig;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.trigger.TriggerEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -12,8 +13,10 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -29,6 +32,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The rules of the tutorial dimension (spec 023 The tutorial space): only session members get in, nobody leaves but
@@ -137,10 +141,14 @@ public final class TutorialPlotGuards {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player) || !TutorialDimension.isIn(player) || isAuthor(player)) {
             return;
         }
-        List<BlockPos> asked = Tutorials.sessionOf(player.getUUID()).map(session -> piecePlaces(session, event.getPlacedBlock())).orElse(List.of());
+        Optional<TutorialSession> session = Tutorials.sessionOf(player.getUUID());
+        List<BlockPos> asked = session.map(playing -> piecePlaces(playing, event.getPlacedBlock())).orElse(List.of());
         if (!asked.isEmpty() && !asked.contains(event.getPos())) {
             event.setCanceled(true);
             player.displayClientMessage(Component.translatable("chat.arffornia.tutorial.place_where_it_glows").withStyle(ChatFormatting.YELLOW), true);
+        } else if (!asked.isEmpty() && !facesAsAsked(session.get(), event.getPlacedBlock())) {
+            event.setCanceled(true);
+            player.displayClientMessage(Component.translatable("chat.arffornia.tutorial.point_where_it_feeds").withStyle(ChatFormatting.YELLOW), true);
         }
     }
 
@@ -149,6 +157,23 @@ public final class TutorialPlotGuards {
         String block = BuiltInRegistries.BLOCK.getKey(placed.getBlock()).toString();
         return session.def().steps().stream().map(TutorialStep::completeWhen).filter(when -> when.args().has("pos") && block.equals(when.args().get("block").getAsString()))
                 .flatMap(when -> when.requiredPos(session.origin()).stream()).toList();
+    }
+
+    /** A hopper that points nowhere looks right and feeds nothing, so a step that names a {@code facing} refuses the others. */
+    private static boolean facesAsAsked(TutorialSession session, BlockState placed) {
+        String block = BuiltInRegistries.BLOCK.getKey(placed.getBlock()).toString();
+        List<String> facings = session.def().steps().stream().map(step -> step.completeWhen().args())
+                .filter(args -> args.has("facing") && block.equals(args.get("block").getAsString())).map(args -> args.get("facing").getAsString()).toList();
+        return facings.isEmpty() || facings.contains(TriggerEvents.facing(placed));
+    }
+
+    /** Tar poured on the deck would be lost and leave the lesson without any: a full bucket only empties into a machine. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onPour(PlayerInteractEvent.RightClickItem event) {
+        if (TutorialDimension.isIn(event.getEntity()) && !isAuthor(event.getEntity())
+                && event.getItemStack().getItem() instanceof BucketItem bucket && bucket.content != Fluids.EMPTY) {
+            event.setCanceled(true);
+        }
     }
 
     /** Only a tutorial that teaches breaking lets a player break: elsewhere a later step needs every block standing. */

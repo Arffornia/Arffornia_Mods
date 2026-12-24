@@ -142,6 +142,9 @@ paths:
   face, which makes Minecraft refuse the model (`PortLooksTest`). The window of a controller plays from the moment it is placed, since most formed machines hide it; the Alloy Furnace draws its own blocks, through `MultiblockMachineBlockEntity.lookOf`: its Smelter controllers are `lit` and its firebox burns only while there is fire. `firebox_still.png` is the one texture drawn here by hand, without flames. Every face of a connected model needs a `cullface` (`ShippedConnectedModelsTest`). A block with a mechanism
   in front has a shape half a texel short (`FrontShape`) so the game lights the mechanism from outside: build it with `FrontShape.solid` and
   override the support shape and pathfinding, or it stops carrying torches and redstone (`PortFrontGameTests`). Look at them with `make scene SCENE=hand_blocks`, and with `SCENE=ports` for the ports in hand, by night and with pipes on formed machines.
+- `minecraft:bricks`, the brick of the Smelter's plan, is redrawn to match the brick of the finished machines: four tiles picked at random
+  (`assets/minecraft/blockstates/bricks.json`, `textures/block/bricks_1..3`). It changes every brick block of the game; brick stairs, slabs and walls
+  use the first tile. Exported by Arffornia_Assets `node tools/pix/brick-block.mjs` and copied in. Look at both with `make scene SCENE=machine_brick`.
 - Space Elevator (`block/spaceelevator/`, `rocket/`, `client/rocket/`): a rocket on a quay. The kit (`SpaceElevatorItem`)
   places a controller facing the player, the launch post; the quay is in front of it, the rocket and its tower behind.
   Everything about the shape comes from one file, `src/main/resources/arffornia/rocket/site.txt` (`RocketSite`: levels,

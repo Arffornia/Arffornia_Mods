@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.help;
 
 import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.help.NextStep.Show;
 import fr.thegostsniperfr.arffornia.paths.PathMeeting;
@@ -58,6 +59,7 @@ public final class NextSteps {
         Optional<NextStep> tour = tour(player);
         boolean declinedTour = TutorialUi.declinedTour(player);
         tour.filter(step -> !declinedTour).ifPresent(steps::add);
+        firstLine(player).ifPresent(steps::add);
         List<NextStep> goal = teamGoal(player);
         // First steps already has the player craft and place the Elevator: do not say it twice.
         if (tutorialUnderWay(player).isEmpty() || goal.stream().noneMatch(step -> step.icon().is(ModBlocks.SPACE_ELEVATOR.get().asItem()))) {
@@ -98,6 +100,17 @@ public final class NextSteps {
         boolean elsewhere = Tutorials.sessionOf(player.getUUID()).filter(session -> session.def().space().isInstanced()).isPresent();
         return done || elsewhere ? Optional.empty() : Optional.of(new NextStep(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()), text("tour"),
                 text("tour.why"), Show.TUTORIAL, TutorialUi.NEW_PLAYER.toString()));
+    }
+
+    /** Once First power is delivered the next goals ask for parts of two linked machines, which nothing else teaches. */
+    private static Optional<NextStep> firstLine(ServerPlayer player) {
+        boolean firstPowerDelivered = Progressions.find(player.server, Progressions.activeProgressionOf(player))
+                .map(progression -> progression.isCompleted("tutorial/first_power")).orElse(false);
+        boolean lineRuns = player.getInventory().contains(new ItemStack(ModItems.TARRED_PLANK.get()));
+        boolean met = player.getData(ModAttachments.TUTORIALS).progress(TutorialUi.FIRST_LINE.toString()).status() != TutorialStatus.NOT_STARTED;
+        return !firstPowerDelivered || lineRuns || met || Tutorials.sessionOf(player.getUUID()).isPresent() ? Optional.empty()
+                : Optional.of(new NextStep(new ItemStack(ModItems.TARRED_PLANK.get()), text("first_line"), text("first_line.why"), Show.TUTORIAL,
+                TutorialUi.FIRST_LINE.toString()));
     }
 
     /** The way to the team's next delivery: an Elevator, a goal, its missing items, then the launch. */

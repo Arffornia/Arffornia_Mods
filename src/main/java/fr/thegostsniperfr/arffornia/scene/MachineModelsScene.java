@@ -78,6 +78,33 @@ final class MachineModelsScene {
         return shots;
     }
 
+    /** The brick a player lays beside the brick of the finished machine, close by and from fifteen blocks, by day and by night. */
+    static List<Shot> brick(ServerLevel level, ServerPlayer player, BlockPos ground) {
+        BlockPos controller = ground.above(2);
+        MultiblockMachineBlockEntity finished = formed(level, player, controller, ModBlocks.SMELTER_CONTROLLER.get());
+        finished.fuelSlot().setStackInSlot(0, new ItemStack(Items.COAL, 64));
+        SceneBuilder.chargeSmelter(finished.itemView(SideMode.INPUT));
+        BlockPos started = controller.west(5);
+        SceneBuilder.place(level, started, ModBlocks.SMELTER_CONTROLLER.get(), Direction.SOUTH);
+        SceneBuilder.fill(level, started, Direction.SOUTH);
+        BlockPos top = started.north().above();
+        BlockPos.betweenClosed(top.offset(-1, 0, 0), top.offset(1, 0, 1)).forEach(pos -> level.removeBlock(pos, false));
+
+        Vec3 machine = Vec3.atBottomCenterOf(controller.north().below());
+        Vec3 site = Vec3.atBottomCenterOf(started.north().below());
+        Vec3 between = machine.add(site).scale(0.5);
+        Predicate<MinecraftServer> working = ignored -> machine(level, controller).working();
+        List<Shot> shots = new ArrayList<>();
+        for (long time : new long[]{NOON, MIDNIGHT}) {
+            String when = time == NOON ? "day" : "night";
+            shots.add(shot("brick_finished_close_" + when, machine.add(-1.9, EYE, 3), machine.add(0, 1.4, 0), time, working, nothing()));
+            shots.add(shot("brick_started_close_" + when, site.add(-1.9, EYE, 3), site.add(0, 1.4, 0), time, working, nothing()));
+            shots.add(shot("brick_both_" + when, between.add(0, EYE, 6), between.add(0, 1.4, 0), time, working, nothing()));
+            shots.add(shot("brick_both_far_" + when, between.add(-8.6, EYE, 12.3), between.add(0, 1.4, 0), time, working, nothing()));
+        }
+        return shots;
+    }
+
     static List<Shot> assembler(ServerLevel level, ServerPlayer player, BlockPos ground) {
         BlockPos controller = ground.above();
         List<Shot> shots = new ArrayList<>();

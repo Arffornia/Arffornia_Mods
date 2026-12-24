@@ -37,6 +37,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -602,6 +603,11 @@ public final class PlaythroughRun {
                     afterEscape(hands, start.getAsJsonObject("after_escape"), log);
                 }
             }
+            if (start.has("then")) {
+                for (JsonElement action : start.getAsJsonArray("then")) {
+                    perform(hands, action.getAsJsonObject(), log);
+                }
+            }
             shot("after");
             log.verdict = "pass";
         } catch (Hands.Blocked blocked) {
@@ -984,6 +990,7 @@ public final class PlaythroughRun {
                     throw new Hands.Blocked("the recipe of the step is not beside " + screen);
                 }
             }
+            case "type" -> hands.type(text(action.get("text")));
             case "click_text" -> hands.clickText(text(action.get("text")), 5000);
             case "expect_guide" -> expectGuide(hands, action);
             case "click_widget" -> hands.clickWidget(action.get("id").getAsString());
@@ -1040,13 +1047,19 @@ public final class PlaythroughRun {
             case "walk_to" -> hands.walkTo(Vec3.atCenterOf(target(hands, action.get("target").getAsString())),
                     action.has("within") ? action.get("within").getAsDouble() : 2.5);
             case "use" -> hands.use(target(hands, action.get("target").getAsString()));
+            case "wait_item" -> {
+                String id = action.get("item").getAsString();
+                hands.retryUse(target(hands, action.get("target").getAsString()), id, action.get("timeout_s").getAsLong() * 1000);
+            }
+            case "point_at" -> hands.pointAt(action.get("item").getAsString());
             case "select" -> hands.select(action.get("item").getAsString());
             case "place" -> {
                 hands.select(action.get("item").getAsString());
-                hands.place(target(hands, action.get("target").getAsString()));
+                hands.place(target(hands, action.get("target").getAsString()),
+                        action.has("against") ? Direction.byName(action.get("against").getAsString()) : null);
             }
             case "place_ghosts" -> placeGhosts(hands);
-            case "take_all" -> hands.takeAll();
+            case "take_all" -> hands.takeAll(action.has("item") ? action.get("item").getAsString() : null);
             case "deposit" -> {
                 List<String> items = new ArrayList<>();
                 action.getAsJsonArray("items").forEach(i -> items.add(i.getAsString()));
@@ -1299,7 +1312,7 @@ public final class PlaythroughRun {
             String item = BuiltInRegistries.ITEM.getKey(ghost.state().getBlock().asItem()).toString();
             hands.walkTo(Vec3.atCenterOf(ghost.pos()), 3);
             hands.select(item);
-            hands.place(ghost.pos());
+            hands.place(ghost.pos(), null);
         }
     }
 

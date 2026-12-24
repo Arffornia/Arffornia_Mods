@@ -8,6 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
 import net.neoforged.neoforge.common.Tags;
@@ -53,11 +54,12 @@ public final class ModBlockTagProvider extends BlockTagsProvider {
         tag(BlockTags.DRAGON_IMMUNE).add(ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());
         tag(Tags.Blocks.RELOCATION_NOT_SUPPORTED).add(ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());
         tag(CREATE_NON_MOVABLE).add(ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get());
-        // What the tour has the player place: the Space Elevator on its pad and the missing Smelter blocks.
+        // What the plots have the player place: the Elevator and the Smelter's port in the tour, the ports and the hopper of the first line.
         tag(TutorialDimension.EDITABLE).add(
                 ModBlocks.SPACE_ELEVATOR.get(), ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get(),
                 ModBlocks.MACHINE_CASING.get(), ModBlocks.ITEM_INPUT_PORT.get(), ModBlocks.ITEM_OUTPUT_PORT.get(), ModBlocks.ENERGY_INPUT_PORT.get(),
-                ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.SMELTER.get(), ModBlocks.MULTIBLOCK_PART.get());
+                ModBlocks.SMELTER_CONTROLLER.get(), ModBlocks.SMELTER.get(), ModBlocks.MULTIBLOCK_PART.get(),
+                ModBlocks.FLUID_OUTPUT_PORT.get(), ModBlocks.FIREBOX.get(), Blocks.HOPPER);
         // The field guide's builder tip fires on the first use of one of the pack's decoration workbenches (Chipped).
         var workbenches = tag(DECORATION_WORKBENCHES);
         for (String table : new String[]{"botanist_workbench", "glassblower", "carpenters_table", "loom_table", "mason_table", "alchemy_bench", "tinkering_table"}) {

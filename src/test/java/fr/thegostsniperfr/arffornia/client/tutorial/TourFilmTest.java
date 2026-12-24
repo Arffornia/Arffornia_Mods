@@ -58,7 +58,7 @@ class TourFilmTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"new_player", "first_steps", "field_guide"})
+    @ValueSource(strings = {"new_player", "first_steps", "first_line", "first_line_home", "field_guide"})
     void noStepTakesTheCameraFromThePlayer(String id) throws IOException {
         List<String> forced = new ArrayList<>();
 

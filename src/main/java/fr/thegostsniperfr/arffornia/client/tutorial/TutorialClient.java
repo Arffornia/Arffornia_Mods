@@ -214,7 +214,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         }
         if (entered && packet.waitsOn().equals("confirm")) {
             // The card covers the tracker, so it says the hint too.
-            Component said = packet.hint().<Component>map(hint -> packet.objective().copy().append(". ").append(hint)).orElse(packet.objective());
+            Component said = packet.hint().<Component>map(hint -> KeyText.expand(packet.objective()).copy().append(". ").append(KeyText.expand(hint))).orElse(packet.objective());
             offer(new TutorialCardScreen(TutorialCardScreen.Kind.CONFIRM, packet.tutorial(), said, 0, 0));
         }
     }

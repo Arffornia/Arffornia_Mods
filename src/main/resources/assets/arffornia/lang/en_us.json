@@ -1407,6 +1407,7 @@
   "gui.arffornia.stage_opened.goals.post": "%1$s new goals are open to your team. Pick the first one at the launch post.",
   "gui.arffornia.stage_opened.next.graph": "Press [%s] and pick your next goal.",
   "gui.arffornia.stage_opened.next.post": "Pick your next goal at the launch post.",
+  "gui.arffornia.space_elevator.status.ready_small": "Rocket comes at %1$s/%1$s",
   "gui.arffornia.space_elevator.small_shot": "Small shot for now. The big rocket comes once the site is built (%1$s/%1$s).",
   "gui.arffornia.space_elevator.crane_loads": "The crane takes it all aboard. Launch lights up right after.",
   "gui.arffornia.space_elevator.more_below": "%s more below",

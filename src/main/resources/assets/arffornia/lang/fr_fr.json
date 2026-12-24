@@ -1407,6 +1407,7 @@
   "gui.arffornia.stage_opened.goals.post": "%1$s nouveaux objectifs s'ouvrent à ton équipe. Choisis le premier au poste de lancement.",
   "gui.arffornia.stage_opened.next.graph": "Appuie sur [%s] et choisis ton prochain objectif.",
   "gui.arffornia.stage_opened.next.post": "Choisis ton prochain objectif au poste de lancement.",
+  "gui.arffornia.space_elevator.status.ready_small": "Fusée au chantier %1$s/%1$s",
   "gui.arffornia.space_elevator.small_shot": "Petit envoi pour l'instant. La grande fusée viendra une fois le site bâti (%1$s/%1$s).",
   "gui.arffornia.space_elevator.crane_loads": "La grue monte tout à bord. Lancer s'allume juste après.",
   "gui.arffornia.space_elevator.more_below": "%s de plus en dessous",

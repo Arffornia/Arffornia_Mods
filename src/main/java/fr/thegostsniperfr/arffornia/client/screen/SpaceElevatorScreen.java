@@ -491,10 +491,11 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     }
 
     @Nullable
-    private static Component launchReason(LaunchState.Kind kind) {
+    private Component launchReason(LaunchState.Kind kind) {
         return switch (kind) {
             case NOT_BUILT -> say("launch_closed", ElevatorPhases.name(ElevatorPhases.DELIVERY_PHASE));
             case AWAY, LOADING, MISSING -> say("launch_tooltip." + kind.name().toLowerCase(Locale.ROOT));
+            case READY -> isBuilding() ? say("small_shot", ElevatorPhases.LAST) : null;
             default -> null;
         };
     }
@@ -566,7 +567,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             case AWAY -> new Status(say("launch.away", LaunchStrip.clock(state.secondsLeft())), ArfKit.GOLD, share);
             case MISSING -> new Status(say("status.loaded", percent(share)), ArfKit.GOLD, share);
             case LOADING -> new Status(say("launch.loading", LaunchStrip.clock(state.secondsLeft())), ArfKit.GOLD, 1);
-            case READY -> new Status(say("status.ready"), ArfTokens.SECOND_TEXT, 1);
+            case READY -> new Status(isBuilding() ? say("status.ready_small", ElevatorPhases.LAST) : say("status.ready"), ArfTokens.SECOND_TEXT, 1);
         };
     }
 

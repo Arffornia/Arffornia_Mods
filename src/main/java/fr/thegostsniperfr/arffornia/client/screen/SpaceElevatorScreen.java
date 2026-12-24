@@ -734,7 +734,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         } else if (cards == null) {
             words(g, say(buildTab ? "complete_body" : this.laidOut.kind() == ElevatorGoal.Kind.TOUR ? "tour_body" : "unavailable_body"), list.y());
         } else {
-            List<FormattedText> note = note().map(text -> PixelText.wrap(text, list.w(), 2)).orElse(List.of());
+            List<FormattedText> note = note().map(text -> PixelText.wrap(text, list.w(), 3)).orElse(List.of());
             shownRows = L.rows(cards.size(), note.isEmpty() ? 0 : note.size() * PixelText.LINE + 3,
                     cards.stream().allMatch(card -> PixelText.width(card.name()) <= nameWidth(card, list.w() - ScrollList.BAR_W - 3)));
             cardRows.place(list.x(), list.y(), list.w(), shownRows.visible(), shownRows.height(), cards.size());

@@ -3,7 +3,6 @@ package fr.thegostsniperfr.arffornia.multiblock;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -86,7 +85,7 @@ public class MultiblockPartBlock extends BaseEntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (part.original().getBlock() instanceof PortBlock port) {
-            ItemInteractionResult own = port.useFormed(stack, part, player, hit.getDirection());
+            ItemInteractionResult own = port.useFormed(stack, part, player);
             if (own != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
                 return own;
             }
@@ -104,7 +103,7 @@ public class MultiblockPartBlock extends BaseEntityBlock {
             return ItemInteractionResult.CONSUME_PARTIAL;
         }
         if (refuel) {
-            IItemHandler fuel = part.items(hit.getDirection());
+            IItemHandler fuel = part.itemsByHand();
             if (fuel == null) {
                 return ItemInteractionResult.CONSUME_PARTIAL;
             }
@@ -114,16 +113,16 @@ public class MultiblockPartBlock extends BaseEntityBlock {
             }
             return ItemInteractionResult.CONSUME;
         }
-        if (FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection())) {
+        IFluidHandler tank = part.fluidsByHand();
+        if (tank != null && FluidUtil.interactWithFluidHandler(player, hand, tank)) {
             return ItemInteractionResult.CONSUME;
         }
-        tellTooLittleForABucket(player, stack, part, hit.getDirection());
+        tellTooLittleForABucket(player, stack, part, tank);
         return ItemInteractionResult.CONSUME_PARTIAL;
     }
 
     /** A bucket takes all or nothing: without a word, a port that holds less looks broken. */
-    private static void tellTooLittleForABucket(Player player, ItemStack held, MultiblockPartBlockEntity part, Direction face) {
-        IFluidHandler tank = part.fluids(face);
+    private static void tellTooLittleForABucket(Player player, ItemStack held, MultiblockPartBlockEntity part, @Nullable IFluidHandler tank) {
         if (held.is(Items.BUCKET) && part.port().orElseThrow() == PortKind.FLUID_OUTPUT && tank != null && tank.getTanks() > 0
                 && tank.getFluidInTank(0).getAmount() < FluidType.BUCKET_VOLUME) {
             player.displayClientMessage(Component.translatable("chat.arffornia.fluid_port.too_little_for_a_bucket", tank.getFluidInTank(0).getAmount(),

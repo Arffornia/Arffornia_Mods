@@ -39,8 +39,7 @@ class EarlyStringsTest {
 
         for (String key : new String[] { "gui.arffornia.loading.stage.boot", "gui.arffornia.loading.stage.discovery",
                 "gui.arffornia.loading.stage.registries", "gui.arffornia.loading.stage.resources",
-                "gui.arffornia.loading.stage.ready", "gui.arffornia.title.tagline", "gui.arffornia.brand.eyebrow",
-                "gui.arffornia.brand.disclaimer" }) {
+                "gui.arffornia.loading.stage.ready", "gui.arffornia.brand.eyebrow", "gui.arffornia.title.disclaimer" }) {
             org.junit.jupiter.api.Assertions.assertNotEquals(en.get(key, "5"), fr.get(key, "5"), key);
         }
     }
@@ -48,5 +47,21 @@ class EarlyStringsTest {
     @Test
     void formatsTheEyebrowWithTheBuildSeason() {
         assertEquals("MODDED MINECRAFT · SEASON 5", EarlyStrings.forLanguage("en_us").get("gui.arffornia.brand.eyebrow", EarlyStrings.season()));
+    }
+
+    @Test
+    void writesThePercentAsTheLanguageDoes() {
+        assertEquals("7%", EarlyStrings.forLanguage("en_us").get("gui.arffornia.loading.percent", 7));
+        assertEquals("7\u00a0%", EarlyStrings.forLanguage("fr_fr").get("gui.arffornia.loading.percent", 7));
+    }
+
+    @Test
+    void hasEveryCharacterOfItsStringsInItsAlphabet() {
+        var fr = EarlyStrings.forLanguage("fr_fr");
+        int[] alphabet = fr.alphabet("ŒUVRE");
+
+        for (int cp : (fr.get("gui.arffornia.loading.stage.boot") + "Œ0 ").codePoints().toArray()) {
+            org.junit.jupiter.api.Assertions.assertTrue(java.util.Arrays.binarySearch(alphabet, cp) >= 0, Character.toString(cp));
+        }
     }
 }

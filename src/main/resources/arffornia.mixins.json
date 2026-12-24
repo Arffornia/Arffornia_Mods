@@ -11,7 +11,8 @@
     "BakedGlyphLintMixin",
     "FontGlyphLintMixin",
     "LivingEntityEffectParticlesMixin",
-    "SlotPositionAccessor"
+    "SlotPositionAccessor",
+    "LoadingOverlayFadeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

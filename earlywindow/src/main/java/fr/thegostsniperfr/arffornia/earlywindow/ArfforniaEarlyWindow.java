@@ -11,11 +11,16 @@ import java.util.List;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.neoforged.fml.earlydisplay.ColourScheme;
 import net.neoforged.fml.earlydisplay.DisplayWindow;
 import net.neoforged.fml.earlydisplay.RenderElement;
 import net.neoforged.fml.loading.FMLPaths;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL32C;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,7 +35,9 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
     public static final String NAME = "arffornia";
     private static final Logger LOGGER = LoggerFactory.getLogger("ArfforniaEarlyWindow");
 
-    private static final int MAX_SCALE = 4;
+    /** The place moves slowly: 30 pictures a second look the same as 60 and leave the processor to the loading. */
+    private static final int PAINT_MILLIS = 33;
+    private final PaintTurn paintTurn = new PaintTurn();
     private EarlyScene scene;
 
     @Override
@@ -41,15 +48,16 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
     @Override
     public Runnable initialize(String[] arguments) {
         Path gameDir = FMLPaths.GAMEDIR.get();
-        EarlyStrings strings = EarlyStrings.forGameDir(gameDir);
-        String motd = MotdCache.read(gameDir, strings.language(), Clock.systemDefaultZone())
-                .orElseGet(() -> strings.get("gui.arffornia.title.tagline"));
-        scene = new EarlyScene(strings, motd);
+        EarlyOptions options = EarlyOptions.read(gameDir);
+        EarlyStrings strings = EarlyStrings.forLanguage(options.language());
+        String motd = options.hidesSplash() ? "" : MotdCache.read(gameDir, strings.language(), Clock.systemDefaultZone()).orElse("");
         Runnable tick = super.initialize(arguments);
+        // Only now: LWJGL is up, so its classes are not initialised by two threads at once.
+        scene = new EarlyScene(strings, options, motd);
         // initRender was queued on the single render thread just before; a task queued now runs
         // after it and before the first 50 ms paint.
         ScheduledExecutorService renderThread = read("renderScheduler");
-        renderThread.schedule(this::takeOver, 2, TimeUnit.MILLISECONDS);
+        renderThread.schedule(() -> paintTurn.run(this::takeOver), 2, TimeUnit.MILLISECONDS);
         return tick;
     }
 
@@ -71,50 +79,109 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
 
     private void takeOver() {
         write("colourScheme", ColourScheme.BLACK);
-        RenderElement.DisplayContext ctx = context();
-        int scale = nativeScale(ctx.scale());
-        // Letterboxing and the overlay's edge fill use the scheme's background: black, not FML red.
-        var display = new RenderElement.DisplayContext(ctx.width(), ctx.height(), scale, ctx.elementShader(), ColourScheme.BLACK, ctx.performance());
-        if (scale != ctx.scale()) replaceFramebuffer(display);
-        write("context", display);
+        long window = read("window");
+        withContext(window, () -> fitFramebuffer(window));
         write("elements", new SceneElements(this, scene));
-        // FML paints every 50 ms (20 fps); the factory moves every frame, so it is painted every 16 ms.
-        // The tick stays in windowTick, which FML cancels before handing the window to Minecraft.
         ScheduledExecutorService renderThread = read("renderScheduler");
         Method paint = method("renderThreadFunc");
         ScheduledFuture<?> fmlTick = read("windowTick");
         fmlTick.cancel(false);
-        write("windowTick", renderThread.scheduleAtFixedRate(() -> invoke(paint), 16, 16, TimeUnit.MILLISECONDS));
-        LOGGER.info("Arffornia early window active ({}x framebuffer)", scale);
+        // The tick stays in windowTick, which FML cancels before handing the window to Minecraft.
+        write("windowTick", renderThread.scheduleAtFixedRate(() -> paintTurn.run(() -> {
+            if (!fits(window)) withContext(window, () -> fitFramebuffer(window));
+            invoke(paint);
+        }), 1, PAINT_MILLIS, TimeUnit.MILLISECONDS));
+        LOGGER.info("Arffornia early window active ({}x{}, {})", context().width(), context().height(), scene.place());
+    }
+
+    @Override
+    public long setupMinecraftWindow(IntSupplier width, IntSupplier height, Supplier<String> title, LongSupplier monitor) {
+        paintTurn.end();
+        return super.setupMinecraftWindow(width, height, title, monitor);
+    }
+
+    /** Between the hand-over and the loading overlay FML paints from here, on Minecraft's thread and without its size callbacks. */
+    @Override
+    public void periodicTick() {
+        if (paintTurn.isOver()) {
+            long window = read("window");
+            if (!fits(window)) {
+                fitFramebuffer(window);
+                write("fbWidth", context().width());
+                write("fbHeight", context().height());
+            }
+        }
+        super.periodicTick();
+    }
+
+    /** The loading overlay's frames, on Minecraft's thread: the window may have changed size, by the full screen option for one. */
+    @Override
+    public void render(int alpha) {
+        long window = read("window");
+        if (!fits(window)) fitFramebuffer(window);
+        super.render(alpha);
+    }
+
+    @Override
+    public void close() {
+        scene.close();
+        super.close();
+    }
+
+    private boolean fits(long window) {
+        int[] size = size(window);
+        return size[0] <= 0 || size[1] <= 0 || context().width() == size[0] && context().height() == size[1] && context().scale() == 1;
+    }
+
+    /** GLFW only answers on the main thread: the paint thread reads what FML's window callbacks noted. */
+    private int[] size(long window) {
+        if (!paintTurn.isOver()) return new int[] { this.<Integer>read("fbWidth"), this.<Integer>read("fbHeight") };
+        int[] w = new int[1], h = new int[1];
+        GLFW.glfwGetFramebufferSize(window, w, h);
+        return new int[] { w[0], h[0] };
+    }
+
+    private static void withContext(long window, Runnable work) {
+        GLFW.glfwMakeContextCurrent(window);
+        try {
+            work.run();
+        } finally {
+            GLFW.glfwMakeContextCurrent(0);
+        }
     }
 
     /**
-     * FML renders into 854x480 x earlyWindowFBScale and stretches that to the window. A big window (a
-     * maximised one on a 4K screen) would show it upscaled, so the framebuffer follows the window, up to 4x.
+     * FML paints 854x480 times earlyWindowFBScale and stretches that into the window with bars around it. The title screen
+     * covers the window pixel for pixel, so this framebuffer has the window's own size. The window's context is current.
      */
-    private int nativeScale(int configured) {
-        long window = read("window");
-        int[] w = new int[1], h = new int[1];
-        org.lwjgl.glfw.GLFW.glfwGetFramebufferSize(window, w, h);
-        int wanted = (int) Math.ceil(Math.max(w[0] / 854.0, h[0] / 480.0));
-        return Math.max(configured, Math.min(MAX_SCALE, wanted));
-    }
-
-    private void replaceFramebuffer(RenderElement.DisplayContext ctx) {
-        long window = read("window");
-        org.lwjgl.glfw.GLFW.glfwMakeContextCurrent(window);
+    private void fitFramebuffer(long window) {
+        int[] size = size(window);
+        if (size[0] <= 0 || size[1] <= 0) return;
+        RenderElement.DisplayContext old = context();
+        var fitted = new RenderElement.DisplayContext(size[0], size[1], 1, old.elementShader(), ColourScheme.BLACK, old.performance());
+        // Minecraft remembers which texture each unit holds, and its loading overlay draws into the framebuffer bound now:
+        // the new framebuffer must not change either behind its back.
+        int drawn = GL32C.glGetInteger(GL32C.GL_DRAW_FRAMEBUFFER_BINDING), readFrom = GL32C.glGetInteger(GL32C.GL_READ_FRAMEBUFFER_BINDING);
+        int unit = GL32C.glGetInteger(GL32C.GL_ACTIVE_TEXTURE);
+        GL32C.glActiveTexture(GL32C.GL_TEXTURE0);
+        int bound = GL32C.glGetInteger(GL32C.GL_TEXTURE_BINDING_2D);
         try {
             Class<?> type = Class.forName("net.neoforged.fml.earlydisplay.EarlyFramebuffer");
             var make = type.getDeclaredConstructor(RenderElement.DisplayContext.class);
             make.setAccessible(true);
-            Object old = read("framebuffer");
-            write("framebuffer", make.newInstance(ctx));
-            type.getMethod("close").invoke(old);
+            Object before = read("framebuffer");
+            write("framebuffer", make.newInstance(fitted));
+            type.getMethod("close").invoke(before);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("FML EarlyFramebuffer changed: update the Arffornia early window", e);
         } finally {
-            org.lwjgl.glfw.GLFW.glfwMakeContextCurrent(0);
+            // The overlay's last texture was the old framebuffer's, now deleted; it binds the new one in this same frame.
+            GL32C.glBindTexture(GL32C.GL_TEXTURE_2D, GL32C.glIsTexture(bound) ? bound : 0);
+            GL32C.glActiveTexture(unit);
+            GL32C.glBindFramebuffer(GL32C.GL_DRAW_FRAMEBUFFER, drawn);
+            GL32C.glBindFramebuffer(GL32C.GL_READ_FRAMEBUFFER, readFrom);
         }
+        write("context", fitted);
     }
 
     private static Method method(String name) {
@@ -192,6 +259,6 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
     }
 
     static List<String> requiredFields() {
-        return List.of("renderScheduler", "colourScheme", "context", "elements", "loadingOverlay", "window", "framebuffer", "windowTick");
+        return List.of("renderScheduler", "colourScheme", "context", "elements", "loadingOverlay", "window", "framebuffer", "windowTick", "fbWidth", "fbHeight");
     }
 }

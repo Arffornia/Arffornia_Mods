@@ -1,9 +1,13 @@
 package fr.thegostsniperfr.arffornia.compat.create;
 
+import com.simibubi.create.content.kinetics.base.IRotate;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
+import fr.thegostsniperfr.arffornia.machine.SideMode;
 import fr.thegostsniperfr.arffornia.multiblock.FrontShape;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
+import fr.thegostsniperfr.arffornia.multiblock.PortMouth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -25,22 +29,23 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.Arrays;
+import java.util.Optional;
 
 /**
  * Spec 028 kinetic input port: a drive block for the Assembler, the Smelter and the Alloy Furnace kilns. A Create shaft
  * at either end of its axis powers the machine's crafts at {@link fr.thegostsniperfr.arffornia.machine.KineticDrive#MIN_RPM}
  * or more. It stays this block in the formed structure, so the shaft stays connected.
  */
-public class KineticInputPortBlock extends RotatedPillarKineticBlock implements IBE<KineticInputPortBlockEntity> {
+public class KineticInputPortBlock extends RotatedPillarKineticBlock implements IBE<KineticInputPortBlockEntity>, PortMouth {
     /** Beside {@code axis} rather than a facing in its place: a port saved before it had a front keeps its axis, so its shaft. */
     public static final BooleanProperty REVERSED = BooleanProperty.create("reversed");
 
     public KineticInputPortBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(REVERSED, false));
+        registerDefaultState(defaultBlockState().setValue(REVERSED, false).setValue(EVERY_SIDE, true));
     }
 
-    /** The side the gear is on; a shaft connects there and at the back. */
+    /** The side the gear is on; a shaft connects there, and at the back too with {@link #EVERY_SIDE}. */
     public static Direction front(BlockState state) {
         return Direction.get(state.getValue(REVERSED) ? Direction.AxisDirection.NEGATIVE : Direction.AxisDirection.POSITIVE, state.getValue(AXIS));
     }
@@ -50,17 +55,58 @@ public class KineticInputPortBlock extends RotatedPillarKineticBlock implements 
     }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        super.createBlockStateDefinition(builder.add(REVERSED));
+    public Direction mouth(BlockState state) {
+        return front(state);
     }
 
-    /** Create picks the axis, to meet a shaft already there; the front is the end of it nearest to the player. */
+    @Override
+    public BlockState turned(BlockState state, Direction side) {
+        return withFront(state, side).setValue(EVERY_SIDE, false);
+    }
+
+    /** Through Create, so that the port leaves the network of the shaft it no longer meets. */
+    @Override
+    public void turn(Level level, BlockPos pos, Direction side) {
+        KineticBlockEntity.switchToBlockState(level, pos, turned(level.getBlockState(pos), side));
+    }
+
+    /** Opens or closes the back, the one other side a shaft can reach. */
+    @Override
+    public Optional<SideMode> cycleSide(Level level, BlockPos pos, Direction side) {
+        BlockState state = level.getBlockState(pos);
+        if (side != front(state).getOpposite()) {
+            return Optional.empty();
+        }
+        BlockState cycled = state.cycle(EVERY_SIDE);
+        KineticBlockEntity.switchToBlockState(level, pos, cycled);
+        return Optional.of(cycled.getValue(EVERY_SIDE) ? SideMode.INPUT : SideMode.NONE);
+    }
+
+    @Override
+    protected boolean areStatesKineticallyEquivalent(BlockState oldState, BlockState newState) {
+        return super.areStatesKineticallyEquivalent(oldState, newState) && front(oldState) == front(newState)
+                && oldState.getValue(EVERY_SIDE).equals(newState.getValue(EVERY_SIDE));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder.add(REVERSED, EVERY_SIDE));
+    }
+
+    /** Create picks the axis, to meet a shaft already there; the front goes to that shaft, else to the end nearest to the player. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = super.getStateForPlacement(context);
         Direction.Axis axis = state.getValue(AXIS);
-        return Arrays.stream(context.getNearestLookingDirections()).filter(look -> look.getAxis() == axis).findFirst()
-                .map(look -> withFront(state, look.getOpposite())).orElse(state);
+        Direction near = Arrays.stream(context.getNearestLookingDirections()).filter(look -> look.getAxis() == axis).findFirst().orElseThrow().getOpposite();
+        boolean isShaftBehind = !meetsShaft(context, near) && meetsShaft(context, near.getOpposite());
+        return turned(state, isShaftBehind ? near.getOpposite() : near);
+    }
+
+    private static boolean meetsShaft(BlockPlaceContext context, Direction side) {
+        BlockPos next = context.getClickedPos().relative(side);
+        BlockState state = context.getLevel().getBlockState(next);
+        return state.getBlock() instanceof IRotate shaft && shaft.hasShaftTowards(context.getLevel(), next, state, side.getOpposite());
     }
 
     @Override
@@ -113,7 +159,7 @@ public class KineticInputPortBlock extends RotatedPillarKineticBlock implements 
 
     @Override
     public boolean hasShaftTowards(LevelReader level, BlockPos pos, BlockState state, Direction face) {
-        return face.getAxis() == state.getValue(AXIS);
+        return face == front(state) || state.getValue(EVERY_SIDE) && face == front(state).getOpposite();
     }
 
     @Override

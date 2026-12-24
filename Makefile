@@ -259,7 +259,7 @@ rocket-demo:
 rocket-demo-check:
 	ARF_GPU_WIDTH=$(SCENE_WIDTH) ARF_GPU_HEIGHT=$(SCENE_HEIGHT) $(MAKE) rocket-demo SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) DEMO_DISPLAY=$(CURDIR)/tools/perf/gpu-run.sh GRADLE_ARGS="$(GRADLE_ARGS) -PscenePilot=true"
 
-## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|machine_brick|rocket|rocket_details|rocket_night|rocket_fps|rocket_live|rocket_play|rocket_film|rocket_bench|hand_blocks|ports|hand_machines|machine_smelter|machine_assembler|first_open|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|machine_brick|rocket|rocket_details|rocket_night|rocket_fps|rocket_live|rocket_play|rocket_film|rocket_bench|hand_blocks|ports|port_faces|hand_machines|machine_smelter|machine_assembler|first_open|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia
@@ -273,7 +273,7 @@ scene:
 		test -f $(AE2_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(AE2_JAR) $(AE2_URL); \
 		echo "$(AE2_SHA1)  $(AE2_JAR)" | sha1sum -c --quiet; \
 	else test ! -f $(AE2_JAR) || mv $(AE2_JAR) $(AE2_JAR).unused; fi
-	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = hand_machines ] || [ "$(SCENE)" = machine_smelter ] || [ "$(SCENE)" = machine_assembler ] || [ "$(SCENE)" = gifts ] || [ "$(SCENE)" = rocket_demo ]; then \
+	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = port_faces ] || [ "$(SCENE)" = hand_machines ] || [ "$(SCENE)" = machine_smelter ] || [ "$(SCENE)" = machine_assembler ] || [ "$(SCENE)" = gifts ] || [ "$(SCENE)" = rocket_demo ]; then \
 		test ! -f $(CREATE_JAR).unused || mv $(CREATE_JAR).unused $(CREATE_JAR); \
 		test -f $(CREATE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(CREATE_JAR) $(CREATE_URL); \
 		echo "$(CREATE_SHA1)  $(CREATE_JAR)" | sha1sum -c --quiet; \

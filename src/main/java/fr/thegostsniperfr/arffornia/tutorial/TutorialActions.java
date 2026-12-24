@@ -6,6 +6,9 @@ import com.google.gson.JsonElement;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -99,7 +102,9 @@ final class TutorialActions {
                         player.getRandom().nextLong()));
             }
             case "particles" -> {
-                if (BuiltInRegistries.PARTICLE_TYPE.get(ResourceLocation.parse(action.string("id"))) instanceof SimpleParticleType particle) {
+                ParticleOptions particle = action.args().has("item") ? new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(action.string("item")))))
+                        : BuiltInRegistries.PARTICLE_TYPE.get(ResourceLocation.parse(action.string("id"))) instanceof SimpleParticleType simple ? simple : null;
+                if (particle != null) {
                     BlockPos origin = session == null ? null : session.origin();
                     double x = player.getX();
                     double y = player.getY() + 1;

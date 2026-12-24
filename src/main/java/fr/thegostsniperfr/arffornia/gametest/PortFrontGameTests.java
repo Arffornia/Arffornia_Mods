@@ -37,7 +37,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-/** The front of a port is only its look: worlds saved before it existed load whole, and a structure takes any front. */
+/** Where the front of a port goes: worlds saved before it existed load whole, and a structure takes any front. What goes through it: {@link PortFacesGameTests}. */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class PortFrontGameTests {

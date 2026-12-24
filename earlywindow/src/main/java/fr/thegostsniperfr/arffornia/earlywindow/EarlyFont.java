@@ -1,127 +1,156 @@
 package fr.thegostsniperfr.arffornia.earlywindow;
 
 import static org.lwjgl.opengl.GL32C.*;
-import static org.lwjgl.stb.STBTruetype.*;
+import static org.lwjgl.util.freetype.FreeType.*;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
+import java.util.HashMap;
+import java.util.Map;
 import net.neoforged.fml.earlydisplay.SimpleBufferBuilder;
-import org.lwjgl.BufferUtils;
-import org.lwjgl.stb.STBTTAlignedQuad;
-import org.lwjgl.stb.STBTTFontinfo;
-import org.lwjgl.stb.STBTTPackContext;
-import org.lwjgl.stb.STBTTPackRange;
-import org.lwjgl.stb.STBTTPackedchar;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.util.freetype.FT_Face;
 
 /**
- * One font size in one texture. FML's SimpleFont only covers ASCII, which cannot write French.
- * Sizes are CSS pixels (em size), as in the Assets mock-ups.
+ * One of the title screen's font files at one size, only with the characters this window writes. Rasterised by FreeType as
+ * Minecraft does: another library draws other letter widths, and small texts would look double while this window fades.
+ * Sizes and positions are physical pixels.
  */
 final class EarlyFont implements AutoCloseable {
-    private static final int[] CODEPOINTS = codepoints();
+    private static final int GAP = 2;
+
+    /** The bitmap's place in the atlas and its upper left corner from the pen, y downwards. */
+    private record Glyph(int u, int v, int w, int h, int left, int top, float advance) {}
+
+    private final Map<Integer, Glyph> glyphs = new HashMap<>();
     private final int texture;
     private final int atlasSize;
-    private final STBTTPackedchar.Buffer chars;
-    private final float ascent;
-    private final float scale;
 
-    EarlyFont(ByteBuffer ttf, float cssPixels, int scale) {
-        this.scale = scale;
-        float pixels = cssPixels * scale;
-        atlasSize = pixels > 20 ? 1024 : 512;
-        STBTTFontinfo info = STBTTFontinfo.create();
-        if (!stbtt_InitFont(info, ttf)) {
-            throw new IllegalStateException("Bad font");
-        }
+    /** {@code pixels} an em. */
+    EarlyFont(String file, int pixels, int[] alphabet) {
+        ByteBuffer ttf = load(file);
+        long library = 0;
+        FT_Face face = null;
+        ByteBuffer atlas = null;
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            IntBuffer a = stack.mallocInt(1), d = stack.mallocInt(1), g = stack.mallocInt(1);
-            stbtt_GetFontVMetrics(info, a, d, g);
-            ascent = a.get(0) * stbtt_ScaleForMappingEmToPixels(info, pixels);
+            var pointer = stack.mallocPointer(1);
+            check(FT_Init_FreeType(pointer));
+            library = pointer.get(0);
+            check(FT_New_Memory_Face(library, ttf, 0, pointer));
+            face = FT_Face.create(pointer.get(0));
+            check(FT_Set_Pixel_Sizes(face, pixels, pixels));
+            int size = 256;
+            while (!pack(face, alphabet, size, null)) size *= 2;
+            atlasSize = size;
+            atlas = MemoryUtil.memCalloc(size * size);
+            pack(face, alphabet, size, atlas);
+            texture = upload(atlas);
+        } finally {
+            MemoryUtil.memFree(atlas);
+            if (face != null) FT_Done_Face(face);
+            if (library != 0) FT_Done_FreeType(library);
+            MemoryUtil.memFree(ttf);
         }
-        chars = STBTTPackedchar.malloc(CODEPOINTS.length);
-        ByteBuffer bitmap = BufferUtils.createByteBuffer(atlasSize * atlasSize);
-        IntBuffer cps = BufferUtils.createIntBuffer(CODEPOINTS.length).put(CODEPOINTS).flip();
-        try (STBTTPackContext pc = STBTTPackContext.malloc(); STBTTPackRange.Buffer ranges = STBTTPackRange.malloc(1)) {
-            // A negative size is stb_truetype's STBTT_POINT_SIZE: em size, like CSS font-size.
-            ranges.get(0).font_size(-pixels).first_unicode_codepoint_in_range(0)
-                    .array_of_unicode_codepoints(cps).num_chars(CODEPOINTS.length).chardata_for_range(chars);
-            stbtt_PackBegin(pc, bitmap, atlasSize, atlasSize, 0, 1, 0L);
-            stbtt_PackSetOversampling(pc, 2, 2);
-            stbtt_PackFontRanges(pc, ttf, 0, ranges);
-            stbtt_PackEnd(pc);
+    }
+
+    private static void check(int error) {
+        if (error != 0) throw new IllegalStateException("FreeType error " + error);
+    }
+
+    private static ByteBuffer load(String file) {
+        try {
+            byte[] bytes = EarlyPictures.bytes("font/" + file);
+            return MemoryUtil.memAlloc(bytes.length).put(bytes).flip();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
-        texture = glGenTextures();
-        glBindTexture(GL_TEXTURE_2D, texture);
-        int alignment = glGetInteger(GL_UNPACK_ALIGNMENT);
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, atlasSize, atlasSize, 0, GL_RED, GL_UNSIGNED_BYTE, bitmap);
-        glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
+    }
+
+    /** Rows of glyphs; without {@code atlas} only tells whether they fit. */
+    private boolean pack(FT_Face face, int[] alphabet, int size, ByteBuffer atlas) {
+        int x = GAP, y = GAP, row = 0;
+        for (int cp : alphabet) {
+            int index = FT_Get_Char_Index(face, cp);
+            if (index == 0) continue;
+            check(FT_Load_Glyph(face, index, FT_LOAD_RENDER));
+            var slot = face.glyph();
+            var bitmap = slot.bitmap();
+            int w = bitmap.width(), h = bitmap.rows(), pitch = bitmap.pitch();
+            if (x + w + GAP > size) {
+                x = GAP;
+                y += row + GAP;
+                row = 0;
+            }
+            if (x + w + GAP > size || y + h + GAP > size) return false;
+            if (atlas != null) {
+                ByteBuffer source = w * h == 0 ? null : bitmap.buffer(pitch * h);
+                for (int line = 0; line < h; line++) MemoryUtil.memCopy(MemoryUtil.memAddress(source, line * pitch), MemoryUtil.memAddress(atlas, (y + line) * size + x), w);
+                glyphs.put(cp, new Glyph(x, y, w, h, slot.bitmap_left(), -slot.bitmap_top(), slot.advance().x() / 64f));
+            }
+            x += w + GAP;
+            row = Math.max(row, h);
+        }
+        return true;
+    }
+
+    private int upload(ByteBuffer bitmap) {
+        int id = glGenTextures();
+        glBindTexture(GL_TEXTURE_2D, id);
+        EarlyPictures.wholePictures();
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, atlasSize, atlasSize, 0, GL_RED, GL_UNSIGNED_BYTE, bitmap);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glBindTexture(GL_TEXTURE_2D, 0);
-    }
-
-    private static int[] codepoints() {
-        int[] extra = { 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026, 0x202F, 0x0152, 0x0153 };
-        int[] out = new int[(0xFF - 0x20 + 1) + extra.length];
-        int i = 0;
-        for (int c = 0x20; c <= 0xFF; c++) out[i++] = c;
-        for (int c : extra) out[i++] = c;
-        return out;
-    }
-
-    private static int index(int codepoint) {
-        if (codepoint >= 0x20 && codepoint <= 0xFF) return codepoint - 0x20;
-        for (int i = 0xFF - 0x20 + 1; i < CODEPOINTS.length; i++) {
-            if (CODEPOINTS[i] == codepoint) return i;
-        }
-        return -1;
+        return id;
     }
 
     int texture() {
         return texture;
     }
 
-    /** Width in CSS pixels. */
-    float width(String text, float tracking) {
-        float[] x = { 0 };
-        float[] y = { 0 };
-        try (STBTTAlignedQuad q = STBTTAlignedQuad.malloc()) {
-            text.codePoints().forEach(cp -> {
-                int i = index(cp == 0xA0 ? ' ' : cp);
-                if (i >= 0) {
-                    stbtt_GetPackedQuad(chars, atlasSize, atlasSize, i, x, y, q, false);
-                    x[0] += tracking * scale;
-                }
-            });
-        }
-        return Math.max(0, x[0] - tracking * scale) / scale;
+    /** The no-break spaces of French texts are as wide as a space. */
+    static int plain(int codepoint) {
+        return codepoint == 0xA0 || codepoint == 0x202F ? ' ' : codepoint;
     }
 
-    /** Emits quads with the top of the CSS line box at {@code top}; positions in CSS pixels. */
-    void draw(SimpleBufferBuilder bb, String text, float left, float top, float tracking, int colour) {
-        float[] x = { left * scale };
-        float[] y = { top * scale + ascent };
-        try (STBTTAlignedQuad q = STBTTAlignedQuad.malloc()) {
-            text.codePoints().forEach(cp -> {
-                int i = index(cp == 0xA0 ? ' ' : cp);
-                if (i < 0) return;
-                stbtt_GetPackedQuad(chars, atlasSize, atlasSize, i, x, y, q, false);
-                bb.pos(q.x0(), q.y0()).tex(q.s0(), q.t0()).colour(colour).endVertex();
-                bb.pos(q.x1(), q.y0()).tex(q.s1(), q.t0()).colour(colour).endVertex();
-                bb.pos(q.x0(), q.y1()).tex(q.s0(), q.t1()).colour(colour).endVertex();
-                bb.pos(q.x1(), q.y1()).tex(q.s1(), q.t1()).colour(colour).endVertex();
-                x[0] += tracking * scale;
-            });
+    float width(String text) {
+        float width = 0;
+        for (int cp : text.codePoints().toArray()) {
+            Glyph g = glyphs.get(plain(cp));
+            if (g != null) width += g.advance();
         }
+        return width;
+    }
+
+    /** Emits the quads of one line that starts at ({@code left}, {@code baseline}), turned by {@code degrees} and scaled around (cx, cy). */
+    void draw(SimpleBufferBuilder bb, String text, float left, float baseline, int colour, float cx, float cy, float degrees, float scale) {
+        float c = (float) Math.cos(Math.toRadians(degrees)) * scale, n = (float) Math.sin(Math.toRadians(degrees)) * scale, x = left - cx, y = baseline - cy;
+        for (int cp : text.codePoints().toArray()) {
+            Glyph g = glyphs.get(plain(cp));
+            if (g == null) continue;
+            if (g.w() > 0) {
+                // A pixel of the empty gap around, so that turned letters have soft edges.
+                float x0 = x + g.left() - 1, y0 = y + g.top() - 1, x1 = x0 + g.w() + 2, y1 = y0 + g.h() + 2, s = atlasSize;
+                float u0 = (g.u() - 1) / s, v0 = (g.v() - 1) / s, u1 = (g.u() + g.w() + 1) / s, v1 = (g.v() + g.h() + 1) / s;
+                corner(bb, x0, y0, cx, cy, c, n, u0, v0, colour);
+                corner(bb, x1, y0, cx, cy, c, n, u1, v0, colour);
+                corner(bb, x0, y1, cx, cy, c, n, u0, v1, colour);
+                corner(bb, x1, y1, cx, cy, c, n, u1, v1, colour);
+            }
+            x += g.advance();
+        }
+    }
+
+    private static void corner(SimpleBufferBuilder bb, float dx, float dy, float cx, float cy, float c, float n, float u, float v, int colour) {
+        bb.pos(cx + dx * c - dy * n, cy + dx * n + dy * c).tex(u, v).colour(colour).endVertex();
     }
 
     @Override
     public void close() {
         glDeleteTextures(texture);
-        chars.free();
     }
 }

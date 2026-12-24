@@ -4,24 +4,18 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.Arffornia;
-import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.machine.assembler.AssemblerBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
-import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
-import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import software.bernie.geckolib.cache.object.GeoBone;
@@ -32,17 +26,13 @@ import java.util.Map;
 
 /**
  * The Assembler's model with the real items of its craft on the line: the bones {@code item_slot_0} and {@code item_slot_1}
- * carry what goes in, {@code item_slot_2} the part it makes, {@code item_out} what waits in the output slot. An energy
- * port in the firebox's place is drawn as the block it is.
+ * carry what goes in, {@code item_slot_2} the part it makes, {@code item_out} what waits in the output slot.
  */
 public class AssemblerRenderer extends MultiblockMachineRenderer {
     private static final String RESULT = "item_slot_2";
     private static final String OUTPUT = "item_out";
     /** Below this height (px) the result is in the exit, where the output lies. */
     private static final float RAIL = 16.0F;
-    /** The block of the drive, a corner at the back of the structure (px of the model). */
-    private static final double DRIVE_X = -32;
-    private static final double DRIVE_Z = -8;
     private static final float HIDDEN = 0.05F;
     /** An item is as wide as a stop of the line lets it be, and a block no thicker than the tools' stroke leaves room for. */
     private static final float ITEM_SCALE = 0.5F;
@@ -80,9 +70,6 @@ public class AssemblerRenderer extends MultiblockMachineRenderer {
             }
             item.stack = ItemStack.EMPTY;
         });
-        if (machine.fireboxes() == 0) {
-            drawEnergyPort(machine, level, poseStack, buffers);
-        }
     }
 
     /** The items wait until the model is drawn: another render type in between would close the buffer it fills. */
@@ -137,18 +124,6 @@ public class AssemblerRenderer extends MultiblockMachineRenderer {
         poseStack.scale(block ? BLOCK_SCALE : ITEM_SCALE, block ? BLOCK_THICKNESS : ITEM_SCALE, block ? BLOCK_SCALE : ITEM_SCALE);
         poseStack.mulPose(Axis.XP.rotationDegrees(-90));
         renderer.renderStatic(item.stack, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, poseStack, buffers, level, 0);
-    }
-
-    private static void drawEnergyPort(MultiblockMachineBlockEntity machine, Level level, PoseStack poseStack, MultiBufferSource buffers) {
-        BlockPos pos = BlockPos.containing(machine.modelPoint(DRIVE_X, 8, DRIVE_Z));
-        if (level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.original().is(ModBlocks.ENERGY_INPUT_PORT.get())) {
-            BlockPos master = machine.getBlockPos();
-            poseStack.pushPose();
-            poseStack.translate(pos.getX() - master.getX(), pos.getY() - master.getY(), pos.getZ() - master.getZ());
-            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(part.original().setValue(PortBlock.WORKING, machine.working()), poseStack, buffers,
-                    LevelRenderer.getLightColor(level, pos), OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
-            poseStack.popPose();
-        }
     }
 
     /** The chimneys stand one block above the structure. */

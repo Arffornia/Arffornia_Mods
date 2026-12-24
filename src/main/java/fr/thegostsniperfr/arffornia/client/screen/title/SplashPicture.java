@@ -65,14 +65,8 @@ final class SplashPicture implements AutoCloseable {
     /** Tilted around the physical point (cx, cy). */
     void draw(TitleCanvas canvas, float cx, float cy, float scale, float alpha) {
         if (target == null) return;
-        double a = Math.toRadians(SplashLayout.ANGLE_DEGREES);
-        float s = scale / SUPERSAMPLE, hw = width * s / 2, hh = height * s / 2, c = (float) Math.cos(a), n = (float) Math.sin(a);
-        float[] corners = { -hw, -hh, -hw, hh, hw, hh, hw, -hh }, xy = new float[8];
-        for (int i = 0; i < 8; i += 2) {
-            xy[i] = cx + corners[i] * c - corners[i + 1] * n;
-            xy[i + 1] = cy + corners[i] * n + corners[i + 1] * c;
-        }
-        canvas.quad(target.getColorTextureId(), xy, 0, 1, 1, 0, alpha);
+        float s = scale / SUPERSAMPLE;
+        canvas.quad(target.getColorTextureId(), TitlePen.turned(cx, cy, width * s, height * s, SplashLayout.ANGLE_DEGREES), 0, 1, 1, 0, alpha);
     }
 
     @Override

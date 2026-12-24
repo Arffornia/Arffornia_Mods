@@ -340,15 +340,6 @@
           "group": "assembler"
         },
         {
-          "type": "clear",
-          "item": "arffornia:wrench"
-        },
-        {
-          "type": "toast",
-          "text": "tutorial.arffornia.first_line.form_assembler.toast",
-          "icon": "minecraft:charcoal"
-        },
-        {
           "type": "sound",
           "id": "minecraft:block.note_block.chime"
         }
@@ -364,6 +355,117 @@
           "item": "arffornia:wrench"
         }
       ]
+    },
+    {
+      "id": "open_port",
+      "objective": "tutorial.arffornia.first_line.open_port.objective",
+      "hint": "tutorial.arffornia.first_line.open_port.hint",
+      "on_enter": [
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              15,
+              6,
+              12
+            ]
+          }
+        },
+        {
+          "type": "hud",
+          "icon": "arffornia:wrench"
+        }
+      ],
+      "complete_when": {
+        "trigger": "port_opened",
+        "block": "arffornia:item_output_port",
+        "pos": [
+          15,
+          7,
+          12
+        ]
+      },
+      "on_complete": [
+        {
+          "type": "clear",
+          "item": "arffornia:wrench"
+        },
+        {
+          "type": "sound",
+          "id": "minecraft:block.note_block.chime"
+        }
+      ],
+      "solution": [
+        {
+          "type": "interact_block",
+          "pos": [
+            15,
+            6,
+            12
+          ],
+          "item": "arffornia:wrench"
+        }
+      ]
+    },
+    {
+      "id": "flow",
+      "objective": "tutorial.arffornia.first_line.flow.objective",
+      "hint": "tutorial.arffornia.first_line.flow.hint",
+      "on_enter": [
+        {
+          "type": "highlight",
+          "target": {
+            "block": [
+              15,
+              6,
+              12
+            ]
+          }
+        },
+        {
+          "type": "hud",
+          "icon": "minecraft:charcoal"
+        },
+        {
+          "type": "particles",
+          "id": "minecraft:item",
+          "item": "minecraft:charcoal",
+          "pos": [
+            15,
+            6,
+            12
+          ],
+          "count": 40
+        },
+        {
+          "type": "particles",
+          "id": "minecraft:flame",
+          "pos": [
+            16,
+            6,
+            12
+          ],
+          "count": 24
+        }
+      ],
+      "complete_when": {
+        "trigger": "wait",
+        "seconds": 5
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.first_line.flow.toast",
+          "icon": "minecraft:charcoal"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 5
+        }
+      ],
+      "checkpoint": false
     },
     {
       "id": "fill_bucket",

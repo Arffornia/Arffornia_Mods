@@ -7,7 +7,6 @@ import fr.thegostsniperfr.arffornia.machine.assembler.AssemblerBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.BlockPlacement;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
-import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -22,10 +21,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import java.util.ArrayList;
@@ -113,11 +110,7 @@ final class HandMachinesScene {
     private static void run(ServerLevel level, BlockPos trigger, PortBlock drive) {
         MultiblockMachineBlockEntity machine = (MultiblockMachineBlockEntity) level.getBlockEntity(trigger);
         if (drive == ModBlocks.FIREBOX.get()) {
-            BlockPos firebox = machine.parts().stream().filter(pos -> level.getBlockEntity(pos) instanceof MultiblockPartBlockEntity part && part.original().is(drive)).findFirst().orElseThrow();
-            IItemHandler fuel = level.getCapability(Capabilities.ItemHandler.BLOCK, firebox, Direction.SOUTH);
-            if (fuel == null || !fuel.insertItem(0, new ItemStack(Items.COAL, 16), false).isEmpty()) {
-                throw new IllegalStateException("The firebox refused coal at " + firebox);
-            }
+            machine.fuelSlot().setStackInSlot(0, new ItemStack(Items.COAL, 16));
         }
         if (machine instanceof AssemblerBlockEntity assembler) {
             assembler.fluidInput().fill(new FluidStack(ModFluids.WOOD_TAR.get(), 4_000), IFluidHandler.FluidAction.EXECUTE);

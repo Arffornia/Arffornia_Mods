@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.compat.mekanism;
 
 import mekanism.api.Action;
+import mekanism.api.RelativeSide;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalHandler;
 import mekanism.common.capabilities.Capabilities;
@@ -8,6 +9,8 @@ import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismChemicals;
 import mekanism.common.tile.TileEntityChemicalTank;
+import mekanism.common.tile.component.config.ConfigInfo;
+import mekanism.common.tile.component.config.DataType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -43,7 +46,9 @@ public final class MekanismTestSupport {
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, front), Block.UPDATE_ALL);
         TileEntityChemicalTank tank = (TileEntityChemicalTank) level.getBlockEntity(pos);
         Objects.requireNonNull(tank).getChemicalTank().setStack(gas.stack(amount));
-        Objects.requireNonNull(tank.getConfig().getConfig(TransmissionType.CHEMICAL)).setEjecting(true);
+        ConfigInfo sides = Objects.requireNonNull(tank.getConfig().getConfig(TransmissionType.CHEMICAL));
+        sides.setDataType(DataType.OUTPUT, RelativeSide.FRONT);
+        sides.setEjecting(true);
     }
 
     public static boolean exposesGas(ServerLevel level, BlockPos port, Direction face) {

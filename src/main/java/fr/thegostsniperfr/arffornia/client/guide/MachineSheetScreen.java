@@ -385,7 +385,8 @@ public final class MachineSheetScreen extends FitScreen {
             return;
         }
         Component all = Component.translatable("gui.arffornia.guide.layers.all");
-        int width = Math.max(19, ArfPlate.buttonWidth(all));
+        Component title = Component.translatable("gui.arffornia.guide.layers");
+        int width = Math.max(ArfPlate.buttonWidth(all), (int) Math.ceil(ArfKit.width(title, ArfKit.Font.TEXT, ArfKit.CAPTION)));
         int y = viewY() + viewHeight() - 4 - 17;
         for (int shown = 0; shown <= sheet.plan().height(); shown++) {
             int layer = shown;
@@ -393,7 +394,6 @@ public final class MachineSheetScreen extends FitScreen {
             add(pushed(viewX() + viewWidth() - 5 - width, y, width, 17, name, this.layer == shown, () -> showLayer(layer)));
             y -= 18;
         }
-        Component title = Component.translatable("gui.arffornia.guide.layers");
         float centre = viewX() + viewWidth() - 5 - width / 2F;
         int titleY = y + 6;
         draw((g, mouseX, mouseY, partialTick) -> ArfKit.text(g, title, ArfKit.Font.TEXT, ArfKit.CAPTION, centre, titleY, QUIET, TutorialPaint.Align.CENTER));

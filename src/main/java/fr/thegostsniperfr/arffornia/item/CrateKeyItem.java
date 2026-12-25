@@ -4,7 +4,6 @@ import fr.thegostsniperfr.arffornia.crate.CrateBlock;
 import fr.thegostsniperfr.arffornia.crate.CrateDefinition;
 import fr.thegostsniperfr.arffornia.crate.CrateDefinitions;
 import fr.thegostsniperfr.arffornia.crate.CrateKey;
-import fr.thegostsniperfr.arffornia.crate.CrateRarity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
@@ -70,12 +69,6 @@ public class CrateKeyItem extends Item {
             return super.getName(stack);
         }
         return Component.translatable("item.arffornia.crate_key.named", crate.name()).withStyle(crate.rarity().chatColour());
-    }
-
-    @Override
-    public boolean isFoil(ItemStack stack) {
-        CrateDefinition.Client crate = crateOf(stack);
-        return crate != null && crate.rarity().atLeast(CrateRarity.RARE);
     }
 
     @Override

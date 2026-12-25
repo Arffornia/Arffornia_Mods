@@ -16,6 +16,10 @@ import org.jetbrains.annotations.Nullable;
 record ConsoleLayout(boolean compact, int width, int bodyHeight, int header, @Nullable Rect side, Rect view, Rect main, Rect strip, Rect status, Rect secondary, Rect primary,
                      Rect drawer) {
     static final int ROW = 23;
+    /** Rows without their bar, for a list that would not fit otherwise. */
+    static final int DENSE_ROW = 17;
+    /** The line under a list too long even so, which says how many more there are. */
+    static final int MORE_LINE = 11;
     private static final int DRAWER_W = 179;
     private static final int DRAWER_TUCK = 8;
     private static final int ROOMY_W = 456, ROOMY_BODY = 228, ROOMY_DRAWER_H = 108;
@@ -58,7 +62,31 @@ record ConsoleLayout(boolean compact, int width, int bodyHeight, int header, @Nu
     }
 
     int listRows(int rowHeight) {
-        return ((compact ? main.bottom() - 3 : secondary.y() - 4) - listY()) / rowHeight;
+        return listRoom() / rowHeight;
+    }
+
+    private int listRoom() {
+        return (compact ? main.bottom() - 3 : secondary.y() - 4) - listY();
+    }
+
+    /** How a list of items is shown: how high its rows are, how many are seen at once, and whether the note under it has room. */
+    record Rows(int height, int visible, boolean hasNote) {
+        boolean isDense() {
+            return height < ROW;
+        }
+    }
+
+    /** All of {@code count} rows if they fit in any way, before a scroll bar hides one; the note goes first. Tight rows only for names of one line. */
+    Rows rows(int count, int noteHeight, boolean canTighten) {
+        for (boolean hasNote : noteHeight > 0 ? new boolean[] {true, false} : new boolean[] {false}) {
+            for (int height : canTighten ? new int[] {ROW, DENSE_ROW} : new int[] {ROW}) {
+                if (count * height + (hasNote ? noteHeight : 0) <= listRoom()) {
+                    return new Rows(height, count, hasNote);
+                }
+            }
+        }
+        int height = canTighten ? DENSE_ROW : ROW;
+        return new Rows(height, (listRoom() - MORE_LINE) / height, false);
     }
 
     int inventoryX() {

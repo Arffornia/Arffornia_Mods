@@ -17,6 +17,7 @@ import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.mixin.SlotPositionAccessor;
 import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketClient;
+import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketMiniature;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
@@ -48,6 +49,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The launch console, on the Smelter's plan ({@link ConsoleLayout}): the goal and what it unlocks, the site in 3D as it
@@ -87,6 +89,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private final List<Spot> spots = new ArrayList<>();
     private ConsoleLayout L;
     private final ScrollList unlocks = new ScrollList(), cardRows = new ScrollList(), nextRows = new ScrollList();
+    private ConsoleLayout.Rows shownRows = new ConsoleLayout.Rows(ConsoleLayout.ROW, 1, false);
     private final List<NextGoalButton> nextGoals = new ArrayList<>();
     private ArfButton launchButton, buildButton, deliverButton, depositButton, changeButton, chooseButton, otherButton, surplusButton;
     private int laidOutStage;
@@ -130,7 +133,9 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             PacketDistributor.sendToServer(new ServerboundLaunchElevatorPacket(this.menu.blockEntity.getBlockPos()));
             this.isLaunchSent = true;
             if (!TutorialSandbox.isSandboxId(this.menu.blockEntity.getLinkedProgressionId())) {
-                RocketClient.watchNextLaunch();
+                if (!isBuilding()) {
+                    RocketClient.watchNextLaunch();
+                }
                 onClose();
             }
         });
@@ -481,7 +486,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         List<int[]> missing = new ArrayList<>();
         for (int i = cardRows.first(); i < Math.min(cards.size(), cardRows.end()); i++) {
             if (!cards.get(i).isDone()) {
-                missing.add(new int[] {leftPos + listArea().x(), topPos + cardRows.rowY(i), listArea().w(), ConsoleLayout.ROW - 2});
+                missing.add(new int[] {leftPos + listArea().x(), topPos + cardRows.rowY(i), listArea().w(), shownRows.height() - 2});
             }
         }
         return new Guidance(missing, Component.translatable(withoutItems));
@@ -492,10 +497,11 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     }
 
     @Nullable
-    private static Component launchReason(LaunchState.Kind kind) {
+    private Component launchReason(LaunchState.Kind kind) {
         return switch (kind) {
             case NOT_BUILT -> say("launch_closed", ElevatorPhases.name(ElevatorPhases.DELIVERY_PHASE));
             case AWAY, LOADING, MISSING -> say("launch_tooltip." + kind.name().toLowerCase(Locale.ROOT));
+            case READY -> isBuilding() ? say("small_shot", ElevatorPhases.LAST) : null;
             default -> null;
         };
     }
@@ -566,14 +572,18 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             case NOT_BUILT -> new Status(say("status.not_built"), ArfKit.GOLD, 0);
             case AWAY -> new Status(say("launch.away", LaunchStrip.clock(state.secondsLeft())), ArfKit.GOLD, share);
             case MISSING -> new Status(say("status.loaded", percent(share)), ArfKit.GOLD, share);
-            case LOADING -> new Status(say("launch.loading", LaunchStrip.clock(state.secondsLeft())), ArfKit.GOLD, 1);
-            case READY -> new Status(say("status.ready"), ArfTokens.SECOND_TEXT, 1);
+            case LOADING -> new Status(say("launch.loading", LaunchStrip.clock(state.secondsLeft())), ArfKit.GOLD, 1 - state.secondsLeft() * 20F / RocketPad.LOADING_TICKS);
+            case READY -> isBuilding() ? new Status(say("status.ready_small", this.menu.blockEntity.phase(), ElevatorPhases.LAST), ArfKit.GOLD, (float) this.menu.blockEntity.phase() / ElevatorPhases.LAST)
+                    : new Status(say("status.ready"), ArfTokens.SECOND_TEXT, 1);
         };
     }
 
     private Component chip() {
         if (buildTab) {
             return say(isBuilding() ? "chip.building" : "chip.built");
+        }
+        if (isBuilding() && !isChoosing() && this.menu.launchState().isReady()) {
+            return say("chip.ready_small");
         }
         return say("chip." + (isChoosing() ? "no_goal" : this.menu.launchState().kind().name().toLowerCase(Locale.ROOT)));
     }
@@ -724,30 +734,61 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         } else if (cards == null) {
             words(g, say(buildTab ? "complete_body" : this.laidOut.kind() == ElevatorGoal.Kind.TOUR ? "tour_body" : "unavailable_body"), list.y());
         } else {
-            cardRows.place(list.x(), list.y(), list.w(), L.listRows(ConsoleLayout.ROW), ConsoleLayout.ROW, cards.size());
+            List<FormattedText> note = note().map(text -> PixelText.wrap(text, list.w(), 3)).orElse(List.of());
+            shownRows = L.rows(cards.size(), note.isEmpty() ? 0 : note.size() * PixelText.LINE + 3,
+                    cards.stream().allMatch(card -> PixelText.width(card.name()) <= nameWidth(card, list.w() - ScrollList.BAR_W - 3)));
+            cardRows.place(list.x(), list.y(), list.w(), shownRows.visible(), shownRows.height(), cards.size());
             for (int i = cardRows.first(); i < cardRows.end(); i++) {
                 renderRow(g, cards.get(i), list.x(), cardRows.rowY(i), list.w() - (cardRows.scrolls() ? ScrollList.BAR_W + 3 : 0));
             }
             cardRows.renderBar(g);
+            int under = list.y() + shownRows.visible() * shownRows.height();
+            if (cardRows.end() < cards.size()) {
+                PixelText.text(g, say("more_below", cards.size() - cardRows.end()), list.x() + 20, under + 1, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+            } else if (shownRows.hasNote()) {
+                PixelText.lines(g, note, list.x(), under + 2, ArfTokens.TEXT_MUTED);
+            }
             if (L.compact() && this.menu.module() != null && buildTab && cards.size() == 1) {
                 words(g, moduleState(), list.y() + ConsoleLayout.ROW + 3);
             }
         }
     }
 
+    /** Under the goal's items, why no big rocket leaves yet, or that the wait is the crane at work. */
+    private Optional<Component> note() {
+        if (buildTab) {
+            return Optional.empty();
+        }
+        return isBuilding() && this.menu.blockEntity.deliveriesOpen() ? Optional.of(say("small_shot", ElevatorPhases.LAST))
+                : this.menu.launchState().kind() == LaunchState.Kind.LOADING ? Optional.of(say("crane_loads")) : Optional.empty();
+    }
+
     private void words(GuiGraphics g, Component text, int y) {
         PixelText.lines(g, PixelText.wrap(text, listArea().w(), 7), listArea().x(), y, ArfTokens.TEXT);
     }
 
+    private static Component count(Card card) {
+        return Component.translatable("gui.arffornia.progress_count", card.given(), card.asked());
+    }
+
+    private static int nameWidth(Card card, int rowWidth) {
+        return rowWidth - 20 - PixelText.width(count(card)) - 6;
+    }
+
     private void renderRow(GuiGraphics g, Card card, int x, int y, int w) {
-        Component count = Component.translatable("gui.arffornia.progress_count", card.given(), card.asked());
-        int textX = x + 20, countW = PixelText.width(count);
+        Component count = count(card);
+        int textX = x + 20;
         if (card.item() != null) {
             ItemStack stack = new ItemStack(card.item());
             g.renderItem(stack, x, y);
-            spots.add(new Spot(new Rect(x, y, w, ConsoleLayout.ROW - 2), stack));
+            spots.add(new Spot(new Rect(x, y, w, shownRows.height() - 1), stack));
         }
-        List<FormattedText> name = PixelText.wrap(card.name(), w - 20 - countW - 6, 2);
+        if (shownRows.isDense()) {
+            PixelText.text(g, card.name(), textX, y + 4, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
+            PixelText.text(g, count, x + w, y + 4, card.isDone() ? ArfTokens.SECOND_TEXT : ArfKit.GOLD, TutorialPaint.Align.RIGHT);
+            return;
+        }
+        List<FormattedText> name = PixelText.wrap(card.name(), nameWidth(card, w), 2);
         PixelText.lines(g, name, textX, y + (name.size() == 1 ? 5 : 0), ArfTokens.TEXT);
         PixelText.text(g, count, x + w, y + 5, card.isDone() ? ArfTokens.SECOND_TEXT : ArfKit.GOLD, TutorialPaint.Align.RIGHT);
         bar(g, textX, y + 18, w - 20, 2, card.share());

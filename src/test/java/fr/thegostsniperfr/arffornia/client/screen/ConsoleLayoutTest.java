@@ -42,4 +42,26 @@ class ConsoleLayoutTest {
     void aGoalOfThreeItemsNeedsNoScrolling(int width, int height) {
         assertTrue(ConsoleLayout.fit(width, height).listRows(ConsoleLayout.ROW) >= 3);
     }
+
+    @ParameterizedTest
+    @CsvSource(textBlock = SCREENS)
+    void aListOfFourItemsShowsAllFour(int width, int height) {
+        assertEquals(4, ConsoleLayout.fit(width, height).rows(4, 23, true).visible());
+    }
+
+    @ParameterizedTest
+    @CsvSource(textBlock = SCREENS)
+    void aListTooLongLeavesRoomToSayHowManyMoreThereAre(int width, int height) {
+        assertSaysHowManyMore(width, height, true);
+        assertSaysHowManyMore(width, height, false);
+    }
+
+    private static void assertSaysHowManyMore(int width, int height, boolean canTighten) {
+        ConsoleLayout layout = ConsoleLayout.fit(width, height);
+        int bottom = layout.compact() ? layout.main().bottom() : layout.secondary().y();
+
+        ConsoleLayout.Rows rows = layout.rows(200, 0, canTighten);
+
+        assertTrue(rows.visible() < 200 && layout.listY() + rows.visible() * rows.height() + ConsoleLayout.MORE_LINE <= bottom, rows.toString());
+    }
 }

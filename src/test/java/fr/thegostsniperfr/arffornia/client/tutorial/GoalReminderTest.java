@@ -29,12 +29,12 @@ class GoalReminderTest {
 
     @Test
     void countsWhatThePlayerCarriesOnlyUpToWhatIsMissing() {
-        assertEquals(List.of(carried(12), QUAY), near(GOAL, new GoalReminder.Site(null, List.of(new GoalReminder.Share(null, 4, 16, 60)), null)).notes());
+        assertEquals(List.of(carried(12), QUAY), near(GOAL, new GoalReminder.Site(null, List.of(new GoalReminder.Share(null, 4, 16, 60)), null, null)).notes());
     }
 
     @Test
     void sendsToTheNoyauTabWhenOnlyTheModuleIsLeft() {
-        GoalReminder shown = near(ClientboundUpdateTargetNamePacket.module(), new GoalReminder.Site(null, List.of(), null));
+        GoalReminder shown = near(ClientboundUpdateTargetNamePacket.module(), new GoalReminder.Site(null, List.of(), null, null));
 
         assertEquals(line("module"), shown.title());
         assertEquals(List.of(line("module.where")), shown.notes());
@@ -47,17 +47,17 @@ class GoalReminderTest {
 
     @Test
     void namesTheBuildStepBeforeTheModuleTheSiteCannotTakeYet() {
-        assertEquals(TOWER, near(ClientboundUpdateTargetNamePacket.module(), new GoalReminder.Site(TOWER, List.of(), null)).title());
+        assertEquals(TOWER, near(ClientboundUpdateTargetNamePacket.module(), new GoalReminder.Site(TOWER, List.of(), null, null)).title());
     }
 
     @Test
     void namesTheBuildStepWhileTheSiteIsUnfinished() {
-        assertEquals(TOWER, near(CHOOSE, new GoalReminder.Site(TOWER, List.of(), null)).title());
+        assertEquals(TOWER, near(CHOOSE, new GoalReminder.Site(TOWER, List.of(), null, null)).title());
     }
 
     @Test
     void namesTheBuildStepWhenTheGoalWasChosenBeforeTheQuayStands() {
-        GoalReminder shown = near(GOAL, new GoalReminder.Site(TOWER, List.of(), null));
+        GoalReminder shown = near(GOAL, new GoalReminder.Site(TOWER, List.of(), null, null));
 
         assertEquals(TOWER, shown.title());
         assertEquals(List.of(line("at_post")), shown.notes());
@@ -65,12 +65,12 @@ class GoalReminderTest {
 
     @Test
     void asksForAGoalOnceTheSiteStands() {
-        assertEquals(CHOOSE.targetName(), near(CHOOSE, new GoalReminder.Site(null, List.of(), null)).title());
+        assertEquals(CHOOSE.targetName(), near(CHOOSE, new GoalReminder.Site(null, List.of(), null, null)).title());
     }
 
     @Test
     void sendsToTheLaunchPostWhenTheGraphCannotOpen() {
-        GoalReminder shown = GoalReminder.of(CHOOSE, false, false, false, new GoalReminder.Site(null, List.of(), null), QUAY);
+        GoalReminder shown = GoalReminder.of(CHOOSE, false, false, false, new GoalReminder.Site(null, List.of(), null, null), QUAY);
 
         assertFalse(shown.opensGraph());
         assertEquals(List.of(line("at_post")), shown.notes());
@@ -93,7 +93,7 @@ class GoalReminderTest {
 
     @Test
     void showsTheFirstItemTheGoalStillWaitsForAndWhere() {
-        GoalReminder shown = near(GOAL, new GoalReminder.Site(TOWER, List.of(PAID, SHORT), null));
+        GoalReminder shown = near(GOAL, new GoalReminder.Site(TOWER, List.of(PAID, SHORT), null, null));
 
         assertEquals(SHORT, shown.next());
         assertEquals(List.of(carried(12), QUAY), shown.notes());
@@ -101,14 +101,14 @@ class GoalReminderTest {
 
     @Test
     void saysHowToGetAnItemTheBagIsShortOf() {
-        GoalReminder shown = near(GOAL, new GoalReminder.Site(null, List.of(new GoalReminder.Share(null, 4, 16, 11)), null));
+        GoalReminder shown = near(GOAL, new GoalReminder.Site(null, List.of(new GoalReminder.Share(null, 4, 16, 11)), null, null));
 
         assertEquals(List.of(carried(11), Component.translatable("hud.arffornia.target.how", Component.keybind("key.arffornia.help")), QUAY), shown.notes());
     }
 
     @Test
     void keepsTheLessonToTakeAheadOfTheUnfinishedSite() {
-        GoalReminder shown = near(ClientboundUpdateTargetNamePacket.lesson(Component.literal("Your first line")), new GoalReminder.Site(TOWER, List.of(SHORT), null));
+        GoalReminder shown = near(ClientboundUpdateTargetNamePacket.lesson(Component.literal("Your first line")), new GoalReminder.Site(TOWER, List.of(SHORT), null, null));
 
         assertEquals("Your first line", shown.title().getString());
         assertEquals(3, shown.notes().size());
@@ -116,18 +116,23 @@ class GoalReminderTest {
 
     @Test
     void tellsToLaunchOnceEverythingIsDelivered() {
-        assertEquals(List.of(line("launch")), near(GOAL, new GoalReminder.Site(null, List.of(PAID), null)).notes());
+        assertEquals(List.of(line("launch")), near(GOAL, new GoalReminder.Site(null, List.of(PAID), null, null)).notes());
+    }
+
+    @Test
+    void tellsWhenALoadedGoalCanLeaveWhileTheRocketIsAway() {
+        assertEquals(List.of(Component.translatable("hud.arffornia.target.ready_in", "1:30")), near(GOAL, new GoalReminder.Site(null, List.of(PAID), "1:11", "1:30")).notes());
     }
 
     @Test
     void saysWhenTheRocketInFlightIsBack() {
         assertEquals(List.of(line("in_flight"), Component.translatable("gui.arffornia.rocket.back_in", "1:11")),
-                near(CHOOSE, new GoalReminder.Site(null, List.of(), "1:11")).notes());
+                near(CHOOSE, new GoalReminder.Site(null, List.of(), "1:11", null)).notes());
     }
 
     @Test
     void leavesTheActionToATutorialStepOnScreen() {
-        GoalReminder shown = GoalReminder.of(CHOOSE, true, true, true, new GoalReminder.Site(TOWER, List.of(), null), QUAY);
+        GoalReminder shown = GoalReminder.of(CHOOSE, true, true, true, new GoalReminder.Site(TOWER, List.of(), null, null), QUAY);
 
         assertEquals(CHOOSE.targetName(), shown.title());
         assertEquals(List.of(), shown.notes());

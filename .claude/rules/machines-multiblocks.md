@@ -177,9 +177,12 @@ paths:
 - Goods: `QuayGoods` draws the brought items themselves on the pallets, under the crane and in the hold; the sample goods of
   the model are not baked. `ElevatorLayout.ofStand` says which wants a stand shows.
 - Flight: `RocketPad` (saved, sent in the update tag) holds the level, the last `RocketShow` (size, level, lever tick), since
-  when the crane loads, and the flight that waits. One goal per flight: `LaunchState` says why the console's Launch button waits,
+  when the crane loads, and the last stage the big flight was flown for. One goal per flight: `LaunchState` says why the console's Launch button waits,
   and the server refuses a launch while the rocket is out. A right click on the post only opens the screen. It changes only on events; every pose is `RocketMotion.pose` of the world
   clock, so late joiners and restarts need nothing. The goal counts when Launch is pressed. The controller has no ticker: `scheduleTick` calls it back at the end of a flight.
+- A stage that opens is open at once; `RocketPad.openStage` owes it a flight, asked again after each flight and after a load.
+  `StageNews` tells each player once, at that lift-off, from the stage saved with the player: no case for an absence or a plot.
+  Without a rocket yet, a goal's pallets fly up (`CargoShot`).
 - After a load, `SiteWakeUps` calls the controller once its chunk ticks, then until all its ground was seen: the block tick
   saved with a chunk still counts what was left at the unload. That is when a site repairs its own cells (`repair`).
 - News of a launch: one chat line per player (`MilestoneAnnouncement`, with what the rocket does for a teammate who does not

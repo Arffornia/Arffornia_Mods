@@ -202,7 +202,7 @@ public final class Progressions {
         boolean moreAvailable = previous.map(before -> mayHaveMoreAvailable(before, snapshot)).orElse(true);
         previous.filter(before -> before.isKeyedStateKnown() && snapshot.isKeyedStateKnown() && snapshot.openStage() > Math.max(1, before.openStage()))
                 .ifPresent(before -> {
-                    stageOpened(server, snapshot);
+                    stageOpened(server, snapshot, Math.max(1, before.openStage()));
                     StageKeys.stagesCompleted(server, snapshot.id(), Math.max(1, before.openStage()), snapshot.openStage());
                 });
         previous.filter(before -> before.isKeyedStateKnown() && snapshot.isKeyedStateKnown())
@@ -225,11 +225,11 @@ public final class Progressions {
     }
 
     /** Spec 024 {@code stage_opened}: for the online players of the progression; the last stage is the model's highest. */
-    private static void stageOpened(MinecraftServer server, ProgressionSnapshot snapshot) {
+    private static void stageOpened(MinecraftServer server, ProgressionSnapshot snapshot, int previousStage) {
         int lastStage = ProgressionModels.current(server).milestones().values().stream().mapToInt(ProgressionModel.Rule::stage).max().orElse(Integer.MAX_VALUE);
         TriggerBus.fireForProgression(server, snapshot.id(), TriggerEvent.of("stage_opened",
                 Map.of("stage", snapshot.openStage(), "last", snapshot.openStage() >= lastStage)));
-        SpaceElevatorBlockEntity.stageOpened(server, snapshot.id());
+        SpaceElevatorBlockEntity.stageOpened(server, snapshot.id(), previousStage);
     }
 
     /** A milestone done or a stage opened may make other milestones available (rule 3). */

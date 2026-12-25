@@ -359,7 +359,7 @@ public final class RocketElevatorGameTests {
         helper.assertTrue(second == null && afterSecond == 0 && third == null && afterThird == 0,
                 "nothing else counts while the rocket is out, got " + second + " and " + third);
         helper.assertTrue(elevator.countItems(Items.GOLD_INGOT) == 2 && elevator.countItems(Items.COPPER_INGOT) == 3, "what was brought stays on the quay");
-        helper.assertTrue(elevator.pad().show().equals(flight) && elevator.pad().waiting() == null, "and no second flight is promised, got " + elevator.pad().waiting());
+        helper.assertTrue(elevator.pad().show().equals(flight), "and the flight under way is still the first goal's, got " + elevator.pad().show());
 
         elevator.pad().setShow(null);
         elevator.launch(player);

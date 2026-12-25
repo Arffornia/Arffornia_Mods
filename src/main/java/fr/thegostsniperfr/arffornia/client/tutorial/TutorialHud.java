@@ -284,6 +284,9 @@ public final class TutorialHud {
         int y = at[1];
         targetArea = new ToastClearance.Area(x * scale, y * scale, WIDTH * scale, h * scale);
         targetAreaAt = Util.getMillis();
+        if (ToastClearance.covers(targetArea)) {
+            return;
+        }
         BrandPaint.cutBox(g, x, y, WIDTH, h, 3, BrandPaint.HUD_GLASS);
         BrandPaint.cutEdge(g, x, y, WIDTH, h, 3, BrandPaint.EDGE);
         g.fill(x, y + 3, x + 2, y + h, BrandPaint.ORANGE);

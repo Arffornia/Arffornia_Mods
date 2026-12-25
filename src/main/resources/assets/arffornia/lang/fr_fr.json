@@ -1149,6 +1149,7 @@
   "gui.arffornia.smelter.tip.fire_out": "Mets du charbon, du charbon de bois ou un autre combustible de four dans le foyer",
   "gui.arffornia.smelter.state.see_recipes": "Ouvre Recettes pour voir ce qu'elle prend",
   "gui.arffornia.machine.status.redstone": "En pause : réglage redstone",
+  "gui.arffornia.machine.status.no_fluid": "Liquide manquant à l'entrée",
   "gui.arffornia.machine.redstone": "Redstone : %s",
   "gui.arffornia.machine.redstone.ignored": "ignorée",
   "gui.arffornia.machine.redstone.ignored.tip": "Fonctionne avec ou sans signal redstone.",

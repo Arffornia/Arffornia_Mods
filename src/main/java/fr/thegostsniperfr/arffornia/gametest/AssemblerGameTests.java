@@ -533,7 +533,7 @@ public final class AssemblerGameTests {
         insert(helper, at(INPUT_PORT), new ItemStack(Items.OAK_PLANKS, 4));
 
         helper.runAfterDelay(CRAFT_TICKS + 40, () -> {
-            helper.assertTrue(machine.status() == MachineStatus.IDLE, "Expected IDLE without tar, got " + machine.status());
+            helper.assertTrue(machine.status() == MachineStatus.NO_FLUID, "Expected NO_FLUID without tar, got " + machine.status());
             helper.assertTrue(inputCount(machine, Items.OAK_PLANKS) == 4 && output(machine).isEmpty(), "The planks must stay and nothing be made");
             helper.assertTrue(machine.energy().getEnergyStored() == full, "No FE may be drawn");
             helper.succeed();

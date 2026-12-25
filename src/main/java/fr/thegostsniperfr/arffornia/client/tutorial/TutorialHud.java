@@ -233,8 +233,17 @@ public final class TutorialHud {
     }
 
     private static GoalReminder reminder(ClientboundUpdateTargetNamePacket goal) {
+        return GoalReminder.now(goal, isStepShown());
+    }
+
+    private static boolean isStepShown() {
         ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
-        return GoalReminder.now(goal, step != null && step.visible());
+        return step != null && step.visible();
+    }
+
+    /** For what stands in for the goal line while it steps aside. */
+    public static boolean asksForModule() {
+        return GoalReminder.asksForModuleNow(SyncedProgressionState.goal(), isStepShown());
     }
 
     /** The target line's height with what it says under the goal's name, at the current {@link #WIDTH}. */

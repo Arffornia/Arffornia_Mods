@@ -38,6 +38,11 @@ public record RocketTimeline(List<Step> steps) {
         return steps.size() - 1;
     }
 
+    /** The rocket itself is on its way back or home already; its boosters come down before it. */
+    public boolean isReturning(double seconds) {
+        return seconds >= steps.stream().filter(step -> step.name().equals("ship")).findFirst().orElseThrow().from();
+    }
+
     /** How much of step {@code index} is over, from 0 to 1. */
     public float progress(int index, double seconds) {
         Step step = steps.get(index);

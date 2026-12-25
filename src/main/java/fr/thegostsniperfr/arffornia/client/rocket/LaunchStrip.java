@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.client.gui.FitScale;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.rocket.RocketBone;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
@@ -18,21 +19,24 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.stream.IntStream;
 
 /**
  * The thin strip of a launch, top middle: one sentence that says what the rocket does and how long until the next thing, the
- * steps as a line, how high and how fast the rocket flies, and the key of the camera. It slides in for the countdown and slides away while the rocket or a board of the quay would be behind it.
+ * steps as a line, how high and how fast the rocket flies, what to do next once it comes back, and the key of the camera. It slides in for the countdown and slides away while the rocket or a board of the quay would be behind it.
  */
 public final class LaunchStrip {
     /** As wide as its sentence with the key beside it, at most {@code WIDE}, or stacked where that would take over 30 % of the window or cut the sentence. */
-    private static final int WIDE = 320, WIDE_H = 25, NARROW = 128, NARROW_H = 45, FLIGHT_H = 11, TOP = 4;
+    private static final int WIDE = 320, WIDE_H = 25, NARROW = 128, NARROW_H = 45, ROW_H = 11, TOP = 4;
     /** A board's middle and half its width in blocks, and from how far it is read. */
     private static final double BOARD_Y = 3.1, BOARD_HALF = 1.6, BOARD_WITHIN = 24;
     private static final long SLIDE_MS = 260;
@@ -43,13 +47,14 @@ public final class LaunchStrip {
     private static final int HULL_POINTS = 12;
     /** The steps whose sentence says what flies. */
     private static final Set<String> NAMES_CARGO = Set.of("loading", "countdown", "ascent");
+    private static final Component NEXT_MODULE = Component.translatable("gui.arffornia.rocket.next.module");
     private static final int IDLE_SEGMENT = 0xFF4A3A50;
 
     /** How much of the window's height the strip took when last drawn. */
     private static float covered = 0.2F;
 
-    /** @param steps how many steps the flight has, {@code progress} how much of step {@code index} is over, {@code flight} null while the rocket is not in the air */
-    private record Shown(Component said, int steps, int index, float progress, @Nullable RocketTelemetry flight, boolean isFollowed) {
+    /** @param steps how many steps the flight has, {@code progress} how much of step {@code index} is over, {@code flight} null while the rocket is not in the air, {@code next} what the player does after the flight, or null */
+    private record Shown(Component said, int steps, int index, float progress, @Nullable RocketTelemetry flight, @Nullable Component next, boolean isFollowed) {
     }
 
     private static float slide;
@@ -65,7 +70,17 @@ public final class LaunchStrip {
 
     /** Pins a strip for screenshots, or none. */
     public static void showForTests(boolean isShown, boolean isFollowed) {
-        pinned = !isShown ? null : new Shown(said(isFollowed ? "ascent" : "boosters", 252), 6, 2, 0.4F, new RocketTelemetry(180, 18_260), isFollowed);
+        pinned = !isShown ? null : new Shown(said(isFollowed ? "ascent" : "boosters", 252), 6, 2, 0.4F, new RocketTelemetry(180, 18_260), null, isFollowed);
+    }
+
+    /** Pins the strip of the guided view that says to deliver the module, in the air or on the pad. */
+    public static void showNextForTests(boolean isLanded) {
+        pinned = new Shown(said(isLanded ? "refuel" : "ship", 72), 6, isLanded ? 5 : 3, 0.4F, isLanded ? null : new RocketTelemetry(180, 18_260), NEXT_MODULE, true);
+    }
+
+    /** The goal line is not on screen in the guided view, so the strip says it, but only once the take-off is over. */
+    static boolean saysModule(RocketTimeline timeline, double seconds, boolean isFollowed, BooleanSupplier asksForModule) {
+        return isFollowed && timeline.isReturning(seconds) && asksForModule.getAsBoolean();
     }
 
     static void render(GuiGraphics g, @Nullable RocketView seen, boolean isFollowed) {
@@ -96,7 +111,8 @@ public final class LaunchStrip {
         String step = seen.seconds < 0 ? "loading" : timeline.steps().get(current).name();
         draw(g, new Shown(said(seen.carriesModule && NAMES_CARGO.contains(step) ? step + ".module" : step, secondsLeft(seen.timing, seen.seconds)),
                 timeline.steps().size(), current, timeline.progress(current, seen.seconds),
-                RocketTelemetry.isFlying(seen.timing, seen.seconds) ? RocketTelemetry.at(seen.timing, seen.seconds) : null, isFollowed), TutorialPaint.easeOut(slide), below);
+                RocketTelemetry.isFlying(seen.timing, seen.seconds) ? RocketTelemetry.at(seen.timing, seen.seconds) : null,
+                saysModule(timeline, seen.seconds, isFollowed, TutorialHud::asksForModule) ? NEXT_MODULE : null, isFollowed), TutorialPaint.easeOut(slide), below);
     }
 
     /** Until the lift-off, then until the rocket stands on its pad again, then until the next one can leave. */
@@ -162,18 +178,22 @@ public final class LaunchStrip {
         // A readable strip on three short lines beats one line at scale 1.
         boolean isWide = said + beside <= WIDE && wide >= Math.min(2, current) && wide >= current - 1;
         int scale = isWide ? wide : narrow;
-        int w = isWide ? said + beside : NARROW, h = (isWide ? WIDE_H : NARROW_H) + (shown.flight() == null ? 0 : FLIGHT_H);
+        int w = isWide ? said + beside : NARROW, lineX = isWide ? 8 : 6;
         float fit = scale / (float) current;
-        covered = ((h + TOP) * fit + below) / g.guiHeight();
         g.pose().pushPose();
         g.pose().scale(fit, fit, 1);
         FitScale.enter(fit);
         try {
+            List<FormattedText> next = shown.next() == null ? List.of() : ArfKit.wrap(shown.next(), ArfKit.Font.LABEL, BrandPaint.SIZE, w - 2 * lineX, 2);
+            int flightH = shown.flight() == null ? 0 : ROW_H, h = (isWide ? WIDE_H : NARROW_H) + flightH + next.size() * ROW_H;
+            covered = ((h + TOP) * fit + below) / g.guiHeight();
             int x = Math.round(g.guiWidth() / fit - w) / 2, y = Math.round(-h + (h + TOP + below / fit) * in);
             BrandPaint.cutBox(g, x, y, w, h, 5, BrandPaint.HUD_GLASS);
             BrandPaint.cutEdge(g, x, y, w, h, 5, BrandPaint.EDGE);
             GuiLint.box(g, "panel", x, y, w, h, BrandPaint.EDGE, 0, "", false);
-            int lineW = isWide ? w - beside : w - 12, lineX = x + (isWide ? 8 : 6);
+            int lineW = isWide ? w - beside : w - 12;
+            lineX += x;
+            ArfKit.lines(g, next, BrandPaint.SIZE, ROW_H, lineX, y + (isWide ? 23 : 29) + flightH, BrandPaint.TEXT);
             if (isWide) {
                 ArfKit.text(g, ArfKit.fit(shown.said(), ArfKit.Font.LABEL, BrandPaint.SIZE, lineW), ArfKit.Font.LABEL, BrandPaint.SIZE, lineX, y + 5, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
                 segments(g, lineX, y + 17, lineW, shown);

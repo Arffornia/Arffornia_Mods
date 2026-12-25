@@ -1491,6 +1491,7 @@
   "gui.arffornia.rocket.altitude": "Alt. %s km",
   "gui.arffornia.rocket.speed": "%s km/h",
   "gui.arffornia.rocket.clock": "%s",
+  "gui.arffornia.rocket.next.module": "Next: deliver the Noyau module",
   "gui.arffornia.rocket.moment.loading.module": "Loading the module, lift-off in %s",
   "gui.arffornia.rocket.moment.loading": "Loading the goal, lift-off in %s",
   "toast.arffornia.site.built": "%1$s: built (%2$s/%3$s)",

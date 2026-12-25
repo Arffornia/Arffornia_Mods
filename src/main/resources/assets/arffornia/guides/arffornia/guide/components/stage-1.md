@@ -33,7 +33,7 @@ Mekanism osmium bars set in an iron frame, with redstone at the joints.
 
 <RecipeFor id="arffornia:osmium_lattice" />
 
-Cheaper by machine: a Mekanism metallurgic infuser fuses 2 osmium ingots with redstone into 1 Osmium Lattice, no iron plate needed.
+Cheaper by machine: a Mekanism metallurgic infuser fuses 2 osmium ingots with carbon into 1 Osmium Lattice, no iron plate needed. One charcoal is enough for two. With redstone in place of carbon it makes control circuits: empty its gauge with the button beside it to change.
 
 ## Charged Lens
 

@@ -8,7 +8,7 @@
   "type": "mekanism:metallurgic_infusing",
   "chemical_input": {
     "amount": 10,
-    "tag": "mekanism:redstone"
+    "tag": "mekanism:carbon"
   },
   "item_input": {
     "count": 2,

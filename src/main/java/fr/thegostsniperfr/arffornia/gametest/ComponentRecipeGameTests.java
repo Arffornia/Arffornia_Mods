@@ -113,7 +113,7 @@ public final class ComponentRecipeGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void osmiumLatticeInfusesFromTwoOsmiumIngotsAndRedstone(GameTestHelper helper) {
+    public static void osmiumLatticeInfusesFromTwoOsmiumIngotsAndCarbon(GameTestHelper helper) {
         var recipe = machineRecipe(helper, "osmium_lattice_from_infusing", "mekanism:metallurgic_infusing", "osmium_lattice", 1);
 
         Object itemInput = invoke(helper, recipe, "getItemInput");
@@ -122,8 +122,25 @@ public final class ComponentRecipeGameTests {
         helper.assertTrue((boolean) invoke(helper, itemInput, "test", new ItemStack(osmium, 2)), "two osmium ingots must fill the input");
         helper.assertFalse((boolean) invoke(helper, itemInput, "test", new ItemStack(osmium, 1)), "one osmium ingot must not be enough");
         helper.assertFalse(((List<?>) invoke(helper, chemicalInput, "getRepresentations")).isEmpty(),
-                "the mekanism:redstone chemical tag resolves to no chemical");
-        helper.assertValueEqual(invoke(helper, chemicalInput, "amount"), 10L, "redstone infusion per lattice, in mB");
+                "the mekanism:carbon chemical tag resolves to no chemical");
+        helper.assertValueEqual(invoke(helper, chemicalInput, "amount"), 10L, "carbon per lattice, in mB");
+        helper.succeed();
+    }
+
+    /** An infuser keeps the recipe it made last: with a second one on the same inputs it makes that instead of lattices. */
+    @GameTest(template = PLATFORM)
+    public static void noOtherInfuserRecipeRunsOnWhatMakesAnOsmiumLattice(GameTestHelper helper) {
+        var lattice = machineRecipe(helper, "osmium_lattice_from_infusing", "mekanism:metallurgic_infusing", "osmium_lattice", 1);
+        ItemStack osmium = new ItemStack(item(helper, "mekanism:ingot_osmium"), 64);
+        List<?> chemicals = (List<?>) invoke(helper, invoke(helper, lattice, "getChemicalInput"), "getRepresentations");
+
+        List<ResourceLocation> rivals = helper.getLevel().getRecipeManager().getRecipes().stream()
+                .filter(holder -> holder.value().getType() == lattice.getType() && holder.value() != lattice)
+                .filter(holder -> (boolean) invoke(helper, invoke(helper, holder.value(), "getItemInput"), "test", osmium))
+                .filter(holder -> chemicals.stream().anyMatch(chemical -> (boolean) invoke(helper, invoke(helper, holder.value(), "getChemicalInput"), "testType", chemical)))
+                .map(RecipeHolder::id).toList();
+
+        helper.assertTrue(rivals.isEmpty(), "also made from osmium and the same chemical: " + rivals);
         helper.succeed();
     }
 

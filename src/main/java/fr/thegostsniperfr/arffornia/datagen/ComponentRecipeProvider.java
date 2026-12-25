@@ -86,8 +86,9 @@ public final class ComponentRecipeProvider implements DataProvider {
         List<MachineRecipe> list = new ArrayList<>();
         list.add(new MachineRecipe("drive_core_from_mixing", createMixing(List.of("create"),
                 flatten(times(3, item("create:andesite_alloy")), times(2, IRON_PLATE)), own("drive_core"), 2)));
+        // Carbon, not redstone: an infuser given osmium and redstone makes Mekanism's basic control circuits.
         list.add(new MachineRecipe("osmium_lattice_from_infusing", metallurgicInfusing(List.of("mekanism"),
-                sized(tag("c:ingots/osmium"), 2), "mekanism:redstone", 10, own("osmium_lattice"), 1)));
+                sized(tag("c:ingots/osmium"), 2), "mekanism:carbon", 10, own("osmium_lattice"), 1)));
         list.add(new MachineRecipe("charged_lens_from_inscriber", inscriberPress(List.of("ae2"),
                 item("ae2:certus_quartz_crystal"), GLASS, REDSTONE, own("charged_lens"))));
         list.add(new MachineRecipe("charged_lens_from_inscriber_prosperity_shard", inscriberPress(List.of("ae2", "mysticalagriculture"),

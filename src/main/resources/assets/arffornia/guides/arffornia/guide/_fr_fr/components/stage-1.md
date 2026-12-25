@@ -33,7 +33,7 @@ Des barres d'osmium de Mekanism dans un cadre de fer, avec de la redstone aux jo
 
 <RecipeFor id="arffornia:osmium_lattice" />
 
-Moins cher en machine : un infuseur métallurgique de Mekanism fusionne 2 lingots d'osmium avec de la redstone en 1 treillis d'osmium, sans plaque de fer.
+Moins cher en machine : un infuseur métallurgique de Mekanism fusionne 2 lingots d'osmium avec du carbone en 1 treillis d'osmium, sans plaque de fer. Un charbon de bois suffit pour deux. Avec de la redstone au lieu du carbone, il fait des circuits de contrôle : vide sa jauge avec le bouton à côté pour changer.
 
 ## Lentille chargée
 

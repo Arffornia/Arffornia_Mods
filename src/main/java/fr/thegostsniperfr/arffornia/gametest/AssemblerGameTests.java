@@ -802,6 +802,34 @@ public final class AssemblerGameTests {
         succeedWhenMade(helper, machine, new ItemStack(ModItems.CRYSTAL_DETECTOR.get(), 2));
     }
 
+    /** A player fills the slots one by one: iron alone is already a recipe, but not the one they are loading. */
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT + CRAFT_TICKS)
+    public static void theFullerRecipeTakesOverFromTheIronSheetStartedWhileThePlayerWasLoading(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(Items.IRON_INGOT, 2));
+
+        helper.runAfterDelay(CRAFT_TICKS / 2, () -> {
+            helper.assertTrue(machine.progress() > 0, "The iron sheet should have started");
+            insert(helper, at(INPUT_PORT), new ItemStack(ModItems.WAXED_WIRE.get(), 2), new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+            succeedWhenMade(helper, machine, new ItemStack(ModItems.THERMOPILE.get()));
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)
+    public static void moreOfTheSameItemsMidCraftDoNotStartItOver(GameTestHelper helper) {
+        AssemblerBlockEntity machine = powered(helper);
+        insert(helper, at(INPUT_PORT), new ItemStack(ModItems.WAXED_WIRE.get(), 2), new ItemStack(Items.IRON_INGOT), new ItemStack(ModItems.GUNMETAL_INGOT.get()));
+
+        helper.runAfterDelay(CRAFT_TICKS / 2, () -> {
+            int before = machine.progress();
+            insert(helper, at(INPUT_PORT), new ItemStack(fromTag("c:ingots/constantan")), new ItemStack(Items.IRON_INGOT, 4));
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(before > 0 && machine.progress() > before, "The craft went from " + before + " to " + machine.progress());
+                helper.succeed();
+            });
+        });
+    }
+
     // ---- kinetic port lifecycle --------------------------------------------------------------------------------------
 
     @GameTest(template = PLATFORM, timeoutTicks = CRAFT_TIMEOUT)

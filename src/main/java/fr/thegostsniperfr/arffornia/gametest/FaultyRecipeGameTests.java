@@ -28,6 +28,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.Logger;
 import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.LoggerConfig;
 import org.apache.logging.log4j.core.config.Property;
 
 import java.util.List;
@@ -121,15 +122,16 @@ public final class FaultyRecipeGameTests {
             }
         };
         appender.start();
-        Logger root = (Logger) LogManager.getRootLogger();
-        root.addAppender(appender);
+        // The config in force, not the logger: Logger.addAppender would give it one of its own, which stops writing to the console.
+        LoggerConfig log = ((Logger) LogManager.getLogger(Arffornia.LOGGER.getName())).get();
+        log.addAppender(appender, null, null);
 
         try {
             for (int i = 0; i < 3; i++) {
                 RecipeResults.of(faulty, helper.getLevel().registryAccess());
             }
         } finally {
-            root.removeAppender(appender);
+            log.removeAppender(appender.getName());
             appender.stop();
         }
 

@@ -39,14 +39,14 @@ public class FTBTeamsEventHandler {
         Arffornia.LOGGER.info("Player {} joined party team {}", playerUuid, team.getId());
         TriggerBus.fire(event.getPlayer(), TriggerEvent.of("team_joined"));
         PlayerRefreshRetries.afterTeamSync(event.getPlayer(),
-                ProgressionBackends.get().syncPlayerTeam(playerUuid, team.getId(), team.getName().getString(), System.currentTimeMillis()));
+                ProgressionBackends.get().syncPlayerTeam(playerUuid, team.getId(), team.getName().getString(), team.getOwner(), System.currentTimeMillis()));
     }
 
     public void onPlayerLeftTeam(PlayerLeftPartyTeamEvent event) {
         ServerPlayer player = event.getPlayer();
         UUID playerUuid = event.getPlayerId();
         Arffornia.LOGGER.info("Player {} left a party team", playerUuid);
-        CompletableFuture<Boolean> sync = ProgressionBackends.get().syncPlayerTeam(playerUuid, null, null, System.currentTimeMillis());
+        CompletableFuture<Boolean> sync = ProgressionBackends.get().syncPlayerTeam(playerUuid, null, null, null, System.currentTimeMillis());
         if (player != null) {
             PlayerRefreshRetries.afterTeamSync(player, sync);
             return;
@@ -67,6 +67,7 @@ public class FTBTeamsEventHandler {
                 playerUuid,
                 party.map(Team::getId).orElse(null),
                 party.map(team -> team.getName().getString()).orElse(null),
+                party.map(Team::getOwner).orElse(null),
                 System.currentTimeMillis());
     }
 }

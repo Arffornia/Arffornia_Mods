@@ -20,11 +20,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.cache.texture.AutoGlowingTexture;
 import software.bernie.geckolib.model.DefaultedBlockGeoModel;
 import software.bernie.geckolib.renderer.GeoBlockRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+
+import java.util.Set;
 
 /**
  * Draws a formed structure as its GeckoLib model, exported by Arffornia_Assets {@code tools/pix/geckolib.mjs}. The model
@@ -33,6 +38,12 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  */
 public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachineBlockEntity> {
     private static final String DRIVE_FIREBOX = "drive_firebox";
+
+    @Nullable
+    private BakedGeoModel glowModel;
+    @Nullable
+    private Set<GeoCube> glowingCubes;
+    private boolean isGlowPass;
 
     public MultiblockMachineRenderer(ResourceLocation model) {
         super(new DefaultedBlockGeoModel<>(model));
@@ -74,6 +85,25 @@ public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachin
 
     static boolean isBesideTheModel(BlockState machine, BlockState built) {
         return built.getBlock() instanceof PortBlock port && machine.getBlock() instanceof MultiblockMasterBlock master && !master.modelledPorts().contains(port.kind());
+    }
+
+    /** Only the glow layer draws the model again. A resource reload bakes new models, and may bring another mask. */
+    @Override
+    public void actuallyRender(PoseStack poseStack, MultiblockMachineBlockEntity machine, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
+                               VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
+        if (isReRender && glowModel != model) {
+            glowModel = model;
+            glowingCubes = GlowingCubes.of(model, getTextureLocation(machine));
+        }
+        isGlowPass = isReRender;
+        super.actuallyRender(poseStack, machine, model, renderType, buffers, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
+    }
+
+    @Override
+    public void renderCube(PoseStack poseStack, GeoCube cube, VertexConsumer buffer, int packedLight, int packedOverlay, int colour) {
+        if (!isGlowPass || glowingCubes == null || glowingCubes.contains(cube)) {
+            super.renderCube(poseStack, cube, buffer, packedLight, packedOverlay, colour);
+        }
     }
 
     /** The model's firebox gives way to the port that took its place, which stays a block of its own (Create). */

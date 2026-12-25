@@ -1,0 +1,11 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^arffornia$",
+        "path": "^block/(assembler|smelter)(_glowmask)?$"
+      }
+    }
+  ]
+}

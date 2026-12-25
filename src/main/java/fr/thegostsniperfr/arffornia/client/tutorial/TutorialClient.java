@@ -68,6 +68,8 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     @Nullable
     private ClientboundTutorialStepPacket step;
     private long stepAt;
+    private static final long NEVER = Long.MIN_VALUE / 2;
+    private long pointedAt = NEVER;
     /** Set by STEP_DONE: the next step packet starts a step, even the same one (a restart on it), not a refresh of the leader. */
     private boolean stepClosed;
     private ItemStack hudIcon = ItemStack.EMPTY;
@@ -113,6 +115,15 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
 
     public long stepAgeMs() {
         return Util.getMillis() - stepAt;
+    }
+
+    /** Draws the eye to the step's panel, which stays where it is; the player's view does not move. */
+    public void pointAtStep() {
+        pointedAt = Util.getMillis();
+    }
+
+    long pointedMs() {
+        return Util.getMillis() - pointedAt;
     }
 
     public ItemStack icon() {
@@ -447,6 +458,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         keysChecked = false;
         place = null;
         askedGoal = null;
+        pointedAt = NEVER;
         step = null;
         stepClosed = false;
         TutorialTrail.reset();

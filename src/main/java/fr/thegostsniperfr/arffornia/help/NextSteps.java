@@ -63,11 +63,13 @@ public final class NextSteps {
         List<NextStep> goal = teamGoal(player);
         // First steps already has the player craft and place the Elevator: do not say it twice.
         if (tutorialUnderWay(player).isEmpty() || goal.stream().noneMatch(step -> step.icon().is(ModBlocks.SPACE_ELEVATOR.get().asItem()))) {
-            steps.addAll(goal);
+            // Its step on the first goal is that same choice.
+            steps.addAll(isChoosingInTutorial(player) ? goal.stream().filter(step -> step.show() != Show.GOALS).toList() : goal);
         }
         path(player).ifPresent(steps::add);
         tour.filter(step -> declinedTour).ifPresent(steps::add);
-        steps.addAll(lastResorts());
+        boolean areGoalsSaid = isChoosingInTutorial(player) || steps.stream().anyMatch(step -> step.show() == Show.GOALS);
+        steps.addAll(lastResorts().stream().filter(step -> !areGoalsSaid || step.show() != Show.GOALS).toList());
         return List.copyOf(steps.subList(0, SHOWN));
     }
 
@@ -85,6 +87,10 @@ public final class NextSteps {
     private static Optional<NextStep> tutorialUnderWay(ServerPlayer player) {
         return Tutorials.sessionOf(player.getUUID()).map(TutorialSession::step).map(step -> new NextStep(new ItemStack(Items.TARGET),
                 step.objective().render(player.clientInformation().language()), text("tutorial.why"), Show.WORLD, ""));
+    }
+
+    private static boolean isChoosingInTutorial(ServerPlayer player) {
+        return Tutorials.sessionOf(player.getUUID()).filter(session -> session.step().completeWhen().trigger().equals("milestone_targeted")).isPresent();
     }
 
     private static Optional<NextStep> hunger(ServerPlayer player) {

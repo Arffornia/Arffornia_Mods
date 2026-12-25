@@ -14,18 +14,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SpaceElevatorTabTest {
     @Test
     void opensOnTheTargetedGoalAsSoonAsTheQuayTakesIt() {
-        assertFalse(SpaceElevatorScreen.opensOnBuild(ElevatorPhases.DELIVERY_PHASE, true));
+        assertFalse(SpaceElevatorScreen.opensOnBuild(ElevatorPhases.DELIVERY_PHASE, true, false));
     }
 
     @Test
     void opensOnTheBuildWhileThereIsNoGoalOrNoQuay() {
-        assertTrue(SpaceElevatorScreen.opensOnBuild(ElevatorPhases.DELIVERY_PHASE, false));
-        assertTrue(SpaceElevatorScreen.opensOnBuild(ElevatorPhases.KIT, true));
+        assertTrue(SpaceElevatorScreen.opensOnBuild(ElevatorPhases.DELIVERY_PHASE, false, false));
+        assertTrue(SpaceElevatorScreen.opensOnBuild(ElevatorPhases.KIT, true, false));
     }
 
     @Test
     void opensOnTheGoalsOnceTheSiteStands() {
-        assertFalse(SpaceElevatorScreen.opensOnBuild(ElevatorPhases.LAST, false));
+        assertFalse(SpaceElevatorScreen.opensOnBuild(ElevatorPhases.LAST, false, false));
+    }
+
+    @Test
+    void opensOnTheGoalsBeforeTheTowerWhileTheFirstGoalIsDue() {
+        assertFalse(SpaceElevatorScreen.opensOnBuild(ElevatorPhases.DELIVERY_PHASE, false, true));
     }
 
     @Test

@@ -110,6 +110,25 @@ public final class NextStepsGameTests {
     }
 
     @GameTest(template = "platform", timeoutTicks = 100)
+    public static void theStepThatChoosesTheFirstGoalIsNotSaidAgain(GameTestHelper helper) {
+        ServerPlayer player = withoutTheTour(helper);
+        GlobalPos site = GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 1)));
+        PlacedElevators.get(player.server).add(Progressions.activeProgressionOf(player), site);
+        PlacedElevators.get(player.server).setPhase(site, 1);
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+
+        String step = Tutorials.sessionOf(player.getUUID()).orElseThrow().step().id();
+        List<NextStep> steps = NextSteps.of(player);
+
+        PlacedElevators.get(player.server).remove(site);
+        leaveServer(player);
+        helper.assertTrue(step.equals("target_goal"), "on " + step);
+        assertLeadsTo(helper, steps.getFirst(), Show.WORLD, "");
+        helper.assertTrue(steps.size() == 3 && steps.stream().noneMatch(said -> said.show() == Show.GOALS), "the goals again: " + steps);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
     public static void theAnswerFollowsTheTeamsDeliveryFromTheElevatorToTheLaunch(GameTestHelper helper) {
         ServerPlayer player = withoutTheTour(helper);
         long progressionId = Progressions.activeProgressionOf(player);

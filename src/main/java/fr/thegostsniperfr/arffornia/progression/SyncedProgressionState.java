@@ -1,7 +1,9 @@
 package fr.thegostsniperfr.arffornia.progression;
 
+import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.network.ClientboundTourGoalsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialSandbox;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,6 +43,15 @@ public final class SyncedProgressionState {
 
     public static void setGoal(ClientboundUpdateTargetNamePacket shown) {
         goal = shown;
+    }
+
+    /**
+     * Whether the site's next build step waits: the team can deliver and has not delivered anything yet, so its first
+     * goal is the one thing to do. False while the team's state is not known, and for another team's site.
+     */
+    public static boolean isFirstGoalDue(long siteTeam, int phase) {
+        return phase >= ElevatorPhases.DELIVERY_PHASE && phase < ElevatorPhases.LAST && current.id() == siteTeam && !TutorialSandbox.isSandboxId(siteTeam)
+                && current.openStage() != ProgressionSnapshot.UNKNOWN_STAGE && current.completedKeys().isEmpty() && current.completedMilestones().isEmpty();
     }
 
     /** Where the goal line tells to bring the goal's items. */

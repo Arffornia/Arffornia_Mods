@@ -50,7 +50,7 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
     }
 
     /**
-     * @param buildStep the step the site waits for, null once it stands
+     * @param buildStep the step the site waits for, null once it stands or while the first goal comes before it
      * @param backIn    how long until the rocket in flight is on its pad again, or null
      * @param readyIn   how long until the rocket can take the next goal, or null when it can
      */
@@ -139,7 +139,7 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
                     long tick = mc.level.getGameTime();
                     RocketPad.Moment now = elevator.pad().moment(tick);
                     boolean isAway = stands && now.flying() && now.seconds() >= now.timing().liftoff && now.seconds() < now.timing().seated();
-                    return new Site(stands ? null : Component.translatable("gui.arffornia.space_elevator.phase_title", ElevatorPhases.name(next), next, ElevatorPhases.LAST),
+                    return new Site(stands || SyncedProgressionState.isFirstGoalDue(team, elevator.phase()) ? null : ElevatorPhases.name(next),
                             elevator.wants().stream().filter(Want::isGoal).map(want -> new Share(want.item(), want.given(), want.asked(), mc.player == null ? 0 : mc.player.getInventory().countItem(want.item()))).toList(), isAway ? LaunchStrip.clock(now.timing().seated() - now.seconds()) : null,
                             stands && elevator.pad().isBusy(tick) ? LaunchStrip.clock(elevator.pad().awayFor(tick) / 20.0) : null);
                 }).orElse(null);

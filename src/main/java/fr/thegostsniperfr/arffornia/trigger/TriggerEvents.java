@@ -6,8 +6,11 @@ import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.bus.api.EventPriority;
@@ -21,7 +24,9 @@ import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -29,6 +34,9 @@ import java.util.stream.Stream;
 @EventBusSubscriber(modid = Arffornia.MODID)
 public final class TriggerEvents {
     private static final ResourceLocation ADVENTURING_TIME = ResourceLocation.withDefaultNamespace("adventure/adventuring_time");
+
+    private static final long DUSK = 11_800, DAWN = 22_000;
+    private static final int NIGHT_CHECK_TICKS = 100;
 
     private TriggerEvents() {
     }
@@ -41,6 +49,26 @@ public final class TriggerEvents {
     public static String facing(BlockState state) {
         return Stream.of(BlockStateProperties.FACING, BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.FACING_HOPPER)
                 .filter(state::hasProperty).findFirst().map(property -> state.getValue(property).getSerializedName()).orElse("");
+    }
+
+    /** From dusk until monsters stop coming out: the sun is still up when it starts, so there is time to act. */
+    static boolean isNight(long dayTime) {
+        long hour = Math.floorMod(dayTime, 24_000L);
+        return hour >= DUSK && hour < DAWN;
+    }
+
+    /** {@code night} comes again and again until morning, for a player who only comes home in the middle of it: it is no trigger for a counter. */
+    @SubscribeEvent
+    public static void onNight(ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % NIGHT_CHECK_TICKS != 0 || !TriggerBus.listens("night")) {
+            return;
+        }
+        for (ServerPlayer player : List.copyOf(event.getServer().getPlayerList().getPlayers())) {
+            ServerLevel level = player.serverLevel();
+            if (level.dimension() == Level.OVERWORLD && level.getDifficulty() != Difficulty.PEACEFUL && player.gameMode.isSurvival() && isNight(level.getDayTime())) {
+                TriggerBus.fire(player, TriggerEvent.of("night"));
+            }
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

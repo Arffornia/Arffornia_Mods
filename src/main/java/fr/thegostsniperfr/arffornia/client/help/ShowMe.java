@@ -48,8 +48,7 @@ final class ShowMe {
                     case HelpIndex.FRIEND -> mc.setScreen(new FriendScreen());
                     case HelpIndex.TEAM_CHAT -> mc.setScreen(new ChatScreen("/ftbteams msg "));
                     case HelpIndex.SOUND -> mc.setScreen(new SoundOptionsScreen(null, mc.options));
-                    default -> {
-                    }
+                    default -> TutorialClient.INSTANCE.pointAtStep();
                 }
             }
         }

@@ -666,11 +666,13 @@ public final class TutorialHud {
                 BrandPaint.MUTED, TutorialPaint.Align.LEFT);
         Component key = TutorialKeys.HINT.getTranslatedKeyMessage();
         float y2 = y + 15;
-        BrandPaint.kbd(g, key, (int) x, (int) y2, BrandPaint.ACCENT);
-        Component tap = Component.translatable(holdProgress > 0 ? "gui.arffornia.tutorial.tracker.skipping"
-                : TipToast.takesHintKey() ? "gui.arffornia.tutorial.tip_known" : "gui.arffornia.tutorial.tracker.keys");
-        ArfKit.centredText(g, ArfKit.fit(tap, ArfKit.Font.BODY, BrandPaint.SIZE, textW() - keyColumn() - 4), ArfKit.Font.BODY, BrandPaint.SIZE, labelX, y2,
-                13, holdProgress > 0 ? BrandPaint.ACCENT : BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+        // While a basic tip takes the tap, the card does not offer the same key for something else.
+        if (holdProgress > 0 || !TipToast.takesHintKey()) {
+            BrandPaint.kbd(g, key, (int) x, (int) y2, BrandPaint.ACCENT);
+            Component tap = Component.translatable(holdProgress > 0 ? "gui.arffornia.tutorial.tracker.skipping" : "gui.arffornia.tutorial.tracker.keys");
+            ArfKit.centredText(g, ArfKit.fit(tap, ArfKit.Font.BODY, BrandPaint.SIZE, textW() - keyColumn() - 4), ArfKit.Font.BODY, BrandPaint.SIZE, labelX, y2,
+                    13, holdProgress > 0 ? BrandPaint.ACCENT : BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+        }
         float y3 = y2 + 15;
         int rowH = holdRowHeight();
         int cap = BrandPaint.kbd(g, key, (int) x, (int) (y3 + (rowH - 13) / 2f), BrandPaint.ACCENT);

@@ -40,6 +40,7 @@ public final class TipToast implements Toast {
     private static final int LINE = 10;
     private static final int TIP_EDGE = 0xFF2E6D6A;
     private static final int KEY_H = 13;
+    private static final long DRAWN_MS = 250;
 
     /** Tips on screen or waiting, for clicks. */
     private static final java.util.Set<TipToast> LIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
@@ -76,8 +77,13 @@ public final class TipToast implements Toast {
         LIVE.add(this);
     }
 
+    /** A tip the game cleared, as when the player leaves the world, is no longer drawn and never says so. */
+    private boolean isOnScreen() {
+        return screenX >= 0 && Util.getMillis() - lastFrameMs < DRAWN_MS;
+    }
+
     private static Optional<TipToast> basicsTip() {
-        return LIVE.stream().filter(toast -> toast.screenX >= 0 && !toast.known.isEmpty()).findFirst();
+        return LIVE.stream().filter(toast -> toast.isOnScreen() && !toast.known.isEmpty()).findFirst();
     }
 
     /** Whether the hint key now answers a tip on the basics, and not the lesson card. */
@@ -125,8 +131,8 @@ public final class TipToast implements Toast {
     public int width() {
         // Beside the lesson card there is room to be wide, and a narrow tip would be too tall to clear the crosshair.
         ToastClearance.Area tracker = TutorialHud.trackerArea();
-        return tracker != null && tracker.x() > MAX_WIDTH * 1.5f ? MAX_WIDTH
-                : Math.min(MAX_WIDTH, TutorialHud.stackWidth(Minecraft.getInstance().getWindow().getGuiScaledWidth()));
+        int narrow = Math.max(TutorialHud.stackWidth(Minecraft.getInstance().getWindow().getGuiScaledWidth()), knownWidth());
+        return tracker != null && tracker.x() > MAX_WIDTH * 1.5f ? MAX_WIDTH : Math.min(MAX_WIDTH, narrow);
     }
 
     private List<FormattedText> lines() {
@@ -149,6 +155,14 @@ public final class TipToast implements Toast {
 
     private boolean isOnKnown(double mouseX, double mouseY) {
         return !known.isEmpty() && mouseX >= screenX + TEXT_X && mouseY >= screenY + knownY();
+    }
+
+    private int knownWidth() {
+        if (known.isEmpty()) {
+            return 0;
+        }
+        float label = ArfKit.width(Component.translatable("gui.arffornia.tutorial.tip_known"), ArfKit.Font.BODY, SIZE);
+        return (int) Math.ceil(TEXT_X + BrandPaint.kbdWidth(TutorialKeys.HINT.getTranslatedKeyMessage()) + 5 + label + PAD);
     }
 
     private int knownY() {

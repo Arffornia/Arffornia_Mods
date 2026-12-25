@@ -708,7 +708,7 @@
   "gui.arffornia.tutorial.key_unset": "%s : touche non réglée",
   "gui.arffornia.tutorial.unknown_item": "%s",
   "gui.arffornia.tutorial.tip_mark": "i",
-  "gui.arffornia.tutorial.tip_known": "Je connais déjà",
+  "gui.arffornia.tutorial.tip_known": "Je connais ce pack",
   "gui.arffornia.tutorial.notice.tips_known": "Plus d'astuces de base. %s pour les remettre.",
   "gui.arffornia.tutorial.close_mark": "×",
   "gui.arffornia.tutorial.step_number": "%s",

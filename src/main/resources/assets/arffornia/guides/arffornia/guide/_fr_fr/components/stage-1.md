@@ -25,7 +25,7 @@ Pas encore de presse ? Deux lingots de fer et la <ItemLink id="arffornia:wrench"
 
 <RecipeFor id="arffornia:drive_core" />
 
-Moins cher en machine : un mixeur mécanique de Create au-dessus d'un bassin transforme 3 alliages d'andésite et 2 plaques de fer en 2 noyaux d'entraînement.
+Moins cher en machine : un mixeur mécanique de Create au-dessus d'un bassin transforme 3 alliages d'andésite et 2 plaques de fer en 2 noyaux d'entraînement. Le mixeur veut 32 tr/min et une roue à eau en donne 8 : fais entraîner une petite roue dentée par une grande pour doubler la vitesse, deux fois.
 
 ## Treillis d'osmium
 
@@ -41,7 +41,7 @@ Du quartz de certus d'AE2 dans du verre. Un éclat de prospérité de Mystical A
 
 <RecipeFor id="arffornia:charged_lens" />
 
-Moins cher en machine : la presse d'AE2 (inscriber) assemble le certus (ou un éclat de prospérité) en haut, le verre au milieu et la redstone en bas en 1 lentille chargée, avec un seul verre.
+Moins cher en machine : la presse d'AE2 (inscriber) assemble le certus (ou un éclat de prospérité) en haut, le verre au milieu et la redstone en bas en 1 lentille chargée, avec un seul verre. Cette presse prend le courant par tous ses côtés, sauf sa façade.
 
 ## Noyau germe
 

@@ -25,7 +25,7 @@ No press yet? Two iron ingots and the <ItemLink id="arffornia:wrench" /> make an
 
 <RecipeFor id="arffornia:drive_core" />
 
-Cheaper by machine: a Create mixer over a basin turns 3 andesite alloy and 2 iron plates into 2 Drive Cores.
+Cheaper by machine: a Create mixer over a basin turns 3 andesite alloy and 2 iron plates into 2 Drive Cores. The mixer needs 32 RPM and a water wheel turns at 8: let a large cogwheel drive a small one to double the speed, twice.
 
 ## Osmium Lattice
 
@@ -41,7 +41,7 @@ AE2 certus quartz in glass. Mystical Agriculture players can use a prosperity sh
 
 <RecipeFor id="arffornia:charged_lens" />
 
-Cheaper by machine: an AE2 inscriber presses certus (or a prosperity shard) on top, glass in the middle and redstone at the bottom into 1 Charged Lens, with a single glass.
+Cheaper by machine: an AE2 inscriber presses certus (or a prosperity shard) on top, glass in the middle and redstone at the bottom into 1 Charged Lens, with a single glass. The inscriber takes power by any side but its front.
 
 ## Seed Core
 

@@ -83,7 +83,7 @@ public class CrateKeyItem extends Item {
                 crate != null ? crate.name() : Component.translatable("item.arffornia.crate_key.unknown_crate")).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.arffornia.crate_key.owner",
                 key.ownerName().isEmpty() ? key.owner().toString() : key.ownerName()).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("item.arffornia.crate_key.hint").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
-        tooltip.add(Component.translatable("item.arffornia.crate_key.way").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        tooltip.add(Component.translatable("item.arffornia.crate_key.hint").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.arffornia.crate_key.way").withStyle(ChatFormatting.GRAY));
     }
 }

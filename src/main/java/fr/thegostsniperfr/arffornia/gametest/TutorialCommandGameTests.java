@@ -183,6 +183,29 @@ public final class TutorialCommandGameTests {
                 .thenSucceed();
     }
 
+    /** Every new guest runs "First steps" when they reach the station's gate. */
+    @GameTest(template = "platform", timeoutTicks = 200)
+    public static void theGateTakesOverFromARunningWorldTutorial(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        TutorialDef running = world("arffornia_test:cmd_gate_running_" + IDS.getAndIncrement());
+        TutorialDef def = world("arffornia_test:cmd_gate_over_" + IDS.getAndIncrement());
+        Tutorials.begin(player, running.id(), "test");
+        BlockPos gate = new BlockPos(1, 1, 1);
+        helper.setBlock(gate, ModBlocks.TUTORIAL_GATE.get());
+        ((TutorialGateBlockEntity) helper.getBlockEntity(gate)).bind(def.id());
+        boolean[] onPad = {true};
+        standOn(helper, player, gate, onPad);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(Tutorials.sessionOf(player.getUUID()).map(s -> s.def().id().equals(def.id())).orElse(false), "the gate's tutorial took over"))
+                .thenExecute(() -> {
+                    onPad[0] = false;
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    player.server.getPlayerList().remove(player);
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = "platform", timeoutTicks = 200)
     public static void steppingOffTheGateCancelsTheCountdown(GameTestHelper helper) {
         ServerPlayer player = player(helper);

@@ -138,6 +138,40 @@
         1.0,
         1.0
       ]
+    },
+    {
+      "name": "FlameSoftness",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
+      "name": "FlameReach",
+      "type": "float",
+      "count": 1,
+      "values": [
+        34.0
+      ]
+    },
+    {
+      "name": "FloodCount",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
+      "name": "FloodColor",
+      "type": "float",
+      "count": 3,
+      "values": [
+        1.0,
+        0.8,
+        0.55
+      ]
     }
   ]
 }

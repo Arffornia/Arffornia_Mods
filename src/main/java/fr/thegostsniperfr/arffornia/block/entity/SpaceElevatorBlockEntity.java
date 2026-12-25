@@ -26,6 +26,7 @@ import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementFireworkPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundCargoShotPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import fr.thegostsniperfr.arffornia.progression.NoyauDeliveries;
@@ -83,7 +84,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -92,8 +95,12 @@ import java.util.stream.Collectors;
 public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvider {
     /** Players this close to the site read its news on screen, not in the chat. */
     private static final double WATCH_WITHIN = 160;
+    /** A player this near keeps the site's chunk ticking at any simulation distance the game allows. */
+    private static final double WAKES_WITHIN = 64;
     /** The refund of an old tower falls at the post. */
     private static final double PICK_UP_WITHIN = 16;
+    /** For this long after it leaves its pad the rocket is what everybody looks at. */
+    private static final double LIFTOFF_SECONDS = 3;
     /** Raised whenever the site's blocks change shape: an older one is taken down on load, see {@link #tick}. */
     private static final int LAYOUT = 2;
     /** How long until a site looks again for room to grow where chunks were missing. */
@@ -408,7 +415,10 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (justLoaded && phase >= ElevatorPhases.FOUNDATION && isGroundLoaded(server, pad.level()) && !isNeighbourUnseen(server) && servesATeam()) {
             repair(server);
         }
-        if (pad.isBusy(server.getGameTime())) {
+        if (phase >= ElevatorPhases.LAST) {
+            openStage(server).ifPresent(pad::stageWas);
+        }
+        if (pad.isBusy(server.getGameTime()) || flyForTheStage(server) == RocketPad.Opening.LEAVES) {
             flightChanged();
         } else {
             grow(null);
@@ -425,7 +435,17 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
 
     /** The level of the team's stage. */
     private int wantedLevel(ServerLevel server) {
-        return Progressions.find(server.getServer(), linkedProgressionId).map(progression -> Math.clamp(progression.openStage() - 1L, 0, RocketSite.LAST_LEVEL)).orElse(0);
+        return openStage(server).map(stage -> Math.clamp(stage - 1L, 0, RocketSite.LAST_LEVEL)).orElse(0);
+    }
+
+    /** The stage the team is at, once the website said so. */
+    private Optional<Integer> openStage(ServerLevel server) {
+        return servesATeam() ? Progressions.find(server.getServer(), linkedProgressionId).filter(ProgressionSnapshot::isKeyedStateKnown).map(progression -> Math.max(1, progression.openStage())) : Optional.empty();
+    }
+
+    /** The big flight for a stage that opened, if it is still owed and the rocket is there. */
+    private RocketPad.Opening flyForTheStage(ServerLevel server) {
+        return phase < ElevatorPhases.LAST ? RocketPad.Opening.NONE : openStage(server).map(stage -> pad.openStage(stage, server.getGameTime())).orElse(RocketPad.Opening.NONE);
     }
 
     /**
@@ -625,6 +645,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
             return handIn(player);
         } finally {
             handingIn = false;
+            if (level instanceof ServerLevel server && flyForTheStage(server) != RocketPad.Opening.NONE) {
+                flightChanged();
+            }
             refreshQuay();
         }
     }
@@ -668,6 +691,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
                 : ProgressionEventSender.refusal(server, progressionId, milestoneKey).orElse(MilestoneResult.COMPLETED);
         // Asked before the delivery is counted: afterwards the stage may already be open.
         RocketShow.Size size = sizeOf(server, progressionId, milestoneKey, details);
+        List<ItemStack> goods = goods(details);
         if (result.isCompleted()) {
             consumeRequirements();
             result = ProgressionEventSender.milestoneCompleted(server, progressionId, milestoneKey, player.getUUID());
@@ -685,10 +709,19 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         if (phase >= ElevatorPhases.LAST) {
             flight = launchRocket((ServerLevel) level, size);
         } else {
-            showFireworks(2);
+            PacketDistributor.sendToPlayersNear((ServerLevel) level, null, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), WATCH_WITHIN, new ClientboundCargoShotPacket(worldPosition, goods));
+            Set<ServerPlayer> team = Set.copyOf(team());
+            Component line = Component.translatable("chat.arffornia.rocket.cargo_shot", phase, ElevatorPhases.LAST);
+            flight = mate -> team.contains(mate) ? Optional.of(line) : Optional.empty();
         }
         MilestoneAnnouncement.broadcast(server, player.getDisplayName(), milestoneKey, details.name(), flight);
         return result;
+    }
+
+    /** One of each item the goal takes, for whoever watches it leave. */
+    private static List<ItemStack> goods(ArfforniaApiDtos.MilestoneDetails details) {
+        return details.requirements().stream().map(asked -> requiredItem(asked.itemId())).filter(Objects::nonNull).distinct()
+                .limit(ClientboundCargoShotPacket.MOST_GOODS).map(ItemStack::new).toList();
     }
 
     private MilestoneResult launchInSandbox(ServerPlayer player, String milestoneKey) {
@@ -712,15 +745,48 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return items >= 3 || dependents >= 2 ? RocketShow.Size.GOAL : RocketShow.Size.ORDINARY;
     }
 
-    /** A stage opened for the team: its rocket flies the big flight, now or next, and the site grows as soon as the rocket stands there. */
-    public static void stageOpened(MinecraftServer server, long progressionId) {
+    /**
+     * A stage opened for the team: its rocket flies for it now, or as soon as the flight under way is over. The site grows
+     * once that rocket is back. A site that is not loaded, or not finished, finds out by itself, see {@link #tick}.
+     */
+    public static void stageOpened(MinecraftServer server, long progressionId, int previousStage) {
         loaded(server, progressionId).filter(elevator -> elevator.phase >= ElevatorPhases.LAST).ifPresent(elevator -> {
-            elevator.pad.stageOpened(elevator.level.getGameTime());
+            ServerLevel level = (ServerLevel) elevator.level;
+            elevator.pad.stageWas(previousStage);
+            if (elevator.handingIn) {
+                // The goal that opens the stage has not left yet: its own flight becomes the big one, see launch.
+                return;
+            }
+            RocketPad.Opening opening = elevator.flyForTheStage(level);
             elevator.flightChanged();
-            if (!elevator.handingIn) {
-                elevator.grow(null);
+            if (opening == RocketPad.Opening.LEAVES || opening == RocketPad.Opening.WAITS) {
+                elevator.openStage(level).ifPresent(stage -> {
+                    long seconds = (elevator.pad.untilStageLiftoff(stage, level.getGameTime()) + 19) / 20;
+                    Component line = Component.translatable("chat.arffornia.rocket.stage." + opening.name().toLowerCase(Locale.ROOT), stage, seconds).withStyle(ChatFormatting.GOLD);
+                    elevator.team().forEach(mate -> mate.sendSystemMessage(line));
+                });
             }
         });
+    }
+
+    /** Whether {@code player} hears of {@code stage} at a lift-off that is on its way, or that the site they stand at will start once it is loaded. */
+    public static boolean holdsStageNews(ServerPlayer player, long progressionId, int stage) {
+        PlacedElevators placed = PlacedElevators.get(player.server);
+        SpaceElevatorBlockEntity elevator = loaded(player.server, progressionId).orElse(null);
+        if (elevator != null && elevator.isAwake) {
+            return elevator.phase >= ElevatorPhases.LAST && elevator.pad.holdsNews(stage, elevator.level.getGameTime());
+        }
+        return placed.phaseOf(progressionId) >= ElevatorPhases.LAST
+                && placed.first(progressionId).filter(at -> at.dimension() == player.level().dimension() && at.pos().closerToCenterThan(player.position(), WAKES_WITHIN)).isPresent();
+    }
+
+    /** Whether the big flight of the team's rocket is lifting off right now. */
+    public static boolean isStageLiftingOff(MinecraftServer server, long progressionId) {
+        return loaded(server, progressionId).filter(elevator -> {
+            RocketShow show = elevator.pad.show();
+            double since = show == null ? -1 : show.seconds(elevator.level.getGameTime()) - show.timing().liftoff;
+            return show != null && show.size() == RocketShow.Size.STAGE && since >= 0 && since < LIFTOFF_SECONDS;
+        }).isPresent();
     }
 
     /** The whole site stands: the rocket is there and flies. */
@@ -861,6 +927,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         Set<ServerPlayer> moved = ElevatorClearance.apply(clearance);
         raise(next);
         phase = next;
+        if (phase >= ElevatorPhases.LAST && level instanceof ServerLevel server) {
+            openStage(server).ifPresent(pad::stageWas);
+        }
         if (paidByPlayer) {
             paidPhases |= 1 << next;
         }
@@ -1056,7 +1125,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level.isClientSide()) {
+        // The game calls this a tick late: a chunk may have come and gone in between, and its rocket would stay for good.
+        if (level.isClientSide() && !isRemoved()) {
             CLIENT_ELEVATORS.add(this);
         }
         if (level instanceof ServerLevel serverLevel) {

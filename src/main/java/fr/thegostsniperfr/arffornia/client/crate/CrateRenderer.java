@@ -42,6 +42,9 @@ public class CrateRenderer implements BlockEntityRenderer<CrateBlockEntity> {
     public static final ModelResourceLocation LID = model("block/crate/lid");
     public static final ModelResourceLocation SEAMS = model("block/crate/seams");
     private static final int SKY_BEAM = 320;
+    /** In font pixels: 1/100 block. */
+    private static final float GLYPH_LIFT = 0.4F;
+    private static final int LABEL_BACKGROUND = 0xC0;
 
     private final Font font;
 
@@ -260,7 +263,7 @@ public class CrateRenderer implements BlockEntityRenderer<CrateBlockEntity> {
         if (definition == null) {
             return;
         }
-        text(pose, buffers, definition.name().copy().withStyle(definition.rarity().chatColour()), 1.35, 1);
+        text(pose, buffers, definition.name(), 1.35, 1);
     }
 
     private void text(PoseStack pose, MultiBufferSource buffers, Component text, double height, float alpha) {
@@ -270,12 +273,13 @@ public class CrateRenderer implements BlockEntityRenderer<CrateBlockEntity> {
         pose.scale(0.025F, -0.025F, 0.025F);
         Matrix4f matrix = pose.last().pose();
         float x = -font.width(text) / 2F;
-        int background = (int) (Minecraft.getInstance().options.getBackgroundOpacity(0.25F) * 255 * alpha) << 24;
-        // Glyphs and their background quad are coplanar and z-fight. The first pass draws only the background:
-        // Font forces alpha 0 to opaque, so 0x04 is the smallest alpha it keeps, and the text shader discards it.
-        // The glyphs follow with a polygon offset so they always win the depth test.
+        int background = (int) (LABEL_BACKGROUND * alpha) << 24;
+        // Glyphs and their background quad are coplanar and z-fight: up close the glyphs lost even with a polygon offset.
+        // The first pass draws only the background (Font forces alpha 0 to opaque, so 0x04 is the smallest alpha it
+        // keeps, and the text shader discards it), then the glyphs are drawn a hair closer to the viewer.
         font.drawInBatch(text, x, 0, 0x04000000, false, matrix, buffers, Font.DisplayMode.NORMAL, background, LightTexture.FULL_BRIGHT);
-        font.drawInBatch(text, x, 0, 0xFFFFFF | ((int) (255 * Math.max(0.1F, alpha)) << 24), false, matrix, buffers,
+        pose.translate(0, 0, GLYPH_LIFT);
+        font.drawInBatch(text, x, 0, 0xFFFFFF | ((int) (255 * Math.max(0.1F, alpha)) << 24), false, pose.last().pose(), buffers,
                 Font.DisplayMode.POLYGON_OFFSET, 0, LightTexture.FULL_BRIGHT);
         pose.popPose();
     }

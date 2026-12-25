@@ -55,6 +55,9 @@ final class RocketCamera {
     private static float joinedYaw;
     private static float joinedPitch;
     private static float fov;
+    /** How much of the picture the strip is taken to cover: it follows the strip without its jumps. */
+    private static float clearedTop;
+    private static long lastFrame;
 
     private RocketCamera() {
     }
@@ -100,7 +103,8 @@ final class RocketCamera {
         joinedFrom = mc.gameRenderer.getMainCamera().getPosition();
         joinedYaw = mc.gameRenderer.getMainCamera().getYRot();
         joinedPitch = mc.gameRenderer.getMainCamera().getXRot();
-        joinedAt = System.nanoTime();
+        joinedAt = lastFrame = System.nanoTime();
+        clearedTop = 0;
         eye = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, mc.level);
         eye.setPos(joinedFrom);
         mc.setCameraEntity(eye);
@@ -131,11 +135,20 @@ final class RocketCamera {
         Vec3 to = watched.toWorld(film.x, film.y, film.z);
         double dx = film.lookX - film.x, dy = film.lookY - film.y, dz = film.lookZ - film.z;
         float yaw = (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG) + watched.yaw, pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
+        long now = System.nanoTime();
+        clearedTop += (LaunchStrip.covers() - clearedTop) * Math.min(1, (now - lastFrame) / 1e9F * 2);
+        lastFrame = now;
+        pitch -= tiltBelow(clearedTop, film.fov);
         float u = scripted() ? 1 : Math.min(1, (System.nanoTime() - joinedAt) / 1e9F / JOIN_SECONDS);
         u = u * u * (3 - 2 * u);
         place(new Vec3(Mth.lerp(u, joinedFrom.x, to.x), Mth.lerp(u, joinedFrom.y, to.y), Mth.lerp(u, joinedFrom.z, to.z)),
                 Mth.rotLerp(u, joinedYaw, yaw), Mth.lerp(u, joinedPitch, pitch));
         fov = (float) film.fov;
+    }
+
+    /** How many degrees up the view turns for its subject to be in the middle of what is free under the strip. */
+    static float tiltBelow(double covered, double fov) {
+        return (float) Math.toDegrees(Math.atan(covered * Math.tan(Math.toRadians(fov) / 2)));
     }
 
     private static void place(Vec3 at, float yaw, float pitch) {

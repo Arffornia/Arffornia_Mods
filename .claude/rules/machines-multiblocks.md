@@ -68,6 +68,8 @@ paths:
   `item_out` (synced as `shownInputs`, `shownResult`, `shownOutput`); the
   chimneys stand one block above the structure. A structure whose blocks move raises `layoutVersion()`: a machine saved
   with a lower one comes apart as the old Smelter does.
+  A hopper that leads into a Firebox gets only fuel from the output port above it (`MultiblockPartBlockEntity.isOverAFireboxHopper`):
+  the first lesson's line would else jam on the Smelter's steel, which stays in the Smelter.
   The kinetic input port (`compat/create/`, registered only when Create is loaded; data names it through
   `neoforge:mod_loaded` or lenient ids; its recipe and loot table are hand-written in `src/main/resources` because
   datagen runs without Create; immovable: `PushReaction.BLOCK` and `create:non_movable`) is a third drive at every energy port position (and in the Smelter's firebox hatch): a Create kinetic block that stays
@@ -177,9 +179,12 @@ paths:
 - Goods: `QuayGoods` draws the brought items themselves on the pallets, under the crane and in the hold; the sample goods of
   the model are not baked. `ElevatorLayout.ofStand` says which wants a stand shows.
 - Flight: `RocketPad` (saved, sent in the update tag) holds the level, the last `RocketShow` (size, level, lever tick), since
-  when the crane loads, and the flight that waits. One goal per flight: `LaunchState` says why the console's Launch button waits,
+  when the crane loads, and the last stage the big flight was flown for. One goal per flight: `LaunchState` says why the console's Launch button waits,
   and the server refuses a launch while the rocket is out. A right click on the post only opens the screen. It changes only on events; every pose is `RocketMotion.pose` of the world
   clock, so late joiners and restarts need nothing. The goal counts when Launch is pressed. The controller has no ticker: `scheduleTick` calls it back at the end of a flight.
+- A stage that opens is open at once; `RocketPad.openStage` owes it a flight, asked again after each flight and after a load.
+  `StageNews` tells each player once, at that lift-off, from the stage saved with the player: no case for an absence or a plot.
+  Without a rocket yet, a goal's pallets fly up (`CargoShot`).
 - After a load, `SiteWakeUps` calls the controller once its chunk ticks, then until all its ground was seen: the block tick
   saved with a chunk still counts what was left at the unload. That is when a site repairs its own cells (`repair`).
 - News of a launch: one chat line per player (`MilestoneAnnouncement`, with what the rocket does for a teammate who does not
@@ -190,6 +195,9 @@ paths:
   cannot be mined while their controller stands: hardness -1 (what Create drills check), `MINING_HARDNESS` through
   `getDestroyProgress` for the console and orphans, and `ElevatorPartGuard` cancels the break event (creative players).
   Breaking the controller removes the site and drops the kit plus every material paid. Machines break no state of it.
+- At night `RocketLights.floods` lights the model like floodlights (the shader fades them with distance and shades what is
+  above the deck); `SpaceElevatorPartBlock.lamps` lights the ground with the game's own block light. By day both are off or unseen.
+  Flames and halos are drawn after the clouds (`RocketClient.glowStage`), or a cloud behind a flame covers it.
 - Placement is refused (`SpaceElevatorItem.refusal`) when the team already has one (`PlacedElevators`), a cell is taken, or
   under 70 % of the base stands on sturdy ground (`ElevatorSite`). `SiteLand` keeps the kit, the build steps, growth and
   repair out of other teams' claims and placed zones: ask it before raising any cell. `ElevatorPreview` draws the site as a green or red ghost.
@@ -199,5 +207,5 @@ paths:
   not `phase()`, says what stands. A controller saved before the rocket (no `layout` in its NBT) takes its tower down once
   somebody of its team is near, and drops the kit and materials.
 - GameTests: `RocketElevatorGameTests`, `SpaceElevatorBuildGameTests`, `SpaceElevatorSafetyGameTests` (templates written by
-  `tools/elevator/platform.py`, which reads `site.txt`). Pictures: `make scene SCENE=elevator|rocket|rocket_details|rocket_play|rocket_live`.
+  `tools/elevator/platform.py`, which reads `site.txt`). Pictures: `make scene SCENE=elevator|rocket|rocket_details|rocket_night|rocket_play|rocket_live`.
   Operators: `/arffornia rocket launch|jump|hold|resume` acts on the nearest site.

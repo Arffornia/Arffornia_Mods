@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
 import fr.thegostsniperfr.arffornia.client.rocket.SiteToast;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundStageOpenedPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import net.minecraft.core.Direction;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
@@ -44,6 +45,7 @@ import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
 import fr.thegostsniperfr.arffornia.client.guide.MachineSheetScreen;
 import fr.thegostsniperfr.arffornia.client.guide.PinnedList;
 import fr.thegostsniperfr.arffornia.client.guide.SeenChests;
+import fr.thegostsniperfr.arffornia.client.gui.StageTitle;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.tutorial.KeyText;
 import fr.thegostsniperfr.arffornia.client.tutorial.TipToast;
@@ -143,7 +145,7 @@ public final class GuiLintRun {
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "space_elevator_ready", "space_elevator_away", "space_elevator_loading", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "team_news", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_module", "goal_line_tour", "goal_line_deliver", "toast", "toast_basics", "site_toast", "launch_strip", "launch_strip_followed", "glyph_probe_display", "glyph_probe_ui",
+            "team_news", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_module", "goal_line_tour", "goal_line_deliver", "toast", "toast_basics", "site_toast", "launch_strip", "launch_strip_followed", "stage_title", "stage_title_busy", "stage_title_countdown", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_wrench", "hologram_half_built", "hologram_buried", "machine_sheet_firebox_assembler", "machine_sheet_connect_of_spectrometer",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
             "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
@@ -391,11 +393,12 @@ public final class GuiLintRun {
         mc.setScreen(null);
         Keybindings.OPEN_GRAPH_KEY.setToDefault();
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith(PIN) && !name.startsWith("goal_line") && !name.startsWith("toast") && !name.equals("quest_toasts") && !name.equals("site_toast") && !name.equals("team_news") && !name.startsWith("launch_strip") && !UNDER_TOASTS.contains(name);
+        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith(PIN) && !name.startsWith("goal_line") && !name.startsWith("toast") && !name.equals("quest_toasts") && !name.equals("site_toast") && !name.equals("team_news") && !name.startsWith("launch_strip") && !UNDER_TOASTS.contains(name) && !name.startsWith("stage_title");
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         TutorialHud.showDeliveryForTests(!name.equals("goal_line_deliver") ? null : ClientboundUpdateTargetNamePacket.milestone(say("Automated steel production", "Production d'acier automatisée")),
                 ModItems.DRIVE_CORE.get(), 64, 128);
+        StageTitle.showForTests(name.startsWith("stage_title"), name.endsWith("_countdown") ? null : new ClientboundStageOpenedPacket(2, 24, name.endsWith("_busy"), true));
         LaunchStrip.showForTests(name.startsWith("launch_strip"), name.endsWith("_followed"));
         LockedCraftPreview.showForTests(null);
         PinnedList.clear();
@@ -458,7 +461,7 @@ public final class GuiLintRun {
             case "team_news" -> SiteToast.show(new ClientboundTeamNewsPacket(new ItemStack(ModItems.CRATE_KEY.get()), Component.translatable("toast.arffornia.stage_key.title", 2),
                     List.of(Component.translatable("toast.arffornia.stage_key"))));
             case "launch_strip" -> TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
-            case "launch_strip_followed" -> {
+            case "launch_strip_followed", "stage_title", "stage_title_busy", "stage_title_countdown" -> {
             }
             case "machine" -> {
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());

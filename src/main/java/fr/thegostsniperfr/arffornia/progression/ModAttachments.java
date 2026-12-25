@@ -49,6 +49,10 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Set<String>>> STAGE_KEYS_RECEIVED = ATTACHMENT_TYPES.register("stage_keys_received",
             () -> AttachmentType.<Set<String>>builder(() -> Set.of()).serialize(Codec.STRING.listOf().xmap(Set::copyOf, List::copyOf)).copyOnDeath().build());
 
+    /** The last stage this player was told of, saved so that a stage opened while they were away is told once they are back. */
+    public static final Supplier<AttachmentType<StageNews.Told>> STAGE_TOLD = ATTACHMENT_TYPES.register("stage_told",
+            () -> AttachmentType.builder(() -> StageNews.Told.NOTHING).serialize(StageNews.Told.CODEC).copyOnDeath().build());
+
     /** Milestone gifts received, by {@code MilestoneGiftLedger} grant id, saved in the same file as the items. */
     public static final Supplier<AttachmentType<Set<UUID>>> MILESTONE_GIFTS_RECEIVED = ATTACHMENT_TYPES.register("milestone_gifts_received",
             () -> AttachmentType.<Set<UUID>>builder(() -> Set.of()).serialize(UUIDUtil.CODEC.listOf().xmap(Set::copyOf, List::copyOf)).copyOnDeath().build());

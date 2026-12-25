@@ -125,9 +125,10 @@ public final class SiteLoadingGameTests {
             level.getChunk(at);
         }).thenIdle(20).thenExecute(() -> hold(level, ground, true)).thenWaitUntil(() -> assertTicks(helper, at)).thenIdle(40).thenExecute(() -> {
             level.getChunkSource().removeRegionTicket(IN_SIGHT, new ChunkPos(at), 0, at);
-            int grown = ((SpaceElevatorBlockEntity) level.getBlockEntity(at)).level();
+            RocketShow show = ((SpaceElevatorBlockEntity) level.getBlockEntity(at)).pad().show();
             hold(level, ground, false);
-            helper.assertTrue(grown == 1, "the flight ended long ago: the site has grown, got level " + grown);
+            helper.assertTrue(show != null && show.size() == RocketShow.Size.STAGE && show.leverTick() > level.getGameTime(),
+                    "the flight ended long ago: the one for the stage opened meanwhile gets ready, got " + show);
         }).thenSucceed();
     }
 

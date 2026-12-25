@@ -9,6 +9,7 @@ import fr.thegostsniperfr.arffornia.rocket.RocketBone;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -29,9 +30,12 @@ final class QuayGoods {
     static final int UNITS = 3;
     /** In pixels: how big one good is, and how high a pallet's skids lift it. */
     private static final float SIZE = 14, SKID = 2;
+    /** The light level of the open hold's own lamps. */
+    private static final int HOLD_LIGHT = 11;
     /** Three across the hold on each of its floors. */
     private static final float HOLD_STEP = 18.2F;
-    private static final float[] ROW = {-4.5F, 0, 4.5F};
+    /** In pixels: a flat item is one pixel deep, drawn this deep it reads as a pile. */
+    private static final float FLAT_DEPTH = 8;
 
     /** Null where nothing lies: an empty ItemStack needs the game's registries, which the unit tests of the bench do without. */
     private final ItemStack[] units = new ItemStack[RocketSite.STANDS.size() * UNITS];
@@ -51,6 +55,16 @@ final class QuayGoods {
         }
     }
 
+    /** {@code goods} on every stand in use, one after the other. */
+    void put(List<ItemStack> goods, List<Integer> stands) {
+        clear();
+        for (int stand : stands) {
+            for (int unit = 0; unit < UNITS && !goods.isEmpty(); unit++) {
+                units[stand * UNITS + unit] = goods.get(unit % goods.size());
+            }
+        }
+    }
+
     static List<Want> brought(List<Want> wants, int place, int stands) {
         return ElevatorLayout.ofStand(wants, place, stands).stream().filter(want -> want.given() > 0).toList();
     }
@@ -60,10 +74,11 @@ final class QuayGoods {
         PoseStack pose = new PoseStack();
         pose.translate(site.centre.x - camera.x, site.centre.y - camera.y, site.centre.z - camera.z);
         pose.mulPose(Axis.YP.rotationDegrees(-site.yaw));
+        int lamps = Math.round(HOLD_LIGHT * RocketLights.holdOpen(site.pose));
         for (int i = 0; i < units.length; i++) {
             if (units[i] != null) {
-                draw(units[i], model, model.part(RocketBone.ALL[RocketBone.UNIT0_0.ordinal() + i]), 0, SKID, site, pose, buffers);
-                draw(units[i], model, model.part(RocketBone.ALL[RocketBone.LOAD0.ordinal() + i]), (i % UNITS - 1) * HOLD_STEP, 0, site, pose, buffers);
+                draw(units[i], model, model.part(RocketBone.ALL[RocketBone.UNIT0_0.ordinal() + i]), 0, SKID, 0, site, pose, buffers);
+                draw(units[i], model, model.part(RocketBone.ALL[RocketBone.LOAD0.ordinal() + i]), (i % UNITS - 1) * HOLD_STEP, 0, lamps, site, pose, buffers);
             }
         }
     }
@@ -81,13 +96,14 @@ final class QuayGoods {
         return lowest < 1 ? Math.max(0, lowest) : 0;
     }
 
-    private static void draw(ItemStack good, RocketModel model, int part, float x, float y, RocketView site, PoseStack pose, MultiBufferSource buffers) {
+    private static void draw(ItemStack good, RocketModel model, int part, float x, float y, int lamps, RocketView site, PoseStack pose, MultiBufferSource buffers) {
         if (part < 0 || !model.isShown(part)) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
         Vector3f middle = model.world(part).transformPosition(new Vector3f(x, y + SIZE / 2, 0).div(16));
         int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(site.toWorld(middle.x, middle.y, middle.z)));
+        light = LightTexture.pack(Math.max(lamps, LightTexture.block(light)), LightTexture.sky(light));
         BakedModel look = mc.getItemRenderer().getModel(good, mc.level, null, 0);
         pose.pushPose();
         pose.mulPose(model.world(part));
@@ -97,13 +113,9 @@ final class QuayGoods {
             pose.scale(SIZE / 8, SIZE / 8, SIZE / 8);
             mc.getItemRenderer().render(good, ItemDisplayContext.FIXED, false, pose, buffers, light, OverlayTexture.NO_OVERLAY, look);
         } else {
-            for (float z : ROW) {
-                pose.pushPose();
-                pose.translate(0, 0, z / 16);
-                pose.scale(SIZE / 16, SIZE / 16, SIZE / 16);
-                mc.getItemRenderer().render(good, ItemDisplayContext.FIXED, false, pose, buffers, light, OverlayTexture.NO_OVERLAY, look);
-                pose.popPose();
-            }
+            // PoseStack.scale would shorten the normals of an uneven scale, and the front would lose its light.
+            pose.last().pose().scale(SIZE / 16, SIZE / 16, FLAT_DEPTH);
+            mc.getItemRenderer().render(good, ItemDisplayContext.FIXED, false, pose, buffers, light, OverlayTexture.NO_OVERLAY, look);
         }
         pose.popPose();
     }

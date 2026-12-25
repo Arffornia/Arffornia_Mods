@@ -54,7 +54,7 @@ public final class ToastClearance {
         }
         Minecraft mc = Minecraft.getInstance();
         // The graph fills the window with a page whose controls are not widgets.
-        if (mc.screen instanceof WebProgressionScreen) {
+        if (mc.screen instanceof WebProgressionScreen || StageTitle.isUp()) {
             return held(g);
         }
         Area keepOut = mc.screen == null ? null : keepOut(mc.screen);

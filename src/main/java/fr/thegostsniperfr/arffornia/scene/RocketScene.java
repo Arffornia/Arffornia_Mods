@@ -37,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.concurrent.atomic.AtomicLong;
@@ -49,6 +50,8 @@ import java.util.function.Consumer;
 public final class RocketScene {
     /** Shot names that start with this set the client's rocket quality. */
     public static final String PREFIX = "rocket_";
+    /** Played in real time to be listened to; every sound is logged. */
+    public static final String SOUND = PREFIX + "sound_";
     public static final String FILM = PREFIX + "film_full";
     private static final int NOON = 5000, NIGHT = 17000;
 
@@ -73,7 +76,7 @@ public final class RocketScene {
 
     /** The rocket of the live scene, for the client's log line. */
     public static Optional<RocketPad> live(ServerLevel level) {
-        return ElevatorSite.elevatorsNear(level, level.players().getFirst().blockPosition(), 200).stream().findFirst().map(SpaceElevatorBlockEntity::pad);
+        return level.players().stream().findFirst().flatMap(player -> ElevatorSite.elevatorsNear(level, player.blockPosition(), 200).stream().findFirst()).map(SpaceElevatorBlockEntity::pad);
     }
 
     static List<Shot> pictures(ServerLevel level, ServerPlayer player, BlockPos base) {
@@ -100,17 +103,76 @@ public final class RocketScene {
         return shots;
     }
 
-    /** Each size of the site at rest, loading, leaving and coming back: what to look at after a new export of the model. */
+    /**
+     * Each size of the site, by day and by night, from where players stand: what to look at after a new export of the model.
+     * The team's goods are on the quay from the first picture, so the crane carries them and the hold shows them.
+     */
     static List<Shot> levels(ServerLevel level, ServerPlayer player, BlockPos base) {
-        place(level, player, base);
+        ElevatorScene.place(level, player, controller(base), Direction.SOUTH, ElevatorPhases.LAST);
         List<Shot> shots = new ArrayList<>();
-        for (int size = 0; size <= RocketSite.LAST_LEVEL; size++) {
+        shots.add(play(base, "goods_brought_full", 0, 4, 27, 0, 2, 10, server -> {
+            elevator(server, base).resize(0);
+            goal(server, base, "levels", "iron_ingot 4", "copper_block 4", "redstone 4", "oak_planks 4");
+            hopper(server, base, 0, new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.COPPER_BLOCK, 4));
+            hopper(server, base, 3, new ItemStack(Items.REDSTONE, 4), new ItemStack(Items.OAK_PLANKS, 4));
+        }, pad -> elevator(server(level), base).wants().stream().allMatch(want -> want.missing() == 0)));
+        for (RocketSite.Level size : RocketSite.LEVELS) {
+            Timing g = Grade.GOAL.at(size.index());
+            double tip = (RocketMotion.PAD + size.tip()) / 16, hold = (RocketMotion.HOLD_Y + size.top()) / 16 + 3;
+            for (int time : new int[] {NOON, NIGHT}) {
+                String name = "rocket_level_" + size.index() + (time == NOON ? "_day_" : "_night_");
+                shots.add(shot(base, size.index(), name + "1_quay_full", -0.001, time, -5, 1.7, 27, 0, tip * 0.45, 0));
+                shots.add(shot(base, size.index(), name + "2_foot_full", -0.001, time, 2.5, 1.7, 19, 0, tip * 0.6, 0));
+                shots.add(shot(base, size.index(), name + "3_whole_full", -0.001, time, tip * 0.55, 9, tip * 0.95, 0, tip * 0.52, 0));
+                shots.add(shot(base, size.index(), name + "4_crane_full", -23.5, time, 17, hold + 4, 20, 0, hold - 2, 3));
+                shots.add(shot(base, size.index(), name + "4b_unload_full", -19.6, time, 7, hold + 2, 15, 0, hold - 2, 3));
+                shots.add(shot(base, size.index(), name + "5_door_full", -0.6, time, 4, hold + 1.5, 13, 0, hold, 0));
+                shots.add(shot(base, size.index(), name + "6_above_full", -0.001, time, 10, tip + 9, 14, 0, tip - 5, 0));
+                shots.add(shot(base, size.index(), name + "7_liftoff_full", g.liftoff + 2.5, time, -tip * 0.6, 5, tip, 0, tip * 0.7, 0));
+                if (size.boosters()) {
+                    shots.add(shot(base, size.index(), name + "8_booster_return_full", g.boostersCaught - 3, time, 30, 30, 62, 0, 52, 0));
+                    shots.add(shot(base, size.index(), name + "9_booster_catch_full", g.boostersCaught + 1, time, 26, 40, 46, 0, 46, 0));
+                }
+                shots.add(shot(base, size.index(), name + "a_ship_catch_full", g.shipCaught + 1.5, time, 26, 48, 50, 0, 56, 0));
+            }
+        }
+        return shots;
+    }
+
+    /**
+     * The site at night against the same views by day: from afar, from the quay, at lift-off and on the way back, at the
+     * best and the lowest quality; the flash of a lift-off against the clouds; then what a night view costs.
+     */
+    static List<Shot> night(ServerLevel level, ServerPlayer player, BlockPos base) {
+        ElevatorScene.place(level, player, controller(base), Direction.SOUTH, ElevatorPhases.LAST);
+        List<Shot> shots = new ArrayList<>();
+        for (int size : new int[] {0, RocketSite.LAST_LEVEL}) {
             Timing g = Grade.GOAL.at(size);
-            String name = "rocket_level_" + size + "_";
-            shots.add(shot(base, size, name + "1_idle_full", -0.001, NOON, 44, 14, 76, 0, 40, 0));
-            shots.add(shot(base, size, name + "2_load_full", -25, NOON, 26, 14, 40, 0, 26, 4));
-            shots.add(shot(base, size, name + "3_liftoff_full", g.liftoff + 2.5, NOON, -46, 6, 70, 0, 42, 0));
-            shots.add(shot(base, size, name + "4_catch_full", g.shipCaught + 1.5, NOON, 34, 60, 52, 0, 56, 0));
+            double tip = (RocketMotion.PAD + RocketSite.level(size).tip()) / 16;
+            for (int time : new int[] {NOON, NIGHT}) {
+                String name = "rocket_night_" + size + (time == NOON ? "_day_" : "_night_");
+                shots.add(shot(base, size, name + "1_far_full", -0.001, time, 105, 4, 150, 0, tip * 0.6, 0));
+                shots.add(shot(base, size, name + "2_whole_full", -0.001, time, tip * 0.55, 9, tip * 0.95, 0, tip * 0.52, 0));
+                shots.add(shot(base, size, name + "3_quay_full", -0.001, time, -5, 1.7, 27, 0, tip * 0.45, 0));
+                shots.add(shot(base, size, name + "4_back_full", -0.001, time, -34, 12, -52, 0, tip * 0.5, 0));
+                shots.add(shot(base, size, name + "5_deck_full", -0.001, time, 15, 30, 17, 0, 24, 0));
+                shots.add(shot(base, size, name + "6_liftoff_full", g.liftoff + 2.5, time, -tip * 0.6, 5, tip, 0, tip * 0.7, 0));
+                shots.add(shot(base, size, name + "7_blast_full", g.liftoff - 0.2, time, 26, 3, 44, 0, 24, 0));
+                shots.add(shot(base, size, name + "8_return_full", (size == 0 ? g.shipCaught : g.boostersCaught) - 2, time, 30, 30, 62, 0, 52, 0));
+                shots.add(shot(base, size, name + "9_ship_catch_full", g.shipCaught + 1.5, time, 26, 48, 50, 0, 56, 0));
+            }
+            shots.add(shot(base, size, "rocket_night_" + size + "_night_2_whole_small", -0.001, NIGHT, tip * 0.55, 9, tip * 0.95, 0, tip * 0.52, 0));
+            shots.add(shot(base, size, "rocket_night_" + size + "_night_6_liftoff_small", g.liftoff + 2.5, NIGHT, -tip * 0.6, 5, tip, 0, tip * 0.7, 0));
+        }
+        Timing g = Grade.GOAL.at(LEVEL);
+        for (int side : new int[] {-1, 1}) {
+            shots.add(shot(base, "rocket_night_clouds_" + (side < 0 ? "left" : "right") + "_full", g.liftoff + 0.7, NOON, side * 24, 1.7, 9, side * 13, 22, 0));
+        }
+        shots.add(shot(base, "rocket_warm_full" + Shot.FPS_SUFFIX, g.liftoff + 1.2, NIGHT, 18, 3, 30, 0, 24, 0));
+        for (String quality : List.of("off", "small", "full")) {
+            shots.add(shot(base, RocketSite.LAST_LEVEL, "rocket_night_idle_" + quality + Shot.FPS_SUFFIX, -0.001, NIGHT, 30, 6, 40, 0, 34, 0));
+            shots.add(shot(base, RocketSite.LAST_LEVEL, "rocket_night_launch_" + quality + Shot.FPS_SUFFIX, g.liftoff + 1.2, NIGHT, 18, 3, 30, 0, 24, 0));
+            shots.add(shot(base, RocketSite.LAST_LEVEL, "rocket_day_launch_" + quality + Shot.FPS_SUFFIX, g.liftoff + 1.2, NOON, 18, 3, 30, 0, 24, 0));
         }
         return shots;
     }
@@ -175,6 +237,12 @@ public final class RocketScene {
                 shots.add(shot(base, "rocket_launch_" + quality + Shot.FPS_SUFFIX, g.liftoff + 1.2, NOON, 18, 3, 30, 0, 24, 0));
                 shots.add(shot(base, "rocket_catch_" + quality + Shot.FPS_SUFFIX, g.boostersCaught - 3, NOON, 13, 54, 40, 0, 52, 0));
             }
+        }
+        // The tallest site has the most faces.
+        double tip = RocketSite.level(RocketSite.LAST_LEVEL).tip() / 16;
+        for (String quality : List.of("small", "full")) {
+            shots.add(shot(base, RocketSite.LAST_LEVEL, "rocket_tallest_idle_" + quality + Shot.FPS_SUFFIX, -0.001, NOON, 30, 6, 40, 0, tip * 0.6, 0));
+            shots.add(shot(base, RocketSite.LAST_LEVEL, "rocket_tallest_quay_" + quality + Shot.FPS_SUFFIX, -0.001, NOON, -5, 1.7, 27, 0, tip * 0.45, 0));
         }
         shots.add(shot(base, "rocket_idle_full_x4" + Shot.FPS_SUFFIX, -0.001, NOON, 30, 6, 40, 0, 34, 0));
         // Standing in the smoke, where every pixel is covered by cubes several times over.
@@ -319,6 +387,35 @@ public final class RocketScene {
                 live(base, "6_elsewhere", server -> { }),
                 live(base, "7_back_late", server -> { }),
                 live(base, "8_typed_hold", server -> { }));
+    }
+
+    /** A whole flight of the biggest size heard from the foot of the tower, then from far away, then its start in the guided view. */
+    static List<Shot> sound(ServerLevel level, ServerPlayer player, BlockPos base) {
+        place(level, player, base);
+        List<Shot> shots = new ArrayList<>();
+        for (double when : new double[] {0, 9.5, 12, 16.5, 31.5, 43.5, 90, 146, 156, 200, 225, 265, 311, 319}) {
+            shots.add(heard(base, "near", when, 20));
+        }
+        for (double when : new double[] {0, 9.5, 13, 43.5, 90, 146, 158}) {
+            shots.add(heard(base, "far", when, 150));
+        }
+        for (double when : new double[] {0, 12, 20}) {
+            shots.add(heard(base, "guided", when, 20));
+        }
+        return shots;
+    }
+
+    /** The picture is taken {@code when} seconds after the lever, which the first one pulls. */
+    private static Shot heard(BlockPos base, String from, double when, double away) {
+        Vec3 foot = Vec3.atLowerCornerOf(base);
+        return new Shot(SOUND + from + String.format(Locale.ROOT, "_%05.1f", when), foot.add(0, 3, away), foot.add(0, 30, 0), Optional.empty(),
+                server -> seconds(server, base) >= when, server -> {
+            if (when == 0) {
+                server.overworld().setDayTime(NOON);
+                elevator(server, base).pad().setShow(RocketShow.at(Size.STAGE, LEVEL, server.overworld().getGameTime() + 100));
+                elevator(server, base).flightChanged();
+            }
+        }, true);
     }
 
     private static Shot live(BlockPos base, String name, Consumer<MinecraftServer> before) {

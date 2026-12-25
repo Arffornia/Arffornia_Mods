@@ -8,8 +8,6 @@ import fr.thegostsniperfr.arffornia.sound.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.SectionPos;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
@@ -20,7 +18,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** The sounds of the formed machines around the player, played by the client from the state the server already sends. */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
@@ -29,6 +29,9 @@ public final class MachineSounds {
     private static final double HEARD_WITHIN = 24;
     private static final int LOOK_EVERY = 20, CHUNKS_AROUND = 2, RETRY_TICKS = 20;
     private static final int QUIET_AT_LEAST = 400, QUIET_AT_MOST = 900;
+
+    /** However many machines work in one room, this many are heard, the nearest ones, and together about as loud as one. */
+    static final int MOST_AT_WORK = 3;
 
     /** @param fadeIn ticks the loop takes to rise under the end of the start sound */
     private record Kind(ArfSound idle, ArfSound start, ArfSound working, ArfSound stop, MachineCycle.Lengths lengths, int fadeIn) {
@@ -60,7 +63,27 @@ public final class MachineSounds {
             lookAround(level, mc.player.position());
         }
         voices.entrySet().removeIf(entry -> !isHeard(entry.getKey()));
+        choose(mc.player.position());
         voices.values().forEach(voice -> voice.tick(level));
+    }
+
+    private static void choose(Vec3 listener) {
+        List<Voice> working = voices.values().stream().filter(voice -> voice.machine.working()).toList();
+        List<Voice> resting = voices.values().stream().filter(voice -> !voice.machine.working() && !voice.machine.blocked()).toList();
+        Set<Voice> heard = NearestFew.of(working, voice -> voice.distance(listener), voice -> voice.isHeardWorking, MOST_AT_WORK);
+        Set<Voice> atRest = NearestFew.of(resting, voice -> voice.distance(listener), voice -> voice.isHeardResting, 1);
+        float share = share(heard.size());
+        voices.values().forEach(voice -> {
+            voice.wasHeardWorking = voice.isHeardWorking;
+            voice.isHeardWorking = heard.contains(voice);
+            voice.isHeardResting = atRest.contains(voice);
+            voice.share = share;
+        });
+    }
+
+    /** How loud each of a few machines is, so that all of them carry the power of one. */
+    static float share(int machines) {
+        return (float) (1 / Math.sqrt(Math.max(1, machines)));
     }
 
     private static void lookAround(ClientLevel level, Vec3 around) {
@@ -96,6 +119,10 @@ public final class MachineSounds {
         private final MultiblockMachineBlockEntity machine;
         private final Kind kind;
         private final MachineCycle cycle;
+        private boolean isHeardWorking;
+        private boolean wasHeardWorking;
+        private boolean isHeardResting;
+        private float share = 1;
         @Nullable
         private MachineSound loop;
         private long askedAt;
@@ -106,16 +133,21 @@ public final class MachineSounds {
             cycle = new MachineCycle(kind.lengths(), () -> machine.getLevel().getRandom().nextIntBetweenInclusive(QUIET_AT_LEAST, QUIET_AT_MOST));
         }
 
+        double distance(Vec3 listener) {
+            return machine.bounds().getCenter().distanceTo(listener);
+        }
+
         void tick(ClientLevel level) {
             MachineCycle.Moment moment = cycle.tick(machine.working());
-            if (moment == MachineCycle.Moment.REST) {
-                Minecraft.getInstance().getSoundManager().play(new MachineSound(machine, kind.idle(), false, 10, kind.lengths().rest() - 10));
-            } else if (moment != null) {
-                Vec3 at = machine.bounds().getCenter();
-                SoundEvent sound = ModSounds.get(moment == MachineCycle.Moment.START ? kind.start() : kind.stop());
-                level.playLocalSound(at.x, at.y, at.z, sound, SoundSource.BLOCKS, 1, 1, false);
+            if (moment == MachineCycle.Moment.REST && isHeardResting) {
+                play(new MachineSound(kind.idle(), false, 10, kind.lengths().rest() - 10, () -> isHeardResting ? 1 : 0));
+            } else if (moment == MachineCycle.Moment.START && isHeardWorking) {
+                play(new MachineSound(kind.start(), false, 1, Integer.MAX_VALUE, () -> isHeardWorking ? share : 0));
+            } else if (moment == MachineCycle.Moment.STOP && wasHeardWorking) {
+                float loudness = share;
+                play(new MachineSound(kind.stop(), false, 1, Integer.MAX_VALUE, () -> machine.working() ? 0 : loudness));
             }
-            if (cycle.isLooping()) {
+            if (cycle.isLooping() && isHeardWorking) {
                 keepLooping(level.getGameTime());
             }
         }
@@ -124,32 +156,42 @@ public final class MachineSounds {
             if (loop != null && (!loop.isStopped() && tick - askedAt < RETRY_TICKS || Minecraft.getInstance().getSoundManager().isActive(loop))) {
                 return;
             }
-            loop = new MachineSound(machine, kind.working(), true, kind.fadeIn(), Integer.MAX_VALUE);
+            loop = new MachineSound(kind.working(), true, kind.fadeIn(), Integer.MAX_VALUE, () -> isHeardWorking ? share * cycle.loudness() : 0);
             askedAt = tick;
-            Minecraft.getInstance().getSoundManager().play(loop);
+            play(loop);
+        }
+
+        private static void play(MachineSound sound) {
+            Minecraft.getInstance().getSoundManager().play(sound);
+        }
+
+        private final class MachineSound extends FadingSound {
+            private final Loudness loudness;
+            private int ticksLeft;
+
+            MachineSound(ArfSound sound, boolean looping, int fadeIn, int ticks, Loudness loudness) {
+                super(ModSounds.get(sound), looping, fadeIn);
+                this.loudness = loudness;
+                ticksLeft = ticks;
+                moveTo(position());
+                if (fadeIn <= 1) {
+                    volume = loudness.now();
+                }
+            }
+
+            @Override
+            protected float wantedVolume() {
+                return ticksLeft-- > 0 && isHeard(machine) ? loudness.now() : 0;
+            }
+
+            @Override
+            protected Vec3 position() {
+                return machine.bounds().getCenter();
+            }
         }
     }
 
-    /** The loop is heard only while the machine works, the sound of rest only while it does not. */
-    private static final class MachineSound extends FadingSound {
-        private final MultiblockMachineBlockEntity machine;
-        private int ticksLeft;
-
-        MachineSound(MultiblockMachineBlockEntity machine, ArfSound sound, boolean working, int fadeIn, int ticks) {
-            super(ModSounds.get(sound), working, fadeIn);
-            this.machine = machine;
-            ticksLeft = ticks;
-            moveTo(position());
-        }
-
-        @Override
-        protected float wantedVolume() {
-            return ticksLeft-- > 0 && isHeard(machine) && machine.working() == looping ? 1 : 0;
-        }
-
-        @Override
-        protected Vec3 position() {
-            return machine.bounds().getCenter();
-        }
+    private interface Loudness {
+        float now();
     }
 }

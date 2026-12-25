@@ -16,6 +16,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket;
 import fr.thegostsniperfr.arffornia.tutorial.SandboxMilestones;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialBot;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
@@ -388,6 +389,34 @@ public final class TutorialContentGameTests {
         TutorialState state = player.getData(ModAttachments.TUTORIALS);
         helper.assertTrue(!state.tipSeen(tip("claim_entered")), "builder tips are off");
         helper.assertTrue(state.tipSeen(tip("team_joined")), "team tips stay on");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void aPlayerWhoKnowsModpacksEndsTheBasicTipsAtOnce(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        TriggerBus.fire(player, TriggerEvent.of("interact_block", Map.of("block", "minecraft:crafting_table")));
+        helper.assertTrue(player.getData(ModAttachments.TUTORIALS).tipSeen(tip("recipe_lookup")), "the first basic tip shows");
+
+        TutorialUi.request(player, ServerboundTutorialRequestPacket.Request.TIPS_KNOWN, "basics");
+        TriggerBus.fire(player, TriggerEvent.of("player_died", Map.of("damage_type", "minecraft:fall")));
+        TriggerBus.fire(player, TriggerEvent.of("team_joined"));
+
+        TutorialState state = player.getData(ModAttachments.TUTORIALS);
+        helper.assertTrue(!state.tipSeen(tip("grave")), "no basic tip after that");
+        helper.assertTrue(state.tipSeen(tip("team_joined")), "the server's own tips stay on");
+        leaveServer(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void onlyAnotherTeamsLandSaysItIsProtected(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+
+        TriggerBus.fire(player, TriggerEvent.of("claim_entered", Map.of("foreign", false, "own", true)));
+
+        helper.assertTrue(!player.getData(ModAttachments.TUTORIALS).tipSeen(tip("claim_entered")), "a player's own land needs no warning");
         leaveServer(player);
         helper.succeed();
     }

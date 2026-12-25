@@ -17,7 +17,7 @@ there. Build near your team so you can share materials.
 
 ## Claim your land
 
-Open the map (FTB Chunks) and select chunks to claim them for your team. Nobody outside your team can break or
+Open the map with `M`, press `C`, then drag with the left button over the squares to claim for your team. Nobody outside your team can break or
 place blocks there.
 
 ## Cutting stone

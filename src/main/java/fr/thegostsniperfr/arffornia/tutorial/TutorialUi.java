@@ -342,6 +342,16 @@ public final class TutorialUi implements TutorialHooks {
                 session.map(s -> s.def().key()).orElse(""), session.map(s -> s.def().space().isInstanced()).orElse(false), tab, otherLeader(player));
     }
 
+    /** False for a category no tip has. */
+    private static boolean switchTips(ServerPlayer player, String category, boolean on) {
+        if (menuPacket(player, "").categories().stream().noneMatch(c -> c.id().equals(category))) {
+            return false;
+        }
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withCategory(category, on));
+        TutorialTelemetry.tipCategoryChanged(player, category, on);
+        return true;
+    }
+
     private static void notice(ServerPlayer player, Tutorials.Begin begin) {
         String key = switch (begin.outcome()) {
             case ALREADY_IN -> "gui.arffornia.tutorial.notice.already_in";
@@ -431,10 +441,13 @@ public final class TutorialUi implements TutorialHooks {
             }
             case SKIP_STEP -> Tutorials.skipStep(player);
             case TIPS_ON, TIPS_OFF -> {
-                if (menuPacket(player, "").categories().stream().anyMatch(c -> c.id().equals(arg))) {
-                    player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).withCategory(arg, request == Request.TIPS_ON));
-                    TutorialTelemetry.tipCategoryChanged(player, arg, request == Request.TIPS_ON);
+                if (switchTips(player, arg, request == Request.TIPS_ON)) {
                     send(player, menuPacket(player, "settings"));
+                }
+            }
+            case TIPS_KNOWN -> {
+                if (switchTips(player, arg, false)) {
+                    notice(player, ServerLang.translatable("gui.arffornia.tutorial.notice.tips_known", Component.keybind("key.arffornia.tutorial_menu")));
                 }
             }
             case QUEUE_GO -> {

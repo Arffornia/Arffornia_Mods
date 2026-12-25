@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.tutorial;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.TutorialConfig;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
@@ -94,8 +96,18 @@ public final class TutorialPlotGuards {
         if (TutorialDimension.isIn(event.getPlayer()) && !isAuthor(event.getPlayer())) {
             event.setCanceled(true);
             // add, not placeItemBackInInventory: with a full inventory that drops again and re-enters this handler.
-            event.getPlayer().getInventory().add(event.getEntity().getItem());
+            ItemStack stack = event.getEntity().getItem();
+            event.getPlayer().getInventory().add(stack);
+            if (!stack.isEmpty() && event.getPlayer() instanceof ServerPlayer player && holdsOwnInventory(player)) {
+                LootStash.add(player, List.of(stack));
+                LootStash.tellWhatNeedsRoom(player);
+            }
         }
+    }
+
+    /** While their inventory is saved, what they hold is the plot's, and the stash would take it home. */
+    private static boolean holdsOwnInventory(ServerPlayer player) {
+        return player.getData(ModAttachments.TUTORIALS).savedInventory().filter(SavedInventory::hasItems).isEmpty();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.help.HelpSearch.Entry;
 import fr.thegostsniperfr.arffornia.client.help.HelpSearch.Kind;
 import fr.thegostsniperfr.arffornia.help.NextStep.Show;
+import fr.thegostsniperfr.arffornia.recipe.RecipeResults;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -18,7 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.stream.Collectors;
 
 /** What {@link HelpSearch} looks through on this client, in its language: topics, our guide, and every item with a recipe. */
 public final class HelpIndex {
@@ -108,9 +108,7 @@ public final class HelpIndex {
         if (level == null) {
             return List.of();
         }
-        return level.getRecipeManager().getRecipes().stream().map(recipe -> recipe.value().getResultItem(level.registryAccess()))
-                .filter(result -> result != null && !result.isEmpty()).map(ItemStack::getItem).collect(Collectors.toSet()).stream()
-                .map(HelpIndex::recipe).toList();
+        return RecipeResults.madeBy(level.getRecipeManager().getRecipes(), level.registryAccess()).stream().map(HelpIndex::recipe).toList();
     }
 
     private static Entry recipe(Item item) {

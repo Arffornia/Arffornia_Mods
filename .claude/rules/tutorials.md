@@ -45,7 +45,7 @@ paths:
   clear then paste over ticks; queue with a 30 s `roomReady` offer; plots of disconnected members held 2 min). Entering
   writes `SavedInventory` (inventory, Curios slots, XP, position) into the `arffornia:tutorials` attachment **before** the swap (same player file as the
   inventory, so a crash cannot split them); every way out (leave, disconnect, server stop, `/kill`, login with a save
-  present) goes through `PlotAllocator.restore`. `TutorialPlotGuards` refuse entry to non-members, any exit not made by
+  present) goes through `PlotAllocator.restore`. An accessory whose slot is gone and that finds no room waits in `LootStash`, told on the way home; a plot's own items never go there. `TutorialPlotGuards` refuse entry to non-members, any exit not made by
   the allocator, blocked commands (`tutorial.blockedCommands`), drops, the ender chest, damage, mobs and blocks outside
   the `arffornia:tutorial_editable` tag. Targeting and delivering in the dimension go to the session's sandbox
   (`TutorialSandbox`), never to the website; achievements ignore the dimension except `tutorial_completed`. The

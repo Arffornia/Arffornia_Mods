@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.recipe.RecipeResults;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -110,7 +111,7 @@ public final class RecipeProgress {
     }
 
     private static Item resultItem(RecipeHolder<CraftingRecipe> recipe, Player player) {
-        return recipe.value().getResultItem(player.level().registryAccess()).getItem();
+        return RecipeResults.of(recipe, player.level().registryAccess()).getItem();
     }
 
     private static boolean sameItems(Ingredient a, Ingredient b) {

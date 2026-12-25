@@ -100,3 +100,4 @@ paths:
   completed again gives nothing more, only `/arffornia admin reset` (all) lets a team earn its gifts again. A gift
   added later is not given to teams that already passed its milestone. Look at the messages with
   `make scene SCENE=gifts SCENE_LANG=en_us|fr_fr`. GameTests: `MilestoneGiftGameTests`.
+- Code that goes through every recipe of the pack reads results with `RecipeResults.of`: a recipe of another mod may throw, and is then passed over and logged once.

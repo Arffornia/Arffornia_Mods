@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.compat.curios;
 
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.shop.InventoryRoom;
+import fr.thegostsniperfr.arffornia.shop.LootStash;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -9,6 +12,8 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /** Saves, empties and refills the Curios slots of a player. Only call when Curios is loaded. */
@@ -58,11 +63,12 @@ public final class AccessorySlots {
 
     /**
      * Replaces what the player wears with {@code saved}. A slot that another accessory opened is gone while that one is
-     * off, so what no longer has its slot goes to the inventory.
+     * off, so what no longer has its slot goes to the inventory, and to the {@link LootStash} when that is full.
      */
     public static void load(ServerPlayer player, ListTag saved) {
         clear(player);
         Map<String, ICurioStacksHandler> worn = slotsOf(player);
+        List<ItemStack> withoutSlot = new ArrayList<>();
         for (Tag tag : saved) {
             CompoundTag entry = (CompoundTag) tag;
             ItemStack stack = ItemStack.parseOptional(player.registryAccess(), entry.getCompound("item"));
@@ -72,8 +78,13 @@ public final class AccessorySlots {
             if (stacks != null && slot < stacks.getSlots()) {
                 stacks.setStackInSlot(slot, stack);
             } else {
-                player.getInventory().placeItemBackInInventory(stack);
+                withoutSlot.add(stack);
             }
+        }
+        List<ItemStack> refused = InventoryRoom.give(player.getInventory(), withoutSlot);
+        if (!refused.isEmpty()) {
+            LootStash.add(player, refused);
+            Arffornia.LOGGER.info("Accessories of {} have no slot and no room, they wait in the stash: {}", player.getName().getString(), refused);
         }
     }
 }

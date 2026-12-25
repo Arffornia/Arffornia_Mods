@@ -97,7 +97,7 @@
   "gui.arffornia.space_elevator.module_opens": "Module et objectifs ouvrent l'étape suivante.",
   "gui.arffornia.space_elevator.module_done": "Module livré. Termine des objectifs.",
   "gui.arffornia.space_elevator.module_complete": "Module livré. Rien d'autre à y mettre.",
-  "gui.arffornia.space_elevator.module_goal_before": "D'abord l'objectif « %s » : il ouvre la machine de ces pièces. Elle prend de l'oxygène, tiré de l'eau.",
+  "gui.arffornia.space_elevator.module_goal_before": "D'abord l'objectif « %s » : il ouvre la machine de ces pièces. Elle prend de l'oxygène, tiré de l'eau.",
   "gui.arffornia.space_elevator.deliver": "Livrer",
   "gui.arffornia.space_elevator.deliver_tooltip": "Prend les objets du module dans ton inventaire et dans le stock de l'ascenseur. Le quai les prend aussi, à la main ou par un tuyau devant l'ouverture de ses ports.",
   "chat.arffornia.ae2.pattern_locked": "Modèle non encodé. Recette verrouillée pour ton équipe : %1$s. %2$s",

@@ -14,7 +14,6 @@ import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import fr.thegostsniperfr.arffornia.progression.PlayerRefreshRetries;
-import fr.thegostsniperfr.arffornia.progression.Progressions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -30,7 +29,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Mirrors each player's FTB party team to the backend. Every call states the full current team with the time it
- * was observed, so lost or reordered calls are repaired by the next one (team change or login).
+ * was observed, so lost or reordered calls are repaired by the next one (team change or login). Departures are also
+ * saved and sent again with their own time ({@link TeamDepartureSender}).
  */
 public class FTBTeamsEventHandler {
 
@@ -46,24 +46,21 @@ public class FTBTeamsEventHandler {
         UUID playerUuid = event.getPlayer().getUUID();
         Team team = event.getTeam();
         Arffornia.LOGGER.info("Player {} joined party team {}", playerUuid, team.getId());
+        long joinedAt = System.currentTimeMillis();
         TriggerBus.fire(event.getPlayer(), TriggerEvent.of("team_joined"));
         PlayerRefreshRetries.afterTeamSync(event.getPlayer(),
-                ProgressionBackends.get().syncPlayerTeam(playerUuid, team.getId(), team.getName().getString(), team.getOwner(), System.currentTimeMillis()));
+                TeamDepartureSender.afterDepartures(event.getPlayer().server, playerUuid, () ->
+                        ProgressionBackends.get().syncPlayerTeam(playerUuid, team.getId(), team.getName().getString(), team.getOwner(), joinedAt)));
     }
 
     public void onPlayerLeftTeam(PlayerLeftPartyTeamEvent event) {
         ServerPlayer player = event.getPlayer();
         UUID playerUuid = event.getPlayerId();
         Arffornia.LOGGER.info("Player {} left a party team", playerUuid);
-        CompletableFuture<Boolean> sync = ProgressionBackends.get().syncPlayerTeam(playerUuid, null, null, null, System.currentTimeMillis());
+        MinecraftServer server = player != null ? player.server : ServerLifecycleHooks.getCurrentServer();
+        CompletableFuture<Boolean> sync = TeamDepartureSender.left(server, playerUuid, System.currentTimeMillis());
         if (player != null) {
             PlayerRefreshRetries.afterTeamSync(player, sync);
-            return;
-        }
-        // Kicked while offline: the left team may now be retired, and only the stored progressions say which it was.
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null) {
-            sync.thenAcceptAsync(success -> Progressions.refreshAll(server), server);
         }
     }
 
@@ -81,8 +78,12 @@ public class FTBTeamsEventHandler {
                 List.of(Component.translatable("toast.arffornia.team_given_away.stays"), Component.translatable("toast.arffornia.team_given_away.undo", newOwner))));
     }
 
-    /** Sends the player's current party team. Call on the server thread so the read and the timestamp agree. */
-    public static CompletableFuture<Boolean> syncCurrentTeam(UUID playerUuid) {
+    /** Sends the player's current party team, after the departures the website does not have yet. Call on the server thread. */
+    public static CompletableFuture<Boolean> syncCurrentTeam(MinecraftServer server, UUID playerUuid) {
+        return TeamDepartureSender.afterDepartures(server, playerUuid, () -> sendCurrentTeam(playerUuid));
+    }
+
+    private static CompletableFuture<Boolean> sendCurrentTeam(UUID playerUuid) {
         if (!FTBTeamsAPI.api().isManagerLoaded()) return CompletableFuture.completedFuture(false);
 
         Optional<Team> party = FTBTeamsAPI.api().getManager().getTeamForPlayerID(playerUuid).filter(Team::isPartyTeam);

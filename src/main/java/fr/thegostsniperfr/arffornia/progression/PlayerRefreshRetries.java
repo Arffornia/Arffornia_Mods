@@ -53,7 +53,7 @@ public final class PlayerRefreshRetries {
     private PlayerRefreshRetries() {
     }
 
-    static long delayTicks(int failures) {
+    public static long delayTicks(int failures) {
         return Math.min(MAX_RETRY_TICKS, (long) FIRST_RETRY_TICKS << Math.min(failures - 1, 16));
     }
 
@@ -163,7 +163,7 @@ public final class PlayerRefreshRetries {
 
     private static CompletableFuture<Boolean> currentTeamSync(ServerPlayer player) {
         return ModList.get().isLoaded("ftbteams")
-                ? FTBTeamsEventHandler.syncCurrentTeam(player.getUUID())
+                ? FTBTeamsEventHandler.syncCurrentTeam(player.server, player.getUUID())
                 : CompletableFuture.completedFuture(true);
     }
 

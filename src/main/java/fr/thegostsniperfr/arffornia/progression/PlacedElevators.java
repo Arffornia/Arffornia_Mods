@@ -72,6 +72,15 @@ public final class PlacedElevators extends SavedData {
         }
     }
 
+    /** The Elevators of {@code from} are {@code to}'s from now on. */
+    void move(long from, long to) {
+        Map<GlobalPos, Site> moved = placed.remove(from);
+        if (moved != null) {
+            placed.computeIfAbsent(to, id -> new LinkedHashMap<>()).putAll(moved);
+            setDirty();
+        }
+    }
+
     public void setPhase(GlobalPos pos, int phase) {
         change(pos, site -> new Site(phase, site.colour()));
     }

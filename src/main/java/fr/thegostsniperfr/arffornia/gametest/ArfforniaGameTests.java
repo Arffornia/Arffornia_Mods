@@ -464,6 +464,24 @@ public final class ArfforniaGameTests {
         });
     }
 
+    @GameTest(template = PLATFORM)
+    public static void aMachineFollowsItsProgressionIntoTheOneTheWebsiteJoinedItTo(GameTestHelper helper) {
+        int alone = GameTestIds.next();
+        long team = GameTestIds.next();
+        FakePlayer owner = playerNearMachine(helper, "founder" + alone);
+        SpaceElevatorBlockEntity be = placeElevator(helper, owner, alone);
+        knowProgression(helper, team);
+        setActiveProgression(owner, team);
+
+        fake().mergeProgressions(alone, team);
+        Progressions.refreshProgression(helper.getLevel().getServer(), alone);
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(be.getLinkedProgressionId() == team, "Elevator should now be linked to " + team + ", got " + be.getLinkedProgressionId());
+            helper.assertTrue(MachineProgressions.checkUse(owner, be.getLinkedProgressionId()), "Its owner should still be able to use it");
+        });
+    }
+
     /** A player whose website link is {@code oldTeam}, whose next team sync moves them to {@code newTeam}, while the website is down. */
     private static FakePlayer playerChangingTeamDuringAnOutage(GameTestHelper helper, String name, long oldTeam, long newTeam) {
         FakePlayer player = playerNearMachine(helper, name + newTeam);

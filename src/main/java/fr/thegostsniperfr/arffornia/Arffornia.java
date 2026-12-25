@@ -205,7 +205,7 @@ public class Arffornia {
         this.rewardHandler.onPlayerJoined(player);
         Quests.onJoin(player);
         CompletableFuture<Boolean> teamSynced = ModList.get().isLoaded("ftbteams")
-                ? FTBTeamsEventHandler.syncCurrentTeam(player.getUUID())
+                ? FTBTeamsEventHandler.syncCurrentTeam(player.server, player.getUUID())
                 : CompletableFuture.completedFuture(true);
         PlayerRefreshRetries.afterTeamSync(player, teamSynced);
     }

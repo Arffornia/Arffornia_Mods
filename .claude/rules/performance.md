@@ -28,6 +28,10 @@ paths:
 - `make perf-models`: cube and bone budgets for `geo/block/<id>` (world), `geo/block/lod/<id>` (distance LOD, at most
   30 % of the world model) and `geo/gui/<id>` (GUI cutaway, drawn only by screens: `geo/gui/` named in Java outside
   `client/screen/` fails, and a model with `gui` in its path outside `geo/gui/` fails).
+- `make perf-textures`: memory of every picture of ours, faces of every model, computed from the files (nothing measured).
+- The block atlas takes every picture under `textures/block/`. A GeckoLib machine skin and its glow mask are not drawn
+  from it: list a new machine in `assets/minecraft/atlases/blocks.json`. The glow layer draws only the cubes with a lit
+  pixel (`GlowingCubes`).
 - A new ticking block entity type needs a budget entry, or the gate fails. A budget is raised only in a PR that says
   why. A known problem gets a waiver (a ratchet with its issue), never a raised budget.
 - Rules: parts never tick; masters sleep when idle; no `getBlockEntity`/`getBlockState` on a position not proven

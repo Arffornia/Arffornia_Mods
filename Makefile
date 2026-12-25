@@ -2,7 +2,7 @@
 GRADLE ?= ./gradlew
 GRADLE_ARGS ?= --no-daemon -Dorg.gradle.jvmargs=-Xmx2g
 
-.PHONY: rocket-model rocket-demo rocket-demo-check scene-gifs scene-gpu perf perf-check perf-models perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
+.PHONY: rocket-model rocket-demo rocket-demo-check scene-gifs scene-gpu perf perf-check perf-models perf-textures perf-client check build test gametest lint data run-client run-server clean screens screens-approve scene achievement-screens tutorial-screens ponder-screens station-screens zone zone-preview spawn-preview capsule-preview playthrough playthrough-deps webgui-runtime gui-lint gui-lint-check
 
 ## check: what CI runs (compile + unit tests + jar)
 check:
@@ -353,6 +353,10 @@ perf-check:
 ## perf-models: cube and bone budgets of every GeckoLib model (world, distance LOD, GUI cutaway), and no GUI model in a world renderer
 perf-models:
 	python3 tools/perf/check.py models src/main/resources/assets/arffornia src/main/java
+
+## perf-textures: what our pictures and models cost on the card, computed from the files (needs python3 with numpy and Pillow)
+perf-textures:
+	python3 tools/perf/textures.py src/main/resources/assets/arffornia src/generated/resources/assets/arffornia
 
 ## perf-client: frame times of the perf scene on the real GPU (headless weston on the NVIDIA GLX, tools/perf/gpu-run.sh) into PERF_OUT/client.json; local only
 perf-client:

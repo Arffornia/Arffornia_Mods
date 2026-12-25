@@ -12,6 +12,7 @@ import fr.thegostsniperfr.arffornia.multiblock.LinkedUnitsShape;
 import fr.thegostsniperfr.arffornia.multiblock.LinkedUnitsShape.Problem;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinition;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPlan;
 import fr.thegostsniperfr.arffornia.multiblock.Multiblocks;
 import fr.thegostsniperfr.arffornia.multiblock.PortBlock;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -264,12 +265,21 @@ public final class AlloyFurnaceGameTests {
 
     @GameTest(template = PLATFORM)
     public static void kilnWithAMissingBrickStopsTheFurnaceForming(GameTestHelper helper) {
-        build(helper, WEST, EAST);
+        build(helper, WEST, EAST, SOUTH);
         helper.setBlock(EAST.brick(), Blocks.AIR);
 
         assertProblem(helper, Problem.Kind.UNIT_INCOMPLETE);
         helper.assertTrue(shape(helper).missing(helper.getLevel(), helper.absolutePos(CRUCIBLE), Direction.NORTH).size() == 1,
                 "The hologram should show the one missing brick");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void theAlloyFurnacePlanHasAKilnForEachMetalOfGunmetal(GameTestHelper helper) {
+        MultiblockPlan plan = MultiblockPlan.of(MultiblockDefinitions.forTrigger(helper.getLevel(), ModBlocks.ALLOY_CRUCIBLE.get()).orElseThrow());
+
+        helper.assertTrue(plan.counts().get(ModBlocks.SMELTER_CONTROLLER.get()) == 3, "Three kilns expected, got " + plan.counts());
+        helper.assertTrue(plan.forms(), "The plan should form as drawn");
         helper.succeed();
     }
 

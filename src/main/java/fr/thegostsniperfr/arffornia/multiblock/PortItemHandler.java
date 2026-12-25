@@ -1,6 +1,8 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
+import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.SideMode;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
@@ -13,11 +15,15 @@ final class PortItemHandler implements IItemHandler {
     private final MultiblockPartBlockEntity part;
     private final PortKind kind;
     private final SideMode mode;
+    /** The side of the port this is reached through; null for a hand. */
+    @Nullable
+    private final Direction face;
 
-    PortItemHandler(MultiblockPartBlockEntity part, PortKind kind, SideMode mode) {
+    PortItemHandler(MultiblockPartBlockEntity part, PortKind kind, SideMode mode, @Nullable Direction face) {
         this.part = part;
         this.kind = kind;
         this.mode = mode;
+        this.face = face;
     }
 
     @Nullable
@@ -47,7 +53,10 @@ final class PortItemHandler implements IItemHandler {
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
         IItemHandler target = target();
-        return target != null && slot < target.getSlots() ? target.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+        if (target == null || slot >= target.getSlots() || face == Direction.DOWN && part.isOverAFireboxHopper() && !MachineBlockEntity.isFuel(target.getStackInSlot(slot))) {
+            return ItemStack.EMPTY;
+        }
+        return target.extractItem(slot, amount, simulate);
     }
 
     @Override

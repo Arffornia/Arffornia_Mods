@@ -315,6 +315,29 @@ public final class PortFacesGameTests {
         helper.succeedWhen(() -> helper.assertTrue(hopper.countItem(Items.IRON_INGOT) == 4, "The hopper takes nothing"));
     }
 
+    /** The line of the first lesson: the Smelter's charcoal feeds a Firebox, and its steel must not get stuck on the way. */
+    @GameTest(template = FIELD, batch = BATCH, timeoutTicks = 200)
+    public static void aHopperIntoAFireboxLeavesTheSteelInTheSmelterAndTakesTheCharcoal(GameTestHelper helper) {
+        Built built = smelter(helper);
+        BlockPos under = built.beside(PortKind.ITEM_OUTPUT, Direction.DOWN);
+        built.level().setBlockAndUpdate(under.west(), ModBlocks.FIREBOX.get().defaultBlockState());
+        hopper(built.level(), under, Direction.WEST);
+        built.wrench(under, Direction.SOUTH);
+        MultiblockMachineBlockEntity machine = built.machine();
+        int steel = machine.type().layout().outputSlot(0);
+        int charcoal = machine.type().layout().outputSlot(1);
+        machine.items().setStackInSlot(steel, new ItemStack(ModItems.BLISTER_STEEL_INGOT.get(), 2));
+        machine.items().setStackInSlot(charcoal, new ItemStack(Items.CHARCOAL, 3));
+
+        helper.runAfterDelay(60, () -> {
+            HopperBlockEntity hopper = (HopperBlockEntity) built.level().getBlockEntity(under);
+            helper.assertTrue(hopper.countItem(Items.CHARCOAL) == 3, "The hopper took " + hopper.countItem(Items.CHARCOAL) + " charcoal of 3");
+            helper.assertTrue(machine.items().getStackInSlot(steel).getCount() == 2, "The steel left the Smelter: " + hopper.getItem(0));
+            hopper(built.level(), under, Direction.DOWN);
+            helper.succeedWhen(() -> helper.assertTrue(machine.items().getStackInSlot(steel).isEmpty(), "A hopper that leads elsewhere takes no steel"));
+        });
+    }
+
     @GameTest(template = FIELD, batch = BATCH)
     public static void theWrenchOnABlockThatHasItsPortOrPassesByChangesNothing(GameTestHelper helper) {
         Built built = smelter(helper);

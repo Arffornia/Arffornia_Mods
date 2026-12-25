@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -148,6 +149,31 @@ class LangFilesTest {
             missing.removeAll(LANGS.get(locale).keySet());
             assertTrue(missing.isEmpty(), locale + ".json is missing keys used in the code: " + missing);
         }
+    }
+
+    /** Admin commands keep Minecraft's word, for Minecraft's own world spawn. */
+    @Test
+    void playersReadStationAndNeverSpawn() {
+        List<String> problems = new ArrayList<>();
+        LANGS.forEach((locale, lang) -> lang.forEach((key, value) -> {
+            if (!key.startsWith("commands.") && value.toLowerCase(Locale.ROOT).contains("spawn")) {
+                problems.add(locale + ":" + key + ": " + value);
+            }
+        }));
+        assertTrue(problems.isEmpty(), String.join("\n", problems));
+    }
+
+    @Test
+    void theCrateKeyNamesTheCompassThatLeadsToTheStation() {
+        LANGS.forEach((locale, lang) -> assertTrue(lang.get("item.arffornia.crate_key.way").contains(lang.get("item.arffornia.station_compass")),
+                locale + ": " + lang.get("item.arffornia.crate_key.way")));
+    }
+
+    @Test
+    void theWayToTheTarNamesThePortsAsThePlayerSeesThem() {
+        LANGS.forEach((locale, lang) -> List.of("block.arffornia.fluid_output_port", "block.arffornia.smelter", "block.arffornia.fluid_input_port",
+                "block.arffornia.assembler", "fluid_type.arffornia.wood_tar").forEach(name -> assertTrue(
+                lang.get("gui.arffornia.assembler.get_tar").contains(lang.get(name)), locale + " does not say " + lang.get(name))));
     }
 
     @Test

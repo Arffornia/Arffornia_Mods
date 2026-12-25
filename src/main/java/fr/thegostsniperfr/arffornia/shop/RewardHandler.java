@@ -193,7 +193,7 @@ public class RewardHandler {
         if (outcome.slotsToFree() > 0) {
             subtitle = Component.translatable("title.arffornia.rewards.free_slots", outcome.slotsToFree()).withStyle(ChatFormatting.RED);
         } else if (keysToOpen) {
-            subtitle = Component.translatable("title.arffornia.rewards.open_at_spawn").withStyle(ChatFormatting.YELLOW);
+            subtitle = Component.translatable("title.arffornia.rewards.open_at_station").withStyle(ChatFormatting.YELLOW);
         } else if (outcome.othersWaiting()) {
             subtitle = Component.translatable("title.arffornia.rewards.claim_hint", Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA))
                     .withStyle(ChatFormatting.YELLOW);

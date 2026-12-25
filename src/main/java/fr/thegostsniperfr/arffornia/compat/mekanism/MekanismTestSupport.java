@@ -56,9 +56,18 @@ public final class MekanismTestSupport {
 
     /** The lang keys of what the infuser at {@code pos}, left with carbon in it, says of {@code stack}. */
     public static List<String> refusedByACarbonInfuser(ServerLevel level, BlockPos pos, ItemStack stack) {
+        return refused(level, pos, MekanismChemicals.CARBON.asStack(30), stack);
+    }
+
+    /** The lang keys of what the infuser at {@code pos}, left with redstone in it, says of {@code stack}. */
+    public static List<String> refusedByARedstoneInfuser(ServerLevel level, BlockPos pos, ItemStack stack) {
+        return refused(level, pos, MekanismChemicals.REDSTONE.asStack(30), stack);
+    }
+
+    private static List<String> refused(ServerLevel level, BlockPos pos, ChemicalStack left, ItemStack stack) {
         level.setBlock(pos, MekanismBlocks.METALLURGIC_INFUSER.defaultState(), Block.UPDATE_ALL);
         TileEntityMetallurgicInfuser infuser = (TileEntityMetallurgicInfuser) Objects.requireNonNull(level.getBlockEntity(pos));
-        infuser.infusionTank.setStack(MekanismChemicals.CARBON.asStack(30));
+        infuser.infusionTank.setStack(left);
         return InfuserLeftover.refusal(level, infuser, stack).stream().map(line -> ((TranslatableContents) line.getContents()).getKey()).toList();
     }
 

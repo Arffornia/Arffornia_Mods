@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -31,8 +32,18 @@ public final class InfuserLeftover {
         if (held.isEmpty() || !becomesAnother(level, held, stack)) {
             return List.of();
         }
-        return List.of(Component.translatable("tooltip.arffornia.infuser.leftover", held.getTextComponent()).withStyle(ChatFormatting.YELLOW),
-                Component.translatable("tooltip.arffornia.infuser.dump").withStyle(ChatFormatting.YELLOW));
+        List<Component> lines = new ArrayList<>(List.of(Component.translatable("tooltip.arffornia.infuser.leftover", held.getTextComponent()).withStyle(ChatFormatting.YELLOW),
+                Component.translatable("tooltip.arffornia.infuser.dump").withStyle(ChatFormatting.YELLOW)));
+        if (givesEnergy(level, stack)) {
+            lines.add(Component.translatable("tooltip.arffornia.infuser.energy").withStyle(ChatFormatting.YELLOW));
+        }
+        return lines;
+    }
+
+    /** Shift-click then puts it in the energy slot, where it looks accepted. */
+    private static boolean givesEnergy(Level level, ItemStack stack) {
+        return level.getRecipeManager().getAllRecipesFor(MekanismRecipeTypes.TYPE_ENERGY_CONVERSION.get()).stream()
+                .anyMatch(conversion -> conversion.value().test(stack));
     }
 
     private static boolean becomesAnother(Level level, ChemicalStack held, ItemStack stack) {

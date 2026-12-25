@@ -134,7 +134,22 @@ public final class ComponentRecipeGameTests {
         var recipe = machineRecipe(helper, "charged_lens_from_inscriber", "ae2:inscriber", "charged_lens", 1);
 
         assertPressMode(helper, recipe);
-        assertInputs(helper, recipe, "ae2:certus_quartz_crystal", "minecraft:glass", "minecraft:redstone");
+        assertInputs(helper, recipe, "minecraft:glass", "ae2:certus_quartz_crystal", "minecraft:redstone");
+        helper.succeed();
+    }
+
+    /** An inscriber's top and bottom slots take whatever a recipe asks for there, and a shift-click fills them first. */
+    @GameTest(template = PLATFORM)
+    public static void noRecipeSendsCertusToTheTopOrBottomOfAnInscriber(GameTestHelper helper) {
+        ItemStack certus = new ItemStack(item(helper, "ae2:certus_quartz_crystal"));
+
+        List<ResourceLocation> takers = helper.getLevel().getRecipeManager().getRecipes().stream()
+                .filter(holder -> ResourceLocation.parse("ae2:inscriber").equals(BuiltInRegistries.RECIPE_TYPE.getKey(holder.value().getType())))
+                .filter(holder -> List.of("getTopOptional", "getBottomOptional").stream()
+                        .anyMatch(slot -> ((Ingredient) invoke(helper, holder.value(), slot)).test(certus)))
+                .map(RecipeHolder::id).toList();
+
+        helper.assertTrue(takers.isEmpty(), "certus is taken at the top or bottom by " + takers);
         helper.succeed();
     }
 
@@ -143,7 +158,7 @@ public final class ComponentRecipeGameTests {
         var recipe = machineRecipe(helper, "charged_lens_from_inscriber_prosperity_shard", "ae2:inscriber", "charged_lens", 1);
 
         assertPressMode(helper, recipe);
-        assertInputs(helper, recipe, "mysticalagriculture:prosperity_shard", "minecraft:glass", "minecraft:redstone");
+        assertInputs(helper, recipe, "minecraft:glass", "mysticalagriculture:prosperity_shard", "minecraft:redstone");
         helper.succeed();
     }
 

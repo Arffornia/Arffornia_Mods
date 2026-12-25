@@ -89,10 +89,11 @@ public final class ComponentRecipeProvider implements DataProvider {
         // Dust, not ingots: Mekanism's basic control circuit infuses osmium ingots with redstone too.
         list.add(new MachineRecipe("osmium_lattice_from_infusing", metallurgicInfusing(List.of("mekanism"),
                 sized(tag("c:dusts/osmium"), 2), "mekanism:redstone", 10, own("osmium_lattice"), 1)));
+        // The crystal in the middle: a shift-click puts it in the top slot as soon as one recipe asks for it there, where it never becomes dust.
         list.add(new MachineRecipe("charged_lens_from_inscriber", inscriberPress(List.of("ae2"),
-                item("ae2:certus_quartz_crystal"), GLASS, REDSTONE, own("charged_lens"))));
+                GLASS, item("ae2:certus_quartz_crystal"), REDSTONE, own("charged_lens"))));
         list.add(new MachineRecipe("charged_lens_from_inscriber_prosperity_shard", inscriberPress(List.of("ae2", "mysticalagriculture"),
-                item("mysticalagriculture:prosperity_shard"), GLASS, REDSTONE, own("charged_lens"))));
+                GLASS, item("mysticalagriculture:prosperity_shard"), REDSTONE, own("charged_lens"))));
         return list;
     }
 

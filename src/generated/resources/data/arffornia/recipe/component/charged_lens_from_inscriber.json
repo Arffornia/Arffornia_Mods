@@ -11,10 +11,10 @@
       "tag": "c:dusts/redstone"
     },
     "middle": {
-      "tag": "c:glass_blocks/colorless"
+      "item": "ae2:certus_quartz_crystal"
     },
     "top": {
-      "item": "ae2:certus_quartz_crystal"
+      "tag": "c:glass_blocks/colorless"
     }
   },
   "mode": "press",

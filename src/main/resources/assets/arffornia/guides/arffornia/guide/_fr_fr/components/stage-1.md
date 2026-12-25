@@ -41,7 +41,7 @@ Du quartz de certus d'AE2 dans du verre. Un éclat de prospérité de Mystical A
 
 <RecipeFor id="arffornia:charged_lens" />
 
-Moins cher en machine : la presse d'AE2 (inscriber) assemble le certus (ou un éclat de prospérité) en haut, le verre au milieu et la redstone en bas en 1 lentille chargée, avec un seul verre. Cette presse prend le courant par tous ses côtés, sauf sa façade.
+Moins cher en machine : la presse d'AE2 (inscriber) assemble le verre en haut, la redstone en bas et le certus (ou un éclat de prospérité) au milieu en 1 lentille chargée, avec un seul verre. Mets le certus en dernier : seul, il devient de la poussière. Cette presse prend le courant par tous ses côtés, sauf sa façade.
 
 ## Noyau germe
 

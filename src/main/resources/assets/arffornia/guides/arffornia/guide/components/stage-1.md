@@ -41,7 +41,7 @@ AE2 certus quartz in glass. Mystical Agriculture players can use a prosperity sh
 
 <RecipeFor id="arffornia:charged_lens" />
 
-Cheaper by machine: an AE2 inscriber presses certus (or a prosperity shard) on top, glass in the middle and redstone at the bottom into 1 Charged Lens, with a single glass. The inscriber takes power by any side but its front.
+Cheaper by machine: an AE2 inscriber presses glass on top, redstone at the bottom and certus (or a prosperity shard) in the middle into 1 Charged Lens, with a single glass. Put the certus in last: alone, it becomes dust. The inscriber takes power by any side but its front.
 
 ## Seed Core
 

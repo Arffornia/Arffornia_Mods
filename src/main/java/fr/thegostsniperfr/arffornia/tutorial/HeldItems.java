@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.tutorial;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
+import fr.thegostsniperfr.arffornia.recipe.RecipeResults;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,7 +61,7 @@ public final class HeldItems {
 
     private static Optional<RecipeHolder<CraftingRecipe>> recipeOf(ServerPlayer player, ResourceLocation item) {
         return player.serverLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream()
-                .filter(holder -> BuiltInRegistries.ITEM.getKey(holder.value().getResultItem(player.registryAccess()).getItem()).equals(item)).findFirst();
+                .filter(holder -> BuiltInRegistries.ITEM.getKey(RecipeResults.of(holder, player.registryAccess()).getItem()).equals(item)).findFirst();
     }
 
     /** A reload may have changed the recipes. */

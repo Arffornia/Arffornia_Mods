@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.recipe.AcceleratorRecipe;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
+import fr.thegostsniperfr.arffornia.recipe.RecipeResults;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -33,7 +34,7 @@ public final class MachineWork {
 
     /** Every item a crafting table or a machine of this mod makes. */
     private static Set<Item> made(RecipeManager recipes, HolderLookup.Provider registries) {
-        Stream<ItemStack> crafted = recipes.getAllRecipesFor(RecipeType.CRAFTING).stream().map(holder -> holder.value().getResultItem(registries));
+        Stream<ItemStack> crafted = recipes.getAllRecipesFor(RecipeType.CRAFTING).stream().map(holder -> RecipeResults.of(holder, registries));
         return Stream.of(crafted, machined(recipes), recipes.getAllRecipesFor(ModRecipes.ACCELERATOR_TYPE.get()).stream().flatMap(holder -> holder.value().results().stream()))
                 .flatMap(stacks -> stacks).filter(stack -> !stack.isEmpty()).map(ItemStack::getItem).collect(Collectors.toUnmodifiableSet());
     }

@@ -13,6 +13,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionEventSender;
 import fr.thegostsniperfr.arffornia.progression.web.TargetMilestones;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.tutorial.PlotAllocator;
 import fr.thegostsniperfr.arffornia.tutorial.SavedInventory;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDef;
@@ -20,6 +21,7 @@ import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSpaces;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialState;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialStatus;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
@@ -34,7 +36,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -43,6 +47,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
@@ -199,6 +204,136 @@ public final class TutorialPlotGameTests {
                     leaveServer(player);
                     helper.assertTrue(!backpack.isEmpty() && inPlot.isEmpty(), "no backpack in the plot, got " + inPlot);
                     helper.assertTrue(ItemStack.matches(backpack, home), "the player's own backpack is back, got " + home);
+                })
+                .thenSucceed();
+    }
+
+    private static final ResourceLocation OPENED_SLOT = ResourceLocation.fromNamespaceAndPath("arffornia_test", "opened_slot");
+
+    /** Full pockets, and a named backpack in a second slot that something else worn has opened, as a Relics belt does. */
+    private static ItemStack wearInAnOpenedSlot(ServerPlayer player) {
+        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+            player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+        }
+        ItemStack backpack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("sophisticatedbackpacks:backpack")));
+        backpack.set(DataComponents.REPAIR_COST, 3);
+        var curios = CuriosApi.getCuriosInventory(player).orElseThrow();
+        curios.addTransientSlotModifier("back", OPENED_SLOT, 1, AttributeModifier.Operation.ADD_VALUE);
+        curios.setEquippedCurio("back", 1, backpack.copy());
+        return backpack;
+    }
+
+    private static void closeTheOpenedSlot(ServerPlayer player) {
+        CuriosApi.getCuriosInventory(player).orElseThrow().removeSlotModifier("back", OPENED_SLOT);
+    }
+
+    private static boolean isOnlyThis(ItemStack expected, List<ItemStack> stacks) {
+        return stacks.size() == 1 && ItemStack.matches(expected, stacks.getFirst());
+    }
+
+    private static List<String> chatKeys(ServerPlayer player) {
+        return ClientPackets.vanillaSentTo(player, ClientboundSystemChatPacket.class).map(ClientboundSystemChatPacket::content)
+                .map(line -> line.getContents() instanceof TranslatableContents text ? text.getKey() : line.getString()).toList();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void anAccessoryWithoutItsSlotOrRoomWaitsInTheStashAndThePlayerIsTold(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        ItemStack backpack = wearInAnOpenedSlot(player);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    closeTheOpenedSlot(player);
+
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    List<ItemStack> waiting = LootStash.waiting(player);
+                    long told = chatKeys(player).stream().filter("chat.arffornia.rewards.stashed"::equals).count();
+                    player.getInventory().setItem(0, ItemStack.EMPTY);
+                    LootStash.deliver(player);
+                    ItemStack claimed = player.getInventory().getItem(0).copy();
+
+                    leaveServer(player);
+                    helper.assertTrue(isOnlyThis(backpack, waiting), "the backpack waits in the stash, got " + waiting);
+                    helper.assertTrue(told == 1, "told once where it is, got " + told);
+                    helper.assertTrue(ItemStack.matches(backpack, claimed), "it comes back once there is room, got " + claimed);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void anAccessoryStashedByADisconnectIsToldAtTheNextLogin(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        GameProfile profile = player.getGameProfile();
+        ItemStack backpack = wearInAnOpenedSlot(player);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+        AtomicReference<ServerPlayer> back = new AtomicReference<>();
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    closeTheOpenedSlot(player);
+                    leaveServer(player);
+                    back.set(join(helper.getLevel().getServer(), profile, helper.getLevel()));
+                })
+                .thenExecute(() -> {
+                    List<ItemStack> waiting = LootStash.waiting(back.get());
+                    long told = chatKeys(back.get()).stream().filter("chat.arffornia.rewards.stashed"::equals).count();
+
+                    leaveServer(back.get());
+                    helper.assertTrue(isOnlyThis(backpack, waiting), "the backpack waits in the saved stash, got " + waiting);
+                    helper.assertTrue(told == 1, "told once at login, got " + told);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void anOwnItemThrownInTheTutorialDimensionWithFullPocketsWaitsInTheStash(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    TutorialState state = player.getData(ModAttachments.TUTORIALS);
+                    SavedInventory wayHome = state.savedInventory().orElseThrow().giveBack(player);
+                    player.setData(ModAttachments.TUTORIALS, state.withSaved(Optional.of(wayHome)));
+                    for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+                        player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+                    }
+
+                    player.drop(new ItemStack(Items.DIAMOND, 5), true);
+                    List<ItemStack> waiting = LootStash.waiting(player);
+
+                    leaveServer(player);
+                    helper.assertTrue(isOnlyThis(new ItemStack(Items.DIAMOND, 5), waiting), "the diamonds wait in the stash, got " + waiting);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 300)
+    public static void aPlotItemThrownWithFullPocketsDoesNotReachTheStash(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        TutorialDef def = instanced(WAIT_FOREVER, "[]");
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenExecute(() -> {
+                    for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+                        player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+                    }
+
+                    player.drop(new ItemStack(Items.DIAMOND, 5), true);
+                    boolean stashed = LootStash.has(player);
+
+                    leaveServer(player);
+                    helper.assertTrue(!stashed, "nothing of the plot goes home through the stash");
                 })
                 .thenSucceed();
     }

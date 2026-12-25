@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.recipe.RecipeResults;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
@@ -67,7 +68,7 @@ public final class Materials {
     /** The crafting recipe named after the block if there is one, since that is the one this mod or the game gives it. */
     public static Optional<CraftingRecipe> recipe(RecipeManager recipes, HolderLookup.Provider registries, Block block) {
         return recipes.getAllRecipesFor(RecipeType.CRAFTING).stream()
-                .filter(holder -> holder.value().getResultItem(registries).is(block.asItem()) && !holder.value().getIngredients().isEmpty()
+                .filter(holder -> RecipeResults.of(holder, registries).is(block.asItem()) && !holder.value().getIngredients().isEmpty()
                         && holder.value().canCraftInDimensions(GRID, GRID))
                 .min(Comparator.comparing((RecipeHolder<CraftingRecipe> holder) -> !holder.id().equals(BuiltInRegistries.BLOCK.getKey(block))).thenComparing(RecipeHolder::id))
                 .map(RecipeHolder::value);

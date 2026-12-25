@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.tutorial;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
+import fr.thegostsniperfr.arffornia.recipe.RecipeResults;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -146,7 +147,7 @@ public final class PlotMarkers {
     /** The ingredients of the first crafting-table recipe that makes {@code item}, one stack per ingredient kind. */
     static List<ItemStack> ingredientsOf(ServerLevel level, ResourceLocation item) {
         for (RecipeHolder<?> holder : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
-            ItemStack result = holder.value().getResultItem(level.registryAccess());
+            ItemStack result = RecipeResults.of(holder, level.registryAccess());
             if (!BuiltInRegistries.ITEM.getKey(result.getItem()).equals(item)) {
                 continue;
             }

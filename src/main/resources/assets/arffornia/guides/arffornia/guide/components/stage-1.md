@@ -25,7 +25,7 @@ No press yet? Two iron ingots and the <ItemLink id="arffornia:wrench" /> make an
 
 <RecipeFor id="arffornia:drive_core" />
 
-Cheaper by machine: a Create mixer over a basin turns 3 andesite alloy and 2 iron plates into 2 Drive Cores. The mixer needs 32 RPM and a water wheel turns at 8: let a large cogwheel drive a small one to double the speed, twice.
+Cheaper by machine: a Create mixer over a basin turns 3 andesite alloy and 2 iron plates into 2 Drive Cores. Throw them into the basin, or point a hopper at it. The mixer needs 32 RPM and a water wheel turns at 8: let a large cogwheel drive a small one to double the speed, twice.
 
 ## Osmium Lattice
 

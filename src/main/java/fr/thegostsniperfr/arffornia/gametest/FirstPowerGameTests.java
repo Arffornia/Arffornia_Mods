@@ -7,10 +7,16 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
@@ -114,6 +120,55 @@ public final class FirstPowerGameTests {
         Set<Direction> inscriber = powerSides(helper);
 
         helper.assertTrue(inscriber.equals(EnumSet.complementOf(EnumSet.of(Direction.NORTH))), "the inscriber takes power by " + inscriber);
+        helper.succeed();
+    }
+
+    private static int inBasin(GameTestHelper helper, Item item) {
+        var basin = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(GENERATOR), Direction.UP);
+        int count = 0;
+        for (int slot = 0; slot < basin.getSlots(); slot++) {
+            count += basin.getStackInSlot(slot).is(item) ? basin.getStackInSlot(slot).getCount() : 0;
+        }
+        return count;
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aBasinTakesWhatIsThrownInAndWhatAHopperGives(GameTestHelper helper) {
+        helper.setBlock(GENERATOR, block("create:basin"));
+        helper.setBlock(GENERATOR.west(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.EAST));
+        helper.<HopperBlockEntity>getBlockEntity(GENERATOR.west()).setItem(0, new ItemStack(Items.COPPER_INGOT, 2));
+
+        helper.spawnItem(Items.IRON_INGOT, GENERATOR.above());
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(inBasin(helper, Items.IRON_INGOT) == 1, "the thrown ingot should be in the basin");
+            helper.assertTrue(inBasin(helper, Items.COPPER_INGOT) == 2, "the hopper should empty into the basin, got " + inBasin(helper, Items.COPPER_INGOT));
+        });
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aBasinTakesNothingFromAClick(GameTestHelper helper) {
+        helper.setBlock(GENERATOR, block("create:basin"));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_INGOT, 4));
+
+        helper.useBlock(GENERATOR, player);
+
+        helper.assertTrue(inBasin(helper, Items.IRON_INGOT) == 0 && player.getMainHandItem().getCount() == 4, "a click should leave the items in hand");
+        helper.succeed();
+    }
+
+    private static long asks(GameTestHelper helper, String recipe, Item item) {
+        return helper.getLevel().getRecipeManager().byKey(ResourceLocation.parse(recipe)).orElseThrow(() -> new IllegalStateException(recipe + " should be loaded"))
+                .value().getIngredients().stream().filter(asked -> asked.test(new ItemStack(item))).count();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aTerminalTakesQuartzAndTwoGlowstoneDustFromTheNether(GameTestHelper helper) {
+        long quartz = asks(helper, "ae2:materials/annihilationcore", Items.QUARTZ);
+        long glowstone = asks(helper, "ae2:network/parts/panels_semi_dark_monitor", Items.GLOWSTONE_DUST);
+
+        helper.assertTrue(quartz == 1 && glowstone == 2, "the terminal asks for " + quartz + " quartz and " + glowstone + " glowstone dust");
         helper.succeed();
     }
 }

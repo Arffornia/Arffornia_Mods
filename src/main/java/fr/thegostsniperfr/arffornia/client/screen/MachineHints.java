@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.screen;
 
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
+import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import fr.thegostsniperfr.arffornia.progression.Stages;
 import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
@@ -13,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -26,6 +28,7 @@ public final class MachineHints {
 
     private final MachineMenu menu;
     private List<ItemStack> readFrom = List.of();
+    private int readLock;
     @Nullable
     private MachineNeeds needs;
     private List<ItemStack> shown = List.of();
@@ -34,12 +37,14 @@ public final class MachineHints {
         this.menu = menu;
     }
 
-    /** Reads the recipes again only when a slot of the machine or of the player changed. */
+    /** Reads the recipes again only when a slot of the machine or of the player, or the locked recipe, changed. */
     public void update() {
         List<ItemStack> now = menu.slots.stream().map(Slot::getItem).toList();
-        if (sameStacks(now, readFrom)) {
+        int lock = menu.data().get(MachineData.RECIPE);
+        if (lock == readLock && sameStacks(now, readFrom)) {
             return;
         }
+        readLock = lock;
         readFrom = now.stream().map(ItemStack::copy).toList();
         needs = null;
         shown = List.of();
@@ -48,12 +53,18 @@ public final class MachineHints {
             return;
         }
         List<ItemStack> carried = menu.slots.stream().filter(slot -> slot.container instanceof Inventory).map(Slot::getItem).toList();
-        needs = MachineNeeds.of(level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()), menu.machineId(), menu.hasTank(),
-                readFrom.subList(0, menu.layout().inputs()), carried, MachineHints::isUnlocked).orElse(null);
+        List<ItemStack> held = readFrom.subList(0, menu.layout().inputs());
+        List<RecipeHolder<MachineRecipe>> recipes = level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get());
+        if (lock != 0) {
+            recipes = menu.lockedRecipe(level.getRecipeManager()).stream().toList();
+            List<RecipeHolder<MachineRecipe>> locked = recipes;
+            held = held.stream().map(stack -> locked.stream().allMatch(holder -> holder.value().uses(stack)) ? stack : ItemStack.EMPTY).toList();
+        }
+        needs = MachineNeeds.of(recipes, menu.machineId(), menu.hasTank(), held, carried, MachineHints::isUnlocked).orElse(null);
         shown = needs == null ? List.of() : needs.shown(carried);
     }
 
-    private static boolean isUnlocked(MachineRecipe recipe) {
+    static boolean isUnlocked(MachineRecipe recipe) {
         return recipe.stage().isEmpty() || Stages.isUnlocked(SyncedProgressionState.get(), recipe.stage().get());
     }
 

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.machine;
 
+import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ContainerData;
@@ -28,7 +29,10 @@ public final class MachineData {
     public static final int REDSTONE = 10;
     /** Registry id of the fluid {@link MachineStatus#NO_FLUID} waits for, else 0, the empty fluid. */
     public static final int MISSING_FLUID = 11;
-    public static final int COUNT = 12;
+    /** The recipe a player locked: 0 for none, else 1 plus its place in {@link MachineRecipe#allOf}; {@link #UNKNOWN_RECIPE} when it is gone. */
+    public static final int RECIPE = 12;
+    public static final int COUNT = 13;
+    public static final int UNKNOWN_RECIPE = -1;
     public static final int PROGRESS_SCALE = 1000;
 
     private MachineData() {

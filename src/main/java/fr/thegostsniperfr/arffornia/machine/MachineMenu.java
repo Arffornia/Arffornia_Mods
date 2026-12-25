@@ -1,11 +1,14 @@
 package fr.thegostsniperfr.arffornia.machine;
 
 import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
+import fr.thegostsniperfr.arffornia.progression.Stages;
+import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.recipe.ModRecipes;
 import fr.thegostsniperfr.arffornia.screen.ModMenuTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -15,10 +18,14 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Optional;
 
 /**
  * The menu every machine shares: its slots laid out from the {@link SlotLayout}, the player inventory and the
@@ -37,6 +44,8 @@ public class MachineMenu extends AbstractContainerMenu {
 
     /** Menu buttons from this id on pick a redstone mode by its ordinal. */
     public static final int SET_REDSTONE = 1;
+    /** Menu buttons from this id on lock the machine on a recipe, this very id on none. */
+    public static final int SET_RECIPE = 100;
 
     private final ResourceLocation machineId;
     private final SlotLayout layout;
@@ -192,21 +201,51 @@ public class MachineMenu extends AbstractContainerMenu {
                 .anyMatch(recipe -> recipe.ingredients().stream().anyMatch(ingredient -> ingredient.ingredient().test(stack)));
     }
 
-    /**
-     * Menu button {@value #SET_REDSTONE} plus a mode's ordinal: that redstone mode. Only the Smelter's screen has the
-     * control, so no other machine takes it: its screen could not set the mode back.
-     */
+    /** Whether a player may lock this machine on one recipe. */
+    public boolean canLockRecipe() {
+        return MachineTypes.ASSEMBLER.id().equals(machineId);
+    }
+
+    /** The recipe the machine is locked on, as this side knows the recipes; empty without a lock or when that recipe is gone. */
+    public Optional<RecipeHolder<MachineRecipe>> lockedRecipe(RecipeManager manager) {
+        int choice = data.get(MachineData.RECIPE);
+        List<RecipeHolder<MachineRecipe>> recipes = choice > 0 ? MachineRecipe.allOf(manager, machineId) : List.of();
+        return choice > 0 && choice <= recipes.size() ? Optional.of(recipes.get(choice - 1)) : Optional.empty();
+    }
+
+    /** {@value #SET_REDSTONE} plus a {@link RedstoneMode} ordinal, or {@value #SET_RECIPE} plus a {@link MachineData#RECIPE}. */
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (machine == null || !MachineTypes.SMELTER.id().equals(machineId) || !(player instanceof ServerPlayer serverPlayer)
+        if (machine == null || !(player instanceof ServerPlayer serverPlayer)
                 || !ServerPayloadChecks.isInteractingWith(serverPlayer, this, machine, machine.getBlockPos())) {
             return false;
         }
-        int mode = id - SET_REDSTONE;
-        if (mode < 0 || mode >= RedstoneMode.values().length) {
+        return id >= SET_RECIPE ? lockRecipe(serverPlayer.server, id - SET_RECIPE) : setRedstone(id - SET_REDSTONE);
+    }
+
+    /** Only the Smelter's screen has the control, so no other machine takes a mode: its screen could not set it back. */
+    private boolean setRedstone(int mode) {
+        if (!MachineTypes.SMELTER.id().equals(machineId) || mode < 0 || mode >= RedstoneMode.values().length) {
             return false;
         }
         machine.setRedstone(RedstoneMode.values()[mode]);
+        return true;
+    }
+
+    private boolean lockRecipe(MinecraftServer server, int choice) {
+        List<RecipeHolder<MachineRecipe>> recipes = MachineRecipe.allOf(server.getRecipeManager(), machineId);
+        if (!canLockRecipe() || choice > recipes.size()) {
+            return false;
+        }
+        if (choice == 0) {
+            machine.selectRecipe(null);
+            return true;
+        }
+        RecipeHolder<MachineRecipe> recipe = recipes.get(choice - 1);
+        if (!Stages.isUnlocked(server, machine.linkedProgressionId(), recipe.value().stage())) {
+            return false;
+        }
+        machine.selectRecipe(recipe.id());
         return true;
     }
 

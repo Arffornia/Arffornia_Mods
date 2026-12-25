@@ -42,16 +42,12 @@ public record MachineNeeds(RecipeHolder<MachineRecipe> recipe, List<SizedIngredi
                 .min(Comparator.comparing((RecipeHolder<MachineRecipe> holder) -> !isUnlocked.test(holder.value())).thenComparing(MachineRecipe.SEARCH_ORDER))
                 .map(holder -> new MachineNeeds(holder, List.of()));
         return running.or(() -> candidates.stream()
-                .filter(holder -> inMachine.stream().allMatch(stack -> stack.isEmpty() || takes(holder.value(), stack)))
+                .filter(holder -> inMachine.stream().allMatch(stack -> stack.isEmpty() || holder.value().uses(stack)))
                 .map(holder -> new MachineNeeds(holder, missing(holder.value().ingredients(), inMachine)))
                 .min(Comparator.comparing((MachineNeeds needs) -> !isUnlocked.test(needs.recipe.value()))
                         .thenComparing(needs -> !missing(needs.missing, carried).isEmpty())
                         .thenComparing(needs -> -covered(needs.missing, carried))
                         .thenComparing(needs -> needs.recipe.id())));
-    }
-
-    private static boolean takes(MachineRecipe recipe, ItemStack stack) {
-        return recipe.ingredients().stream().anyMatch(ingredient -> ingredient.ingredient().test(stack));
     }
 
     private static long covered(List<SizedIngredient> wanted, List<ItemStack> carried) {

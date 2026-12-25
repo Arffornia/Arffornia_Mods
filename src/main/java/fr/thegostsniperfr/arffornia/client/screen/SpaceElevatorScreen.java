@@ -91,7 +91,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private final ScrollList unlocks = new ScrollList(), cardRows = new ScrollList(), nextRows = new ScrollList();
     private ConsoleLayout.Rows shownRows = new ConsoleLayout.Rows(ConsoleLayout.ROW, 1, false);
     private final List<NextGoalButton> nextGoals = new ArrayList<>();
-    private ArfButton launchButton, buildButton, deliverButton, depositButton, changeButton, chooseButton, otherButton, surplusButton;
+    private ArfButton launchButton, buildButton, deliverButton, depositButton, changeButton, chooseButton, moduleButton, otherButton, surplusButton;
     private int laidOutStage;
     private boolean isLaunchSent;
     private ElevatorGoal laidOut;
@@ -108,6 +108,11 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     /** A goal the quay can take comes before the rest of the build: it is what the goal line sends the player here for. */
     static boolean opensOnBuild(int phase, boolean hasGoal) {
         return phase < ElevatorPhases.DELIVERY_PHASE || phase < ElevatorPhases.LAST && !hasGoal;
+    }
+
+    /** With no goal to choose and the stage's goals done, the module is the next thing to do: the goal tab sends there. */
+    static boolean isOnlyModuleLeft(boolean hasGoalToChoose, @Nullable StageModule module) {
+        return !hasGoalToChoose && module != null && module.isLastStep();
     }
 
     public SpaceElevatorScreen(SpaceElevatorMenu pMenu, Inventory pPlayerInventory, Component pTitle) {
@@ -145,6 +150,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
                 () -> PacketDistributor.sendToServer(new ServerboundDeliverModulePacket(this.menu.blockEntity.getBlockPos())));
         this.deliverButton.setTooltip(Tooltip.create(Component.translatable("gui.arffornia.space_elevator.deliver_tooltip")));
         this.chooseButton = button(L.primary(), "target", ArfKit.Variant.PRIMARY, this::choose);
+        this.moduleButton = button(L.primary(), "see_module", ArfKit.Variant.PRIMARY, () -> showBuildTab(true));
         this.depositButton = button(L.secondary(), "deposit", ArfKit.Variant.SECONDARY, () -> press(SpaceElevatorMenu.DEPOSIT_ALL));
         this.depositButton.setTooltip(Tooltip.create(Component.translatable("gui.arffornia.space_elevator.deposit_tooltip")));
         this.surplusButton = button(L.secondary(), "take_back", ArfKit.Variant.SECONDARY, () -> press(SpaceElevatorMenu.TAKE_BACK));
@@ -300,6 +306,10 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         return !buildTab && (isChanging || this.laidOut.kind() == ElevatorGoal.Kind.CHOOSE);
     }
 
+    private boolean sendsToModule() {
+        return isChoosing() && isOnlyModuleLeft(!this.laidOut.next().isEmpty(), this.menu.module());
+    }
+
     private boolean showsGoal() {
         return !buildTab && !isChanging && this.menu.details() != null;
     }
@@ -328,6 +338,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         this.depositButton.visible = loads && !this.surplusButton.visible;
         this.changeButton.visible = !buildTab && !isChanging && this.laidOut.kind() != ElevatorGoal.Kind.CHOOSE && !this.laidOut.next().isEmpty();
         this.chooseButton.visible = choosing && picked != null;
+        this.moduleButton.visible = sendsToModule();
         this.otherButton.visible = choosing && (isChanging || WebProgression.isAvailable());
         for (int i = 0; i < nextGoals.size(); i++) {
             NextGoalButton row = nextGoals.get(i);
@@ -557,7 +568,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private Status status(@Nullable List<Card> cards) {
         float share = share(cards);
         if (isChoosing()) {
-            return new Status(say("status.pick"), ArfTokens.TEXT_MUTED, 0);
+            return new Status(say(sendsToModule() ? "status.no_goal" : "status.pick"), ArfTokens.TEXT_MUTED, 0);
         }
         if (buildTab) {
             if (cards == null) {
@@ -610,7 +621,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
 
     /** Without room for a goal card of its own, what a goal unlocks takes the site's place while the player chooses. */
     private boolean showsGoalCardOverTheSite() {
-        return L.compact() && isChoosing();
+        return L.compact() && isChoosing() && !sendsToModule();
     }
 
     /** The world stays sharp behind the post, as beside any machine. */
@@ -661,7 +672,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         renderList(g, cards);
         if (showsGoalCardOverTheSite()) {
             renderGoalCard(g, L.view());
-        } else if (L.side() != null && buildTab) {
+        } else if (L.side() != null && (buildTab || sendsToModule())) {
             renderSite(g, L.side());
         } else if (L.side() != null) {
             renderGoalCard(g, L.side());
@@ -709,7 +720,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     /** The list's title: what to do with it, or without a goal card the goal's own name. */
     private Component listTitle(@Nullable List<Card> cards) {
         if (isChoosing()) {
-            return say(isRefused ? "refused" : "choose");
+            return say(sendsToModule() ? "module_left" : isRefused ? "refused" : "choose");
         }
         if (buildTab) {
             return this.menu.module() != null ? say("module", this.menu.module().stage())
@@ -728,7 +739,9 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         PixelText.text(g, PixelText.fit(listTitle(cards), titleW), list.x(), L.main().y() + 5, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
         if (isChoosing()) {
             nextRows.renderBar(g);
-            if (this.laidOut.next().isEmpty()) {
+            if (sendsToModule()) {
+                words(g, say("module_left_body"), list.y());
+            } else if (this.laidOut.next().isEmpty()) {
                 words(g, say(WebProgression.isAvailable() ? "choose_body" : "choose_body_no_graph"), list.y());
             }
         } else if (cards == null) {

@@ -26,9 +26,10 @@ Lava burns you and everything you carry. Keep it in the ground, under stone:
 
 1. Dig a hole two blocks deep. Pour one lava bucket at the bottom.
 2. Place the generator over that lava, against the side of the hole. It is now level with the ground.
-3. Dig one block on its left, on its right and behind it. Never in front.
-4. Pour lava in the first of these holes and put a stone on it at once. Do the same for the other two.
-5. Dig the block in front and put your machine or your cable there.
+3. Sneak and put a stone on the generator.
+4. Dig one block on its left, on its right and behind it. Never in front.
+5. Pour lava in the first of these holes. Then aim at the side of the generator's stone and place another stone: it covers the lava. If you aim at the lava, the stone takes its place and the bucket is lost. Do the same for the other two holes.
+6. Dig the block in front and put your machine or your cable there.
 
 ## For a storage network
 

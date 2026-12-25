@@ -12,12 +12,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -91,6 +94,32 @@ public final class FirstPowerGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    private static void placeStone(GameTestHelper helper, BlockPos against, Direction side) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack stone = new ItemStack(Items.COBBLESTONE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stone);
+        BlockPos pos = helper.absolutePos(against);
+        stone.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).relative(side, 0.5), side, pos, false)));
+    }
+
+    /** A click goes through lava to the block behind it, so a stone aimed at the lava lands in it. */
+    @GameTest(template = PLATFORM)
+    public static void aStoneCoversTheLavaBesideAGeneratorOnlyWhenPlacedAgainstTheStoneOnTop(GameTestHelper helper) {
+        bury(helper, "mekanismgenerators:heat_generator");
+        List.of(GENERATOR.west(), GENERATOR.east()).forEach(hole -> {
+            helper.setBlock(hole, Blocks.LAVA);
+            helper.setBlock(hole.above(), Blocks.AIR);
+        });
+
+        placeStone(helper, GENERATOR.above(), Direction.WEST);
+        placeStone(helper, GENERATOR.east().below(), Direction.UP);
+
+        helper.assertBlockPresent(Blocks.COBBLESTONE, GENERATOR.west().above());
+        helper.assertBlockPresent(Blocks.LAVA, GENERATOR.west());
+        helper.assertBlockPresent(Blocks.COBBLESTONE, GENERATOR.east());
+        helper.succeed();
     }
 
     @GameTest(template = PLATFORM, timeoutTicks = 400)

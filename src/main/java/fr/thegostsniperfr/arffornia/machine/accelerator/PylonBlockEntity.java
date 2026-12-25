@@ -1,7 +1,9 @@
 package fr.thegostsniperfr.arffornia.machine.accelerator;
 
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
+import fr.thegostsniperfr.arffornia.progression.MergedProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionLinked;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -23,7 +25,7 @@ import java.util.Optional;
  * (the Injector's position, its ring id and the ring generation it last saw). It never ticks. A pylon that loads with
  * a stale generation asks its ring to recheck it (research rule R4).
  */
-public class PylonBlockEntity extends BlockEntity {
+public class PylonBlockEntity extends BlockEntity implements ProgressionLinked {
     public static final int MIN_BOOST = 1;
     public static final int MAX_BOOST = 3;
 
@@ -43,8 +45,11 @@ public class PylonBlockEntity extends BlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel serverLevel && injector != null) {
-            AcceleratorRings.get(serverLevel).pylonLoaded(worldPosition);
+        if (level instanceof ServerLevel serverLevel) {
+            MergedProgressions.loaded(serverLevel, this);
+            if (injector != null) {
+                AcceleratorRings.get(serverLevel).pylonLoaded(worldPosition);
+            }
         }
     }
 
@@ -114,6 +119,12 @@ public class PylonBlockEntity extends BlockEntity {
         return progressionId;
     }
 
+    @Override
+    public long linkedProgression() {
+        return progressionId;
+    }
+
+    @Override
     public void linkToProgression(long id) {
         progressionId = id;
         setChanged();

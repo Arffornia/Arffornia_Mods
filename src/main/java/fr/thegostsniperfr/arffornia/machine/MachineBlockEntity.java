@@ -1,7 +1,9 @@
 package fr.thegostsniperfr.arffornia.machine;
 
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
+import fr.thegostsniperfr.arffornia.progression.MergedProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionLinked;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import fr.thegostsniperfr.arffornia.trigger.TriggerBus;
@@ -46,7 +48,7 @@ import java.util.Optional;
  * A single-block machine also has a {@link SideConfig} for the faces automation reaches; a multiblock master has none,
  * its ports carry their own.
  */
-public abstract class MachineBlockEntity extends BlockEntity implements MenuProvider {
+public abstract class MachineBlockEntity extends BlockEntity implements ProgressionLinked, MenuProvider {
     private static final double MAX_MENU_DISTANCE_SQR = 64.0;
 
     private final MachineType type;
@@ -372,6 +374,12 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         return linkedProgressionId;
     }
 
+    @Override
+    public long linkedProgression() {
+        return linkedProgressionId;
+    }
+
+    @Override
     public void linkToProgression(long progressionId) {
         this.linkedProgressionId = progressionId;
         setChanged();
@@ -381,6 +389,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel serverLevel) {
+            MergedProgressions.loaded(serverLevel, this);
             Progressions.ensureKnown(serverLevel.getServer(), linkedProgressionId);
         }
     }

@@ -134,6 +134,10 @@ public final class Progressions {
                     if (!isNewest(PROGRESSION_APPLIED, progressionId, request)) {
                         return;
                     }
+                    if (state != null && state.progressionId() != progressionId) {
+                        MergedProgressions.merged(server, progressionId, state.progressionId());
+                        return;
+                    }
                     if (data == null) {
                         Arffornia.LOGGER.warn("Could not refresh progression {}; keeping the last known state.", progressionId);
                         return;

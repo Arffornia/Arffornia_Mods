@@ -23,6 +23,12 @@ paths:
 - A machine belongs to the progression it was placed for (#18): linked synchronously from the placer's synced
   progression, it keeps it across team changes and stops while that progression is retired (team soft-deleted).
   `-1` (pre-#18 saves) means unlinked: pick it up and place it again. Gameplay reads `Progressions`, never HTTP.
+- A team departure is saved (`TeamDepartures`) and sent until the website confirms it, always with the time it happened:
+  the website decides from these times who left last and gets the progression. Send nothing else about a player before
+  their pending departures (`TeamDepartureSender.afterDepartures`), or the website ignores them as older.
+- The website may join a progression to another one and then answers for both with the id it kept. `MergedProgressions`
+  links the machines to that id; a new block entity that stores a progression id must implement `ProgressionLinked` and
+  call `MergedProgressions.loaded` in `onLoad`.
 - Only the owning team uses a machine (decision D9, #205): opening its menu, every payload on it (Elevator build and
   launch), keeping its menu open (`stillValid`) and the Wrench go through
   `MachineProgressions.checkUse`/`isOwner` against the player's active progression; a refused click returns

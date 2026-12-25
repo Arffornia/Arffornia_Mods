@@ -4,7 +4,9 @@ import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.fluid.ModFluids;
 import fr.thegostsniperfr.arffornia.machine.stats.MachineStat;
 import fr.thegostsniperfr.arffornia.machine.stats.MachineStats;
+import fr.thegostsniperfr.arffornia.progression.MergedProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionLinked;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -37,7 +39,7 @@ import java.util.Map;
  * into {@code arffornia:steam} and pushes it into the blocks around it. After loading, every mirror counts as not valid
  * until checked, and a mirror whose chunk unloads stops counting at once without being read.
  */
-public class ReceiverBlockEntity extends BlockEntity {
+public class ReceiverBlockEntity extends BlockEntity implements ProgressionLinked {
     public static final int WATER_CAPACITY = 8_000;
     public static final int STEAM_CAPACITY = 8_000;
     public static final int TICKS_PER_UPDATE = 20;
@@ -190,6 +192,24 @@ public class ReceiverBlockEntity extends BlockEntity {
     public void claim(long progressionId) {
         this.progressionId = progressionId;
         setChanged();
+    }
+
+    @Override
+    public long linkedProgression() {
+        return progressionId;
+    }
+
+    @Override
+    public void linkToProgression(long progressionId) {
+        claim(progressionId);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel serverLevel) {
+            MergedProgressions.loaded(serverLevel, this);
+        }
     }
 
     /** Links the mirror at {@code mirrorPos} to this receiver, taking it from the receiver it served before. */

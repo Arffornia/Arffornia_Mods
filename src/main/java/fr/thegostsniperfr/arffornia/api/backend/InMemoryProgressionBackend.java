@@ -37,6 +37,8 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     private final Set<Long> unreachableProgressions = ConcurrentHashMap.newKeySet();
     private final Set<String> unreachablePlayers = ConcurrentHashMap.newKeySet();
     private final Map<String, Long> progressionAfterTeamSync = new ConcurrentHashMap<>();
+    private final Map<String, List<TeamSync>> teamSyncs = new ConcurrentHashMap<>();
+    private final Map<Long, Long> keptByMerged = new ConcurrentHashMap<>();
     private final Map<String, Integer> playerCalls = new ConcurrentHashMap<>();
     private final Map<Long, List<ArfforniaApiDtos.ProgressionEvent>> receivedEvents = new ConcurrentHashMap<>();
     private final Map<String, ArfforniaApiDtos.ModelMilestone> modelMilestones = new ConcurrentHashMap<>();
@@ -188,6 +190,20 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
         return this;
     }
 
+    /** One accepted team sync: no team for a departure. */
+    public record TeamSync(@Nullable UUID team, long observedAt) {
+    }
+
+    public List<TeamSync> teamSyncs(UUID player) {
+        return List.copyOf(teamSyncs.getOrDefault(compact(player), List.of()));
+    }
+
+    /** From now on {@code kept} answers for {@code unused}, as when a founder takes their team's progression back. */
+    public InMemoryProgressionBackend mergeProgressions(long unused, long kept) {
+        keptByMerged.put(unused, kept);
+        return this;
+    }
+
     /** Player data reads and team syncs received for this player, answered or not. */
     public int playerCalls(UUID player) {
         return playerCalls.getOrDefault(compact(player), 0);
@@ -225,6 +241,7 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
         if (unreachablePlayers.contains(player)) {
             return CompletableFuture.completedFuture(false);
         }
+        teamSyncs.computeIfAbsent(player, id -> new CopyOnWriteArrayList<>()).add(new TeamSync(teamUuid, observedAtMillis));
         Long progressionId = progressionAfterTeamSync.remove(player);
         if (progressionId != null) {
             linkPlayer(playerUuid, progressionId);
@@ -267,7 +284,7 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
         if (!completedByProgression.containsKey(progressionId)) {
             return CompletableFuture.completedFuture(null);
         }
-        return CompletableFuture.completedFuture(state(progressionId));
+        return CompletableFuture.completedFuture(state(keptByMerged.getOrDefault(progressionId, progressionId)));
     }
 
     @Override

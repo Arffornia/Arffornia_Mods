@@ -1,11 +1,14 @@
 package fr.thegostsniperfr.arffornia.machine.heliostat;
 
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
+import fr.thegostsniperfr.arffornia.progression.MergedProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionLinked;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -16,7 +19,7 @@ import java.util.Optional;
  * Which receiver a mirror serves, and the field generation of that receiver when it was linked: a receiver broken and
  * placed again starts a new field, so its old mirrors no longer count until linked again.
  */
-public class MirrorBlockEntity extends BlockEntity {
+public class MirrorBlockEntity extends BlockEntity implements ProgressionLinked {
     @Nullable
     private BlockPos receiver;
     private long fieldId;
@@ -34,6 +37,24 @@ public class MirrorBlockEntity extends BlockEntity {
     public void claim(long progressionId) {
         this.progressionId = progressionId;
         setChanged();
+    }
+
+    @Override
+    public long linkedProgression() {
+        return progressionId;
+    }
+
+    @Override
+    public void linkToProgression(long progressionId) {
+        claim(progressionId);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel serverLevel) {
+            MergedProgressions.loaded(serverLevel, this);
+        }
     }
 
     public Optional<BlockPos> receiver() {

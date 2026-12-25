@@ -46,7 +46,9 @@ import net.minecraft.world.level.block.Blocks;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
 import fr.thegostsniperfr.arffornia.progression.MilestoneAnnouncement;
+import fr.thegostsniperfr.arffornia.progression.MergedProgressions;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionLinked;
 import fr.thegostsniperfr.arffornia.progression.ProgressionEventSender;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.MilestoneResult;
@@ -93,7 +95,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvider {
+public class SpaceElevatorBlockEntity extends BlockEntity implements ProgressionLinked, MenuProvider {
     /** Players this close to the site read its news on screen, not in the chat. */
     private static final double WATCH_WITHIN = 160;
     /** A player this near keeps the site's chunk ticking at any simulation distance the game allows. */
@@ -1114,6 +1116,12 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         return user.equals(placedBy) && gameTime - placedAt < PLACE_CLICK_ECHO_TICKS;
     }
 
+    @Override
+    public long linkedProgression() {
+        return linkedProgressionId;
+    }
+
+    @Override
     public void linkToProgression(long progressionId) {
         this.linkedProgressionId = progressionId;
         setChanged();
@@ -1157,6 +1165,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
             CLIENT_ELEVATORS.add(this);
         }
         if (level instanceof ServerLevel serverLevel) {
+            MergedProgressions.loaded(serverLevel, this);
             Progressions.ensureKnown(serverLevel.getServer(), linkedProgressionId);
             takeFirstColour();
             if (!noyau.isEmpty()) {

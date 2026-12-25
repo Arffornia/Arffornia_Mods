@@ -16,7 +16,7 @@ item_ids:
 
 # Find the new ores
 
-Take an iron pickaxe: it mines all of these. Under the small map are three numbers. The middle one is your height.
+Take an iron pickaxe: it mines all of these. Under the small map are three numbers. The middle one is your height. In the order of the table:
 
 <Row gap="8">
   <ItemImage id="mekanism:osmium_ore" scale="2" />

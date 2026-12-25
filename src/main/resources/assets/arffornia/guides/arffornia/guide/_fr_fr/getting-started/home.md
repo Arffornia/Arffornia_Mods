@@ -21,7 +21,7 @@ Tu as une seule maison. Refais `/sethome` ailleurs pour la déplacer.
 
 ## Après une mort
 
-Écris `/back` : tu arrives à côté de ta tombe. Ce qui t'a tué y est encore, alors mange et prends une arme avant.
+Écris `/back` : tu arrives à côté de ta tombe. Ce qui t'a tué y est encore, alors mange et prends une arme avant. Mort dans la lave ? Vas-y à pied : `/back` t'y remet.
 
 ## Vers la station
 

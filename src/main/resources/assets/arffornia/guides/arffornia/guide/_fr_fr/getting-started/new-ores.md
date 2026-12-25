@@ -16,7 +16,7 @@ item_ids:
 
 # Trouver les nouveaux minerais
 
-Prends une pioche en fer : elle mine tous ceux-ci. Sous la petite carte, il y a trois nombres. Celui du milieu est ta hauteur.
+Prends une pioche en fer : elle mine tous ceux-ci. Sous la petite carte, il y a trois nombres. Celui du milieu est ta hauteur. Dans l'ordre du tableau :
 
 <Row gap="8">
   <ItemImage id="mekanism:osmium_ore" scale="2" />

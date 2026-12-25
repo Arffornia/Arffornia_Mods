@@ -21,7 +21,7 @@ You have one home. Type `/sethome` somewhere else to move it.
 
 ## After a death
 
-Type `/back`: you land beside your grave. Whatever killed you is still there, so eat and take a weapon first.
+Type `/back`: you land beside your grave. Whatever killed you is still there, so eat and take a weapon first. Killed by lava? Walk instead: `/back` puts you in it again.
 
 ## To the station
 

@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import fr.thegostsniperfr.arffornia.client.accelerator.AcceleratorRenderTypes;
 import fr.thegostsniperfr.arffornia.rocket.RocketSmoke;
+import fr.thegostsniperfr.arffornia.rocket.TeamColour;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
@@ -26,7 +27,7 @@ import org.lwjgl.opengl.GL11;
 
 /**
  * The show while an Iris shader pack is on. A pack replaces the game's own shaders and knows nothing of ours, so this
- * path only uses the game's: one draw per moving part, and the smoke of the small level rebuilt each frame. Dearer
+ * path only uses the game's: one draw per moving part and per paint on it, and the smoke of the small level rebuilt each frame. Dearer
  * than {@link RocketRenderer}, for players whose card already runs a shader pack.
  */
 final class RocketPackRenderer {
@@ -40,7 +41,7 @@ final class RocketPackRenderer {
     private RocketPackRenderer() {
     }
 
-    static int model(RocketMesh mesh, ResourceLocation texture, Matrix4f view, Matrix4f projection) {
+    static int model(RocketMesh mesh, TeamColour colour, ResourceLocation texture, Matrix4f view, Matrix4f projection) {
         RenderType type = RenderType.entityCutout(texture);
         type.setupRenderState();
         ShaderInstance shader = RenderSystem.getShader();
@@ -49,16 +50,24 @@ final class RocketPackRenderer {
         int index = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS).type().asGLType;
         int bytes = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS).type().bytes;
         for (int i = 0; i < mesh.matrices(); i++) {
-            int quads = mesh.partQuads(i);
-            if (quads == 0 || mesh.world(i).m11() == 0 && mesh.world(i).m00() == 0 && mesh.world(i).m22() == 0) {
+            if (mesh.world(i).m11() == 0 && mesh.world(i).m00() == 0 && mesh.world(i).m22() == 0) {
                 continue;
             }
-            shader.setDefaultUniforms(VertexFormat.Mode.QUADS, part.set(view).mul(mesh.world(i)), projection, Minecraft.getInstance().getWindow());
-            shader.apply();
-            buffer.bind();
-            GlStateManager._drawElements(GL11.GL_TRIANGLES, quads * 6, index, (long) mesh.partFirst(i) * 6 * bytes);
-            draws++;
+            for (RocketModel.Paint paint : RocketModel.Paint.values()) {
+                int quads = mesh.quads(i, paint);
+                if (quads == 0) {
+                    continue;
+                }
+                int tint = paint == RocketModel.Paint.TEAM ? colour.rgb : paint == RocketModel.Paint.INK ? colour.ink : 0xFFFFFF;
+                RenderSystem.setShaderColor((tint >> 16 & 0xFF) / 255F, (tint >> 8 & 0xFF) / 255F, (tint & 0xFF) / 255F, 1);
+                shader.setDefaultUniforms(VertexFormat.Mode.QUADS, part.set(view).mul(mesh.world(i)), projection, Minecraft.getInstance().getWindow());
+                shader.apply();
+                buffer.bind();
+                GlStateManager._drawElements(GL11.GL_TRIANGLES, quads * 6, index, (long) mesh.first(i, paint) * 6 * bytes);
+                draws++;
+            }
         }
+        RenderSystem.setShaderColor(1, 1, 1, 1);
         shader.clear();
         VertexBuffer.unbind();
         type.clearRenderState();

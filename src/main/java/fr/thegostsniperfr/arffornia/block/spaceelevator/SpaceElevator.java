@@ -195,6 +195,7 @@ public class SpaceElevator extends BaseEntityBlock implements SimpleWaterloggedB
                 be.markPlaced(player.getUUID(), pLevel.getGameTime());
                 if (!TutorialSandbox.isSandboxId(progressionId) && pLevel instanceof ServerLevel serverLevel) {
                     PlacedElevators.get(serverLevel.getServer()).add(progressionId, GlobalPos.of(pLevel.dimension(), pPos));
+                    be.takeFirstColour();
                     TargetNameSync.sendToTeam(serverLevel.getServer(), progressionId);
                 }
             }

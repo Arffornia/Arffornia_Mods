@@ -23,6 +23,8 @@ uniform float FlameReach;
 uniform float FlameSoftness;
 uniform float FloodCount;
 uniform vec3 FloodColor;
+uniform vec3 TeamColor;
+uniform vec3 InkColor;
 // Two each: where it stands and its power, which way it shines and how far.
 uniform vec4 Floods[24];
 
@@ -81,4 +83,8 @@ void main() {
     }
     // Several lamps on one face must not wash its texture out.
     light += FloodColor * flood / (1.0 + 0.8 * flood);
+    // White is the texture as it is, red a face of the team's colour, green one of its ink.
+    if (Color.b < 0.5) {
+        light *= Color.r > 0.5 ? TeamColor : InkColor;
+    }
 }

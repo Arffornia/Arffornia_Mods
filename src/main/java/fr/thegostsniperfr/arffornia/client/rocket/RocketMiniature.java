@@ -19,6 +19,8 @@ public final class RocketMiniature {
     private static final float HIGH = 78, WIDE = 62;
     /** In front of the well, under the items' counts and the tooltips. */
     private static final float DEPTH = 120;
+    /** For what is drawn over the picture: in front of its nearest corner. */
+    public static final float IN_FRONT = 260;
     private static final Vector3f TO_BUILD = new Vector3f(1, 0.62F, 0.25F);
 
     private final RocketView view = new RocketView(BlockPos.ZERO, Direction.SOUTH);

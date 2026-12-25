@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.progression;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.rocket.TeamColour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
@@ -12,30 +13,35 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 /**
  * Where each progression (a team's) has a Space Elevator placed, so tutorials can tell that a team already has one
- * (spec 023 {@code team_has block}) and so a team cannot place a second one, with how far each is built. Saved with
- * the world.
+ * (spec 023 {@code team_has block}) and so a team cannot place a second one, with how far each is built and the colour it
+ * wears. Saved with the world.
  */
 public final class PlacedElevators extends SavedData {
     private static final String NAME = Arffornia.MODID + "_placed_elevators";
 
-    private record Entry(long progression, GlobalPos pos, int phase) {
+    /** {@code colour} is empty until the site was loaded once with colours. */
+    private record Site(int phase, Optional<TeamColour> colour) {
+    }
+
+    private record Entry(long progression, GlobalPos pos, int phase, Optional<TeamColour> colour) {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.fieldOf("progression").forGetter(Entry::progression),
                 GlobalPos.CODEC.fieldOf("pos").forGetter(Entry::pos),
-                Codec.INT.optionalFieldOf("phase", 0).forGetter(Entry::phase)
+                Codec.INT.optionalFieldOf("phase", 0).forGetter(Entry::phase),
+                TeamColour.CODEC.optionalFieldOf("colour").forGetter(Entry::colour)
         ).apply(instance, Entry::new));
     }
 
-    private final Map<Long, Map<GlobalPos, Integer>> placed = new HashMap<>();
+    private final Map<Long, Map<GlobalPos, Site>> placed = new HashMap<>();
 
     public static PlacedElevators get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(
@@ -46,14 +52,14 @@ public final class PlacedElevators extends SavedData {
         PlacedElevators elevators = new PlacedElevators();
         Entry.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("elevators"))
                 .resultOrPartial(error -> Arffornia.LOGGER.error("Could not read placed Space Elevators: {}", error))
-                .ifPresent(list -> list.forEach(e -> elevators.placed.computeIfAbsent(e.progression(), id -> new LinkedHashMap<>()).put(e.pos(), e.phase())));
+                .ifPresent(list -> list.forEach(e -> elevators.placed.computeIfAbsent(e.progression(), id -> new LinkedHashMap<>()).put(e.pos(), new Site(e.phase(), e.colour()))));
         return elevators;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         List<Entry> entries = placed.entrySet().stream()
-                .flatMap(e -> e.getValue().entrySet().stream().map(pos -> new Entry(e.getKey(), pos.getKey(), pos.getValue())))
+                .flatMap(e -> e.getValue().entrySet().stream().map(pos -> new Entry(e.getKey(), pos.getKey(), pos.getValue().phase(), pos.getValue().colour())))
                 .toList();
         tag.put("elevators", Entry.CODEC.listOf().encodeStart(NbtOps.INSTANCE, entries).getOrThrow());
         return tag;
@@ -61,23 +67,37 @@ public final class PlacedElevators extends SavedData {
 
     public void add(long progressionId, GlobalPos pos) {
         if (progressionId != ModAttachments.NO_PROGRESSION
-                && placed.computeIfAbsent(progressionId, id -> new LinkedHashMap<>()).putIfAbsent(pos, 0) == null) {
+                && placed.computeIfAbsent(progressionId, id -> new LinkedHashMap<>()).putIfAbsent(pos, new Site(0, Optional.empty())) == null) {
             setDirty();
         }
     }
 
     public void setPhase(GlobalPos pos, int phase) {
-        for (Map<GlobalPos, Integer> positions : placed.values()) {
+        change(pos, site -> new Site(phase, site.colour()));
+    }
+
+    public void setColour(GlobalPos pos, TeamColour colour) {
+        change(pos, site -> new Site(site.phase(), Optional.of(colour)));
+    }
+
+    private void change(GlobalPos pos, UnaryOperator<Site> change) {
+        for (Map<GlobalPos, Site> positions : placed.values()) {
             if (positions.containsKey(pos)) {
-                positions.put(pos, phase);
+                positions.compute(pos, (at, site) -> change.apply(site));
                 setDirty();
             }
         }
     }
 
+    /** What a team starts with: a colour no other team wears, or the least worn once there is none left. */
+    public TeamColour freeColour(long progressionId) {
+        return TeamColour.firstOf(progressionId, placed.entrySet().stream().filter(entry -> entry.getKey() != progressionId)
+                .flatMap(entry -> entry.getValue().values().stream()).flatMap(site -> site.colour().stream()).toList());
+    }
+
     public void remove(GlobalPos pos) {
         boolean changed = false;
-        for (Map<GlobalPos, Integer> positions : placed.values()) {
+        for (Map<GlobalPos, Site> positions : placed.values()) {
             changed |= positions.remove(pos) != null;
         }
         if (changed) {
@@ -103,6 +123,6 @@ public final class PlacedElevators extends SavedData {
 
     /** How far the team's furthest built Elevator is, or -1 without one. */
     public int phaseOf(long progressionId) {
-        return placed.getOrDefault(progressionId, Map.of()).values().stream().max(Comparator.naturalOrder()).orElse(-1);
+        return placed.getOrDefault(progressionId, Map.of()).values().stream().mapToInt(Site::phase).max().orElse(-1);
     }
 }

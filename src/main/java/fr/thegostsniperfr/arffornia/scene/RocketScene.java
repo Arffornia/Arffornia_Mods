@@ -28,6 +28,7 @@ import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Grade;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
+import fr.thegostsniperfr.arffornia.rocket.TeamColour;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow.Size;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import net.minecraft.core.BlockPos;
@@ -58,6 +59,8 @@ public final class RocketScene {
     /** The first site with boosters: every part of the show is in it. */
     private static final int LEVEL = 2;
     private static final int POST_AHEAD = 9;
+    /** Far enough for two sites of the biggest size not to share ground. */
+    private static final int NEXT_SITE = 40;
     /** By then a new build step has come out of the ground. */
     private static final int RISE_TICKS = 160;
 
@@ -137,6 +140,41 @@ public final class RocketScene {
             }
         }
         return shots;
+    }
+
+    /** Two teams side by side in their colours, at each size, by day and by night, from close and from 60 blocks; then a flight. */
+    static List<Shot> teams(ServerLevel level, ServerPlayer player, BlockPos base) {
+        BlockPos other = base.offset(NEXT_SITE, 0, 0);
+        ElevatorScene.place(level, player, controller(base), Direction.SOUTH, ElevatorPhases.LAST);
+        ElevatorScene.place(level, player, controller(other), Direction.SOUTH, ElevatorPhases.LAST);
+        double middle = NEXT_SITE / 2.0;
+        TeamColour[][] pairs = {{TeamColour.RED, TeamColour.BLUE}, {TeamColour.GREEN, TeamColour.YELLOW}, {TeamColour.ORANGE, TeamColour.PURPLE}, {TeamColour.WHITE, TeamColour.BLACK}};
+        List<Shot> shots = new ArrayList<>();
+        for (RocketSite.Level size : RocketSite.LEVELS) {
+            double tip = (RocketMotion.PAD + size.tip()) / 16;
+            for (int time : new int[] {NOON, NIGHT}) {
+                String name = "rocket_teams_" + size.index() + (time == NOON ? "_day_" : "_night_");
+                shots.add(painted(shot(base, size.index(), name + "1_pair_full", -0.001, time, middle, 9, 50, middle, tip * 0.55, 0), other, size.index(), pairs[size.index()]));
+                shots.add(painted(shot(base, size.index(), name + "2_white_black_far_full", -0.001, time, middle, 2, 55, middle, tip * 0.55, 0), other, size.index(), pairs[3]));
+            }
+        }
+        shots.add(painted(shot(base, LEVEL, "rocket_teams_flight_full", Grade.GOAL.at(LEVEL).liftoff + 2.5, NOON, -40, 6, 60, 0, 48, 0), other, LEVEL, pairs[0]));
+        return shots;
+    }
+
+    /** {@code shot} with both sites of one size, wearing {@code colours}. */
+    private static Shot painted(Shot shot, BlockPos other, int size, TeamColour[] colours) {
+        return new Shot(shot.name(), shot.eye(), shot.target(), shot.openMenu(), shot.ready(), server -> {
+            shot.setup().accept(server);
+            BlockPos base = other.offset(-NEXT_SITE, 0, 0);
+            if (elevator(server, other).level() != size) {
+                elevator(server, other).resize(size);
+            }
+            elevator(server, other).pad().setShow(elevator(server, base).pad().show());
+            elevator(server, other).flightChanged();
+            elevator(server, base).paint(colours[0]);
+            elevator(server, other).paint(colours[1]);
+        }, shot.gui());
     }
 
     /**

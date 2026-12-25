@@ -49,13 +49,20 @@ public final class GateCountdowns {
     static void touch(ServerPlayer player, BlockPos gate, ResourceLocation tutorial) {
         Visit visit = VISITS.get(player.getUUID());
         if (visit == null || !visit.gate.equals(gate)) {
-            if (!PermissionAPI.getPermission(player, Permissions.TUTORIAL_PLAY) || Tutorials.sessionOf(player.getUUID()).isPresent()) {
+            if (!PermissionAPI.getPermission(player, Permissions.TUTORIAL_PLAY) || isBusy(player, tutorial)) {
                 return;
             }
             VISITS.put(player.getUUID(), new Visit(gate.immutable(), tutorial, ticks));
             return;
         }
         visit.lastSeen = ticks;
+    }
+
+    /** A world tutorial does not count: "First steps" starts by itself on the first join, and the tour takes over from it. */
+    private static boolean isBusy(ServerPlayer player, ResourceLocation tutorial) {
+        return Tutorials.sessionOf(player.getUUID())
+                .map(session -> session.def().space().isInstanced() || session.def().id().equals(tutorial))
+                .orElse(false);
     }
 
     public static void tick(MinecraftServer server) {

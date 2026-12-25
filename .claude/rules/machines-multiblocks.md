@@ -68,6 +68,8 @@ paths:
   `item_out` (synced as `shownInputs`, `shownResult`, `shownOutput`); the
   chimneys stand one block above the structure. A structure whose blocks move raises `layoutVersion()`: a machine saved
   with a lower one comes apart as the old Smelter does.
+  A hopper that leads into a Firebox gets only fuel from the output port above it (`MultiblockPartBlockEntity.isOverAFireboxHopper`):
+  the first lesson's line would else jam on the Smelter's steel, which stays in the Smelter.
   The kinetic input port (`compat/create/`, registered only when Create is loaded; data names it through
   `neoforge:mod_loaded` or lenient ids; its recipe and loot table are hand-written in `src/main/resources` because
   datagen runs without Create; immovable: `PushReaction.BLOCK` and `create:non_movable`) is a third drive at every energy port position (and in the Smelter's firebox hatch): a Create kinetic block that stays

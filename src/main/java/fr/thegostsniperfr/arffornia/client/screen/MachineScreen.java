@@ -4,17 +4,24 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.KitContainerScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
+import fr.thegostsniperfr.arffornia.fluid.ModFluids;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
+import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.recipe.MachineNeeds;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.minecraft.world.entity.player.Inventory;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The screen every machine shares, drawn by the component kit so a new {@link fr.thegostsniperfr.arffornia.machine.SlotLayout}
@@ -29,6 +36,8 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
     private static final int BAR_WIDTH = 24;
     private static final int BAR_HEIGHT = 8;
     private static final int TANK_X = 156;
+    private static final int STATUS_RIGHT = 8;
+    private static final int TOOLTIP_WIDTH = 200;
     private static final int FLAME_SIZE = 14;
     private static final int FLAME_X = MachineMenu.FUEL_X + 1;
     private static final int FLAME_Y = MachineMenu.FUEL_Y - FLAME_SIZE - 2;
@@ -63,7 +72,13 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
             Component tank = amount > 0 && fluid() != Fluids.EMPTY
                     ? Component.translatable("gui.arffornia.machine.tank", new FluidStack(fluid(), 1).getHoverName(), amount, capacity)
                     : Component.translatable("gui.arffornia.machine.tank_empty", capacity);
-            graphics.renderTooltip(font, tank, mouseX, mouseY);
+            if (amount == 0 && getsTar()) {
+                renderTarTooltip(graphics, tank, mouseX, mouseY);
+            } else {
+                graphics.renderTooltip(font, tank, mouseX, mouseY);
+            }
+        } else if (MachineData.status(menu.data()) == MachineStatus.NO_FLUID && getsTar() && isOverStatus(mouseX, mouseY)) {
+            renderTarTooltip(graphics, MachineData.statusText(menu.data()), mouseX, mouseY);
         } else if (menu.hasFuel() && hoveredSlot == null
                 && isHovering(MachineMenu.FUEL_X, FLAME_Y, 16, MachineMenu.FUEL_Y + 16 - FLAME_Y, mouseX, mouseY)) {
             graphics.renderTooltip(font, Component.translatable("gui.arffornia.machine.fuel"), mouseX, mouseY);
@@ -73,6 +88,23 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
         } else if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.slots.indexOf(hoveredSlot) < menu.layout().inputs() && !hints.missing().isEmpty()) {
             graphics.renderTooltip(font, Component.translatable("gui.arffornia.machine.add", MachineNeeds.names(hints.missing())), mouseX, mouseY);
         }
+    }
+
+    /** Every recipe of the Assembler that takes a fluid takes wood tar; the machine names any other fluid it waits for. */
+    private boolean getsTar() {
+        Fluid missing = BuiltInRegistries.FLUID.byId(menu.data().get(MachineData.MISSING_FLUID));
+        return menu.machineId().equals(MachineTypes.ASSEMBLER.id()) && (missing == Fluids.EMPTY || missing == ModFluids.WOOD_TAR.get());
+    }
+
+    private void renderTarTooltip(GuiGraphics graphics, Component what, int mouseX, int mouseY) {
+        List<FormattedCharSequence> lines = new ArrayList<>(font.split(what, TOOLTIP_WIDTH));
+        lines.addAll(font.split(Component.translatable("gui.arffornia.assembler.get_tar").withStyle(ChatFormatting.GRAY), TOOLTIP_WIDTH));
+        graphics.renderTooltip(font, lines, mouseX, mouseY);
+    }
+
+    private boolean isOverStatus(int mouseX, int mouseY) {
+        int width = (int) Math.ceil(ArfKit.width(MachineData.statusText(menu.data()), ArfKit.Font.LABEL, ArfKit.CAPTION));
+        return isHovering(imageWidth - STATUS_RIGHT - width, inventoryLabelY, width, font.lineHeight, mouseX, mouseY);
     }
 
     private static int gap() {
@@ -140,7 +172,7 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
         float statusWidth = ArfKit.width(text, ArfKit.Font.LABEL, ArfKit.CAPTION);
         ArfKit.containerTitle(graphics, title, titleLabelX, 5, imageWidth - 2 * titleLabelX);
         ArfKit.label(graphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, (int) (imageWidth - 2 * inventoryLabelX - statusWidth - 8));
-        ArfKit.text(graphics, text, ArfKit.Font.LABEL, ArfKit.CAPTION, imageWidth - 8, inventoryLabelY,
+        ArfKit.text(graphics, text, ArfKit.Font.LABEL, ArfKit.CAPTION, imageWidth - STATUS_RIGHT, inventoryLabelY,
                 status == MachineStatus.RUNNING ? ArfTokens.SECOND_TEXT : ArfTokens.ACCENT_TEXT, TutorialPaint.Align.RIGHT);
     }
 }

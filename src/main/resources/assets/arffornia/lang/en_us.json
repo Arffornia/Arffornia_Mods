@@ -1110,6 +1110,7 @@
   "block.arffornia.kinetic_input_port": "Kinetic Input Port",
   "gui.arffornia.machine.tank": "%s: %s / %s mB",
   "gui.arffornia.machine.tank_empty": "Empty: 0 / %s mB",
+  "gui.arffornia.assembler.get_tar": "Wood Tar: right-click the Fluid Output Port of your Smelter with a bucket, then the Fluid Input Port of the Assembler",
   "gui.arffornia.machine.fuel": "Fuel: coal, charcoal, wood, any furnace fuel",
   "jei.arffornia.machine.time": "%s s",
   "jei.arffornia.machine.energy": "%s FE",

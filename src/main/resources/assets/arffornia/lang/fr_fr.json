@@ -1110,6 +1110,7 @@
   "block.arffornia.kinetic_input_port": "Port d'entrée cinétique",
   "gui.arffornia.machine.tank": "%s : %s / %s mB",
   "gui.arffornia.machine.tank_empty": "Vide : 0 / %s mB",
+  "gui.arffornia.assembler.get_tar": "Goudron de bois : clic droit avec un seau sur le Port de sortie de fluide de ta Fonderie, puis sur le Port d'entrée de fluide de l'Assembleuse",
   "gui.arffornia.machine.fuel": "Combustible : charbon, charbon de bois, bois, tout combustible de four",
   "jei.arffornia.machine.time": "%s s",
   "jei.arffornia.machine.energy": "%s FE",

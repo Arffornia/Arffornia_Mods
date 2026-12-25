@@ -170,6 +170,13 @@ class LangFilesTest {
     }
 
     @Test
+    void theWayToTheTarNamesThePortsAsThePlayerSeesThem() {
+        LANGS.forEach((locale, lang) -> List.of("block.arffornia.fluid_output_port", "block.arffornia.smelter", "block.arffornia.fluid_input_port",
+                "block.arffornia.assembler", "fluid_type.arffornia.wood_tar").forEach(name -> assertTrue(
+                lang.get("gui.arffornia.assembler.get_tar").contains(lang.get(name)), locale + " does not say " + lang.get(name))));
+    }
+
+    @Test
     void noHardcodedUserFacingText() {
         List<String> problems = new ArrayList<>();
         SOURCES.forEach((file, source) -> {

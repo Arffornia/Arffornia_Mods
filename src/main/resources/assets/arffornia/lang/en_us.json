@@ -1213,7 +1213,7 @@
   "tooltip.arffornia.fluix.step_back": "Then step back: too close, you pick them up before the crystal forms",
   "tooltip.arffornia.infuser.leftover": "Refused: the infuser still holds %s",
   "tooltip.arffornia.infuser.dump": "Use it up, or click DUMP to throw it away",
-  "tooltip.arffornia.infuser.energy": "Shift-click sends it to the lightning slot: that only makes energy",
+  "tooltip.arffornia.infuser.energy": "Shift-click only turns it into energy",
   "tooltip.arffornia.first_network.nether": "A first network takes a trip to the Nether: 4 Nether quartz and 2 glowstone dust",
   "tooltip.arffornia.first_network.diamonds": "It also takes 2 diamonds",
   "gui.arffornia.port.open": "Open side: connect it here",

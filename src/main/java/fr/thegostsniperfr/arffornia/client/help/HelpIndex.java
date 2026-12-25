@@ -39,7 +39,7 @@ public final class HelpIndex {
     private static final String PACK_BASICS = "getting-started/pack-basics.md";
 
     public static final List<Topic> TOPICS = List.of(
-            new Topic("power", Show.GUIDE, "multiblocks/heliostat_field.md"),
+            new Topic("power", Show.GUIDE, "getting-started/electricity.md"),
             new Topic("steel", Show.RECIPE, "arffornia:crucible_steel_ingot"),
             new Topic("machine", Show.GUIDE, "multiblocks/index.md"),
             new Topic("line", Show.TUTORIAL, "arffornia:first_line"),
@@ -57,6 +57,11 @@ public final class HelpIndex {
             new Topic("chat", Show.WORLD, TEAM_CHAT),
             new Topic("slow", Show.GUIDE, PACK_BASICS),
             new Topic("sound", Show.WORLD, SOUND),
+            new Topic("home", Show.GUIDE, "getting-started/home.md"),
+            new Topic("ores", Show.GUIDE, "getting-started/new-ores.md"),
+            new Topic("turning", Show.GUIDE, "getting-started/turning.md"),
+            new Topic("cables", Show.GUIDE, "getting-started/cables.md"),
+            new Topic("network", Show.GUIDE, "getting-started/first-network.md"),
             new Topic("food", Show.RECIPE, "minecraft:bread"));
 
     private HelpIndex() {

@@ -354,6 +354,126 @@
           "seconds": 1
         }
       ]
+    },
+    {
+      "id": "home",
+      "objective": "tutorial.arffornia.field_guide.home.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "place_block",
+        "block": "#minecraft:beds"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.home.text",
+          "icon": "minecraft:red_bed",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "ores",
+      "objective": "tutorial.arffornia.field_guide.ores.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "item_crafted",
+        "item": "minecraft:iron_pickaxe"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.ores.text",
+          "icon": "mekanism:raw_osmium",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "turning",
+      "objective": "tutorial.arffornia.field_guide.turning.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "item_crafted",
+        "item": "create:water_wheel"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.turning.text",
+          "icon": "create:water_wheel",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "cables",
+      "objective": "tutorial.arffornia.field_guide.cables.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "place_block",
+        "block": "mekanismgenerators:heat_generator"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.cables.text",
+          "icon": "mekanism:basic_universal_cable",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "objective": "tutorial.arffornia.field_guide.network.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "milestone_delivered",
+        "milestone": "tutorial/first_storage"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.network.text",
+          "icon": "ae2:terminal",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
     }
   ]
 }

@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.gui;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import fr.thegostsniperfr.arffornia.client.web.WebProgressionScreen;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -28,6 +29,9 @@ public final class ToastClearance {
     private static final List<Area> PLACED = new ArrayList<>();
     @Nullable
     private static GuiGraphics frame;
+    /** When {@link #frame} began. */
+    private static long frameAt;
+    private static final long KEPT_MS = 250;
     private static boolean slidingThisFrame;
     private static boolean sliding;
 
@@ -48,6 +52,7 @@ public final class ToastClearance {
     public static boolean place(GuiGraphics g, int w, int h) {
         if (frame != g) {
             frame = g;
+            frameAt = Util.getMillis();
             PLACED.clear();
             sliding = slidingThisFrame;
             slidingThisFrame = false;
@@ -108,6 +113,16 @@ public final class ToastClearance {
         g.pose().translate(dx, dy, 0);
         GuiLint.box(g, "toast", 0, 0, w, h, 0, 0, "", false);
         return true;
+    }
+
+    /** Whether a card stands over {@code hud}, which must then wait for it to go: half a sentence under a card is no help. */
+    public static boolean covers(Area hud) {
+        return covers(PLACED, Util.getMillis() - frameAt, hud);
+    }
+
+    /** {@code age}: how long ago the toasts were {@code placed}; they are only placed again while there are some. */
+    static boolean covers(List<Area> placed, long age, Area hud) {
+        return age < KEPT_MS && placed.stream().anyMatch(hud::overlaps);
     }
 
     /** Whether a toast was still sliding in or out in the last frame drawn. */

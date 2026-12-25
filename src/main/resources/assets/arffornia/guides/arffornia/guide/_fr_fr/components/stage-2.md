@@ -34,6 +34,6 @@ De l'engrais de poudre d'os et des cultures, concentrés par une lentille charg�
 
 ## Noyau relais
 
-Le composant phare de l'étape 2 : deux plaques de polymère, deux treillis énergétiques, deux packs de cœurs machine, une matrice de croissance et un <ItemLink id="create:crushed_raw_osmium" />. Seules les roues de concassage de Create le fabriquent : le noyau relais les attend.
+Le composant phare de l'étape 2 : deux plaques de polymère, deux treillis énergétiques, deux packs de cœurs machine, une matrice de croissance et un <ItemLink id="create:crushed_raw_osmium" />. Seules les roues de concassage de Create le fabriquent : le noyau relais les attend. Une roue à eau ne porte pas une paire de roues de concassage en plus d'un mixeur et d'une presse : donne à la paire sa propre roue à eau.
 
 <RecipeFor id="arffornia:relay_core" />

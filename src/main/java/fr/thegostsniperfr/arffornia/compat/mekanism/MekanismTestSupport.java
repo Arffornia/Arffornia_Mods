@@ -9,15 +9,18 @@ import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismChemicals;
 import mekanism.common.tile.TileEntityChemicalTank;
+import mekanism.common.tile.machine.TileEntityMetallurgicInfuser;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -49,6 +52,14 @@ public final class MekanismTestSupport {
         ConfigInfo sides = Objects.requireNonNull(tank.getConfig().getConfig(TransmissionType.CHEMICAL));
         sides.setDataType(DataType.OUTPUT, RelativeSide.FRONT);
         sides.setEjecting(true);
+    }
+
+    /** The lang keys of what the infuser at {@code pos}, left with carbon in it, says of {@code stack}. */
+    public static List<String> refusedByACarbonInfuser(ServerLevel level, BlockPos pos, ItemStack stack) {
+        level.setBlock(pos, MekanismBlocks.METALLURGIC_INFUSER.defaultState(), Block.UPDATE_ALL);
+        TileEntityMetallurgicInfuser infuser = (TileEntityMetallurgicInfuser) Objects.requireNonNull(level.getBlockEntity(pos));
+        infuser.infusionTank.setStack(MekanismChemicals.CARBON.asStack(30));
+        return InfuserLeftover.refusal(level, infuser, stack).stream().map(line -> ((TranslatableContents) line.getContents()).getKey()).toList();
     }
 
     public static boolean exposesGas(ServerLevel level, BlockPos port, Direction face) {

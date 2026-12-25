@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.compat.create;
 
+import com.simibubi.create.api.stress.BlockStressValues;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import fr.thegostsniperfr.arffornia.multiblock.FormsInPlace;
@@ -34,6 +35,15 @@ public final class CreateTestSupport {
             throw new IllegalStateException("no creative motor at " + pos);
         }
         motor.getBehaviour(ScrollValueBehaviour.TYPE).setValue(rpm);
+    }
+
+    /** What {@code block} asks for or gives, in stress units, at {@code rpm}. */
+    public static double impact(Block block, int rpm) {
+        return BlockStressValues.getImpact(block) * rpm;
+    }
+
+    public static double capacity(Block block, int rpm) {
+        return BlockStressValues.getCapacity(block) * rpm;
     }
 
     public static Block kineticPort() {

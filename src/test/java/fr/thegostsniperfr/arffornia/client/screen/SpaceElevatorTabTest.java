@@ -2,10 +2,12 @@ package fr.thegostsniperfr.arffornia.client.screen;
 
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.progression.StageModule;
+import fr.thegostsniperfr.arffornia.client.screen.SpaceElevatorScreen.ModuleWord;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,19 +29,19 @@ class SpaceElevatorTabTest {
     }
 
     @Test
-    void sendsToTheModuleWhenItIsAllThatIsLeft() {
-        assertTrue(SpaceElevatorScreen.isOnlyModuleLeft(false, module(7, 12)));
+    void tellsOfTheModuleFromTheStartOfTheStage() {
+        assertEquals(ModuleWord.ANY_TIME, SpaceElevatorScreen.moduleWord(module(0, 0)));
     }
 
     @Test
-    void keepsTheGoalListWhileAGoalCanBeChosen() {
-        assertFalse(SpaceElevatorScreen.isOnlyModuleLeft(true, module(6, 12)));
+    void putsTheModuleFirstOnceTheStageHasEnoughGoalsEvenIfSomeAreLeft() {
+        assertEquals(ModuleWord.NOW, SpaceElevatorScreen.moduleWord(module(6, 12)));
     }
 
     @Test
-    void doesNotSendToAModuleThatIsDeliveredOrUnknown() {
-        assertFalse(SpaceElevatorScreen.isOnlyModuleLeft(false, module(7, 16)));
-        assertFalse(SpaceElevatorScreen.isOnlyModuleLeft(false, null));
+    void saysNothingOfAModuleThatIsDeliveredOrUnknown() {
+        assertEquals(ModuleWord.NONE, SpaceElevatorScreen.moduleWord(module(7, 16)));
+        assertEquals(ModuleWord.NONE, SpaceElevatorScreen.moduleWord(null));
     }
 
     private static StageModule module(int done, int delivered) {

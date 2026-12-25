@@ -136,7 +136,7 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         MachineStatus status = MachineData.status(menu.data());
-        Component text = Component.translatable(status.translationKey());
+        Component text = MachineData.statusText(menu.data());
         float statusWidth = ArfKit.width(text, ArfKit.Font.LABEL, ArfKit.CAPTION);
         ArfKit.containerTitle(graphics, title, titleLabelX, 5, imageWidth - 2 * titleLabelX);
         ArfKit.label(graphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, (int) (imageWidth - 2 * inventoryLabelX - statusWidth - 8));

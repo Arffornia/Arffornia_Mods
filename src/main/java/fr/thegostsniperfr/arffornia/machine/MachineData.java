@@ -1,6 +1,11 @@
 package fr.thegostsniperfr.arffornia.machine;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * The numbers a machine screen shows. Menus sync data slots as 16-bit shorts, so energy values travel as two halves.
@@ -21,7 +26,9 @@ public final class MachineData {
     public static final int FLUID_ID = 9;
     /** The {@link RedstoneMode} of the machine, by ordinal. */
     public static final int REDSTONE = 10;
-    public static final int COUNT = 11;
+    /** Registry id of the fluid {@link MachineStatus#NO_FLUID} waits for, else 0, the empty fluid. */
+    public static final int MISSING_FLUID = 11;
+    public static final int COUNT = 12;
     public static final int PROGRESS_SCALE = 1000;
 
     private MachineData() {
@@ -57,5 +64,14 @@ public final class MachineData {
 
     public static MachineStatus status(ContainerData data) {
         return MachineStatus.byOrdinal(data.get(STATUS));
+    }
+
+    /** The status as the screen says it: a missing fluid by its name, so the player knows what to fetch. */
+    public static Component statusText(ContainerData data) {
+        MachineStatus status = status(data);
+        Fluid missing = BuiltInRegistries.FLUID.byId(data.get(MISSING_FLUID));
+        return status == MachineStatus.NO_FLUID && missing != Fluids.EMPTY
+                ? Component.translatable(status.translationKey() + ".named", new FluidStack(missing, 1).getHoverName())
+                : Component.translatable(status.translationKey());
     }
 }

@@ -8,6 +8,7 @@ import fr.thegostsniperfr.arffornia.compat.create.CreateTestSupport;
 import fr.thegostsniperfr.arffornia.fluid.ModFluids;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.machine.KineticDrive;
+import fr.thegostsniperfr.arffornia.machine.MachineData;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.machine.assembler.AssemblerBlockEntity;
@@ -534,6 +535,8 @@ public final class AssemblerGameTests {
 
         helper.runAfterDelay(CRAFT_TICKS + 40, () -> {
             helper.assertTrue(machine.status() == MachineStatus.NO_FLUID, "Expected NO_FLUID without tar, got " + machine.status());
+            int missing = machine.data().get(MachineData.MISSING_FLUID);
+            helper.assertTrue(missing == BuiltInRegistries.FLUID.getId(ModFluids.WOOD_TAR.get()), "The screen should name wood tar, got " + BuiltInRegistries.FLUID.byId(missing));
             helper.assertTrue(inputCount(machine, Items.OAK_PLANKS) == 4 && output(machine).isEmpty(), "The planks must stay and nothing be made");
             helper.assertTrue(machine.energy().getEnergyStored() == full, "No FE may be drawn");
             helper.succeed();

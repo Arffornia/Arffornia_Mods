@@ -144,9 +144,9 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_module_left", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "space_elevator_ready", "space_elevator_away", "space_elevator_loading", "space_elevator_colours", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_module_left", "space_elevator_module_early", "space_elevator_module_early_next", "space_elevator_module_now", "space_elevator_module_now_next", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "space_elevator_ready", "space_elevator_away", "space_elevator_loading", "space_elevator_colours", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "assembler_no_fluid", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "team_news", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_module", "goal_line_tour", "goal_line_deliver", "toast", "toast_basics", "site_toast", "launch_strip", "launch_strip_followed", "stage_title", "stage_title_busy", "stage_title_countdown", "glyph_probe_display", "glyph_probe_ui",
+            "team_news", "goal_line_gift", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_module", "goal_line_tour", "goal_line_deliver", "toast", "toast_basics", "site_toast", "launch_strip", "launch_strip_followed", "stage_title", "stage_title_busy", "stage_title_countdown", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_wrench", "hologram_half_built", "hologram_buried", "machine_sheet_firebox_assembler", "machine_sheet_connect_of_spectrometer",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
             "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
@@ -416,15 +416,15 @@ public final class GuiLintRun {
             return;
         }
         switch (name) {
-            case "space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_module_left", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step",
+            case "space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_module_left", "space_elevator_module_early", "space_elevator_module_early_next", "space_elevator_module_now", "space_elevator_module_now_next", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step",
                  "space_elevator_step_ready", "space_elevator_ready", "space_elevator_away", "space_elevator_loading", "space_elevator_colours" -> {
                 boolean build = name.equals("space_elevator_build");
                 boolean away = name.equals("space_elevator_away"), loading = name.equals("space_elevator_loading"), isPainting = name.equals("space_elevator_colours"), flies = away || loading || isPainting || name.equals("space_elevator_ready");
                 boolean ready = loading || name.endsWith("_ready");
-                boolean noyau = name.equals("space_elevator_noyau"), isLong = name.equals("space_elevator_long"), moduleLeft = name.equals("space_elevator_module_left");
+                boolean noyau = name.equals("space_elevator_noyau"), isLong = name.equals("space_elevator_long"), moduleLeft = name.equals("space_elevator_module_left"), isEarly = name.startsWith("space_elevator_module_early"), hasEnough = moduleLeft || name.startsWith("space_elevator_module_now");
                 BlockPos pos = base.offset(-2, 0, -6);
                 if (mc.level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
-                    elevator.assumeBuilt(noyau || moduleLeft || isLong || flies ? ElevatorPhases.LAST : build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
+                    elevator.assumeBuilt(noyau || isEarly || hasEnough || isLong || flies ? ElevatorPhases.LAST : build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
                     elevator.paint(TeamColour.ORANGE);
                     long now = mc.level.getGameTime();
                     elevator.pad().setShow(away ? RocketShow.at(RocketShow.Size.ORDINARY, elevator.pad().level(), now - 400) : null);
@@ -438,15 +438,15 @@ public final class GuiLintRun {
                 FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
                 SpaceElevatorMenu.writeOpenData(buf, pos, switch (name) {
                     case "space_elevator_module_left" -> ElevatorGoal.choose(List.of());
-                    case "space_elevator_next" -> ElevatorGoal.choose(demoNextGoals());
+                    case "space_elevator_next", "space_elevator_module_early_next", "space_elevator_module_now_next" -> ElevatorGoal.choose(demoNextGoals());
                     case "space_elevator_tour" -> ElevatorGoal.tour();
                     case "space_elevator_change", "space_elevator_ready", "space_elevator_away", "space_elevator_loading" -> ElevatorGoal.target(demoMilestone(), demoNextGoals());
                     case "space_elevator_long" -> ElevatorGoal.target(longMilestone(), demoNextGoals());
                     default -> ElevatorGoal.target(demoMilestone());
                 });
                 SpaceElevatorMenu elevatorMenu = new SpaceElevatorMenu(1, inventory, buf);
-                if (noyau || moduleLeft) {
-                    elevatorMenu.showModule(new StageModule(1, moduleLeft ? 7 : 4, 7, 0.6, List.of(new StageModule.Part("arffornia:seed_core", 32, 12))));
+                if (noyau || isEarly || hasEnough) {
+                    elevatorMenu.showModule(new StageModule(1, hasEnough ? 7 : 4, 7, 0.8, List.of(new StageModule.Part("arffornia:seed_core", 32, 12))));
                 }
                 SpaceElevatorScreen screen = new SpaceElevatorScreen(elevatorMenu, inventory,
                         Component.translatable("block.arffornia.space_elevator"));
@@ -464,6 +464,13 @@ public final class GuiLintRun {
             case "site_toast" -> SiteToast.show(new ClientboundSiteNoticePacket(ElevatorPhases.LAST, 2, true));
             case "team_news" -> SiteToast.show(new ClientboundTeamNewsPacket(new ItemStack(ModItems.CRATE_KEY.get()), Component.translatable("toast.arffornia.stage_key.title", 2),
                     List.of(Component.translatable("toast.arffornia.stage_key"))));
+            case "goal_line_gift" -> {
+                SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.module());
+                SiteToast.show(new ClientboundTeamNewsPacket(new ItemStack(Items.BLAZE_POWDER), Component.translatable("toast.arffornia.gift.title"),
+                        List.of(Component.translatable("toast.arffornia.gift.received_by", "Joueur_Deux", new ItemStack(Items.BLAZE_POWDER).getDisplayName()),
+                                say("Place it under a Basin and feed it coal or wood: it heats what the Mechanical Mixer mixes, brass for example.",
+                                        "Pose-le sous un Bassin et donne-lui du charbon ou du bois : il chauffe le mélange, pour le laiton par exemple."))));
+            }
             case "launch_strip" -> TutorialClient.INSTANCE.showForTests(TutorialScreenTestRun.demoStep(), 0, 0, 0);
             case "launch_strip_followed", "stage_title", "stage_title_busy", "stage_title_countdown" -> {
             }
@@ -509,17 +516,19 @@ public final class GuiLintRun {
                     mc.screen.mouseReleased(x + 150, y - 10, 0);
                 }
             }
-            case "assembler" -> {
+            case "assembler", "assembler_no_fluid" -> {
+                boolean lacksTar = name.equals("assembler_no_fluid");
                 // Spec 028: a firebox Assembler making tarred planks: four inputs, the fuel slot and its flame, the tar tank.
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
                 MachineMenu.writeOpenData(buf, MachineTypes.ASSEMBLER.id(), base, new SlotLayout(4, 2), true, true);
                 MachineMenu menu = new MachineMenu(1, inventory, buf);
-                setData(menu, MachineData.PROGRESS, 420);
+                setData(menu, MachineData.PROGRESS, lacksTar ? 0 : 420);
                 setData(menu, MachineData.CAPACITY_LOW, MachineData.low(20_000));
                 setData(menu, MachineData.CAPACITY_HIGH, MachineData.high(20_000));
-                setData(menu, MachineData.STATUS, MachineStatus.RUNNING.ordinal());
+                setData(menu, MachineData.STATUS, (lacksTar ? MachineStatus.NO_FLUID : MachineStatus.RUNNING).ordinal());
+                setData(menu, MachineData.MISSING_FLUID, lacksTar ? BuiltInRegistries.FLUID.getId(ModFluids.WOOD_TAR.get()) : 0);
                 setData(menu, MachineData.BURN, 600);
-                setData(menu, MachineData.FLUID_AMOUNT, 2_500);
+                setData(menu, MachineData.FLUID_AMOUNT, lacksTar ? 0 : 2_500);
                 setData(menu, MachineData.FLUID_CAPACITY, 4_000);
                 setData(menu, MachineData.FLUID_ID, BuiltInRegistries.FLUID.getId(ModFluids.WOOD_TAR.get()));
                 menu.getSlot(0).set(new ItemStack(Items.OAK_PLANKS, 12));

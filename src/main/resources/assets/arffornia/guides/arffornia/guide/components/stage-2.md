@@ -34,6 +34,6 @@ Bone meal fertiliser and crops, focused by a Charged Lens in the Assembler (<Ite
 
 ## Relay Core
 
-The stage 2 flagship: two Polymer Plates, two Energy Lattices, two Machine Core Packs, a Growth Matrix and one <ItemLink id="create:crushed_raw_osmium" />. Only Create's crushing wheels make it, so the Relay Core waits for them.
+The stage 2 flagship: two Polymer Plates, two Energy Lattices, two Machine Core Packs, a Growth Matrix and one <ItemLink id="create:crushed_raw_osmium" />. Only Create's crushing wheels make it, so the Relay Core waits for them. One water wheel cannot turn a pair of crushing wheels on top of a mixer and a press: give the pair a water wheel of its own.
 
 <RecipeFor id="arffornia:relay_core" />

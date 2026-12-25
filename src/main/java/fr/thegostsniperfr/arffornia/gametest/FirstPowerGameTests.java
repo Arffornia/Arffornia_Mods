@@ -1,6 +1,8 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.compat.create.CreateTestSupport;
+import fr.thegostsniperfr.arffornia.compat.mekanism.MekanismTestSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -152,6 +154,21 @@ public final class FirstPowerGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = PLATFORM)
+    public static void anInfuserWithCarbonLeftSaysWhyItRefusesRedstoneAndNothingOfTheRest(GameTestHelper helper) {
+        List<String> redstone = refusedByACarbonInfuser(helper, Items.REDSTONE);
+        List<String> charcoal = refusedByACarbonInfuser(helper, Items.CHARCOAL);
+        List<String> iron = refusedByACarbonInfuser(helper, Items.IRON_INGOT);
+
+        helper.assertTrue(redstone.equals(List.of("tooltip.arffornia.infuser.leftover", "tooltip.arffornia.infuser.dump")), "redstone: " + redstone);
+        helper.assertTrue(charcoal.isEmpty() && iron.isEmpty(), "charcoal: " + charcoal + ", iron: " + iron);
+        helper.succeed();
+    }
+
+    private static List<String> refusedByACarbonInfuser(GameTestHelper helper, Item item) {
+        return MekanismTestSupport.refusedByACarbonInfuser(helper.getLevel(), helper.absolutePos(GENERATOR), new ItemStack(item));
+    }
+
     private static int inBasin(GameTestHelper helper, Item item) {
         var basin = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(GENERATOR), Direction.UP);
         int count = 0;
@@ -187,9 +204,32 @@ public final class FirstPowerGameTests {
         helper.succeed();
     }
 
+    /** The mixer needs 32 RPM, the rest turns at the wheel's own 8. */
+    @GameTest(template = PLATFORM)
+    public static void aWaterWheelTurnsCrushingWheelsAloneButNotOnTopOfAMixerAndAPress(GameTestHelper helper) {
+        double given = CreateTestSupport.capacity(block("create:water_wheel"), 8);
+        double pair = 2 * CreateTestSupport.impact(block("create:crushing_wheel"), 8);
+        double mixerAndPress = CreateTestSupport.impact(block("create:mechanical_mixer"), 32) + CreateTestSupport.impact(block("create:mechanical_press"), 8);
+
+        helper.assertTrue(pair <= given && mixerAndPress <= given && pair + mixerAndPress > given,
+                "a water wheel gives " + given + ", the pair asks " + pair + ", the mixer and the press " + mixerAndPress);
+        helper.succeed();
+    }
+
     private static long asks(GameTestHelper helper, String recipe, Item item) {
         return helper.getLevel().getRecipeManager().byKey(ResourceLocation.parse(recipe)).orElseThrow(() -> new IllegalStateException(recipe + " should be loaded"))
                 .value().getIngredients().stream().filter(asked -> asked.test(new ItemStack(item))).count();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void fluixTakesTheThreeItemsItsTipNames(GameTestHelper helper) {
+        String recipe = "ae2:transform/fluix_crystals";
+        Item charged = BuiltInRegistries.ITEM.get(ResourceLocation.parse("ae2:charged_certus_quartz_crystal"));
+
+        long asked = asks(helper, recipe, charged) + asks(helper, recipe, Items.REDSTONE) + asks(helper, recipe, Items.QUARTZ);
+
+        helper.assertTrue(asked == 3, "fluix asks for " + asked + " of the three items");
+        helper.succeed();
     }
 
     @GameTest(template = PLATFORM)

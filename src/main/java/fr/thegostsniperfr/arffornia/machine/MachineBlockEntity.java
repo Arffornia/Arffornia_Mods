@@ -68,6 +68,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
                 case MachineData.FLUID_CAPACITY -> menuTank() != null ? menuTank().getTankCapacity(0) : 0;
                 case MachineData.FLUID_ID -> menuTank() != null ? BuiltInRegistries.FLUID.getId(menuTank().getFluidInTank(0).getFluid()) : 0;
                 case MachineData.REDSTONE -> redstone.ordinal();
+                case MachineData.MISSING_FLUID -> BuiltInRegistries.FLUID.getId(processor.missingFluid());
                 default -> 0;
             };
         }

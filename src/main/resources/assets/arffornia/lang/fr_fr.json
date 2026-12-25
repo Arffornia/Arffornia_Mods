@@ -1205,6 +1205,8 @@
   "tooltip.arffornia.mechanical_mixer.speed": "Veut 32 tr/min. Une roue à eau en donne 8",
   "tooltip.arffornia.mechanical_mixer.gears": "Une grande roue dentée qui en entraîne une petite double la vitesse : fais-le deux fois",
   "tooltip.arffornia.basin.fill": "Pour remplir un bassin, jette les objets dedans ou tourne un entonnoir vers lui",
+  "tooltip.arffornia.crushing_wheel.too_heavy": "Une roue à eau ne porte pas la paire en plus d'un mixeur et d'une presse",
+  "tooltip.arffornia.crushing_wheel.own_wheel": "Donne à la paire sa propre roue à eau",
   "tooltip.arffornia.fluix.water": "Fluix : jette dans l'eau quartz Certus chargé, redstone et quartz du Nether",
   "tooltip.arffornia.fluix.step_back": "Puis recule : trop près, tu ramasses tout avant que le cristal se forme",
   "tooltip.arffornia.infuser.leftover": "Refusé : l'infuseur contient encore : %s",

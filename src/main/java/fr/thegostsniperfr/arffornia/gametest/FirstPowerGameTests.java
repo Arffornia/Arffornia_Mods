@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.compat.create.CreateTestSupport;
 import fr.thegostsniperfr.arffornia.compat.mekanism.MekanismTestSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -200,6 +201,18 @@ public final class FirstPowerGameTests {
         helper.useBlock(GENERATOR, player);
 
         helper.assertTrue(inBasin(helper, Items.IRON_INGOT) == 0 && player.getMainHandItem().getCount() == 4, "a click should leave the items in hand");
+        helper.succeed();
+    }
+
+    /** The mixer needs 32 RPM, the rest turns at the wheel's own 8. */
+    @GameTest(template = PLATFORM)
+    public static void aWaterWheelTurnsCrushingWheelsAloneButNotOnTopOfAMixerAndAPress(GameTestHelper helper) {
+        double given = CreateTestSupport.capacity(block("create:water_wheel"), 8);
+        double pair = 2 * CreateTestSupport.impact(block("create:crushing_wheel"), 8);
+        double mixerAndPress = CreateTestSupport.impact(block("create:mechanical_mixer"), 32) + CreateTestSupport.impact(block("create:mechanical_press"), 8);
+
+        helper.assertTrue(pair <= given && mixerAndPress <= given && pair + mixerAndPress > given,
+                "a water wheel gives " + given + ", the pair asks " + pair + ", the mixer and the press " + mixerAndPress);
         helper.succeed();
     }
 

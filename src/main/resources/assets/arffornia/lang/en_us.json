@@ -1205,6 +1205,8 @@
   "tooltip.arffornia.mechanical_mixer.speed": "Needs 32 RPM. A water wheel turns at 8",
   "tooltip.arffornia.mechanical_mixer.gears": "A large cogwheel driving a small one doubles the speed: do it twice",
   "tooltip.arffornia.basin.fill": "To fill a basin, throw the items in or point a hopper at it",
+  "tooltip.arffornia.crushing_wheel.too_heavy": "One water wheel cannot turn the pair on top of a mixer and a press",
+  "tooltip.arffornia.crushing_wheel.own_wheel": "Give the pair a water wheel of its own",
   "tooltip.arffornia.fluix.water": "Fluix: drop charged certus, redstone and nether quartz into water",
   "tooltip.arffornia.fluix.step_back": "Then step back: too close, you pick them up before the crystal forms",
   "tooltip.arffornia.infuser.leftover": "Refused: the infuser still holds %s",

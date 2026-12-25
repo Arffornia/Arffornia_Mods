@@ -31,6 +31,7 @@ import net.minecraft.world.entity.player.Inventory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * The screen every machine shares, drawn by the component kit so a new {@link fr.thegostsniperfr.arffornia.machine.SlotLayout}
@@ -50,8 +51,8 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
     private static final int TOOLTIP_WIDTH = 200;
     private static final int LOCK_X = MachineMenu.OUTPUT_X + 4;
     private static final int LOCK_Y = MachineMenu.FUEL_Y - 1;
-    private static final int BACK_Y = 2;
-    private static final int BACK_H = 13;
+    private static final int BACK_Y = 3;
+    private static final int BACK_H = 12;
     private static final int FLAME_SIZE = 14;
     private static final int FLAME_X = MachineMenu.FUEL_X + 1;
     private static final int FLAME_Y = MachineMenu.FUEL_Y - FLAME_SIZE - 2;
@@ -83,12 +84,19 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
     }
 
     /** Shows the recipes to lock the machine on, or the machine. */
-    public void showRecipes(boolean isShown) {
+    private void showRecipes(boolean isShown) {
         if (isShown) {
             picker.open(MachineRecipe.allOf(minecraft.level.getRecipeManager(), menu.machineId()));
         } else {
             picker.close();
         }
+        showLock();
+    }
+
+    /** The recipes again and again up to {@code count}: the lint's client loads few mods, so it knows few recipes. */
+    public void showRecipesForTests(int count) {
+        List<RecipeHolder<MachineRecipe>> known = MachineRecipe.allOf(minecraft.level.getRecipeManager(), menu.machineId());
+        picker.open(Stream.generate(() -> known).flatMap(List::stream).limit(count).toList());
         showLock();
     }
 

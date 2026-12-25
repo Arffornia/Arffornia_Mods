@@ -146,7 +146,7 @@ public final class GuiLintRun {
     private static final List<Config> CONFIGS = List.of(new Config("1080p-s1", 1920, 1080, 1), new Config("1080p-s2", 1920, 1080, 2),
             new Config("1080p-s3", 1920, 1080, 3), new Config("1080p-s4", 1920, 1080, 4), new Config("960p-s4", 1280, 960, 4),
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
-    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_module_left", "space_elevator_module_early", "space_elevator_module_early_next", "space_elevator_module_now", "space_elevator_module_now_next", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "space_elevator_ready", "space_elevator_away", "space_elevator_loading", "space_elevator_colours", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "assembler_no_fluid", "assembler_locked", "assembler_extra_items", "assembler_recipes", "settling_tank", "pylon", "crate_preview",
+    private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_noyau", "space_elevator_module_left", "space_elevator_module_early", "space_elevator_module_early_next", "space_elevator_module_now", "space_elevator_module_now_next", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "space_elevator_ready", "space_elevator_away", "space_elevator_loading", "space_elevator_colours", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "assembler_no_fluid", "assembler_locked", "assembler_extra_items", "assembler_recipes", "assembler_recipes_many", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
             "team_news", "goal_line_gift", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_module", "goal_line_tour", "goal_line_deliver", "toast", "toast_basics", "site_toast", "launch_strip", "launch_strip_followed", "launch_strip_next", "launch_strip_next_landed", "stage_title", "stage_title_busy", "stage_title_countdown", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_wrench", "hologram_half_built", "hologram_buried", "machine_sheet_firebox_assembler", "machine_sheet_connect_of_spectrometer",
@@ -546,9 +546,9 @@ public final class GuiLintRun {
                 menu.getSlot(6).set(new ItemStack(Items.COAL, 5));
                 open(mc, new MachineScreen(menu, inventory, Component.translatable("block.arffornia.assembler")));
             }
-            case "assembler_locked", "assembler_extra_items", "assembler_recipes" -> {
+            case "assembler_locked", "assembler_extra_items", "assembler_recipes", "assembler_recipes_many" -> {
                 // Locked on the pressurised frame while its plates are on their way, or with paper in the way; or choosing among the recipes.
-                boolean isExtra = name.equals("assembler_extra_items"), isChoosing = name.equals("assembler_recipes");
+                boolean isExtra = name.equals("assembler_extra_items"), isChoosing = name.startsWith("assembler_recipes");
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
                 MachineMenu.writeOpenData(buf, MachineTypes.ASSEMBLER.id(), base, new SlotLayout(4, 2), true, true);
                 MachineMenu menu = new MachineMenu(1, inventory, buf);
@@ -561,7 +561,9 @@ public final class GuiLintRun {
                 menu.getSlot(6).set(new ItemStack(Items.COAL, 5));
                 MachineScreen screen = new MachineScreen(menu, inventory, Component.translatable("block.arffornia.assembler"));
                 open(mc, screen);
-                screen.showRecipes(isChoosing);
+                if (isChoosing) {
+                    screen.showRecipesForTests(name.endsWith("_many") ? 40 : 24);
+                }
             }
             case "settling_tank" -> {
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());

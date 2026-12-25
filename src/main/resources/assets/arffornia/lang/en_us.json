@@ -1171,7 +1171,7 @@
   "gui.arffornia.machine.redstone.active_without_signal": "stops on a signal",
   "gui.arffornia.machine.redstone.active_without_signal.tip": "Pauses while a redstone signal reaches the machine.",
   "gui.arffornia.machine.redstone.click": "Click to change",
-  "gui.arffornia.machine.status.extra_items": "Take out the extra items",
+  "gui.arffornia.machine.status.extra_items": "Extra items inside",
   "gui.arffornia.machine.recipe.clear": "×",
   "gui.arffornia.machine.recipe.auto": "Auto",
   "gui.arffornia.machine.recipe.auto.title": "Recipe: automatic",

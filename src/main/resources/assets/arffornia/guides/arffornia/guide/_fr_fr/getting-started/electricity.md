@@ -26,9 +26,10 @@ La lave te brûle, avec tout ce que tu portes. Garde-la dans le sol, sous de la 
 
 1. Creuse un trou de deux blocs de profondeur. Verse un seau de lave au fond.
 2. Pose le générateur au-dessus de cette lave, contre le bord du trou. Il est maintenant au niveau du sol.
-3. Creuse un bloc à sa gauche, à sa droite et derrière lui. Jamais devant.
-4. Verse la lave dans le premier de ces trous et pose tout de suite une pierre dessus. Fais pareil pour les deux autres.
-5. Creuse le bloc de devant et mets-y ta machine ou ton câble.
+3. Accroupis-toi et pose une pierre sur le générateur.
+4. Creuse un bloc à sa gauche, à sa droite et derrière lui. Jamais devant.
+5. Verse la lave dans le premier de ces trous. Vise ensuite le côté de la pierre du générateur et pose une autre pierre : elle couvre la lave. Si tu vises la lave, la pierre prend sa place et le seau est perdu. Fais pareil pour les deux autres trous.
+6. Creuse le bloc de devant et mets-y ta machine ou ton câble.
 
 ## Pour un réseau de stockage
 

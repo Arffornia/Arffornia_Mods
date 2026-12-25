@@ -89,7 +89,7 @@ public final class PlacedElevators extends SavedData {
         }
     }
 
-    /** What a team starts with: a colour no other team wears, as long as there is one. */
+    /** What a team starts with: a colour no other team wears, or the least worn once there is none left. */
     public TeamColour freeColour(long progressionId) {
         return TeamColour.firstOf(progressionId, placed.entrySet().stream().filter(entry -> entry.getKey() != progressionId)
                 .flatMap(entry -> entry.getValue().values().stream()).flatMap(site -> site.colour().stream()).toList());

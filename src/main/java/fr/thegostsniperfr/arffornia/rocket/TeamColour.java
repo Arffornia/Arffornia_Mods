@@ -3,9 +3,9 @@ package fr.thegostsniperfr.arffornia.rocket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 
-import java.util.Arrays;
 import java.util.Collection;
-import java.util.List;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -40,12 +40,11 @@ public enum TeamColour implements StringRepresentable {
         return index < 0 || index >= values().length ? Optional.empty() : Optional.of(values()[index]);
     }
 
-    /** The colour a team starts with: its own turn in the list, or the next one that no team of {@code taken} wears. */
-    public static TeamColour firstOf(long team, Collection<TeamColour> taken) {
+    /** The colour a team starts with: the one worn the least in {@code worn}, from the team's own turn in the list on. */
+    public static TeamColour firstOf(long team, Collection<TeamColour> worn) {
         int turn = Math.floorMod(team, values().length);
-        List<TeamColour> turns = Arrays.asList(values());
-        return IntStream.range(0, turns.size()).mapToObj(i -> turns.get((turn + i) % turns.size())).filter(colour -> !taken.contains(colour))
-                .findFirst().orElse(turns.get(turn));
+        return IntStream.range(0, values().length).mapToObj(i -> values()[(turn + i) % values().length])
+                .min(Comparator.comparingInt(colour -> Collections.frequency(worn, colour))).orElseThrow();
     }
 
     public Component label() {

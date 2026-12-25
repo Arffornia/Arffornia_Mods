@@ -124,7 +124,9 @@ public final class TeamColourGameTests {
         TeamColour wanted = otherThan(elevator.colour());
 
         helper.startSequence()
-                .thenExecuteAfter(20, () -> elevator.paint(wanted))
+                // A test player has no client to say that it got its first chunks, and would never be sent the others.
+                .thenExecuteFor(20, () -> watcher.connection.chunkSender.onChunkBatchReceivedByClient(64))
+                .thenExecute(() -> elevator.paint(wanted))
                 .thenWaitUntil(() -> helper.assertTrue(ClientPackets.vanillaSentTo(watcher, ClientboundBlockEntityDataPacket.class)
                         .anyMatch(packet -> packet.getPos().equals(elevator.getBlockPos()) && wanted.getSerializedName().equals(packet.getTag().getString("colour"))), "the watcher is told"))
                 .thenExecute(() -> {
@@ -134,7 +136,8 @@ public final class TeamColourGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = PLATFORM, batch = BATCH)
+    /** Alone in its batch: the sites of tests that run beside it wear colours too. */
+    @GameTest(template = PLATFORM, batch = "team_colour_first")
     public static void aNewSiteStartsWithAColourNoOtherTeamWears(GameTestHelper helper) {
         long team = GameTestIds.next(), rival = GameTestIds.next();
         PlacedElevators placed = PlacedElevators.get(helper.getLevel().getServer());

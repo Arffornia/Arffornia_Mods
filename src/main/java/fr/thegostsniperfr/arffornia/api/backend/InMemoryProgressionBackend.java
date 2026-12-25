@@ -219,7 +219,7 @@ public final class InMemoryProgressionBackend implements ProgressionBackend {
     }
 
     @Override
-    public CompletableFuture<Boolean> syncPlayerTeam(UUID playerUuid, @Nullable UUID teamUuid, @Nullable String teamName, long observedAtMillis) {
+    public CompletableFuture<Boolean> syncPlayerTeam(UUID playerUuid, @Nullable UUID teamUuid, @Nullable String teamName, @Nullable UUID teamOwner, long observedAtMillis) {
         String player = compact(playerUuid);
         playerCalls.merge(player, 1, Integer::sum);
         if (unreachablePlayers.contains(player)) {

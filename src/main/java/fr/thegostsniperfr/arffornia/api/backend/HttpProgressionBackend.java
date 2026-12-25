@@ -24,8 +24,8 @@ public final class HttpProgressionBackend implements ProgressionBackend {
     }
 
     @Override
-    public CompletableFuture<Boolean> syncPlayerTeam(UUID playerUuid, @Nullable UUID teamUuid, @Nullable String teamName, long observedAtMillis) {
-        return api.syncPlayerTeam(playerUuid, teamUuid, teamName, observedAtMillis);
+    public CompletableFuture<Boolean> syncPlayerTeam(UUID playerUuid, @Nullable UUID teamUuid, @Nullable String teamName, @Nullable UUID teamOwner, long observedAtMillis) {
+        return api.syncPlayerTeam(playerUuid, teamUuid, teamName, teamOwner, observedAtMillis);
     }
 
     @Override

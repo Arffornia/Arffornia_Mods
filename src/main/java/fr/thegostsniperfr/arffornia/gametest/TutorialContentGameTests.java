@@ -364,6 +364,22 @@ public final class TutorialContentGameTests {
     }
 
     @GameTest(template = "platform")
+    public static void theNightTipWaitsForThePlayerToBeOnTheirFirstSteps(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        TriggerBus.fire(player, TriggerEvent.of("night"));
+        boolean wasEarly = player.getData(ModAttachments.TUTORIALS).tipSeen(tip("night"));
+
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+        TriggerBus.fire(player, TriggerEvent.of("night"));
+        boolean isSeen = player.getData(ModAttachments.TUTORIALS).tipSeen(tip("night"));
+
+        leaveServer(player);
+        helper.assertTrue(!wasEarly, "not on the welcome card or before the tour");
+        helper.assertTrue(isSeen, "the night tip was shown");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
     public static void aNormalTipWaitsTwoMinutesAfterAnotherTipButAHighOneDoesNot(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
 

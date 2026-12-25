@@ -7,6 +7,7 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
+import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -97,10 +98,11 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
         }
         float beside = besideShare(distance), scale = SIGN_SCALE * (float) Math.min(1, distance / SIGN_IS_BESIDE);
         int next = elevator.phase() + 1;
-        List<Want> parts = elevator.wants().stream().filter(want -> !want.isGoal()).toList();
+        boolean isForLater = SyncedProgressionState.isFirstGoalDue(elevator.getLinkedProgressionId(), elevator.phase());
+        List<Want> parts = isForLater ? List.of() : elevator.wants().stream().filter(want -> !want.isGoal()).toList();
         boolean isAllThere = parts.stream().allMatch(want -> want.missing() == 0);
-        Component title = Component.translatable(SIGN + "title", next, ElevatorPhases.LAST, ElevatorPhases.name(next));
-        Component line = Component.translatable(SIGN + (isAllThere ? "ready" : "bring"));
+        Component title = isForLater ? Component.translatable("gui.arffornia.space_elevator.step_later", ElevatorPhases.name(next)) : Component.translatable(SIGN + "title", ElevatorPhases.name(next));
+        Component line = Component.translatable(SIGN + (isForLater ? "first_goal" : isAllThere ? "ready" : "bring"));
         int width = Math.max(Math.max(font.width(title), font.width(line)), parts.stream().mapToInt(want -> SIGN_ICON + 4 + font.width(count(want))).max().orElse(0)) + 12;
         int height = 30 + (isAllThere ? 0 : parts.size() * SIGN_ROW);
         pose.pushPose();
@@ -114,7 +116,7 @@ public final class QuayRenderer implements BlockEntityRenderer<SpaceElevatorBloc
         }
         pose.translate(0, 0, 0.5);
         signLine(title, 6, 5, AMBER, pose, buffers);
-        signLine(line, 6, 17, isAllThere ? DONE : INK, pose, buffers);
+        signLine(line, 6, 17, isAllThere && !isForLater ? DONE : INK, pose, buffers);
         for (int i = 0; !isAllThere && i < parts.size(); i++) {
             Want want = parts.get(i);
             int top = 28 + i * SIGN_ROW;

@@ -153,6 +153,15 @@ class ShippedTutorialsTest {
         });
     }
 
+    /** The post's tab counts what is built; a second count of the step under way read as another number for the same site. */
+    @ParameterizedTest
+    @ValueSource(strings = {"en_us", "fr_fr"})
+    void noTextCountsTheStepsOfTheSiteAsPhases(String code) throws IOException {
+        List<String> counted = lang(code).entrySet().stream().filter(text -> text.getValue().matches("(?i).*phase %.*")).map(Map.Entry::getKey).toList();
+
+        assertEquals(List.of(), counted);
+    }
+
     /** One press must end them all for a player who knows modpacks. */
     @Test
     void everyTipOnTheBasicsCanSwitchItsWholeCategoryOff() throws IOException {

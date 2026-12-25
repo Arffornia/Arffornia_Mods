@@ -53,6 +53,8 @@ public final class TutorialHud {
     private static final int HOTBAR_CLEARANCE = 60;
     private static final int TILE = 18;
     private static final long NUDGE_MS = 30_000;
+    static final long POINT_ROUND_MS = 1000;
+    static final int POINT_ROUNDS = 4, POINT_FROM = 24;
 
     /** Last drawn chip, for clicks while a screen frees the mouse: {x, y, w, h, closeX}. */
     private static float[] chipBox = new float[0];
@@ -325,6 +327,18 @@ public final class TutorialHud {
         }
     }
 
+    /** How far out of the panel the frame that closes in on it is, {@code ms} after the player asked to be shown the panel; -1 once it is over. */
+    static int pointerGap(long ms) {
+        return ms < 0 || ms >= POINT_ROUNDS * POINT_ROUND_MS ? -1 : Math.round((1 - TutorialPaint.easeOut((ms % POINT_ROUND_MS) / (POINT_ROUND_MS * 0.6f))) * POINT_FROM);
+    }
+
+    private static void pointer(GuiGraphics g, int x, int y, int h, long ms) {
+        int gap = pointerGap(ms);
+        for (int edge = gap; gap >= 0 && edge < gap + 2; edge++) {
+            BrandPaint.cutEdge(g, x - edge, y - edge, WIDTH + 2 * edge, h + 2 * edge, 5, BrandPaint.ORANGE);
+        }
+    }
+
     private static void tookPlace(int x, int y, int h) {
         area = new ToastClearance.Area(x * scale, y * scale, WIDTH * scale, h * scale);
         areaAt = Util.getMillis();
@@ -554,6 +568,7 @@ public final class TutorialHud {
             ty += GRID_H - 4;
         }
         keysLine(g, x + PAD, y + h - PAD - keysHeight(), holdProgress);
+        pointer(g, x, y, h, client.pointedMs());
         pose.popPose();
     }
 
@@ -711,6 +726,7 @@ public final class TutorialHud {
         int y = at[1];
         tookPlace(x, y, h);
         hudPanel(g, x, y, WIDTH, h, BrandPaint.EDGE);
+        pointer(g, x, y, h, client.pointedMs());
         BrandPaint.tile(g, x + 3, y + 3, TILE, true, client.icon());
         float lineW = WIDTH - 3 - TILE - 5 - counterW - 4 - PAD;
         if (pinned != null && ArfKit.width(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE) > lineW) {

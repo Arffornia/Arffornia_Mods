@@ -30,6 +30,7 @@ import fr.thegostsniperfr.arffornia.network.ServerboundDeliverModulePacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTeamColourPacket;
 import fr.thegostsniperfr.arffornia.progression.StageModule;
+import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.LaunchState;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
@@ -110,14 +111,15 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private boolean isChanging;
     private boolean isRefused;
     private boolean buildTab;
+    private boolean wasFirstGoalDue;
     /** What the Launch button's tooltip is about. */
     @Nullable
     private LaunchState.Kind explained;
     private int goalTabX, goalTabW, buildTabX, buildTabW, tabY;
 
     /** A goal the quay can take comes before the rest of the build: it is what the goal line sends the player here for. */
-    static boolean opensOnBuild(int phase, boolean hasGoal) {
-        return phase < ElevatorPhases.DELIVERY_PHASE || phase < ElevatorPhases.LAST && !hasGoal;
+    static boolean opensOnBuild(int phase, boolean hasGoal, boolean isFirstGoalDue) {
+        return phase < ElevatorPhases.DELIVERY_PHASE || phase < ElevatorPhases.LAST && !hasGoal && !isFirstGoalDue;
     }
 
     /** What the goal tab says about the module the Elevator can take. */
@@ -135,7 +137,8 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
 
     public SpaceElevatorScreen(SpaceElevatorMenu pMenu, Inventory pPlayerInventory, Component pTitle) {
         super(pMenu, pPlayerInventory, pTitle);
-        this.buildTab = opensOnBuild(pMenu.blockEntity.phase(), pMenu.details() != null);
+        this.wasFirstGoalDue = isFirstGoalDue();
+        this.buildTab = opensOnBuild(pMenu.blockEntity.phase(), pMenu.details() != null, wasFirstGoalDue);
     }
 
     @Override
@@ -347,6 +350,10 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         return this.menu.blockEntity.phase() < ElevatorPhases.LAST;
     }
 
+    private boolean isFirstGoalDue() {
+        return SyncedProgressionState.isFirstGoalDue(this.menu.blockEntity.getLinkedProgressionId(), this.menu.blockEntity.phase());
+    }
+
     /** The goal tab lists goals to choose from: the team has none, or wants another. */
     private boolean isChoosing() {
         return !buildTab && (isChanging || this.laidOut.kind() == ElevatorGoal.Kind.CHOOSE);
@@ -430,6 +437,12 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     @Override
     protected void containerTick() {
         super.containerTick();
+        if (isFirstGoalDue() != wasFirstGoalDue) {
+            wasFirstGoalDue = !wasFirstGoalDue;
+            if (wasFirstGoalDue) {
+                showBuildTab(false);
+            }
+        }
         if (!this.menu.goal().equals(this.laidOut)) {
             this.isLaunchSent = false;
             this.isRefused = false;
@@ -590,7 +603,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         return switch (kind) {
             case NOT_BUILT -> say("launch_closed", ElevatorPhases.name(ElevatorPhases.DELIVERY_PHASE));
             case AWAY, LOADING, MISSING -> say("launch_tooltip." + kind.name().toLowerCase(Locale.ROOT));
-            case READY -> isBuilding() ? say("small_shot", ElevatorPhases.LAST) : null;
+            case READY -> isBuilding() ? say("small_shot") : null;
             default -> null;
         };
     }
@@ -803,7 +816,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         if (buildTab) {
             return this.menu.module() != null ? say("module", this.menu.module().stage())
                     : !isBuilding() ? say("complete")
-                    : say(share(cards) >= 1 ? "step_ready" : "step_add", ElevatorPhases.name(this.menu.blockEntity.phase() + 1));
+                    : say(share(cards) >= 1 ? "step_ready" : isFirstGoalDue() ? "step_later" : "step_add", ElevatorPhases.name(this.menu.blockEntity.phase() + 1));
         }
         if (cards == null) {
             return say(this.laidOut.kind() == ElevatorGoal.Kind.TOUR ? "tour" : "unavailable");
@@ -856,12 +869,12 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         }
     }
 
-    /** Under the module, the goal to finish first; under the goal's items, why no big rocket leaves yet, or that the wait is the crane at work. */
+    /** Under the items: on the build tab, what comes before them; on the goal's, why no big rocket leaves yet, or that the wait is the crane at work. */
     private Optional<Component> note() {
         if (buildTab) {
-            return moduleBlock();
+            return isFirstGoalDue() ? Optional.of(say("first_goal")) : moduleBlock();
         }
-        return isBuilding() && this.menu.blockEntity.deliveriesOpen() ? Optional.of(say("small_shot", ElevatorPhases.LAST))
+        return isBuilding() && this.menu.blockEntity.deliveriesOpen() ? Optional.of(say("small_shot"))
                 : this.menu.launchState().kind() == LaunchState.Kind.LOADING ? Optional.of(say("crane_loads")) : Optional.empty();
     }
 

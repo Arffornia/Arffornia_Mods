@@ -333,6 +333,36 @@
       ]
     },
     {
+      "id": "night",
+      "objective": "tutorial.arffornia.field_guide.night.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "night",
+        "conditions": [
+          {
+            "type": "tutorial_status",
+            "id": "arffornia:first_steps",
+            "status": "in_progress"
+          }
+        ]
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.night.text",
+          "icon": "minecraft:dirt",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
       "id": "grave",
       "objective": "tutorial.arffornia.field_guide.grave.text",
       "category": "basics",

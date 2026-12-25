@@ -1,0 +1,32 @@
+package fr.thegostsniperfr.arffornia.client.help;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+
+import java.util.List;
+import java.util.Map;
+
+/** What other mods' first power machines do not say, on the item itself: a player reads it before placing the block. */
+@EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
+public final class FirstPowerTips {
+    private static final Map<String, List<String>> TIPS = Map.of(
+            "mekanismgenerators:heat_generator", List.of("tooltip.arffornia.heat_generator.front", "tooltip.arffornia.heat_generator.lava", "tooltip.arffornia.heat_generator.safe"),
+            "create:mechanical_mixer", List.of("tooltip.arffornia.mechanical_mixer.speed", "tooltip.arffornia.mechanical_mixer.gears"));
+
+    private FirstPowerTips() {
+    }
+
+    @SubscribeEvent
+    public static void onItemTooltip(ItemTooltipEvent event) {
+        List<String> tips = TIPS.getOrDefault(BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem()).toString(), List.of());
+        for (int line = 0; line < tips.size(); line++) {
+            event.getToolTip().add(1 + line, Component.translatable(tips.get(line)).withStyle(ChatFormatting.GRAY));
+        }
+    }
+}

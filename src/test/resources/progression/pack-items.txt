@@ -1,4 +1,9 @@
 # Items of other pack mods that the shipped tutorials and the tour's sandbox milestones name. They are not in the dev
 # registry of this repo's unit tests; Provisioning ships their mods. One id per line.
+ae2:terminal
 create:andesite_alloy
 create:hand_crank
+create:water_wheel
+mekanism:basic_universal_cable
+mekanism:raw_osmium
+mekanismgenerators:heat_generator

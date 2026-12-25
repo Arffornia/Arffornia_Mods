@@ -71,7 +71,21 @@ class HelpSearchTest {
             "en_us | make steel | gui.arffornia.howto.steel",
             "en_us | protect my house | gui.arffornia.howto.claim",
             "en_us | elecricity | gui.arffornia.howto.power",
-            "en_us | invite a friend | gui.arffornia.howto.team"})
+            "en_us | invite a friend | gui.arffornia.howto.team",
+            "fr_fr | rentrer à ma base | gui.arffornia.howto.home",
+            "fr_fr | minerai | gui.arffornia.howto.ores",
+            "fr_fr | où trouver de l'osmium | gui.arffornia.howto.ores",
+            "fr_fr | tourner | gui.arffornia.howto.turning",
+            "fr_fr | ma roue à eau ne marche pas | gui.arffornia.howto.turning",
+            "fr_fr | câble | gui.arffornia.howto.cables",
+            "fr_fr | stockage | gui.arffornia.howto.network",
+            "fr_fr | ranger mes coffres | gui.arffornia.howto.network",
+            "en_us | teleport to my base | gui.arffornia.howto.home",
+            "en_us | ore | gui.arffornia.howto.ores",
+            "en_us | where is osmium | gui.arffornia.howto.ores",
+            "en_us | turn | gui.arffornia.howto.turning",
+            "en_us | cable | gui.arffornia.howto.cables",
+            "en_us | storage | gui.arffornia.howto.network"})
     void aPlainQuestionFindsItsTopicFirst(String language, String question, String expected) throws IOException {
         List<Entry> found = HelpSearch.find(question, shipped(language), 5);
 

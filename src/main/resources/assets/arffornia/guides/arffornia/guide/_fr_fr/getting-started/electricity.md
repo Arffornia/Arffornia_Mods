@@ -31,8 +31,7 @@ La lave te brûle, avec tout ce que tu portes. Garde-la dans le sol, sous de la 
 5. Verse la lave dans le premier de ces trous. Vise ensuite le côté de la pierre du générateur et pose une autre pierre : elle couvre la lave. Si tu vises la lave, la pierre prend sa place et le seau est perdu. Fais pareil pour les deux autres trous.
 6. Creuse le bloc de devant et mets-y ta machine ou ton câble.
 
-## Pour un réseau de stockage
+## Et après
 
-Avant de commencer, prévois un voyage au Nether. Un premier réseau demande 4 <ItemLink id="minecraft:quartz" /> et 2 <ItemLink id="minecraft:glowstone_dust" />, plus 2 <ItemLink id="minecraft:diamond" />. L'objectif, lui, n'en demande aucun.
-
-Range-disques et terminaux ne marchent que sur un réseau qui a du courant. Mets un <ItemLink id="ae2:energy_acceptor" /> devant le générateur et fais partir ton câble de réseau de là.
+- [Alimenter plusieurs machines](cables.md) : un câble au lieu d'un générateur par machine.
+- [Ton premier réseau de stockage](first-network.md) : prévois d'abord un voyage au Nether.

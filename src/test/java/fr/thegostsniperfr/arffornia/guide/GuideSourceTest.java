@@ -113,7 +113,7 @@ class GuideSourceTest {
             "ItemImage", Set.of("id", "scale"),
             "RecipeFor", Set.of("id"),
             "GameScene", Set.of("zoom"),
-            "Block", Set.of("id", "x", "y", "z", "p:facing"),
+            "Block", Set.of("id", "x", "y", "z", "p:facing", "p:axis"),
             "SubPages", Set.of("id", "icons"),
             "CommandLink", Set.of("command", "title", "close"),
             "Row", Set.of("gap"),

@@ -28,7 +28,7 @@ Put the pointer on an item, in your inventory or in the list on the right:
 ## After a death
 
 What you carried stays in a grave where you died, and the map marks the place. Break the grave, or
-sneak on it, to take everything back.
+sneak on it, to take everything back. `/back` takes you there: see [Go back home](home.md).
 
 ## Your team
 

@@ -125,9 +125,13 @@ public record NoyauPort(SpaceElevatorBlockEntity elevator) implements IItemHandl
         if (!held.isEmpty() && module.part(idOf(held.getItem())).isPresent()) {
             return Component.translatable("chat.arffornia.noyau.enough", held.getHoverName());
         }
-        return Component.translatable("chat.arffornia.noyau.needs", module.stage(), ComponentUtils.formatList(
-                module.parts().stream().filter(part -> part.missing() > 0).toList(),
-                part -> Component.translatable("chat.arffornia.noyau.part", part.missing(), nameOf(part))));
+        return Component.translatable("chat.arffornia.noyau.needs", module.stage(), missingParts(module));
+    }
+
+    /** "20 Relay Core, 3 ...": what {@code module} still waits for; empty once it has everything. */
+    public static Component missingParts(StageModule module) {
+        return ComponentUtils.formatList(module.parts().stream().filter(part -> part.missing() > 0).toList(),
+                part -> Component.translatable("chat.arffornia.noyau.part", part.missing(), nameOf(part)));
     }
 
     private static Component nameOf(StageModule.Part part) {

@@ -40,13 +40,22 @@ class ConsoleLayoutTest {
     @ParameterizedTest
     @CsvSource(textBlock = SCREENS)
     void aGoalOfThreeItemsNeedsNoScrolling(int width, int height) {
-        assertTrue(ConsoleLayout.fit(width, height).listRows(ConsoleLayout.ROW) >= 3);
+        assertTrue(ConsoleLayout.fit(width, height).listRows(ConsoleLayout.ROW, 0) >= 3);
     }
 
     @ParameterizedTest
     @CsvSource(textBlock = SCREENS)
     void aListOfFourItemsShowsAllFour(int width, int height) {
         assertEquals(4, ConsoleLayout.fit(width, height).rows(4, 23, true).visible());
+    }
+
+    @ParameterizedTest
+    @CsvSource(textBlock = SCREENS)
+    void aGoalOfTwoItemsStaysWholeUnderTheModulesLine(int width, int height) {
+        ConsoleLayout layout = ConsoleLayout.fit(width, height).below(21);
+
+        assertEquals(2, layout.rows(2, 0, true).visible());
+        assertTrue(layout.listY() + 2 * ConsoleLayout.DENSE_ROW <= layout.main().bottom(), layout.main().toString());
     }
 
     @ParameterizedTest

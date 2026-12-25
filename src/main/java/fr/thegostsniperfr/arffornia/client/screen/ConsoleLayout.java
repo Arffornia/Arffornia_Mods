@@ -61,11 +61,17 @@ record ConsoleLayout(boolean compact, int width, int bodyHeight, int header, @Nu
         return main.y() + 18;
     }
 
-    int listRows(int rowHeight) {
-        return listRoom() / rowHeight;
+    /** The same console with the list, its title included, {@code height} lower in its card. */
+    ConsoleLayout below(int height) {
+        return new ConsoleLayout(compact, width, bodyHeight, header, side, view, new Rect(main.x(), main.y() + height, main.w(), main.h() - height), strip, status, secondary, primary, drawer);
     }
 
-    private int listRoom() {
+    /** Whole rows that fit with {@code under} px left under them. */
+    int listRows(int rowHeight, int under) {
+        return Math.max(0, listRoom() - under) / rowHeight;
+    }
+
+    int listRoom() {
         return (compact ? main.bottom() - 3 : secondary.y() - 4) - listY();
     }
 

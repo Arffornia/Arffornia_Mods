@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.block.spaceelevator.NoyauPort;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.client.gui.ArfButton;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
@@ -51,6 +52,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -59,7 +61,7 @@ import java.util.Optional;
  * site's. Choosing a goal shows what it unlocks and asks for before anything is decided.
  */
 public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> implements TutorialWidgetHost {
-    private static final int INSET = 6, GOAL_ROW = NextGoalButton.H + 1, SLOT_GRID = ArfKit.SLOT, MAX_ASKED = 10, TOOLTIP_UNLOCKS = 8;
+    private static final int INSET = 6, GOAL_ROW = NextGoalButton.H + 1, MIN_GOALS = 2, SLOT_GRID = ArfKit.SLOT, MAX_ASKED = 10, TOOLTIP_UNLOCKS = 8;
     private static final int PAD = 8;
     /** One thing asked for while choosing: its icon and how many. */
     private static final int ASKED_W = 40, ASKED_H = 17;
@@ -90,6 +92,8 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private final RocketMiniature miniature = new RocketMiniature();
     private final List<Spot> spots = new ArrayList<>();
     private ConsoleLayout L;
+    /** {@link #L} for the goal tab, its list lowered by the module's line when that comes first. */
+    private ConsoleLayout goalL;
     private final ScrollList unlocks = new ScrollList(), cardRows = new ScrollList(), nextRows = new ScrollList();
     private ConsoleLayout.Rows shownRows = new ConsoleLayout.Rows(ConsoleLayout.ROW, 1, false);
     private final List<NextGoalButton> nextGoals = new ArrayList<>();
@@ -97,7 +101,8 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private ColourButton colourButton;
     private final List<ColourSwatch> swatches = new ArrayList<>();
     private boolean isPainting;
-    private int laidOutStage;
+    @Nullable
+    private StageModule laidOutModule;
     private boolean isLaunchSent;
     private ElevatorGoal laidOut;
     @Nullable
@@ -115,9 +120,17 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         return phase < ElevatorPhases.DELIVERY_PHASE || phase < ElevatorPhases.LAST && !hasGoal;
     }
 
-    /** With no goal to choose and the stage's goals done, the module is the next thing to do: the goal tab sends there. */
-    static boolean isOnlyModuleLeft(boolean hasGoalToChoose, @Nullable StageModule module) {
-        return !hasGoalToChoose && module != null && module.isLastStep();
+    /** What the goal tab says about the module the Elevator can take. */
+    enum ModuleWord {
+        NONE,
+        /** Its parts are long to make: the team hears of them from the stage's start, under its goals. */
+        ANY_TIME,
+        /** Only the module opens the next stage now: it comes before the goals still free. */
+        NOW
+    }
+
+    static ModuleWord moduleWord(@Nullable StageModule module) {
+        return module == null || module.isDelivered() ? ModuleWord.NONE : module.isLastStep() ? ModuleWord.NOW : ModuleWord.ANY_TIME;
     }
 
     public SpaceElevatorScreen(SpaceElevatorMenu pMenu, Inventory pPlayerInventory, Component pTitle) {
@@ -137,6 +150,8 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         }
         placeInventory();
         this.laidOut = this.menu.goal();
+        this.laidOutModule = this.menu.module();
+        this.goalL = moduleWord(this.laidOutModule) == ModuleWord.NOW && !standsModuleForGoals() ? L.below(moduleLines().size() * PixelText.LINE + 3) : L;
         // The buttons are made again, without their tooltips.
         this.explained = null;
         this.launchButton = button(L.primary(), "launch", ArfKit.Variant.PRIMARY, () -> {
@@ -160,17 +175,17 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         this.depositButton.setTooltip(Tooltip.create(Component.translatable("gui.arffornia.space_elevator.deposit_tooltip")));
         this.surplusButton = button(L.secondary(), "take_back", ArfKit.Variant.SECONDARY, () -> press(SpaceElevatorMenu.TAKE_BACK));
         this.surplusButton.setTooltip(Tooltip.create(Component.translatable("gui.arffornia.space_elevator.take_back_tooltip")));
-        this.otherButton = button(L.secondary(), isChanging ? "keep" : "open_graph", ArfKit.Variant.SECONDARY, this::keepOrOpenGraph);
+        this.otherButton = button(L.secondary(), otherLabel(), ArfKit.Variant.SECONDARY, this::keepOrOpenGraph);
         this.changeButton = button(changeBounds(), "change", ArfKit.Variant.SECONDARY, () -> change(true));
         placeColours();
-        this.laidOutStage = moduleStage();
         this.nextGoals.clear();
         List<ElevatorGoal.Next> next = this.laidOut.next();
         if (picked == null || next.stream().noneMatch(goal -> goal.key().equals(picked.key()))) {
             picked = next.isEmpty() ? null : next.getFirst();
         }
-        Rect list = listArea();
-        int rows = L.listRows(GOAL_ROW), rowW = list.w() - (next.size() > rows ? ScrollList.BAR_W + 3 : 0);
+        Rect list = listArea(goalL);
+        int all = goalL.listRows(GOAL_ROW, 0), beside = moduleWord(this.laidOutModule) == ModuleWord.ANY_TIME ? goalL.listRows(GOAL_ROW, moduleLines().size() * PixelText.LINE + 3) : all;
+        int rows = beside >= Math.min(MIN_GOALS, next.size()) ? beside : all, rowW = list.w() - (next.size() > rows ? ScrollList.BAR_W + 3 : 0);
         next.forEach(goal -> this.nextGoals.add(addRenderableWidget(new NextGoalButton(leftPos + list.x(), topPos + list.y(), rowW, goal, this::pick))));
         this.nextRows.place(list.x(), list.y(), list.w(), rows, GOAL_ROW, next.size());
         this.goalTabW = tabWidth(goalTabLabel());
@@ -243,8 +258,16 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         return leftRoom > width - x ? new Rect2i(0, y, leftRoom, height - y) : new Rect2i(x, y, width - x, height - y);
     }
 
+    private ConsoleLayout listed() {
+        return buildTab ? L : goalL;
+    }
+
     private Rect listArea() {
-        return new Rect(L.main().x() + INSET, L.listY(), L.main().w() - 2 * INSET, L.main().bottom() - L.listY());
+        return listArea(listed());
+    }
+
+    private static Rect listArea(ConsoleLayout at) {
+        return new Rect(at.main().x() + INSET, at.listY(), at.main().w() - 2 * INSET, at.main().bottom() - at.listY());
     }
 
     /** Under the goal's name in its card; without that card, at the end of the list's title. */
@@ -252,7 +275,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         Rect side = L.side();
         if (side == null) {
             int w = PixelText.width(Component.translatable("gui.arffornia.space_elevator.change")) + 10;
-            return new Rect(L.main().right() - 3 - w, L.main().y() + 2, w, 14);
+            return new Rect(L.main().right() - 3 - w, goalL.main().y() + 2, w, 14);
         }
         return new Rect(side.x() + INSET, side.y() + 18 + goalNameLines().size() * PixelText.LINE + 2, side.w() - 2 * INSET, 15);
     }
@@ -272,8 +295,8 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     }
 
     private void keepOrOpenGraph() {
-        if (isChanging) {
-            change(false);
+        if (isChanging || sendsToGoals()) {
+            change(!isChanging);
         } else {
             // The graph is no container screen: left open behind it, the menu would make the inventory ignore clicks.
             this.minecraft.player.closeContainer();
@@ -316,11 +339,6 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
                 : Component.translatable("gui.arffornia.space_elevator.tab.build", phase, ElevatorPhases.LAST);
     }
 
-    /** The stage whose module the build tab shows, or 0. */
-    private int moduleStage() {
-        return this.menu.module() == null ? 0 : this.menu.module().stage();
-    }
-
     private boolean canDeliver() {
         return this.menu.module() != null && !this.menu.module().isDelivered();
     }
@@ -335,7 +353,32 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     }
 
     private boolean sendsToModule() {
-        return isChoosing() && isOnlyModuleLeft(!this.laidOut.next().isEmpty(), this.menu.module());
+        return !buildTab && standsModuleForGoals();
+    }
+
+    /** Whether the goal tab, shown or not, has the module where the goals would be. */
+    private boolean standsModuleForGoals() {
+        return !isChanging && this.laidOut.kind() == ElevatorGoal.Kind.CHOOSE && moduleWord(this.menu.module()) == ModuleWord.NOW;
+    }
+
+    /** The second button shows the goals still free. */
+    private boolean sendsToGoals() {
+        return standsModuleForGoals() && !this.laidOut.next().isEmpty();
+    }
+
+    private String otherLabel() {
+        return sendsToGoals() ? "free_goals" : !isChanging ? "open_graph" : this.laidOut.kind() == ElevatorGoal.Kind.CHOOSE ? "tab.noyau" : "keep";
+    }
+
+    /** What the module still misses, for the goal tab. */
+    private Component moduleLine() {
+        Component missing = NoyauPort.missingParts(this.menu.moduleWithStorage());
+        return missing.getString().isEmpty() ? say("module_here")
+                : say(sendsToGoals() ? "module_first_body" : moduleWord(this.menu.module()) == ModuleWord.NOW ? "module_now" : "module_any_time", missing);
+    }
+
+    private List<FormattedText> moduleLines() {
+        return PixelText.wrap(moduleLine(), L.main().w() - 2 * INSET, 4);
     }
 
     private boolean showsGoal() {
@@ -365,9 +408,9 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         this.surplusButton.visible = loads && !this.depositButton.active && this.menu.hasSurplus();
         this.depositButton.visible = loads && !this.surplusButton.visible;
         this.changeButton.visible = !buildTab && !isChanging && this.laidOut.kind() != ElevatorGoal.Kind.CHOOSE && !this.laidOut.next().isEmpty();
-        this.chooseButton.visible = choosing && picked != null;
+        this.chooseButton.visible = choosing && picked != null && !sendsToModule();
         this.moduleButton.visible = sendsToModule();
-        this.otherButton.visible = choosing && (isChanging || WebProgression.isAvailable());
+        this.otherButton.visible = choosing && (isChanging || sendsToGoals() || WebProgression.isAvailable());
         // Before the tower there is nothing to paint, and a lesson's site is nobody's.
         this.colourButton.visible = this.menu.blockEntity.phase() >= ElevatorPhases.TOWER && !showsGoalCardOverTheSite()
                 && !TutorialSandbox.isSandboxId(this.menu.blockEntity.getLinkedProgressionId());
@@ -378,7 +421,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         for (int i = 0; i < nextGoals.size(); i++) {
             NextGoalButton row = nextGoals.get(i);
             int y = nextRows.rowY(i);
-            row.visible = choosing && y >= 0;
+            row.visible = choosing && !sendsToModule() && y >= 0;
             row.isPicked = picked != null && picked.equals(this.laidOut.next().get(i));
             row.setY(topPos + y);
         }
@@ -394,7 +437,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             this.unlocks.scrollTo(0);
             this.cardRows.scrollTo(0);
             rebuildWidgets();
-        } else if (moduleStage() != this.laidOutStage) {
+        } else if (!Objects.equals(this.menu.module(), this.laidOutModule)) {
             rebuildWidgets();
         }
     }
@@ -672,7 +715,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         ItemStack pointed = spots.stream().filter(spot -> spot.at().contains(x, y)).map(Spot::stack).findFirst().orElse(ItemStack.EMPTY);
         if (!pointed.isEmpty()) {
             g.renderTooltip(this.font, pointed, mouseX, mouseY);
-        } else if (L.compact() && showsGoal() && x >= L.main().x() && x < changeBounds().x() && y >= L.main().y() && y < L.listY()) {
+        } else if (L.compact() && showsGoal() && x >= L.main().x() && x < changeBounds().x() && y >= L.main().y() && y < listed().listY()) {
             g.renderComponentTooltip(this.font, goalTooltip(), mouseX, mouseY);
         } else {
             this.renderTooltip(g, mouseX, mouseY);
@@ -755,7 +798,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     /** The list's title: what to do with it, or without a goal card the goal's own name. */
     private Component listTitle(@Nullable List<Card> cards) {
         if (isChoosing()) {
-            return say(sendsToModule() ? "module_left" : isRefused ? "refused" : "choose");
+            return sendsToGoals() ? Component.translatable("hud.arffornia.target.module") : say(sendsToModule() ? "module_left" : isRefused ? "refused" : "choose");
         }
         if (buildTab) {
             return this.menu.module() != null ? say("module", this.menu.module().stage())
@@ -771,19 +814,30 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private void renderList(GuiGraphics g, @Nullable List<Card> cards) {
         Rect list = listArea();
         int titleW = L.compact() && changeButton.visible ? changeBounds().x() - 4 - list.x() : list.w();
-        PixelText.text(g, PixelText.fit(listTitle(cards), titleW), list.x(), L.main().y() + 5, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+        PixelText.text(g, PixelText.fit(listTitle(cards), titleW), list.x(), listed().main().y() + 5, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
+        ModuleWord module = buildTab ? ModuleWord.NONE : moduleWord(this.menu.module());
+        if (module == ModuleWord.NOW && !sendsToModule()) {
+            PixelText.lines(g, moduleLines(), list.x(), L.main().y() + 5, ArfKit.GOLD);
+        }
         if (isChoosing()) {
-            nextRows.renderBar(g);
+            if (!sendsToModule()) {
+                nextRows.renderBar(g);
+            }
             if (sendsToModule()) {
-                words(g, say("module_left_body"), list.y());
+                words(g, sendsToGoals() ? moduleLine() : say("module_left_body"), list.y());
             } else if (this.laidOut.next().isEmpty()) {
                 words(g, say(WebProgression.isAvailable() ? "choose_body" : "choose_body_no_graph"), list.y());
+            } else if (module == ModuleWord.ANY_TIME && (nextRows.end() - nextRows.first()) * GOAL_ROW + moduleLines().size() * PixelText.LINE + 2 <= listed().listRoom()) {
+                PixelText.lines(g, moduleLines(), list.x(), list.y() + (nextRows.end() - nextRows.first()) * GOAL_ROW + 2, ArfTokens.TEXT);
             }
         } else if (cards == null) {
             words(g, say(buildTab ? "complete_body" : this.laidOut.kind() == ElevatorGoal.Kind.TOUR ? "tour_body" : "unavailable_body"), list.y());
         } else {
-            List<FormattedText> note = note().map(text -> PixelText.wrap(text, list.w(), 3)).orElse(List.of());
-            shownRows = L.rows(cards.size(), note.isEmpty() ? 0 : note.size() * PixelText.LINE + 3,
+            List<FormattedText> note = new ArrayList<>(note().map(text -> PixelText.wrap(text, list.w(), 3)).orElse(List.of()));
+            if (module == ModuleWord.ANY_TIME) {
+                note.addAll(moduleLines());
+            }
+            shownRows = listed().rows(cards.size(), note.isEmpty() ? 0 : note.size() * PixelText.LINE + 2,
                     cards.stream().allMatch(card -> PixelText.width(card.name()) <= nameWidth(card, list.w() - ScrollList.BAR_W - 3)));
             cardRows.place(list.x(), list.y(), list.w(), shownRows.visible(), shownRows.height(), cards.size());
             for (int i = cardRows.first(); i < cardRows.end(); i++) {
@@ -794,7 +848,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             if (cardRows.end() < cards.size()) {
                 PixelText.text(g, say("more_below", cards.size() - cardRows.end()), list.x() + 20, under + 1, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
             } else if (shownRows.hasNote()) {
-                PixelText.lines(g, note, list.x(), under + 2, ArfTokens.TEXT_MUTED);
+                PixelText.lines(g, note, list.x(), under + 2, module == ModuleWord.ANY_TIME ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED);
             }
             if (L.compact() && this.menu.module() != null && buildTab && cards.size() == 1) {
                 words(g, moduleState(), list.y() + ConsoleLayout.ROW + 3);

@@ -64,7 +64,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 @PrefixGameTestTemplate(false)
 public final class AssemblerGameTests {
     private static final String PLATFORM = "platform";
-    private static final int CRAFT_TICKS = 200;
+    static final int CRAFT_TICKS = 200;
     private static final int CRAFT_TIMEOUT = CRAFT_TICKS * 2;
     /** An alternative that makes several parts takes as long per part as its base: up to 800 ticks a craft. */
     private static final int SLOW_CRAFT_TIMEOUT = CRAFT_TICKS * 5;
@@ -78,7 +78,7 @@ public final class AssemblerGameTests {
     };
     /** The pivot: the front row is at z - 1, the back row at z, the bottom layer at y - 1. */
     private static final BlockPos ORIGIN = new BlockPos(2, 2, 2);
-    private static final BlockPos INPUT_PORT = new BlockPos(2, 1, -1);
+    static final BlockPos INPUT_PORT = new BlockPos(2, 1, -1);
     private static final BlockPos CONTROLLER = new BlockPos(0, -1, -1);
     private static final BlockPos DRIVE = new BlockPos(2, -1, 0);
     private static final BlockPos FLUID_PORT = new BlockPos(-2, -1, 0);
@@ -119,7 +119,7 @@ public final class AssemblerGameTests {
         return ORIGIN.offset(StructureTemplate.transform(relative, mirror, rotation, BlockPos.ZERO));
     }
 
-    private static BlockPos at(BlockPos relative) {
+    static BlockPos at(BlockPos relative) {
         return at(Mirror.NONE, Rotation.NONE, relative);
     }
 
@@ -155,7 +155,7 @@ public final class AssemblerGameTests {
     // the suite inside the heap. Tests only use it in their first tick, so sharing is safe.
     private static final GameProfile OWNER = new GameProfile(UUID.nameUUIDFromBytes("arffornia-assembler-owner".getBytes(StandardCharsets.UTF_8)), "assembler_owner");
 
-    private static FakePlayer player(GameTestHelper helper) {
+    static FakePlayer player(GameTestHelper helper) {
         int id = GameTestIds.next();
         ProgressionBackends.fake().createProgression(id);
         Progressions.store(helper.getLevel().getServer(), new ProgressionSnapshot(id, Set.of(), null, false));
@@ -185,7 +185,7 @@ public final class AssemblerGameTests {
     }
 
     /** An Assembler on FE: a full buffer, as if a generator fed its energy port. */
-    private static AssemblerBlockEntity powered(GameTestHelper helper) {
+    static AssemblerBlockEntity powered(GameTestHelper helper) {
         AssemblerBlockEntity machine = formed(helper, energyPort());
         machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
         return machine;
@@ -202,11 +202,11 @@ public final class AssemblerGameTests {
         return helper.getLevel().getCapability(capability, helper.absolutePos(relative), side);
     }
 
-    private static <T> T capability(GameTestHelper helper, BlockCapability<T, Direction> capability, BlockPos relative) {
+    static <T> T capability(GameTestHelper helper, BlockCapability<T, Direction> capability, BlockPos relative) {
         return capability(helper, capability, relative, Direction.UP);
     }
 
-    private static void insert(GameTestHelper helper, BlockPos port, ItemStack... stacks) {
+    static void insert(GameTestHelper helper, BlockPos port, ItemStack... stacks) {
         IItemHandler handler = capability(helper, Capabilities.ItemHandler.BLOCK, port);
         helper.assertTrue(handler != null, "The port at " + port + " should take items");
         for (ItemStack stack : stacks) {
@@ -218,18 +218,18 @@ public final class AssemblerGameTests {
         }
     }
 
-    private static void fillTar(GameTestHelper helper, int amount) {
+    static void fillTar(GameTestHelper helper, int amount) {
         IFluidHandler port = capability(helper, Capabilities.FluidHandler.BLOCK, at(FLUID_PORT));
         helper.assertTrue(port != null, "The fluid input port should take fluid");
         int filled = port.fill(new FluidStack(ModFluids.WOOD_TAR.get(), amount), IFluidHandler.FluidAction.EXECUTE);
         helper.assertTrue(filled == amount, "The port should take " + amount + " mB of tar, took " + filled);
     }
 
-    private static ItemStack output(AssemblerBlockEntity machine) {
+    static ItemStack output(AssemblerBlockEntity machine) {
         return machine.items().getStackInSlot(MachineTypes.ASSEMBLER.layout().outputSlot(0));
     }
 
-    private static int inputCount(AssemblerBlockEntity machine, Item item) {
+    static int inputCount(AssemblerBlockEntity machine, Item item) {
         int count = 0;
         for (int slot = 0; slot < 4; slot++) {
             ItemStack stack = machine.items().getStackInSlot(slot);
@@ -240,7 +240,7 @@ public final class AssemblerGameTests {
         return count;
     }
 
-    private static Item item(String id) {
+    static Item item(String id) {
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
         if (item == Items.AIR) {
             throw new IllegalStateException(id + " should be registered by the pack mods");
@@ -249,13 +249,13 @@ public final class AssemblerGameTests {
     }
 
     /** The first item of a {@code c:} tag, from whichever pack mod fills it. */
-    private static Item fromTag(String tag) {
+    static Item fromTag(String tag) {
         TagKey<Item> key = TagKey.create(Registries.ITEM, ResourceLocation.parse(tag));
         return BuiltInRegistries.ITEM.getTag(key).flatMap(set -> set.stream().findFirst())
                 .orElseThrow(() -> new IllegalStateException("no item in " + tag)).value();
     }
 
-    private static void succeedWhenMade(GameTestHelper helper, AssemblerBlockEntity machine, ItemStack expected) {
+    static void succeedWhenMade(GameTestHelper helper, AssemblerBlockEntity machine, ItemStack expected) {
         helper.succeedWhen(() -> {
             ItemStack made = output(machine);
             helper.assertTrue(made.is(expected.getItem()) && made.getCount() == expected.getCount(),

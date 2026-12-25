@@ -38,7 +38,8 @@ import java.util.function.ToIntFunction;
  * even over a craft in progress: a player who fills the slots one by one passes through smaller recipes (iron alone is a
  * sheet). Among as many ingredients a craft in progress keeps its recipe, then those that give more win, so an optional
  * combo (spec 028: crucible steel with coke, a thermopile with constantan) comes before its base recipe.
- * A machine with {@link MachineType.RecipeSelection#SELECTED} only ever considers the recipe the player selected.
+ * A player may lock a {@link MachineType.RecipeSelection#LOCKABLE} machine on one recipe: it then waits for the parts of that
+ * one, whatever smaller recipe the first parts to arrive would make.
  * <p>
  * A machine may run a batch of several crafts at once, in the recipe's time: inputs, results and energy scale with the
  * batch. The batch is the largest the inputs and outputs allow, up to the machine's limit for that recipe; a craft in
@@ -55,7 +56,7 @@ public final class RecipeProcessor {
 
     private final ResourceLocation machine;
     private final SlotLayout layout;
-    private final boolean selectionRequired;
+    private final boolean isLockable;
     private final ToIntFunction<MachineRecipe> maxBatch;
     @Nullable
     private ResourceLocation selected;
@@ -86,7 +87,7 @@ public final class RecipeProcessor {
     public RecipeProcessor(MachineType type, ToIntFunction<MachineRecipe> maxBatch) {
         this.machine = type.id();
         this.layout = type.layout();
-        this.selectionRequired = type.selection() == MachineType.RecipeSelection.SELECTED;
+        this.isLockable = type.selection() == MachineType.RecipeSelection.LOCKABLE;
         this.maxBatch = maxBatch;
     }
 
@@ -192,13 +193,13 @@ public final class RecipeProcessor {
     @Nullable
     private RecipeHolder<MachineRecipe> find(ServerLevel level, IItemHandlerModifiable items, long progressionId) {
         List<ItemStack> inputs = inputs(items);
-        if ((selectionRequired && selected == null) || inputs.stream().allMatch(ItemStack::isEmpty)) {
+        if (inputs.stream().allMatch(ItemStack::isEmpty)) {
             status = MachineStatus.IDLE;
             return null;
         }
         List<RecipeHolder<MachineRecipe>> candidates = level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream()
                 .filter(holder -> holder.value().machine().equals(machine))
-                .filter(holder -> !selectionRequired || holder.id().equals(selected))
+                .filter(holder -> !isLockable || selected == null || holder.id().equals(selected))
                 .sorted(Comparator.comparing((RecipeHolder<MachineRecipe> holder) -> -holder.value().ingredients().size())
                         .thenComparing(holder -> !(progress > 0 && isPreferred(holder)))
                         .thenComparing(MachineRecipe.SEARCH_ORDER))
@@ -237,8 +238,14 @@ public final class RecipeProcessor {
             foundBatch = fitting;
             return holder;
         }
-        status = best;
+        status = best == MachineStatus.IDLE && holdsExtraItems(candidates, inputs) ? MachineStatus.EXTRA_ITEMS : best;
         return null;
+    }
+
+    /** Whether a locked machine holds something its recipe has no use for: it would keep a slot from a part for ever. */
+    private boolean holdsExtraItems(List<RecipeHolder<MachineRecipe>> candidates, List<ItemStack> inputs) {
+        return isLockable && selected != null && !candidates.isEmpty()
+                && inputs.stream().anyMatch(stack -> !stack.isEmpty() && !candidates.getFirst().value().uses(stack));
     }
 
     /** The batch to run: {@code keep} first when it still fits, else the largest that fits; 0 when none does. */

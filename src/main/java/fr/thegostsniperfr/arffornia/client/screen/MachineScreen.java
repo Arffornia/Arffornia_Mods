@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.screen;
 
+import fr.thegostsniperfr.arffornia.client.gui.ArfButton;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.KitContainerScreen;
@@ -10,11 +11,18 @@ import fr.thegostsniperfr.arffornia.machine.MachineMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineStatus;
 import fr.thegostsniperfr.arffornia.machine.MachineTypes;
 import fr.thegostsniperfr.arffornia.recipe.MachineNeeds;
+import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -22,11 +30,14 @@ import net.minecraft.world.entity.player.Inventory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * The screen every machine shares, drawn by the component kit so a new {@link fr.thegostsniperfr.arffornia.machine.SlotLayout}
  * needs no art: slots, an energy gauge, a progress bar and the machine status; for a firebox machine its fuel slot under
- * a flame, as in a furnace, and for a machine with a tank (spec 028) a fluid gauge on the right.
+ * a flame, as in a furnace, and for a machine with a tank (spec 028) a fluid gauge on the right. A machine that can be
+ * locked on a recipe has a button for it under its outputs, which opens a {@link RecipePicker} in place of the machine.
  */
 public class MachineScreen extends KitContainerScreen<MachineMenu> {
     private static final int GAUGE_X = 10;
@@ -38,12 +49,19 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
     private static final int TANK_X = 156;
     private static final int STATUS_RIGHT = 8;
     private static final int TOOLTIP_WIDTH = 200;
+    private static final int LOCK_X = MachineMenu.OUTPUT_X + 4;
+    private static final int LOCK_Y = MachineMenu.FUEL_Y - 1;
+    private static final int BACK_Y = 3;
+    private static final int BACK_H = 12;
     private static final int FLAME_SIZE = 14;
     private static final int FLAME_X = MachineMenu.FUEL_X + 1;
     private static final int FLAME_Y = MachineMenu.FUEL_Y - FLAME_SIZE - 2;
     private static final int[] FLAME_HALF_WIDTHS = {1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 5, 4};
 
     private final MachineHints hints;
+    private final RecipePicker picker = new RecipePicker();
+    private RecipeLockButton lockButton;
+    private ArfButton backButton;
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -57,13 +75,126 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
     protected void init() {
         super.init();
         topPos = ArfKit.clearOfSidebar(leftPos, topPos, imageHeight, height);
+        lockButton = addRenderableWidget(new RecipeLockButton(leftPos + LOCK_X, topPos + LOCK_Y, this::pressLock));
+        Component back = Component.translatable("gui.arffornia.machine.recipe.back");
+        int width = ArfKit.buttonWidth(back);
+        backButton = addRenderableWidget(new ArfButton(leftPos + imageWidth - titleLabelX - width, topPos + BACK_Y, width, BACK_H, back,
+                ArfKit.Variant.GHOST, pressed -> showRecipes(false)));
+        showLock();
+    }
+
+    /** Shows the recipes to lock the machine on, or the machine. */
+    private void showRecipes(boolean isShown) {
+        if (isShown) {
+            picker.open(MachineRecipe.allOf(minecraft.level.getRecipeManager(), menu.machineId()));
+        } else {
+            picker.close();
+        }
+        showLock();
+    }
+
+    /** The recipes again and again up to {@code count}: the lint's client loads few mods, so it knows few recipes. */
+    public void showRecipesForTests(int count) {
+        List<RecipeHolder<MachineRecipe>> known = MachineRecipe.allOf(minecraft.level.getRecipeManager(), menu.machineId());
+        picker.open(Stream.generate(() -> known).flatMap(List::stream).limit(count).toList());
+        showLock();
+    }
+
+    private boolean isLocked() {
+        return menu.data().get(MachineData.RECIPE) != 0;
+    }
+
+    private Optional<MachineRecipe> lockedRecipe() {
+        return menu.lockedRecipe(minecraft.level.getRecipeManager()).map(RecipeHolder::value);
+    }
+
+    private void showLock() {
+        lockButton.visible = menu.canLockRecipe() && !picker.isOpen();
+        backButton.visible = picker.isOpen();
+        lockButton.show(isLocked(), lockedRecipe().map(MachineRecipe::mainResult).orElse(ItemStack.EMPTY));
+    }
+
+    private void pressLock() {
+        if (isLocked()) {
+            lock(0);
+        } else {
+            showRecipes(true);
+        }
+    }
+
+    private void lock(int choice) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MachineMenu.SET_RECIPE + choice);
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        showLock();
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        double x = mouseX - leftPos, y = mouseY - topPos;
+        if (picker.isOpen() && picker.rows().contains(x, y)) {
+            int place = picker.rows().pressed(x, y) ? -1 : picker.at(x, y);
+            if (place >= 0 && button == InputConstants.MOUSE_BUTTON_LEFT && picker.isUnlocked(place)) {
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
+                lock(1 + place);
+                showRecipes(false);
+            }
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        return picker.isOpen() && picker.rows().dragged(mouseY - topPos) || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        picker.rows().released();
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double byX, double byY) {
+        return picker.isOpen() && picker.rows().scrolled(mouseX - leftPos, mouseY - topPos, byY) || super.mouseScrolled(mouseX, mouseY, byX, byY);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (picker.isOpen() && key == InputConstants.KEY_ESCAPE) {
+            showRecipes(false);
+            return true;
+        }
+        return super.keyPressed(key, scanCode, modifiers);
+    }
+
+    /** Under the open recipes nothing of the machine is there to point at. */
+    @Override
+    protected boolean isHovering(int x, int y, int width, int height, double mouseX, double mouseY) {
+        return !(picker.isOpen() && y < inventoryLabelY) && super.isHovering(x, y, width, height, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderSlot(GuiGraphics graphics, Slot slot) {
+        if (!picker.isOpen() || slot.container instanceof Inventory) {
+            super.renderSlot(graphics, slot);
+        }
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
-        if (showsEnergy() && isHovering(GAUGE_X, GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, mouseX, mouseY)) {
+        int recipe = picker.isOpen() ? picker.at(mouseX - leftPos, mouseY - topPos) : -1;
+        if (recipe >= 0) {
+            graphics.renderTooltip(font, picker.tooltip(recipe), Optional.empty(), mouseX, mouseY);
+        } else if (lockButton.visible && lockButton.isHovered()) {
+            renderLockTooltip(graphics, mouseX, mouseY);
+        } else if (showsEnergy() && isHovering(GAUGE_X, GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, mouseX, mouseY)) {
             graphics.renderTooltip(font, Component.translatable("gui.arffornia.machine.energy",
                     MachineData.energy(menu.data()), MachineData.capacity(menu.data())), mouseX, mouseY);
         } else if (menu.hasTank() && isHovering(TANK_X, GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, mouseX, mouseY)) {
@@ -88,6 +219,23 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
         } else if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.slots.indexOf(hoveredSlot) < menu.layout().inputs() && !hints.missing().isEmpty()) {
             graphics.renderTooltip(font, Component.translatable("gui.arffornia.machine.add", MachineNeeds.names(hints.missing())), mouseX, mouseY);
         }
+    }
+
+    private void renderLockTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        if (isLocked()) {
+            lines.addAll(font.split(lockButton.getMessage(), TOOLTIP_WIDTH));
+            addGray(lines, "gui.arffornia.machine.recipe.only.tip");
+        } else {
+            lines.addAll(font.split(hints.isComplete() ? Component.translatable("gui.arffornia.machine.recipe.auto.now", hints.recipe().mainResult().getHoverName())
+                    : Component.translatable("gui.arffornia.machine.recipe.auto.title"), TOOLTIP_WIDTH));
+            addGray(lines, "gui.arffornia.machine.recipe.auto.tip");
+        }
+        graphics.renderTooltip(font, lines, mouseX, mouseY);
+    }
+
+    private void addGray(List<FormattedCharSequence> lines, String key) {
+        lines.addAll(font.split(Component.translatable(key).withStyle(ChatFormatting.GRAY), TOOLTIP_WIDTH));
     }
 
     /** Also with a little in the tank, when a batch takes more. */
@@ -127,7 +275,16 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         ArfKit.panel(graphics, leftPos, topPos, imageWidth, imageHeight);
+        if (picker.isOpen()) {
+            ArfKit.slots(graphics, leftPos, topPos, menu.slots.stream().filter(slot -> slot.container instanceof Inventory).toList());
+            graphics.pose().pushPose();
+            graphics.pose().translate(leftPos, topPos, 0);
+            picker.render(graphics, mouseX - leftPos, mouseY - topPos);
+            graphics.pose().popPose();
+            return;
+        }
         ArfKit.slots(graphics, leftPos, topPos, menu.slots);
+        markExtraItems(graphics);
         hints.update();
         hints.drawMissing(graphics, leftPos, topPos);
         int capacity = MachineData.capacity(menu.data());
@@ -144,6 +301,14 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
         if (menu.hasTank()) {
             FluidGauge.render(graphics, leftPos + TANK_X, topPos + GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, fluid(),
                     menu.data().get(MachineData.FLUID_AMOUNT), menu.data().get(MachineData.FLUID_CAPACITY));
+        }
+    }
+
+    private void markExtraItems(GuiGraphics graphics) {
+        if (MachineData.status(menu.data()) == MachineStatus.EXTRA_ITEMS) {
+            lockedRecipe().ifPresent(recipe -> menu.slots.subList(0, menu.layout().inputs()).stream()
+                    .filter(slot -> slot.hasItem() && !recipe.uses(slot.getItem()))
+                    .forEach(slot -> ArfKit.slot(graphics, leftPos + slot.x, topPos + slot.y, ArfKit.DANGER_TEXT)));
         }
     }
 
@@ -175,7 +340,9 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
         MachineStatus status = MachineData.status(menu.data());
         Component text = MachineData.statusText(menu.data());
         float statusWidth = ArfKit.width(text, ArfKit.Font.LABEL, ArfKit.CAPTION);
-        ArfKit.containerTitle(graphics, title, titleLabelX, 5, imageWidth - 2 * titleLabelX);
+        boolean isPicking = picker.isOpen();
+        ArfKit.containerTitle(graphics, isPicking ? Component.translatable("gui.arffornia.machine.recipe.choose") : title, titleLabelX, 5,
+                imageWidth - 2 * titleLabelX - (isPicking ? backButton.getWidth() + ArfKit.PAD : 0));
         ArfKit.label(graphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, (int) (imageWidth - 2 * inventoryLabelX - statusWidth - 8));
         ArfKit.text(graphics, text, ArfKit.Font.LABEL, ArfKit.CAPTION, imageWidth - STATUS_RIGHT, inventoryLabelY,
                 status == MachineStatus.RUNNING ? ArfTokens.SECOND_TEXT : ArfTokens.ACCENT_TEXT, TutorialPaint.Align.RIGHT);

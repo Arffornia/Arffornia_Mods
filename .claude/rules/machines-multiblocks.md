@@ -62,7 +62,10 @@ paths:
   recipe `fluid_results`; without it such a recipe waits (`NO_FLUID_PORT`). A port part fills or empties a held bucket.
   Recipes with `fluid_ingredients` run only on a machine with a fluid input (`MachineBlockEntity.fluidInput`): checked
   when the recipe is picked (same-fluid ingredients add up), drained at commit with the items. The Assembler tank
-  takes only fluids its recipes use. The Assembler (`machine/assembler/`, Mods#207,
+  takes only fluids its recipes use. A player can lock the Assembler on one recipe
+  (`RecipeSelection.LOCKABLE`, menu buttons from `MachineMenu.SET_RECIPE`, `MachineData.RECIPE`; both name a recipe by its
+  place in `MachineRecipe.allOf`): it then waits for that recipe, its input slots take only its parts and keep a slot for each,
+  and a leftover shows `EXTRA_ITEMS`. Without a lock the first recipe that fits runs. GameTests: `AssemblerRecipeLockGameTests`. The Assembler (`machine/assembler/`, Mods#207,
   `AssemblerGameTests`) is a 5x2x3 template (`ASSEMBLER_LAYERS`) laid out like its model, with a 4,000 mB input tank behind
   its fluid input port. `AssemblerRenderer` lays the real items of the craft on the model's empty bones `item_slot_0..2` and
   `item_out` (synced as `shownInputs`, `shownResult`, `shownOutput`); the

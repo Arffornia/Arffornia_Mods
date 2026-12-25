@@ -23,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -35,6 +36,7 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -69,6 +71,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
                 case MachineData.FLUID_ID -> menuTank() != null ? BuiltInRegistries.FLUID.getId(menuTank().getFluidInTank(0).getFluid()) : 0;
                 case MachineData.REDSTONE -> redstone.ordinal();
                 case MachineData.MISSING_FLUID -> BuiltInRegistries.FLUID.getId(processor.missingFluid());
+                case MachineData.RECIPE -> menuRecipe();
                 default -> 0;
             };
         }
@@ -107,6 +110,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         this.processor = new RecipeProcessor(type, this::maxBatch);
         this.energy = new MachineEnergyStorage(type.energyCapacity(), type.maxReceive(), this::setChanged);
         this.items = new ItemStackHandler(type.layout().size()) {
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return !type.layout().isInput(slot) || lockedRecipe().map(recipe -> recipe.hasRoomFor(stack, slot, stacks.subList(0, type.layout().inputs()))).orElse(true);
+            }
+
             @Override
             protected void onContentsChanged(int slot) {
                 processor.onInventoryChanged();
@@ -198,6 +206,20 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         return MachineData.scaledProgress(processor.progress(), processor.maxProgress());
     }
 
+    private Optional<MachineRecipe> lockedRecipe() {
+        return level == null || processor.selected() == null ? Optional.empty()
+                : MachineRecipe.allOf(level.getRecipeManager(), type.id()).stream().filter(holder -> holder.id().equals(processor.selected())).findFirst().map(RecipeHolder::value);
+    }
+
+    private int menuRecipe() {
+        if (level == null || processor.selected() == null) {
+            return 0;
+        }
+        List<ResourceLocation> ids = MachineRecipe.allOf(level.getRecipeManager(), type.id()).stream().map(RecipeHolder::id).toList();
+        int place = ids.indexOf(processor.selected());
+        return place < 0 ? MachineData.UNKNOWN_RECIPE : place + 1;
+    }
+
     /** How many crafts of {@code recipe} this machine may run at once, in the recipe's time; 0 when it cannot run it. */
     protected int maxBatch(MachineRecipe recipe) {
         return 1;
@@ -280,7 +302,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         return processor.selected();
     }
 
-    /** Selects the recipe to run, or none; the caller has checked the recipe belongs to this machine and is unlocked. */
+    /** Locks the machine on a recipe, or on none; the caller has checked the recipe belongs to this machine and is unlocked. */
     public void selectRecipe(@Nullable ResourceLocation recipeId) {
         if (processor.select(recipeId)) {
             setChanged();

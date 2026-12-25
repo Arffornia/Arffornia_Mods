@@ -11,6 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -102,6 +103,32 @@ public record MachineRecipe(ResourceLocation machine, Optional<String> stage, Li
     public MachineRecipe(ResourceLocation machine, Optional<String> stage, List<SizedIngredient> ingredients,
                          List<ItemStack> results, int energy, int time) {
         this(machine, stage, ingredients, List.of(), results, List.of(), energy, time);
+    }
+
+    /** The recipes of {@code machine} in an order the server and its clients share, so a menu can name one by its place. */
+    public static List<RecipeHolder<MachineRecipe>> allOf(RecipeManager recipes, ResourceLocation machine) {
+        return recipes.getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream()
+                .filter(holder -> holder.value().machine().equals(machine))
+                .sorted(Comparator.comparing(RecipeHolder::id))
+                .toList();
+    }
+
+    public boolean uses(ItemStack stack) {
+        return ingredients.stream().anyMatch(ingredient -> ingredient.ingredient().test(stack));
+    }
+
+    /**
+     * Whether {@code stack} may go in {@code slot} without keeping a part of this recipe out: it is one of the parts, and
+     * the other slots do not hold enough of it yet.
+     */
+    public boolean hasRoomFor(ItemStack stack, int slot, List<ItemStack> slots) {
+        return ingredients.stream().filter(ingredient -> ingredient.ingredient().test(stack)).anyMatch(ingredient -> {
+            int elsewhere = 0;
+            for (int other = 0; other < slots.size(); other++) {
+                elsewhere += other != slot && ingredient.ingredient().test(slots.get(other)) ? slots.get(other).getCount() : 0;
+            }
+            return elsewhere < ingredient.count();
+        });
     }
 
     /** This recipe run {@code batch} times at once: every count and the energy multiplied, the time unchanged. */

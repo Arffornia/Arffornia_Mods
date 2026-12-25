@@ -13,6 +13,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
@@ -67,6 +69,7 @@ public final class RecipeProcessor {
     private int batch = 1;
     private int foundBatch = 1;
     private MachineStatus status = MachineStatus.IDLE;
+    private Fluid missingFluid = Fluids.EMPTY;
     @Nullable
     private IFluidHandler fluidInput;
     @Nullable
@@ -209,6 +212,7 @@ public final class RecipeProcessor {
             if (!fluidsPresent(recipe)) {
                 if (best == MachineStatus.IDLE && Stages.isUnlocked(level.getServer(), progressionId, recipe.stage())) {
                     best = MachineStatus.NO_FLUID;
+                    missingFluid = missingFluid(recipe);
                 }
                 continue;
             }
@@ -254,14 +258,19 @@ public final class RecipeProcessor {
         return scaled.allocate(inputs).isPresent() && fluidsPresent(scaled) && resultsFit(items, scaled);
     }
 
-    /** Whether the fluid input holds every fluid ingredient; ingredients of the same fluid add up. */
     private boolean fluidsPresent(MachineRecipe recipe) {
-        if (recipe.fluidIngredients().isEmpty()) {
-            return true;
-        }
-        if (fluidInput == null) {
-            return false;
-        }
+        return recipe.fluidIngredients().isEmpty() || fluidInput != null && missingIngredient(recipe) == null;
+    }
+
+    private Fluid missingFluid(MachineRecipe recipe) {
+        SizedFluidIngredient missing = missingIngredient(recipe);
+        FluidStack[] accepted = missing == null ? new FluidStack[0] : missing.getFluids();
+        return accepted.length == 0 ? Fluids.EMPTY : accepted[0].getFluid();
+    }
+
+    /** The first fluid ingredient the fluid input lacks, or null; ingredients of the same fluid add up. */
+    @Nullable
+    private SizedFluidIngredient missingIngredient(MachineRecipe recipe) {
         int[] left = new int[fluidInput.getTanks()];
         for (int tank = 0; tank < left.length; tank++) {
             left[tank] = fluidInput.getFluidInTank(tank).getAmount();
@@ -276,10 +285,10 @@ public final class RecipeProcessor {
                 }
             }
             if (!found) {
-                return false;
+                return ingredient;
             }
         }
-        return true;
+        return null;
     }
 
     /** What to drain for {@code ingredient}: the matching fluid of the input at the ingredient's amount, or empty. */
@@ -378,6 +387,11 @@ public final class RecipeProcessor {
 
     public MachineStatus status() {
         return status;
+    }
+
+    /** What {@link MachineStatus#NO_FLUID} waits for; the empty fluid under any other status. */
+    public Fluid missingFluid() {
+        return status == MachineStatus.NO_FLUID ? missingFluid : Fluids.EMPTY;
     }
 
     public CompoundTag save() {

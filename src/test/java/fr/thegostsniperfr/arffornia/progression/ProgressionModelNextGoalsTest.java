@@ -44,6 +44,13 @@ class ProgressionModelNextGoalsTest {
     }
 
     @Test
+    void onlyTheGoalsOfTheStageTheTeamCanPickNowAreCounted() {
+        assertEquals(3, MODEL.countOpen(1, team(null, 1)));
+        assertEquals(2, MODEL.countOpen(1, team(null, 1, "create/busy", "create/quiet")));
+        assertEquals(0, MODEL.countOpen(2, team(null, 1)));
+    }
+
+    @Test
     void iconIsTheFirstUnlockElseTheFirstDeliveryAndNeverATag() {
         assertEquals("minecraft:lever", MODEL.milestones().get("tutorial/first").icon());
         assertEquals("minecraft:piston", MODEL.milestones().get("tutorial/second").icon());

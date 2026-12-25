@@ -10,7 +10,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.function.Consumer;
 
-/** Tells a player, once, that their team is at a new stage: how many goals it brings, whether they still have one to finish, and whether its rocket lifts off right now. */
+/** Tells a player, once, that their team is at a new stage: how many of its goals they can pick now, whether they still have one to finish, and whether its rocket lifts off right now. */
 public record ClientboundStageOpenedPacket(int stage, int goals, boolean hasGoal, boolean isLiftingOff) implements CustomPacketPayload {
     public static final Type<ClientboundStageOpenedPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "stage_opened"));
 

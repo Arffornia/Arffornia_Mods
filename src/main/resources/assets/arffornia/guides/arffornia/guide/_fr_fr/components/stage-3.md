@@ -50,6 +50,10 @@ Un bloc d'alimentation avec une matrice de créatures.
 
 ## Noyau matrice
 
-Le composant phare de l'étape 3 : un châssis de contrôle, un noyau vivant et un <ItemLink id="mekanism:clump_osmium" />. Seule la chambre de purification de Mekanism le fabrique : le noyau matrice l'attend.
+Le composant phare de l'étape 3 : un châssis de contrôle, un noyau vivant et un <ItemLink id="mekanism:clump_osmium" />. Seule la <ItemLink id="mekanism:purification_chamber" /> de Mekanism le fabrique.
+
+- **D'abord l'objectif.** La chambre reste verrouillée tant que ton équipe n'a pas livré l'objectif « Minerai triplé ». Sans lui, le module Noyau de l'étape est impossible à fabriquer : fais-le tôt.
+- **Ensuite l'oxygène.** La chambre demande du courant et de l'oxygène. Un <ItemLink id="mekanism:electrolytic_separator" /> sépare l'eau en oxygène et en hydrogène. Aucun objectif ne le verrouille. Donne-lui de l'eau et du courant, puis amène l'oxygène à la chambre avec un <ItemLink id="mekanism:basic_pressurized_tube" />. Dans son écran, règle le côté hydrogène pour qu'il se vide : une cuve d'hydrogène pleine arrête le séparateur.
+- **Combien.** Un osmium brut donne 2 amas et prend 200 mB d'oxygène. Les 32 noyaux du module prennent 16 osmiums bruts et 3 200 mB. Sans séparateur, du silex dans la case en plus de la chambre marche aussi, mais il en faut 20 par osmium brut.
 
 <RecipeFor id="arffornia:matrix_core" />

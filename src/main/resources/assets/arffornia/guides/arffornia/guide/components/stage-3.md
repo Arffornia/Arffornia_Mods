@@ -50,6 +50,10 @@ A Power Pack with a Mob Matrix.
 
 ## Matrix Core
 
-The stage 3 flagship: a Control Frame, a Living Core and one <ItemLink id="mekanism:clump_osmium" />. Only Mekanism's purification chamber makes it, so the Matrix Core waits for it.
+The stage 3 flagship: a Control Frame, a Living Core and one <ItemLink id="mekanism:clump_osmium" />. Only Mekanism's <ItemLink id="mekanism:purification_chamber" /> makes it.
+
+- **Goal first.** The chamber is locked until your team delivers the goal "Ore, Tripled". The stage's Noyau module cannot be made without that goal: take it early.
+- **Then oxygen.** The chamber runs on power and oxygen. An <ItemLink id="mekanism:electrolytic_separator" /> splits water into oxygen and hydrogen. No goal locks it. Bring it water and power, and carry the oxygen to the chamber in a <ItemLink id="mekanism:basic_pressurized_tube" />. In its screen, set the hydrogen side to dump: a full hydrogen tank stops the separator.
+- **How much.** One raw osmium gives 2 clumps and takes 200 mB of oxygen. The 32 cores of the module take 16 raw osmium and 3,200 mB. Without a separator, flint in the chamber's extra slot works too, but it takes 20 for each raw osmium.
 
 <RecipeFor id="arffornia:matrix_core" />

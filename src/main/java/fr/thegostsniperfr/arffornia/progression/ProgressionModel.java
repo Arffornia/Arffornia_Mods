@@ -113,6 +113,17 @@ public record ProgressionModel(int version, String etag, Map<String, Rule> miles
         return Stream.concat(onePerGraph.stream(), available.stream()).distinct().limit(limit).toList();
     }
 
+    /** How many milestones of {@code stage} the team can target now: the others of the stage wait for one of them, or for one of an earlier stage. */
+    public int countOpen(int stage, ProgressionSnapshot progression) {
+        return (int) milestones.entrySet().stream().filter(goal -> goal.getValue().stage() == stage)
+                .filter(goal -> !progression.isCompleted(goal.getKey()) && isAvailable(goal.getKey(), progression)).count();
+    }
+
+    /** The milestone that unlocks {@code item}, if one does. */
+    public Optional<String> unlockerOf(String item) {
+        return milestones.entrySet().stream().filter(goal -> goal.getValue().unlocks().contains(item)).map(Map.Entry::getKey).sorted().findFirst();
+    }
+
     /** Rule 3: its stage is open and every milestone it requires is done. A milestone the model does not know is never available. */
     public boolean isAvailable(String milestoneKey, ProgressionSnapshot progression) {
         Rule rule = milestones.get(milestoneKey);

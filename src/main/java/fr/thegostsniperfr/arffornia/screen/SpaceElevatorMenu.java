@@ -7,6 +7,9 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.network.ClientboundElevatorModulePacket;
 import fr.thegostsniperfr.arffornia.network.ServerPayloadChecks;
 import fr.thegostsniperfr.arffornia.progression.MachineProgressions;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
+import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.StageModule;
 import fr.thegostsniperfr.arffornia.sound.ArfSound;
 import fr.thegostsniperfr.arffornia.sound.ModSounds;
@@ -50,6 +53,8 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
     private ArfforniaApiDtos.MilestoneDetails details;
     @Nullable
     private StageModule module;
+    @Nullable
+    private String goalBeforeModule;
     private final Player viewer;
 
     public SpaceElevatorMenu(int pContainerId, Inventory inv, FriendlyByteBuf extraData) {
@@ -121,18 +126,36 @@ public class SpaceElevatorMenu extends AbstractContainerMenu {
         });
     }
 
-    public void showModule(@Nullable StageModule shown) {
+    /** The title of the goal to finish before the module's parts can be made, or null when nothing stands in the way. */
+    @Nullable
+    public String goalBeforeModule() {
+        return goalBeforeModule;
+    }
+
+    public void showModule(@Nullable StageModule shown, @Nullable String goalBefore) {
         this.module = shown;
+        this.goalBeforeModule = goalBefore;
     }
 
     @Override
     public void broadcastChanges() {
         super.broadcastChanges();
         StageModule current = blockEntity.acceptsModules() ? blockEntity.noyauHandler().module().orElse(null) : null;
-        if (viewer instanceof ServerPlayer player && !Objects.equals(current, module)) {
-            module = current;
-            PacketDistributor.sendToPlayer(player, new ClientboundElevatorModulePacket(containerId, Optional.ofNullable(current)));
+        if (!(viewer instanceof ServerPlayer player)) {
+            return;
         }
+        String goalBefore = current == null ? null : titleOfGoalBefore(current, player);
+        if (!Objects.equals(current, module) || !Objects.equals(goalBefore, goalBeforeModule)) {
+            showModule(current, goalBefore);
+            PacketDistributor.sendToPlayer(player, new ClientboundElevatorModulePacket(containerId, Optional.ofNullable(current), Optional.ofNullable(goalBefore)));
+        }
+    }
+
+    @Nullable
+    private String titleOfGoalBefore(StageModule current, ServerPlayer player) {
+        ProgressionModel model = ProgressionModels.current(player.server);
+        return Progressions.find(player.server, blockEntity.getLinkedProgressionId()).flatMap(team -> current.goalBefore(model, team))
+                .map(goal -> model.titleOf(goal, player.clientInformation().language())).orElse(null);
     }
 
     /** A left click on a stack the quay waits for delivers it. The server alone decides, so nothing is moved ahead of it. */

@@ -31,8 +31,7 @@ Lava burns you and everything you carry. Keep it in the ground, under stone:
 5. Pour lava in the first of these holes. Then aim at the side of the generator's stone and place another stone: it covers the lava. If you aim at the lava, the stone takes its place and the bucket is lost. Do the same for the other two holes.
 6. Dig the block in front and put your machine or your cable there.
 
-## For a storage network
+## What next
 
-Before you start, plan a trip to the Nether. A first network takes 4 <ItemLink id="minecraft:quartz" /> and 2 <ItemLink id="minecraft:glowstone_dust" />, plus 2 <ItemLink id="minecraft:diamond" />. The goal itself asks for none of them.
-
-Drives and terminals work only on a network with power. Put an <ItemLink id="ae2:energy_acceptor" /> in front of the generator and run your network cable from it.
+- [Power several machines](cables.md): one cable instead of one generator each.
+- [Your first storage network](first-network.md): plan a trip to the Nether first.

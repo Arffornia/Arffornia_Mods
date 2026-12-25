@@ -15,10 +15,10 @@
       "tag": "c:dusts/redstone"
     },
     "middle": {
-      "tag": "c:glass_blocks/colorless"
+      "item": "mysticalagriculture:prosperity_shard"
     },
     "top": {
-      "item": "mysticalagriculture:prosperity_shard"
+      "tag": "c:glass_blocks/colorless"
     }
   },
   "mode": "press",

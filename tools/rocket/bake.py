@@ -50,6 +50,8 @@ GROUND = (-12, 12, -12, 18)
 # What leaves the pad, and what lies on its skin or in its hold: no wall of its own. Nor have the hold's doors, which stand open at rest.
 FLYING = ("ship", "booster_l", "booster_r")
 SKIN = re.compile(r"^(load|soot|frost|door)")
+# The pennant's cloth: a player flies through it.
+CLOTH = re.compile(r"^(team|ink)_(pn|pennant)")
 PAD_TOP = 23 * 16
 # Lamp classes, in the order of RocketLights.Lamp; the longest match wins.
 LAMPS = ["red", "fl", "arm", "ca", "lever", "house", "dock", "sign", "guide", "stand", "yard", "plot", "gauge", "cap", "bay", "go", "warn", "other"]
@@ -105,6 +107,11 @@ def lamp(name):
     return LAMPS.index(match) + 1
 
 
+def paint(name):
+    """0 for the texture as it is, 1 for the team's colour, 2 for its ink: the order of RocketModel.Paint."""
+    return 1 if name.startswith("team_") else 2 if name.startswith("ink_") else 0
+
+
 def check_groups(groups):
     """The model's own list of parts and lamps: a lamp class the game has no brightness for stops the export."""
     unknown = set(groups["lampClasses"]) - set(LAMPS)
@@ -140,7 +147,9 @@ def bake(model, spec, level, cells, hull):
         # The pad is 21 blocks high: a loose cube that passes it belongs to the tower.
         if bone == 0 and TOWER_CUBES.match(e["name"]) or bone == 0 and max(at(m, p)[1] for face in ("up", "down") for p in FACES[face](e["from"], e["to"])) > PAD_TOP:
             bone, step = 1, 2
-        if bone < 3 and not staked:
+        if CLOTH.match(e["name"]):
+            pass
+        elif bone < 3 and not staked:
             solid(e, m, step, port, cells)
         elif stood:
             solid(e, mul(stood, m), 3, None, hull)
@@ -156,7 +165,7 @@ def bake(model, spec, level, cells, hull):
                 continue
             u0, v0, u1, v1 = (face["uv"][0] / width, face["uv"][1] / height, face["uv"][2] / width, face["uv"][3] / height)
             uv = [(u0, v0), (u1, v0), (u0, v1), (u1, v1)]
-            quads.append((math.sqrt(area) / 16, bone, lamp(e["name"]), [(*[x / 16 for x in c[i]], *uv[i]) for i in (0, 2, 3, 1)], [v / area for v in n]))
+            quads.append((math.sqrt(area) / 16, bone, lamp(e["name"]), paint(e["name"]), [(*[x / 16 for x in c[i]], *uv[i]) for i in (0, 2, 3, 1)], [v / area for v in n]))
 
     def solid(e, m, step, port, cells):
         """Marks the texels this cube fills, two apart, in the cells it enters."""
@@ -218,8 +227,8 @@ def bake(model, spec, level, cells, hull):
         out += struct.pack(">H", len(raw)) + raw + struct.pack(">hB12f3f", parent, step, *[v for row in rel for v in row], *rest)
     for part in (fixed, moving):
         out += struct.pack(">i", len(part))
-        for size, bone, lit, corners, normal in part:
-            out += struct.pack(">fBB3f", size, bone, lit, *normal)
+        for size, bone, lit, painted, corners, normal in part:
+            out += struct.pack(">fBBB3f", size, bone, lit, painted, *normal)
             for corner in corners:
                 out += struct.pack(">5f", *corner)
     (ASSETS / f"rocket/level{level}.bin").write_bytes(out)

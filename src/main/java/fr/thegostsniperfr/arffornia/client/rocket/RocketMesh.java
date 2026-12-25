@@ -32,6 +32,10 @@ import java.util.stream.Stream;
  * Quads are sorted from the largest to the smallest, so drawing less detail is drawing a shorter prefix.
  */
 final class RocketMesh implements AutoCloseable {
+    /** The vertex colour of each {@link RocketModel.Paint}: rocket_model.vsh looks at it to pick one of its uniforms. */
+    private static final int[] MARKS = {0xFFFFFFFF, 0xFFFF0000, 0xFF00FF00};
+    static final int PAINTS = RocketModel.Paint.values().length;
+
     /** A run of quads in one buffer. */
     static final class Part implements AutoCloseable {
         final VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
@@ -46,7 +50,7 @@ final class RocketMesh implements AutoCloseable {
                     sizes[q] = quad.size();
                     float[] corners = quad.corners();
                     for (int v = 0; v < 20; v += 5) {
-                        builder.addVertex(corners[v], corners[v + 1], corners[v + 2]).setColor(-1).setUv(corners[v + 3], corners[v + 4])
+                        builder.addVertex(corners[v], corners[v + 1], corners[v + 2]).setColor(MARKS[quad.paint().ordinal()]).setUv(corners[v + 3], corners[v + 4])
                                 .setUv1(quad.part(), quad.lamp()).setLight(LightTexture.FULL_SKY).setNormal(quad.nx(), quad.ny(), quad.nz());
                     }
                 }
@@ -99,17 +103,21 @@ final class RocketMesh implements AutoCloseable {
         rows = MemoryUtil.memAllocFloat(model.parts() * 12);
         fixed = new Part(model.fixed);
         moving = new Part(model.moving);
-        quads = Stream.concat(model.fixed.stream(), model.moving.stream()).sorted(Comparator.comparingInt(RocketModel.Quad::part)).toList();
-        first = new int[model.parts() + 1];
+        quads = Stream.concat(model.fixed.stream(), model.moving.stream()).sorted(Comparator.comparingInt(RocketMesh::run)).toList();
+        first = new int[model.parts() * PAINTS + 1];
         for (RocketModel.Quad quad : quads) {
-            first[quad.part() + 1]++;
+            first[run(quad) + 1]++;
         }
-        for (int i = 0; i < model.parts(); i++) {
+        for (int i = 0; i + 1 < first.length; i++) {
             first[i + 1] += first[i];
         }
     }
 
-    /** The same quads part after part, as the game's own shaders want them; built only when a shader pack asks. */
+    private static int run(RocketModel.Quad quad) {
+        return quad.part() * PAINTS + quad.paint().ordinal();
+    }
+
+    /** The same quads part after part and paint after paint, as the game's own shaders want them; built only when a shader pack asks. */
     VertexBuffer byPart() {
         if (byPart == null) {
             byPart = new VertexBuffer(VertexBuffer.Usage.STATIC);
@@ -129,12 +137,12 @@ final class RocketMesh implements AutoCloseable {
         return byPart;
     }
 
-    int partFirst(int part) {
-        return first[part];
+    int first(int part, RocketModel.Paint paint) {
+        return first[part * PAINTS + paint.ordinal()];
     }
 
-    int partQuads(int part) {
-        return first[part + 1] - first[part];
+    int quads(int part, RocketModel.Paint paint) {
+        return first[part * PAINTS + paint.ordinal() + 1] - first(part, paint);
     }
 
     Matrix4f world(int part) {

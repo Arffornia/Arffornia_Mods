@@ -10,6 +10,7 @@ import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.rocket.RocketPose;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
+import fr.thegostsniperfr.arffornia.rocket.TeamColour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -48,6 +49,7 @@ final class RocketView {
     RocketMotion.Timing timing = RocketMotion.Grade.ORDINARY.at(0);
     double seconds;
     int phase;
+    TeamColour colour = TeamColour.ORANGE;
     /** Seconds since the last build step this player saw finished. */
     private double sinceBuilt = Double.POSITIVE_INFINITY;
     @Nullable
@@ -131,6 +133,7 @@ final class RocketView {
             built();
         }
         phase = elevator.builtPhase();
+        colour = elevator.colour();
         fill(elevator.wants());
         if (!isCommitted || seconds >= 0) {
             // Between the lever and the launch the crane still loads what was handed in; the wants are the next goal's by then.

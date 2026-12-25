@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.network.ServerboundBuildElevatorPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundDeliverModulePacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
+import fr.thegostsniperfr.arffornia.network.ServerboundTeamColourPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -23,7 +24,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 
-/** The three requests of the Space Elevator's screen are limited before they are checked, so a refusal is not logged every time. */
+/** The four requests of the Space Elevator's screen are limited before they are checked, so a refusal is not logged every time. */
 @GameTestHolder(Arffornia.MODID)
 @PrefixGameTestTemplate(false)
 public final class ElevatorRequestLimitGameTests {
@@ -46,6 +47,11 @@ public final class ElevatorRequestLimitGameTests {
     @GameTest(template = PLATFORM)
     public static void refusedDeliveryRequestsInARowAreLoggedOnce(GameTestHelper helper) {
         assertLoggedOnce(helper, (player, pos) -> ServerboundDeliverModulePacket.processOnServer(player, new ServerboundDeliverModulePacket(pos)));
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void refusedColourRequestsInARowAreLoggedOnce(GameTestHelper helper) {
+        assertLoggedOnce(helper, (player, pos) -> ServerboundTeamColourPacket.processOnServer(player, new ServerboundTeamColourPacket(pos, 0)));
     }
 
     private static void assertLoggedOnce(GameTestHelper helper, BiPredicate<FakePlayer, BlockPos> request) {

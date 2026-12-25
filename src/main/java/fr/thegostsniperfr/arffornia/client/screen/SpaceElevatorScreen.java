@@ -18,6 +18,7 @@ import fr.thegostsniperfr.arffornia.client.mixin.SlotPositionAccessor;
 import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketClient;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
+import fr.thegostsniperfr.arffornia.rocket.TeamColour;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketMiniature;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
@@ -26,6 +27,7 @@ import fr.thegostsniperfr.arffornia.client.web.WebProgression;
 import fr.thegostsniperfr.arffornia.network.ServerboundBuildElevatorPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundDeliverModulePacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundLaunchElevatorPacket;
+import fr.thegostsniperfr.arffornia.network.ServerboundTeamColourPacket;
 import fr.thegostsniperfr.arffornia.progression.StageModule;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.LaunchState;
@@ -92,6 +94,9 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private ConsoleLayout.Rows shownRows = new ConsoleLayout.Rows(ConsoleLayout.ROW, 1, false);
     private final List<NextGoalButton> nextGoals = new ArrayList<>();
     private ArfButton launchButton, buildButton, deliverButton, depositButton, changeButton, chooseButton, otherButton, surplusButton;
+    private ColourButton colourButton;
+    private final List<ColourSwatch> swatches = new ArrayList<>();
+    private boolean isPainting;
     private int laidOutStage;
     private boolean isLaunchSent;
     private ElevatorGoal laidOut;
@@ -151,6 +156,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         this.surplusButton.setTooltip(Tooltip.create(Component.translatable("gui.arffornia.space_elevator.take_back_tooltip")));
         this.otherButton = button(L.secondary(), isChanging ? "keep" : "open_graph", ArfKit.Variant.SECONDARY, this::keepOrOpenGraph);
         this.changeButton = button(changeBounds(), "change", ArfKit.Variant.SECONDARY, () -> change(true));
+        placeColours();
         this.laidOutStage = moduleStage();
         this.nextGoals.clear();
         List<ElevatorGoal.Next> next = this.laidOut.next();
@@ -172,6 +178,28 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
     private ArfButton button(Rect at, String key, ArfKit.Variant variant, Runnable action) {
         return addRenderableWidget(new PixelButton(leftPos + at.x(), topPos + at.y(), at.w(), at.h(), Component.translatable("gui.arffornia.space_elevator." + key), variant,
                 pressed -> action.run()));
+    }
+
+    /** In the corner of the site's picture, which shows the colour at once; two columns leave the rocket in sight. */
+    private void placeColours() {
+        int right = leftPos + L.view().right() - 3, top = topPos + L.view().y() + 3, pitch = ColourSwatch.SIZE + 1;
+        this.colourButton = addRenderableWidget(new ColourButton(right, top, !L.compact(), this.menu.blockEntity, pressed -> showColours(!isPainting)));
+        this.swatches.clear();
+        TeamColour[] colours = TeamColour.values();
+        for (int i = 0; i < colours.length; i++) {
+            this.swatches.add(addRenderableWidget(new ColourSwatch(right - (2 - i % 2) * pitch + 1, top + ColourButton.H + 2 + i / 2 * pitch, colours[i], this::paint)));
+        }
+    }
+
+    /** Opens or closes the colours; also for screenshots. */
+    public void showColours(boolean shown) {
+        this.isPainting = shown;
+        sync();
+    }
+
+    private void paint(TeamColour colour) {
+        PacketDistributor.sendToServer(new ServerboundTeamColourPacket(this.menu.blockEntity.getBlockPos(), colour.ordinal()));
+        showColours(false);
     }
 
     private static int tabWidth(Component label) {
@@ -329,6 +357,13 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         this.changeButton.visible = !buildTab && !isChanging && this.laidOut.kind() != ElevatorGoal.Kind.CHOOSE && !this.laidOut.next().isEmpty();
         this.chooseButton.visible = choosing && picked != null;
         this.otherButton.visible = choosing && (isChanging || WebProgression.isAvailable());
+        // Before the tower there is nothing to paint, and a lesson's site is nobody's.
+        this.colourButton.visible = this.menu.blockEntity.phase() >= ElevatorPhases.TOWER && !showsGoalCardOverTheSite()
+                && !TutorialSandbox.isSandboxId(this.menu.blockEntity.getLinkedProgressionId());
+        for (int i = 0; i < swatches.size(); i++) {
+            swatches.get(i).visible = isPainting && colourButton.visible;
+            swatches.get(i).isWorn = this.menu.blockEntity.colour().ordinal() == i;
+        }
         for (int i = 0; i < nextGoals.size(); i++) {
             NextGoalButton row = nextGoals.get(i);
             int y = nextRows.rowY(i);

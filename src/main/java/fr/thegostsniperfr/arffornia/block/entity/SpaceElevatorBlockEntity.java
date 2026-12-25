@@ -25,6 +25,7 @@ import fr.thegostsniperfr.arffornia.screen.LaunchState;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
+import fr.thegostsniperfr.arffornia.rocket.TeamColour;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementFireworkPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundCargoShotPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
@@ -139,6 +140,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     private UUID placedBy;
     private long placedAt = Long.MIN_VALUE;
     private int phase = ElevatorPhases.KIT;
+    @Nullable
+    private TeamColour colour;
     /**
      * One bit per phase built from materials the player delivered. A phase the tutorial bot or {@link #assumeBuilt}
      * raised is not set, so dismantling never refunds what nobody paid.
@@ -1055,6 +1058,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         pTag.put("rocket", RocketPad.CODEC.encodeStart(NbtOps.INSTANCE, pad).getOrThrow());
         pTag.putInt("phase", phase);
         pTag.putInt("paidPhases", paidPhases);
+        if (colour != null) {
+            pTag.putString("colour", colour.getSerializedName());
+        }
         if (!noyau.isEmpty()) {
             pTag.put("noyau", NoyauLedger.CODEC.encodeStart(NbtOps.INSTANCE, noyau.all()).getOrThrow());
         }
@@ -1082,6 +1088,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         }
         this.phase = Math.clamp(pTag.getInt("phase"), ElevatorPhases.KIT, ElevatorPhases.LAST);
         this.paidPhases = pTag.getInt("paidPhases") & phasesUpTo(this.phase);
+        this.colour = TeamColour.CODEC.byName(pTag.getString("colour"));
         this.outdated = this.phase > ElevatorPhases.KIT && pTag.getInt("layout") != LAYOUT;
         this.pad = !pTag.contains("rocket") ? new RocketPad() : RocketPad.CODEC.parse(NbtOps.INSTANCE, pTag.get("rocket"))
                 .resultOrPartial(error -> Arffornia.LOGGER.error("Could not read the rocket of the Space Elevator at {}: {}", worldPosition, error))
@@ -1112,6 +1119,26 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         setChanged();
     }
 
+    /** What the rocket and the pennant wear. */
+    public TeamColour colour() {
+        return colour != null ? colour : TeamColour.firstOf(linkedProgressionId, List.of());
+    }
+
+    public void paint(TeamColour wanted) {
+        colour = wanted;
+        if (level instanceof ServerLevel server) {
+            PlacedElevators.get(server.getServer()).setColour(GlobalPos.of(server.dimension(), worldPosition), wanted);
+            show();
+        }
+    }
+
+    /** A new site, or one from before the colours, wears what no other team does. */
+    public void takeFirstColour() {
+        if (colour == null && servesATeam() && level instanceof ServerLevel server) {
+            paint(PlacedElevators.get(server.getServer()).freeColour(linkedProgressionId));
+        }
+    }
+
     /** The ones this client has received, for the rocket's renderer. */
     public static Set<SpaceElevatorBlockEntity> clientElevators() {
         return CLIENT_ELEVATORS;
@@ -1131,6 +1158,7 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
         }
         if (level instanceof ServerLevel serverLevel) {
             Progressions.ensureKnown(serverLevel.getServer(), linkedProgressionId);
+            takeFirstColour();
             if (!noyau.isEmpty()) {
                 NoyauDeliveries.waiting(this);
             }

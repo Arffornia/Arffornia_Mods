@@ -833,7 +833,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         } else if (cards == null) {
             words(g, say(buildTab ? "complete_body" : this.laidOut.kind() == ElevatorGoal.Kind.TOUR ? "tour_body" : "unavailable_body"), list.y());
         } else {
-            List<FormattedText> note = new ArrayList<>(note().map(text -> PixelText.wrap(text, list.w(), 3)).orElse(List.of()));
+            List<FormattedText> note = new ArrayList<>(note().map(text -> PixelText.wrap(text, list.w(), 5)).orElse(List.of()));
             if (module == ModuleWord.ANY_TIME) {
                 note.addAll(moduleLines());
             }
@@ -848,18 +848,18 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             if (cardRows.end() < cards.size()) {
                 PixelText.text(g, say("more_below", cards.size() - cardRows.end()), list.x() + 20, under + 1, ArfTokens.ACCENT_TEXT, TutorialPaint.Align.LEFT);
             } else if (shownRows.hasNote()) {
-                PixelText.lines(g, note, list.x(), under + 2, module == ModuleWord.ANY_TIME ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED);
+                PixelText.lines(g, note, list.x(), under + 2, buildTab ? ArfKit.GOLD : module == ModuleWord.ANY_TIME ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED);
             }
-            if (L.compact() && this.menu.module() != null && buildTab && cards.size() == 1) {
+            if (L.compact() && this.menu.module() != null && buildTab && cards.size() == 1 && moduleBlock().isEmpty()) {
                 words(g, moduleState(), list.y() + ConsoleLayout.ROW + 3);
             }
         }
     }
 
-    /** Under the goal's items, why no big rocket leaves yet, or that the wait is the crane at work. */
+    /** Under the module, the goal to finish first; under the goal's items, why no big rocket leaves yet, or that the wait is the crane at work. */
     private Optional<Component> note() {
         if (buildTab) {
-            return Optional.empty();
+            return moduleBlock();
         }
         return isBuilding() && this.menu.blockEntity.deliveriesOpen() ? Optional.of(say("small_shot", ElevatorPhases.LAST))
                 : this.menu.launchState().kind() == LaunchState.Kind.LOADING ? Optional.of(say("crane_loads")) : Optional.empty();
@@ -970,6 +970,12 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             spots.add(new Spot(new Rect(left, top, SLOT_GRID - 1, SLOT_GRID - 1), items.get(i).copyWithCount(1)));
         }
         return Math.ceilDiv(end - from, columns) * SLOT_GRID + 1;
+    }
+
+    /** Why no part of the module can be made yet: the goal that unlocks its machine, and what that machine runs on. */
+    private Optional<Component> moduleBlock() {
+        return this.menu.module() == null || this.menu.goalBeforeModule() == null ? Optional.empty()
+                : Optional.of(say("module_goal_before", WebsiteText.of(this.menu.goalBeforeModule())));
     }
 
     private Component moduleState() {

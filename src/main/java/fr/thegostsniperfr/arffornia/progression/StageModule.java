@@ -9,6 +9,8 @@ import net.minecraft.network.codec.StreamCodec;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.ToIntFunction;
 
@@ -17,6 +19,9 @@ import java.util.function.ToIntFunction;
  * many of the stage's milestones are done against the share that opens the next stage.
  */
 public record StageModule(int stage, int done, int total, double threshold, List<Part> parts) {
+    /** Parts nobody can make before a goal unlocks a machine: the osmium clump of the Matrix Core only comes from the Purification Chamber. */
+    private static final Map<String, String> MACHINE_OF_PART = Map.of("arffornia:matrix_core", "mekanism:purification_chamber");
+
     public record Part(String item, int count, int delivered) {
         static final Codec<Part> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("item").forGetter(Part::item),
@@ -74,6 +79,12 @@ public record StageModule(int stage, int done, int total, double threshold, List
     public StageModule plus(ToIntFunction<String> uncounted) {
         return new StageModule(stage, done, total, threshold, parts.stream()
                 .map(part -> new Part(part.item(), part.count(), Math.min(part.count(), part.delivered() + uncounted.applyAsInt(part.item())))).toList());
+    }
+
+    /** The goal the team has to finish before it can make a part this module still misses. */
+    public Optional<String> goalBefore(ProgressionModel model, ProgressionSnapshot progression) {
+        return parts.stream().filter(part -> part.missing() > 0).map(part -> MACHINE_OF_PART.get(part.item())).filter(Objects::nonNull)
+                .flatMap(machine -> model.unlockerOf(machine).stream()).filter(goal -> !progression.isCompleted(goal)).findFirst();
     }
 
     /** The stage has its milestones: only the module keeps the next one closed. */

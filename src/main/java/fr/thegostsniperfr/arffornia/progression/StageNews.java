@@ -54,7 +54,7 @@ public final class StageNews {
         }
         player.setData(ModAttachments.STAGE_TOLD, new Told(team, stage));
         if (isNews) {
-            int goals = (int) ProgressionModels.current(server).milestones().values().stream().filter(goal -> goal.stage() == stage).count();
+            int goals = ProgressionModels.current(server).countOpen(stage, now);
             PacketDistributor.sendToPlayer(player, new ClientboundStageOpenedPacket(stage, goals, now.targetKey() != null && !now.completedKeys().contains(now.targetKey()), SpaceElevatorBlockEntity.isStageLiftingOff(server, team)));
         }
     }

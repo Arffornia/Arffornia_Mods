@@ -8,6 +8,8 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.network.ClientboundCargoShotPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundStageOpenedPacket;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
+import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.StageNews;
@@ -18,6 +20,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,6 +31,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -245,6 +249,28 @@ public final class StageOpeningGameTests {
         helper.assertTrue(during == 0 && news(mate).size() == 1, "none in the plot, one after it, got " + during + " and " + news(mate));
         helper.assertFalse(news(mate).getFirst().isLiftingOff(), "and no lift-off is claimed");
         site.done(mate);
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theTitleCountsTheGoalsThisTeamCanPickNotAllThoseOfTheStage(GameTestHelper helper) {
+        Site site = Site.atStageOne(helper);
+        site.elevator.assumeBuilt(ElevatorPhases.FOUNDATION);
+        ServerPlayer mate = site.mate();
+        MinecraftServer server = helper.getLevel().getServer();
+        ProgressionModel before = ProgressionModels.current(server);
+        String open = "gametest/open_" + site.team, waiting = "gametest/waiting_" + site.team;
+        ProgressionModels.apply(server, new ProgressionModel(before.version(), before.etag(), Map.of(open, rule(), waiting, rule(open))));
+
+        site.open(2);
+        StageNews.tell(mate);
+
+        ProgressionModels.apply(server, before);
+        helper.assertTrue(news(mate).size() == 1 && news(mate).getFirst().goals() == 1, "one of the two goals waits for the other, got " + news(mate));
+        site.done(mate);
+    }
+
+    private static ProgressionModel.Rule rule(String... requires) {
+        return new ProgressionModel.Rule(2, List.of(requires), Map.of(), "", Map.of(), List.of());
     }
 
     /** What a member was told is saved with them, so the same comparison serves somebody who was offline. */

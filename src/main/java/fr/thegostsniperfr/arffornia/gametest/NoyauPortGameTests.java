@@ -130,7 +130,7 @@ public final class NoyauPortGameTests {
         SpaceElevatorBlockEntity elevator = finishedElevator(helper, player, team, 4, 0.8);
         SpaceElevatorMenu menu = new SpaceElevatorMenu(1, player.getInventory(), elevator);
         elevator.itemHandler.setStackInSlot(0, new ItemStack(CORE, 3));
-        menu.showModule(elevator.noyauHandler().module().orElseThrow());
+        menu.showModule(elevator.noyauHandler().module().orElseThrow(), null);
 
         int three = menu.moduleWithStorage().part(CORE_ID).orElseThrow().delivered();
         elevator.itemHandler.setStackInSlot(1, new ItemStack(CORE, 9));

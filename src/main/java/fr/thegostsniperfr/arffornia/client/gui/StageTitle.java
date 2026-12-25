@@ -114,8 +114,8 @@ public final class StageTitle {
         String how = WebProgression.isAvailable() ? "graph" : "post";
         Component key = Keybindings.OPEN_GRAPH_KEY.getTranslatedKeyMessage();
         String count = news.goals() == 1 ? "goals_one." : "goals.";
-        if (news.hasGoal() && news.goals() > 0) {
-            return text(count + "busy", news.goals());
+        if (news.hasGoal()) {
+            return news.goals() > 0 ? text(count + "busy", news.goals()) : text("next.busy");
         }
         return news.goals() > 0 ? text(count + how, news.goals(), key) : text("next." + how, key);
     }

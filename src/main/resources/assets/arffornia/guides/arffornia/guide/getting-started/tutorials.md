@@ -59,7 +59,7 @@ factory, team, builder) that you can turn on and off in the tutorial menu or wit
 |---|---|
 | The tutorial menu | Press the tutorial menu key (default `Ctrl + U`) or type `/tutorial`. Start, resume or replay a tutorial, read the rules and the tips log |
 | The Tutorial chip | Shown on the screen for your first 30 minutes of play. It opens the menu |
-| The tutorial gate | A portal at spawn. Stand on it for 3 seconds to start the tour; step off to cancel |
+| The tutorial gate | A portal at the station, in the Simulator hall. Stand on it for 3 seconds to start the tour; step off to cancel |
 | `/tutorial begin <id>` | Starts or resumes a tutorial |
 
 The tutorial keys can be changed in **Options, Controls, Key Binds**, under **Arffornia Mod**.

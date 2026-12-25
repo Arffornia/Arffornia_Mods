@@ -7,15 +7,23 @@ import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.api.Team;
 import dev.ftb.mods.ftbteams.api.event.PlayerJoinedPartyTeamEvent;
 import dev.ftb.mods.ftbteams.api.event.PlayerLeftPartyTeamEvent;
+import dev.ftb.mods.ftbteams.api.event.PlayerTransferredTeamOwnershipEvent;
 import dev.ftb.mods.ftbteams.api.event.TeamEvent;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import fr.thegostsniperfr.arffornia.progression.PlayerRefreshRetries;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -29,6 +37,7 @@ public class FTBTeamsEventHandler {
     public FTBTeamsEventHandler() {
         TeamEvent.PLAYER_JOINED_PARTY.register(this::onPlayerJoinedTeam);
         TeamEvent.PLAYER_LEFT_PARTY.register(this::onPlayerLeftTeam);
+        TeamEvent.OWNERSHIP_TRANSFERRED.register(this::onOwnershipTransferred);
     }
 
     public void onPlayerJoinedTeam(PlayerJoinedPartyTeamEvent event) {
@@ -56,6 +65,20 @@ public class FTBTeamsEventHandler {
         if (server != null) {
             sync.thenAcceptAsync(success -> Progressions.refreshAll(server), server);
         }
+    }
+
+    /** FTB Teams lets an owner leave right after giving the team away, without a word about what they leave behind. */
+    public void onOwnershipTransferred(PlayerTransferredTeamOwnershipEvent event) {
+        ServerPlayer formerOwner = event.getFrom();
+        // The event names whoever ran the command: nobody for the console, an outsider for an admin.
+        if (formerOwner == null || !event.getTeam().getMembers().contains(formerOwner.getUUID())) return;
+
+        String newOwner = event.getToProfile().getName();
+        formerOwner.sendSystemMessage(Component.translatable("chat.arffornia.team.given_away", newOwner).withStyle(ChatFormatting.YELLOW));
+        // The team screen, with its Leave button, is still open and hides the chat: only a card shows above it.
+        PacketDistributor.sendToPlayer(formerOwner, new ClientboundTeamNewsPacket(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()),
+                Component.translatable("toast.arffornia.team_given_away.title"),
+                List.of(Component.translatable("toast.arffornia.team_given_away.stays"), Component.translatable("toast.arffornia.team_given_away.undo", newOwner))));
     }
 
     /** Sends the player's current party team. Call on the server thread so the read and the timestamp agree. */

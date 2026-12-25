@@ -6,6 +6,7 @@
       "arffornia:molten_channel"
     ],
     "max_links": 16,
+    "planned_units": 3,
     "substitutes": [
       {
         "block": "arffornia:energy_input_port",

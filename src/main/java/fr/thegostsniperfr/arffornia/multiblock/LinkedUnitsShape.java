@@ -16,6 +16,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -30,7 +31,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Several copies of one fixed unit joined to a hub by link blocks: the Alloy Furnace is two or three Smelter kilns whose
+ * Several copies of one fixed unit joined to a hub by link blocks: the Alloy Furnace is two to four Smelter kilns whose
  * fronts open onto molten-metal channels that run, level, to its crucible. The trigger is the hub. Links are found by
  * walking link blocks connected to it horizontally; a unit counts when its own trigger block touches a link (or the
  * hub) from the side, and the whole unit then has to match its template in any orientation. In a definition file:
@@ -39,7 +40,7 @@ import java.util.Set;
  *            "unit": { "layers": [["CCC", "CCC", "CCC"], ["BKB", "O#I", "BEB"], ["BBB", "BBB", "BBB"]],
  *                      "key": { "C": "arffornia:machine_casing", "K": "arffornia:smelter_controller", ... } },
  *            "unit_trigger": "arffornia:smelter_controller", "link": ["arffornia:molten_channel"],
- *            "units": { "min": 2, "max": 3 }, "max_links": 16 }
+ *            "units": { "min": 2, "max": 4 }, "planned_units": 3, "max_links": 16 }
  * }</pre>
  * Unit layers go bottom to top; in a layer, rows go from the front (north) to the back and characters from west to
  * east; a space is not part of the unit.
@@ -119,16 +120,19 @@ public final class LinkedUnitsShape implements MultiblockShape {
             BuiltInRegistries.BLOCK.byNameCodec().listOf(1, 8).fieldOf("link").forGetter(LinkedUnitsShape::links),
             Range.CODEC.fieldOf("units").forGetter(LinkedUnitsShape::units),
             Codec.intRange(1, MAX_LINKS).fieldOf("max_links").forGetter(LinkedUnitsShape::maxLinks),
-            Substitute.LIST_CODEC.optionalFieldOf("substitutes", List.of()).forGetter(LinkedUnitsShape::substitutes)
-    ).apply(instance, LinkedUnitsShape::new));
+            Substitute.LIST_CODEC.optionalFieldOf("substitutes", List.of()).forGetter(LinkedUnitsShape::substitutes),
+            Codec.INT.optionalFieldOf("planned_units").forGetter(shape -> Optional.of(shape.plannedUnits()))
+    ).apply(instance, (unit, unitTrigger, links, units, maxLinks, substitutes, plannedUnits) ->
+            new LinkedUnitsShape(unit, unitTrigger, links, units, maxLinks, substitutes, plannedUnits.orElse(units.min()))));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, LinkedUnitsShape> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<RegistryFriendlyByteBuf, LinkedUnitsShape> STREAM_CODEC = NeoForgeStreamCodecs.composite(
             Pattern.STREAM_CODEC, LinkedUnitsShape::unit,
             ByteBufCodecs.registry(Registries.BLOCK), LinkedUnitsShape::unitTrigger,
             ByteBufCodecs.registry(Registries.BLOCK).apply(ByteBufCodecs.list(8)), LinkedUnitsShape::links,
             Range.STREAM_CODEC, LinkedUnitsShape::units,
             ByteBufCodecs.VAR_INT, LinkedUnitsShape::maxLinks,
             Substitute.LIST_STREAM_CODEC, LinkedUnitsShape::substitutes,
+            ByteBufCodecs.VAR_INT, LinkedUnitsShape::plannedUnits,
             LinkedUnitsShape::new);
 
     private final Pattern unit;
@@ -137,16 +141,24 @@ public final class LinkedUnitsShape implements MultiblockShape {
     private final Range units;
     private final int maxLinks;
     private final List<Substitute> substitutes;
+    private final int plannedUnits;
     private final TemplateShape unitShape;
 
     public LinkedUnitsShape(Pattern unit, Block unitTrigger, List<Block> links, Range units, int maxLinks) {
-        this(unit, unitTrigger, links, units, maxLinks, List.of());
+        this(unit, unitTrigger, links, units, maxLinks, List.of(), units.min());
     }
 
-    /** {@code substitutes} apply to each unit on its own (spec 028: a firebox at each kiln's energy port). */
-    public LinkedUnitsShape(Pattern unit, Block unitTrigger, List<Block> links, Range units, int maxLinks, List<Substitute> substitutes) {
+    /**
+     * @param substitutes  apply to each unit on its own (spec 028: a firebox at each kiln's energy port)
+     * @param plannedUnits how many units the plan and the hologram show: more than the minimum when the smallest
+     *                     structure forms but runs no recipe of the game
+     */
+    public LinkedUnitsShape(Pattern unit, Block unitTrigger, List<Block> links, Range units, int maxLinks, List<Substitute> substitutes, int plannedUnits) {
         if (units.min() < 1 || units.min() > units.max()) {
             throw new IllegalArgumentException("bad unit range: " + units.min() + " to " + units.max());
+        }
+        if (plannedUnits < units.min() || plannedUnits > units.max()) {
+            throw new IllegalArgumentException("planned_units must be " + units.min() + " to " + units.max() + ", got " + plannedUnits);
         }
         if (maxLinks < 1 || maxLinks > MAX_LINKS) {
             throw new IllegalArgumentException("max_links must be 1 to " + MAX_LINKS + ", got " + maxLinks);
@@ -160,6 +172,7 @@ public final class LinkedUnitsShape implements MultiblockShape {
         this.units = units;
         this.maxLinks = maxLinks;
         this.substitutes = List.copyOf(substitutes);
+        this.plannedUnits = plannedUnits;
         this.unitShape = TemplateShape.of(unit.blocks(), unitTrigger, this.substitutes);
     }
 
@@ -185,6 +198,10 @@ public final class LinkedUnitsShape implements MultiblockShape {
 
     public int maxLinks() {
         return maxLinks;
+    }
+
+    public int plannedUnits() {
+        return plannedUnits;
     }
 
     @Override
@@ -245,7 +262,7 @@ public final class LinkedUnitsShape implements MultiblockShape {
 
     /**
      * What each unit already touching the network still lacks, its front turned towards the link it touches, then the
-     * units still needed to reach the minimum, each on a free side of the hub with its link.
+     * units still needed to reach the planned number, each on a free side of the hub with its link.
      */
     @Override
     public List<BlockPlacement> missing(BlockGetter level, BlockPos trigger, Direction preferredFacing) {
@@ -262,7 +279,7 @@ public final class LinkedUnitsShape implements MultiblockShape {
     }
 
     private void addNeededUnits(BlockGetter level, BlockPos hub, Network network, Direction preferredFacing, List<BlockPlacement> missing) {
-        int needed = units.min() - network.unitTriggers().size();
+        int needed = plannedUnits - network.unitTriggers().size();
         if (needed <= 0) {
             return;
         }
@@ -272,14 +289,13 @@ public final class LinkedUnitsShape implements MultiblockShape {
         network.unitTriggers().forEach(unitPos -> unitShape.match(level, unitPos).ifPresent(unit -> taken.addAll(unit.positions())));
         Direction player = preferredFacing.getAxis().isHorizontal() ? preferredFacing : Direction.NORTH;
         Direction first = network.links().isEmpty() ? player.getClockWise() : network.facing();
-        List<Direction> sides = new ArrayList<>(List.of(first, first.getOpposite(), first.getClockWise(), first.getCounterClockWise()));
-        sides.sort(Comparator.comparing(side -> !level.getBlockState(hub.relative(side, 2)).is(unitTrigger)));
-        for (Direction side : sides) {
+        List<List<BlockPlacement>> candidates = new ArrayList<>();
+        for (Direction side : List.of(first, first.getOpposite(), first.getClockWise(), first.getCounterClockWise())) {
             BlockPos end = hub.relative(side);
             while (network.links().contains(end)) {
                 end = end.relative(side);
             }
-            if (needed == 0 || network.unitTriggers().contains(end)) {
+            if (network.unitTriggers().contains(end)) {
                 continue;
             }
             List<BlockPlacement> unit = new ArrayList<>();
@@ -288,7 +304,12 @@ public final class LinkedUnitsShape implements MultiblockShape {
                 end = end.relative(side);
             }
             unit.addAll(unitShape.missingFacing(level, end, side.getOpposite()));
-            if (unit.stream().noneMatch(placement -> taken.contains(placement.pos()))) {
+            candidates.add(unit);
+        }
+        // A unit already begun stays in the plan: the order of the sides follows the first link, which changes while building.
+        candidates.sort(Comparator.comparing((List<BlockPlacement> unit) -> unit.stream().anyMatch(placement -> placement.state().is(unitTrigger))).thenComparing(List::size));
+        for (List<BlockPlacement> unit : candidates) {
+            if (needed > 0 && unit.stream().noneMatch(placement -> taken.contains(placement.pos()))) {
                 unit.forEach(placement -> taken.add(placement.pos()));
                 missing.addAll(unit);
                 needed--;

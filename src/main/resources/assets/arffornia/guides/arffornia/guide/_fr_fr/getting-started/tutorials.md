@@ -62,7 +62,7 @@ ont des catégories (bases du modpack, usine, équipe, construction) que tu peux
 |---|---|
 | Le menu des tutoriels | Appuie sur la touche du menu des tutoriels (par défaut `Ctrl + U`) ou tape `/tutorial`. Commence, reprends ou rejoue un tutoriel, lis les règles et le journal des astuces |
 | La pastille Tutoriel | Affichée à l'écran pendant tes 30 premières minutes de jeu. Elle ouvre le menu |
-| Le portail du tutoriel | Un portail au spawn. Reste dessus 3 secondes pour lancer la visite ; descends pour annuler |
+| Le portail du tutoriel | Un portail à la station, dans la salle du Simulateur. Reste dessus 3 secondes pour lancer la visite ; descends pour annuler |
 | `/tutorial begin <id>` | Commence ou reprend un tutoriel |
 
 Tu peux changer les touches du tutoriel dans **Options, Contrôles, Touches**, sous **Mod Arffornia**.

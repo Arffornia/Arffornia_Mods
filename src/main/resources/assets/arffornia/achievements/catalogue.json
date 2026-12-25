@@ -4,16 +4,16 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:liftoff",
-      "version": 2,
+      "version": 3,
       "category": "tutorial",
       "source": "game",
       "name": {
         "en": "Liftoff!",
-        "fr": "Décollage !"
+        "fr": "Décollage !"
       },
       "description": {
-        "en": "Finish the base tutorial",
-        "fr": "Termine le tutoriel de base"
+        "en": "Finish the tour",
+        "fr": "Termine la visite"
       },
       "icon": {
         "item": "minecraft:firework_rocket"
@@ -29,12 +29,12 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:going_up",
-      "version": 1,
+      "version": 2,
       "category": "progression",
       "source": "game",
       "name": {
         "en": "Going Up",
-        "fr": "Ça monte !"
+        "fr": "Ça monte !"
       },
       "description": {
         "en": "Craft your first Space Elevator",
@@ -254,7 +254,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:atom_smasher",
-      "version": 1,
+      "version": 2,
       "category": "factory",
       "source": "game",
       "name": {
@@ -262,8 +262,8 @@
         "fr": "Casseur d'atomes"
       },
       "description": {
-        "en": "Form the Particle Accelerator",
-        "fr": "Forme l'accélérateur de particules"
+        "en": "Form the Injector of a Particle Accelerator",
+        "fr": "Forme l'Injecteur d'un accélérateur de particules"
       },
       "icon": {
         "item": "arffornia:charged_lens"
@@ -272,7 +272,7 @@
       "announce": "server",
       "criteria": {
         "trigger": "multiblock_formed",
-        "multiblock": "arffornia:particle_accelerator"
+        "multiblock": "arffornia:particle_injector"
       },
       "tier": "gold"
     },
@@ -479,7 +479,7 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:unboxing",
-      "version": 2,
+      "version": 3,
       "category": "fun",
       "source": "game",
       "name": {
@@ -487,8 +487,8 @@
         "fr": "Jour de déballage"
       },
       "description": {
-        "en": "Open your first crate at spawn",
-        "fr": "Ouvre ton premier coffre au spawn"
+        "en": "Open your first crate at the station",
+        "fr": "Ouvre ton premier coffre à la station"
       },
       "icon": {
         "item": "arffornia:crate"
@@ -720,12 +720,12 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:winter_lights_2026_lanterns",
-      "version": 1,
+      "version": 2,
       "category": "event",
       "source": "game",
       "name": {
         "en": "Winter Lights: Lanterns",
-        "fr": "Lumières d'hiver : lanternes"
+        "fr": "Lumières d'hiver : lanternes"
       },
       "description": {
         "en": "Place %target% lanterns in different spots, 20 December to 4 January",
@@ -752,12 +752,12 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:winter_lights_2026_candles",
-      "version": 1,
+      "version": 2,
       "category": "event",
       "source": "game",
       "name": {
         "en": "Winter Lights: Candles",
-        "fr": "Lumières d'hiver : bougies"
+        "fr": "Lumières d'hiver : bougies"
       },
       "description": {
         "en": "Place %target% plain candles in different spots, 20 December to 4 January",
@@ -784,12 +784,12 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:winter_lights_2026_cake",
-      "version": 1,
+      "version": 2,
       "category": "event",
       "source": "game",
       "name": {
         "en": "Winter Lights: Cake",
-        "fr": "Lumières d'hiver : gâteau"
+        "fr": "Lumières d'hiver : gâteau"
       },
       "description": {
         "en": "Bake a cake between 20 December and 4 January",
@@ -1389,12 +1389,12 @@
     {
       "format": "arffornia.achievement/1",
       "id": "arffornia:jackpot",
-      "version": 2,
+      "version": 3,
       "category": "fun",
       "source": "game",
       "name": {
         "en": "Jackpot!",
-        "fr": "Jackpot !"
+        "fr": "Jackpot !"
       },
       "description": {
         "en": "Win a legendary reward from a crate",

@@ -19,6 +19,7 @@ import fr.thegostsniperfr.arffornia.client.rocket.RocketTimers.Mark;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketPose;
 import fr.thegostsniperfr.arffornia.rocket.RocketSmoke;
+import fr.thegostsniperfr.arffornia.rocket.TeamColour;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -304,7 +305,7 @@ final class RocketRenderer {
         RocketMesh mesh = mesh(site.level().index());
         mesh.pose(pose, site.phase, site.sunk());
         if (RocketShaderPacks.inUse()) {
-            drawCalls += RocketPackRenderer.model(mesh, TEXTURE, site.matrix, projection);
+            drawCalls += RocketPackRenderer.model(mesh, site.colour, TEXTURE, site.matrix, projection);
             return;
         }
         mc.gameRenderer.lightTexture().turnOnLightLayer();
@@ -313,6 +314,7 @@ final class RocketRenderer {
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, mc.getWindow());
         haze(shader);
         lit(shader, lights);
+        paint(shader, site.colour);
         shader.safeGetUniform("Ghost").set(ghost);
         for (int i = 0; i < SUNLIGHT.length; i++) {
             shader.safeGetUniform("Light" + i + "_Direction").set(site.directionToModel(SUNLIGHT[i].x, SUNLIGHT[i].y, SUNLIGHT[i].z).toVector3f());
@@ -342,6 +344,11 @@ final class RocketRenderer {
         shader.safeGetUniform("FlameSoftness").set(lights.flameSoftness);
         shader.safeGetUniform("FloodCount").set((float) lights.floodCount);
         shader.safeGetUniform("FloodColor").set(RocketLights.FLOOD_COLOR);
+    }
+
+    private static void paint(ShaderInstance shader, TeamColour colour) {
+        shader.safeGetUniform("TeamColor").set(Vec3.fromRGB24(colour.rgb).toVector3f());
+        shader.safeGetUniform("InkColor").set(Vec3.fromRGB24(colour.ink).toVector3f());
     }
 
     /** Once the shader is applied: arrays are not in the game's own list of uniforms. */
@@ -389,6 +396,7 @@ final class RocketRenderer {
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, site.matrix, projection, Minecraft.getInstance().getWindow());
         shader.safeGetUniform("HazeMost").set(0F);
         lit(shader, site.lights);
+        paint(shader, site.colour);
         shader.safeGetUniform("Ghost").set(ghost);
         for (int i = 0; i < SUNLIGHT.length; i++) {
             shader.safeGetUniform("Light" + i + "_Direction").set(SUNLIGHT[i]);

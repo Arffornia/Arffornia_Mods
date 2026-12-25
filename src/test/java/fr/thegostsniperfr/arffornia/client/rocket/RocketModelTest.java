@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.rocket;
 
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
+import fr.thegostsniperfr.arffornia.rocket.RocketBone;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketPose;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
@@ -13,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -24,11 +26,13 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** What is drawn, what is solid and what shines must be the same site, at every level and build step. */
 class RocketModelTest {
@@ -79,6 +83,22 @@ class RocketModelTest {
 
     private static List<RocketModel.Quad> shown(RocketModel model) {
         return Stream.concat(model.fixed.stream(), model.moving.stream()).filter(quad -> model.isShown(quad.part())).toList();
+    }
+
+    /** The rocket and the pennant on the tower wear the team's colour and its ink at every size; a lamp never does. */
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3})
+    void theTeamsColourIsOnTheRocketAndOnThePennant(int level) throws IOException {
+        RocketModel model = read(level);
+        Set<Integer> rocket = Stream.of(RocketBone.SHIP, RocketBone.BOOSTER_L, RocketBone.BOOSTER_R).map(model::part).filter(part -> part >= 0).collect(Collectors.toSet());
+        List<RocketModel.Quad> quads = Stream.concat(model.fixed.stream(), model.moving.stream()).toList();
+        Predicate<RocketModel.Quad> onRocket = quad -> rocket.contains(quad.part()), onTower = quad -> quad.part() == ElevatorPhases.TOWER - 1;
+
+        for (RocketModel.Paint paint : List.of(RocketModel.Paint.TEAM, RocketModel.Paint.INK)) {
+            assertTrue(quads.stream().filter(onRocket).anyMatch(quad -> quad.paint() == paint), "no " + paint + " face on the rocket");
+            assertTrue(quads.stream().filter(onTower).anyMatch(quad -> quad.paint() == paint), "no " + paint + " face on the tower");
+        }
+        assertTrue(quads.stream().noneMatch(quad -> quad.lamp() > 0 && quad.paint() != RocketModel.Paint.OWN), "a painted lamp");
     }
 
     /** Nothing drawn hangs in the air: from every face one can walk to the ground over faces that touch. */

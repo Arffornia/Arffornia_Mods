@@ -1,7 +1,7 @@
 {
   "format": "arffornia.tutorial/1",
   "id": "arffornia:field_guide",
-  "version": 1,
+  "version": 2,
   "title": "tutorial.arffornia.field_guide.title",
   "minutes": 1,
   "space": {
@@ -197,7 +197,8 @@
       "category": "builder",
       "priority": "high",
       "complete_when": {
-        "trigger": "claim_entered"
+        "trigger": "claim_entered",
+        "foreign": true
       },
       "on_complete": [
         {
@@ -227,6 +228,124 @@
           "type": "toast",
           "text": "tutorial.arffornia.field_guide.decoration_workbench.text",
           "icon": "minecraft:crafting_table"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "recipe_lookup",
+      "objective": "tutorial.arffornia.field_guide.recipe_lookup.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "interact_block",
+        "block": "minecraft:crafting_table"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.recipe_lookup.text",
+          "icon": "minecraft:crafting_table",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "recipe_fill",
+      "objective": "tutorial.arffornia.field_guide.recipe_fill.text",
+      "category": "basics",
+      "priority": "normal",
+      "complete_when": {
+        "trigger": "item_crafted"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.recipe_fill.text",
+          "icon": "minecraft:crafting_table",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "map",
+      "objective": "tutorial.arffornia.field_guide.map.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "place_block",
+        "block": "minecraft:chest"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.map.text",
+          "icon": "minecraft:filled_map",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "claim",
+      "objective": "tutorial.arffornia.field_guide.claim.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "elevator_built",
+        "phase": 1
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.claim.text",
+          "icon": "minecraft:oak_sign",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "grave",
+      "objective": "tutorial.arffornia.field_guide.grave.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "player_died"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.grave.text",
+          "icon": "minecraft:chest",
+          "known": "basics"
         }
       ],
       "solution": [

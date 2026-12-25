@@ -480,7 +480,7 @@ public final class ArfforniaGameTests {
         FakePlayer player = playerChangingTeamDuringAnOutage(helper, "mover", oldTeam, newTeam);
 
         // The team change itself is lost: only a resent team sync tells the website about it.
-        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, null, System.currentTimeMillis()));
 
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(Progressions.activeProgressionOf(player) == oldTeam, "A failed refresh must keep the last known progression");
@@ -546,7 +546,7 @@ public final class ArfforniaGameTests {
         long oldTeam = GameTestIds.next();
         long newTeam = GameTestIds.next();
         FakePlayer player = playerChangingTeamDuringAnOutage(helper, "targeter", oldTeam, newTeam);
-        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, null, System.currentTimeMillis()));
 
         // The website is back and another action (a target change) refreshes the player before the retry is due.
         fake().setUnreachable(player.getUUID(), false);
@@ -563,7 +563,7 @@ public final class ArfforniaGameTests {
         FakePlayer player = playerChangingTeamDuringAnOutage(helper, "rejoiner", oldTeam, newTeam);
         CompletableFuture<Boolean> olderSync = new CompletableFuture<>();
         PlayerRefreshRetries.afterTeamSync(player, olderSync);
-        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, null, System.currentTimeMillis()));
 
         // The website is back; the sync sent first answers last and carried the team from before the change.
         fake().setUnreachable(player.getUUID(), false);
@@ -578,7 +578,7 @@ public final class ArfforniaGameTests {
         long oldTeam = GameTestIds.next();
         long newTeam = GameTestIds.next();
         FakePlayer player = playerChangingTeamDuringAnOutage(helper, "kicked", oldTeam, newTeam);
-        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, System.currentTimeMillis()));
+        PlayerRefreshRetries.afterTeamSync(player, ProgressionBackends.get().syncPlayerTeam(player.getUUID(), null, null, null, System.currentTimeMillis()));
         helper.assertTrue(PlayerRefreshRetries.isScheduled(player.getUUID()), "The failed team sync should schedule a retry");
 
         player.disconnect();

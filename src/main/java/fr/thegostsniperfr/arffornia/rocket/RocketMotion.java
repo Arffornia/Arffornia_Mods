@@ -506,12 +506,14 @@ public final class RocketMotion {
             double z = u < 0.3 ? mix(i > 0 ? at : PARK_Z, reach, ramp(u, 0, 0.1)) : mix(reach, at, ramp(u, 0.64, 0.82));
             double turned = ramp(u, 0, 0.1) - ramp(u, 0.46, 0.63), slew = angle * turned, yaw = stand.yaw() * turned;
             crane(o, level, 0, y, z, slew, yaw - slew, 0);
-            boolean grab = u >= 0.31;
-            o.show(SLING, grab);
+            // The empty pallet is gone before the hook parks, or it would jump back to its stand at the launch.
+            boolean grab = u >= 0.31, gone = u >= 0.99;
+            o.show(SLING, grab && !gone);
             if (grab) {
                 double q = slew * RAD, d = z - GZ;
                 o.move(PAL0.then(id), d * Math.sin(q) - sx, y - low, GZ + d * Math.cos(q) - sz);
                 o.turn(PAL0.then(id), 0, yaw - stand.yaw(), 0);
+                o.show(PAL0.then(id), !gone);
             }
             // At the door the goods slide off the pallet, which the crane then takes away empty.
             for (int unit = 0; unit < 3 && u >= 0.86; unit++) {

@@ -50,8 +50,8 @@ For more magma, look on the ocean floor, around a ruined portal or in the Nether
 ## The field guide
 
 The first time something new happens (a locked recipe, a machine without power, joining a team), a short tip
-shows. Every tip goes to the **tips log**, to read again at any time. Tips come in categories (factory, team,
-builder) that you can turn on and off in the tutorial menu or with `/tutorial tips <category> on` and `off`.
+shows. Every tip goes to the **tips log**, to read again at any time. Tips come in categories (modpack basics,
+factory, team, builder) that you can turn on and off in the tutorial menu or with `/tutorial tips <category> on` and `off`.
 
 ## Coming back later
 

@@ -28,7 +28,7 @@ public final class HelpSearch {
     private static final Set<String> EMPTY_WORDS = Stream.of(
             "a", "ai", "au", "aux", "avec", "avoir", "c", "ce", "cest", "comment", "dans", "de", "des", "du", "d", "en", "est", "et", "faire", "fais", "fait",
             "faut", "il", "j", "je", "l", "la", "le", "les", "ma", "mes", "mon", "ne", "on", "ou", "par", "pas", "peut", "peux", "pour", "qu", "que", "quel", "quelle",
-            "quoi", "s", "sa", "se", "son", "sur", "t", "ta", "tes", "ton", "tu", "un", "une", "y",
+            "quoi", "s", "sa", "se", "sur", "t", "ta", "tes", "ton", "tu", "un", "une", "y",
             "an", "and", "are", "can", "do", "does", "for", "get", "have", "how", "i", "in", "is", "it", "make", "me", "my", "of", "or", "the", "to", "what",
             "where", "with", "you", "your").map(HelpSearch::singular).collect(Collectors.toSet());
 

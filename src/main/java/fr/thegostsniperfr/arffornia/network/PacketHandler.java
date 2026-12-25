@@ -134,6 +134,8 @@ public final class PacketHandler {
                 ServerboundLaunchElevatorPacket::handle
         );
 
+        registrar.playToServer(ServerboundTeamColourPacket.TYPE, ServerboundTeamColourPacket.STREAM_CODEC, ServerboundTeamColourPacket::handle);
+
         registrar.playToClient(ClientboundAchievementToastPacket.TYPE, ClientboundAchievementToastPacket.STREAM_CODEC, ClientboundAchievementToastPacket::handle);
         registrar.playToClient(ClientboundAchievementFireworkPacket.TYPE, ClientboundAchievementFireworkPacket.STREAM_CODEC, ClientboundAchievementFireworkPacket::handle);
         registrar.playToClient(ClientboundAchievementsScreenPacket.TYPE, ClientboundAchievementsScreenPacket.STREAM_CODEC, ClientboundAchievementsScreenPacket::handle);

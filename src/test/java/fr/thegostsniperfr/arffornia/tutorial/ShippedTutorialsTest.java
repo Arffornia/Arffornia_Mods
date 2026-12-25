@@ -153,6 +153,19 @@ class ShippedTutorialsTest {
         });
     }
 
+    /** One press must end them all for a player who knows modpacks. */
+    @Test
+    void everyTipOnTheBasicsCanSwitchItsWholeCategoryOff() throws IOException {
+        List<JsonObject> basics = file("field_guide").getAsJsonArray("steps").asList().stream().map(JsonElement::getAsJsonObject)
+                .filter(tip -> tip.get("category").getAsString().equals("basics")).toList();
+
+        assertTrue(!basics.isEmpty());
+        for (JsonObject tip : basics) {
+            JsonObject toast = tip.getAsJsonArray("on_complete").get(0).getAsJsonObject();
+            assertEquals("basics", toast.has("known") ? toast.get("known").getAsString() : "none", tip.get("id").getAsString());
+        }
+    }
+
     private static JsonObject recipe(String path) throws IOException {
         return JsonParser.parseString(Files.readString(Path.of("src/generated/resources/data/arffornia/recipe/" + path + ".json"))).getAsJsonObject();
     }

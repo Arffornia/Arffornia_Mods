@@ -19,8 +19,13 @@ final class RocketModel {
     private static final int MAGIC = 0x41524653;
     private static final float RAD = (float) (Math.PI / 180);
 
+    /** What colours a face: its own texture, the team's colour, or the ink that reads on it. */
+    enum Paint {
+        OWN, TEAM, INK
+    }
+
     /** @param corners x, y, z, u, v of the four corners, in blocks and in the part's own axes */
-    record Quad(float size, int part, int lamp, float nx, float ny, float nz, float[] corners) {
+    record Quad(float size, int part, int lamp, Paint paint, float nx, float ny, float nz, float[] corners) {
     }
 
     /** The middle of a lit cube and the way it shines, zero for all round, in the axes of the part that carries it. */
@@ -79,12 +84,13 @@ final class RocketModel {
         for (int q = 0; q < count; q++) {
             float size = in.readFloat();
             int part = in.readUnsignedByte(), lamp = in.readUnsignedByte();
+            Paint paint = Paint.values()[in.readUnsignedByte()];
             float nx = in.readFloat(), ny = in.readFloat(), nz = in.readFloat();
             float[] corners = new float[20];
             for (int v = 0; v < 20; v++) {
                 corners[v] = in.readFloat();
             }
-            quads.add(new Quad(size, part, lamp, nx, ny, nz, corners));
+            quads.add(new Quad(size, part, lamp, paint, nx, ny, nz, corners));
         }
         return quads;
     }

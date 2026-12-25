@@ -75,6 +75,8 @@ paths:
   same path and wins), so it opens once the sandbox delivered First power. `PlacedElevators` (SavedData)
   records placed Space Elevators per progression for `team_has block`. `machine_unpowered` fires
   after 20 s without energy (`MachineBlockEntity`), `claim_entered` from FTB Chunks (`compat/ftbchunks/ClaimWatch`).
+  Tips on what any modpack player knows (recipes, map, land, grave) are the `basics` category of `field_guide.json`; their toast has `"known": "basics"`,
+  which adds "I know this pack": the hint key in the world, a click over a screen, ends the whole category (`Request.TIPS_KNOWN`).
 - `first_line` (docs `specs/023-tutorials/first-line.md`) links a Smelter to an Assembler in the plot `line_v1.nbt` (same provider, `buildLine`), then
   `first_line_home` follows the same line in the world, where only `machine_output` counts, so any layout passes. `item_obtained` fires for ground
   pickups only: a step that waits for a stack taken from a container or a filled bucket uses the tick trigger `item_held`. A `place_block` step with

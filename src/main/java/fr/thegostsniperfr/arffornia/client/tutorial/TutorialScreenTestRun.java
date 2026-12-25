@@ -196,7 +196,8 @@ public final class TutorialScreenTestRun {
                 new ClientboundTutorialMenuPacket.Tip(new ItemStack(Items.REDSTONE),
                         say("This machine needs power.", "Cette machine a besoin d'énergie."), Component.empty(), "factory"));
         List<ClientboundTutorialMenuPacket.Category> categories = List.of(new ClientboundTutorialMenuPacket.Category("factory", true),
-                new ClientboundTutorialMenuPacket.Category("team", true), new ClientboundTutorialMenuPacket.Category("builder", false));
+                new ClientboundTutorialMenuPacket.Category("team", true), new ClientboundTutorialMenuPacket.Category("builder", false),
+                new ClientboundTutorialMenuPacket.Category("basics", true));
         return new ClientboundTutorialMenuPacket(rows, tips, categories, "", false, tab, "");
     }
 

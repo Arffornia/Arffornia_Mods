@@ -32,6 +32,11 @@ public final class HelpIndex {
     static final String KEYS = "keys";
     /** The {@code arg} of a {@link Show#WORLD} topic that opens the players to team up with. */
     static final String FRIEND = "friend";
+    /** The {@code arg} of a {@link Show#WORLD} topic that opens the chat with the team command typed. */
+    static final String TEAM_CHAT = "team_chat";
+    /** The {@code arg} of a {@link Show#WORLD} topic that opens the sound sliders. */
+    static final String SOUND = "sound";
+    private static final String PACK_BASICS = "getting-started/pack-basics.md";
 
     public static final List<Topic> TOPICS = List.of(
             new Topic("power", Show.GUIDE, "multiblocks/heliostat_field.md"),
@@ -47,6 +52,11 @@ public final class HelpIndex {
             new Topic("tour", Show.TUTORIAL, "arffornia:new_player"),
             new Topic("paths", Show.PATHS, ""),
             new Topic("keys", Show.WORLD, KEYS),
+            new Topic("map", Show.GUIDE, PACK_BASICS),
+            new Topic("grave", Show.GUIDE, PACK_BASICS),
+            new Topic("chat", Show.WORLD, TEAM_CHAT),
+            new Topic("slow", Show.GUIDE, PACK_BASICS),
+            new Topic("sound", Show.WORLD, SOUND),
             new Topic("food", Show.RECIPE, "minecraft:bread"));
 
     private HelpIndex() {

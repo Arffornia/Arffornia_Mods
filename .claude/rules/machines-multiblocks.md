@@ -92,6 +92,10 @@ paths:
   (`MachineStat` holds each default and code cap; a value above the cap is rejected). `ReceiverRenderer` draws every
   mirror head of a field. GameTests: `HeliostatFieldGameTests` (35x10x35 `platform_field`; time and weather tests run
   in their own batches), `SteamTurbineGameTests`.
+- The GuideME book follows the pack (`client/guide/GuidePages`): the page of a machine that `MachineWork.useful` leaves out is not there
+  (index, search and item links included), nor is a sentence that links to such a machine or names a mod that is not
+  loaded (`GuideText.OPTIONAL_MODS`: a new "With X, ..." needs its line there, `GuideTextTest`). Write what depends on a mod or
+  on an idle machine as its own sentence.
 - Particle Accelerator ring (spec 022 items 5-6, `machine/accelerator/`): the Injector (`injector_controller` in a
   3x3x3 template, master `particle_injector`) holds the only copy of its ring: pylons in beam order, linked segments,
   each segment's last `RingValidator.checkSegment` (length 4-24, clear line, at most 24 block reads, unloaded cells are
@@ -186,6 +190,9 @@ paths:
   cannot be mined while their controller stands: hardness -1 (what Create drills check), `MINING_HARDNESS` through
   `getDestroyProgress` for the console and orphans, and `ElevatorPartGuard` cancels the break event (creative players).
   Breaking the controller removes the site and drops the kit plus every material paid. Machines break no state of it.
+- At night `RocketLights.floods` lights the model like floodlights (the shader fades them with distance and shades what is
+  above the deck); `SpaceElevatorPartBlock.lamps` lights the ground with the game's own block light. By day both are off or unseen.
+  Flames and halos are drawn after the clouds (`RocketClient.glowStage`), or a cloud behind a flame covers it.
 - Placement is refused (`SpaceElevatorItem.refusal`) when the team already has one (`PlacedElevators`), a cell is taken, or
   under 70 % of the base stands on sturdy ground (`ElevatorSite`). `SiteLand` keeps the kit, the build steps, growth and
   repair out of other teams' claims and placed zones: ask it before raising any cell. `ElevatorPreview` draws the site as a green or red ghost.
@@ -195,5 +202,5 @@ paths:
   not `phase()`, says what stands. A controller saved before the rocket (no `layout` in its NBT) takes its tower down once
   somebody of its team is near, and drops the kit and materials.
 - GameTests: `RocketElevatorGameTests`, `SpaceElevatorBuildGameTests`, `SpaceElevatorSafetyGameTests` (templates written by
-  `tools/elevator/platform.py`, which reads `site.txt`). Pictures: `make scene SCENE=elevator|rocket|rocket_details|rocket_play|rocket_live`.
+  `tools/elevator/platform.py`, which reads `site.txt`). Pictures: `make scene SCENE=elevator|rocket|rocket_details|rocket_night|rocket_play|rocket_live`.
   Operators: `/arffornia rocket launch|jump|hold|resume` acts on the nearest site.

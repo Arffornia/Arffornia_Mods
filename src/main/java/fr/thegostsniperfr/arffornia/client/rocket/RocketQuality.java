@@ -10,7 +10,7 @@ import net.minecraft.client.ParticleStatus;
  * the size on screen under which a face of the model is not drawn.
  */
 public enum RocketQuality {
-    SMALL(1200, 3, 4), MEDIUM(3600, 1.5F, 14), FULL(9000, 0.75F, RocketLights.HALOS);
+    SMALL(1200, 3, 12), MEDIUM(3600, 1.5F, 20), FULL(9000, 0.75F, RocketLights.HALOS);
 
     public final int puffs;
     final float pixels;

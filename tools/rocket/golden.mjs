@@ -20,5 +20,7 @@ for (const level of [0, 1, 2, 3]) {
   // the return and the docking are quick: their order only shows on close moments
   for (const g of level > 1 ? [1] : []) { const G = timing(g, level); for (const [from, to] of [[G.Ts, G.C + 9], [G.hug[0], G.down[0]]]) for (let t = from + 0.11; t < to; t += 0.4) line(level, g, t, 0.3, launchPose(g, t, 0.3, level), /^(ship|booster|clamp|claw|head|arm|fore)/); }
   for (let t = -35.1; t < -0.5; t += 5.9) line(level, 1, t, 0.3, idlePose(1, 0, 1 + t / 36, level));
+  // the goods leaving the pallet at the door, which the steps above miss
+  for (const t of [-20.2, -18.6]) line(level, 1, t, 0.3, idlePose(1, 0, 1 + t / 36, level));
 }
 process.stdout.write(out.join('\n') + '\n');

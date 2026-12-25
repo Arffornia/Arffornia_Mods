@@ -61,6 +61,11 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
         return Component.translatable("hud.arffornia.target." + key, args);
     }
 
+    /** The Noyau module is what the player does next: nothing has to be placed or built before the site can take it. */
+    static boolean asksForModule(ClientboundUpdateTargetNamePacket goal, boolean isStepShown, boolean holdsKit, @Nullable Site site) {
+        return goal.kind() == Kind.MODULE && !isStepShown && (site == null ? !holdsKit || goal.hasSite() : site.buildStep() == null);
+    }
+
     static GoalReminder of(ClientboundUpdateTargetNamePacket goal, boolean isStepShown, boolean holdsKit, boolean hasGraph, @Nullable Site site, Component whereToDeliver) {
         if (goal.kind() == Kind.LESSON) {
             return new GoalReminder(text("lesson"), goal.targetName(), false, null, List.of(text("lesson.why"),
@@ -73,7 +78,7 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
             return plain;
         }
         boolean isToBePlaced = site == null && holdsKit && !goal.hasSite();
-        if (goal.kind() == Kind.MODULE && !isToBePlaced && (site == null || site.buildStep() == null)) {
+        if (asksForModule(goal, false, holdsKit, site)) {
             return new GoalReminder(text("lesson"), goal.targetName(), false, null, List.of(text("module.where")));
         }
         if (site == null) {
@@ -107,10 +112,18 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
         }
         Minecraft mc = Minecraft.getInstance();
         if (seen == null || seen.tick != mc.gui.getGuiTicks() || seen.goal != goal || seen.isStepShown != isStepShown) {
-            boolean holdsKit = mc.player != null && mc.player.getInventory().contains(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
-            seen = new Seen(mc.gui.getGuiTicks(), goal, isStepShown, of(goal, isStepShown, holdsKit, WebProgression.isAvailable(), site(mc), SyncedProgressionState.whereToDeliver()));
+            seen = new Seen(mc.gui.getGuiTicks(), goal, isStepShown, of(goal, isStepShown, holdsKit(mc), WebProgression.isAvailable(), site(mc), SyncedProgressionState.whereToDeliver()));
         }
         return seen.shown;
+    }
+
+    static boolean asksForModuleNow(ClientboundUpdateTargetNamePacket goal, boolean isStepShown) {
+        Minecraft mc = Minecraft.getInstance();
+        return goal.kind() == Kind.MODULE && asksForModule(goal, isStepShown, holdsKit(mc), site(mc));
+    }
+
+    private static boolean holdsKit(Minecraft mc) {
+        return mc.player != null && mc.player.getInventory().contains(new ItemStack(ModBlocks.SPACE_ELEVATOR.get()));
     }
 
     @Nullable

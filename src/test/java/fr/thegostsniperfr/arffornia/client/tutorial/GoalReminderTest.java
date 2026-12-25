@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GoalReminderTest {
     private static final ClientboundUpdateTargetNamePacket CHOOSE = ClientboundUpdateTargetNamePacket.choose();
@@ -38,6 +39,24 @@ class GoalReminderTest {
 
         assertEquals(line("module"), shown.title());
         assertEquals(List.of(line("module.where")), shown.notes());
+    }
+
+    private static boolean asksForModule(ClientboundUpdateTargetNamePacket goal, boolean isStepShown, boolean holdsKit, GoalReminder.Site site) {
+        return GoalReminder.asksForModule(goal, isStepShown, holdsKit, site);
+    }
+
+    @Test
+    void theModuleIsNextOnlyWhenNothingComesBeforeIt() {
+        ClientboundUpdateTargetNamePacket module = ClientboundUpdateTargetNamePacket.module();
+        GoalReminder.Site stands = new GoalReminder.Site(null, List.of(), "1:12", "2:00");
+
+        assertTrue(asksForModule(module, false, false, stands), "while the rocket is away too");
+        assertTrue(asksForModule(module, false, false, null), "far from the site");
+        assertFalse(asksForModule(GOAL, false, false, stands), "a goal is open");
+        assertFalse(asksForModule(CHOOSE, false, false, stands), "a goal is to be chosen");
+        assertFalse(asksForModule(module, true, false, stands), "a tutorial step asks for something else");
+        assertFalse(asksForModule(module, false, true, null), "the kit is to be placed");
+        assertFalse(asksForModule(module, false, false, new GoalReminder.Site(TOWER, List.of(), null, null)), "the site is unfinished");
     }
 
     @Test

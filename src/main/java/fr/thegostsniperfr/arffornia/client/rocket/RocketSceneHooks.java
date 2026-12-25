@@ -58,7 +58,7 @@ public final class RocketSceneHooks {
         if (ticks == 6 && shot.startsWith(StageOpeningScene.SCENE) && mc.screen instanceof SpaceElevatorScreen screen) {
             screen.showBuildTab(false);
         }
-        if (ticks == 6 && shot.startsWith(RocketScene.SOUND + "guided") && !RocketCamera.active()) {
+        if (ticks == 6 && shot.startsWith(RocketScene.PREFIX) && shot.contains("_guided_") && !RocketCamera.active()) {
             RocketCamera.toggle();
         }
         if (!shot.startsWith(RocketScene.PREFIX + "live")) {

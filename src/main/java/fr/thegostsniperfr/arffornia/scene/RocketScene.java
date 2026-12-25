@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
+import fr.thegostsniperfr.arffornia.progression.StageModule;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
@@ -28,18 +29,21 @@ import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion.Grade;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
+import fr.thegostsniperfr.arffornia.rocket.RocketTimeline;
 import fr.thegostsniperfr.arffornia.rocket.TeamColour;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow.Size;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -425,6 +429,32 @@ public final class RocketScene {
                 live(base, "6_elsewhere", server -> { }),
                 live(base, "7_back_late", server -> { }),
                 live(base, "8_typed_hold", server -> { }));
+    }
+
+    /** What the HUD of a hungry player in survival shows from the ground, then in the guided view, while the team only has its module left to deliver. */
+    static List<Shot> view(ServerLevel level, ServerPlayer player, BlockPos base) {
+        place(level, player, base);
+        level.setDayTime(NOON);
+        MinecraftServer server = level.getServer();
+        long team = elevator(server, base).getLinkedProgressionId();
+        PlacedElevators.get(server).add(team, GlobalPos.of(level.dimension(), controller(base)));
+        Progressions.store(server, new ProgressionSnapshot(team, Set.of(), null, false, Set.of(), 1, null,
+                new StageModule(1, 7, 7, 0.8, List.of(new StageModule.Part("arffornia:seed_core", 32, 12)))));
+        return List.of(watched(base, "1_ground_ship", "ship"), watched(base, "2_guided_ascent", "ascent"), watched(base, "3_guided_ship", "ship"),
+                watched(base, "4_guided_refuel", "refuel"));
+    }
+
+    private static Shot watched(BlockPos base, String name, String step) {
+        double from = RocketTimeline.of(Grade.ORDINARY.at(LEVEL)).steps().stream().filter(at -> at.name().equals(step)).findFirst().orElseThrow().from();
+        Vec3 foot = Vec3.atLowerCornerOf(base);
+        return new Shot(PREFIX + "view_" + name, foot.add(17, 1.7, 45), foot.add(0, 25, 0), Optional.empty(), server -> seconds(server, base) >= from + 4, server -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.setGameMode(GameType.SURVIVAL);
+            player.getFoodData().setFoodLevel(14);
+            player.getFoodData().setExhaustion(3.5F);
+            elevator(server, base).pad().setShow(RocketShow.at(Size.ORDINARY, LEVEL, server.overworld().getGameTime() - (long) (from * 20)));
+            elevator(server, base).flightChanged();
+        }, true);
     }
 
     /** A whole flight of the biggest size heard from the foot of the tower, then from far away, then its start in the guided view. */

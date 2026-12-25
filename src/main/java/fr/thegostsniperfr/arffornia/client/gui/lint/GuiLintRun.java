@@ -68,6 +68,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundCratePreviewPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPylonScreenPacket;
 import fr.thegostsniperfr.arffornia.progression.StageModule;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
+import fr.thegostsniperfr.arffornia.rocket.TeamColour;
 import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import io.netty.buffer.Unpooled;
@@ -423,6 +424,7 @@ public final class GuiLintRun {
                 BlockPos pos = base.offset(-2, 0, -6);
                 if (mc.level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
                     elevator.assumeBuilt(noyau || isLong || flies ? ElevatorPhases.LAST : build ? ElevatorPhases.TOWER : ElevatorPhases.FOUNDATION);
+                    elevator.paint(TeamColour.ORANGE);
                     long now = mc.level.getGameTime();
                     elevator.pad().setShow(away ? RocketShow.at(RocketShow.Size.ORDINARY, elevator.pad().level(), now - 400) : null);
                     elevator.pad().goal(false, now);

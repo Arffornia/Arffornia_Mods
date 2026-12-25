@@ -42,6 +42,7 @@ class ColourButton extends ArfButton {
         g.fill(x - 1, y, x + 8, y + 1, ArfTokens.TEXT);
         g.fill(x, y + 1, x + 7, y + 11, 0xFF000000 | colour.ink);
         g.fill(x + 1, y + 1, x + 6, y + 10, 0xFF000000 | colour.rgb);
+        g.fill(x + 2, y + 3, x + 5, y + 6, 0xFF000000 | colour.ink);
         // The swallow tail.
         g.fill(x + 3, y + 8, x + 4, y + 11, ArfTokens.SURFACE);
         if (isNamed) {

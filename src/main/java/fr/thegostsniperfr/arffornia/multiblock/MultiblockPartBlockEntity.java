@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.multiblock;
 
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.ModBlockEntities;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.machine.SideConfig;
@@ -130,10 +131,25 @@ public class MultiblockPartBlockEntity extends BlockEntity {
         return sides.get(face);
     }
 
+    /** Whether the hopper under this port only feeds a Firebox: anything but fuel would stay in it and hold back the fuel behind. */
+    boolean isOverAFireboxHopper() {
+        if (level == null) {
+            return false;
+        }
+        BlockPos below = worldPosition.below();
+        BlockState hopper = level.getBlockState(below);
+        if (!hopper.is(Blocks.HOPPER)) {
+            return false;
+        }
+        BlockPos fed = below.relative(hopper.getValue(HopperBlock.FACING));
+        return level.isLoaded(fed) && (level.getBlockState(fed).is(ModBlocks.FIREBOX.get())
+                || level.getBlockEntity(fed) instanceof MultiblockPartBlockEntity part && part.port == PortKind.FIREBOX);
+    }
+
     @Nullable
     public IItemHandler items(@Nullable Direction face) {
         SideMode mode = side(face);
-        return port != null && port.carriesItems() && mode != SideMode.NONE ? new PortItemHandler(this, port, mode) : null;
+        return port != null && port.carriesItems() && mode != SideMode.NONE ? new PortItemHandler(this, port, mode, face) : null;
     }
 
     @Nullable
@@ -151,7 +167,7 @@ public class MultiblockPartBlockEntity extends BlockEntity {
     /** The fuel slot or the tank behind this port for a player who uses it: a hand reaches a port from any side, as on the quay. */
     @Nullable
     IItemHandler itemsByHand() {
-        return port != null && port.carriesItems() ? new PortItemHandler(this, port, port.sideCycle().getFirst()) : null;
+        return port != null && port.carriesItems() ? new PortItemHandler(this, port, port.sideCycle().getFirst(), null) : null;
     }
 
     /** See {@link #itemsByHand()}. */

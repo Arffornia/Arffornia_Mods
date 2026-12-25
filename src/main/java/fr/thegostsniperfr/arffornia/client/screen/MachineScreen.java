@@ -72,12 +72,12 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
             Component tank = amount > 0 && fluid() != Fluids.EMPTY
                     ? Component.translatable("gui.arffornia.machine.tank", new FluidStack(fluid(), 1).getHoverName(), amount, capacity)
                     : Component.translatable("gui.arffornia.machine.tank_empty", capacity);
-            if (amount == 0 && getsTar()) {
+            if ((amount == 0 || lacksFluid()) && getsTar()) {
                 renderTarTooltip(graphics, tank, mouseX, mouseY);
             } else {
                 graphics.renderTooltip(font, tank, mouseX, mouseY);
             }
-        } else if (MachineData.status(menu.data()) == MachineStatus.NO_FLUID && getsTar() && isOverStatus(mouseX, mouseY)) {
+        } else if (lacksFluid() && getsTar() && isOverStatus(mouseX, mouseY)) {
             renderTarTooltip(graphics, MachineData.statusText(menu.data()), mouseX, mouseY);
         } else if (menu.hasFuel() && hoveredSlot == null
                 && isHovering(MachineMenu.FUEL_X, FLAME_Y, 16, MachineMenu.FUEL_Y + 16 - FLAME_Y, mouseX, mouseY)) {
@@ -88,6 +88,11 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
         } else if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.slots.indexOf(hoveredSlot) < menu.layout().inputs() && !hints.missing().isEmpty()) {
             graphics.renderTooltip(font, Component.translatable("gui.arffornia.machine.add", MachineNeeds.names(hints.missing())), mouseX, mouseY);
         }
+    }
+
+    /** Also with a little in the tank, when a batch takes more. */
+    private boolean lacksFluid() {
+        return MachineData.status(menu.data()) == MachineStatus.NO_FLUID;
     }
 
     /** Every recipe of the Assembler that takes a fluid takes wood tar; the machine names any other fluid it waits for. */

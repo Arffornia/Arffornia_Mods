@@ -3,7 +3,7 @@
   "milestone": "tutorial/first_automation",
   "items": [{"id": "ae2:meteorite_compass"}],
   "text": {
-    "en": "It points to the nearest meteorite. Dig to its centre: Certus Quartz grows there, and the cube in the middle holds the four presses.",
-    "fr": "Elle montre la météorite la plus proche. Creuse jusqu'à son centre : le quartz Certus y pousse, et le cube au milieu contient les quatre matrices de presse."
+    "en": "It points to the nearest meteorite. Dig to its centre: Certus Quartz, and a cube with the four presses.",
+    "fr": "Elle mène à la météorite la plus proche. Creuse au centre : quartz Certus, et un cube avec 4 matrices de presse."
   }
 }

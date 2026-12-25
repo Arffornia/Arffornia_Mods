@@ -3,6 +3,8 @@ package fr.thegostsniperfr.arffornia.shop;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
+import fr.thegostsniperfr.arffornia.util.ServerLang;
+import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
@@ -60,6 +62,15 @@ public final class LootStash {
     public static List<ItemStack> waiting(ServerPlayer player) {
         return of(player).entries().stream().filter(entry -> !HELD.contains(entry.id()))
                 .flatMap(entry -> entry.stacks().stream()).map(ItemStack::copy).toList();
+    }
+
+    /** Tells the player, in one chat line, what room the waiting stacks need and how to take them; nothing when they fit. */
+    public static void tellWhatNeedsRoom(ServerPlayer player) {
+        int missing = InventoryRoom.slotsMissing(player.getInventory(), waiting(player));
+        if (missing > 0) {
+            player.sendSystemMessage(ServerLang.translatable("chat.arffornia.rewards.stashed", missing,
+                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
+        }
     }
 
     /** False while their inventory is about to be thrown away: in a tutorial plot, or dead until they respawn. */

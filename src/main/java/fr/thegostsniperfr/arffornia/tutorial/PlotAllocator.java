@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.TutorialConfig;
 import fr.thegostsniperfr.arffornia.metrics.ArfforniaMetrics;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.shop.LootStash;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
@@ -741,6 +742,8 @@ public final class PlotAllocator implements TutorialSpaces {
         } else {
             teleport(player, home, rest.x(), rest.y(), rest.z(), rest.yaw(), rest.pitch());
         }
+        // Told on the way home and not when the items are given back: after a disconnect that is the next login.
+        LootStash.tellWhatNeedsRoom(player);
     }
 
     private static void sendToSpawn(ServerPlayer player) {

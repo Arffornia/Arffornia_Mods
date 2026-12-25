@@ -292,6 +292,22 @@ public final class NoyauPortGameTests {
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aHalfFilledModuleSaysHowManyPartsAreMissing(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        SpaceElevatorBlockEntity elevator = finishedElevator(helper, builder(helper, team), team, 4, 1.0);
+
+        helper.runAfterDelay(2, () -> {
+            elevator.noyauHandler().insertItem(0, new ItemStack(CORE, 3), false);
+
+            String needs = elevator.noyauHandler().refusal(ItemStack.EMPTY).getString();
+
+            helper.assertTrue(needs.contains("needs: 1 "), "3 of 4 are in: 1 is missing, got " + needs);
+            forget(helper, elevator);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
     public static void aPlayerOfAnotherTeamCannotFeedThePort(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = builder(helper, team);

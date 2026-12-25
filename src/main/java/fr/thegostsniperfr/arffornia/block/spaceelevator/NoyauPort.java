@@ -127,7 +127,7 @@ public record NoyauPort(SpaceElevatorBlockEntity elevator) implements IItemHandl
         }
         return Component.translatable("chat.arffornia.noyau.needs", module.stage(), ComponentUtils.formatList(
                 module.parts().stream().filter(part -> part.missing() > 0).toList(),
-                part -> Component.translatable("chat.arffornia.noyau.part", part.delivered(), part.count(), nameOf(part))));
+                part -> Component.translatable("chat.arffornia.noyau.part", part.missing(), nameOf(part))));
     }
 
     private static Component nameOf(StageModule.Part part) {

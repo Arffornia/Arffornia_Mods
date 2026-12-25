@@ -411,8 +411,8 @@
     },
     {
       "id": "done",
-      "target_s": 15,
-      "budget_s": 30,
+      "target_s": 25,
+      "budget_s": 50,
       "clues": [
         "build your own line",
         "Magma Block",

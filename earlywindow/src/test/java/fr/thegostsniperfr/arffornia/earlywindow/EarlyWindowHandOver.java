@@ -3,6 +3,8 @@ package fr.thegostsniperfr.arffornia.earlywindow;
 import static org.lwjgl.opengl.GL32C.*;
 
 import java.nio.file.Files;
+import java.util.concurrent.Future;
+import net.neoforged.fml.earlydisplay.DisplayWindow;
 import net.neoforged.fml.loading.FMLConfig;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.fml.loading.ImmediateWindowHandler;
@@ -23,6 +25,10 @@ public final class EarlyWindowHandOver {
         var window = new ArfforniaEarlyWindow();
         Runnable tick = window.initialize(new String[] {
                 "--fml.mcVersion", "1.21.1", "--fml.neoForgeVersion", "21.1.172", "--width", "854", "--height", "480" });
+        var initRender = DisplayWindow.class.getDeclaredField("initializationFuture");
+        initRender.setAccessible(true);
+        check("the render thread is done with FML's config before FML loads it again", ((Future<?>) initRender.get(window)).isDone());
+        FMLConfig.load();
         var early = ImmediateWindowHandler.class.getDeclaredField("earlyProgress");
         early.setAccessible(true);
         early.set(null, StartupNotificationManager.addProgressBar("EARLY", 0));

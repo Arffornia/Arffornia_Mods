@@ -8,9 +8,12 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
@@ -37,6 +40,7 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
 
     /** The place moves slowly: 30 pictures a second look the same as 60 and leave the processor to the loading. */
     private static final int PAINT_MILLIS = 33;
+    private static final int INIT_RENDER_SECONDS = 10;
     private final PaintTurn paintTurn = new PaintTurn();
     private EarlyScene scene;
 
@@ -58,7 +62,24 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         // after it and before the first 50 ms paint.
         ScheduledExecutorService renderThread = read("renderScheduler");
         renderThread.schedule(() -> paintTurn.run(this::takeOver), 2, TimeUnit.MILLISECONDS);
+        waitForInitRender();
         return tick;
+    }
+
+    /**
+     * FML loads fml.toml a second time right after this method, and its config is empty while it does: initRender, still
+     * running on the render thread, then reads a null and the game crashes (FancyModLoader#473, open for 1.21.1).
+     * A failure or a longer wait is left to setupMinecraftWindow, which reports both.
+     */
+    private void waitForInitRender() {
+        Future<?> initRender = read("initializationFuture");
+        try {
+            initRender.get(INIT_RENDER_SECONDS, TimeUnit.SECONDS);
+        } catch (ExecutionException | TimeoutException e) {
+            LOGGER.warn("The early window is not ready, loading goes on", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /**
@@ -259,6 +280,6 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
     }
 
     static List<String> requiredFields() {
-        return List.of("renderScheduler", "colourScheme", "context", "elements", "loadingOverlay", "window", "framebuffer", "windowTick", "fbWidth", "fbHeight");
+        return List.of("renderScheduler", "initializationFuture", "colourScheme", "context", "elements", "loadingOverlay", "window", "framebuffer", "windowTick", "fbWidth", "fbHeight");
     }
 }

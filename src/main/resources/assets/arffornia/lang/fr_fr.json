@@ -516,6 +516,7 @@
   "toast.arffornia.achievement.progress_header": "À mi-chemin",
   "toast.arffornia.achievement.progress": "%s / %s",
   "toast.arffornia.achievement.tier": "%s · %s points",
+  "toast.arffornia.achievement.tier.one": "%s · %s point",
   "toast.arffornia.achievement.backfill_title": "Badges de tes parties passées",
   "toast.arffornia.achievement.backfill": "%s badges gagnés par tes parties passées",
   "chat.arffornia.achievement.unlocked": "%s a obtenu le succès %s",

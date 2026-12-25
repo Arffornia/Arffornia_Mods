@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import fr.thegostsniperfr.arffornia.trigger.Conditions;
 import fr.thegostsniperfr.arffornia.trigger.TriggerEvent;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -146,5 +147,11 @@ class AchievementLogicTest {
         assertFalse(paused.settled());
         assertFalse(order.settled());
         assertTrue(wrong.settled());
+    }
+
+    @Test
+    void a_tier_worth_one_point_reads_point_without_an_s() {
+        assertEquals("toast.arffornia.achievement.tier.one", ((TranslatableContents) Tier.BRONZE.scoreLine(1).getContents()).getKey());
+        assertEquals("toast.arffornia.achievement.tier", ((TranslatableContents) Tier.SILVER.scoreLine(3).getContents()).getKey());
     }
 }

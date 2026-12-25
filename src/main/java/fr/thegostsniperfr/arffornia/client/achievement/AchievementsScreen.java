@@ -320,8 +320,7 @@ public class AchievementsScreen extends FitScreen {
         lines.add(entry.name().copy().withStyle(ChatFormatting.BOLD));
         lines.add(entry.description().copy().withStyle(ChatFormatting.GRAY));
         Tier tier = Tier.of(entry.tier());
-        lines.add(Component.translatable("toast.arffornia.achievement.tier", Component.translatable("achievement.arffornia.tier." + tier.id()), entry.points())
-                .withStyle(style -> style.withColor(tier.colour())));
+        lines.add(tier.scoreLine(entry.points()).withStyle(style -> style.withColor(tier.colour())));
         if (entry.share() >= 0) {
             lines.add(Component.translatable("gui.arffornia.achievements.rarity", String.format(Locale.ROOT, entry.share() < 0.1f ? "%.1f" : "%.0f", entry.share() * 100))
                     .withStyle(ChatFormatting.DARK_AQUA));

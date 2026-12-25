@@ -373,8 +373,7 @@ public final class Achievements {
     }
 
     private static Component tierLine(Tier tier) {
-        int points = catalogue.pointsOf(tier);
-        return Component.translatable("toast.arffornia.achievement.tier", Component.translatable("achievement.arffornia.tier." + tier.id()), points);
+        return tier.scoreLine(catalogue.pointsOf(tier));
     }
 
     private static void sendProgressToast(ServerPlayer player, AchievementDef def, AchievementDef.Level level, long value) {
@@ -419,8 +418,7 @@ public final class Achievements {
         Component hover = Component.translatable("chat.arffornia.achievement.hover",
                 WebsiteText.of(def.nameIn(language, level.level())).withStyle(ChatFormatting.BOLD),
                 WebsiteText.of(def.descriptionIn(language, level.level())).withStyle(ChatFormatting.GRAY),
-                Component.translatable("toast.arffornia.achievement.tier", Component.translatable("achievement.arffornia.tier." + level.tier().id()),
-                        catalogue.pointsOf(level.tier())).withStyle(ChatFormatting.DARK_GRAY));
+                level.tier().scoreLine(catalogue.pointsOf(level.tier())).withStyle(ChatFormatting.DARK_GRAY));
         MutableComponent badge = Component.translatable("chat.arffornia.achievement.badge", WebsiteText.of(def.nameIn(language, level.level())))
                 .withStyle(style -> style.withColor(TextColor.fromRgb(level.tier().colour())).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover)));
         String key = def.isSecret() ? "chat.arffornia.achievement.secret" : "chat.arffornia.achievement.unlocked";

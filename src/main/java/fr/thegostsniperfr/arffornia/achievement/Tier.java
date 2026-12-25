@@ -1,5 +1,8 @@
 package fr.thegostsniperfr.arffornia.achievement;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
 import java.util.Locale;
 
 /** The effort an achievement level asks (spec 024): its frame, firework colours and score points. */
@@ -39,6 +42,12 @@ public enum Tier {
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);
+    }
+
+    /** "Bronze · 1 point", with the points of the website's catalogue. */
+    public MutableComponent scoreLine(int cataloguePoints) {
+        return Component.translatable(cataloguePoints == 1 ? "toast.arffornia.achievement.tier.one" : "toast.arffornia.achievement.tier",
+                Component.translatable("achievement.arffornia.tier." + id()), cataloguePoints);
     }
 
     public static Tier of(String id) {

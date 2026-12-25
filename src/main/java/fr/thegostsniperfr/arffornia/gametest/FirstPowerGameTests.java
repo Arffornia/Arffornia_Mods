@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.compat.mekanism.MekanismTestSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -150,6 +151,21 @@ public final class FirstPowerGameTests {
 
         helper.assertTrue(inscriber.equals(EnumSet.complementOf(EnumSet.of(Direction.NORTH))), "the inscriber takes power by " + inscriber);
         helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void anInfuserWithCarbonLeftSaysWhyItRefusesRedstoneAndNothingOfTheRest(GameTestHelper helper) {
+        List<String> redstone = refusedByACarbonInfuser(helper, Items.REDSTONE);
+        List<String> charcoal = refusedByACarbonInfuser(helper, Items.CHARCOAL);
+        List<String> iron = refusedByACarbonInfuser(helper, Items.IRON_INGOT);
+
+        helper.assertTrue(redstone.equals(List.of("tooltip.arffornia.infuser.leftover", "tooltip.arffornia.infuser.dump")), "redstone: " + redstone);
+        helper.assertTrue(charcoal.isEmpty() && iron.isEmpty(), "charcoal: " + charcoal + ", iron: " + iron);
+        helper.succeed();
+    }
+
+    private static List<String> refusedByACarbonInfuser(GameTestHelper helper, Item item) {
+        return MekanismTestSupport.refusedByACarbonInfuser(helper.getLevel(), helper.absolutePos(GENERATOR), new ItemStack(item));
     }
 
     private static int inBasin(GameTestHelper helper, Item item) {

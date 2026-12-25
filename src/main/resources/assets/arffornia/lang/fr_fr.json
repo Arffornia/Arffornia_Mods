@@ -1205,6 +1205,8 @@
   "tooltip.arffornia.mechanical_mixer.speed": "Veut 32 tr/min. Une roue à eau en donne 8",
   "tooltip.arffornia.mechanical_mixer.gears": "Une grande roue dentée qui en entraîne une petite double la vitesse : fais-le deux fois",
   "tooltip.arffornia.basin.fill": "Pour remplir un bassin, jette les objets dedans ou tourne un entonnoir vers lui",
+  "tooltip.arffornia.infuser.leftover": "Refusé : l'infuseur contient encore : %s",
+  "tooltip.arffornia.infuser.dump": "Finis-le, ou clique sur DUMP pour le jeter",
   "tooltip.arffornia.first_network.nether": "Un premier réseau demande un voyage au Nether : 4 quartz du Nether et 2 poudres lumineuses",
   "tooltip.arffornia.first_network.diamonds": "Il demande aussi 2 diamants",
   "gui.arffornia.port.open": "Côté ouvert : branche ici",

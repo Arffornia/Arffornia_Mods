@@ -520,6 +520,7 @@
   "toast.arffornia.achievement.progress_header": "Halfway there",
   "toast.arffornia.achievement.progress": "%s / %s",
   "toast.arffornia.achievement.tier": "%s · %s points",
+  "toast.arffornia.achievement.tier.one": "%s · %s point",
   "toast.arffornia.achievement.backfill_title": "Badges from your past play",
   "toast.arffornia.achievement.backfill": "%s badges earned from your past play",
   "chat.arffornia.achievement.unlocked": "%s earned the achievement %s",

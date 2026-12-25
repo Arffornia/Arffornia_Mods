@@ -132,7 +132,7 @@ public final class AchievementScreenTestRun {
         return new ClientboundAchievementToastPacket(ClientboundAchievementToastPacket.Kind.UNLOCKED,
                 new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(def.iconItem()))),
                 tier.id(), WebsiteText.of(def.nameIn(lang, level)),
-                Component.translatable("toast.arffornia.achievement.tier", Component.translatable("achievement.arffornia.tier." + tier.id()), tier.points()));
+                tier.scoreLine(tier.points()));
     }
 
     private static void shoot(Minecraft mc, Path file) throws java.io.IOException {

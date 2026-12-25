@@ -113,14 +113,16 @@ public final class ComponentRecipeGameTests {
     }
 
     @GameTest(template = PLATFORM)
-    public static void osmiumLatticeInfusesFromTwoOsmiumIngotsAndRedstone(GameTestHelper helper) {
+    public static void osmiumLatticeInfusesFromTwoOsmiumDustsAndRedstone(GameTestHelper helper) {
         var recipe = machineRecipe(helper, "osmium_lattice_from_infusing", "mekanism:metallurgic_infusing", "osmium_lattice", 1);
 
         Object itemInput = invoke(helper, recipe, "getItemInput");
         Object chemicalInput = invoke(helper, recipe, "getChemicalInput");
-        var osmium = item(helper, "mekanism:ingot_osmium");
-        helper.assertTrue((boolean) invoke(helper, itemInput, "test", new ItemStack(osmium, 2)), "two osmium ingots must fill the input");
-        helper.assertFalse((boolean) invoke(helper, itemInput, "test", new ItemStack(osmium, 1)), "one osmium ingot must not be enough");
+        var osmium = item(helper, "mekanism:dust_osmium");
+        helper.assertTrue((boolean) invoke(helper, itemInput, "test", new ItemStack(osmium, 2)), "two osmium dusts must fill the input");
+        helper.assertFalse((boolean) invoke(helper, itemInput, "test", new ItemStack(osmium, 1)), "one osmium dust must not be enough");
+        helper.assertFalse((boolean) invoke(helper, itemInput, "test", new ItemStack(item(helper, "mekanism:ingot_osmium"), 2)),
+                "osmium ingots and redstone are Mekanism's basic control circuit");
         helper.assertFalse(((List<?>) invoke(helper, chemicalInput, "getRepresentations")).isEmpty(),
                 "the mekanism:redstone chemical tag resolves to no chemical");
         helper.assertValueEqual(invoke(helper, chemicalInput, "amount"), 10L, "redstone infusion per lattice, in mB");

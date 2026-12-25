@@ -28,6 +28,8 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Set;
+
 /**
  * The guided view: it reads the show's clock and never drives it. It starts by itself only for the player who pressed
  * Launch; one key joins it from wherever the player stands and leaves it at once, as many times as wanted.
@@ -42,6 +44,14 @@ final class RocketCamera {
     /** The server may first have to hand the goal in to the website. */
     private static final long LAUNCH_ANSWER_MS = 10_000;
     private static final int BOSS_BAR_HEIGHT = 5;
+    /**
+     * The game hides its hearts and food by itself, as the camera is not the player. The experience bar, and what AppleSkin
+     * and Farmer's Delight draw over the hearts and the food, look at the player and would float alone.
+     */
+    private static final Set<ResourceLocation> HIDDEN_LAYERS = Set.of(VanillaGuiLayers.EXPERIENCE_BAR, VanillaGuiLayers.EXPERIENCE_LEVEL,
+            ResourceLocation.fromNamespaceAndPath("appleskin", "exhaustion_level"), ResourceLocation.fromNamespaceAndPath("appleskin", "saturation_level"),
+            ResourceLocation.fromNamespaceAndPath("appleskin", "hunger_restored"), ResourceLocation.fromNamespaceAndPath("appleskin", "health_restored"),
+            ResourceLocation.fromNamespaceAndPath("farmersdelight", "nourishment"), ResourceLocation.fromNamespaceAndPath("farmersdelight", "comfort"));
 
     private static final RocketFilm film = new RocketFilm();
     @Nullable
@@ -206,12 +216,15 @@ final class RocketCamera {
         }
     }
 
-    /** The guided view has no hearts, no hotbar and no hand: the experience bar goes too. */
     @SubscribeEvent
     static void onLayer(RenderGuiLayerEvent.Pre event) {
-        if (active() && (event.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR) || event.getName().equals(VanillaGuiLayers.EXPERIENCE_LEVEL))) {
+        if (hides(event.getName(), active())) {
             event.setCanceled(true);
         }
+    }
+
+    static boolean hides(ResourceLocation layer, boolean isFollowing) {
+        return isFollowing && HIDDEN_LAYERS.contains(layer);
     }
 
     @SubscribeEvent

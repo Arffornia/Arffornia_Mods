@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.rocket;
 
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.FitScale;
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
@@ -187,13 +188,14 @@ public final class LaunchStrip {
             List<FormattedText> next = shown.next() == null ? List.of() : ArfKit.wrap(shown.next(), ArfKit.Font.LABEL, BrandPaint.SIZE, w - 2 * lineX, 2);
             int flightH = shown.flight() == null ? 0 : ROW_H, h = (isWide ? WIDE_H : NARROW_H) + flightH + next.size() * ROW_H;
             covered = ((h + TOP) * fit + below) / g.guiHeight();
-            int x = Math.round(g.guiWidth() / fit - w) / 2, y = Math.round(-h + (h + TOP + below / fit) * in);
+            int centred = Math.round(g.guiWidth() / fit - w) / 2;
+            int x = Math.round(ToastClearance.besideCards(new ToastClearance.Area(centred * fit, TOP * fit + below, w * fit, h * fit)) / fit), y = Math.round(-h + (h + TOP + below / fit) * in);
             BrandPaint.cutBox(g, x, y, w, h, 5, BrandPaint.HUD_GLASS);
             BrandPaint.cutEdge(g, x, y, w, h, 5, BrandPaint.EDGE);
             GuiLint.box(g, "panel", x, y, w, h, BrandPaint.EDGE, 0, "", false);
             int lineW = isWide ? w - beside : w - 12;
             lineX += x;
-            ArfKit.lines(g, next, BrandPaint.SIZE, ROW_H, lineX, y + (isWide ? 23 : 29) + flightH, BrandPaint.TEXT);
+            ArfKit.lines(g, next, BrandPaint.SIZE, ROW_H, lineX, y + (isWide ? 23 : 30) + flightH, BrandPaint.TEXT);
             if (isWide) {
                 ArfKit.text(g, ArfKit.fit(shown.said(), ArfKit.Font.LABEL, BrandPaint.SIZE, lineW), ArfKit.Font.LABEL, BrandPaint.SIZE, lineX, y + 5, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
                 segments(g, lineX, y + 17, lineW, shown);

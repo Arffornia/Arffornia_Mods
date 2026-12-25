@@ -54,4 +54,28 @@ class MachineCycleTest {
         assertEquals(List.of(), run(true, 1));
         assertTrue(cycle.isLooping());
     }
+
+    @Test
+    void aMachineFedOneItemAtATime_goesOn_insteadOfStartingAndStoppingEachTime() {
+        run(true, 100);
+        List<Moment> heard = new ArrayList<>();
+
+        for (int item = 0; item < 5; item++) {
+            heard.addAll(run(false, 20));
+            heard.addAll(run(true, 60));
+        }
+
+        assertEquals(List.of(Moment.STOP), heard);
+        assertTrue(cycle.isLooping());
+    }
+
+    @Test
+    void aLongWork_sinksToABackground() {
+        run(false, 5);
+        run(true, MachineCycle.SETTLES_FROM);
+        assertEquals(1, cycle.loudness());
+
+        run(true, MachineCycle.SETTLES_TO);
+        assertEquals(MachineCycle.SETTLED, cycle.loudness());
+    }
 }

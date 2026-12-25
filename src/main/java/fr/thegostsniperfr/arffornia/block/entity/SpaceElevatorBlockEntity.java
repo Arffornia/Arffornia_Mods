@@ -1056,7 +1056,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements MenuProvide
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level.isClientSide()) {
+        // The game calls this a tick late: a chunk may have come and gone in between, and its rocket would stay for good.
+        if (level.isClientSide() && !isRemoved()) {
             CLIENT_ELEVATORS.add(this);
         }
         if (level instanceof ServerLevel serverLevel) {

@@ -109,7 +109,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "port_faces", "hand_machines", "machine_smelter", "machine_assembler", "machine_brick", "perf", "rocket", "rocket_details", "rocket_levels", "rocket_fps", "rocket_live", "rocket_play", "rocket_film", "rocket_bench", "rocket_bench_quick", "smelter_screen", "first_open", "gifts", "guide_labels", "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "port_faces", "hand_machines", "machine_smelter", "machine_assembler", "machine_brick", "perf", "rocket", "rocket_details", "rocket_levels", "rocket_night", "rocket_fps", "rocket_live", "rocket_sound", "rocket_play", "rocket_film", "rocket_bench", "rocket_bench_quick", "smelter_screen", "first_open", "gifts", "guide_labels", "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -187,6 +187,9 @@ public final class SceneBuilder {
         if (scene.equals("rocket_details")) {
             shots.addAll(RocketScene.details(level, player, origin));
         }
+        if (scene.equals("rocket_night")) {
+            shots.addAll(RocketScene.night(level, player, origin));
+        }
         if (scene.equals("rocket_levels")) {
             shots.addAll(RocketScene.levels(level, player, origin));
         }
@@ -195,6 +198,10 @@ public final class SceneBuilder {
         }
         if (scene.equals("rocket_play")) {
             shots.addAll(RocketScene.play(level, player, origin));
+        }
+        if (scene.equals("rocket_sound")) {
+            shots.addAll(RocketScene.sound(level, player, origin));
+            shots.addAll(MachineModelsScene.sound(level, player, origin.offset(800, 0, 0)));
         }
         if (scene.equals("rocket_live")) {
             shots.addAll(RocketScene.live(level, player, origin));

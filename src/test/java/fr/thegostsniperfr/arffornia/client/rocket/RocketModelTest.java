@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -182,6 +183,36 @@ class RocketModelTest {
         }
 
         assertEquals(Set.of(), alone, "halos in the empty air");
+    }
+
+    @ParameterizedTest
+    @MethodSource("stages")
+    void aFloodlightHasAHaloFromItsFaceAndNoneFromBehind(Stage stage) throws IOException {
+        RocketModel model = atRest(stage);
+        List<String> wrong = new ArrayList<>();
+
+        for (RocketModel.LampAt flood : model.floods) {
+            if (model.isShown(flood.part())) {
+                if (!hasHalo(model, stage, flood, 12)) {
+                    wrong.add(flood.middle() + " dark from its face");
+                }
+                if (hasHalo(model, stage, flood, -12)) {
+                    wrong.add(flood.middle() + " shines through its back");
+                }
+            }
+        }
+
+        assertEquals(List.of(), wrong);
+    }
+
+    /** {@code ahead}: how far in front of the lamp the eye is, in blocks. */
+    private static boolean hasHalo(RocketModel model, Stage stage, RocketModel.LampAt lamp, float ahead) {
+        Vector3f at = model.world(lamp.part()).transformPosition(lamp.middle(), new Vector3f());
+        Vector3f eye = model.world(lamp.part()).transformDirection(lamp.shines(), new Vector3f()).mul(ahead).add(at);
+        RocketLights lights = new RocketLights();
+        lights.update(model, new RocketPose(), RocketMotion.Grade.ORDINARY.at(stage.level()), -1, 0, 1, new Vec3(eye), RocketQuality.FULL);
+        return IntStream.range(0, RocketLights.HALOS).filter(h -> lights.halos[h * 8 + 3] > 0)
+                .anyMatch(h -> at.distance(lights.halos[h * 8], lights.halos[h * 8 + 1], lights.halos[h * 8 + 2]) < 0.1);
     }
 
     private static Vector3f middle(RocketModel model, RocketModel.Quad quad) {

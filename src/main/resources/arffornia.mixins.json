@@ -12,6 +12,7 @@
     "FontGlyphLintMixin",
     "LivingEntityEffectParticlesMixin",
     "SlotPositionAccessor",
+    "ChannelAccessor",
     "LoadingOverlayFadeMixin"
   ],
   "injectors": {

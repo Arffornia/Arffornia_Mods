@@ -17,13 +17,11 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SoundFilesTest {
     private static final Path ASSETS = Path.of("src/main/resources/assets/arffornia");
-    /** Layers laid over the near roar, which already has its subtitle. */
-    private static final Set<String> LAYERS = Set.of("rocket.roar_deep", "rocket.roar_crackle");
-
     private static JsonObject json(String file) throws IOException {
         return JsonParser.parseString(Files.readString(ASSETS.resolve(file))).getAsJsonObject();
     }
@@ -60,11 +58,10 @@ class SoundFilesTest {
         JsonObject english = json("lang/en_us.json"), french = json("lang/fr_fr.json");
         for (var entry : json("sounds.json").entrySet()) {
             JsonObject sound = entry.getValue().getAsJsonObject();
-            assertEquals(LAYERS.contains(entry.getKey()), !sound.has("subtitle"), entry.getKey());
-            if (sound.has("subtitle")) {
-                String key = sound.get("subtitle").getAsString();
-                assertTrue(english.has(key) && french.has(key), key);
-            }
+            assertTrue(sound.has("subtitle"), entry.getKey());
+            String key = sound.get("subtitle").getAsString();
+            assertTrue(english.has(key) && french.has(key), key);
+            assertNotEquals(english.get(key), french.get(key), key + " is not translated");
         }
     }
 }

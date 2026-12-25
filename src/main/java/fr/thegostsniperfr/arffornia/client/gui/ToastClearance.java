@@ -84,10 +84,13 @@ public final class ToastClearance {
         }
         Area tracker = TutorialHud.trackerArea();
         if (tracker != null && tracker.overlaps(spot)) {
-            Area beside = new Area(tracker.x() - GAP - w, y, w, h);
-            if (dx != 0 || dy != 0 || beside.x() < 0 || y + h > g.guiHeight() * CROSSHAIR_CLEAR || keepOut != null && keepOut.overlaps(beside)) {
+            // A toast keeps the slot it got under an earlier one: too low there, it takes the top once that one is gone.
+            float top = y + h > g.guiHeight() * CROSSHAIR_CLEAR ? 0 : y;
+            Area beside = new Area(tracker.x() - GAP - w, top, w, h);
+            if (dx != 0 || dy != 0 || beside.x() < 0 || top + h > g.guiHeight() * CROSSHAIR_CLEAR || keepOut != null && keepOut.overlaps(beside)) {
                 return held(g);
             }
+            dy = top - y;
             spot = beside;
             // No slide: it would cross the tracker.
             dx = beside.x() - corner.x();

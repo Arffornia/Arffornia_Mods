@@ -110,6 +110,7 @@
   "hud.arffornia.elevator_site.closer": "Good spot, come closer",
   "hud.arffornia.elevator_site.blocked": "%s blocks to clear, in red",
   "hud.arffornia.elevator_site.blocked_one": "1 block to clear, in red",
+  "hud.arffornia.elevator_site.no_room": "No room here: look for open plains",
   "hud.arffornia.elevator_site.hollow": "Too hollow underneath",
   "chat.arffornia.space_elevator.team_has_one": "Your team already has a Space Elevator, at %s %s %s",
   "chat.arffornia.space_elevator.build_first": "Build first: %s. Deliveries open then.",

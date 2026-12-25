@@ -37,7 +37,8 @@ import org.jetbrains.annotations.Nullable;
  * While the player holds the Space Elevator kit and aims at the ground, near or far, draws the finished Elevator there
  * as a ghost (machines plan v2 section 7.3): tinted green when the kit fits, red when it does not; blocks in the way
  * outlined in red through the ground, base cells over nothing in orange, hollows earth will fill in brown, the footprint
- * in the verdict's colour. The action bar says the same in words, with how many blocks are left to clear.
+ * in the verdict's colour. The action bar says the same in words, with how many blocks are left to clear
+ * or, when there are too many, to look elsewhere.
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class ElevatorPreview {
@@ -47,6 +48,8 @@ public final class ElevatorPreview {
     private static final double SIGHT = 64;
     /** How long the server's answer to a click stays in the action bar. */
     private static final int ANSWER_TICKS = 60;
+    /** Past this many blocks in the way (underground, in a forest) the player should walk to another place, not dig. */
+    static final int MOST_TO_CLEAR = 200;
 
     private record Site(BlockPos controller, Direction facing) {
     }
@@ -107,6 +110,9 @@ public final class ElevatorPreview {
     /** Short: at GUI scale 3 the goal line takes the right third of the row the action bar is on. */
     static Component verdict(ElevatorSite.Spot spot, boolean isInReach) {
         ElevatorSite.Check check = spot.check();
+        if (check.blocked().size() > MOST_TO_CLEAR) {
+            return line("no_room").withStyle(ChatFormatting.RED);
+        }
         if (!check.blocked().isEmpty()) {
             return (check.blocked().size() == 1 ? line("blocked_one") : line("blocked", check.blocked().size())).withStyle(ChatFormatting.RED);
         }

@@ -32,9 +32,10 @@ import java.util.function.ToIntFunction;
  * progression has unlocked and whose results fit the outputs, then draw energy tick by tick and commit. Inputs are
  * only taken at commit, so stopping or breaking the machine mid-craft never loses items.
  * <p>
- * The search runs again after the inventory changed, and every second while idle; a craft in progress keeps its recipe.
- * Otherwise recipes with more ingredients come first, then those that give more, so an optional combo (spec 028:
- * crucible steel with coke, a thermopile with constantan) wins over its base recipe.
+ * The search runs again after the inventory changed, and every second while idle. Recipes with more ingredients come first,
+ * even over a craft in progress: a player who fills the slots one by one passes through smaller recipes (iron alone is a
+ * sheet). Among as many ingredients a craft in progress keeps its recipe, then those that give more win, so an optional
+ * combo (spec 028: crucible steel with coke, a thermopile with constantan) comes before its base recipe.
  * A machine with {@link MachineType.RecipeSelection#SELECTED} only ever considers the recipe the player selected.
  * <p>
  * A machine may run a batch of several crafts at once, in the recipe's time: inputs, results and energy scale with the
@@ -195,7 +196,8 @@ public final class RecipeProcessor {
         List<RecipeHolder<MachineRecipe>> candidates = level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream()
                 .filter(holder -> holder.value().machine().equals(machine))
                 .filter(holder -> !selectionRequired || holder.id().equals(selected))
-                .sorted(Comparator.comparing((RecipeHolder<MachineRecipe> holder) -> !(progress > 0 && isPreferred(holder)))
+                .sorted(Comparator.comparing((RecipeHolder<MachineRecipe> holder) -> -holder.value().ingredients().size())
+                        .thenComparing(holder -> !(progress > 0 && isPreferred(holder)))
                         .thenComparing(MachineRecipe.SEARCH_ORDER))
                 .toList();
         MachineStatus best = MachineStatus.IDLE;

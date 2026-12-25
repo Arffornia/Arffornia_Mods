@@ -160,8 +160,16 @@ public final class FirstPowerGameTests {
         List<String> charcoal = refusedByACarbonInfuser(helper, Items.CHARCOAL);
         List<String> iron = refusedByACarbonInfuser(helper, Items.IRON_INGOT);
 
-        helper.assertTrue(redstone.equals(List.of("tooltip.arffornia.infuser.leftover", "tooltip.arffornia.infuser.dump")), "redstone: " + redstone);
+        helper.assertTrue(redstone.equals(List.of("tooltip.arffornia.infuser.leftover", "tooltip.arffornia.infuser.dump", "tooltip.arffornia.infuser.energy")), "redstone: " + redstone);
         helper.assertTrue(charcoal.isEmpty() && iron.isEmpty(), "charcoal: " + charcoal + ", iron: " + iron);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void charcoalRefusedByARedstoneInfuserIsNotSaidToMakeEnergy(GameTestHelper helper) {
+        List<String> charcoal = MekanismTestSupport.refusedByARedstoneInfuser(helper.getLevel(), helper.absolutePos(GENERATOR), new ItemStack(Items.CHARCOAL));
+
+        helper.assertTrue(charcoal.equals(List.of("tooltip.arffornia.infuser.leftover", "tooltip.arffornia.infuser.dump")), "charcoal: " + charcoal);
         helper.succeed();
     }
 

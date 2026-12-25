@@ -1213,6 +1213,7 @@
   "tooltip.arffornia.fluix.step_back": "Puis recule : trop près, tu ramasses tout avant que le cristal se forme",
   "tooltip.arffornia.infuser.leftover": "Refusé : l'infuseur contient encore : %s",
   "tooltip.arffornia.infuser.dump": "Finis-le, ou clique sur DUMP pour le jeter",
+  "tooltip.arffornia.infuser.energy": "Maj + clic l'envoie dans la case éclair : ça ne fait que de l'énergie",
   "tooltip.arffornia.first_network.nether": "Un premier réseau demande un voyage au Nether : 4 quartz du Nether et 2 poudres lumineuses",
   "tooltip.arffornia.first_network.diamonds": "Il demande aussi 2 diamants",
   "gui.arffornia.port.open": "Côté ouvert : branche ici",

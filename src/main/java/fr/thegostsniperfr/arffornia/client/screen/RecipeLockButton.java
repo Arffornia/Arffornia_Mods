@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 class RecipeLockButton extends AbstractButton {
     static final int W = 33;
     static final int H = 20;
-    private static final Component CLEAR = Component.literal("×");
+    private static final Component CLEAR = Component.translatable("gui.arffornia.machine.recipe.clear");
     private final Runnable action;
     private boolean isLocked;
     private ItemStack part = ItemStack.EMPTY;

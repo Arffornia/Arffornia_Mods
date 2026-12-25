@@ -1172,6 +1172,7 @@
   "gui.arffornia.machine.redstone.active_without_signal.tip": "Se met en pause quand un signal redstone atteint la machine.",
   "gui.arffornia.machine.redstone.click": "Clique pour changer",
   "gui.arffornia.machine.status.extra_items": "Retire les objets en trop",
+  "gui.arffornia.machine.recipe.clear": "×",
   "gui.arffornia.machine.recipe.auto": "Auto",
   "gui.arffornia.machine.recipe.auto.title": "Recette : automatique",
   "gui.arffornia.machine.recipe.auto.now": "Automatique, en ce moment : %s",

@@ -116,7 +116,7 @@ public final class MultiblockPlanGameTests {
 
         long kilns = missing.stream().filter(placement -> placement.state().is(ModBlocks.SMELTER_CONTROLLER.get())).count();
         long channels = missing.stream().filter(placement -> placement.state().is(ModBlocks.MOLTEN_CHANNEL.get())).count();
-        helper.assertTrue(kilns == 2 && channels == 2, "Expected 2 kilns and 2 channels, got " + kilns + " and " + channels);
+        helper.assertTrue(kilns == 3 && channels == 3, "Expected 3 kilns and 3 channels, got " + kilns + " and " + channels);
         helper.succeed();
     }
 
@@ -537,7 +537,7 @@ public final class MultiblockPlanGameTests {
                 .forEach(block -> helper.setBlock(CONTROLLER.offset(block.pos().subtract(plan.trigger())), Blocks.AIR));
         List<BlockPos> beforeTheChannels = kilns.stream().map(kiln -> Multiblocks.planTrigger(helper.getLevel(), kiln)).toList();
 
-        List<BlockPos> expected = List.of(crucible, crucible);
+        List<BlockPos> expected = List.of(crucible, crucible, crucible);
         helper.assertTrue(linked.equals(expected) && beforeTheChannels.equals(expected), "Got " + linked + " and " + beforeTheChannels);
         helper.succeed();
     }
@@ -579,7 +579,7 @@ public final class MultiblockPlanGameTests {
 
         long kilnsLeft = missing.stream().filter(placement -> placement.state().is(ModBlocks.SMELTER_CONTROLLER.get())).count();
         BlockPos trigger = Multiblocks.planTrigger(helper.getLevel(), helper.absolutePos(kiln));
-        helper.assertTrue(kilnsLeft == 1 && trigger.equals(helper.absolutePos(CONTROLLER)), "Kilns left " + kilnsLeft + ", plan at " + trigger);
+        helper.assertTrue(kilnsLeft == 2 && trigger.equals(helper.absolutePos(CONTROLLER)), "Kilns left " + kilnsLeft + ", plan at " + trigger);
         helper.succeed();
     }
 

@@ -309,6 +309,8 @@ public final class MultiblockStructureProvider implements DataProvider {
         units.addProperty("min", 2);
         units.addProperty("max", 4);
         shape.add("units", units);
+        // Gunmetal, the first alloy, has three metals and each kiln melts one
+        shape.addProperty("planned_units", 3);
         shape.addProperty("max_links", 16);
         JsonArray substitutes = new JsonArray();
         substitutes.add(drivesForEnergyPort());
@@ -326,6 +328,9 @@ public final class MultiblockStructureProvider implements DataProvider {
                     and 16 at most, from the crucible to each kiln. A Smelter Controller stands in the middle of each kiln's \
                     front, against its channel. Leave the kilns unformed: use the Wrench on the crucible only.
 
+                    Each kiln melts one metal. The Gunmetal Ingot takes three: copper, tin and zinc. Build three kilns, as drawn \
+                    below. With two, the screen says the machine is too small.
+
                     A kiln is not laid out like a Smelter: follow the layers below. Its Energy Input Port may be a Firebox or, \
                     with Create, a Kinetic Input Port.""",
             GuideMarkdown.Language.FR, """
@@ -333,6 +338,9 @@ public final class MultiblockStructureProvider implements DataProvider {
                     hauteur du creuset et 16 au plus, du creuset jusqu'à chaque four. Un Contrôleur de fonderie se place au \
                     milieu de l'avant de chaque four, contre sa rigole. Ne forme pas les fours : utilise la clé sur le creuset \
                     seulement.
+
+                    Chaque four fond un seul métal. Le Lingot de bronze à canon en demande trois : cuivre, étain et zinc. Bâtis \
+                    trois fours, comme sur le plan. Avec deux, l'écran dit que la machine est trop petite.
 
                     Un four n'a pas la même disposition qu'une Fonderie : suis les couches ci-dessous. Son Port d'entrée \
                     d'énergie peut être un Foyer ou, avec Create, un Port d'entrée cinétique.""");

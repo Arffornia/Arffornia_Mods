@@ -25,7 +25,7 @@ Pas encore de presse ? Deux lingots de fer et la <ItemLink id="arffornia:wrench"
 
 <RecipeFor id="arffornia:drive_core" />
 
-Moins cher en machine : un mixeur mécanique de Create au-dessus d'un bassin transforme 3 alliages d'andésite et 2 plaques de fer en 2 noyaux d'entraînement. Le mixeur veut 32 tr/min et une roue à eau en donne 8 : fais entraîner une petite roue dentée par une grande pour doubler la vitesse, deux fois.
+Moins cher en machine : un mixeur mécanique de Create au-dessus d'un bassin transforme 3 alliages d'andésite et 2 plaques de fer en 2 noyaux d'entraînement. Jette-les dans le bassin, ou tourne un entonnoir vers lui. Le mixeur veut 32 tr/min et une roue à eau en donne 8 : fais entraîner une petite roue dentée par une grande pour doubler la vitesse, deux fois.
 
 ## Treillis d'osmium
 

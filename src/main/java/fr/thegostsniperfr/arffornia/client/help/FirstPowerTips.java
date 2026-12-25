@@ -17,7 +17,11 @@ import java.util.Map;
 public final class FirstPowerTips {
     private static final Map<String, List<String>> TIPS = Map.of(
             "mekanismgenerators:heat_generator", List.of("tooltip.arffornia.heat_generator.front", "tooltip.arffornia.heat_generator.lava", "tooltip.arffornia.heat_generator.safe"),
-            "create:mechanical_mixer", List.of("tooltip.arffornia.mechanical_mixer.speed", "tooltip.arffornia.mechanical_mixer.gears"));
+            "create:mechanical_mixer", List.of("tooltip.arffornia.mechanical_mixer.speed", "tooltip.arffornia.mechanical_mixer.gears", "tooltip.arffornia.basin.fill"),
+            "create:mechanical_press", List.of("tooltip.arffornia.basin.fill"),
+            "create:basin", List.of("tooltip.arffornia.basin.fill"),
+            "ae2:drive", List.of("tooltip.arffornia.first_network.nether", "tooltip.arffornia.first_network.diamonds"),
+            "ae2:terminal", List.of("tooltip.arffornia.first_network.nether", "tooltip.arffornia.first_network.diamonds"));
 
     private FirstPowerTips() {
     }

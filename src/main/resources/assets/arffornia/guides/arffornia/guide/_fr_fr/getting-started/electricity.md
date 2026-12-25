@@ -32,4 +32,6 @@ La lave te brûle, avec tout ce que tu portes. Garde-la dans le sol, sous de la 
 
 ## Pour un réseau de stockage
 
+Avant de commencer, prévois un voyage au Nether. Un premier réseau demande 4 <ItemLink id="minecraft:quartz" /> et 2 <ItemLink id="minecraft:glowstone_dust" />, plus 2 <ItemLink id="minecraft:diamond" />. L'objectif, lui, n'en demande aucun.
+
 Range-disques et terminaux ne marchent que sur un réseau qui a du courant. Mets un <ItemLink id="ae2:energy_acceptor" /> devant le générateur et fais partir ton câble de réseau de là.

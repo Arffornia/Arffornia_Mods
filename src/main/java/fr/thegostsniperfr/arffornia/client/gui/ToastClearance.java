@@ -125,6 +125,15 @@ public final class ToastClearance {
         return age < KEPT_MS && placed.stream().anyMatch(hud::overlaps);
     }
 
+    /** The x at which {@code hud} is clear of the cards: its own, or further left when one would lie over it. */
+    public static float besideCards(Area hud) {
+        return besideCards(PLACED, Util.getMillis() - frameAt, hud);
+    }
+
+    static float besideCards(List<Area> placed, long age, Area hud) {
+        return !covers(placed, age, hud) ? hud.x() : (float) Math.max(0, placed.stream().filter(hud::overlaps).mapToDouble(Area::x).min().orElseThrow() - GAP - hud.w());
+    }
+
     /** Whether a toast was still sliding in or out in the last frame drawn. */
     public static boolean sliding() {
         return sliding;

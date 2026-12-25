@@ -209,6 +209,17 @@ public final class FirstPowerGameTests {
     }
 
     @GameTest(template = PLATFORM)
+    public static void fluixTakesTheThreeItemsItsTipNames(GameTestHelper helper) {
+        String recipe = "ae2:transform/fluix_crystals";
+        Item charged = BuiltInRegistries.ITEM.get(ResourceLocation.parse("ae2:charged_certus_quartz_crystal"));
+
+        long asked = asks(helper, recipe, charged) + asks(helper, recipe, Items.REDSTONE) + asks(helper, recipe, Items.QUARTZ);
+
+        helper.assertTrue(asked == 3, "fluix asks for " + asked + " of the three items");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
     public static void aTerminalTakesQuartzAndTwoGlowstoneDustFromTheNether(GameTestHelper helper) {
         long quartz = asks(helper, "ae2:materials/annihilationcore", Items.QUARTZ);
         long glowstone = asks(helper, "ae2:network/parts/panels_semi_dark_monitor", Items.GLOWSTONE_DUST);

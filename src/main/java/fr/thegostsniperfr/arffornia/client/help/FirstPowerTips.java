@@ -23,6 +23,8 @@ public final class FirstPowerTips {
             "create:mechanical_mixer", List.of("tooltip.arffornia.mechanical_mixer.speed", "tooltip.arffornia.mechanical_mixer.gears", "tooltip.arffornia.basin.fill"),
             "create:mechanical_press", List.of("tooltip.arffornia.basin.fill"),
             "create:basin", List.of("tooltip.arffornia.basin.fill"),
+            "ae2:charged_certus_quartz_crystal", List.of("tooltip.arffornia.fluix.water", "tooltip.arffornia.fluix.step_back"),
+            "ae2:fluix_crystal", List.of("tooltip.arffornia.fluix.water", "tooltip.arffornia.fluix.step_back"),
             "ae2:drive", List.of("tooltip.arffornia.first_network.nether", "tooltip.arffornia.first_network.diamonds"),
             "ae2:terminal", List.of("tooltip.arffornia.first_network.nether", "tooltip.arffornia.first_network.diamonds"));
 

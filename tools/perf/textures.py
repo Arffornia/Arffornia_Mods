@@ -141,7 +141,7 @@ def report(assets, generated):
     for f in (f for f in files if f["animation"] is not None):
         rate = 20 / f["animation"].get("frametime", 1)
         print(f"| {f['file']} | {f['frame'][0]}x{f['frame'][1]} | {rate:g} | {f['bytes'] * rate / MIB:.2f} |")
-    print("\n| Machine drawn every frame | Faces | Drawn again by the glow layer | Without the sorting of GlowingCubes |\n|---|---|---|---|")
+    print("\n| Machine drawn every frame | Faces | Drawn again by the glow layer | With GeckoLib's own glow layer |\n|---|---|---|---|")
     for path in sorted((assets / "geo/block").glob("*.geo.json")):
         name = path.name.removesuffix(".geo.json")
         mask = assets / f"textures/block/{name}_glowmask.png"

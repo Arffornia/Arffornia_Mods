@@ -203,7 +203,13 @@ public final class RecipeProcessor {
         MachineStatus best = MachineStatus.IDLE;
         for (RecipeHolder<MachineRecipe> holder : candidates) {
             MachineRecipe recipe = holder.value();
-            if ((!recipe.fluidIngredients().isEmpty() && fluidInput == null) || recipe.allocate(inputs).isEmpty() || !fluidsPresent(recipe)) {
+            if ((!recipe.fluidIngredients().isEmpty() && fluidInput == null) || recipe.allocate(inputs).isEmpty()) {
+                continue;
+            }
+            if (!fluidsPresent(recipe)) {
+                if (best == MachineStatus.IDLE && Stages.isUnlocked(level.getServer(), progressionId, recipe.stage())) {
+                    best = MachineStatus.NO_FLUID;
+                }
                 continue;
             }
             if (!Stages.isUnlocked(level.getServer(), progressionId, recipe.stage())) {
@@ -216,12 +222,12 @@ public final class RecipeProcessor {
                 continue;
             }
             if (!recipe.fluidResults().isEmpty() && fluidOutput == null) {
-                best = best == MachineStatus.IDLE || best == MachineStatus.OUTPUT_FULL ? MachineStatus.NO_FLUID_PORT : best;
+                best = best == MachineStatus.IDLE || best == MachineStatus.NO_FLUID || best == MachineStatus.OUTPUT_FULL ? MachineStatus.NO_FLUID_PORT : best;
                 continue;
             }
             int fitting = largestBatch(items, inputs, recipe, limit, isPreferred(holder) && progress > 0 ? batch : 0);
             if (fitting == 0) {
-                best = best == MachineStatus.IDLE ? MachineStatus.OUTPUT_FULL : best;
+                best = best == MachineStatus.IDLE || best == MachineStatus.NO_FLUID ? MachineStatus.OUTPUT_FULL : best;
                 continue;
             }
             foundBatch = fitting;

@@ -1149,6 +1149,7 @@
   "gui.arffornia.smelter.tip.fire_out": "Put coal, charcoal or any furnace fuel in the firebox",
   "gui.arffornia.smelter.state.see_recipes": "Open Recipes to see what it takes",
   "gui.arffornia.machine.status.redstone": "Paused by its redstone setting",
+  "gui.arffornia.machine.status.no_fluid": "Fluid missing at its input",
   "gui.arffornia.machine.redstone": "Redstone: %s",
   "gui.arffornia.machine.redstone.ignored": "ignored",
   "gui.arffornia.machine.redstone.ignored.tip": "Works with or without a redstone signal.",

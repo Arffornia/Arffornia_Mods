@@ -16,6 +16,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketTimers.Mark;
+import fr.thegostsniperfr.arffornia.rocket.FarView;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketPose;
 import fr.thegostsniperfr.arffornia.rocket.RocketSmoke;
@@ -205,7 +206,7 @@ final class RocketRenderer {
             load();
         }
         grounds.entrySet().removeIf(entry -> {
-            boolean isOver = !sites.contains(entry.getKey()) || !entry.getKey().lights.burning;
+            boolean isOver = !RocketClient.sites().contains(entry.getKey()) || !entry.getKey().lights.burning;
             if (isOver) {
                 entry.getValue().close();
             }
@@ -215,7 +216,7 @@ final class RocketRenderer {
         night = 1 - Math.clamp((level.getSkyDarken(partial) - 0.2F) / 0.8F, 0, 1);
         for (RocketView site : sites) {
             RocketMesh mesh = mesh(site.level().index());
-            mesh.pose(site.pose, site.phase, site.sunk());
+            mesh.pose(site);
             site.lights.update(mesh.model, site.pose, site.timing, site.seconds, (float) (clock % 1000), night, site.toModel(camera), quality);
             place(site, camera, modelView);
         }
@@ -229,7 +230,7 @@ final class RocketRenderer {
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         for (RocketView site : sites) {
             RocketMesh mesh = mesh(site.level().index());
-            mesh.pose(site.pose, site.phase, site.sunk());
+            mesh.pose(site);
             site.goods.draw(site, mesh.model, camera, buffers);
         }
         buffers.endBatch();
@@ -238,7 +239,7 @@ final class RocketRenderer {
         RocketTimers.end(Mark.MODEL);
         RocketTimers.begin(Mark.SMOKE);
         for (RocketView site : sites) {
-            if (site.phase >= ElevatorPhases.LAST && site.lights.burning && night > 0.05F && groundShader != null && !RocketShaderPacks.inUse()) {
+            if (!site.isFar && site.phase >= ElevatorPhases.LAST && site.lights.burning && night > 0.05F && groundShader != null && !RocketShaderPacks.inUse()) {
                 ground(site, projection);
             }
         }
@@ -281,7 +282,7 @@ final class RocketRenderer {
     private static void model(RocketView site, Vec3 eye, Matrix4f projection, Frustum frustum, RocketQuality quality, float ghost) {
         RocketPose pose = site.pose;
         RocketLights lights = site.lights;
-        boolean isGroundSeen = frustum.isVisible(around(site.centre, HALF, HEIGHT));
+        boolean isGroundSeen = !site.isFar && frustum.isVisible(around(site.centre, HALF, HEIGHT));
         // The ship and the boosters fly far above the site; the rest of the moving parts stays with it.
         double top = 0, nearestFlying = Double.POSITIVE_INFINITY;
         for (var part : new RocketBone[] {RocketBone.SHIP,
@@ -291,7 +292,7 @@ final class RocketRenderer {
                 nearestFlying = Math.min(nearestFlying, fromHull(eye, pose, part, site.level().tip() / 16));
             }
         }
-        boolean flying = top > 0 && frustum.isVisible(around(site.centre, 200, HEIGHT + top));
+        boolean flying = (top > 0 || site.isFar) && frustum.isVisible(around(site.centre, 200, HEIGHT + top));
         if (!isGroundSeen && !flying) {
             return;
         }
@@ -303,7 +304,7 @@ final class RocketRenderer {
         // The guided view flies beside the rocket, far from the site.
         float smallestMoving = (float) (Math.max(4, Math.min(nearest, nearestFlying)) * pixel);
         RocketMesh mesh = mesh(site.level().index());
-        mesh.pose(pose, site.phase, site.sunk());
+        mesh.pose(site);
         if (RocketShaderPacks.inUse()) {
             drawCalls += RocketPackRenderer.model(mesh, site.colour, TEXTURE, site.matrix, projection);
             return;
@@ -430,7 +431,7 @@ final class RocketRenderer {
 
     private static void smoke(ClientLevel level, RocketView site, Matrix4f projection, Frustum frustum, float partial, double clock, RocketQuality quality) {
         boolean flight = site.flying();
-        if (!frustum.isVisible(flight ? around(site.centre, 200, 420) : around(site.centre, HALF, HEIGHT))) {
+        if (!frustum.isVisible(flight ? around(site.centre, 200, site.isFar ? FarView.HIGHEST : 420) : around(site.centre, HALF, HEIGHT))) {
             return;
         }
         RocketMotion.Timing timing = site.timing;
@@ -462,7 +463,7 @@ final class RocketRenderer {
             RocketSmokeBuffer smoke = flights.computeIfAbsent(timing, g -> new RocketSmokeBuffer(RocketSmoke.flight(g, quality.puffs), shader.getId()));
             puffs(shader, lights, smoke, (float) seconds, 0, 0, smoke.smoke.first(seconds), smoke.smoke.end(seconds));
         }
-        if (!flight || seconds < timing.ignition + 0.1) {
+        if (!site.isFar && (!flight || seconds < timing.ignition + 0.1)) {
             RocketSmokeBuffer steam = resting.computeIfAbsent(site.level(), at -> new RocketSmokeBuffer(RocketSmoke.resting(at, quality.puffs), shader.getId()));
             puffs(shader, lights, steam, (float) (clock % 800), RocketSmoke.REST_LOOP, site.pose.vent * 0.95F + 0.02F, 0, steam.smoke.count);
         }

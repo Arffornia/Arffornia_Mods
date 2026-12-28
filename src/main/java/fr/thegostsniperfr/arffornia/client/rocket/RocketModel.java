@@ -38,6 +38,8 @@ final class RocketModel {
     final List<LampAt> beacons;
     private final RocketBone[] bone;
     private final int[] parent;
+    /** The ship, the boosters and what they carry. */
+    private final boolean[] flies;
     /** The build step that raises each part. */
     private final int[] step;
     private final Matrix4f[] rest;
@@ -52,6 +54,7 @@ final class RocketModel {
         int count = in.readShort();
         bone = new RocketBone[count];
         parent = new int[count];
+        flies = new boolean[count];
         step = new int[count];
         rest = new Matrix4f[count];
         restTurn = new float[count * 3];
@@ -61,6 +64,7 @@ final class RocketModel {
             // The first parts are what stands still, one per build step.
             bone[i] = i < ElevatorPhases.LAST ? null : RocketBone.byName(name);
             parent[i] = in.readShort();
+            flies[i] = bone[i] == RocketBone.SHIP || bone[i] == RocketBone.BOOSTER_L || bone[i] == RocketBone.BOOSTER_R || parent[i] >= 0 && flies[parent[i]];
             step[i] = in.readUnsignedByte();
             float[] m = new float[12];
             for (int k = 0; k < 12; k++) {
@@ -121,10 +125,14 @@ final class RocketModel {
 
     /** {@code sunk}: how far under its place the last step built still is, in blocks. A hidden part gets a matrix of zeros: its faces have no size, so the card drops them. */
     void pose(RocketPose pose, int phase, float sunk) {
+        pose(pose, phase, sunk, false);
+    }
+
+    void pose(RocketPose pose, int phase, float sunk, boolean onlyWhatFlies) {
         for (int i = 0; i < bone.length; i++) {
             Matrix4f m = world[i];
             RocketBone b = bone[i];
-            if (step[i] > phase) {
+            if (step[i] > phase || onlyWhatFlies && !flies[i]) {
                 m.zero();
             } else if (b == null) {
                 m.identity();

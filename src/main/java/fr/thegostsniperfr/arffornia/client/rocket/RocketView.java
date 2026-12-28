@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.rocket.CargoShot;
+import fr.thegostsniperfr.arffornia.rocket.RocketBone;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
 import fr.thegostsniperfr.arffornia.rocket.RocketPose;
@@ -63,6 +64,8 @@ final class RocketView {
     double playedCargo;
     /** The lever was pulled, even if the crane still works. */
     private boolean isCommitted;
+    /** Only what flies is drawn: this client does not have the site. */
+    boolean isFar;
     /** The flight is a stage's: it takes the module up, and the goal stays on the quay. */
     boolean carriesModule;
 
@@ -186,6 +189,21 @@ final class RocketView {
         phase = ElevatorPhases.LAST;
         Arrays.fill(shares, 0.4F);
         RocketMotion.pose(pose, timing, seconds, shares, clock);
+    }
+
+    /** The moment of a flight whose site this client does not have. */
+    void fromAfar(RocketShow show, TeamColour worn, double tick, double clock) {
+        isFar = true;
+        timing = show.timing();
+        seconds = show.seconds(tick);
+        phase = ElevatorPhases.LAST;
+        colour = worn;
+        RocketMotion.pose(pose, timing, seconds, shares, clock);
+        if (!timing.boosters) {
+            // They stay on the tower, which is not drawn.
+            pose.hide(RocketBone.BOOSTER_L);
+            pose.hide(RocketBone.BOOSTER_R);
+        }
     }
 
     /** A stand shows the share it holds of all it asks for. */

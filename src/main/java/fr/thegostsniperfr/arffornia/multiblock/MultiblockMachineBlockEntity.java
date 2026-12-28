@@ -53,6 +53,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The machine of a formed structure, at the trigger's position. It owns inventory, energy and recipe processing; the
@@ -75,6 +76,8 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
 
     private BlockState original = Blocks.AIR.defaultBlockState();
     private List<BlockPos> parts = List.of();
+    /** The same as {@link #parts}: every item, fluid or energy call on a port asks whether the port is still one of them. */
+    private Set<BlockPos> partSet = Set.of();
     @Nullable
     private AABB bounds;
     private boolean mirrored;
@@ -153,6 +156,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     void formed(BlockState trigger, Formation formation, long progressionId) {
         this.original = trigger;
         this.parts = formation.positions().stream().filter(pos -> !pos.equals(worldPosition)).toList();
+        partSet = Set.copyOf(parts);
         bounds = null;
         this.mirrored = formation.mirrored();
         this.units = formation.units();
@@ -459,6 +463,10 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return parts;
     }
 
+    boolean hasPart(BlockPos pos) {
+        return partSet.contains(pos);
+    }
+
     public boolean mirrored() {
         return mirrored;
     }
@@ -529,6 +537,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
             loaded.add(BlockPos.of(packed));
         }
         parts = List.copyOf(loaded);
+        partSet = Set.copyOf(parts);
         bounds = null;
         List<BlockPos> drives = new ArrayList<>();
         for (Tag entry : tag.getList("kineticDrives", Tag.TAG_INT_ARRAY)) {

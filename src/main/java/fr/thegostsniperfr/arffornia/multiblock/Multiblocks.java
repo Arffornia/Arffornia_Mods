@@ -158,7 +158,7 @@ public final class Multiblocks {
 
     /** Whether the machine at {@code master} counts {@code pos} among its blocks; taken as true while its chunk is not loaded. */
     private static boolean holds(Level level, BlockPos master, BlockPos pos) {
-        return !level.isLoaded(master) || level.getBlockEntity(master) instanceof MultiblockMachineBlockEntity machine && machine.parts().contains(pos);
+        return !level.isLoaded(master) || level.getBlockEntity(master) instanceof MultiblockMachineBlockEntity machine && machine.hasPart(pos);
     }
 
     /** Sneaking with a wrench picks blocks up, which a formed machine's blocks do not allow: say what does work. */
@@ -265,7 +265,7 @@ public final class Multiblocks {
 
     /** A {@link FormsInPlace} block of the structure whose master is at {@code master} was removed: the structure comes apart. */
     public static void partRemoved(Level level, BlockPos pos, BlockPos master) {
-        if (level.getBlockEntity(master) instanceof MultiblockMachineBlockEntity machine && machine.parts().contains(pos)) {
+        if (level.getBlockEntity(master) instanceof MultiblockMachineBlockEntity machine && machine.hasPart(pos)) {
             machine.disassemble(pos);
         }
     }

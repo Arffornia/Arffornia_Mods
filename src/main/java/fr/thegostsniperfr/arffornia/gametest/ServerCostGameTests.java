@@ -5,13 +5,21 @@ import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.PartLook;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
+import fr.thegostsniperfr.arffornia.fluid.ModFluids;
+import fr.thegostsniperfr.arffornia.machine.SideMode;
+import fr.thegostsniperfr.arffornia.machine.assembler.AssemblerBlockEntity;
+import fr.thegostsniperfr.arffornia.machine.settling.SettlingTankBlockEntity;
+import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -44,6 +52,37 @@ public final class ServerCostGameTests {
 
     private static String shown(double nanos) {
         return String.format("%.0f ns", nanos);
+    }
+
+    @GameTest(template = "platform_tank", batch = BATCH)
+    public static void aPortOfTheLargestTankAnswersAsFastWhereverItStandsInTheList(GameTestHelper helper) {
+        SettlingTankBlockEntity tank = SettlingTankGameTests.largest(helper);
+        MultiblockPartBlockEntity first = (MultiblockPartBlockEntity) helper.getLevel().getBlockEntity(tank.parts().getFirst());
+        MultiblockPartBlockEntity last = (MultiblockPartBlockEntity) helper.getLevel().getBlockEntity(tank.parts().getLast());
+        helper.assertTrue(first.machine() == tank && last.machine() == tank, "fixture: both belong to the tank");
+
+        double firstCost = nanos(2_000, first::machine);
+        double lastCost = nanos(2_000, last::machine);
+
+        Arffornia.LOGGER.info("Server cost: one port call on a tank of {} parts: first part {}, last part {}", tank.parts().size(), shown(firstCost), shown(lastCost));
+        helper.assertTrue(lastCost < 4 * firstCost, "the last part costs " + shown(lastCost) + ", the first " + shown(firstCost));
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", batch = BATCH)
+    public static void moreOfTheFluidInTheAssemblerDoesNotReadTheRecipesAgain(GameTestHelper helper) {
+        AssemblerBlockEntity machine = AssemblerGameTests.powered(helper);
+        IFluidHandler port = machine.fluidView(SideMode.INPUT);
+        FluidStack tar = new FluidStack(ModFluids.WOOD_TAR.get(), 10);
+
+        double intoEmpty = nanos(500, () -> port.fill(tar, IFluidHandler.FluidAction.SIMULATE));
+        port.fill(tar, IFluidHandler.FluidAction.EXECUTE);
+        double intoSame = nanos(500, () -> port.fill(tar, IFluidHandler.FluidAction.SIMULATE));
+
+        Arffornia.LOGGER.info("Server cost: one fill of the Assembler: empty tank {}, same fluid inside {}", shown(intoEmpty), shown(intoSame));
+        helper.assertTrue(intoSame < intoEmpty / 3, "topping up costs " + shown(intoSame) + ", a first fill " + shown(intoEmpty));
+        helper.assertTrue(port.fill(new FluidStack(Fluids.WATER, 10), IFluidHandler.FluidAction.SIMULATE) == 0, "and water still stays out");
+        helper.succeed();
     }
 
     private static IItemHandler intake(ServerLevel level, BlockPos port, Direction front) {

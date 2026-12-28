@@ -54,7 +54,7 @@ public class AssemblerBlockEntity extends MultiblockMachineBlockEntity {
 
     /** Only fluids an Assembler recipe uses get in: the tank cannot be drained, so a stray fluid would block it. */
     private boolean isRecipeFluid(FluidStack stack) {
-        return level == null || level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream()
+        return level == null || FluidStack.isSameFluidSameComponents(stack, fluidInput.getFluid()) || level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream()
                 .map(RecipeHolder::value)
                 .filter(recipe -> recipe.machine().equals(MachineTypes.ASSEMBLER.id()))
                 .flatMap(recipe -> recipe.fluidIngredients().stream())

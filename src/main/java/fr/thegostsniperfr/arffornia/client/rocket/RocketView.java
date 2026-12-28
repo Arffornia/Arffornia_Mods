@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorLayout;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.rocket.CargoShot;
+import fr.thegostsniperfr.arffornia.rocket.FarView;
 import fr.thegostsniperfr.arffornia.rocket.RocketBone;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
@@ -66,6 +67,8 @@ final class RocketView {
     private boolean isCommitted;
     /** Only what flies is drawn: this client does not have the site. */
     boolean isFar;
+    /** Blocks above the ground: no smoke under the first, all of it over the second. */
+    float smokeFrom = -2000, smokeWhole = -1000;
     /** The flight is a stage's: it takes the module up, and the goal stays on the quay. */
     boolean carriesModule;
 
@@ -192,8 +195,11 @@ final class RocketView {
     }
 
     /** The moment of a flight whose site this client does not have. */
-    void fromAfar(RocketShow show, TeamColour worn, double tick, double clock) {
+    void fromAfar(RocketShow show, TeamColour worn, double tick, double clock, Vec3 eye) {
         isFar = true;
+        double distance = Math.hypot(centre.x - eye.x, centre.z - eye.z);
+        smokeFrom = FarView.smokeFrom(eye.y - centre.y, distance);
+        smokeWhole = FarView.smokeWhole(eye.y - centre.y, distance);
         timing = show.timing();
         seconds = show.seconds(tick);
         phase = ElevatorPhases.LAST;

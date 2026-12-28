@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.network.ClientboundFarLaunchPacket;
 import fr.thegostsniperfr.arffornia.rocket.FarView;
+import fr.thegostsniperfr.arffornia.rocket.LaunchNews;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -52,7 +54,11 @@ public final class FarLaunchGameTests {
     private static ServerPlayer inDimension(GameTestHelper helper, SpaceElevatorBlockEntity elevator, ResourceKey<Level> dimension) {
         ServerPlayer player = TeamGoalGameTests.join(helper, GameTestIds.next());
         BlockPos post = elevator.getBlockPos();
+        // Only an operator in creative mode gets into the plots without a tutorial.
+        player.server.getPlayerList().op(player.getGameProfile());
+        player.setGameMode(GameType.CREATIVE);
         player.teleportTo(helper.getLevel().getServer().getLevel(dimension), post.getX(), 100, post.getZ(), 0, 0);
+        player.server.getPlayerList().deop(player.getGameProfile());
         return player;
     }
 
@@ -81,20 +87,73 @@ public final class FarLaunchGameTests {
     }
 
     @GameTest(template = PLATFORM, batch = BATCH)
-    public static void aLaunchIsNotToldInAnotherDimensionNorInATutorialPlot(GameTestHelper helper) {
+    public static void aLaunchIsNotToldInAnotherDimension(GameTestHelper helper) {
         long team = GameTestIds.next();
         FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
         SpaceElevatorBlockEntity elevator = readySite(helper, player, team);
-        ServerPlayer inTheNether = inDimension(helper, elevator, Level.NETHER), inAPlot = inDimension(helper, elevator, TutorialDimension.LEVEL);
-        boolean arePlaced = inTheNether.level().dimension() == Level.NETHER && TutorialDimension.isIn(inAPlot);
+        ServerPlayer inTheNether = inDimension(helper, elevator, Level.NETHER);
+        boolean isPlaced = inTheNether.level().dimension() == Level.NETHER;
 
         elevator.launch(player);
 
         boolean hasLeft = elevator.pad().show() != null;
-        List<ClientboundFarLaunchPacket> toNether = told(inTheNether), toPlot = told(inAPlot);
+        List<ClientboundFarLaunchPacket> toNether = told(inTheNether);
         SpaceElevatorBuildGameTests.forget(helper, elevator);
-        helper.assertTrue(arePlaced && hasLeft, "both players are elsewhere and the rocket left");
-        helper.assertTrue(toNether.isEmpty() && toPlot.isEmpty(), "neither hears of it, got " + toNether + " and " + toPlot);
+        helper.assertTrue(isPlaced && hasLeft, "the player is elsewhere and the rocket left");
+        helper.assertTrue(toNether.isEmpty(), "they hear nothing of it, got " + toNether);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void theRocketOfATutorialPlotIsToldToNobody(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = readySite(helper, player, team);
+        ServerPlayer inAPlot = inDimension(helper, elevator, TutorialDimension.LEVEL);
+        boolean isPlaced = TutorialDimension.isIn(inAPlot);
+
+        LaunchNews.send(inAPlot.serverLevel(), elevator, RocketShow.at(RocketShow.Size.GOAL, 0, inAPlot.level().getGameTime()));
+
+        List<ClientboundFarLaunchPacket> toPlot = told(inAPlot);
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.assertTrue(isPlaced, "the player is beside the site of a plot");
+        helper.assertTrue(toPlot.isEmpty(), "they hear nothing of it, got " + toPlot);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aSiteLoadedDuringAFlightDoesNotTellItAgain(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = readySite(helper, player, team);
+        ServerPlayer far = standing(helper, elevator, 500);
+        elevator.launch(player);
+
+        SpaceElevatorBlockEntity loaded = new SpaceElevatorBlockEntity(elevator.getBlockPos(), elevator.getBlockState());
+        loaded.setLevel(helper.getLevel());
+        loaded.loadWithComponents(elevator.saveWithoutMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+        loaded.flightChanged();
+
+        int packets = told(far).size();
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.assertTrue(loaded.pad().show() != null, "the flight was saved");
+        helper.assertTrue(packets == 1, "one packet per launch, got " + packets);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aPlayerOnTheirOwnIsNamedInTheNews(GameTestHelper helper) {
+        long team = GameTestIds.next();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = readySite(helper, player, team);
+        ServerPlayer alone = TeamGoalGameTests.join(helper, (int) team);
+        String name = alone.getGameProfile().getName();
+
+        elevator.launch(player);
+
+        List<ClientboundFarLaunchPacket> packets = told(alone);
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.assertTrue(packets.size() == 1 && packets.getFirst().team().equals(name), "named " + name + ", got " + packets);
         helper.succeed();
     }
 

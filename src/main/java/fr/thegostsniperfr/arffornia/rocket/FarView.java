@@ -27,6 +27,14 @@ public final class FarView {
     /** A player who turned this close to the launch sees it: half the width of the usual picture. */
     private static final float IN_VIEW = 45, BEHIND = 135;
 
+    /**
+     * The land around the site is out of the view distance or lost in its fog, so smoke on the ground would hang in the sky.
+     * It thins out towards the horizon: gone under this slope above the eye, whole over that one.
+     */
+    private static final double SMOKE_GONE = 0.03, SMOKE_WHOLE = 0.16;
+    /** Blocks above the site under which no smoke is drawn, for an eye below it or close to it: the cloud of the lift-off. */
+    private static final float GROUND_CLOUD = 24;
+
     public enum Side {
         AHEAD, LEFT, RIGHT, BEHIND
     }
@@ -53,9 +61,21 @@ public final class FarView {
         return Math.abs(turn) <= IN_VIEW ? Side.AHEAD : Math.abs(turn) >= BEHIND ? Side.BEHIND : turn > 0 ? Side.RIGHT : Side.LEFT;
     }
 
+    /** How high above the site the smoke starts to show, for an eye {@code eye} blocks above the site. */
+    public static float smokeFrom(double eye, double distance) {
+        return (float) Math.max(GROUND_CLOUD, eye + distance * SMOKE_GONE);
+    }
+
+    /** How high above the site the smoke is whole. */
+    public static float smokeWhole(double eye, double distance) {
+        return smokeFrom(eye, distance) + (float) (distance * (SMOKE_WHOLE - SMOKE_GONE));
+    }
+
     /** {@code projection} with the same picture, but near and far planes that hold a flight {@code distance} horizontal blocks away. */
     public static Matrix4f lens(Matrix4f projection, double distance) {
-        float near = (float) Math.max(16, distance / 2), a = (LENS_FAR + near) / (LENS_FAR - near), b = 2 * LENS_FAR * near / (LENS_FAR - near);
+        // Something in a corner of the picture is less far ahead than it is away.
+        double corner = 1 / Math.sqrt(1 + 1 / Math.pow(projection.m00(), 2) + 1 / Math.pow(projection.m11(), 2));
+        float near = (float) Math.max(8, distance * corner * 0.8), a = (LENS_FAR + near) / (LENS_FAR - near), b = 2 * LENS_FAR * near / (LENS_FAR - near);
         // The game's projection also carries the bobbing of the view, so the depth is rebuilt from its row w, the distance ahead.
         return new Matrix4f(projection).m02(a * projection.m03()).m12(a * projection.m13()).m22(a * projection.m23()).m32(a * projection.m33() - b);
     }

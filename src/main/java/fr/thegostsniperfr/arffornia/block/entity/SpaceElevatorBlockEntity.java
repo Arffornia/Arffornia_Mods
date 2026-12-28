@@ -1105,6 +1105,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
         this.pad = !pTag.contains("rocket") ? new RocketPad() : RocketPad.CODEC.parse(NbtOps.INSTANCE, pTag.get("rocket"))
                 .resultOrPartial(error -> Arffornia.LOGGER.error("Could not read the rocket of the Space Elevator at {}: {}", worldPosition, error))
                 .orElseGet(RocketPad::new);
+        // Everyone was told when it left.
+        this.toldShow = pad.show();
         if (pTag.contains("wants")) {
             this.shownWants = Want.CODEC.listOf().parse(pRegistries.createSerializationContext(NbtOps.INSTANCE), pTag.get("wants")).result().orElse(List.of());
         }

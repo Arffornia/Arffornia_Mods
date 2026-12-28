@@ -108,4 +108,28 @@ class FarViewTest {
         assertTrue(FarView.isInRange(FarView.RANGE, 0));
         assertFalse(FarView.isInRange(FarView.RANGE, 100));
     }
+
+    @ParameterizedTest
+    @ValueSource(ints = {200, 500, 1000})
+    void theSmokeStartsAboveTheHorizonAndIsWholeWellUnderTheTopOfTheClimb(int distance) {
+        float from = FarView.smokeFrom(10, distance), whole = FarView.smokeWhole(10, distance);
+
+        assertTrue(from > 10, "above the eye, so above the horizon: " + from);
+        assertTrue(whole > from && whole < FarView.HIGHEST / 4, "whole at " + whole);
+    }
+
+    @Test
+    void theCloudOnTheGroundIsNotDrawnForAnEyeBelowTheSite() {
+        assertEquals(24, FarView.smokeFrom(-100, 200));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"70, 1.78", "110, 1.78", "110, 2.37"})
+    void aRocketInACornerOfAWidePictureIsNotCut(float degrees, float aspect) {
+        float up = (float) Math.tan(Math.toRadians(degrees / 2)), right = up * aspect, ahead = (float) (1000 / Math.sqrt(1 + up * up + right * right));
+
+        float depth = seen(FarView.lens(new Matrix4f().perspective((float) Math.toRadians(degrees), aspect, 0.05F, 640), 1000), right * ahead, up * ahead, ahead).z;
+
+        assertTrue(depth > -1 && depth < 1, "at " + depth);
+    }
 }

@@ -50,6 +50,15 @@
       ]
     },
     {
+      "name": "SmokeRise",
+      "type": "float",
+      "count": 2,
+      "values": [
+        -2000.0,
+        -1000.0
+      ]
+    },
+    {
       "name": "HazeStart",
       "type": "float",
       "count": 1,

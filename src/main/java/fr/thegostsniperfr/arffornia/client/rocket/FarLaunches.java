@@ -2,7 +2,6 @@ package fr.thegostsniperfr.arffornia.client.rocket;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
-import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.network.ClientboundFarLaunchPacket;
 import fr.thegostsniperfr.arffornia.rocket.FarView;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
@@ -10,6 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -19,9 +20,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 /**
  * Launches of sites this client does not have: what flies is drawn by {@link RocketRenderer} like any other rocket, through
@@ -36,14 +35,21 @@ final class FarLaunches {
     }
 
     private static final List<Flight> flights = new ArrayList<>();
-    private static List<RocketView> shown = List.of();
+    private static final List<RocketView> shown = new ArrayList<>();
 
     private FarLaunches() {
     }
 
     static void add(ClientboundFarLaunchPacket launch) {
+        RocketView view = new RocketView(launch.post(), launch.facing());
+        for (Flight flight : flights) {
+            if (flight.launch().post().equals(launch.post()) && flight.launch().show().leverTick() == launch.show().leverTick()) {
+                // The same flight became a stage's: what was heard of it is not heard again.
+                view = flight.view();
+            }
+        }
         flights.removeIf(flight -> flight.launch().post().equals(launch.post()));
-        flights.add(new Flight(launch, Minecraft.getInstance().level, new RocketView(launch.post(), launch.facing())));
+        flights.add(new Flight(launch, Minecraft.getInstance().level, view));
     }
 
     static List<RocketView> shown() {
@@ -52,7 +58,7 @@ final class FarLaunches {
 
     static void clear() {
         flights.clear();
-        shown = List.of();
+        shown.clear();
     }
 
     /** Works out this frame's moment of each flight. */
@@ -62,24 +68,26 @@ final class FarLaunches {
         }
         Minecraft mc = Minecraft.getInstance();
         flights.removeIf(flight -> flight.level() != mc.level || isOver(flight.launch(), tick));
-        Set<Object> near = SpaceElevatorBlockEntity.clientElevators().stream().map(SpaceElevatorBlockEntity::getBlockPos).collect(Collectors.toSet());
-        List<RocketView> now = new ArrayList<>();
+        shown.clear();
+        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         for (Flight flight : flights) {
             RocketView view = flight.view();
-            if (near.contains(flight.launch().post())) {
+            BlockPos post = flight.launch().post();
+            // The site's own scene, or nothing if someone took it down.
+            boolean isNear = mc.level.getChunkSource().hasChunk(SectionPos.blockToSectionCoord(post.getX()), SectionPos.blockToSectionCoord(post.getZ()));
+            if (isNear || !FarView.isInRange(eye.x - post.getX(), eye.z - post.getZ())) {
                 continue;
             }
             double before = view.seconds;
-            view.fromAfar(flight.launch().show(), flight.launch().colour(), tick, clock);
+            view.fromAfar(flight.launch().show(), flight.launch().colour(), tick, clock, eye);
             RocketSounds.play(view, before, isNewTick);
             if (isNewTick && mc.level.getGameTime() % TICKS_PER_HINT == 0) {
                 hint(mc, flight.launch(), view);
             }
             if (FarView.isShown(view.timing, view.seconds)) {
-                now.add(view);
+                shown.add(view);
             }
         }
-        shown = now;
     }
 
     private static boolean isOver(ClientboundFarLaunchPacket launch, double tick) {

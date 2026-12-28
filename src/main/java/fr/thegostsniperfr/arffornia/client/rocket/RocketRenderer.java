@@ -227,13 +227,16 @@ final class RocketRenderer {
         RenderSystem.enableCull();
         RocketTimers.begin(Mark.MODEL);
         sites.forEach(site -> model(site, site.toModel(camera), projection, frustum, quality, 0));
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        for (RocketView site : sites) {
-            RocketMesh mesh = mesh(site.level().index());
-            mesh.pose(site);
-            site.goods.draw(site, mesh.model, camera, buffers);
+        // The buffers also hold what the game has yet to draw, which must not go through the lens of a far launch.
+        if (sites.stream().noneMatch(site -> site.isFar)) {
+            MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+            for (RocketView site : sites) {
+                RocketMesh mesh = mesh(site.level().index());
+                mesh.pose(site);
+                site.goods.draw(site, mesh.model, camera, buffers);
+            }
+            buffers.endBatch();
         }
-        buffers.endBatch();
         // The game's own render types leave it off, and the smoke would then cover what stands in front of it.
         RenderSystem.enableDepthTest();
         RocketTimers.end(Mark.MODEL);
@@ -456,6 +459,7 @@ final class RocketRenderer {
         float spill = night * SITE_LIGHT;
         shader.safeGetUniform("SiteLight").set(RocketLights.FLOOD_COLOR[0] * spill, RocketLights.FLOOD_COLOR[1] * spill, RocketLights.FLOOD_COLOR[2] * spill);
         shader.safeGetUniform("Teal").set(timing.grade == RocketMotion.Grade.STAGE ? 1F : 0F);
+        shader.safeGetUniform("SmokeRise").set(site.smokeFrom, site.smokeWhole);
         shader.safeGetUniform("Ambient").set(0.1F + 0.74F * day, 0.12F + 0.75F * day, 0.18F + 0.74F * day);
         shader.safeGetUniform("Sun").set(0.05F + 0.42F * day, 0.06F + 0.4F * day, 0.09F + 0.34F * day);
         shader.safeGetUniform("SunDirection").set(site.directionToModel(-Math.sin(sun) * 0.8, Math.max(0.35, Math.abs(Math.cos(sun))), 0.35).toVector3f());
@@ -473,10 +477,10 @@ final class RocketRenderer {
         RocketLights lights = site.lights;
         if (site.flying()) {
             RocketSmoke smoke = packFlights.computeIfAbsent(site.timing, g -> RocketSmoke.flight(g, RocketPackRenderer.PUFFS));
-            puffsDrawn += RocketPackRenderer.smoke(smoke, site.seconds, 0, 0, site.matrix, smoke.first(site.seconds), smoke.end(site.seconds), lights.lights, lights.glow);
+            puffsDrawn += RocketPackRenderer.smoke(smoke, site.seconds, 0, 0, site.matrix, smoke.first(site.seconds), smoke.end(site.seconds), lights.lights, lights.glow, site.smokeFrom, site.smokeWhole);
         } else {
             RocketSmoke steam = packResting.computeIfAbsent(site.level(), at -> RocketSmoke.resting(at, RocketPackRenderer.PUFFS));
-            puffsDrawn += RocketPackRenderer.smoke(steam, clock % 800, RocketSmoke.REST_LOOP, site.pose.vent, site.matrix, 0, steam.count, lights.lights, lights.glow);
+            puffsDrawn += RocketPackRenderer.smoke(steam, clock % 800, RocketSmoke.REST_LOOP, site.pose.vent, site.matrix, 0, steam.count, lights.lights, lights.glow, site.smokeFrom, site.smokeWhole);
         }
         drawCalls++;
     }

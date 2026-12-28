@@ -71,7 +71,7 @@ public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachin
         int ticks = MachineRecordings.redrawTicks(machine);
         if (ticks == MachineDetail.LIVE) {
             recordings.forget(machine);
-            skipsHiddenFaces = MachineRecordings.isInTheWorld(machine) && MachineRecordings.canSkipHiddenFaces();
+            skipsHiddenFaces = MachineRecordings.isInTheWorld(machine) && MachineRecordings.canSkipHiddenFaces(machine);
             drawFormed(machine, partialTick, poseStack, buffers, packedLight, packedOverlay);
             skipsHiddenFaces = false;
         } else {
@@ -127,7 +127,7 @@ public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachin
         }
     }
 
-    /** In the world the pose starts at the camera. The cubes are opaque, so a face turned away from it is always behind another one. */
+    /** In the world the pose starts at the camera. The cubes are opaque, so from above the floor a face turned away from it is behind another one. */
     @Override
     public void createVerticesOfQuad(GeoQuad quad, Matrix4f pose, Vector3f normal, VertexConsumer buffer, int packedLight, int packedOverlay, int colour) {
         if (!skipsHiddenFaces || normal.dot(pose.transformPosition(quad.vertices()[0].position(), corner)) < 0) {
@@ -170,8 +170,8 @@ public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachin
     }
 
     @Override
-    public int getViewDistance() {
-        return MachineDetail.viewDistance();
+    public boolean shouldRender(MultiblockMachineBlockEntity machine, Vec3 camera) {
+        return MachineDetail.isInView(machine.bounds(), camera);
     }
 
     @Override

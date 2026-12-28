@@ -37,11 +37,11 @@ paths:
 - Rules: parts never tick; masters sleep when idle; no `getBlockEntity`/`getBlockState` on a position not proven
   loaded (`isLoaded`; a server read of an unloaded chunk loads it on the main thread); capabilities through
   `BlockCapabilityCache`; recipe lookups cached; sync only state changes, never the parts list; no allocation per
-  tick or per frame in renderers; render box cached and sized to the structure; `getViewDistance` from
-  `MachineDetail.viewDistance()` (a formed machine's parts are invisible: past it there is a hole).
+  tick or per frame in renderers; render box cached and sized to the structure; `shouldRender` from
+  `MachineDetail.isInView` (a formed machine's parts are invisible: past it there is a hole).
 - Distance tiers of a formed machine (`MachineDetail`): every frame to 32 blocks, a look kept for 2 ticks to 64, for 20
   ticks beyond, replayed from `MachineRecordings`. New renderers put what they draw in `drawFormed` or `contents`, not
-  `render`. Faces turned away are left out, except under a shader pack (its shadows need them), so a machine skin has
+  `render`. Faces turned away are left out, except from below the floor and under a shader pack (its shadows need them), so a machine skin has
   no transparent pixel and its model no flat cube (`GlowingCubesTest`).
 - Rocket: the server stores only the lever's tick, clients compute the pose from the world clock. Two static buffers per
   level of site, one matrix per moving bone, smoke as one instanced draw. Time it with `make scene-gpu SCENE=rocket_fps`

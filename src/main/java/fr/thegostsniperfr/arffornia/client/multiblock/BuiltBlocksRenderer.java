@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.RenderTypeHelper;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -152,8 +153,8 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
     }
 
     @Override
-    public int getViewDistance() {
-        return MachineDetail.viewDistance();
+    public boolean shouldRender(T machine, Vec3 camera) {
+        return MachineDetail.isInView(machine.bounds(), camera);
     }
 
     @Override

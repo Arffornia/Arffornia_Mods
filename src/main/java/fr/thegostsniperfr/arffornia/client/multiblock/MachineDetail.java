@@ -1,6 +1,8 @@
 package fr.thegostsniperfr.arffornia.client.multiblock;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** How often a formed machine is worked out again, by its distance to the camera, and how far it is drawn. */
 public final class MachineDetail {
@@ -28,12 +30,16 @@ public final class MachineDetail {
     }
 
     /** As far as the chunks: the parts of a formed machine are invisible blocks, so past its renderer's distance it is a hole in the ground. */
-    public static int viewDistance() {
-        return viewDistance(Minecraft.getInstance().options.getEffectiveRenderDistance());
+    public static boolean isInView(AABB machine, Vec3 camera) {
+        return isInView(machine, camera, Minecraft.getInstance().options.getEffectiveRenderDistance());
     }
 
-    /** Two chunks more than asked: the game draws chunks a little past its render distance, and a machine reaches out of its own. */
-    static int viewDistance(int renderDistanceChunks) {
-        return (renderDistanceChunks + 2) * 16;
+    /**
+     * Height does not count, as for the chunks. Two chunks more than asked: the game draws chunks a little past its render
+     * distance, and a machine reaches out of its own.
+     */
+    static boolean isInView(AABB machine, Vec3 camera, int renderDistanceChunks) {
+        double distance = (renderDistanceChunks + 2) * 16;
+        return machine.distanceToSqr(new Vec3(camera.x, machine.minY, camera.z)) < distance * distance;
     }
 }

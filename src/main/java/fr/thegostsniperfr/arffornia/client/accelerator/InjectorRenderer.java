@@ -149,10 +149,4 @@ public class InjectorRenderer extends BuiltBlocksRenderer<InjectorBlockEntity> {
             consumer.addVertex(matrix, corners[i][0], corners[i][1], corners[i][2]).setColor(argb);
         }
     }
-
-    /** By the ring's box, not the Injector's position: a far side of a big ring is up to 128 blocks from it. */
-    @Override
-    public boolean shouldRender(InjectorBlockEntity injector, Vec3 camera) {
-        return injector.bounds().distanceToSqr(camera) < (double) getViewDistance() * getViewDistance();
-    }
 }

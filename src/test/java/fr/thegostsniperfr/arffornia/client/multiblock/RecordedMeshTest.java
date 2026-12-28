@@ -51,6 +51,19 @@ class RecordedMeshTest {
         }
     }
 
+    @Test
+    void aClearedMeshReplaysOnlyItsNextLook() {
+        RecordedMesh mesh = new RecordedMesh();
+        draw(new PoseStack().last(), mesh.getBuffer(LAYER));
+        mesh.clear();
+        faceTowardsZ(mesh.getBuffer(LAYER), false);
+        Written replayed = new Written();
+
+        mesh.replay(new PoseStack().last(), type -> replayed, false);
+
+        assertEquals(4, replayed.vertices.size());
+    }
+
     private static void faceTowardsZ(VertexConsumer buffer, boolean isMirrored) {
         float side = isMirrored ? -1 : 1;
         float[][] corners = {{-side, 1}, {-side, -1}, {side, -1}, {side, 1}};

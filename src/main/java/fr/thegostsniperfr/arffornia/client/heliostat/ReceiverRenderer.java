@@ -76,7 +76,7 @@ public class ReceiverRenderer implements BlockEntityRenderer<ReceiverBlockEntity
     }
 
     @Override
-    public int getViewDistance() {
-        return MachineDetail.viewDistance();
+    public boolean shouldRender(ReceiverBlockEntity receiver, Vec3 camera) {
+        return MachineDetail.isInView(new AABB(receiver.getBlockPos()), camera);
     }
 }

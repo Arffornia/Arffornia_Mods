@@ -26,6 +26,11 @@ final class RecordedMesh implements MultiBufferSource {
         return layers.computeIfAbsent(type, key -> new Vertices());
     }
 
+    /** Keeps the room of the last look for the next one. */
+    void clear() {
+        layers.values().forEach(vertices -> vertices.count = 0);
+    }
+
     /** With {@code isFacingOnly}, leaves out the quads turned away from the camera, which stands at the origin of {@code pose}'s target. */
     void replay(PoseStack.Pose pose, MultiBufferSource buffers, boolean isFacingOnly) {
         Vector3f camera = isFacingOnly ? new Matrix4f(pose.pose()).invert().transformPosition(new Vector3f()) : null;

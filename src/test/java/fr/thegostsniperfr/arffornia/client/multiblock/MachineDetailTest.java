@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.multiblock;
 
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -7,6 +9,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MachineDetailTest {
@@ -18,8 +21,15 @@ class MachineDetailTest {
 
     @ParameterizedTest
     @CsvSource({"2", "12", "32"})
-    void aMachineIsDrawnAsFarAsTheChunksAroundIt(int renderDistanceChunks) {
-        assertTrue(MachineDetail.viewDistance(renderDistanceChunks) > renderDistanceChunks * 16);
+    void aMachineIsDrawnAsFarAsTheChunksWhateverTheHeight(int renderDistanceChunks) {
+        AABB machine = new AABB(0, 64, 0, 3, 68, 3);
+
+        assertTrue(MachineDetail.isInView(machine, new Vec3(-renderDistanceChunks * 16, 300, 0), renderDistanceChunks));
+    }
+
+    @Test
+    void aMachinePastTheChunksIsNotDrawn() {
+        assertFalse(MachineDetail.isInView(new AABB(0, 64, 0, 3, 68, 3), new Vec3(-300, 64, 0), 12));
     }
 
     @ParameterizedTest

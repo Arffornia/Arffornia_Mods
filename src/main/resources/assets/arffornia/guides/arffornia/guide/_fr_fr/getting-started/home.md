@@ -17,7 +17,7 @@ Quatre commandes t'évitent la marche. Appuie sur `T`, écris-en une, valide ave
 | `/back` | Tu retournes là où tu étais avant, ou là où tu es mort |
 | `/tpa Nom` | Tu demandes à rejoindre un ami, qui clique sur **Accepter** dans le chat |
 
-Tu as une seule maison. Refais `/sethome` ailleurs pour la déplacer.
+Refais `/sethome` ailleurs pour déplacer ta maison. Si le serveur en permet plusieurs, donne un nom à chacune : `/sethome mine`, puis `/home mine`.
 
 ## Après une mort
 

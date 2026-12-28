@@ -10,13 +10,21 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.SpaceElevatorPartBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
+import java.util.Optional;
+
 @EventBusSubscriber(modid = Arffornia.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class CapabilityRegistration {
+
+    private static Optional<SpaceElevatorBlockEntity> portController(Level level, BlockPos pos) {
+        return level instanceof ServerLevel server ? SpaceElevatorPartBlock.controllerOfPort(server, pos) : SpaceElevatorPartBlock.controllerOf(level, pos);
+    }
 
     @SubscribeEvent
     public static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
@@ -24,7 +32,7 @@ public class CapabilityRegistration {
         event.registerBlock(
                 Capabilities.ItemHandler.BLOCK,
                 (level, pos, state, be, side) -> state.getValue(SpaceElevatorPartBlock.LOOK) != PartLook.PORT ? null
-                        : SpaceElevatorPartBlock.controllerOf(level, pos).filter(elevator -> elevator.portFront(pos).filter(front -> front == side).isPresent())
+                        : portController(level, pos).filter(elevator -> elevator.portFront(pos).filter(front -> front == side).isPresent())
                         .map(SpaceElevatorBlockEntity::intake).orElse(null),
                 ModBlocks.SPACE_ELEVATOR_PART_BLOCK.get()
         );

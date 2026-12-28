@@ -132,7 +132,7 @@ final class RocketModel {
         for (int i = 0; i < bone.length; i++) {
             Matrix4f m = world[i];
             RocketBone b = bone[i];
-            if (step[i] > phase || onlyWhatFlies && !flies[i]) {
+            if (step[i] > phase) {
                 m.zero();
             } else if (b == null) {
                 m.identity();
@@ -147,6 +147,12 @@ final class RocketModel {
                 if (height != 1) {
                     m.scale(1, height, 1);
                 }
+            }
+        }
+        // Last: the ship hangs from the ground's own part.
+        for (int i = 0; i < bone.length && onlyWhatFlies; i++) {
+            if (!flies[i]) {
+                world[i].zero();
             }
         }
         for (int i = 0; i < bone.length && sunk != 0; i++) {

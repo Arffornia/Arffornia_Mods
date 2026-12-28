@@ -83,6 +83,9 @@ public final class ProgressionEventSender {
         // Before the completion is stored: storing it grants the gifts too, without knowing who completed the milestone.
         MilestoneGifts.milestonesCompleted(server, progressionId, Set.of(milestoneKey), Optional.of(actor));
         Progressions.recordCompletedKey(server, progressionId, milestoneKey);
+        // The Elevator's chunk, without the items the milestone took, is written within seconds: a crash before the next
+        // autosave would lose both.
+        server.overworld().getDataStorage().save();
         ArfforniaMetrics.increment(ArfforniaMetrics.MILESTONES_COMPLETED);
         send(server, progressionId);
         TetherLaunches.milestoneCompleted(server, progressionId, milestoneKey, actor);

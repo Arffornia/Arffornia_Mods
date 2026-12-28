@@ -67,6 +67,8 @@ final class EarlyScene implements AutoCloseable {
 
     void paint(RenderElement.DisplayContext ctx) {
         long started = System.nanoTime();
+        // Before the clock and the bars are read: a paint already under way when a shot is asked for shows the moment before.
+        Shot shot = SHOT.getAndSet(null);
         int unit = glGetInteger(GL_ACTIVE_TEXTURE);
         pen.begin(ctx.elementShader(), Math.min(ctx.scaledWidth() / 1920f, ctx.scaledHeight() / 1080f));
         if (ctx.scaledWidth() != width || ctx.scaledHeight() != height) {
@@ -100,7 +102,6 @@ final class EarlyScene implements AutoCloseable {
             glFinish();
             probe.accept(started, System.nanoTime());
         }
-        Shot shot = SHOT.getAndSet(null);
         if (shot != null) {
             writeShot(shot, ctx);
         }

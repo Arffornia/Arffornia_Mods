@@ -14,10 +14,17 @@ import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.Stages;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.neoforge.common.IOUtilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -232,5 +239,53 @@ public final class ProgressionEventsGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(backend().isCompleted(team, key), "The website accepts it"))
                 .thenSucceed();
+    }
+
+    /** A stage opened on the website shows that its answer, which does not know the milestone yet, was applied. */
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void aMilestoneStillWaitingToBeSentSurvivesTheWebsitesAnswer(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        int team = GameTestIds.next();
+        String key = "gametest/still_waiting_" + team;
+        publish(server, key, 1);
+        knownProgression(server, team);
+        backend().setUnreachable(team, true);
+        complete(server, team, key);
+
+        backend().setOpenStage(team, 2);
+        Progressions.refreshProgression(server, team);
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(Progressions.find(server, team).orElseThrow().openStage() == 2, "The website's answer is applied");
+            helper.assertFalse(backend().isCompleted(team, key), "The website does not know the milestone yet");
+            helper.assertTrue(doneInGame(server, team, key), "The milestone stays done in game");
+            backend().setUnreachable(team, false);
+        });
+    }
+
+    /** The items it took leave the disk with the Elevator's chunk within seconds, the other world data every five minutes. */
+    @GameTest(template = PLATFORM)
+    public static void aCompletedMilestoneIsOnTheDiskAtOnce(GameTestHelper helper) throws IOException {
+        MinecraftServer server = helper.getLevel().getServer();
+        int team = GameTestIds.next();
+        String key = "gametest/on_disk_" + team;
+        publish(server, key, 1);
+        knownProgression(server, team);
+        backend().setUnreachable(team, true);
+
+        complete(server, team, key);
+
+        IOUtilities.waitUntilIOWorkerComplete();
+        String waiting = savedData(server, "arffornia_progression_events");
+        String progressions = savedData(server, "arffornia_progressions");
+        backend().setUnreachable(team, false);
+        helper.assertTrue(waiting.contains(key), "The event to send is written");
+        helper.assertTrue(progressions.contains(key), "The completed milestone is written");
+        helper.succeed();
+    }
+
+    private static String savedData(MinecraftServer server, String name) throws IOException {
+        Path file = server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(name + ".dat");
+        return Files.exists(file) ? NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).toString() : "";
     }
 }

@@ -909,8 +909,10 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
         List<BlockPos> blocked = blockedCells();
         if (!blocked.isEmpty()) {
             BlockPos first = blocked.getFirst();
-            player.sendSystemMessage(Component.translatable("chat.arffornia.space_elevator.build_blocked", ElevatorPhases.name(next),
-                    blocked.size(), first.getX(), first.getY(), first.getZ()).withStyle(ChatFormatting.YELLOW));
+            player.sendSystemMessage((blocked.size() == 1
+                    ? Component.translatable("chat.arffornia.space_elevator.build_blocked_one", ElevatorPhases.name(next), first.getX(), first.getY(), first.getZ())
+                    : Component.translatable("chat.arffornia.space_elevator.build_blocked", ElevatorPhases.name(next),
+                            blocked.size(), first.getX(), first.getY(), first.getZ())).withStyle(ChatFormatting.YELLOW));
             return BuildStatus.BLOCKED;
         }
         Optional<Component> land = TutorialSandbox.isSandboxId(linkedProgressionId) ? Optional.empty()

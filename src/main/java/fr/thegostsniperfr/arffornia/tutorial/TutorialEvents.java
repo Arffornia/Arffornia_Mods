@@ -72,6 +72,7 @@ public final class TutorialEvents {
                 PlotAllocator.restore(player, true);
                 interrupted = TutorialUi.interrupted(player);
             }
+            GateCountdowns.placed(player);
             Tutorials.onLogin(player);
             TutorialUi.onLogin(player, interrupted);
         }

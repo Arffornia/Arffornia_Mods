@@ -240,10 +240,26 @@ public final class TutorialCommandGameTests {
                 .thenIdle(100)
                 .thenExecute(() -> {
                     helper.assertTrue(Tutorials.sessionOf(player.getUUID()).isEmpty() && !TutorialDimension.isIn(player), "the gate left them alone");
+                    // A jump in place.
                     onPad[0] = false;
+                    player.setPos(player.getX(), player.getY() + 1.2, player.getZ());
                 })
-                .thenIdle(10)
-                .thenExecute(() -> onPad[0] = true)
+                .thenIdle(6)
+                .thenExecute(() -> {
+                    player.setPos(player.getX(), player.getY() - 1.2, player.getZ());
+                    onPad[0] = true;
+                })
+                .thenIdle(80)
+                .thenExecute(() -> {
+                    helper.assertTrue(!TutorialDimension.isIn(player), "a jump is not stepping off");
+                    onPad[0] = false;
+                    player.setPos(player.getX() - 3, player.getY(), player.getZ());
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    player.setPos(player.getX() + 3, player.getY(), player.getZ());
+                    onPad[0] = true;
+                })
                 .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(player), "stepping off and on again starts it"))
                 .thenExecute(() -> {
                     onPad[0] = false;

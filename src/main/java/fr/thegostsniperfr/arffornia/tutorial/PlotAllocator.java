@@ -742,7 +742,7 @@ public final class PlotAllocator implements TutorialSpaces {
             sendToSpawn(player);
         } else {
             teleport(player, home, rest.x(), rest.y(), rest.z(), rest.yaw(), rest.pitch());
-            GateCountdowns.sentHome(player);
+            GateCountdowns.placed(player);
         }
         // Told on the way home and not when the items are given back: after a disconnect that is the next login.
         LootStash.tellWhatNeedsRoom(player);

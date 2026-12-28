@@ -25,6 +25,11 @@ Put the pointer on an item, in your inventory or in the list on the right:
 - **Right-click** the map to set a waypoint: your home, a mine, a village. You see it from afar in the world.
 - `C`, with the map open, shows the land. Drag with the left button to claim it for your team, with the right one to give it back.
 
+## See far, tidy fast
+
+- Hold `Z` to zoom. Turn the mouse wheel to see closer or wider.
+- In a chest or in your inventory, click a slot with the **mouse wheel**: everything is sorted.
+
 ## After a death
 
 What you carried stays in a grave where you died, and the map marks the place. Break the grave, or

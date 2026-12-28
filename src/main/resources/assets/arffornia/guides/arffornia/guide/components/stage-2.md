@@ -22,7 +22,7 @@ Paper laminated with wood tar and pressed in the Assembler (<ItemLink id="arffor
 
 ## Energy Lattice
 
-A dry pile assembled in the Assembler (<ItemLink id="arffornia:assembler_controller" />): 2 Osmium Lattices, 4 copper ingots, 2 zinc ingots and 2 paper separators (Zamboni pile, 1812). With Oritech, an AE2 energy cell and an Basic Battery replace the copper, zinc and paper; with 3 Osmium Lattices they make two.
+A dry pile assembled in the Assembler (<ItemLink id="arffornia:assembler_controller" />): 2 Osmium Lattices, 4 copper ingots, 2 zinc ingots and 2 paper separators (Zamboni pile, 1812). With Oritech, an AE2 energy cell and a Basic Battery replace the copper, zinc and paper; with 3 Osmium Lattices they make two.
 
 ## Machine Core Pack
 

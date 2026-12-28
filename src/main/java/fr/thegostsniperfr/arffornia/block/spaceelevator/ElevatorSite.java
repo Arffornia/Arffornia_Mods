@@ -58,8 +58,9 @@ public final class ElevatorSite {
         public Optional<Component> problem() {
             if (!blocked.isEmpty()) {
                 BlockPos first = blocked.getFirst();
-                return Optional.of(Component.translatable("chat.arffornia.space_elevator.site_blocked", blocked.size(),
-                        first.getX(), first.getY(), first.getZ()));
+                return Optional.of(blocked.size() == 1
+                        ? Component.translatable("chat.arffornia.space_elevator.site_blocked_one", first.getX(), first.getY(), first.getZ())
+                        : Component.translatable("chat.arffornia.space_elevator.site_blocked", blocked.size(), first.getX(), first.getY(), first.getZ()));
             }
             if (!supported()) {
                 return Optional.of(Component.translatable("chat.arffornia.space_elevator.site_unsupported",

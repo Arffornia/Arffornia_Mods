@@ -306,7 +306,7 @@ public final class SpaceElevatorBuildGameTests {
 
         helper.assertTrue(taken.isEmpty() && supported && controllerAndConsoleFree,
                 "the second site must be free and on ground, so only the overlap can refuse it: taken " + taken + ", supported " + supported);
-        Component expected = Component.translatable("chat.arffornia.space_elevator.site_blocked", 1,
+        Component expected = Component.translatable("chat.arffornia.space_elevator.site_blocked_one",
                 firstController.getX(), firstController.getY(), firstController.getZ());
         Optional<Component> refusal = SpaceElevatorItem.refusal(context);
         helper.assertTrue(refusal.equals(Optional.of(expected)), "the refusal names the first Elevator, got " + refusal);

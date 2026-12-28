@@ -206,6 +206,53 @@ public final class TutorialCommandGameTests {
                 .thenSucceed();
     }
 
+    /** The tour gives a player back where they were, on the gate: it must not take them again while they read. */
+    @GameTest(template = "platform", timeoutTicks = 600, batch = "tutorial_gate_home")
+    public static void theGateDoesNotTakeBackAPlayerItsTutorialSentHome(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        TutorialDef def = TutorialEngineGameTests.register("arffornia_test:cmd_gate_home_" + IDS.getAndIncrement(), """
+                {"format": "arffornia.tutorial/1", "id": "$ID", "version": 1, "title": {"en": "Plot"}, "minutes": 1,
+                 "space": {"type": "instanced", "template": "arffornia:platform", "party_max": 1},
+                 "steps": [{"id": "stay", "objective": {"en": "Stay"}, "complete_when": {"trigger": "confirm"},
+                            "solution": [{"type": "client_report", "trigger": "confirm"}]}]}
+                """);
+        BlockPos gate = new BlockPos(1, 1, 1);
+        helper.setBlock(gate, ModBlocks.TUTORIAL_GATE.get());
+        ((TutorialGateBlockEntity) helper.getBlockEntity(gate)).bind(def.id());
+        BlockPos absolute = helper.absolutePos(gate);
+        // On the edge: the feet are over the next block, the body still touches the pad.
+        player.moveTo(absolute.getX() - 0.1, absolute.getY(), absolute.getZ() + 0.5);
+        boolean[] onPad = {true};
+        helper.onEachTick(() -> {
+            if (onPad[0] && !TutorialDimension.isIn(player)) {
+                helper.getLevel().getBlockState(absolute).entityInside(helper.getLevel(), absolute, player);
+            }
+        });
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(player), "the gate started the tour"))
+                // Long enough for the gate to forget them, as in any real tour.
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    helper.assertTrue(!TutorialDimension.isIn(player), "back on the gate");
+                })
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    helper.assertTrue(Tutorials.sessionOf(player.getUUID()).isEmpty() && !TutorialDimension.isIn(player), "the gate left them alone");
+                    onPad[0] = false;
+                })
+                .thenIdle(10)
+                .thenExecute(() -> onPad[0] = true)
+                .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(player), "stepping off and on again starts it"))
+                .thenExecute(() -> {
+                    onPad[0] = false;
+                    Tutorials.leave(player, TutorialHooks.LeaveReason.LEAVE);
+                    player.server.getPlayerList().remove(player);
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = "platform", timeoutTicks = 200)
     public static void steppingOffTheGateCancelsTheCountdown(GameTestHelper helper) {
         ServerPlayer player = player(helper);

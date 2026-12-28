@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -55,10 +56,10 @@ public final class FarLaunchGameTests {
         ServerPlayer player = TeamGoalGameTests.join(helper, GameTestIds.next());
         BlockPos post = elevator.getBlockPos();
         // Only an operator in creative mode gets into the plots without a tutorial.
-        player.server.getPlayerList().op(player.getGameProfile());
+        player.server.getPlayerList().getOps().add(new ServerOpListEntry(player.getGameProfile(), 4, false));
         player.setGameMode(GameType.CREATIVE);
         player.teleportTo(helper.getLevel().getServer().getLevel(dimension), post.getX(), 100, post.getZ(), 0, 0);
-        player.server.getPlayerList().deop(player.getGameProfile());
+        player.server.getPlayerList().getOps().remove(player.getGameProfile());
         return player;
     }
 

@@ -61,7 +61,7 @@ public final class ProgressionEventOutbox extends SavedData {
                 new SavedData.Factory<>(ProgressionEventOutbox::new, ProgressionEventOutbox::load, null), NAME);
     }
 
-    private static ProgressionEventOutbox load(CompoundTag tag, HolderLookup.Provider registries) {
+    static ProgressionEventOutbox load(CompoundTag tag, HolderLookup.Provider registries) {
         ProgressionEventOutbox outbox = new ProgressionEventOutbox();
         LIST_CODEC.parse(NbtOps.INSTANCE, tag.get("events"))
                 .resultOrPartial(error -> Arffornia.LOGGER.error("Could not read pending progression events: {}", error))

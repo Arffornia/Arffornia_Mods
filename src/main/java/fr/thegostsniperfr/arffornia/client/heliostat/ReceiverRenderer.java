@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.heliostat;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.multiblock.MachineDetail;
 import fr.thegostsniperfr.arffornia.machine.heliostat.MirrorCheck;
 import fr.thegostsniperfr.arffornia.machine.heliostat.ReceiverBlockEntity;
 import net.minecraft.client.Minecraft;
@@ -76,6 +77,6 @@ public class ReceiverRenderer implements BlockEntityRenderer<ReceiverBlockEntity
 
     @Override
     public int getViewDistance() {
-        return 160;
+        return MachineDetail.viewDistance();
     }
 }

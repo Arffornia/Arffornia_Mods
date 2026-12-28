@@ -31,6 +31,24 @@ class GlowingCubesTest {
     private static final Path ASSETS = Path.of("src/main/resources/assets");
     private static final Path OURS = ASSETS.resolve("arffornia");
 
+    private record Holes(BufferedImage image) implements GlowingCubes.Mask {
+        @Override
+        public int width() {
+            return image.getWidth();
+        }
+
+        @Override
+        public int height() {
+            return image.getHeight();
+        }
+
+        /** Under a tenth, the shader draws nothing. */
+        @Override
+        public boolean isLit(int x, int y) {
+            return image.getRGB(x, y) >>> 24 < 26;
+        }
+    }
+
     private record Picture(BufferedImage image) implements GlowingCubes.Mask {
         @Override
         public int width() {
@@ -65,6 +83,17 @@ class GlowingCubesTest {
         Set<GeoCube> glowing = GlowingCubes.of(model(machine).topLevelBones(), new Picture(mask));
 
         assertEquals(expected, glowing.size());
+    }
+
+    /** {@link MultiblockMachineRenderer} leaves out the faces turned away, which a hole in a skin or a cube without thickness would show. */
+    @ParameterizedTest
+    @ValueSource(strings = {"smelter", "assembler"})
+    void noFaceTurnedAwayShowsThroughAMachineSkin(String machine) throws IOException {
+        List<GeoBone> bones = model(machine).topLevelBones();
+        BufferedImage skin = ImageIO.read(OURS.resolve("textures/block/" + machine + ".png").toFile());
+
+        assertEquals(Set.of(), GlowingCubes.of(bones, new Holes(skin)));
+        assertTrue(cubes(bones).allMatch(cube -> cube.size().x > 0 && cube.size().y > 0 && cube.size().z > 0));
     }
 
     @Test

@@ -36,8 +36,9 @@ import java.util.WeakHashMap;
 
 /**
  * Draws a formed structure whose shape varies as the blocks it was built from, since no single model fits every size.
- * Each part shows whether the machine works or burns ({@link MultiblockMachineBlockEntity#lookOf}). Each part's block is drawn every frame without the
+ * Each part shows whether the machine works or burns ({@link MultiblockMachineBlockEntity#lookOf}). Each part's block is drawn without the
  * sides its neighbours cover, joined like it was before the structure formed; a showpiece gets a baked model instead (spec 022).
+ * The blocks change with the game's ticks only, so they are worked out at most once a tick, and less often from afar.
  */
 public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> implements BlockEntityRenderer<T> {
     private static final int REFRESH_TICKS = 20;
@@ -49,6 +50,7 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
     }
 
     private final Map<T, Built> built = new WeakHashMap<>();
+    private final MachineRecordings<T> recordings = new MachineRecordings<>();
 
     @Override
     public void render(T machine, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
@@ -57,6 +59,28 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
         if (level == null || machine.parts().isEmpty()) {
             return;
         }
+        if (!MachineRecordings.isInTheWorld(machine)) {
+            blocks(machine, level, poseStack, buffers);
+            contents(machine, level, partialTick, poseStack, buffers);
+            return;
+        }
+        int ticks = MachineRecordings.redrawTicks(machine);
+        if (ticks == MachineDetail.LIVE) {
+            recordings.draw(machine, 1, poseStack, buffers, (pose, mesh) -> blocks(machine, level, pose, mesh));
+            contents(machine, level, partialTick, poseStack, buffers);
+        } else {
+            recordings.draw(machine, ticks, poseStack, buffers, (pose, mesh) -> {
+                blocks(machine, level, pose, mesh);
+                contents(machine, level, partialTick, pose, mesh);
+            });
+        }
+    }
+
+    /** What shows inside the blocks, moving every frame for a player beside it. */
+    protected void contents(T machine, Level level, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
+    }
+
+    private void blocks(T machine, Level level, PoseStack poseStack, MultiBufferSource buffers) {
         for (Piece piece : pieces(machine, level)) {
             draw(poseStack, buffers, level, machine.getBlockPos(), piece, machine.lookOf(piece.state()));
         }
@@ -125,6 +149,11 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
     @Override
     public AABB getRenderBoundingBox(T machine) {
         return machine.bounds();
+    }
+
+    @Override
+    public int getViewDistance() {
+        return MachineDetail.viewDistance();
     }
 
     @Override

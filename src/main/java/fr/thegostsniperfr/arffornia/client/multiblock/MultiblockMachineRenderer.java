@@ -21,9 +21,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.cache.object.GeoCube;
+import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.cache.texture.AutoGlowingTexture;
 import software.bernie.geckolib.model.DefaultedBlockGeoModel;
 import software.bernie.geckolib.renderer.GeoBlockRenderer;
@@ -39,11 +42,14 @@ import java.util.Set;
 public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachineBlockEntity> {
     private static final String DRIVE_FIREBOX = "drive_firebox";
 
+    private final MachineRecordings<MultiblockMachineBlockEntity> recordings = new MachineRecordings<>();
+    private final Vector3f corner = new Vector3f();
     @Nullable
     private BakedGeoModel glowModel;
     @Nullable
     private Set<GeoCube> glowingCubes;
     private boolean isGlowPass;
+    private boolean skipsHiddenFaces;
 
     public MultiblockMachineRenderer(ResourceLocation model) {
         super(new DefaultedBlockGeoModel<>(model));
@@ -59,10 +65,25 @@ public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachin
     @Override
     public void render(MultiblockMachineBlockEntity machine, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
                        int packedLight, int packedOverlay) {
-        if (!machine.parts().isEmpty()) {
-            super.render(machine, partialTick, poseStack, buffers, packedLight, packedOverlay);
-            portsBesideTheModel(machine, poseStack, buffers);
+        if (machine.parts().isEmpty()) {
+            return;
         }
+        int ticks = MachineRecordings.redrawTicks(machine);
+        if (ticks == MachineDetail.LIVE) {
+            recordings.forget(machine);
+            skipsHiddenFaces = MachineRecordings.isInTheWorld(machine) && MachineRecordings.canSkipHiddenFaces();
+            drawFormed(machine, partialTick, poseStack, buffers, packedLight, packedOverlay);
+            skipsHiddenFaces = false;
+        } else {
+            recordings.draw(machine, ticks, poseStack, buffers, (pose, mesh) -> drawFormed(machine, partialTick, pose, mesh, packedLight, packedOverlay));
+        }
+    }
+
+    /** The whole machine as it is now; from afar the result is kept and drawn again for a few ticks. */
+    protected void drawFormed(MultiblockMachineBlockEntity machine, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
+                              int packedLight, int packedOverlay) {
+        super.render(machine, partialTick, poseStack, buffers, packedLight, packedOverlay);
+        portsBesideTheModel(machine, poseStack, buffers);
     }
 
     /** A port the model does not draw shows as the block it is, so that the player finds its mouth. */
@@ -106,6 +127,14 @@ public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachin
         }
     }
 
+    /** In the world the pose starts at the camera. The cubes are opaque, so a face turned away from it is always behind another one. */
+    @Override
+    public void createVerticesOfQuad(GeoQuad quad, Matrix4f pose, Vector3f normal, VertexConsumer buffer, int packedLight, int packedOverlay, int colour) {
+        if (!skipsHiddenFaces || normal.dot(pose.transformPosition(quad.vertices()[0].position(), corner)) < 0) {
+            super.createVerticesOfQuad(quad, pose, normal, buffer, packedLight, packedOverlay, colour);
+        }
+    }
+
     /** The model's firebox gives way to the port that took its place, which stays a block of its own (Create). */
     @Override
     public void renderRecursively(PoseStack poseStack, MultiblockMachineBlockEntity machine, GeoBone bone, RenderType renderType, MultiBufferSource buffers,
@@ -138,6 +167,11 @@ public class MultiblockMachineRenderer extends GeoBlockRenderer<MultiblockMachin
     @Override
     public AABB getRenderBoundingBox(MultiblockMachineBlockEntity machine) {
         return machine.bounds();
+    }
+
+    @Override
+    public int getViewDistance() {
+        return MachineDetail.viewDistance();
     }
 
     @Override

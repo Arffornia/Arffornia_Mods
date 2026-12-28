@@ -32,7 +32,6 @@ public class InjectorRenderer extends BuiltBlocksRenderer<InjectorBlockEntity> {
     private static final float HALF_WIDTH = 0.07F;
     private static final int VALID = 0x70F4F8FF;
     private static final int INVALID = 0x90FF3030;
-    private static final int VIEW_DISTANCE = 192;
 
     private final Map<InjectorBlockEntity, BeamEffects> effects = new WeakHashMap<>();
 
@@ -151,14 +150,9 @@ public class InjectorRenderer extends BuiltBlocksRenderer<InjectorBlockEntity> {
         }
     }
 
-    @Override
-    public int getViewDistance() {
-        return VIEW_DISTANCE;
-    }
-
     /** By the ring's box, not the Injector's position: a far side of a big ring is up to 128 blocks from it. */
     @Override
     public boolean shouldRender(InjectorBlockEntity injector, Vec3 camera) {
-        return injector.bounds().distanceToSqr(camera) < (double) VIEW_DISTANCE * VIEW_DISTANCE;
+        return injector.bounds().distanceToSqr(camera) < (double) getViewDistance() * getViewDistance();
     }
 }

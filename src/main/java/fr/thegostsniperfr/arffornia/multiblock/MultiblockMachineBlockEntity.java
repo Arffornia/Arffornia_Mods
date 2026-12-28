@@ -27,11 +27,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -82,6 +85,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
     private boolean burning;
     private int ticksSinceBurning = IDLE_AFTER_TICKS;
     private boolean blocked;
+    private long relitAt = -1;
     private boolean legacyLayout;
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private int fireboxes;
@@ -338,13 +342,14 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         ticksSinceBurning = burnLeft > 0 ? 0 : Math.min(ticksSinceBurning + 1, IDLE_AFTER_TICKS);
         boolean looksBurning = ticksSinceBurning < IDLE_AFTER_TICKS;
         boolean looksBlocked = !looksWorking && status() == MachineStatus.OUTPUT_FULL;
-        if (looksWorking != working || looksBurning != burning || looksBlocked != blocked) {
-            working = looksWorking;
-            burning = looksBurning;
-            blocked = looksBlocked;
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-        }
+        boolean looksOther = looksWorking != working || looksBurning != burning || looksBlocked != blocked;
+        working = looksWorking;
+        burning = looksBurning;
+        blocked = looksBlocked;
         showFire(level);
+        if (looksOther) {
+            sendState();
+        }
     }
 
     /** A machine whose block has {@link BlockStateProperties#LIT} gives light while its fire burns. */
@@ -352,6 +357,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         BlockState state = getBlockState();
         if (state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT) != hot()) {
             level.setBlock(worldPosition, state.setValue(BlockStateProperties.LIT, hot()), Block.UPDATE_CLIENTS);
+            relitAt = level.getGameTime();
         }
     }
 
@@ -531,9 +537,6 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         kineticDrives = List.copyOf(drives);
         mirrored = tag.getBoolean("mirrored");
         units = Math.max(1, tag.getInt("units"));
-        working = tag.getBoolean("working");
-        burning = tag.getBoolean("burning");
-        blocked = tag.getBoolean("blocked");
         fireboxes = Math.max(0, tag.getInt("fireboxes"));
         burnLeft = Math.max(0, tag.getInt("burnLeft"));
         burnTotal = Math.max(burnLeft, tag.getInt("burnTotal"));
@@ -544,6 +547,7 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         fluidTank.setCapacity(hasFluidOutput ? fluidOutputCapacity() : 0);
         fluidTank.readFromNBT(registries, tag.getCompound("fluidTank"));
         legacyLayout = layoutVersion() > 1 && tag.getInt(LAYOUT_TAG) < layoutVersion() && !parts.isEmpty();
+        readState(tag, registries);
     }
 
     private static CompoundTag wrap(Tag entry) {
@@ -552,19 +556,62 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return holder;
     }
 
+    /** Everything a client needs, for one that starts to see this machine; {@link #sendState} keeps it up to date. */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         tag.put("original", NbtUtils.writeBlockState(original));
-        // half the bytes of the saved form: this goes out each time the machine starts or stops
+        // half the bytes of the saved form
         tag.putLongArray(PACKED_PARTS_TAG, parts.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putBoolean("mirrored", mirrored);
         tag.putInt("units", units);
+        tag.putInt("fireboxes", fireboxes);
+        writeState(tag, registries);
+        return tag;
+    }
+
+    /** What changes for clients while the machine is formed. Its layout does not: it goes with {@link #getUpdateTag} only. */
+    protected void writeState(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putBoolean("working", working);
         tag.putBoolean("burning", burning);
         tag.putBoolean("blocked", blocked);
-        tag.putInt("fireboxes", fireboxes);
-        return tag;
+    }
+
+    /** Reads {@link #writeState}; also called with a save, which has none of it. */
+    protected void readState(CompoundTag tag, HolderLookup.Provider registries) {
+        working = tag.getBoolean("working");
+        burning = tag.getBoolean("burning");
+        blocked = tag.getBoolean("blocked");
+    }
+
+    /**
+     * Sends {@link #writeState} to the players whose client has this chunk. One whose chunk is still on its way is left
+     * out: the chunk is written when it leaves, with the state of that moment.
+     */
+    protected final void sendState() {
+        // the game sends the whole machine along with its changed block
+        if (!(level instanceof ServerLevel server) || relitAt == server.getGameTime()) {
+            return;
+        }
+        List<ServerPlayer> watching = server.getChunkSource().chunkMap.getPlayers(new ChunkPos(worldPosition), false);
+        if (watching.isEmpty()) {
+            return;
+        }
+        Packet<?> packet = ClientboundBlockEntityDataPacket.create(this, (machine, registries) -> {
+            CompoundTag tag = new CompoundTag();
+            writeState(tag, registries);
+            return tag;
+        });
+        watching.forEach(player -> player.connection.send(packet));
+    }
+
+    @Override
+    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
+        if (packet.getTag().contains(PACKED_PARTS_TAG)) {
+            super.onDataPacket(connection, packet, registries);
+        } else {
+            readState(packet.getTag(), registries);
+        }
     }
 
     @Override

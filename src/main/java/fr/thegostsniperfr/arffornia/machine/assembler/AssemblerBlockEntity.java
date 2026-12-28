@@ -15,7 +15,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -122,7 +121,7 @@ public class AssemblerBlockEntity extends MultiblockMachineBlockEntity {
             shownInputs = inputs;
             shownResult = result;
             shownOutput = output;
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            sendState();
         }
     }
 
@@ -140,14 +139,21 @@ public class AssemblerBlockEntity extends MultiblockMachineBlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
+    protected void writeState(CompoundTag tag, HolderLookup.Provider registries) {
+        super.writeState(tag, registries);
         ListTag inputs = new ListTag();
         shownInputs.forEach(stack -> inputs.add(stack.saveOptional(registries)));
         tag.put("shownInputs", inputs);
         tag.put("shownResult", shownResult.saveOptional(registries));
         tag.put("shownOutput", shownOutput.saveOptional(registries));
-        return tag;
+    }
+
+    @Override
+    protected void readState(CompoundTag tag, HolderLookup.Provider registries) {
+        super.readState(tag, registries);
+        shownInputs = tag.getList("shownInputs", Tag.TAG_COMPOUND).stream().map(entry -> ItemStack.parseOptional(registries, (CompoundTag) entry)).toList();
+        shownResult = ItemStack.parseOptional(registries, tag.getCompound("shownResult"));
+        shownOutput = ItemStack.parseOptional(registries, tag.getCompound("shownOutput"));
     }
 
     @Nullable
@@ -166,8 +172,5 @@ public class AssemblerBlockEntity extends MultiblockMachineBlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         fluidInput.readFromNBT(registries, tag.getCompound("fluidInput"));
-        shownInputs = tag.getList("shownInputs", Tag.TAG_COMPOUND).stream().map(entry -> ItemStack.parseOptional(registries, (CompoundTag) entry)).toList();
-        shownResult = ItemStack.parseOptional(registries, tag.getCompound("shownResult"));
-        shownOutput = ItemStack.parseOptional(registries, tag.getCompound("shownOutput"));
     }
 }

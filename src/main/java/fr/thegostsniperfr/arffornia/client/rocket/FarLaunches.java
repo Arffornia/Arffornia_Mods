@@ -6,7 +6,6 @@ import fr.thegostsniperfr.arffornia.network.ClientboundFarLaunchPacket;
 import fr.thegostsniperfr.arffornia.rocket.FarView;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
@@ -31,7 +30,7 @@ final class FarLaunches {
     private static final double TOLD_UNTIL = 3;
     private static final int TICKS_PER_HINT = 20;
 
-    private record Flight(ClientboundFarLaunchPacket launch, ClientLevel level, RocketView view) {
+    private record Flight(ClientboundFarLaunchPacket launch, Object level, RocketView view) {
     }
 
     private static final List<Flight> flights = new ArrayList<>();
@@ -41,6 +40,10 @@ final class FarLaunches {
     }
 
     static void add(ClientboundFarLaunchPacket launch) {
+        add(launch, Minecraft.getInstance().level);
+    }
+
+    static void add(ClientboundFarLaunchPacket launch, Object level) {
         RocketView view = new RocketView(launch.post(), launch.facing());
         for (Flight flight : flights) {
             if (flight.launch().post().equals(launch.post()) && flight.launch().show().leverTick() == launch.show().leverTick()) {
@@ -49,7 +52,16 @@ final class FarLaunches {
             }
         }
         flights.removeIf(flight -> flight.launch().post().equals(launch.post()));
-        flights.add(new Flight(launch, Minecraft.getInstance().level, view));
+        flights.add(new Flight(launch, level, view));
+    }
+
+    /** Forgets what another world holds and what is over. */
+    static void forget(Object level, double tick) {
+        flights.removeIf(flight -> flight.level() != level || isOver(flight.launch(), tick));
+    }
+
+    static boolean isEmpty() {
+        return flights.isEmpty();
     }
 
     static List<RocketView> shown() {
@@ -67,7 +79,7 @@ final class FarLaunches {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        flights.removeIf(flight -> flight.level() != mc.level || isOver(flight.launch(), tick));
+        forget(mc.level, tick);
         shown.clear();
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         for (Flight flight : flights) {
@@ -75,7 +87,7 @@ final class FarLaunches {
             BlockPos post = flight.launch().post();
             // The site's own scene, or nothing if someone took it down.
             boolean isNear = mc.level.getChunkSource().hasChunk(SectionPos.blockToSectionCoord(post.getX()), SectionPos.blockToSectionCoord(post.getZ()));
-            if (isNear || !FarView.isInRange(eye.x - post.getX(), eye.z - post.getZ())) {
+            if (!FarView.isFromAfar(isNear, eye.x - post.getX(), eye.z - post.getZ())) {
                 continue;
             }
             double before = view.seconds;

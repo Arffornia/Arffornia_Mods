@@ -46,6 +46,11 @@ public final class FarView {
         return dx * dx + dz * dz <= (double) RANGE * RANGE;
     }
 
+    /** Whether a client draws and tells a launch itself: it left the site, or never had it, and is still in range. */
+    public static boolean isFromAfar(boolean hasSite, double dx, double dz) {
+        return !hasSite && isInRange(dx, dz);
+    }
+
     /** From the ignition to the last smoke of the climb, or to the landing of the boosters. The site itself is never drawn, so nothing may stand on it. */
     public static boolean isShown(RocketMotion.Timing timing, double seconds) {
         return seconds >= timing.ignition && seconds < lastSecond(timing);

@@ -132,4 +132,10 @@ class FarViewTest {
 
         assertTrue(depth > -1 && depth < 1, "at " + depth);
     }
+
+    @ParameterizedTest
+    @CsvSource({"false, 500, true", "true, 100, false", "false, 5000, false"})
+    void theFarRocketGivesWayToTheSiteAndEndsWithTheRange(boolean hasSite, double blocks, boolean isExpected) {
+        assertEquals(isExpected, FarView.isFromAfar(hasSite, blocks, 0));
+    }
 }

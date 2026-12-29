@@ -10,14 +10,14 @@ import java.util.Optional;
  * the left edge and the menu to the right edge: a wide window shows more of the place behind, never black bars.
  */
 record TitleLayout(float k, float width, float height, boolean small, int texel, float unit, float menuX, float menuY) {
-    /** Plate sizes in plate pixels: the six outer tiles, Play, the visible thickness and the key ring around a plate. */
-    static final int SMALL_W = 74, SMALL_H = 64, BIG_W = 88, BIG_H = 76, DEPTH = 4, RING = 3;
+    /** Plate sizes in plate pixels: every tile and its visible thickness. */
+    static final int PLATE_W = 74, PLATE_H = 64, DEPTH = 4;
     static final float MARGIN = 96;
     /** The left column's scale against the design, held at its upper left corner. */
     static final float COLUMN_SCALE = 0.92f, COLUMN_TOP = 62;
     private static final int SMALL_WINDOW = 600;
     private static final Object[][] RINGED = {
-            { "single", 0, -77 }, { "mile", 69, -37 }, { "mods", 69, 37 }, { "options", 0, 77 }, { "quit", -69, 37 }, { "news", -69, -37 } };
+            { "single", 0, -72 }, { "mile", 62, -36 }, { "mods", 62, 36 }, { "options", 0, 72 }, { "quit", -62, 36 }, { "news", -62, -36 } };
 
     record Tile(String id, float x, float y, float w, float h) {
         boolean contains(double px, double py) {
@@ -36,7 +36,7 @@ record TitleLayout(float k, float width, float height, boolean small, int texel,
         // Every plate pixel covers a whole number of screen pixels, so the plates stay sharp in any window.
         int texel = Math.max(1, Math.round(4 * k));
         float unit = texel / k, width = w / k, height = h / k;
-        float x = width - 122 * unit - Math.min(260, (width - 1920) * 0.2f), y = height / 2 - (small ? 0 : 5 * unit);
+        float x = width - 115 * unit - Math.min(260, (width - 1920) * 0.2f), y = height / 2 - (small ? 0 : 5 * unit);
         return new TitleLayout(k, width, height, small, texel, unit, Math.round(x * k) / k, Math.round(y * k) / k);
     }
 
@@ -47,9 +47,9 @@ record TitleLayout(float k, float width, float height, boolean small, int texel,
 
     List<Tile> tiles() {
         List<Tile> tiles = new ArrayList<>();
-        tiles.add(new Tile("play", menuX, menuY, BIG_W * unit, BIG_H * unit));
+        tiles.add(new Tile("play", menuX, menuY, PLATE_W * unit, PLATE_H * unit));
         for (Object[] t : RINGED) {
-            tiles.add(new Tile((String) t[0], menuX + (int) t[1] * unit, menuY + (int) t[2] * unit, SMALL_W * unit, SMALL_H * unit));
+            tiles.add(new Tile((String) t[0], menuX + (int) t[1] * unit, menuY + (int) t[2] * unit, PLATE_W * unit, PLATE_H * unit));
         }
         return tiles;
     }

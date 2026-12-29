@@ -45,7 +45,7 @@ public class ArfTitleScreen extends Screen {
     static final String TEST_CLOCK = "arffornia.screens.testClock";
     private static final float SLIDE_SECONDS = 20, FADE_SECONDS = 0.9f;
     private static final int INK = TitleScenery.INK, MUTED = TitleScenery.MUTED, ORANGE = TitleScenery.ORANGE, AMBER = TitleScenery.AMBER,
-            DARK = 0xff1a0900, GOLD = 0xffffcf7a, TEAL = 0xff35dccb, COPPER = 0xffffb969, TEXT_SHADOW = 0xb3080409;
+            DARK = 0xff1a0900, GOLD = 0xffffcf7a, TEXT_SHADOW = 0xb3080409;
     private static final int[] KEY = TitleScenery.KEY, LIT = TitleScenery.LIT;
 
     /** When the loading window showed its first picture, 0 without that window. */
@@ -313,7 +313,8 @@ public class ArfTitleScreen extends Screen {
         ease(dt);
         TitleScenery.night(c, layout);
         drawPlaces(c, now, t);
-        TitleScenery.veil(c, layout, t);
+        TitleScenery.veil(c, layout, 1);
+        TitleScenery.dust(c, layout, t);
         drawMenu(c, now, t, opened);
         TitleScenery.column(c, () -> {
             drawBrand(c, splash, t, opened);
@@ -381,7 +382,7 @@ public class ArfTitleScreen extends Screen {
         List<Tile> tiles = layout.tiles();
         float u = layout.unit();
         for (Tile tile : tiles) {
-            if (arrival(tiles.indexOf(tile), opened) > 0) plate(c, size(tile) + "_shadow", tile.x() - tile.w() / 2, tile.y() - tile.h() / 2 + 8 * u);
+            if (arrival(tiles.indexOf(tile), opened) > 0) new TitlePlate(c, tile.x(), tile.y(), TitleLayout.PLATE_W, TitleLayout.PLATE_H, u, TitlePlate.Look.STONE).shadow();
         }
         List<Tile> order = new ArrayList<>(tiles);
         order.sort(Comparator.<Tile, Boolean>comparing(tile -> tile.id().equals(current)).thenComparing(Tile::y));
@@ -396,35 +397,22 @@ public class ArfTitleScreen extends Screen {
     }
 
     private void drawTile(TitleCanvas c, Tile tile, long now, float t, float arrival) {
-        boolean on = tile.id().equals(current), play = tile.play(), off = play && status.serverState() == TitleStatus.Server.OFFLINE, lit = on && !off;
-        String style = size(tile) + '_' + (off ? on ? "offLit" : "off" : on ? "lit" : play ? "calm" : "dark");
+        boolean on = tile.id().equals(current), play = tile.play(), off = play && status.serverState() == TitleStatus.Server.OFFLINE;
         float u = layout.unit(), v = u / 4, hovered = hover.getOrDefault(tile.id(), 0f), pressed = on ? 1 - TitleScenery.clamp((now - pressedAt) / 160f, 0, 1) : 0;
         // Plates move by whole plate pixels.
         int rise = Math.round(2 * hovered * (1 - pressed) - 3 * pressed - (1 - overshoot(arrival)) * 12);
-        float left = tile.x() - tile.w() / 2, y = tile.y() - rise * u, top = y - tile.h() / 2;
-        if (on && byKeyboard) plate(c, size(tile) + "_ring", left - TitleLayout.RING * u, top - TitleLayout.RING * u);
-        for (int i = TitleLayout.DEPTH + rise; i > 0; i--) plate(c, style + "_side", left, top + i * u);
-        plate(c, style, left, top);
+        float y = tile.y() - rise * u, top = y - tile.h() / 2;
+        TitlePlate.Look look = off ? on ? TitlePlate.Look.OFF_CHOSEN : TitlePlate.Look.OFF : on ? TitlePlate.Look.CHOSEN : play ? TitlePlate.Look.PLAY : TitlePlate.Look.STONE;
+        TitlePlate plate = new TitlePlate(c, tile.x(), y, TitleLayout.PLATE_W, TitleLayout.PLATE_H, u, look);
+        if (on && byKeyboard) plate.ring(TitleLayout.DEPTH + rise, INK);
+        plate.base(TitleLayout.DEPTH + rise);
         drawStage(c, tile, y, hovered, !off && (play || on) ? t : 0, off ? 0.55f : 1);
-        plate(c, style + "_lip", left, top);
+        int[] stone = TitleTextures.art().plates().get("small_dark_lip");
+        plate.lip(TitleTextures.id(TitleTextures.PLATES), 512, stone[0], stone[1]);
 
-        if (play) {
-            String label = label("play").toUpperCase(Locale.ROOT);
-            float size = (off ? 30 : 43) * v, tracking = 0.12f, sign = off ? 0 : 28 * v, w = c.trackedWidth(label, TitleCanvas.ACTION, size, 0, tracking);
-            float labelY = y + (layout.small() ? 94 : 85) * v, signX = tile.x() - (w + sign) / 2 + 8 * v, r = 12 * v;
-            int colour = off ? INK : lit ? DARK : COPPER;
-            if (!off) c.poly(colour, signX - r * 0.55f, labelY - r, signX + r, labelY, signX - r * 0.55f, labelY + r);
-            c.text(label, TitleCanvas.ACTION, size, 0, tile.x() + sign / 2, labelY, colour, Align.CENTER, tracking, 0);
-            if (!layout.small()) {
-                String line = fit(c, subtitle("play"), TitleCanvas.STRONG, 17 * v, 226 * v);
-                c.text(line, TitleCanvas.STRONG, 17 * v, 0, tile.x(), y + 113 * v, off ? GOLD : lit ? 0xff3a1500 : 0xfff0d3bd, Align.CENTER);
-            }
-            return;
-        }
         String line = layout.small() ? "" : subtitle(tile.id());
-        c.text(label(tile.id()), TitleCanvas.DISPLAY, 25 * v, layout.atLeast(layout.texel() == 1 ? 10 : 12), tile.x(), y + (line.isEmpty() ? 79 : 70) * v, lit ? DARK : INK, Align.CENTER);
-        String family = lit ? TitleCanvas.STRONG : TitleCanvas.BODY;
-        c.text(fit(c, line, family, 17.5f * v, 180 * v), family, 17.5f * v, 0, tile.x(), y + 92 * v, lit ? 0xff3a1500 : 0xffeadfe7, Align.CENTER);
+        c.text(label(tile.id()), TitleCanvas.DISPLAY, 25 * v, layout.atLeast(layout.texel() == 1 ? 10 : 12), tile.x(), y + (line.isEmpty() ? 79 : 70) * v, INK, Align.CENTER);
+        c.text(fit(c, line, TitleCanvas.BODY, 17.5f * v, 180 * v), TitleCanvas.BODY, 17.5f * v, 0, tile.x(), y + 92 * v, off ? GOLD : 0xffeadfe7, Align.CENTER);
         ArfforniaApiDtos.NewsHeadline headline = status.news();
         if (tile.id().equals("news") && layout.k() >= 0.4f && headline != null && headline.id() != ClientConfig.TITLE_NEWS_SEEN.get()) {
             String chip = tr("gui.arffornia.title.news.new");
@@ -432,17 +420,6 @@ public class ArfTitleScreen extends Screen {
             TitleScenery.block(c, x - w / 2, chipY - h / 2, w, h, LIT);
             c.text(chip, TitleCanvas.DISPLAY, 15, layout.atLeast(10), x, chipY, DARK, Align.CENTER, 0.05f, 0);
         }
-    }
-
-    private static String size(Tile tile) {
-        return tile.play() ? "big" : "small";
-    }
-
-    private void plate(TitleCanvas c, String name, float x, float y) {
-        int[] r = TitleTextures.art().plates().get(name);
-        float u = layout.unit(), k = layout.k(), sheet = 512;
-        c.image(TitleTextures.id(TitleTextures.PLATES), Math.round(x * k) / k, Math.round(y * k) / k, r[2] * u, r[3] * u,
-                r[0] / sheet, r[1] / sheet, (r[0] + r[2]) / sheet, (r[1] + r[3]) / sheet, 1);
     }
 
     /** The small stage stands on the plate, its base as wide as the recess. */
@@ -567,9 +544,7 @@ public class ArfTitleScreen extends Screen {
         if (splash == null) return;
         float cx = TitleScenery.splashX(word), cy = TitleScenery.splashY(splash);
         splashLeft = cx - splash.halfWidth();
-        // The loading window already shows the line of the day.
-        boolean there = instant() || afterLoading && LOADING_START != 0 && !cachedMotd.isEmpty();
-        float alpha = there ? 1 : TitleScenery.clamp((opened - 0.9f) / 0.3f, 0, 1), pulse = still() ? 1 : SplashLayout.pulse(t);
+        float alpha = instant() ? 1 : TitleScenery.clamp((opened - 0.9f) / 0.3f, 0, 1), pulse = still() ? 1 : SplashLayout.pulse(t);
         splashPicture.draw(c, c.x(cx), c.y(cy), pulse, alpha);
     }
 
@@ -641,10 +616,10 @@ public class ArfTitleScreen extends Screen {
     }
 
     private static void frame(TitleCanvas c, float x, float y, float w, float h) {
-        c.rect(x, y, w, 3, TEAL);
-        c.rect(x, y + h - 3, w, 3, TEAL);
-        c.rect(x, y, 3, h, TEAL);
-        c.rect(x + w - 3, y, 3, h, TEAL);
+        c.rect(x, y, w, 3, INK);
+        c.rect(x, y + h - 3, w, 3, INK);
+        c.rect(x, y, 3, h, INK);
+        c.rect(x + w - 3, y, 3, h, INK);
     }
 
     private void drawFooter(TitleCanvas c) {

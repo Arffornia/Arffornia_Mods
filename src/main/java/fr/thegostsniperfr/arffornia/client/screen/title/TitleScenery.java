@@ -84,14 +84,21 @@ final class TitleScenery {
         return TitlePen.alpha(alpha, v << 16 | Math.round(v * 0.95f) << 8 | v);
     }
 
-    static void veil(TitlePen c, TitleLayout layout, float t) {
+    /** Darkens the place where the title screen's texts stand; {@code strength} 1 is that screen's own. */
+    static void veil(TitlePen c, TitleLayout layout, float strength) {
+        if (strength <= 0) return;
         float w = layout.width(), h = layout.height(), m = layout.menuX() - 440;
-        c.gradient(0, 0, w, 420, night(0.76f), night(0), false);
-        c.glow(0, 180, 860, NIGHT, 0.5f);
-        c.glow(280, 340, 520, NIGHT, 0.74f);
-        c.gradient(m - 260, 0, 420, h, night(0), night(0.36f), true);
-        c.gradient(m + 160, 0, w - m - 160, h, night(0.36f), night(0.42f), true);
-        c.gradient(0, h - 220, w, 220, night(0), night(0.9f), false);
+        c.gradient(0, 0, w, 420, night(0.76f * strength), night(0), false);
+        c.glow(0, 180, 860, NIGHT, 0.5f * strength);
+        c.glow(280, 340, 520, NIGHT, 0.74f * strength);
+        c.gradient(m - 260, 0, 420, h, night(0), night(0.36f * strength), true);
+        c.gradient(m + 160, 0, w - m - 160, h, night(0.36f * strength), night(0.42f * strength), true);
+        c.gradient(0, h - 220, w, 220, night(0), night(0.9f * strength), false);
+    }
+
+    /** Warm specks that rise over the place. */
+    static void dust(TitlePen c, TitleLayout layout, float t) {
+        float w = layout.width(), h = layout.height();
         for (int i = 0; i < 26; i++) {
             float u = (hash(i, 1) + t * (0.008f + 0.01f * hash(i, 2))) % 1, size = hash(i, 4) > 0.7f ? 5 : 3;
             c.rect(hash(i, 3) * w + (float) Math.sin(t * 0.3 + i) * 26, (1 - u) * h, size, size, TitlePen.alpha(0.34f * (float) Math.sin(u * Math.PI), 0xffd6a0));

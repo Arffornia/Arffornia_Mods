@@ -126,27 +126,22 @@ final class EarlyFont implements AutoCloseable {
         return width;
     }
 
-    /** Emits the quads of one line that starts at ({@code left}, {@code baseline}), turned by {@code degrees} and scaled around (cx, cy). */
-    void draw(SimpleBufferBuilder bb, String text, float left, float baseline, int colour, float cx, float cy, float degrees, float scale) {
-        float c = (float) Math.cos(Math.toRadians(degrees)) * scale, n = (float) Math.sin(Math.toRadians(degrees)) * scale, x = left - cx, y = baseline - cy;
+    /** Emits the quads of one line that starts at ({@code left}, {@code baseline}). */
+    void draw(SimpleBufferBuilder bb, String text, float left, float baseline, int colour) {
+        float x = left, size = atlasSize;
         for (int cp : text.codePoints().toArray()) {
             Glyph g = glyphs.get(plain(cp));
             if (g == null) continue;
             if (g.w() > 0) {
-                // A pixel of the empty gap around, so that turned letters have soft edges.
-                float x0 = x + g.left() - 1, y0 = y + g.top() - 1, x1 = x0 + g.w() + 2, y1 = y0 + g.h() + 2, s = atlasSize;
-                float u0 = (g.u() - 1) / s, v0 = (g.v() - 1) / s, u1 = (g.u() + g.w() + 1) / s, v1 = (g.v() + g.h() + 1) / s;
-                corner(bb, x0, y0, cx, cy, c, n, u0, v0, colour);
-                corner(bb, x1, y0, cx, cy, c, n, u1, v0, colour);
-                corner(bb, x0, y1, cx, cy, c, n, u0, v1, colour);
-                corner(bb, x1, y1, cx, cy, c, n, u1, v1, colour);
+                float x0 = x + g.left(), y0 = baseline + g.top(), x1 = x0 + g.w(), y1 = y0 + g.h();
+                float u0 = g.u() / size, v0 = g.v() / size, u1 = (g.u() + g.w()) / size, v1 = (g.v() + g.h()) / size;
+                bb.pos(x0, y0).tex(u0, v0).colour(colour).endVertex();
+                bb.pos(x1, y0).tex(u1, v0).colour(colour).endVertex();
+                bb.pos(x0, y1).tex(u0, v1).colour(colour).endVertex();
+                bb.pos(x1, y1).tex(u1, v1).colour(colour).endVertex();
             }
             x += g.advance();
         }
-    }
-
-    private static void corner(SimpleBufferBuilder bb, float dx, float dy, float cx, float cy, float c, float n, float u, float v, int colour) {
-        bb.pos(cx + dx * c - dy * n, cy + dx * n + dy * c).tex(u, v).colour(colour).endVertex();
     }
 
     @Override

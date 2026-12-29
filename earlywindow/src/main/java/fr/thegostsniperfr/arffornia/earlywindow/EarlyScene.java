@@ -16,9 +16,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The title screen before its menu: the same place, veil, brand and line of the day at the same pixels
- * ({@link TitleScenery}), and a progress block where the menu puts its place switch. When the title screen opens behind
- * this window, only the block goes and the plates come.
+ * The title screen's place, at the same pixels, under the loading screen's own logo, line of the day, progress bar and
+ * texts, whose places are given in an 854x480 window. When the title screen is ready behind this window, these leave and
+ * only the place stays.
  */
 final class EarlyScene implements AutoCloseable {
     static final String FIRST_FRAME_MARKER = "[arffornia-earlywindow] FIRST_FRAME";
@@ -27,7 +27,12 @@ final class EarlyScene implements AutoCloseable {
     /** Test hook: told the start and end (nanoTime) of every paint. */
     static volatile java.util.function.BiConsumer<Long, Long> paintProbe;
     private static final String NAME = "ARFFORNIA";
-    private static final float BAR_WIDTH = 760, PADDING = 20, FILL_INSET = 4, TEXT = 25, READY_SHOWN = 0.5f, LEAVING = 0.35f, SPLASH_MEASURE = 48;
+    private static final float WIDTH = 854, HEIGHT = 480, BRAND_X = 240, BRAND_Y = 320, BRAND_W = 374, BRAND_H = 104;
+    private static final float BAR_X = 252, BAR_Y = 416, BAR_W = 350, BAR_H = 4, MOTD_MAX_WIDTH = 760;
+    /** From the top of a line of Chakra Petch to the middle of its capitals, in em. */
+    private static final float MIDDLE = 0.992f - 0.35f;
+    private static final int PEACH = 0xffb36b, EMBER = 0xe0703c, STATUS = 0xa89fa6;
+    private static final float READY_SHOWN = 0.5f, LEAVING = 0.35f;
 
     private record Shot(Path file, CompletableFuture<Path> done) {}
 
@@ -40,7 +45,6 @@ final class EarlyScene implements AutoCloseable {
     private final EarlyPictures pictures;
     private final EarlyPen pen;
     @Nullable private TitleLayout layout;
-    @Nullable private SplashLayout splash;
     private int width, height;
     private float shown = LoadingProgress.LAUNCHER_SHARE, lastPaint;
     private boolean firstFrameAnnounced;
@@ -80,19 +84,12 @@ final class EarlyScene implements AutoCloseable {
         if (pictures.place() != null) {
             TitleScenery.place(pen, layout, pictures.name(), pictures.place(), pictures, 0, 0, still, t, 1);
         }
-        TitleScenery.veil(pen, layout, t);
-        TitleScenery.column(pen, () -> {
-            TitleScenery.brand(pen, layout, eyebrow, pictures.word(), pictures);
-            if (pictures.id(TitleScenery.WORD) == 0) {
-                pen.text(NAME, TitlePen.DISPLAY, 124, 0, TitleLayout.MARGIN, TitleLayout.COLUMN_TOP + 91, TitleScenery.AMBER, TitlePen.Align.LEFT);
-            }
-            if (splash != null) {
-                pen.splash(splash, TitleScenery.splashX(pictures.word()), TitleScenery.splashY(splash), still ? 1 : SplashLayout.pulse(t));
-            }
-        });
         long ready = Long.getLong(TitleScenery.MENU_READY, 0);
-        loading(progress.update(bars(), now), now, ready == 0 ? 0 : (System.nanoTime() - ready) / 1e9f);
-        TitleScenery.disclaimer(pen, layout, strings.get("gui.arffornia.title.disclaimer"));
+        float waiting = ready == 0 ? 0 : (System.nanoTime() - ready) / 1e9f, there = 1 - TitleScenery.clamp((waiting - READY_SHOWN) / LEAVING, 0, 1);
+        TitleScenery.veil(pen, layout, 1 - there);
+        veil(there);
+        TitleScenery.dust(pen, layout, t);
+        loading(progress.update(bars(), now), now, waiting > 0, there);
         pen.end();
         glActiveTexture(unit);
         announceFirstFrame();
@@ -113,30 +110,52 @@ final class EarlyScene implements AutoCloseable {
         height = h;
         layout = TitleLayout.of(w, h);
         pen.forgetFonts();
-        splash = motd.isEmpty() ? null : SplashLayout.of(motd, s -> pen.width(s, TitlePen.DISPLAY, (int) SPLASH_MEASURE) / SPLASH_MEASURE);
     }
 
-    /** {@code ready}: seconds since the menu waits behind. The plate then says so and leaves before the place switch comes up in its place. */
-    private void loading(LoadingProgress.Snapshot snap, float now, float ready) {
-        if (ready > 0) snap = new LoadingProgress.Snapshot(LoadingProgress.Stage.READY, 1, 0, 0);
-        float leaving = TitleScenery.clamp((ready - READY_SHOWN) / LEAVING, 0, 1);
-        if (leaving == 1) return;
-        shown = still || EarlyClock.frozen() || ready > 0 ? snap.fraction() : shown + (snap.fraction() - shown) * (1 - (float) Math.exp((lastPaint - now) * 8));
+    /** Dark enough under the texts for every place, and clear over its machines. */
+    private void veil(float strength) {
+        float w = layout.width(), h = layout.height();
+        pen.rect(0, 0, w, h, TitleScenery.night(0.25f * strength));
+        pen.gradient(0, h * 0.38f, w, h * 0.26f, TitleScenery.night(0), TitleScenery.night(0.8f * strength), false);
+        pen.gradient(0, h * 0.64f, w, h * 0.36f, TitleScenery.night(0.8f * strength), TitleScenery.night(0.92f * strength), false);
+    }
+
+    private void loading(LoadingProgress.Snapshot snap, float now, boolean ready, float alpha) {
+        if (alpha == 0) return;
+        if (ready) snap = new LoadingProgress.Snapshot(LoadingProgress.Stage.READY, 1, 0, 0);
+        shown = still || EarlyClock.frozen() || ready ? snap.fraction() : shown + (snap.fraction() - shown) * (1 - (float) Math.exp((lastPaint - now) * 8));
         lastPaint = now;
-        TitleLayout.Bar place = layout.bar(0, 0);
-        // A plate that stands on the place switch's lower edge: the texts stay readable over any machine behind.
-        float x = place.x(), bottom = place.y() + place.h(), h = 2 * place.h();
-        if (!still) bottom += Math.round(leaving * leaving * (layout.height() - bottom + h) * layout.k()) / layout.k();
-        float capitals = 0.7f * Math.max(TEXT, layout.atLeast(13) / layout.k()), groove = h * 0.3f, padding = (h * 0.56f - capitals) / 2, y = bottom - h, line = y + padding + capitals / 2;
-        float grooveX = x + PADDING, grooveY = bottom - padding - groove, room = BAR_WIDTH - 2 * PADDING, fill = (room - 2 * FILL_INSET) * shown;
-        String stage = strings.get(snap.stage().key());
-        if (snap.total() > 0) stage = strings.get("gui.arffornia.loading.count", stage, snap.current(), snap.total());
-        TitleScenery.block(pen, x, y, BAR_WIDTH, h, TitleScenery.KEY);
-        pen.text(stage, TitlePen.DISPLAY, TEXT, layout.atLeast(13), grooveX, line, TitleScenery.INK, TitlePen.Align.LEFT);
-        pen.text(strings.get("gui.arffornia.loading.percent", (int) (shown * 100 + 0.5f)), TitlePen.DISPLAY, TEXT, layout.atLeast(13), grooveX + room, line,
-                TitleScenery.AMBER, TitlePen.Align.RIGHT);
-        pen.rect(grooveX, grooveY, room, groove, TitleScenery.KEY[0]);
-        if (fill * pen.k >= 2) TitleScenery.block(pen, grooveX + FILL_INSET, grooveY + FILL_INSET, fill, groove - 2 * FILL_INSET, TitleScenery.LIT);
+        pen.k = Math.min(width / WIDTH, height / HEIGHT);
+        pen.ox = (width - WIDTH * pen.k) / 2;
+        pen.oy = (height - HEIGHT * pen.k) / 2;
+
+        pen.image(pictures.id(EarlyPictures.BRAND), BRAND_X, BRAND_Y, BRAND_W, BRAND_H, alpha);
+        if (pictures.id(EarlyPictures.BRAND) == 0) {
+            pen.text(NAME, TitlePen.DISPLAY, 44, 0, WIDTH / 2, 354, TitlePen.alpha(alpha, PEACH), TitlePen.Align.CENTER);
+        }
+        if (BAR_W * shown >= 1) {
+            pen.gradient(BAR_X, BAR_Y, BAR_W * shown, BAR_H, TitlePen.alpha(alpha, PEACH), TitlePen.alpha(alpha, mix(PEACH, EMBER, shown)), true);
+        }
+        line(eyebrow, 10.5f, WIDTH / 2, 318, 1.9f, TitlePen.alpha(alpha, PEACH), TitlePen.Align.CENTER);
+        line(motd, pen.width(motd, EarlyPen.MEDIUM, 14) <= MOTD_MAX_WIDTH ? 14 : 12, WIDTH / 2, 385, 0, TitlePen.alpha(0.9f * alpha, 0xe6ecef), TitlePen.Align.CENTER);
+        line(strings.get(snap.stage().key()), 10.5f, BAR_X, 427, 0.2f, TitlePen.alpha(alpha, STATUS), TitlePen.Align.LEFT);
+        if (snap.total() > 0) {
+            line(snap.current() + " / " + snap.total(), 10.5f, BAR_X + BAR_W, 427, 0.2f, TitlePen.alpha(alpha, STATUS), TitlePen.Align.RIGHT);
+        }
+        line(strings.get("gui.arffornia.title.disclaimer"), 10, WIDTH / 2, 457, 0.4f, TitlePen.alpha(0.55f * alpha, 0xffffff), TitlePen.Align.CENTER);
+    }
+
+    private void line(String text, float size, float x, float top, float tracking, int argb, TitlePen.Align align) {
+        pen.text(text, EarlyPen.MEDIUM, size, 0, x, top + size * MIDDLE, argb, align, tracking / size, 0);
+    }
+
+    private static int mix(int from, int to, float share) {
+        int out = 0;
+        for (int shift = 0; shift < 24; shift += 8) {
+            int a = from >> shift & 0xff, b = to >> shift & 0xff;
+            out |= Math.round(a + (b - a) * share) << shift;
+        }
+        return out;
     }
 
     private void announceFirstFrame() {

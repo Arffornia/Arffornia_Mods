@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
@@ -54,7 +55,8 @@ public class ArfforniaEarlyWindow extends DisplayWindow {
         Path gameDir = FMLPaths.GAMEDIR.get();
         EarlyOptions options = EarlyOptions.read(gameDir);
         EarlyStrings strings = EarlyStrings.forLanguage(options.language());
-        String motd = options.hidesSplash() ? "" : MotdCache.read(gameDir, strings.language(), Clock.systemDefaultZone()).orElse("");
+        String motd = (options.hidesSplash() ? Optional.<String>empty() : MotdCache.read(gameDir, strings.language(), Clock.systemDefaultZone()))
+                .orElseGet(() -> strings.get("gui.arffornia.title.tagline"));
         Runnable tick = super.initialize(arguments);
         // Only now: LWJGL is up, so its classes are not initialised by two threads at once.
         scene = new EarlyScene(strings, options, motd);

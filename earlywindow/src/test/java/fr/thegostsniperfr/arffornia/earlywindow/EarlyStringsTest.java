@@ -1,12 +1,16 @@
 package fr.thegostsniperfr.arffornia.earlywindow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class EarlyStringsTest {
     @Test
@@ -39,8 +43,8 @@ class EarlyStringsTest {
 
         for (String key : new String[] { "gui.arffornia.loading.stage.boot", "gui.arffornia.loading.stage.discovery",
                 "gui.arffornia.loading.stage.registries", "gui.arffornia.loading.stage.resources",
-                "gui.arffornia.loading.stage.ready", "gui.arffornia.brand.eyebrow", "gui.arffornia.title.disclaimer" }) {
-            org.junit.jupiter.api.Assertions.assertNotEquals(en.get(key, "5"), fr.get(key, "5"), key);
+                "gui.arffornia.loading.stage.ready", "gui.arffornia.brand.eyebrow", "gui.arffornia.title.disclaimer", "gui.arffornia.title.tagline" }) {
+            assertNotEquals(en.get(key, "5"), fr.get(key, "5"), key);
         }
     }
 
@@ -49,10 +53,13 @@ class EarlyStringsTest {
         assertEquals("MODDED MINECRAFT · SEASON 5", EarlyStrings.forLanguage("en_us").get("gui.arffornia.brand.eyebrow", EarlyStrings.season()));
     }
 
-    @Test
-    void writesThePercentAsTheLanguageDoes() {
-        assertEquals("7%", EarlyStrings.forLanguage("en_us").get("gui.arffornia.loading.percent", 7));
-        assertEquals("7\u00a0%", EarlyStrings.forLanguage("fr_fr").get("gui.arffornia.loading.percent", 7));
+    @ParameterizedTest
+    @ValueSource(strings = { "en_us", "fr_fr" })
+    void writesTheTwoSentencesOfTheDisclaimerInNormalCase(String language) {
+        String disclaimer = EarlyStrings.forLanguage(language).get("gui.arffornia.title.disclaimer");
+
+        assertEquals(2, disclaimer.split("\\. ").length, disclaimer);
+        assertNotEquals(disclaimer.toUpperCase(Locale.ROOT), disclaimer);
     }
 
     @Test

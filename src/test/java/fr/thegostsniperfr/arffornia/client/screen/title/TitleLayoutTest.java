@@ -53,6 +53,15 @@ class TitleLayoutTest {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource(textBlock = WINDOWS)
+    void givesPlayTheSizeOfTheOtherTiles(int w, int h) {
+        List<Tile> tiles = TitleLayout.of(w, h).tiles();
+
+        assertEquals("play", tiles.getFirst().id());
+        assertEquals(1, tiles.stream().map(t -> List.of(t.w(), t.h())).distinct().count());
+    }
+
     @Test
     void drawsAPlatePixelOnFourScreenPixelsInFullHd() {
         assertEquals(4, TitleLayout.of(1920, 1080).texel());

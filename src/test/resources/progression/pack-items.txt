@@ -4,6 +4,10 @@ ae2:terminal
 create:andesite_alloy
 create:hand_crank
 create:water_wheel
+mekanism:basic_logistical_transporter
 mekanism:basic_universal_cable
+mekanism:enrichment_chamber
+mekanism:metallurgic_infuser
 mekanism:raw_osmium
 mekanismgenerators:heat_generator
+mysticalagriculture:inferium_essence

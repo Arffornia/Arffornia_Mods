@@ -44,7 +44,7 @@ public final class TutorialStockGameTests {
     }
 
     private static boolean isSentToBarrel(ServerPlayer player) {
-        return TutorialGuidanceGameTests.outlined(player).equals(List.of(barrelOf(player)));
+        return TutorialGuidanceGameTests.outlined(player).equals(List.of(TutorialPlotProvider.STOCK));
     }
 
     @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_stock")

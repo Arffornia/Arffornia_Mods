@@ -935,7 +935,7 @@
   "tutorial.arffornia.new_player.use_unlock.take": "Your goal unlocked it. Open the glowing barrel. In a team, one player takes everything.",
   "tutorial.arffornia.new_player.use_unlock.craft": "Open the glowing crafting table. Fill the grid as shown below.",
   "tutorial.arffornia.new_player.build_smelter.objective": "Place the %item:arffornia:item_output_port% where the ghost glows",
-  "tutorial.arffornia.new_player.build_smelter.take": "The barrel under the Workshop sign holds the %item:arffornia:item_output_port% this Smelter lacks. Take it.",
+  "tutorial.arffornia.new_player.build_smelter.take": "Take the %item:arffornia:item_output_port% from the Workshop barrel. The Smelter lacks it.",
   "tutorial.arffornia.new_player.build_smelter.hint": "The Smelter refines ingots over a coal fire. It is missing this one block.",
   "tutorial.arffornia.new_player.form_smelter.take": "Take the %item:arffornia:wrench% from the Workshop barrel. It turns the blocks into one machine.",
   "tutorial.arffornia.new_player.use_smelter.take": "The Workshop barrel holds what steel needs: two ingredients, and coal for the fire. Take it all.",

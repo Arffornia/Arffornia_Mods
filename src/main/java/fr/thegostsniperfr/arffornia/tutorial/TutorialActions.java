@@ -71,8 +71,8 @@ final class TutorialActions {
 
     private static void runOnce(TutorialAction action, TutorialSession session, TutorialSpaces.Plot plot, int members) {
         if ("launch_tower".equals(action.type())) {
-            plot.tower().ifPresent(tower -> PlotLandmark.launch(plot.level(), tower));
-            if (session.launcher != null) {
+            boolean leaves = plot.tower().map(tower -> PlotLandmark.launch(plot.level(), tower)).orElse(false);
+            if (leaves && session.launcher != null) {
                 TutorialUi.watchLaunch(session.launcher);
             }
             return;

@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -37,7 +38,15 @@ final class PlotStock {
         at = pos;
         puts.merge(item, new Put(share, share * members), (had, more) -> new Put(had.share(), had.all() + more.all()));
         Container container = container(level).orElseThrow(() -> new IllegalStateException("no container at " + pos.toShortString()));
-        int left = share * members;
+        int left = fill(container, item, share * members);
+        if (left > 0) {
+            throw new IllegalStateException("the container at " + pos.toShortString() + " is full: " + left + " " + item + " left out");
+        }
+    }
+
+    /** What found no room. */
+    private static int fill(Container container, Item item, int count) {
+        int left = count;
         for (int slot = 0; slot < container.getContainerSize() && left > 0; slot++) {
             if (container.getItem(slot).isEmpty()) {
                 ItemStack stack = new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize()));
@@ -45,9 +54,7 @@ final class PlotStock {
                 container.setItem(slot, stack);
             }
         }
-        if (left > 0) {
-            throw new IllegalStateException("the container at " + pos.toShortString() + " is full: " + left + " " + item + " left out");
-        }
+        return left;
     }
 
     /** At least one member's share of everything is out: the party can go on. */
@@ -56,12 +63,24 @@ final class PlotStock {
                 .allMatch(put -> put.getValue().all() - container.countItem(put.getKey()) >= put.getValue().share())).orElse(true);
     }
 
+    /** A member left with what they took: whoever stays finds a share in the container again, unless they hold one. */
+    void refill(ServerLevel level, List<ServerPlayer> staying) {
+        container(level).ifPresent(container -> puts.replaceAll((item, put) -> {
+            if (staying.stream().mapToInt(member -> member.getInventory().countItem(item)).sum() >= put.share()) {
+                return put;
+            }
+            fill(container, item, put.share() - container.countItem(item));
+            return new Put(put.share(), container.countItem(item));
+        }));
+    }
+
     /** Hands a matching stack over, for the bot that plays a step and for a skipped one. */
     boolean take(ServerLevel level, ServerPlayer player, Predicate<ItemStack> wanted) {
         return container(level).map(container -> {
             for (int slot = 0; slot < container.getContainerSize(); slot++) {
                 if (wanted.test(container.getItem(slot))) {
-                    return player.getInventory().add(container.removeItemNoUpdate(slot));
+                    // A full inventory leaves in the barrel what does not fit.
+                    return player.getInventory().add(container.getItem(slot));
                 }
             }
             return false;

@@ -52,6 +52,11 @@ public final class LevelLand implements ClearShot.Land {
     }
 
     @Override
+    public boolean isOfSite(int x, int y, int z) {
+        return isOfSite(level.getBlockState(at.set(x, y, z)));
+    }
+
+    @Override
     public boolean isKnown(int x, int z) {
         return chunks.has(x >> 4, z >> 4);
     }

@@ -295,6 +295,9 @@ public final class Tutorials {
                 spaces.close(session, offline);
             }
         } else if (!session.ended()) {
+            if (session.plot() != null) {
+                session.stock.refill(session.plot().level(), session.online(player.server));
+            }
             HOOKS.forEach(h -> h.membersChanged(session));
         }
         if (def.space().isInstanced() && (reason == TutorialHooks.LeaveReason.LEAVE || reason == TutorialHooks.LeaveReason.SKIP_TUTORIAL)) {

@@ -5,6 +5,7 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.datagen.TutorialPlotProvider;
 import fr.thegostsniperfr.arffornia.item.ModItems;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import net.minecraft.core.BlockPos;
@@ -91,6 +92,32 @@ public final class TutorialStockGameTests {
                     Tutorials.goTo(leader, "form_smelter");
                     assertHolds(helper, leader, ModItems.WRENCH.get(), 2);
                     assertHolds(helper, leader, Items.COAL, 0);
+                    leaveServer(friend);
+                    leaveServer(leader);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_stock")
+    public static void whoStaysFindsAShareAgainWhenTheFriendWhoTookItAllLeaves(GameTestHelper helper) {
+        ServerPlayer leader = playerOn(helper);
+        ServerPlayer friend = playerOn(helper);
+        Tutorials.begin(leader, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(leader), "in the plot"))
+                .thenExecute(() -> {
+                    Tutorials.join(friend, Tutorials.sessionOf(leader.getUUID()).orElseThrow());
+                    Tutorials.goTo(leader, "use_smelter");
+                    for (int slot = 0; slot < barrel(leader).getContainerSize(); slot++) {
+                        friend.getInventory().add(barrel(leader).removeItemNoUpdate(slot));
+                    }
+
+                    Tutorials.leave(friend, TutorialHooks.LeaveReason.LEAVE);
+
+                    assertHolds(helper, leader, Items.COAL, 2);
+                    assertHolds(helper, leader, Items.CLAY_BALL, 1);
+                    helper.assertTrue(friend.getInventory().countItem(Items.COAL) == 0, "nothing goes home");
                     leaveServer(friend);
                     leaveServer(leader);
                 })

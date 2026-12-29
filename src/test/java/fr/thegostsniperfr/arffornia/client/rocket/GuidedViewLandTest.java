@@ -55,6 +55,37 @@ class GuidedViewLandTest {
         boolean isSolid(int x, int y, int z);
     }
 
+    /** Nobody films from inside a pane of ice, though the rocket shows through it. */
+    @Test
+    void thePlaceOfTheFilmIsLeftWhenABlockFillsItEvenASeeThroughOne() {
+        Vec3 wanted = new Vec3(20.5, 5.5, 0.5);
+        ClearShot.Land ice = new ClearShot.Land() {
+            @Override
+            public boolean hides(int x, int y, int z) {
+                return false;
+            }
+
+            @Override
+            public boolean fills(int x, int y, int z) {
+                return x == 20 && y == 5 && z == 0;
+            }
+
+            @Override
+            public boolean isOfSite(int x, int y, int z) {
+                return false;
+            }
+
+            @Override
+            public boolean isKnown(int x, int z) {
+                return true;
+            }
+        };
+
+        Vec3 eye = new ClearShot().from(ice, wanted, new Vec3(0.5, 20, 0.5));
+
+        assertTrue(eye != null && ClearShot.isOpen(ice, eye), "still at " + eye);
+    }
+
     private static ClearShot.Land land(Ground ground) {
         return new ClearShot.Land() {
             @Override
@@ -65,6 +96,11 @@ class GuidedViewLandTest {
             @Override
             public boolean fills(int x, int y, int z) {
                 return ground.isSolid(x, y, z);
+            }
+
+            @Override
+            public boolean isOfSite(int x, int y, int z) {
+                return false;
             }
 
             @Override

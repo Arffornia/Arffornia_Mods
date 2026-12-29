@@ -21,6 +21,9 @@ public final class ClearShot {
         /** Anything a camera cannot be in, water and the site's own blocks included. */
         boolean fills(int x, int y, int z);
 
+        /** The film's own places may brush the tower and the rocket. */
+        boolean isOfSite(int x, int y, int z);
+
         /** Nothing is drawn around a camera outside the chunks this client has. */
         boolean isKnown(int x, int z);
     }
@@ -110,7 +113,7 @@ public final class ClearShot {
         for (int x = Mth.floor(eye.x - around); x <= Mth.floor(eye.x + around); x++) {
             for (int y = Mth.floor(eye.y - around); y <= Mth.floor(eye.y + around); y++) {
                 for (int z = Mth.floor(eye.z - around); z <= Mth.floor(eye.z + around); z++) {
-                    if (isOutOfSite ? land.fills(x, y, z) : land.hides(x, y, z)) {
+                    if (land.fills(x, y, z) && (isOutOfSite || !land.isOfSite(x, y, z))) {
                         return false;
                     }
                 }

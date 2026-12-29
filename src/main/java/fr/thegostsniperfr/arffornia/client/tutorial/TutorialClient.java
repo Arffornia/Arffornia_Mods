@@ -429,7 +429,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     @Override
     public void afterTour(ClientboundAfterTourPacket packet) {
         NextStep next = packet.next();
-        if (Followed.isToBeDone(next.show(), next.arg())) {
+        if (Followed.current() == null && Followed.isToBeDone(next.show(), next.arg())) {
             Followed.follow(Followed.picked(next.title(), next.show() == NextStep.Show.PATHS ? null : next.why(), next.show(), next.arg()));
         }
         Minecraft.getInstance().getToasts().addToast(new TipToast(next.icon(), Component.translatable("gui.arffornia.tutorial.after_tour", next.title()), ""));

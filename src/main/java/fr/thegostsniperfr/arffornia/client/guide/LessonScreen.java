@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.guide;
 import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
+import fr.thegostsniperfr.arffornia.client.gui.FitScale;
 import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
@@ -166,8 +167,14 @@ public final class LessonScreen extends FitScreen {
                 (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(), button.getHeight(), CLOSE, false, isLit), this::onClose));
         addRenderableWidget(new ViewArea());
         int y = panelY + HEAD;
-        for (int i = 0; i < lesson.steps().size(); i++) {
-            y += addStep(i, y) + 3;
+        // measured at the scale the lines are drawn at, or a small window can wrap one line more than the box holds
+        FitScale.enter(fitScale());
+        try {
+            for (int i = 0; i < lesson.steps().size(); i++) {
+                y += addStep(i, y) + 3;
+            }
+        } finally {
+            FitScale.exit();
         }
         boolean isLast = current == lesson.steps().size() - 1;
         Component next = Component.translatable(isLast ? "gui.arffornia.lesson.again" : "gui.arffornia.lesson.next");

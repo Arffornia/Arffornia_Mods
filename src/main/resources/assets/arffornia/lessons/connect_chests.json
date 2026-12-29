@@ -13,6 +13,10 @@
         "en": "Join the two chests with this pipe: %item:mekanism:basic_logistical_transporter%. The pieces connect by themselves.",
         "fr": "Relie les deux coffres avec ce tuyau : %item:mekanism:basic_logistical_transporter%. Les morceaux se joignent tout seuls."
       },
+      "after": {
+        "en": "No pipe yet? 2 steel ingots and 1 %item:mekanism:basic_control_circuit% make 8.",
+        "fr": "Pas encore de tuyau ? 2 lingots d'acier et 1 %item:mekanism:basic_control_circuit% en donnent 8."
+      },
       "place": [
         { "block": "minecraft:chest", "state": { "facing": "north" }, "at": [4, 0, 0] },
         { "block": "minecraft:chest", "state": { "facing": "north" }, "at": [0, 0, 0] },
@@ -29,6 +33,10 @@
       "text": {
         "en": "Hold the %item:mekanism:configurator% in your hand. It decides what each end of the pipe does.",
         "fr": "Garde le %item:mekanism:configurator% en main. C'est lui qui règle chaque bout du tuyau."
+      },
+      "after": {
+        "en": "None yet? Craft it with 2 iron, 1 osmium and 1 steel ingot.",
+        "fr": "Tu n'en as pas ? Il faut 2 lingots de fer, 1 d'osmium et 1 d'acier."
       },
       "show": [{ "item": "mekanism:configurator", "at": [2.7, 1.45, 0.2], "size": 1.2 }],
       "notes": [
@@ -50,15 +58,15 @@
       "camera": { "yaw": 24, "pitch": 18, "zoom": 2.2, "at": [3.8, 0.5, 0.5] },
       "pipe_ends": [{ "at": [3, 0, 0], "side": "east", "end": "pull" }],
       "notes": [
-        { "text": { "en": "Click here: Pull", "fr": "Clique ici : Tirer" }, "at": [3.85, 0.8, 0.5], "box": [[3.68, 0.14, 0.14], [4.02, 0.86, 0.86]] },
+        { "text": { "en": "Aim here", "fr": "Vise ici" }, "at": [3.85, 0.8, 0.5], "box": [[3.68, 0.14, 0.14], [4.02, 0.86, 0.86]] },
         { "text": { "en": "Chest to empty", "fr": "Coffre à vider" }, "at": [4.5, 0.4, 0], "below": true }
       ]
     },
     {
       "title": { "en": "The items leave", "fr": "Les objets partent" },
       "text": {
-        "en": "Leave the other end alone. The first chest empties into the second.",
-        "fr": "Ne touche pas à l'autre bout. Le premier coffre se vide dans le second."
+        "en": "Put items in the chest to empty: they go to the other one by themselves. Leave the other end of the pipe alone.",
+        "fr": "Mets des objets dans le coffre à vider : ils partent tout seuls dans l'autre. Ne touche pas à l'autre bout du tuyau."
       },
       "camera": { "yaw": 18, "pitch": 14 },
       "move": [{ "item": "minecraft:raw_iron", "path": [[4, 0.5, 0.5], [1, 0.5, 0.5]] }],

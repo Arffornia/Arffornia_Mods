@@ -55,8 +55,10 @@ record ChoiceMark(Supplier<ChoicePages> pages) implements IRecipeCategoryDecorat
             return;
         }
         for (RecipeChoice choice : choices) {
-            tooltip.add(Component.translatable("jei.arffornia.choice.way", ChoicePages.name(choice.other()), choice.saving().made()).withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.translatable("jei.arffornia.choice.to_make", choice.saving().made(), ChoicePages.name(choice.other())).withStyle(ChatFormatting.GOLD));
             tooltip.addAll(ChoicePages.verdict(choice.saving()));
+            ChoicePages.need(choice).ifPresent(tooltip::add);
+            pages.get().lock(choice.other()).filter(lock -> !lock.isOpen()).ifPresent(lock -> tooltip.add(lock.requirement().copy().withStyle(ChatFormatting.RED)));
         }
         tooltip.add(Component.translatable("jei.arffornia.choice.open", Component.translatable("jei.arffornia.choice")).withStyle(ChatFormatting.GRAY));
     }

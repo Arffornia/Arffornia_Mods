@@ -124,32 +124,32 @@ final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
         Component title = Component.translatable("jei.arffornia.choice.part", choice.saving().made(), choice.item().getDefaultInstance().getHoverName());
         ArfKit.text(g, ArfKit.fit(title, ArfKit.Font.DISPLAY, ArfKit.TITLE, WIDTH - 2 * PAD), ArfKit.Font.DISPLAY, ArfKit.TITLE, PAD, 3, ArfTokens.TEXT,
                 TutorialPaint.Align.LEFT);
-        row(g, 0, ChoicePages.name(choice.usual()));
-        row(g, 1, ChoicePages.name(choice.other()));
+        int second = choice.saving().isSameCost() ? ArfTokens.TEXT : ArfKit.GOLD;
+        row(g, 0, pages.get().title(choice, choice.usual()), ArfTokens.TEXT_MUTED);
+        row(g, 1, pages.get().title(choice, choice.other()), second);
 
         g.fill(PAD, VERDICT_Y - 3, WIDTH - PAD, VERDICT_Y - 2, ArfTokens.BORDER);
         float y = VERDICT_Y;
         List<Component> verdict = ChoicePages.verdict(choice.saving());
         for (int i = 0; i < verdict.size(); i++) {
             y += ArfKit.lines(g, ArfKit.wrap(verdict.get(i), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH - 2 * PAD, 3), ArfKit.CAPTION, LINE, PAD, y,
-                    i == 0 && !choice.saving().isSameCost() ? ArfKit.GOLD : ArfTokens.TEXT);
+                    i == 0 ? second : ArfTokens.TEXT);
         }
         Optional<ChoicePages.Lock> lock = pages.get().lock(choice.other());
-        Optional<Component> need = ChoicePages.need(choice.other());
+        Optional<Component> need = ChoicePages.need(choice);
         if (need.isPresent()) {
-            ArfKit.text(g, need.get(), ArfKit.Font.BODY, ArfKit.CAPTION, PAD, y, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
-            y += LINE;
+            y += ArfKit.lines(g, ArfKit.wrap(need.get(), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH - 2 * PAD, 2), ArfKit.CAPTION, LINE, PAD, y, ArfTokens.TEXT);
         }
         if (lock.isPresent()) {
             Padlock.draw(g, PAD, Math.round(y) + 1, !lock.get().isOpen());
             ArfKit.lines(g, ArfKit.wrap(lock.get().requirement(), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH - 2 * PAD - 11, 2), ArfKit.CAPTION, LINE, PAD + 11, y,
-                    ArfTokens.TEXT_MUTED);
+                    lock.get().isOpen() ? ArfTokens.TEXT_MUTED : ArfTokens.TEXT);
         }
     }
 
-    private void row(GuiGraphics g, int row, Component name) {
+    private void row(GuiGraphics g, int row, Component name, int color) {
         ArfKit.text(g, ArfKit.fit(name, ArfKit.Font.LABEL, ArfKit.CAPTION, WIDTH - 2 * PAD), ArfKit.Font.LABEL, ArfKit.CAPTION, PAD, ROW_Y + row * ROW,
-                ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+                color, TutorialPaint.Align.LEFT);
         arrow.draw(g, ARROW_X, slotY(row));
     }
 

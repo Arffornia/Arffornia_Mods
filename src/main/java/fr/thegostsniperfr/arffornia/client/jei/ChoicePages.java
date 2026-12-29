@@ -67,6 +67,17 @@ final class ChoicePages {
         return choices.stream().filter(choice -> made.contains(choice.item())).toList();
     }
 
+    private List<RecipeChoice> of(Item item) {
+        return choices.stream().filter(choice -> choice.item() == item).toList();
+    }
+
+    /** "Way 2/3: Mechanical Press", the usual way being the first. */
+    Component title(RecipeChoice choice, RecipeWay way) {
+        List<RecipeChoice> all = of(choice.item());
+        int number = way == choice.usual() ? 1 : all.indexOf(choice) + 2;
+        return Component.translatable("jei.arffornia.choice.way", number, all.size() + 1, name(way));
+    }
+
     static RecipeType<RecipeHolder<?>> pageOf(RecipeWay way) {
         @SuppressWarnings("unchecked")
         RecipeType<RecipeHolder<?>> type = (RecipeType<RecipeHolder<?>>) (RecipeType<?>) RecipeType.createRecipeHolderType(way.runBy());
@@ -101,11 +112,16 @@ final class ChoicePages {
         return machine.isEmpty() ? Component.translatable("jei.arffornia.choice.other_machine") : machine.getHoverName();
     }
 
-    static Optional<Component> need(RecipeWay way) {
+    /** What the other way asks for besides its parts and that the usual one does not: its power. */
+    static Optional<Component> need(RecipeChoice choice) {
+        return power(choice.other()).filter(power -> !power.equals(power(choice.usual()).orElse(null)));
+    }
+
+    private static Optional<Component> power(RecipeWay way) {
         ResourceLocation type = way.runBy();
         return switch (type.getNamespace()) {
             case "create" -> WITHOUT_ROTATION.contains(type.getPath()) ? Optional.empty() : Optional.of(Component.translatable("jei.arffornia.choice.rotation"));
-            case "ae2", "mekanism" -> Optional.of(Component.translatable("jei.arffornia.choice.electricity"));
+            case Arffornia.MODID, "ae2", "mekanism" -> Optional.of(Component.translatable("jei.arffornia.choice.electricity"));
             default -> Optional.empty();
         };
     }

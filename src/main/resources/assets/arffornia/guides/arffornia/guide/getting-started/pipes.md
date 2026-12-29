@@ -25,10 +25,10 @@ You clicked too much? Keep going: Push, Pull, None, Normal, then Push again.
 
 ## Into a machine and out of it
 
-Stand in front of a Mekanism machine. Items go in by its **left** side and come out by its **right** side.
+Take the <ItemLink id="mekanism:enrichment_chamber" /> of [Double your ores](ore-doubling.md). Its front is the side that faced you when you placed it. Stand facing that side: items go in on **your left** and come out on **your right**.
 
-- To fill it, bring the pipe to its left. Set Pull at the chest.
-- To empty it, start a second pipe at its right. Set Pull at the machine.
+- To fill it, bring the pipe to the side on your left. Set Pull at the chest.
+- To empty it, start a second pipe at the side on your right. Set Pull at the machine.
 
 ## Water and other liquids
 

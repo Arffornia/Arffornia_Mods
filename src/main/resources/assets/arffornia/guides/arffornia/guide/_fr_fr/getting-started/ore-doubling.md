@@ -29,9 +29,9 @@ Pour rapporter le bloc lui-même, mine-le avec une pioche **Toucher de soie**. T
   <Block id="mekanism:enrichment_chamber" x="2" y="1" z="0" p:facing="north" />
 </GameScene>
 
-1. Livre l'objectif **Doubler ses minerais**. Il débloque la chambre.
-2. Pose la chambre contre un câble électrique. Voir [Alimenter plusieurs machines](cables.md).
-3. Clic droit dessus, et mets du minerai de fer, de cuivre, d'or ou d'osmium dans la case du **haut**.
+1. Livre l'objectif **Doubler ses minerais** dans ton Ascenseur spatial : <ItemLink id="arffornia:drive_core" /> × 16, <ItemLink id="arffornia:osmium_lattice" /> × 16 et <ItemLink id="mekanism:ingot_osmium" /> × 64. Il débloque la chambre.
+2. Fabrique la chambre, comme expliqué plus bas. Pose-la contre un câble électrique. Sur l'image, c'est le bloc posé sur le câble. Voir [Alimenter plusieurs machines](cables.md).
+3. Clic droit dessus, et mets du minerai de fer, de cuivre, d'or ou d'osmium dans la case du **haut**. Le minerai brut entre par 3.
 4. Prends la poussière dans la case de **droite** et fais-la cuire dans un four. Une poussière fait un lingot.
 
 ## Fabriquer la chambre
@@ -41,6 +41,7 @@ Les deux premières pièces viennent de l'<ItemLink id="mekanism:metallurgic_inf
 1. Des lingots de cuivre au milieu donnent de l'<ItemLink id="mekanism:alloy_infused" />. Il t'en faut 4.
 2. Des lingots d'osmium au milieu donnent un <ItemLink id="mekanism:basic_control_circuit" />. Il t'en faut 2.
 3. Fabrique un <ItemLink id="mekanism:steel_casing" /> : 4 aciers, 4 verres, 1 osmium. L'acier est celui de la page [Alimenter plusieurs machines](cables.md).
-4. Fais <ItemLink id="arffornia:crusher_jaw" /> × 2 dans l'<ItemLink id="arffornia:assembler_controller" />.
+4. Fais <ItemLink id="arffornia:crusher_jaw" /> × 2 dans l'Assembleuse, une machine de plusieurs blocs. Pas encore bâtie ? Commence par son <ItemLink id="arffornia:assembler_controller" /> et vois [Multiblocs](../multiblocks/index.md).
+5. Assemble les pièces sur l'établi. `R` sur la <ItemLink id="mekanism:enrichment_chamber" /> montre où va chacune.
 
 L'infuseur refuse la redstone ? Il contient encore du charbon de bois, celui de l'acier. Clique sur **DUMP** sous la petite case pour le vider.

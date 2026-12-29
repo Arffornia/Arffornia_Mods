@@ -15,15 +15,15 @@ item_ids:
 
 # Grow your resources
 
-Some seeds grow wood, coal or iron. The goal **Green thumb** unlocks the altar that makes them. It asks for <ItemLink id="mysticalagriculture:inferium_essence" /> × 32, among other things.
+Some seeds grow wood, coal or iron. The goal **Green thumb** unlocks the altar that makes them. It asks for <ItemLink id="mysticalagriculture:inferium_essence" /> × 32, <ItemLink id="arffornia:charged_lens" /> × 16 and <ItemLink id="arffornia:drive_core" /> × 16.
 
 ## First, the essence
 
-- Mine <ItemLink id="mysticalagriculture:inferium_ore" />: 2 to 4 essences each. A dozen ores is enough. See [Find the new ores](new-ores.md).
+- Mine <ItemLink id="mysticalagriculture:inferium_ore" />: 2 to 4 essences each. Count on 12 to 18 ores for the goal. See [Find the new ores](new-ores.md).
 - Animals and monsters sometimes drop one.
 - Later, grow it: 8 essences around wheat seeds make <ItemLink id="mysticalagriculture:inferium_seeds" />. Plant them like wheat. Do not waste bone meal on them: it does nothing.
 
-Deliver the goal. The altar is unlocked.
+Deliver the goal in your Space Elevator. The altar is unlocked.
 
 ## Then, the altar
 
@@ -40,7 +40,8 @@ Deliver the goal. The altar is unlocked.
 </GameScene>
 
 1. Craft the <ItemLink id="mysticalagriculture:infusion_altar" /> and 8 <ItemLink id="mysticalagriculture:infusion_pedestal" />. In all: 18 gold ingots, 9 red wool and 20 stone. Stone is cobblestone smelted in a furnace.
-2. Place the altar. Pale shapes show where the 8 pedestals go.
+2. Craft a <ItemLink id="mysticalagriculture:wand" /> too: an inferium essence, a stick and a stone, in a diagonal.
+3. Place the altar. Pale shapes show where the 8 pedestals go.
 
 ## Your first seeds: wood
 

@@ -28,7 +28,7 @@ Put the pointer on an item, in your inventory or in the list on the right:
 ## See far, tidy fast
 
 - Hold `Z` to zoom. Turn the mouse wheel to see closer or wider.
-- In a chest or in your inventory, click a slot with the **mouse wheel**: everything is sorted.
+- Press the **mouse wheel** on a slot, without turning it: the chest is sorted, or your inventory if the slot is yours.
 
 ## After a death
 

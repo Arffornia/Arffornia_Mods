@@ -25,10 +25,10 @@ Un clic de trop ? Continue : Pousser, Tirer, Aucun, Normale, puis Pousser à nou
 
 ## Entrer dans une machine et en sortir
 
-Mets-toi devant une machine de Mekanism. Les objets entrent par son côté **gauche** et sortent par son côté **droit**.
+Prends la <ItemLink id="mekanism:enrichment_chamber" /> de la page [Doubler ses minerais](ore-doubling.md). Son avant est le côté tourné vers toi quand tu l'as posée. Mets-toi face à lui : les objets entrent à **ta gauche** et sortent à **ta droite**.
 
-- Pour la remplir, amène le tuyau à sa gauche. Règle Tirer du côté du coffre.
-- Pour la vider, fais partir un deuxième tuyau de sa droite. Règle Tirer du côté de la machine.
+- Pour la remplir, amène le tuyau au côté qui est à ta gauche. Règle Tirer près du coffre.
+- Pour la vider, fais partir un deuxième tuyau du côté qui est à ta droite. Règle Tirer près de la machine.
 
 ## L'eau et les autres liquides
 

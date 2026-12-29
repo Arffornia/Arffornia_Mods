@@ -15,15 +15,15 @@ item_ids:
 
 # Faire pousser ses ressources
 
-Certaines graines donnent du bois, du charbon ou du fer. L'objectif **La main verte** débloque l'autel qui les fabrique. Il demande, entre autres, <ItemLink id="mysticalagriculture:inferium_essence" /> × 32.
+Certaines graines donnent du bois, du charbon ou du fer. L'objectif **La main verte** débloque l'autel qui les fabrique. Il demande <ItemLink id="mysticalagriculture:inferium_essence" /> × 32, <ItemLink id="arffornia:charged_lens" /> × 16 et <ItemLink id="arffornia:drive_core" /> × 16.
 
 ## D'abord, l'essence
 
-- Mine du <ItemLink id="mysticalagriculture:inferium_ore" /> : 2 à 4 essences chacun. Une douzaine de minerais suffit. Voir [Trouver les nouveaux minerais](new-ores.md).
+- Mine du <ItemLink id="mysticalagriculture:inferium_ore" /> : 2 à 4 essences chacun. Compte 12 à 18 minerais pour l'objectif. Voir [Trouver les nouveaux minerais](new-ores.md).
 - Les animaux et les monstres en laissent parfois une.
 - Plus tard, fais-la pousser : 8 essences autour de graines de blé donnent des <ItemLink id="mysticalagriculture:inferium_seeds" />. Plante-les comme du blé. Garde ta poudre d'os : elle ne leur fait rien.
 
-Livre l'objectif. L'autel est débloqué.
+Livre l'objectif dans ton Ascenseur spatial. L'autel est débloqué.
 
 ## Ensuite, l'autel
 
@@ -39,8 +39,9 @@ Livre l'objectif. L'autel est débloqué.
   <Block id="mysticalagriculture:infusion_pedestal" x="3" y="0" z="6" />
 </GameScene>
 
-1. Fabrique l'<ItemLink id="mysticalagriculture:infusion_altar" /> et 8 <ItemLink id="mysticalagriculture:infusion_pedestal" />. En tout : 18 lingots d'or, 9 laines rouges et 20 pierres. La pierre, c'est de la pierre taillée cuite au four.
-2. Pose l'autel. Des formes pâles montrent où vont les 8 piédestaux.
+1. Fabrique l'<ItemLink id="mysticalagriculture:infusion_altar" /> et 8 <ItemLink id="mysticalagriculture:infusion_pedestal" />. En tout : 18 lingots d'or, 9 laines rouges et <ItemLink id="minecraft:stone" /> × 20, qui s'obtient en cuisant au four le bloc <ItemLink id="minecraft:cobblestone" />.
+2. Fabrique aussi une <ItemLink id="mysticalagriculture:wand" /> : une essence d'inferium, un bâton et un bloc <ItemLink id="minecraft:stone" />, en diagonale.
+3. Pose l'autel. Des formes pâles montrent où vont les 8 piédestaux.
 
 ## Tes premières graines : le bois
 

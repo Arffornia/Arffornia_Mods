@@ -97,6 +97,9 @@ public final class LessonGameTests {
             List<Lesson.PipeEnd> ends = ends(lesson).stream().map(end -> new Lesson.PipeEnd(helper.absolutePos(ORIGIN.offset(end.at())), end.side(), end.end())).toList();
             helper.assertTrue(inTheWorld.values().stream().anyMatch(shape -> shape.containsValue("PULL")), "No end is set to Pull in the world: " + inTheWorld);
 
+            LessonPipes.separate(helper.getLevel(), placed);
+            helper.assertFalse(shapes(helper, placed).equals(inTheWorld), "The pipes are still joined, the test would prove nothing");
+
             LessonPipes.join(helper.getLevel(), placed, ends);
 
             helper.assertValueEqual(shapes(helper, placed), inTheWorld, "the shapes of the scene");

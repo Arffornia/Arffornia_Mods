@@ -90,6 +90,18 @@ public final class LessonPipes {
         }
     }
 
+    /** Takes every joint of the pipes away, without a word to the network, for the check that {@link #join} puts them back. */
+    public static void separate(Level level, Iterable<BlockPos> blocks) {
+        blocks.forEach(pos -> {
+            if (level.getBlockEntity(pos) instanceof TileEntityTransmitter pipe) {
+                CompoundTag tag = pipe.getReducedUpdateTag(level.registryAccess());
+                tag.putByte("connections", (byte) 0);
+                tag.putByte("acceptors", (byte) 0);
+                pipe.handleUpdateTag(tag, level.registryAccess());
+            }
+        });
+    }
+
     /** How many clicks of the configurator lead from an untouched end to {@code end}. */
     public static int clicksTo(Lesson.End end) {
         int clicks = 0;

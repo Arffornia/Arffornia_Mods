@@ -160,6 +160,18 @@ public final class LessonTestRun {
             screen.mouseReleased(320, 160, InputConstants.MOUSE_BUTTON_LEFT);
         }, 500);
         shot("turned");
+        add("night falls, and Enter goes on from the last step", () -> {
+            mc.getSingleplayerServer().execute(() -> mc.getSingleplayerServer().overworld().setDayTime(18000));
+            LessonScreen screen = require(LessonScreen.class);
+            screen.show(2);
+            screen.children().stream().filter(SheetButton.class::isInstance).reduce((first, second) -> second).ifPresent(next -> {
+                screen.mouseClicked(((SheetButton) next).getX() * (double) screen.fitScale() + 5, ((SheetButton) next).getY() * (double) screen.fitScale() + 5, InputConstants.MOUSE_BUTTON_LEFT);
+            });
+            screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+            require(LessonScreen.class);
+            REPORT.add("keys: Enter after a click on the last \"next\" does not break the page");
+        }, 4500);
+        shot("night");
         add("resources read again", () -> reload = mc.reloadResourcePacks(), () -> reload.isDone() && mc.getOverlay() == null && waited() > 3000);
         add("still open", () -> REPORT.add("reload: " + require(LessonScreen.class).getClass().getSimpleName() + " still open"), 4000);
         shot("reloaded");

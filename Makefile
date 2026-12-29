@@ -124,6 +124,7 @@ LESSONS_OUT ?= $(CURDIR)/build/lessons
 lesson-mods:
 	$(MAKE) $(WEBGUI_JAR)
 	mkdir -p $(LESSONS_DIR)/mods
+	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
 	cp $(WEBGUI_JAR) $(LESSONS_DIR)/mods/
 	$(call webgui-config,$(LESSONS_DIR))
 	$(GRADLE) $(GRADLE_ARGS) syncLessonMods
@@ -131,7 +132,6 @@ lesson-mods:
 $(WEBGUI_JAR):
 	mkdir -p $(dir $(WEBGUI_JAR))
 	curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(WEBGUI_JAR) $(WEBGUI_URL)
-	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
 
 ## lesson-screens: the lessons of the help with the pack mods, at every size of the GUI lint, EN and FR, then its checker; report in LESSONS_OUT/lint/report.md
 lesson-screens: lesson-mods

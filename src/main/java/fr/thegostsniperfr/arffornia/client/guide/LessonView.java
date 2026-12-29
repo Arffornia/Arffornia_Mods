@@ -256,6 +256,10 @@ final class LessonView {
         modelView.mul(place);
         RenderSystem.applyModelViewMatrix();
         Lighting.setupLevel();
+        // GuideME runs these in its own render: before them the blocks are lit by the player's sky, dark at night
+        while (level.getLightEngine().hasLightWork()) {
+            level.getLightEngine().runLightUpdates();
+        }
         try {
             GuidebookLevelRenderer.getInstance().renderContent(level, buffers);
             items(buffers);

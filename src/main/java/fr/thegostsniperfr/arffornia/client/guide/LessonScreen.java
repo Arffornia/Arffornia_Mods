@@ -95,7 +95,12 @@ public final class LessonScreen extends FitScreen {
     void show(int step) {
         current = step;
         view.show(step);
+        // every step has the same controls in the same order
+        int focused = minecraft.getLastInputType().isKeyboard() ? children().indexOf(getFocused()) : -1;
         rebuildWidgets();
+        if (focused >= 0) {
+            setFocused(children().get(focused));
+        }
     }
 
     LessonView view() {
@@ -168,7 +173,7 @@ public final class LessonScreen extends FitScreen {
         Component next = Component.translatable(isLast ? "gui.arffornia.lesson.again" : "gui.arffornia.lesson.next");
         addRenderableWidget(new SheetButton(sideX(), panelY + panelH - GAP - foot() + 1, sideWidth(), foot() - 1, next,
                 (g, button, isLit) -> ArfPlate.button(g, button.getX(), button.getY(), button.getWidth(), button.getHeight(), next, true, isLit),
-                () -> show(isLast ? 0 : current + 1)));
+                () -> show((current + 1) % lesson.steps().size())));
     }
 
     private int textWidth() {

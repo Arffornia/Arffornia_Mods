@@ -167,7 +167,7 @@ public final class TutorialFilmGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(bodyHidden(viewer, player), "watching the film");
 
-                    player.server.getPlayerList().remove(player);
+                    GameTestPlayers.leave(player);
 
                     helper.assertTrue(!bodyHidden(viewer, player), "the others are told that the body shows");
                     leaveServer(viewer);

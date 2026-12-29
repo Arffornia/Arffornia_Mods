@@ -13,6 +13,7 @@ import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.gui.handlers.IGuiClickableArea;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
+import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
@@ -27,6 +28,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Stream;
 
 @JeiPlugin
 public class ArfforniaJeiPlugin implements IModPlugin {
@@ -34,6 +36,7 @@ public class ArfforniaJeiPlugin implements IModPlugin {
     private List<MachineRecipeCategory> machines = List.of();
     @Nullable
     private MachineRecipeCategory smelter;
+    private ChoicePages choices = ChoicePages.NONE;
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -59,6 +62,7 @@ public class ArfforniaJeiPlugin implements IModPlugin {
                 new MachineRecipeCategory(helper, MachineTypes.ALLOY_FURNACE, ModBlocks.ALLOY_CRUCIBLE.get()),
                 new MachineRecipeCategory(helper, MachineTypes.TUNNEL_KILN, ModBlocks.TUNNEL_KILN_ENTRY.get()));
         machines.forEach(registration::addRecipeCategories);
+        registration.addRecipeCategories(new ChoiceCategory(helper, () -> choices));
         registration.addRecipeCategories(new StructureCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
@@ -77,10 +81,19 @@ public class ArfforniaJeiPlugin implements IModPlugin {
         }
         registration.addRecipes(AcceleratorRecipeCategory.TYPE,
                 Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipes.ACCELERATOR_TYPE.get()));
+        choices = ChoicePages.of(Minecraft.getInstance().level);
+        registration.addRecipes(ChoiceCategory.TYPE, choices.all());
         for (MachineRecipeCategory machine : machines) {
             registration.addRecipes(machine.type(), Minecraft.getInstance().level.getRecipeManager()
                     .getAllRecipesFor(ModRecipes.MACHINE_TYPE.get()).stream().filter(machine::accepts).toList());
         }
+    }
+
+    @Override
+    public void registerAdvanced(IAdvancedRegistration registration) {
+        ChoiceMark mark = new ChoiceMark(() -> choices);
+        choices.all().stream().flatMap(choice -> Stream.of(choice.usual(), choice.other())).map(ChoicePages::pageOf).distinct()
+                .forEach(page -> registration.addRecipeCategoryDecorator(page, mark));
     }
 
     /** The Smelter screen's bath read-out shows the Smelter's recipes on a click, as a furnace's arrow does. */

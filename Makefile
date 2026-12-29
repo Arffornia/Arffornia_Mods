@@ -169,7 +169,7 @@ MEKANISM_SHA1 = dcde0b00a50cb9f9965f6f619700347f4c6a2321
 CREATE_JAR = $(SCENE_DIR)/mods/create-1.21.1-6.0.6.jar
 CREATE_URL = https://edge.forgecdn.net/files/6641/610/create-1.21.1-6.0.6.jar
 CREATE_SHA1 = 07453cffbd20bdc5acc8ea7afb472bf55538958b
-# AE2 gives the gifts scene its meteorite compass; same file and sha1 as Provisioning's lock.
+# AE2 gives the gifts scene its meteorite compass and the choices scene its Inscriber; same file and sha1 as Provisioning's lock.
 AE2_JAR = $(SCENE_DIR)/mods/appliedenergistics2-19.2.10.jar
 AE2_URL = https://edge.forgecdn.net/files/6488/853/appliedenergistics2-19.2.10.jar
 AE2_SHA1 = 9a395ab19190a6ab1c18d84b79c9fa9cab55423a
@@ -264,7 +264,7 @@ rocket-demo:
 rocket-demo-check:
 	ARF_GPU_WIDTH=$(SCENE_WIDTH) ARF_GPU_HEIGHT=$(SCENE_HEIGHT) $(MAKE) rocket-demo SCENE_OUT=$(SCENE_OUT) SCENE_LANG=$(SCENE_LANG) DEMO_DISPLAY=$(CURDIR)/tools/perf/gpu-run.sh GRADLE_ARGS="$(GRADLE_ARGS) -PscenePilot=true"
 
-## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|machine_brick|rocket|rocket_details|rocket_night|rocket_fps|rocket_live|rocket_sound|rocket_play|rocket_view|rocket_film|rocket_bench|stage_opening|hand_blocks|ports|port_faces|hand_machines|machine_smelter|machine_assembler|first_open|gifts|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
+## scene: dev screenshots of a built scene (SCENE=smelter|smelter_screen|guide_labels|alloy_furnace|alloy_craft|heliostat|settling_tank|tunnel_kiln|tour|elevator|machine_brick|rocket|rocket_details|rocket_night|rocket_fps|rocket_live|rocket_sound|rocket_play|rocket_view|rocket_film|rocket_bench|stage_opening|hand_blocks|ports|port_faces|hand_machines|machine_smelter|machine_assembler|first_open|gifts|choices|all, SCENE_LANG=en_us|fr_fr) into SCENE_OUT, under xvfb
 scene:
 	rm -rf $(SCENE_DIR)/saves $(SCENE_OUT)
 	mkdir -p $(SCENE_DIR)/mods $(SCENE_DIR)/config $(SCENE_DIR)/arffornia
@@ -273,12 +273,12 @@ scene:
 	$(call webgui-config,$(SCENE_DIR))
 	test -f $(MEKANISM_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(MEKANISM_JAR) $(MEKANISM_URL)
 	echo "$(MEKANISM_SHA1)  $(MEKANISM_JAR)" | sha1sum -c --quiet
-	if [ "$(SCENE)" = gifts ]; then \
+	if [ "$(SCENE)" = gifts ] || [ "$(SCENE)" = choices ]; then \
 		test ! -f $(AE2_JAR).unused || mv $(AE2_JAR).unused $(AE2_JAR); \
 		test -f $(AE2_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(AE2_JAR) $(AE2_URL); \
 		echo "$(AE2_SHA1)  $(AE2_JAR)" | sha1sum -c --quiet; \
 	else test ! -f $(AE2_JAR) || mv $(AE2_JAR) $(AE2_JAR).unused; fi
-	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = port_faces ] || [ "$(SCENE)" = hand_machines ] || [ "$(SCENE)" = machine_smelter ] || [ "$(SCENE)" = machine_assembler ] || [ "$(SCENE)" = gifts ] || [ "$(SCENE)" = rocket_demo ]; then \
+	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = port_faces ] || [ "$(SCENE)" = hand_machines ] || [ "$(SCENE)" = machine_smelter ] || [ "$(SCENE)" = machine_assembler ] || [ "$(SCENE)" = gifts ] || [ "$(SCENE)" = choices ] || [ "$(SCENE)" = rocket_demo ]; then \
 		test ! -f $(CREATE_JAR).unused || mv $(CREATE_JAR).unused $(CREATE_JAR); \
 		test -f $(CREATE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(CREATE_JAR) $(CREATE_URL); \
 		echo "$(CREATE_SHA1)  $(CREATE_JAR)" | sha1sum -c --quiet; \

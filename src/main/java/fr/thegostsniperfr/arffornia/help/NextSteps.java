@@ -14,6 +14,7 @@ import fr.thegostsniperfr.arffornia.progression.ProgressionModel;
 import fr.thegostsniperfr.arffornia.progression.ProgressionModels;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
+import fr.thegostsniperfr.arffornia.recipe.choice.RecipeChoices;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialProgress;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialState;
@@ -31,6 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -144,19 +146,25 @@ public final class NextSteps {
             return List.of(atElevator(player, elevator, text("check_elevator"), text("check_elevator.why", goal), target));
         }
         SpaceElevatorBlockEntity stock = level.getBlockEntity(elevator.pos()) instanceof SpaceElevatorBlockEntity loaded ? loaded : null;
-        List<NextStep> steps = new ArrayList<>();
-        deliver.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder()).thenComparing(Map.Entry.comparingByKey()))
-                .forEach(entry -> {
-                    ResourceLocation id = ResourceLocation.tryParse(entry.getKey());
-                    Item item = id == null ? Items.AIR : BuiltInRegistries.ITEM.getOptional(id).orElse(Items.AIR);
-                    int have = player.getInventory().countItem(item) + (stock == null ? 0 : stock.countItems(item));
-                    if (item != Items.AIR && have < entry.getValue()) {
-                        ItemStack icon = new ItemStack(item);
-                        steps.add(new NextStep(icon, text("get_item", entry.getValue() - have, icon.getHoverName()), text("get_item.why", goal, have, entry.getValue()),
-                                Show.RECIPE, entry.getKey()));
-                    }
-                });
-        return steps.subList(0, Math.min(MISSING_ITEMS_SHOWN, steps.size()));
+        return deliver.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder()).thenComparing(Map.Entry.comparingByKey()))
+                .flatMap(entry -> missing(player, stock, level, entry.getKey(), entry.getValue(), goal).stream())
+                .limit(MISSING_ITEMS_SHOWN).toList();
+    }
+
+    private static Optional<NextStep> missing(ServerPlayer player, @Nullable SpaceElevatorBlockEntity stock, ServerLevel level, String key, int asked, String goal) {
+        ResourceLocation id = ResourceLocation.tryParse(key);
+        Item item = id == null ? Items.AIR : BuiltInRegistries.ITEM.getOptional(id).orElse(Items.AIR);
+        int have = player.getInventory().countItem(item) + (stock == null ? 0 : stock.countItems(item));
+        if (item == Items.AIR || have >= asked) {
+            return Optional.empty();
+        }
+        ItemStack icon = new ItemStack(item);
+        return Optional.of(new NextStep(icon, text("get_item", asked - have, icon.getHoverName()), why(level, item, goal, have, asked), Show.RECIPE, key));
+    }
+
+    private static Component why(ServerLevel level, Item item, String goal, int have, int asked) {
+        int others = RecipeChoices.of(item, level.getRecipeManager(), level.registryAccess()).size();
+        return others == 0 ? text("get_item.why", goal, have, asked) : text("get_item.why_ways", goal, have, asked, others + 1);
     }
 
     private static NextStep launch(ServerPlayer player, GlobalPos elevator, String target, String title) {

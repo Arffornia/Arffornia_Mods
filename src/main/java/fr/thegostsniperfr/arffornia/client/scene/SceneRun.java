@@ -19,6 +19,7 @@ import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
+import fr.thegostsniperfr.arffornia.scene.ChoiceScene;
 import fr.thegostsniperfr.arffornia.scene.GuideLabelsScene;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
@@ -53,6 +54,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -204,6 +206,14 @@ public final class SceneRun {
                     ArfforniaJeiPlugin.RUNTIME.getRecipesGui().showTypes(List.of(AcceleratorRecipeCategory.TYPE));
                     return;
                 }
+                Optional<ChoiceScene.Page> choice = ChoiceScene.page(shot);
+                if (choice.isPresent() && mc.screen == null) {
+                    if (ArfforniaJeiPlugin.RUNTIME != null) {
+                        ChoiceShots.open(ArfforniaJeiPlugin.RUNTIME, choice.get());
+                        ticks = 0;
+                    }
+                    return;
+                }
                 if (timingOpening) {
                     return;
                 }
@@ -275,7 +285,7 @@ public final class SceneRun {
             if (mc.screen instanceof AbstractContainerScreen<?>) {
                 mc.player.closeContainer();
             }
-            if (shot.name().endsWith(JEI_SUFFIX)) {
+            if (shot.name().endsWith(JEI_SUFFIX) || ChoiceScene.page(shot).isPresent()) {
                 mc.setScreen(null);
             }
             if (++next >= shots.size()) {
@@ -337,6 +347,7 @@ public final class SceneRun {
             MachineMotion.forcedArrival = plays;
             SmelterScreen.forcedOpenMillis = !plays ? null : entry.group(1) != null ? Float.parseFloat(entry.group(1)) : 0F;
         }
+        ChoiceScene.page(shot).ifPresent(page -> setGuiScale(mc, page.guiScale()));
         mc.gui.getChat().clearMessages(false);
         if (System.getProperty(PROPERTY).equals("guide_labels")) {
             setGuiScale(mc, 3);

@@ -175,7 +175,7 @@ public class StructureCategory implements IRecipeCategory<MultiblockPlan> {
     }
 
     /** A slot in our screens' style around an item at (0, 0). */
-    private static final class SlotFrame implements IDrawable {
+    static final class SlotFrame implements IDrawable {
         @Override
         public int getWidth() {
             return 16;

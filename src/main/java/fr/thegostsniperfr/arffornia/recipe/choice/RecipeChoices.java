@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.recipe.choice;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.recipe.RecipeResults;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -38,13 +39,17 @@ public final class RecipeChoices {
         }
         List<RecipeChoice> choices = new ArrayList<>();
         byItem.forEach((item, holders) -> {
-            if (holders.size() > 1) {
+            if (holders.size() > 1 && holders.stream().anyMatch(holder -> isOurs(holder.id()))) {
                 List<RecipeWay> ways = holders.stream().flatMap(holder -> RecipeReader.read(holder, recipes, registries).stream()).toList();
-                if (ways.stream().anyMatch(way -> way.recipe().getNamespace().equals(Arffornia.MODID))) {
+                if (ways.stream().anyMatch(way -> isOurs(way.recipe()))) {
                     choices.addAll(RecipeChoice.among(item, ways));
                 }
             }
         });
         return List.copyOf(choices);
+    }
+
+    private static boolean isOurs(ResourceLocation recipe) {
+        return recipe.getNamespace().equals(Arffornia.MODID);
     }
 }

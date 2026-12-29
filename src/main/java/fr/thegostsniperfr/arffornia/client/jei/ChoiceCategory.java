@@ -134,7 +134,7 @@ final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
         g.fill(PAD, VERDICT_Y - 3, WIDTH - PAD, VERDICT_Y - 2, ArfTokens.BORDER);
         List<List<FormattedText>> needs = ChoicePages.need(choice).stream().map(need -> wrap(need, WIDTH - 2 * PAD, 2)).toList();
         List<ChoicePages.Lock> locks = locks(choice);
-        List<List<FormattedText>> requirements = locks.stream().map(lock -> wrap(lock.requirement(), WIDTH - 2 * PAD - PADLOCK, 2)).toList();
+        List<List<FormattedText>> requirements = locks.stream().map(lock -> wrap(lock.requirement(), WIDTH - 2 * PAD - PADLOCK, locks.size() > 1 ? 1 : 2)).toList();
         int room = LINES - Stream.concat(needs.stream(), requirements.stream()).mapToInt(List::size).sum();
 
         float y = VERDICT_Y;
@@ -160,7 +160,17 @@ final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
     }
 
     private static List<FormattedText> wrap(Component text, int width, int lines) {
-        return ArfKit.wrap(text, ArfKit.Font.BODY, ArfKit.CAPTION, width, lines);
+        String said = text.getString();
+        List<FormattedText> wrapped = wrapAll(text, width);
+        while (wrapped.size() > lines && said.contains(" ")) {
+            said = said.substring(0, said.lastIndexOf(' '));
+            wrapped = wrapAll(Component.literal(said + "…"), width);
+        }
+        return wrapped.subList(0, Math.min(lines, wrapped.size()));
+    }
+
+    private static List<FormattedText> wrapAll(Component text, int width) {
+        return ArfKit.wrap(text, ArfKit.Font.BODY, ArfKit.CAPTION, width, Integer.MAX_VALUE);
     }
 
     /** A closed padlock at the end of the line says which of the two ways is locked. */

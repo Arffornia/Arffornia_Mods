@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.progression.Stages;
 import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
+import fr.thegostsniperfr.arffornia.recipe.RecipeResults;
 import fr.thegostsniperfr.arffornia.recipe.choice.RecipeChoice;
 import fr.thegostsniperfr.arffornia.recipe.choice.RecipeChoices;
 import fr.thegostsniperfr.arffornia.recipe.choice.RecipePart;
@@ -48,7 +49,10 @@ final class ChoicePages {
         Map<Item, StagedCraftingRecipe> staged = new HashMap<>();
         for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
             if (holder.value() instanceof StagedCraftingRecipe recipe) {
-                staged.put(recipe.inner().getResultItem(level.registryAccess()).getItem(), recipe);
+                ItemStack made = RecipeResults.of(holder, level.registryAccess());
+                if (!made.isEmpty()) {
+                    staged.put(made.getItem(), recipe);
+                }
             }
         }
         return new ChoicePages(RecipeChoices.all(level.getRecipeManager(), level.registryAccess()), staged);

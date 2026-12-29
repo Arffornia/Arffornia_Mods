@@ -246,8 +246,8 @@ public final class FirstLineGameTests {
                 .thenExecute(() -> {
                     ServerLevel level = player.serverLevel();
                     BlockPos origin = session(player).origin();
-                    var named = session(player).step().onEnter().stream().filter(action -> "highlight".equals(action.type())).findFirst().orElseThrow()
-                            .args().getAsJsonObject("target").getAsJsonArray("stand");
+                    var named = session(player).step().onEnter().stream().filter(action -> "highlight".equals(action.type()))
+                            .map(action -> action.args().getAsJsonObject("target")).filter(target -> target.has("stand")).findFirst().orElseThrow().getAsJsonArray("stand");
                     BlockPos stand = origin.offset(named.get(0).getAsInt(), named.get(1).getAsInt(), named.get(2).getAsInt());
 
                     boolean isFree = level.getBlockState(stand).isAir() && level.getBlockState(stand.above()).isAir()

@@ -127,6 +127,36 @@ public final class TutorialStockGameTests {
     }
 
     @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_stock")
+    public static void whoStaysWithoutAWrenchFindsOneToOpenTheClosedPort(GameTestHelper helper) {
+        ServerPlayer leader = playerOn(helper);
+        ServerPlayer friend = playerOn(helper);
+        Tutorials.begin(leader, TutorialUi.FIRST_LINE, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(leader), "in the plot"))
+                .thenExecute(() -> {
+                    Tutorials.join(friend, Tutorials.sessionOf(leader.getUUID()).orElseThrow());
+                    friend.getInventory().add(new ItemStack(ModItems.WRENCH.get()));
+                    Tutorials.goTo(leader, "open_port");
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    helper.assertTrue(!TutorialGuidanceGameTests.outlined(leader).equals(List.of(TutorialPlotProvider.LINE_STOCK)), "the friend holds one: straight to the port");
+                    Tutorials.leave(friend, TutorialHooks.LeaveReason.LEAVE);
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    BlockPos stock = Tutorials.sessionOf(leader.getUUID()).orElseThrow().origin().offset(TutorialPlotProvider.LINE_STOCK);
+                    int left = ((Container) leader.serverLevel().getBlockEntity(stock)).countItem(ModItems.WRENCH.get());
+                    List<BlockPos> outlined = TutorialGuidanceGameTests.outlined(leader);
+                    helper.assertTrue(left > 0 && outlined.equals(List.of(TutorialPlotProvider.LINE_STOCK)), "sent to the barrel's Wrench, got " + left + " and " + outlined);
+                    leaveServer(friend);
+                    leaveServer(leader);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_stock")
     public static void eachMemberOfAPartyHasAShareAndAFriendWhoJoinsAddsTheirs(GameTestHelper helper) {
         ServerPlayer leader = playerOn(helper);
         ServerPlayer friend = playerOn(helper);

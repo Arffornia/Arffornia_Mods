@@ -446,6 +446,18 @@
       "hint": "tutorial.arffornia.first_line.open_port.hint",
       "on_enter": [
         {
+          "type": "stock",
+          "pos": [13, 5, 16],
+          "item": "arffornia:wrench"
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [13, 5, 16]
+          },
+          "text": "tutorial.arffornia.first_line.open_port.take"
+        },
+        {
           "type": "highlight",
           "target": {
             "block": [
@@ -458,7 +470,13 @@
               5,
               14
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "has_item",
+              "item": "arffornia:wrench"
+            }
+          ]
         },
         {
           "type": "hud",

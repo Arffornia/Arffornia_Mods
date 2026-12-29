@@ -1654,6 +1654,7 @@
   "tutorial.arffornia.first_line.form_assembler.take": "La %item:arffornia:wrench% est de retour dans le tonneau Atelier. Prends-la pour l'Assembleuse.",
   "tutorial.arffornia.first_line.form_assembler.hint": "Son contrôleur est devant, en bas au milieu.",
   "tutorial.arffornia.first_line.open_port.objective": "Fais %key:key.use% sur l'%item:minecraft:hopper% avec la %item:arffornia:wrench%",
+  "tutorial.arffornia.first_line.open_port.take": "Il te faut une %item:arffornia:wrench%. Il y en a une dans le tonneau Atelier.",
   "tutorial.arffornia.first_line.open_port.hint": "Sous la fonderie, à gauche de l'Assembleuse. Le port au-dessus est fermé : la clé l'ouvre.",
   "tutorial.arffornia.first_line.flow.objective": "Regarde : le charbon nourrit le Foyer",
   "tutorial.arffornia.first_line.flow.hint": "Il tombe dans l'entonnoir, puis dans le Foyer. Plus besoin de le porter à la main.",

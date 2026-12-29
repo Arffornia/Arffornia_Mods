@@ -117,6 +117,41 @@ gui-lint:
 	done
 	$(MAKE) gui-lint-check
 
+LESSONS_DIR = run/lessons
+LESSONS_OUT ?= $(CURDIR)/build/lessons
+
+.PHONY: lesson-mods lesson-screens lesson-check
+lesson-mods:
+	$(MAKE) $(WEBGUI_JAR)
+	mkdir -p $(LESSONS_DIR)/mods
+	cp $(WEBGUI_JAR) $(LESSONS_DIR)/mods/
+	$(call webgui-config,$(LESSONS_DIR))
+	$(GRADLE) $(GRADLE_ARGS) syncLessonMods
+
+$(WEBGUI_JAR):
+	mkdir -p $(dir $(WEBGUI_JAR))
+	curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(WEBGUI_JAR) $(WEBGUI_URL)
+	echo "$(WEBGUI_SHA1)  $(WEBGUI_JAR)" | sha1sum -c --quiet
+
+## lesson-screens: the lessons of the help with the pack mods, at every size of the GUI lint, EN and FR, then its checker; report in LESSONS_OUT/lint/report.md
+lesson-screens: lesson-mods
+	rm -rf $(LESSONS_OUT)/lint $(LESSONS_DIR)/saves
+	for lang in $(GUI_LINT_LANGS); do \
+		printf 'onboardAccessibility:false\nlang:%s\nguiScale:2\ntutorialStep:none\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nrenderDistance:4\n' $$lang > $(LESSONS_DIR)/options.txt && \
+		$(XVFB_RUN) -a -s "-screen 0 3840x2160x24" $(GRADLE) $(GRADLE_ARGS) runClientGuiLint -PguiLintDir=$(LESSONS_DIR) -PguiLintOut=$(LESSONS_OUT)/lint/shots -PguiLintOnly=lesson_ || exit 1; \
+		rm -rf $(LESSONS_DIR)/saves; \
+	done
+	python3 tools/gui-lint/gui_lint.py $(LESSONS_OUT)/lint/shots --report $(LESSONS_OUT)/lint/report.md --json $(LESSONS_OUT)/lint/violations.json
+
+## lesson-check: from the help key to each step of a lesson, turned with the mouse, resources read again, closed and freed; pictures, frame times (real GPU, headless weston) and report.txt in LESSONS_OUT/<lang>
+lesson-check: lesson-mods
+	for lang in $(GUI_LINT_LANGS); do \
+		rm -rf $(LESSONS_OUT)/$$lang $(LESSONS_DIR)/saves && \
+		printf 'onboardAccessibility:false\nlang:%s\nguiScale:3\ntutorialStep:none\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nrenderDistance:6\nenableVsync:false\nmaxFps:260\nsoundCategory_master:0.0\n' $$lang > $(LESSONS_DIR)/options.txt && \
+		ARF_GPU_WIDTH=1920 ARF_GPU_HEIGHT=1080 $(CURDIR)/tools/perf/gpu-run.sh $(GRADLE) $(GRADLE_ARGS) runClientLessons -PlessonsOut=$(LESSONS_OUT)/$$lang || exit 1; \
+		cat $(LESSONS_OUT)/$$lang/report.txt; \
+	done
+
 ## gui-lint-check: the checker's own tests, then the checker on the last gui-lint shots (fails on a P0 violation)
 gui-lint-check:
 	python3 -m unittest discover -s tools/gui-lint

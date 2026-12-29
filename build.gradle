@@ -150,10 +150,19 @@ neoForge {
         // GUI lint (GuiLintRun, make gui-lint): every Arffornia screen and the HUD at several scales and sizes, screenshots and layouts.
         clientGuiLint {
             client()
-            gameDirectory = project.file('run/screens')
+            gameDirectory = project.file(providers.gradleProperty('guiLintDir').getOrElse('run/screens'))
             systemProperty 'arffornia.guiLint', providers.gradleProperty('guiLintOut').getOrElse(project.file('build/gui-lint/shots').absolutePath)
             systemProperty 'arffornia.guiLint.only', providers.gradleProperty('guiLintOnly').getOrElse('')
             systemProperty 'arffornia.guiLint.configs', providers.gradleProperty('guiLintConfigs').getOrElse('')
+            jvmArgument '-Xmx4G'
+            programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
+        }
+
+        // The lessons of the help with the pack mods they are about (LessonTestRun, make lesson-check).
+        clientLessons {
+            client()
+            gameDirectory = project.file('run/lessons')
+            systemProperty 'arffornia.lessons.check', providers.gradleProperty('lessonsOut').getOrElse(project.file('build/lessons').absolutePath)
             jvmArgument '-Xmx4G'
             programArguments.addAll '--username=ScreenTest', '--width=1920', '--height=1080'
         }
@@ -340,6 +349,12 @@ dependencies {
 def syncGameTestPackMods = tasks.register('syncGameTestPackMods', Sync) {
     from configurations.gameTestPackMods
     into file('run/gametest/mods')
+}
+
+// The client runs of the lessons load the same pack mods, beside the WebGUI jar the Makefile puts there.
+tasks.register('syncLessonMods', Copy) {
+    from configurations.gameTestPackMods
+    into file('run/lessons/mods')
 }
 
 def gameTestWorld = file('run/gametest/world')

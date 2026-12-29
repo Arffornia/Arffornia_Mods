@@ -22,7 +22,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,9 +30,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
@@ -71,7 +68,6 @@ public final class PlanView {
     /** The model of a finished machine rises above its blocks. */
     private static final float MODEL_RISE = 0.35F;
     private static final float DIMMED = 0.42F;
-    private static final int FLOOR = 7;
     /** A side seen under a wider angle than this is turned towards the player, up to {@link #FACE_ANGLE}. */
     private static final float FACE_SEEN = 62;
     private static final float FACE_ANGLE = 38;
@@ -231,7 +227,7 @@ public final class PlanView {
         PoseStack pose = graphics.pose();
         pose.pushPose();
         place(pose);
-        floor(pose, buffers);
+        PlanFloor.draw(pose, buffers, size.x / 2, size.z / 2);
         if (mode == Mode.MACHINE && spread == 0) {
             machine(pose, buffers, partialTick);
         } else {
@@ -242,33 +238,6 @@ public final class PlanView {
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         graphics.disableScissor();
         Lighting.setupFor3DItems();
-    }
-
-    /** A workshop floor that fades out before the edge of the view. */
-    private void floor(PoseStack pose, MultiBufferSource buffers) {
-        VertexConsumer consumer = buffers.getBuffer(RenderType.text(InventoryMenu.BLOCK_ATLAS));
-        TextureAtlasSprite mud = sprite(Blocks.PACKED_MUD.defaultBlockState());
-        TextureAtlasSprite tile = sprite(Blocks.DEEPSLATE_TILES.defaultBlockState());
-        Matrix4f matrix = pose.last().pose();
-        for (int x = -FLOOR; x < FLOOR; x++) {
-            for (int z = -FLOOR; z < FLOOR; z++) {
-                TextureAtlasSprite sprite = Math.floorMod(x, 5) == 3 && Math.floorMod(z, 5) == 3 ? tile : mud;
-                floorCorner(consumer, matrix, x, z, sprite.getU0(), sprite.getV0());
-                floorCorner(consumer, matrix, x, z + 1, sprite.getU0(), sprite.getV1());
-                floorCorner(consumer, matrix, x + 1, z + 1, sprite.getU1(), sprite.getV1());
-                floorCorner(consumer, matrix, x + 1, z, sprite.getU1(), sprite.getV0());
-            }
-        }
-    }
-
-    private void floorCorner(VertexConsumer consumer, Matrix4f matrix, int x, int z, float u, float v) {
-        float away = Mth.sqrt(x * x + z * z) / FLOOR;
-        consumer.addVertex(matrix, x + size.x / 2, -0.01F, z + size.z / 2).setColor(0.66F, 0.56F, 0.51F, Math.max(0, 1 - away * away)).setUv(u, v)
-                .setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
-    }
-
-    private static TextureAtlasSprite sprite(BlockState state) {
-        return Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
     }
 
     private void blocks(PoseStack pose, MultiBufferSource buffers, UnaryOperator<BlockState> look) {

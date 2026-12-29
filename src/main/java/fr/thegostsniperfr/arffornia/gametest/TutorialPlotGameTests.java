@@ -53,6 +53,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -667,6 +668,34 @@ public final class TutorialPlotGameTests {
         var shown = ClientPackets.sentTo(player, ClientboundUpdateTargetNamePacket.class)
                 .reduce((before, after) -> after).map(ClientboundUpdateTargetNamePacket::kind).orElse(null);
         helper.assertValueEqual(shown, expected, "HUD goal in the tour");
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 1200)
+    public static void theWayHomeLoadsDuringTheLastStepAndNotBefore(GameTestHelper helper) {
+        ServerPlayer player = equipped(helper);
+        ServerLevel home = helper.getLevel();
+        ChunkPos far = new ChunkPos(new BlockPos(40_000 + 512 * IDS.getAndIncrement(), 0, 40_000));
+        player.teleportTo(home, far.getMinBlockX() + 8, 100, far.getMinBlockZ() + 8, 0, 0);
+        TutorialDef def = instanced("""
+                [{"id": "first", "objective": {"en": "Place"}, "complete_when": {"trigger": "place_block", "block": "arffornia:machine_casing"},
+                  "solution": [{"type": "place_block", "pos": [1, 5, 1], "block": "arffornia:machine_casing"}]},
+                 {"id": "last", "objective": {"en": "Target"}, "complete_when": {"trigger": "milestone_targeted", "milestone": "tutorial/first_power"},
+                  "solution": [{"type": "target_milestone", "milestone": "tutorial/first_power"}]}]
+                """, "[]");
+        Tutorials.begin(player, def.id(), "command");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
+                .thenWaitUntil(() -> helper.assertTrue(home.getChunkSource().getChunkNow(far.x, far.z) == null, "home unloads during the tour"))
+                .thenIdle(100)
+                .thenExecute(() -> helper.assertTrue(home.getChunkSource().getChunkNow(far.x, far.z) == null, "home stays unloaded before the last step"))
+                .thenExecute(() -> TriggerBus.fire(player, TriggerEvent.of("place_block", Map.of("block", "arffornia:machine_casing"))))
+                .thenWaitUntil(() -> helper.assertTrue(home.getChunkSource().getChunkNow(far.x, far.z) != null, "home is loaded before the way back"))
+                .thenExecute(() -> {
+                    helper.assertTrue(inPlot(player), "still in the plot");
+                    leaveServer(player);
+                })
+                .thenSucceed();
     }
 
     // ------------------------------------------------------------------ bot and party

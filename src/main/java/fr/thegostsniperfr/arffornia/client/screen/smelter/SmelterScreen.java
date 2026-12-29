@@ -14,6 +14,7 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfIcons;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.KitContainerScreen;
+import fr.thegostsniperfr.arffornia.client.gui.LiveLevel;
 import fr.thegostsniperfr.arffornia.client.gui.MachineFrame;
 import fr.thegostsniperfr.arffornia.client.gui.MachineFrame.Rect;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
@@ -86,6 +87,7 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
     private static final float PITCH = 24;
     private static final float YAW = -24;
     private static final float WORK_LOOP = 6;
+    private static final float FLICKER_LOOP = 100 * WORK_LOOP;
     private static final int FLOW_MS = 450;
     private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "smelter_screen_glow");
     private static final int GLOW_SIZE = 64;
@@ -136,6 +138,11 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
     private float yaw = YAW;
     private boolean turning;
     private float workClock = 1;
+    /** The fire and the mechanism as they show: both die down when the synced state says they stopped. */
+    private final LiveLevel fire = new LiveLevel();
+    private final LiveLevel work = new LiveLevel();
+    /** The flames keep moving while coal burns, whether the kiln smelts or not. */
+    private float fireClock;
 
     public SmelterScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -378,8 +385,11 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         float seconds = Math.min(0.1F, frameMs / 1000);
         hints.update();
         SmelterState state = state();
-        if (state.running() && MachineMotion.level() != ClientConfig.MachineMotion.STATIC) {
-            workClock = (workClock + seconds) % WORK_LOOP;
+        fire.update(state.burning(), Util.getMillis());
+        work.update(state.running(), Util.getMillis());
+        if (moves()) {
+            workClock = (workClock + seconds * work.level()) % WORK_LOOP;
+            fireClock = (fireClock + seconds) % FLICKER_LOOP;
         }
         entryT = entryProgress();
         frame = arrives ? EntryTimeline.at(entryT) : EntryTimeline.SETTLED;
@@ -622,21 +632,32 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
 
     // ------------------------------------------------------------------ the kiln
 
+    private static boolean moves() {
+        return MachineMotion.level() != ClientConfig.MachineMotion.STATIC;
+    }
+
+    private float fireLevel() {
+        return moves() ? fire.level() : state().burning() ? 1 : 0;
+    }
+
+    /** The heat bloom over the fire: the arrival's surge while it lasts, else the steady light of the coal, breathing with the flames. */
+    private float glow() {
+        return Math.max(frame.glow(), 0.4F + 0.16F * LiveLevel.flicker(fireClock)) * fireLevel();
+    }
+
     private void renderKiln(GuiGraphics graphics, float partialTick, int vx, int vy) {
         CutawayModel geo = model();
         SmelterState state = state();
-        boolean live = MachineMotion.level() != ClientConfig.MachineMotion.STATIC;
 
         geo.resetPoses();
-        geo.sample("working", live ? workClock : 1);
-        if (!state.running()) {
-            geo.sample("idle", 0);
-        }
-        boolean burning = state.burning();
+        geo.sample("working", moves() ? workClock : 1, 1);
+        geo.sample("idle", 0, moves() ? 1 - work.level() : state.running() ? 0 : 1);
+        geo.sample("working", moves() ? fireClock % WORK_LOOP : 1, 1, "flames");
+        float fireLevel = fireLevel();
         for (String bone : new String[]{"fire", "flames", "fire_front"}) {
             CutawayModel.Pose fire = geo.pose(bone);
-            fire.hidden = !burning || frame.flame() <= 0.02F;
-            fire.sy *= frame.flame();
+            fire.hidden = frame.flame() * fireLevel <= 0.02F;
+            fire.sy *= frame.flame() * fireLevel;
         }
         float level = state.bathLevel();
         CutawayModel.Pose bath = geo.pose("bath");
@@ -645,10 +666,10 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         bath.hidden = level <= 0.02F;
         CutawayModel.Pose crust = geo.pose("crust");
         crust.sx = crust.sy = crust.sz = 1;
-        crust.hidden = !state.frozen();
+        crust.hidden = !state.frozen() || fireLevel > 0.02F;
         // the screen shows the kiln cut open from the first frame: its front wall is drawn only as it melts away
         geo.pose("shell_front").hidden = true;
-        int tint = tint(frame, burning);
+        int tint = tint(Math.max(frame.warmth(), 0.08F + 0.08F * LiveLevel.flicker(fireClock)) * fireLevel);
         geo.tint(tint);
 
         graphics.flush();
@@ -722,7 +743,7 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         PoseStack pose = new PoseStack();
         pose.last().pose().set(arrival.model).translate(-0.5F, -0.51F, -0.5F);
         pose.last().normal().set(arrival.normal);
-        int packedLight = towardsFullLight(worldLight, 1 - frame.worldLight());
+        int packedLight = LiveLevel.towardsFullLight(worldLight, 1 - frame.worldLight());
         geo.render(pose, graphics.bufferSource(), packedLight, partialTick);
         graphics.flush();
         if (frame.shell() > 0.01F) {
@@ -744,18 +765,8 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         return out.lerp(screen, toScreen).normalize();
     }
 
-    /** The block's packed world light moved towards full light; the light map is filtered, so a fraction of a level shows. */
-    private static int towardsFullLight(int packed, float k) {
-        int block = packed & 0xFFFF;
-        int sky = packed >>> 16 & 0xFFFF;
-        block = Math.round(block + (240 - block) * k);
-        sky = Math.round(sky + (240 - sky) * k);
-        return block | sky << 16;
-    }
-
-    /** The model's colour this frame: dim and cold before an ignition, fire-coloured as it catches, white when settled. */
-    private static int tint(EntryTimeline.Frame frame, boolean burning) {
-        float warmth = burning ? frame.warmth() : 0;
+    /** The model's colour this frame: white when cold, turning to the fire's colour with {@code warmth}. */
+    private static int tint(float warmth) {
         float g = 1 - 0.3F * warmth;
         float b = 1 - 0.5F * warmth;
         return 0xFF000000 | 0xFF << 16 | channel(g) << 8 | channel(b);
@@ -765,21 +776,22 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         return Math.round(Math.max(0, Math.min(1, value)) * 255);
     }
 
-    /** The ignition's heat bloom over the firebox and its sparks, added on top of the kiln. */
+    /** The heat bloom over the firebox, for as long as it burns, and the ignition's sparks, added on top of the kiln. */
     private void heat(GuiGraphics graphics, CutawayModel geo) {
         Vector3f fire = geo.locator("loc_fire");
         Vector3f fuel = geo.locator("loc_fuel");
-        if (fire == null || fuel == null || !state().burning()) {
+        if (fire == null || fuel == null || fireLevel() <= 0) {
             return;
         }
-        if (frame.glow() > 0.01F) {
+        float glow = glow();
+        if (glow > 0.01F) {
             ensureGlow();
             float size = drawScale * 3.2F;
             RenderSystem.enableBlend();
             RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 330);
-            graphics.setColor(1, 0.55F, 0.2F, Math.min(1, frame.glow()));
+            graphics.setColor(1, 0.55F, 0.2F, Math.min(1, glow));
             graphics.blit(GLOW, Math.round(fire.x - size / 2), Math.round(fire.y - size / 2), Math.round(size), Math.round(size), 0, 0, GLOW_SIZE,
                     GLOW_SIZE, GLOW_SIZE, GLOW_SIZE);
             graphics.setColor(1, 1, 1, 1);
@@ -823,6 +835,12 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         }
         net.minecraft.client.Minecraft.getInstance().getTextureManager().register(GLOW, new DynamicTexture(image));
         glowReady = true;
+    }
+
+    private void flame(GuiGraphics graphics, int x, int y, float alpha) {
+        float lit = fireLevel();
+        ArfIcons.FLAME_OUT.draw(graphics, x, y, alpha * (1 - lit));
+        ArfIcons.FLAME.draw(graphics, x, y, alpha * lit * (0.8F + 0.2F * LiveLevel.flicker(fireClock)));
     }
 
     /** Watches the charge and output counts: ore taken into the dish and a new ingot each start a short move on the model. */
@@ -983,22 +1001,22 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
                 cardLabel(graphics, hearth, "gui.arffornia.smelter.part.firebox", fault == SmelterState.Part.FIREBOX, alpha);
             }
             // a fire that is out says nothing here: the chip and the current-smelt card say "Stopped", the red card shows where
-            if (!L.compact() && state.burning()) {
+            if (!L.compact() && fireLevel() > 0) {
                 ArfKit.centredText(graphics, Component.translatable("gui.arffornia.smelter.fire.lit"), ArfKit.Font.LABEL, ArfKit.CAPTION, hearth.right() - 6,
-                        hearth.y() + 2, 16, fade(ArfTokens.ACCENT_TEXT, alpha), TutorialPaint.Align.RIGHT);
+                        hearth.y() + 2, 16, fade(ArfTokens.ACCENT_TEXT, alpha * fireLevel()), TutorialPaint.Align.RIGHT);
             }
             int slotY = hearth.y() + (L.compact() ? 4 + L.labelRow() : 20);
             Component burn = percent(state.burn() / 1000F);
             float burnSize = L.compact() ? ArfKit.BODY : ArfKit.TITLE;
-            ArfIcons flame = state.burning() ? ArfIcons.FLAME : ArfIcons.FLAME_OUT;
+            ArfIcons flame = ArfIcons.FLAME;
             int numberX = hearth.right() - 6 - ArfKit.snap(ArfKit.width(burn, ArfKit.Font.STRONG, burnSize));
             int flameX = hearth.x() + (L.compact() ? 25 : 28);
             // French puts a space before "%", so the number can reach the flame: the flame keeps 2 px from it, moving up to
             // the label row when the slot leaves no room beside the number, and goes only on a card with no label row
             if (flameX + flame.width() + 2 <= numberX) {
-                flame.draw(graphics, flameX, slotY + (L.fuelBarBesideSlot() ? 1 : 5), alpha);
+                flame(graphics, flameX, slotY + (L.fuelBarBesideSlot() ? 1 : 5), alpha);
             } else if (L.compact() && labelled()) {
-                flame.draw(graphics, hearth.right() - 6 - flame.width(), hearth.y() + 3 + (L.labelRow() - flame.height()) / 2, alpha);
+                flame(graphics, hearth.right() - 6 - flame.width(), hearth.y() + 3 + (L.labelRow() - flame.height()) / 2, alpha);
             }
             ArfKit.centredText(graphics, burn, ArfKit.Font.STRONG, burnSize, hearth.right() - 6, slotY, L.fuelBarBesideSlot() ? 12 : 18, fade(ArfKit.GOLD, alpha),
                     TutorialPaint.Align.RIGHT);

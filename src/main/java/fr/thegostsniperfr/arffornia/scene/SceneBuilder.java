@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -109,7 +110,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "port_faces", "hand_machines", "machine_smelter", "machine_assembler", "machine_brick", "perf", "rocket", "rocket_details", "rocket_levels", "rocket_teams", "rocket_night", "rocket_fps", "rocket_live", "rocket_sound", "rocket_play", "rocket_view", "rocket_film", "rocket_far", "rocket_bench", "rocket_bench_quick", "smelter_screen", "first_open", "gifts", "guide_labels", ChoiceScene.SCENE, "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "port_faces", "hand_machines", "machine_smelter", "machine_assembler", "machine_brick", "perf", "rocket", "rocket_details", "rocket_levels", "rocket_teams", "rocket_night", "rocket_fps", "rocket_live", "rocket_sound", "rocket_play", "rocket_view", "rocket_film", "rocket_far", "rocket_bench", "rocket_bench_quick", "smelter_screen", "fire", "first_open", "gifts", "guide_labels", ChoiceScene.SCENE, "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -162,6 +163,9 @@ public final class SceneBuilder {
         }
         if (scene.equals("smelter_screen")) {
             shots.addAll(smelterScreen(level, player, origin));
+        }
+        if (scene.equals("fire")) {
+            shots.addAll(fire(level, player, origin));
         }
         if (scene.equals("first_open")) {
             shots.addAll(firstOpen(level, player, origin));
@@ -387,6 +391,44 @@ public final class SceneBuilder {
             }, true));
         }
         return shots;
+    }
+
+    private static final int LAST_COAL_TICKS = 400;
+    private static final int FIRE_FRAMES = 40;
+
+    /**
+     * Fires with nothing to craft that go out while they are filmed ({@code make scene SCENE=fire}): the Smelter's screen, the
+     * Assembler's, then the Alloy Furnace in the world. The first frames still burn, the last ones are cold.
+     */
+    private static List<Shot> fire(ServerLevel level, ServerPlayer player, BlockPos origin) {
+        BlockPos smelter = origin.above();
+        place(level, smelter, ModBlocks.SMELTER_CONTROLLER.get(), Direction.SOUTH);
+        fill(level, smelter, Direction.SOUTH);
+        form(level, player, smelter);
+        BlockPos assembler = origin.offset(SPACING, 1, 0);
+        place(level, assembler, ModBlocks.ASSEMBLER_CONTROLLER.get(), Direction.SOUTH);
+        fill(level, assembler, Direction.SOUTH);
+        BlockPos.betweenClosedStream(assembler.offset(-5, -1, -5), assembler.offset(5, 3, 5)).filter(pos -> level.getBlockState(pos).is(ModBlocks.ENERGY_INPUT_PORT.get()))
+                .map(BlockPos::immutable).toList()
+                .forEach(pos -> level.setBlock(pos, PortBlock.of(PortKind.FIREBOX, level.getBlockState(pos).getValue(PortBlock.FACING)), Block.UPDATE_ALL));
+        form(level, player, assembler);
+        alloyFurnace(level, player, origin.offset(2 * SPACING, 0, 0), "fire", 2, false);
+        BlockPos crucible = crucibleAt(origin.offset(2 * SPACING, 0, 0));
+        Vec3 firebox = Vec3.atCenterOf(crucible.relative(Direction.WEST, 4));
+        return List.of(
+                dyingFire("fire_smelter_screen", level, smelter, Vec3.atCenterOf(smelter).add(2.5, 2.5, 7.5), Vec3.atCenterOf(smelter), true),
+                dyingFire("fire_assembler_screen", level, assembler, Vec3.atCenterOf(assembler).add(2.5, 2.5, 7.5), Vec3.atCenterOf(assembler), true),
+                dyingFire("fire_alloy_furnace", level, crucible, firebox.add(-2.2, 0.6, 0.6), firebox, false));
+    }
+
+    private static Shot dyingFire(String name, ServerLevel level, BlockPos master, Vec3 eye, Vec3 target, boolean isScreen) {
+        MultiblockMachineBlockEntity machine = (MultiblockMachineBlockEntity) level.getBlockEntity(master);
+        return new Shot(name, eye, target, isScreen ? Optional.of(master) : Optional.empty(), server -> machine.burnLeft() <= 30, server -> {
+            CompoundTag tag = machine.saveWithoutMetadata(level.registryAccess());
+            tag.putInt("burnLeft", LAST_COAL_TICKS);
+            tag.putInt("burnTotal", LAST_COAL_TICKS);
+            machine.loadWithComponents(tag, level.registryAccess());
+        }, isScreen, FIRE_FRAMES);
     }
 
     /** Coal in the Smelter's hatch, its charge in the input port and more iron in a vanilla hopper on top, as a player feeds it. */

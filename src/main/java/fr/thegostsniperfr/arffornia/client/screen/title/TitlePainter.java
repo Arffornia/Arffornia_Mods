@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.screen.title;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -26,6 +27,10 @@ public final class TitlePainter {
         g.flush();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        draw(buffer);
+    }
+
+    private static void draw(BufferBuilder buffer) {
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         var mesh = buffer.build();
@@ -59,6 +64,35 @@ public final class TitlePainter {
             b.addVertex(m, cx + (float) Math.cos(a1) * r, cy + (float) Math.sin(a1) * r, 0).setColor(outer);
         }
         end(g, b);
+    }
+
+    /** Light added to what is behind it: {@code alpha} at the centre, falling off to nothing at radius r with the square of the distance to the edge. */
+    public static void bloom(GuiGraphics g, float cx, float cy, float r, int rgb, float alpha) {
+        Matrix4f m = g.pose().last().pose();
+        BufferBuilder b = begin();
+        int sides = 40;
+        int rings = 6;
+        for (int ring = 0; ring < rings; ring++) {
+            float in = ring / (float) rings;
+            float out = (ring + 1) / (float) rings;
+            int inner = Math.round(alpha * (1 - in) * (1 - in) * 255) << 24 | rgb & 0xFFFFFF;
+            int outer = Math.round(alpha * (1 - out) * (1 - out) * 255) << 24 | rgb & 0xFFFFFF;
+            for (int i = 0; i < sides; i++) {
+                double a0 = Math.PI * 2 * i / sides, a1 = Math.PI * 2 * (i + 1) / sides;
+                float c0 = (float) Math.cos(a0) * r, s0 = (float) Math.sin(a0) * r, c1 = (float) Math.cos(a1) * r, s1 = (float) Math.sin(a1) * r;
+                b.addVertex(m, cx + c0 * in, cy + s0 * in, 0).setColor(inner);
+                b.addVertex(m, cx + c0 * out, cy + s0 * out, 0).setColor(outer);
+                b.addVertex(m, cx + c1 * out, cy + s1 * out, 0).setColor(outer);
+                b.addVertex(m, cx + c0 * in, cy + s0 * in, 0).setColor(inner);
+                b.addVertex(m, cx + c1 * out, cy + s1 * out, 0).setColor(outer);
+                b.addVertex(m, cx + c1 * in, cy + s1 * in, 0).setColor(inner);
+            }
+        }
+        g.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        draw(b);
+        RenderSystem.defaultBlendFunc();
     }
 
     /** Horizontal bar with round ends, {@code w} x {@code h} from its top-left corner. */

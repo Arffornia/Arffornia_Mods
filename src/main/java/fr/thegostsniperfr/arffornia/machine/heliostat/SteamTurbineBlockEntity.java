@@ -32,6 +32,7 @@ import java.util.Map;
 public class SteamTurbineBlockEntity extends BlockEntity {
     public static final int STEAM_CAPACITY = 8_000;
     public static final int ENERGY_CAPACITY = 40_000;
+    private static final int STOPPED_AFTER_TICKS = 20;
 
     private final FluidTank steam = new FluidTank(STEAM_CAPACITY, stack -> stack.is(ModFluids.STEAM_TAG)) {
         @Override
@@ -42,6 +43,7 @@ public class SteamTurbineBlockEntity extends BlockEntity {
     private final Buffer energy = new Buffer();
     private final Map<Direction, BlockCapabilityCache<IEnergyStorage, Direction>> neighbours = new EnumMap<>(Direction.class);
     private int lastFePerTick;
+    private int ticksSinceBurn = STOPPED_AFTER_TICKS;
 
     public SteamTurbineBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STEAM_TURBINE_BE.get(), pos, state);
@@ -62,7 +64,9 @@ public class SteamTurbineBlockEntity extends BlockEntity {
         }
         lastFePerTick = burn * fePerSteam;
         pushEnergy(level);
-        boolean powered = burn > 0;
+        ticksSinceBurn = burn > 0 ? 0 : Math.min(ticksSinceBurn + 1, STOPPED_AFTER_TICKS);
+        // steam that comes in small lots must not make the turbine stutter
+        boolean powered = ticksSinceBurn < STOPPED_AFTER_TICKS;
         if (getBlockState().getValue(SteamTurbineBlock.POWERED) != powered) {
             level.setBlock(worldPosition, getBlockState().setValue(SteamTurbineBlock.POWERED, powered), Block.UPDATE_CLIENTS);
         }

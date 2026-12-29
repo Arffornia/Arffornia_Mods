@@ -80,7 +80,8 @@ public final class PlayerRefreshRetries {
 
     /**
      * The player's current entity (a respawn replaces it), or null once they logged out. FakePlayers are never in the
-     * player list, so an entity that has not disconnected stands for itself.
+     * player list, so an entity that has not disconnected stands for itself. The entity a respawn replaced is never
+     * marked as disconnected, only as removed.
      */
     @Nullable
     static ServerPlayer online(ServerPlayer player) {
@@ -88,7 +89,7 @@ public final class PlayerRefreshRetries {
         if (listed != null) {
             return listed;
         }
-        return player.hasDisconnected() ? null : player;
+        return player.hasDisconnected() || player.isRemoved() ? null : player;
     }
 
     static void failed(ServerPlayer player) {

@@ -31,7 +31,7 @@ paths:
   menu. The session never waits for it: the step is already there behind it. Every way out (jump key, leave, disconnect, respawn, another
   world) goes through `TutorialCamera.stop`, which gives back the view, the HUD and the keys. The view leaves the player only after the
   game's loading screen closed, since that screen waits for the ground under the player to be drawn. No step moves the player's camera or
-  view, nor turns their head toward a target (owner, 2026-12-23; he meant the steps only and wants the film: 2026-12-29). `TourFilmTest`,
+  view, nor turns their head toward a target (owner, 2026-12-23, about the steps only; the film was asked back on 2026-12-29). `TourFilmTest`,
   `TutorialFilmGameTests`.
 - Tutorial playthrough (`client/playthrough/`): `nix develop -c make playthrough TUT=new_player|first_steps|first_line|first_line_home` plays a tutorial
   as a player would under Xvfb: real key and mouse events through `xdotool` (current bindings, modifiers included),

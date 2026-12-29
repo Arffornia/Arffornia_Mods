@@ -26,6 +26,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -179,6 +180,29 @@ public final class NextStepsGameTests {
                     leaveServer(player);
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void aMissingItemWithSeveralRecipesSaysHowManyWaysItsPageCompares(GameTestHelper helper) {
+        ServerPlayer player = withoutTheTour(helper);
+        long progressionId = Progressions.activeProgressionOf(player);
+        String goalKey = "gametest/next_steps_ways_" + GameTestIds.next();
+        ProgressionModel published = ProgressionModels.current(player.server);
+        Map<String, ProgressionModel.Rule> withGoal = new HashMap<>(published.milestones());
+        withGoal.put(goalKey, new ProgressionModel.Rule(1, List.of(), Map.of("en", "Sheets"), "create:iron_sheet", Map.of("create:iron_sheet", 70), List.of()));
+        GlobalPos here = GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 1)));
+        ProgressionModels.apply(player.server, new ProgressionModel(published.version(), "gametest-next-steps-ways", withGoal));
+        PlacedElevators.get(player.server).add(progressionId, here);
+        Progressions.store(player.server, new ProgressionSnapshot(progressionId, Set.of(), null, false, Set.of(), 1, goalKey));
+
+        NextStep step = first(player);
+
+        PlacedElevators.get(player.server).remove(here);
+        ProgressionModels.apply(player.server, published);
+        leaveServer(player);
+        helper.assertTrue(step.why().getContents() instanceof TranslatableContents why && why.getKey().endsWith("get_item.why_ways")
+                && why.getArgs()[why.getArgs().length - 1].equals(3), "by hand, in the Assembler and in Create's press: " + step.why());
+        helper.succeed();
     }
 
     private static String goalLine(ServerPlayer player) {

@@ -18,13 +18,27 @@ import java.util.Map;
 
 /**
  * Reads {@code data/<namespace>/arffornia_tutorial/<id>.json} on start and {@code /reload}. Unlike a plain JSON
- * listener, a file with broken JSON still reaches the registry, so the previous version of that tutorial stays.
+ * listener, a file with broken JSON still reaches the registry, so the previous version of that tutorial stays. The
+ * sandbox milestones load first, in the same listener, since a plot tutorial is refused when its milestone is missing.
  */
-public final class TutorialLoader extends SimplePreparableReloadListener<Map<ResourceLocation, Either<JsonElement, String>>> {
+public final class TutorialLoader extends SimplePreparableReloadListener<TutorialLoader.Files> {
     private static final FileToIdConverter FILES = FileToIdConverter.json(TutorialRegistry.DIRECTORY);
+    private static final FileToIdConverter MILESTONES = FileToIdConverter.json(SandboxMilestones.DIRECTORY);
+
+    record Files(Map<ResourceLocation, JsonElement> milestones, Map<ResourceLocation, Either<JsonElement, String>> tutorials) {
+    }
 
     @Override
-    protected Map<ResourceLocation, Either<JsonElement, String>> prepare(ResourceManager resources, ProfilerFiller profiler) {
+    protected Files prepare(ResourceManager resources, ProfilerFiller profiler) {
+        Map<ResourceLocation, JsonElement> milestones = new HashMap<>();
+        for (Map.Entry<ResourceLocation, Resource> entry : MILESTONES.listMatchingResources(resources).entrySet()) {
+            ResourceLocation id = MILESTONES.fileToId(entry.getKey());
+            try (Reader reader = entry.getValue().openAsReader()) {
+                milestones.put(id, JsonParser.parseReader(reader));
+            } catch (Exception e) {
+                Arffornia.LOGGER.error("Sandbox milestone {} refused: not valid JSON: {}", id, e.getMessage());
+            }
+        }
         Map<ResourceLocation, Either<JsonElement, String>> files = new HashMap<>();
         for (Map.Entry<ResourceLocation, Resource> entry : FILES.listMatchingResources(resources).entrySet()) {
             ResourceLocation id = FILES.fileToId(entry.getKey());
@@ -34,13 +48,14 @@ public final class TutorialLoader extends SimplePreparableReloadListener<Map<Res
                 files.put(id, Either.right("not valid JSON: " + e.getMessage()));
             }
         }
-        return files;
+        return new Files(milestones, files);
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, Either<JsonElement, String>> files, ResourceManager resources, ProfilerFiller profiler) {
-        List<TutorialRegistry.LoadError> errors = TutorialRegistry.apply(files);
-        errors.forEach(error -> Arffornia.LOGGER.error("Tutorial refused, previous version kept: {}", error));
+    protected void apply(Files files, ResourceManager resources, ProfilerFiller profiler) {
+        SandboxMilestones.apply(files.milestones());
+        List<TutorialRegistry.LoadError> errors = TutorialRegistry.apply(files.tutorials());
+        errors.forEach(error -> Arffornia.LOGGER.error("Tutorial refused: {}", error));
         Arffornia.LOGGER.info("Loaded {} tutorials ({} refused)", TutorialRegistry.all().size(), errors.size());
         Tutorials.onReload();
     }

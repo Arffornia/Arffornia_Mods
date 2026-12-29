@@ -55,14 +55,14 @@ public class AssemblerRenderer extends MultiblockMachineRenderer {
     }
 
     @Override
-    public void render(MultiblockMachineBlockEntity machine, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
-                       int packedLight, int packedOverlay) {
+    protected void drawFormed(MultiblockMachineBlockEntity machine, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
+                              int packedLight, int packedOverlay) {
         Level level = machine.getLevel();
-        if (level == null || machine.parts().isEmpty()) {
+        if (level == null) {
             return;
         }
         resultInTheExit = false;
-        super.render(machine, partialTick, poseStack, buffers, packedLight, packedOverlay);
+        super.drawFormed(machine, partialTick, poseStack, buffers, packedLight, packedOverlay);
         shown.forEach((bone, item) -> {
             boolean output = bone.equals(OUTPUT);
             if (!item.stack.isEmpty() && !(output && resultInTheExit)) {

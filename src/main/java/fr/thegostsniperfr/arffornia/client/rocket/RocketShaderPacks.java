@@ -7,13 +7,13 @@ import java.lang.reflect.Method;
 import java.util.function.BooleanSupplier;
 
 /** Asks Iris, when it is installed, whether a shader pack is on; its public API is stable but it is not a dependency. */
-final class RocketShaderPacks {
+public final class RocketShaderPacks {
     private RocketShaderPacks() {
     }
 
     private static final BooleanSupplier IN_USE = find();
 
-    static boolean inUse() {
+    public static boolean inUse() {
         return IN_USE.getAsBoolean();
     }
 

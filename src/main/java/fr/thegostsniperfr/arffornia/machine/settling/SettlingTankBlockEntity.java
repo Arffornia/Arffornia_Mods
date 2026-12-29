@@ -25,7 +25,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -147,7 +146,7 @@ public class SettlingTankBlockEntity extends MultiblockMachineBlockEntity {
         }
         if (syncPending && level.getGameTime() % SYNC_TICKS == 0) {
             syncPending = false;
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            sendState();
         }
     }
 
@@ -206,14 +205,18 @@ public class SettlingTankBlockEntity extends MultiblockMachineBlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         tank.setCapacity(interiorVolume() * MB_PER_BLOCK);
-        tank.readFromNBT(registries, tag.getCompound("tank"));
         settleProgress = tag.getInt("settleProgress");
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
+    protected void writeState(CompoundTag tag, HolderLookup.Provider registries) {
+        super.writeState(tag, registries);
         tag.put("tank", tank.writeToNBT(registries, new CompoundTag()));
-        return tag;
+    }
+
+    @Override
+    protected void readState(CompoundTag tag, HolderLookup.Provider registries) {
+        super.readState(tag, registries);
+        tank.readFromNBT(registries, tag.getCompound("tank"));
     }
 }

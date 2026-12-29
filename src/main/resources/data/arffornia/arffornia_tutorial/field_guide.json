@@ -504,6 +504,126 @@
           "seconds": 1
         }
       ]
+    },
+    {
+      "id": "running",
+      "objective": "tutorial.arffornia.field_guide.running.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "milestone_delivered",
+        "milestone": "tutorial/first_electricity"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.running.text",
+          "icon": "minecraft:clock",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "essence",
+      "objective": "tutorial.arffornia.field_guide.essence.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "milestone_delivered",
+        "milestone": "tutorial/first_automation"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.essence.text",
+          "icon": "mysticalagriculture:inferium_essence",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "doubling",
+      "objective": "tutorial.arffornia.field_guide.doubling.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "milestone_delivered",
+        "milestone": "tutorial/ore_doubling"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.doubling.text",
+          "icon": "mekanism:enrichment_chamber",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "machine_label",
+      "objective": "tutorial.arffornia.field_guide.machine_label.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "place_block",
+        "block": "mekanism:metallurgic_infuser"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.machine_label.text",
+          "icon": "mekanism:metallurgic_infuser",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
+    },
+    {
+      "id": "pipes",
+      "objective": "tutorial.arffornia.field_guide.pipes.text",
+      "category": "basics",
+      "priority": "high",
+      "complete_when": {
+        "trigger": "place_block",
+        "block": "mekanism:enrichment_chamber"
+      },
+      "on_complete": [
+        {
+          "type": "toast",
+          "text": "tutorial.arffornia.field_guide.pipes.text",
+          "icon": "mekanism:basic_logistical_transporter",
+          "known": "basics"
+        }
+      ],
+      "solution": [
+        {
+          "type": "wait",
+          "seconds": 1
+        }
+      ]
     }
   ]
 }

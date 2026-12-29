@@ -48,6 +48,9 @@ paths:
   Fluid ports (`fluid_input`, `fluid_output`) reach `MultiblockMachineBlockEntity.fluidView`. A master refuses a
   definition past its code caps in `MultiblockMasterBlock.checkShape` (spec 022 caps rule). The Settling Tank
   (`machine/settling/`, `SettlingTankGameTests`, 12x11x12 `platform_tank`) sizes its tank from the interior volume.
+- What clients see of a formed machine: the layout (parts, original block, size) goes with `getUpdateTag` only, when the chunk is sent or the block changes.
+  What changes while it works goes in `writeState`/`readState`, sent alone by `sendState()` once per tick at most. A new field of a machine goes there, never
+  through `sendBlockUpdated`, which sends every part again. `MachineSyncGameTests` plays the client from the real packets (joins late, leaves, comes back).
 - Spec 028 (`FirstMaterialsGameTests`): a template or a linked unit may list `substitutes` (`Substitute`: other blocks
   accepted where the pattern has `block`, optionally only on one `layer` and at most `max` times; synced to the
   hologram). Every Alloy Furnace kiln takes `arffornia:firebox` (`PortKind.FIREBOX`) at the energy port. The tier-0
@@ -190,6 +193,11 @@ paths:
   Without a rocket yet, a goal's pallets fly up (`CargoShot`).
 - After a load, `SiteWakeUps` calls the controller once its chunk ticks, then until all its ground was seen: the block tick
   saved with a chunk still counts what was left at the unload. That is when a site repairs its own cells (`repair`).
+- Seen from afar: `LaunchNews` sends one `ClientboundFarLaunchPacket` to everyone within `FarView.RANGE` (1024 blocks, same
+  dimension). `FarLaunches` draws what flies of a site the client does not have, through a lens with its own far plane and
+  the end of the depth buffer, so land always hides it; as soon as the site's block entity is there, the near scene takes over. Whoever looks elsewhere
+  reads one action bar line with the team and the side. The tower
+  is never drawn from afar, so `FarView.isShown` ends before anything stands on it. Pictures: `make scene-gpu SCENE=rocket_far SCENE_RENDER_DISTANCE=10`.
 - News of a launch: one chat line per player (`MilestoneAnnouncement`, with what the rocket does for a teammate who does not
   see it). Keys, gifts, a teammate's achievement and the grown site are cards (`ClientboundTeamNewsPacket`,
   `ClientboundSiteNoticePacket`, drawn by `SiteToast`). Fireworks at the post are client particles: a firework entity

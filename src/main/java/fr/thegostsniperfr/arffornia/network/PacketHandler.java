@@ -21,6 +21,7 @@ public final class PacketHandler {
     // 1.12: tutorial menu and step name the member who leads the plot.
     // 1.13: problem reports: open the screen, the report, its screenshot in parts, the answer.
     // 1.14: the rocket: notices of the launch site, cards of the team's news, and what the quay and the pad say in the Space Elevator's tag.
+    // 1.15: a launch seen from afar.
     // 1.16: what happened while the player was away.
     private static final String PROTOCOL_VERSION = "1.16";
 
@@ -53,6 +54,7 @@ public final class PacketHandler {
                 ClientboundSiteNoticePacket::handle
         );
 
+        registrar.playToClient(ClientboundFarLaunchPacket.TYPE, ClientboundFarLaunchPacket.STREAM_CODEC, ClientboundFarLaunchPacket::handle);
         registrar.playToClient(ClientboundCargoShotPacket.TYPE, ClientboundCargoShotPacket.STREAM_CODEC, ClientboundCargoShotPacket::handle);
         registrar.playToClient(ClientboundStageOpenedPacket.TYPE, ClientboundStageOpenedPacket.STREAM_CODEC, ClientboundStageOpenedPacket::handle);
         registrar.playToClient(ClientboundTeamNewsPacket.TYPE, ClientboundTeamNewsPacket.STREAM_CODEC, ClientboundTeamNewsPacket::handle);

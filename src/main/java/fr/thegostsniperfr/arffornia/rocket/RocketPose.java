@@ -61,6 +61,10 @@ public final class RocketPose {
         bones[bone.ordinal() * STRIDE + SHOWN] = shown ? 1 : 0;
     }
 
+    public void hide(RocketBone bone) {
+        show(bone, false);
+    }
+
     void height(RocketBone bone, double scale) {
         bones[bone.ordinal() * STRIDE + HEIGHT] = (float) scale;
         if (scale < 0.01) {

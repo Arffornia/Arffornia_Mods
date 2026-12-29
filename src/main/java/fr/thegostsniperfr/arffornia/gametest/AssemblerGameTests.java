@@ -277,6 +277,10 @@ public final class AssemblerGameTests {
         });
     }
 
+    static void feedWaxedWire(GameTestHelper helper) {
+        insert(helper, at(INPUT_PORT), waxedWireInputs());
+    }
+
     private static ItemStack[] waxedWireInputs() {
         return new ItemStack[]{new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.STRING), new ItemStack(Items.HONEYCOMB)};
     }

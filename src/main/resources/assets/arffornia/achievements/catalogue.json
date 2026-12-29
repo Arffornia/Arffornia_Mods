@@ -487,8 +487,8 @@
         "fr": "Jour de déballage"
       },
       "description": {
-        "en": "Open your first crate at the station",
-        "fr": "Ouvre ton premier coffre à la station"
+        "en": "Open your first crate near the starting point",
+        "fr": "Ouvre ton premier coffre près du point de départ"
       },
       "icon": {
         "item": "arffornia:crate"

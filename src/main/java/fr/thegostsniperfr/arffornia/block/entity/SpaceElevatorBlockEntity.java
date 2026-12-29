@@ -23,6 +23,7 @@ import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.screen.LaunchState;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
+import fr.thegostsniperfr.arffornia.rocket.LaunchNews;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketSite;
 import fr.thegostsniperfr.arffornia.rocket.TeamColour;
@@ -119,6 +120,9 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
     };
     private final QuayIntake intake = new QuayIntake(this);
     private RocketPad pad = new RocketPad();
+    /** The flight the players around were last told of. */
+    @Nullable
+    private RocketShow toldShow;
     private static final Set<SpaceElevatorBlockEntity> CLIENT_ELEVATORS = Collections.newSetFromMap(new IdentityHashMap<>());
     /** What the clients were last told the quay waits for. */
     private List<Want> shownWants = List.of();
@@ -371,6 +375,11 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
                 server.getBlockTicks().clearArea(new BoundingBox(worldPosition));
                 server.scheduleTick(worldPosition, getBlockState().getBlock(), (int) Math.max(1, show.endTick() - server.getGameTime()));
             }
+            // A held flight has no end, so a far client would keep it in the sky for good.
+            if (show != null && !show.holding() && !show.equals(toldShow) && !show.isOver(server.getGameTime())) {
+                LaunchNews.send(server, this, show);
+            }
+            toldShow = show;
             show();
         }
     }
@@ -1097,6 +1106,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
         this.pad = !pTag.contains("rocket") ? new RocketPad() : RocketPad.CODEC.parse(NbtOps.INSTANCE, pTag.get("rocket"))
                 .resultOrPartial(error -> Arffornia.LOGGER.error("Could not read the rocket of the Space Elevator at {}: {}", worldPosition, error))
                 .orElseGet(RocketPad::new);
+        // Everyone was told when it left.
+        this.toldShow = pad.show();
         if (pTag.contains("wants")) {
             this.shownWants = Want.CODEC.listOf().parse(pRegistries.createSerializationContext(NbtOps.INSTANCE), pTag.get("wants")).result().orElse(List.of());
         }

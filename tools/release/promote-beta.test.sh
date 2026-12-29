@@ -15,7 +15,16 @@ cat > "$T/bin/gh" <<'GH'
 #!/usr/bin/env bash
 set -euo pipefail
 echo "$*" >> "$STORE/../calls"
-if [ "$1" = api ]; then echo "${COMPARE_STATUS:-behind}"; exit; fi
+if [ "$1" = api ]; then
+  case "$2" in
+    */compare/*) echo "${COMPARE_STATUS:-behind}" ;;
+    */releases/tags/*)
+      dir="$STORE/${2##*/}"
+      [ -d "$dir" ] && [ ! -e "$dir/draft" ] || exit 1
+      (cd "$dir/assets" && sha256sum -- *) ;;
+  esac
+  exit
+fi
 action="$2" tag="$3" dir="$STORE/$3"
 shift 3
 files=() notes="" pattern="" out="" json=""
@@ -36,12 +45,15 @@ case "$action" in
   view)
     case "$json" in
       body) cat "$dir/body" ;;
-      assets) (cd "$dir/assets" && sha256sum -- *) ;;
+      isDraft) if [ -e "$dir/draft" ]; then echo true; else echo false; fi ;;
     esac ;;
   download) cp "$dir/assets/$pattern" "$out/" ;;
   create)
     [ ! -d "$dir" ] || { echo "$tag exists" >&2; exit 1; }
-    mkdir -p "$dir/assets"; cp "${files[@]}" "$dir/assets/"; echo "$notes" > "$dir/body" ;;
+    mkdir -p "$dir/assets"; echo "$notes" > "$dir/body"; touch "$dir/draft"
+    [ "${CREATE_BREAKS:-}" != "$tag" ] || exit 1
+    cp "${files[@]}" "$dir/assets/"; rm "$dir/draft" ;;
+  delete) rm -r "$dir" ;;
   upload)
     cp "${files[0]}" "$dir/assets/"
     [ -z "${UPLOAD_BREAKS:-}" ] || exit 1
@@ -99,7 +111,15 @@ export COMPARE_STATUS=diverged
 check "refuses a commit that is not on main" refuses "$A"
 unset COMPARE_STATUS
 
-check "the first promotion succeeds" promote "$A"
+for tag in beta-aaaaaaaaaaaa beta; do
+  export CREATE_BREAKS="$tag"
+  promote "$A"
+  check "a creation of $tag cut before its end fails the run" [ "$?" -ne 0 ]
+  check "and leaves a draft" [ -e "$STORE/$tag/draft" ]
+done
+unset CREATE_BREAKS
+check "the first promotion succeeds after them" promote "$A"
+check "and leaves no draft" [ ! -e "$STORE/beta/draft" ]
 check "beta serves the promoted build" serves beta one
 check "the promoted build is kept under its own tag" serves beta-aaaaaaaaaaaa one
 check "the notes name the source commit" grep -q "$A" "$STORE/beta/body"

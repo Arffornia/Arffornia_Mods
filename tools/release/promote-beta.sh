@@ -4,6 +4,7 @@
 #   DRY_RUN=1                   check everything, publish nothing
 # Each promoted build also stays under its own tag, `beta-<first 12 characters of the commit>`, which is
 # never rewritten: a rollback reads it, and infra can pin it.
+# The notes say which commit `beta` serves. Its git tag does not: it stays where it was created.
 # Tests: promote-beta.test.sh
 set -euo pipefail
 
@@ -14,8 +15,22 @@ trap 'rm -rf "$work"' EXIT
 
 fail() { echo "::error::$*"; exit 1; }
 
+# What the launchers and the server read. Unlike `gh release view`, it never answers with a draft.
 published_sums() {
-  gh release view "$1" --json assets --jq '.assets[] | "\(.digest | ltrimstr("sha256:"))  \(.name)"' | LC_ALL=C sort -k2
+  gh api "repos/{owner}/{repo}/releases/tags/$1" \
+    --jq '.assets[] | "\(.digest | ltrimstr("sha256:"))  \(.name)"' | LC_ALL=C sort -k2
+}
+
+is_published() { gh api "repos/{owner}/{repo}/releases/tags/$1" --jq .id >/dev/null 2>&1; }
+
+# A creation cut before its end leaves a draft, which players never see.
+create_release() {
+  local tag="$1" title="$2"
+  if [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then
+    gh release delete "$tag" --yes
+  fi
+  gh release create "$tag" "${files[@]}" --prerelease --latest=false --target "$commit" \
+    --title "$title" --notes "$notes"
 }
 
 # `edge` gets its new jars before its new notes: only the checksums in the notes prove which commit
@@ -39,7 +54,7 @@ on_main="$(gh api "repos/{owner}/{repo}/compare/main...$commit" --jq .status)"
 
 build="beta-${commit:0:12}"
 files=("${jars[@]/#/$work/}")
-if gh release view "$build" >/dev/null 2>&1; then
+if is_published "$build"; then
   source_tag="$build"
 else
   source_tag=edge
@@ -56,13 +71,11 @@ if [ -n "${DRY_RUN:-}" ]; then
 fi
 
 if [ "$source_tag" = edge ]; then
-  gh release create "$build" "${files[@]}" --prerelease --latest=false --target "$commit" \
-    --title "$build" --notes "$notes"
+  create_release "$build" "$build"
 fi
 
-if ! gh release view beta >/dev/null 2>&1; then
-  gh release create beta "${files[@]}" --prerelease --latest=false --target "$commit" \
-    --title "beta (private beta)" --notes "$notes"
+if ! is_published beta; then
+  create_release beta "beta (private beta)"
 else
   if [ "$(published_sums beta)" != "$(cat "$work/SHA256SUMS")" ]; then
     gh release upload beta "${files[@]}" --clobber

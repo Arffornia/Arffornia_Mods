@@ -19,7 +19,7 @@ Certaines graines donnent du bois, du charbon ou du fer. L'objectif **La main ve
 
 ## D'abord, l'essence
 
-- Mine du <ItemLink id="mysticalagriculture:inferium_ore" /> : 2 à 4 essences chacun. Compte 12 à 18 minerais pour l'objectif. Voir [Trouver les nouveaux minerais](new-ores.md).
+- Mine du <ItemLink id="mysticalagriculture:inferium_ore" /> : 2 à 4 essences chacun. Compte 8 à 16 minerais pour l'objectif. Voir [Trouver les nouveaux minerais](new-ores.md).
 - Les animaux et les monstres en laissent parfois une.
 - Plus tard, fais-la pousser : 8 essences autour de graines de blé donnent des <ItemLink id="mysticalagriculture:inferium_seeds" />. Plante-les comme du blé. Garde ta poudre d'os : elle ne leur fait rien.
 

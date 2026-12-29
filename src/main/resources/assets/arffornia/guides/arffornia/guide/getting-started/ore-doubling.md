@@ -20,7 +20,7 @@ A furnace makes one ingot from one ore. Send the ore through an <ItemLink id="me
 | Raw ore × 3 | Dust × 4, so 4 ingots |
 | The ore block itself × 1 | Dust × 2, so 2 ingots |
 
-To bring back the block itself, mine it with a **Silk Touch** pickaxe. Without one, use raw ore: it still pays.
+To bring back the block itself, mine it with a **Silk Touch** pickaxe. Without one, use raw ore: it still pays. Not for copper: one ore drops 2 to 5 raw copper, so mine it without Silk Touch.
 
 <GameScene zoom="4">
   <Block id="mekanismgenerators:heat_generator" x="0" y="0" z="0" p:facing="east" />

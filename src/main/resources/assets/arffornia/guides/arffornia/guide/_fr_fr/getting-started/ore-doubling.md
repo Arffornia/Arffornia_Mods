@@ -20,7 +20,7 @@ Un four fait un lingot avec un minerai. Passe d'abord le minerai dans une <ItemL
 | Minerai brut × 3 | Poussière × 4, donc 4 lingots |
 | Le bloc de minerai lui-même × 1 | Poussière × 2, donc 2 lingots |
 
-Pour rapporter le bloc lui-même, mine-le avec une pioche **Toucher de soie**. Tu n'en as pas ? Mets du minerai brut, tu y gagnes quand même.
+Pour rapporter le bloc lui-même, mine-le avec une pioche **Toucher de soie**. Tu n'en as pas ? Mets du minerai brut, tu y gagnes quand même. Sauf pour le cuivre : un minerai donne 2 à 5 cuivres bruts, mine-le sans Toucher de soie.
 
 <GameScene zoom="4">
   <Block id="mekanismgenerators:heat_generator" x="0" y="0" z="0" p:facing="east" />

@@ -19,7 +19,7 @@ Some seeds grow wood, coal or iron. The goal **Green thumb** unlocks the altar t
 
 ## First, the essence
 
-- Mine <ItemLink id="mysticalagriculture:inferium_ore" />: 2 to 4 essences each. Count on 12 to 18 ores for the goal. See [Find the new ores](new-ores.md).
+- Mine <ItemLink id="mysticalagriculture:inferium_ore" />: 2 to 4 essences each. Count on 8 to 16 ores for the goal. See [Find the new ores](new-ores.md).
 - Animals and monsters sometimes drop one.
 - Later, grow it: 8 essences around wheat seeds make <ItemLink id="mysticalagriculture:inferium_seeds" />. Plant them like wheat. Do not waste bone meal on them: it does nothing.
 

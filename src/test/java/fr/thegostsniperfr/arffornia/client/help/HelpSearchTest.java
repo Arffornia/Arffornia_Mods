@@ -93,6 +93,8 @@ class HelpSearchTest {
             "en_us | away | gui.arffornia.howto.running",
             "en_us | essence | gui.arffornia.howto.essence",
             "en_us | zoom | gui.arffornia.howto.tidy",
+            "en_us | how do I make an item | gui.arffornia.howto.recipe",
+            "en_us | chest | gui.arffornia.howto.network",
             "en_us | teleport to my base | gui.arffornia.howto.home",
             "en_us | ore | gui.arffornia.howto.ores",
             "en_us | where is osmium | gui.arffornia.howto.ores",

@@ -123,6 +123,11 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         pointedAt = Util.getMillis();
     }
 
+    /** The film hid the step it played over: the step starts for the player now. */
+    void filmEnded() {
+        stepAt = Util.getMillis();
+    }
+
     long pointedMs() {
         return Util.getMillis() - pointedAt;
     }
@@ -313,7 +318,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
                     Component caption = shot.has("caption") ? TutorialTexts.text(shot.get("caption")) : Component.empty();
                     shots.add(new TutorialCamera.Shot(points, lookAt, shot.get("seconds").getAsFloat(), caption));
                 }
-                TutorialCamera.play(shots, !args.has("replay") || !args.get("replay").getAsBoolean());
+                TutorialCamera.play(shots);
             }
             default -> {
                 BiConsumer<JsonObject, Optional<BlockPos>> handler = EXTRA_ACTIONS.get(packet.action());

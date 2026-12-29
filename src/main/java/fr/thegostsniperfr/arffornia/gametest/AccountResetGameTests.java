@@ -104,7 +104,7 @@ public final class AccountResetGameTests {
         player.setData(ModAttachments.ACTIVE_PROGRESSION, (long) id);
         ProgressionEventOutbox.get(server).add(id, "reset-event-" + id, key + "_pending", 0, null);
 
-        TutorialProgress done = new TutorialProgress(TutorialStatus.COMPLETED, "end", 1, 1, 2, 1, true);
+        TutorialProgress done = new TutorialProgress(TutorialStatus.COMPLETED, "end", 1, 1, 2, 1, true, true);
         player.setData(ModAttachments.TUTORIALS, new TutorialState(Map.of("arffornia:new_player", done), Optional.empty(), List.of("arffornia:field_guide/one"),
                 List.of("arffornia:field_guide/one"), Map.of("factory", false), "tour", 0, 5));
         player.getInventory().add(new ItemStack(Items.DIAMOND, 7));

@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** The player's view is theirs during the steps, and the opening film shows what it talks about. */
 class TourFilmTest {
+    private static final double LEAST_SHOWN = 0.6;
     private static final Path TUTORIALS = Path.of("src/main/resources/data/arffornia/arffornia_tutorial");
     private static final Path PLOT = Path.of("src/generated/resources/data/arffornia/structure/tutorial/factory_v1.nbt");
     /** How close to its subject a view line may meet a block: the subject itself. */
@@ -124,7 +125,17 @@ class TourFilmTest {
         assertEquals(1, behind.size());
     }
 
-    /** At the game's widest and narrowest usual windows: the named thing is on screen, clear of the bars and the caption, from the first frame to the last. */
+    private static double surface(List<FilmCallout.Point> outline) {
+        double twice = 0;
+        for (int i = 0; i < outline.size(); i++) {
+            FilmCallout.Point a = outline.get(i);
+            FilmCallout.Point b = outline.get((i + 1) % outline.size());
+            twice += a.x() * (double) b.y() - b.x() * (double) a.y();
+        }
+        return Math.abs(twice) / 2;
+    }
+
+    /** From the first frame to the last, most of the named thing is clear of the bars and the caption, in the usual windows. */
     @ParameterizedTest
     @CsvSource({"640, 360", "427, 240", "320, 240"})
     void whatACaptionNamesStaysOnScreenForTheWholeShot(int width, int height) throws IOException {
@@ -144,10 +155,11 @@ class TourFilmTest {
                 float[] turn = CameraPath.rotation(eye, path.focus(u));
                 Matrix4f lens = new Matrix4f().perspective((float) Math.toRadians(70), width / (float) height, 0.05F, 1000)
                         .rotateX((float) Math.toRadians(turn[1])).rotateY((float) Math.toRadians(turn[0] + 180));
-                Vec3 middle = target(shot).getCenter();
-                boolean isMiddleIn = FilmCallout.outline(lens, eye, AABB.ofSize(middle, 0.1, 0.1, 0.1), width, height, area).size() >= 3;
-                if (!isMiddleIn) {
-                    lost.add("shot " + i + " at " + Math.round(u * 100) + " %");
+                FilmCallout.Area everywhere = new FilmCallout.Area(-1e5F, -1e5F, 1e5F, 1e5F);
+                double share = surface(FilmCallout.outline(lens, eye, target(shot), width, height, area))
+                        / surface(FilmCallout.outline(lens, eye, target(shot), width, height, everywhere));
+                if (share < LEAST_SHOWN) {
+                    lost.add("shot " + i + " at " + Math.round(u * 100) + " %: " + Math.round(share * 100) + " % shown");
                 }
             }
         }

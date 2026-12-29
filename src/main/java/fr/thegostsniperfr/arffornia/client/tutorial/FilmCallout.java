@@ -71,7 +71,9 @@ final class FilmCallout {
                 for (int i = 0; i < outline.size(); i++) {
                     Point a = outline.get(i);
                     Point b = outline.get((i + 1) % outline.size());
-                    ArfKit.stroke(g, colour, a.x(), a.y(), b.x(), b.y(), width);
+                    if (!isCut(a, b, area)) {
+                        ArfKit.stroke(g, colour, a.x(), a.y(), b.x(), b.y(), width);
+                    }
                 }
             }
             ArfKit.stroke(g, isShade ? colour(alpha * 0.6F, SHADE) : colour(alpha, ArfTokens.ACCENT), fromX, fromY, x, y, width);
@@ -92,13 +94,23 @@ final class FilmCallout {
 
     /** The box's silhouette on a screen of {@code width} x {@code height}, cut to {@code area}; empty when none of it is in there. */
     static List<Point> outline(Matrix4f worldToClip, Vec3 camera, AABB box, float width, float height, Area area) {
-        List<Point> corners = new ArrayList<>(8);
+        Vector4f[] clip = new Vector4f[8];
         for (int i = 0; i < 8; i++) {
             Vector4f at = new Vector4f((float) (((i & 1) == 0 ? box.minX : box.maxX) - camera.x), (float) (((i & 2) == 0 ? box.minY : box.maxY) - camera.y),
                     (float) (((i & 4) == 0 ? box.minZ : box.maxZ) - camera.z), 1);
-            worldToClip.transform(at);
-            if (at.w > NEAR) {
-                corners.add(new Point((at.x / at.w + 1) / 2 * width, (1 - at.y / at.w) / 2 * height));
+            clip[i] = worldToClip.transform(at);
+        }
+        List<Point> corners = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            if (clip[i].w >= NEAR) {
+                corners.add(onScreen(clip[i], width, height));
+            }
+            for (int axis = 1; axis < 8; axis <<= 1) {
+                int other = i | axis;
+                if (other != i && clip[i].w >= NEAR != clip[other].w >= NEAR) {
+                    float k = (NEAR - clip[i].w) / (clip[other].w - clip[i].w);
+                    corners.add(onScreen(new Vector4f(clip[i]).lerp(clip[other], k), width, height));
+                }
             }
         }
         List<Point> cut = hull(corners);
@@ -106,6 +118,20 @@ final class FilmCallout {
             cut = cut(cut, side, area);
         }
         return cut;
+    }
+
+    private static Point onScreen(Vector4f at, float width, float height) {
+        return new Point((at.x / at.w + 1) / 2 * width, (1 - at.y / at.w) / 2 * height);
+    }
+
+    /** Whether the edge is only where the free area ends, not the thing's own side. */
+    static boolean isCut(Point a, Point b, Area area) {
+        for (int side = 0; side < 4; side++) {
+            if (Math.abs(inside(a, side, area)) < 0.01F && Math.abs(inside(b, side, area)) < 0.01F) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Andrew's monotone chain. */

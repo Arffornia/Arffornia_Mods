@@ -40,6 +40,14 @@ class FilmCalloutTest {
     }
 
     @Test
+    void aWallThatRunsPastTheCameraIsOutlinedUpToTheEdgeOfTheScreen() {
+        List<FilmCallout.Point> outline = outline(new AABB(1, -1, -10, 2, 1, 10));
+
+        assertEquals(110, outline.stream().mapToDouble(FilmCallout.Point::x).min().orElseThrow(), 0.01);
+        assertEquals(190, outline.stream().mapToDouble(FilmCallout.Point::x).max().orElseThrow(), 0.01);
+    }
+
+    @Test
     void theLineFromTheCaptionStopsAtTheEdgeOfTheThing() {
         FilmCallout.Point end = FilmCallout.anchor(outline(new AABB(-1, -1, -11, 1, 1, -10)), 100, 170);
 

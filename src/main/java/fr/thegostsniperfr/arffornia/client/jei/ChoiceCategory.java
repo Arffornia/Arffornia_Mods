@@ -8,7 +8,6 @@ import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.recipe.choice.RecipeChoice;
 import fr.thegostsniperfr.arffornia.recipe.choice.RecipePart;
 import fr.thegostsniperfr.arffornia.recipe.choice.RecipeWay;
-import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -23,7 +22,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import java.util.List;
 import java.util.Optional;
@@ -34,7 +32,7 @@ final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
     static final RecipeType<RecipeChoice> TYPE = RecipeType.create(Arffornia.MODID, "choice", RecipeChoice.class);
 
     private static final int WIDTH = 176;
-    private static final int HEIGHT = 136;
+    private static final int HEIGHT = 164;
     private static final int PAD = 6;
     private static final int ROW_Y = 18;
     private static final int ROW = 32;
@@ -51,7 +49,7 @@ final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
     private final Supplier<ChoicePages> pages;
 
     ChoiceCategory(IGuiHelper helper, Supplier<ChoicePages> pages) {
-        this.icon = helper.createDrawableIngredient(VanillaTypes.ITEM_STACK, new ItemStack(Items.COMPARATOR));
+        this.icon = new TwoWays();
         this.arrow = helper.getRecipeArrow();
         this.pages = pages;
     }
@@ -133,8 +131,8 @@ final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
         float y = VERDICT_Y;
         List<Component> verdict = ChoicePages.verdict(choice.saving());
         for (int i = 0; i < verdict.size(); i++) {
-            y = ArfKit.lines(g, ArfKit.wrap(verdict.get(i), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH - 2 * PAD, 2), ArfKit.CAPTION, LINE, PAD, y,
-                    i == 0 && !choice.saving().isSameCost() ? ArfTokens.STATE_SUCCESS : ArfTokens.TEXT);
+            y += ArfKit.lines(g, ArfKit.wrap(verdict.get(i), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH - 2 * PAD, 3), ArfKit.CAPTION, LINE, PAD, y,
+                    i == 0 && !choice.saving().isSameCost() ? ArfKit.GOLD : ArfTokens.TEXT);
         }
         Optional<ChoicePages.Lock> lock = pages.get().lock(choice.other());
         Optional<Component> need = ChoicePages.need(choice.other());
@@ -144,8 +142,8 @@ final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
         }
         if (lock.isPresent()) {
             Padlock.draw(g, PAD, Math.round(y) + 1, !lock.get().isOpen());
-            ArfKit.text(g, ArfKit.fit(lock.get().requirement(), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH - 2 * PAD - 11), ArfKit.Font.BODY, ArfKit.CAPTION,
-                    PAD + 11, y, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
+            ArfKit.lines(g, ArfKit.wrap(lock.get().requirement(), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH - 2 * PAD - 11, 2), ArfKit.CAPTION, LINE, PAD + 11, y,
+                    ArfTokens.TEXT_MUTED);
         }
     }
 
@@ -153,5 +151,26 @@ final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
         ArfKit.text(g, ArfKit.fit(name, ArfKit.Font.LABEL, ArfKit.CAPTION, WIDTH - 2 * PAD), ArfKit.Font.LABEL, ArfKit.CAPTION, PAD, ROW_Y + row * ROW,
                 ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
         arrow.draw(g, ARROW_X, slotY(row));
+    }
+
+    /** The tab's sign: two bars side by side, the second one shorter. */
+    private static final class TwoWays implements IDrawable {
+        @Override
+        public int getWidth() {
+            return 16;
+        }
+
+        @Override
+        public int getHeight() {
+            return 16;
+        }
+
+        @Override
+        public void draw(GuiGraphics g, int x, int y) {
+            g.fill(x + 2, y + 1, x + 7, y + 15, ArfKit.WELL);
+            g.fill(x + 9, y + 6, x + 14, y + 15, ArfKit.WELL);
+            g.fill(x + 3, y + 2, x + 6, y + 14, ArfKit.CONTROL_BORDER);
+            g.fill(x + 10, y + 7, x + 13, y + 14, ArfTokens.ACCENT);
+        }
     }
 }

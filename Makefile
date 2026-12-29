@@ -173,6 +173,10 @@ CREATE_SHA1 = 07453cffbd20bdc5acc8ea7afb472bf55538958b
 AE2_JAR = $(SCENE_DIR)/mods/appliedenergistics2-19.2.10.jar
 AE2_URL = https://edge.forgecdn.net/files/6488/853/appliedenergistics2-19.2.10.jar
 AE2_SHA1 = 9a395ab19190a6ab1c18d84b79c9fa9cab55423a
+# Draws AE2's Inscriber recipes in JEI for the choices scene; same file and sha1 as Provisioning's lock.
+AE2_JEI_JAR = $(SCENE_DIR)/mods/ae2jeiintegration-1.2.0.jar
+AE2_JEI_URL = https://edge.forgecdn.net/files/5748/513/ae2jeiintegration-1.2.0.jar
+AE2_JEI_SHA1 = 69bfbeca11c604a5da3be548ae582d5afbdc3d17
 XVFB_RUN = $(shell command -v xvfb-run || echo nix run nixpkgs\#xvfb-run --)
 
 ZONE ?= station
@@ -278,6 +282,10 @@ scene:
 		test -f $(AE2_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(AE2_JAR) $(AE2_URL); \
 		echo "$(AE2_SHA1)  $(AE2_JAR)" | sha1sum -c --quiet; \
 	else test ! -f $(AE2_JAR) || mv $(AE2_JAR) $(AE2_JAR).unused; fi
+	if [ "$(SCENE)" = choices ]; then \
+		test -f $(AE2_JEI_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(AE2_JEI_JAR) $(AE2_JEI_URL); \
+		echo "$(AE2_JEI_SHA1)  $(AE2_JEI_JAR)" | sha1sum -c --quiet; \
+	else rm -f $(AE2_JEI_JAR); fi
 	if [ "$(SCENE)" = tour ] || [ "$(SCENE)" = hand_blocks ] || [ "$(SCENE)" = port_faces ] || [ "$(SCENE)" = hand_machines ] || [ "$(SCENE)" = machine_smelter ] || [ "$(SCENE)" = machine_assembler ] || [ "$(SCENE)" = gifts ] || [ "$(SCENE)" = choices ] || [ "$(SCENE)" = rocket_demo ]; then \
 		test ! -f $(CREATE_JAR).unused || mv $(CREATE_JAR).unused $(CREATE_JAR); \
 		test -f $(CREATE_JAR) || curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o $(CREATE_JAR) $(CREATE_URL); \

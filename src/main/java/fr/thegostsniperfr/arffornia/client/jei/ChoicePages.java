@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.jei;
 
+import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.progression.Stages;
 import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
@@ -93,6 +94,9 @@ final class ChoicePages {
     }
 
     static Component name(RecipeWay way) {
+        if (way.runBy().getNamespace().equals(Arffornia.MODID) && ArfforniaJeiPlugin.RUNTIME != null) {
+            return ArfforniaJeiPlugin.RUNTIME.getRecipeManager().getRecipeCategory(pageOf(way)).getTitle();
+        }
         ItemStack machine = machine(way);
         return machine.isEmpty() ? Component.translatable("jei.arffornia.choice.other_machine") : machine.getHoverName();
     }

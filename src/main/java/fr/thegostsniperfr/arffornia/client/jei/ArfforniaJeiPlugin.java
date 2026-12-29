@@ -62,6 +62,8 @@ public class ArfforniaJeiPlugin implements IModPlugin {
                 new MachineRecipeCategory(helper, MachineTypes.ALLOY_FURNACE, ModBlocks.ALLOY_CRUCIBLE.get()),
                 new MachineRecipeCategory(helper, MachineTypes.TUNNEL_KILN, ModBlocks.TUNNEL_KILN_ENTRY.get()));
         machines.forEach(registration::addRecipeCategories);
+        // here and not with the recipes: JEI asks for the decorators in between
+        choices = Minecraft.getInstance().level == null ? ChoicePages.NONE : ChoicePages.of(Minecraft.getInstance().level);
         registration.addRecipeCategories(new ChoiceCategory(helper, () -> choices));
         registration.addRecipeCategories(new StructureCategory(registration.getJeiHelpers().getGuiHelper()));
     }
@@ -81,7 +83,6 @@ public class ArfforniaJeiPlugin implements IModPlugin {
         }
         registration.addRecipes(AcceleratorRecipeCategory.TYPE,
                 Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipes.ACCELERATOR_TYPE.get()));
-        choices = ChoicePages.of(Minecraft.getInstance().level);
         registration.addRecipes(ChoiceCategory.TYPE, choices.all());
         for (MachineRecipeCategory machine : machines) {
             registration.addRecipes(machine.type(), Minecraft.getInstance().level.getRecipeManager()

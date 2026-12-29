@@ -21,6 +21,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -91,9 +92,10 @@ public final class RecipeReader {
         return stacks.length > 0 && Arrays.stream(stacks).allMatch(stack -> stack.getCraftingRemainingItem().is(stack.getItem()));
     }
 
-    /** Empty when nothing loaded will do, as for a tag no mod fills. */
+    /** Empty when nothing loaded will do, as for a tag no mod fills. A tag is named after its vanilla item when it has one. */
     public static Optional<RecipePart> items(Ingredient ingredient, long amount, boolean isKept) {
-        List<String> ids = Arrays.stream(ingredient.getItems()).map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()).distinct().toList();
+        List<String> ids = Arrays.stream(ingredient.getItems()).map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem())).distinct()
+                .sorted(Comparator.comparing(id -> !id.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE))).map(ResourceLocation::toString).toList();
         return ids.isEmpty() ? Optional.empty() : Optional.of(new RecipePart(false, ids, amount, isKept));
     }
 

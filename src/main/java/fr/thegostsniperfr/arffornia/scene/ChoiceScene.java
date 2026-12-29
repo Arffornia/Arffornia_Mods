@@ -15,8 +15,8 @@ public final class ChoiceScene {
     private static final List<String> ITEMS = List.of("arffornia:drive_core", "arffornia:osmium_lattice", "arffornia:charged_lens",
             "arffornia:crystal_detector", "create:iron_sheet");
 
-    /** The page JEI opens on the recipe key, the one of the last other way, and the comparison. */
-    public enum Kind { RECIPE, MACHINE, COMPARE }
+    /** The page JEI opens on the recipe key, the same with the mouse on the badge, the page of the last other way, and the comparison. */
+    public enum Kind { RECIPE, HOVER, MACHINE, COMPARE }
 
     public record Page(int guiScale, String item, Kind kind) {
     }
@@ -36,6 +36,10 @@ public final class ChoiceScene {
         for (int scale : List.of(2, 3)) {
             for (String item : ITEMS) {
                 for (Kind kind : Kind.values()) {
+                    // the badge is found by its place on the crafting page at this scale
+                    if (kind == Kind.HOVER && (scale != 2 || !item.equals("arffornia:osmium_lattice") && !item.equals("arffornia:drive_core"))) {
+                        continue;
+                    }
                     shots.add(new Shot(String.join("__", SCENE, "gs" + scale, item.replace(':', '.'), kind.name().toLowerCase(Locale.ROOT)), eye, eye.add(0, 0, 8), Optional.empty(), server -> true, server -> {
                     }, true));
                 }

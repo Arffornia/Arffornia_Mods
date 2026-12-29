@@ -18,7 +18,7 @@ public record RecipeChoice(Item item, RecipeWay usual, RecipeWay other, RecipeSa
             .thenComparing(way -> way.recipe().toString());
     private static final Set<String> HOME = Set.of(Arffornia.MODID, ResourceLocation.DEFAULT_NAMESPACE);
 
-    /** Each other way against the usual one, without those that only cost more or change nothing. */
+    /** Each other way against the usual one, without those that only cost more or change nothing; those that save something first. */
     static List<RecipeChoice> among(Item item, List<RecipeWay> ways) {
         List<RecipeWay> sorted = ways.stream().sorted(USUAL_FIRST).toList();
         List<RecipeChoice> choices = new ArrayList<>();
@@ -30,6 +30,7 @@ public record RecipeChoice(Item item, RecipeWay usual, RecipeWay other, RecipeSa
                 choices.add(new RecipeChoice(item, usual, other, saving));
             }
         }
+        choices.sort(Comparator.comparing(choice -> choice.saving().isSameCost()));
         return List.copyOf(choices);
     }
 

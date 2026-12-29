@@ -628,7 +628,8 @@ public final class SmelterGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    /** In its own batch: a test where a player leaves a team reads every stored progression again, and the backend does not know this one is retired. */
+    @GameTest(template = PLATFORM, timeoutTicks = 100, batch = "smelter_retired")
     public static void retiredProgressionStopsTheSmelter(GameTestHelper helper) {
         int id = GameTestIds.next();
         registerRecipe(helper, id, ironRecipe(id, Items.RAW_GOLD));

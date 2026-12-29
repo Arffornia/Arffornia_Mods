@@ -58,6 +58,12 @@ public final class TutorialFilmGameTests {
         return !told.isEmpty() && told.getLast().get("seconds").getAsFloat() > 0;
     }
 
+    /** How often a viewer's client was told anything about someone's body. */
+    private static long bodyNotices(ServerPlayer viewer, ServerPlayer player) {
+        return ClientPackets.sentTo(viewer, ClientboundTutorialActionPacket.class)
+                .filter(packet -> packet.action().equals(ClientboundTutorialActionPacket.CINEMATIC_BODY) && packet.args().contains(player.getUUID().toString())).count();
+    }
+
     private static boolean trackerHidden(ServerPlayer player) {
         return !ClientPackets.sentTo(player, ClientboundTutorialStepPacket.class).toList().getLast().visible();
     }
@@ -107,6 +113,65 @@ public final class TutorialFilmGameTests {
                     helper.assertTrue(!TutorialDimension.isIn(player), "home");
                 })
                 .thenExecute(() -> leaveServer(player))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100, batch = "tutorial_film_none")
+    public static void leavingATutorialWithoutAFilmTellsNobodyAboutABody(GameTestHelper helper) {
+        ServerPlayer viewer = playerOn(helper);
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+
+        Tutorials.leave(player, LeaveReason.LEAVE);
+
+        long told = bodyNotices(viewer, player) + bodyNotices(player, player);
+        leaveServer(player);
+        leaveServer(viewer);
+        helper.assertTrue(told == 0, "no notice, got " + told);
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_film_notices")
+    public static void aFilmIsToldAtItsStartAndItsEndOnlyAndASecondStartDuringItIsIgnored(GameTestHelper helper) {
+        ServerPlayer viewer = playerOn(helper);
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> {
+                    TutorialUi.request(player, Request.PREVIEW, "");
+                    helper.assertTrue(films(player) == 1 && bodyNotices(viewer, player) == 1,
+                            "one film, told once, got " + films(player) + " and " + bodyNotices(viewer, player));
+
+                    TutorialUi.cinematicEnded(player);
+                    TutorialUi.cinematicEnded(player);
+                    helper.assertTrue(bodyNotices(viewer, player) == 2 && !bodyHidden(viewer, player), "its end told once, got " + bodyNotices(viewer, player));
+
+                    Tutorials.leave(player, LeaveReason.LEAVE);
+                    helper.assertTrue(bodyNotices(viewer, player) == 2, "nothing more on the way out, got " + bodyNotices(viewer, player));
+                    leaveServer(player);
+                    leaveServer(viewer);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_film_logout")
+    public static void aPlayerWhoQuitsTheGameDuringTheFilmIsSeenAgain(GameTestHelper helper) {
+        ServerPlayer viewer = playerOn(helper);
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> {
+                    helper.assertTrue(bodyHidden(viewer, player), "watching the film");
+
+                    player.server.getPlayerList().remove(player);
+
+                    helper.assertTrue(!bodyHidden(viewer, player), "the others are told that the body shows");
+                    leaveServer(viewer);
+                })
                 .thenSucceed();
     }
 

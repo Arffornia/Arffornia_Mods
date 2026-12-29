@@ -59,6 +59,9 @@ public final class TutorialPlotProvider implements DataProvider {
     /** Where the Smelter steps leave what they hand out, under its sign, on the way from the workshop to the Smelter. */
     public static final BlockPos STOCK = new BlockPos(25, DECK + 1, 12);
 
+    /** The same in the plot of {@code first_line}: before the Smelter, beside the way from the arrival. */
+    public static final BlockPos LINE_STOCK = new BlockPos(13, DECK + 1, 16);
+
     /** The finished Space Elevator's controller, on its islet north of the deck: framed by the gantry from the arrival. */
     public static final BlockPos TOWER = new BlockPos(17, 1, -12);
 
@@ -141,6 +144,7 @@ public final class TutorialPlotProvider implements DataProvider {
         }
         machine(new BlockPos(13, DECK + 3, 11), new String[][]{{"CCC", "CCO", "CHC"}, {"BBB", "B#B", "BK "}, {"BBB", "BIB", "BBB"}}, ModBlocks.SMELTER_CONTROLLER.get());
         machine(new BlockPos(16, DECK + 2, 12), new String[][]{{" CCCF", "CCKCO"}, {"CCCCC", "CCCCC"}, {"CCCCC", "ICCCC"}}, ModBlocks.ASSEMBLER_CONTROLLER.get());
+        markers.put(LINE_STOCK, "stock");
         markers.put(new BlockPos(11, DECK + 1, 14), "power:smelter");
         markers.put(new BlockPos(22, DECK + 1, 14), "power:assembler");
     }

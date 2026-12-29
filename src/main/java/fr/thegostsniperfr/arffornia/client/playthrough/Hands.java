@@ -268,16 +268,17 @@ final class Hands {
         sleep(HUMAN_PAUSE_MS);
     }
 
-    /** Rests the pointer on the player's own {@code id} in the open container, as before a key that acts on the item under it. */
+    /** Rests the pointer on {@code id} in the open container, the player's own first, as before a key that acts on the item under it. */
     void pointAt(String id) {
         requireContainer();
-        List<Integer> mine = slots(true, item(id));
-        if (mine.isEmpty()) {
-            throw new Blocked("the player has no " + id + " to point at");
+        List<Integer> shown = new ArrayList<>(slots(true, item(id)));
+        shown.addAll(slots(false, item(id)));
+        if (shown.isEmpty()) {
+            throw new Blocked("the open screen shows no " + id + " to point at");
         }
         long[] at = client(() -> {
             AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.screen;
-            Slot slot = screen.getMenu().getSlot(mine.getFirst());
+            Slot slot = screen.getMenu().getSlot(shown.getFirst());
             double scale = mc.getWindow().getGuiScale();
             return new long[] {Math.round((screen.getGuiLeft() + slot.x + 8) * scale), Math.round((screen.getGuiTop() + slot.y + 8) * scale)};
         });

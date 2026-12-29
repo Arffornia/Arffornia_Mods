@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.client.gui.FitScale;
 import fr.thegostsniperfr.arffornia.client.gui.FontMetrics;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -157,6 +158,38 @@ public final class GuiLint {
         if (ENABLED) {
             add("truncated", new float[] {0, 0, 0, 0}, 0, 0, original, 0, false, role, 0, "");
         }
+    }
+
+    /** Reports each word of {@code original} that had to be split over two lines because the column is narrower than it. */
+    public static void wrapped(String original, List<FormattedText> lines) {
+        if (ENABLED) {
+            splitWords(original, lines.stream().map(FormattedText::getString).toList()).forEach(word -> truncated(word, "word"));
+        }
+    }
+
+    static List<String> splitWords(String original, List<String> lines) {
+        List<String> split = new ArrayList<>();
+        int at = 0;
+        for (String line : lines) {
+            at += line.length();
+            if (at <= 0 || at >= original.length()) {
+                break;
+            }
+            if (Character.isWhitespace(original.charAt(at))) {
+                at++;
+            } else if (Character.isLetterOrDigit(original.charAt(at)) && Character.isLetterOrDigit(original.charAt(at - 1))) {
+                int from = at;
+                int to = at;
+                while (from > 0 && !Character.isWhitespace(original.charAt(from - 1))) {
+                    from--;
+                }
+                while (to < original.length() && !Character.isWhitespace(original.charAt(to))) {
+                    to++;
+                }
+                split.add(original.substring(from, to));
+            }
+        }
+        return split;
     }
 
     /** Alignment of the kit's next text run; vanilla text is left unless drawn by {@code drawCenteredString}. */

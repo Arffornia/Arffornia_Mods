@@ -85,6 +85,8 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
     private static final float WORK_LOOP = 6;
     private static final float FLICKER_LOOP = 100 * WORK_LOOP;
     private static final int FLOW_MS = 450;
+    /** What the bath's name, bar and value need beside the "Recipes" button: a compact strip at its widest (236) must still hold both. */
+    private static final int BATH_ROOM = 172;
     private static final int FIRELIGHT = 0xFF8C33;
     /** JEI opens the recipes from the button or the bath strip; the pack ships it, but the mod does not require it. */
     private static final boolean RECIPE_VIEWER = ModList.get().isLoaded("jei");
@@ -298,7 +300,7 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         }
         Rect strip = L.strip();
         int w = ArfKit.snap(ArfKit.width(Component.translatable("gui.arffornia.smelter.recipes"), ArfKit.Font.UI, ArfKit.BODY) + 14);
-        if (strip.w() < 180 + w) {
+        if (strip.w() < BATH_ROOM + w) {
             return null;
         }
         return new Rect(strip.right() - 6 - w, strip.y() + (strip.h() - L.recipesHeight()) / 2, w, L.recipesHeight());

@@ -25,40 +25,22 @@
   "preview": {
     "shots": [
       {
-        "points": [[33, 31, 46], [27, 31, 44], [21, 30, 41]],
-        "look_at": [
-          17,
-          11,
-          -21
-        ],
+        "points": [[31, 31, 54], [27, 32, 55], [23, 32, 54]],
+        "look_at": [17, 6, 8],
         "seconds": 6,
-        "caption": "tutorial.arffornia.new_player.preview.reveal"
+        "caption": "tutorial.arffornia.new_player.preview.reveal",
+        "target": {"from": [2, 4, 2], "to": [32, 11, 28]}
       },
       {
-        "points": [
-          [
-            44,
-            30,
-            2
-          ],
-          [
-            36,
-            38,
-            10
-          ],
-          [
-            17,
-            42,
-            17
-          ]
-        ],
+        "points": [[36, 33, 14], [31, 35, 18], [25, 36, 20]],
         "look_at": [
           17,
           30,
           -21
         ],
         "seconds": 6,
-        "caption": "tutorial.arffornia.new_player.preview.tower"
+        "caption": "tutorial.arffornia.new_player.preview.tower",
+        "target": {"from": [8, 1, -33], "to": [27, 64, -16]}
       },
       {
         "points": [
@@ -84,7 +66,8 @@
           13
         ],
         "seconds": 5,
-        "caption": "tutorial.arffornia.new_player.preview.pad"
+        "caption": "tutorial.arffornia.new_player.preview.pad",
+        "target": {"from": [14, 4, 10], "to": [20, 5, 16]}
       },
       {
         "points": [[8, 11, 15], [7, 10, 14], [7, 9, 13]],
@@ -94,7 +77,8 @@
           7
         ],
         "seconds": 5,
-        "caption": "tutorial.arffornia.new_player.preview.workshop"
+        "caption": "tutorial.arffornia.new_player.preview.workshop",
+        "target": {"from": [5, 5, 7], "to": [9, 5, 7]}
       },
       {
         "points": [[23, 9, 14], [27, 9, 15], [31, 9, 13]],
@@ -104,7 +88,8 @@
           7
         ],
         "seconds": 5,
-        "caption": "tutorial.arffornia.new_player.preview.smelter"
+        "caption": "tutorial.arffornia.new_player.preview.smelter",
+        "target": {"from": [26, 5, 6], "to": [28, 7, 8]}
       },
       {
         "points": [

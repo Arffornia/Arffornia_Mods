@@ -10,9 +10,12 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
@@ -25,7 +28,6 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The player's view is theirs during the steps, and the opening film shows what it talks about. */
 class TourFilmTest {
@@ -107,13 +109,50 @@ class TourFilmTest {
         assertEquals(Set.of(), blocked);
     }
 
+    private static AABB target(JsonObject shot) {
+        JsonObject target = shot.getAsJsonObject("target");
+        return new AABB(centre(target.get("from")), centre(target.get("to"))).inflate(0.5);
+    }
+
     @Test
-    void theFilmShowsTheFinishedSpaceElevatorBehindTheFactory() throws IOException {
+    void theFilmNamesTheFinishedSpaceElevatorBehindTheFactory() throws IOException {
         JsonArray shots = tutorial("new_player").getAsJsonObject("preview").getAsJsonArray("shots");
 
-        long onTheTower = shots.asList().stream().filter(shot -> centre(shot.getAsJsonObject().get("look_at")).z < -10).count();
+        List<AABB> behind = shots.asList().stream().map(JsonElement::getAsJsonObject).filter(shot -> shot.has("target")).map(TourFilmTest::target)
+                .filter(box -> box.maxZ < 0).toList();
 
-        assertTrue(onTheTower >= 2, "shots looking at the tower: " + onTheTower);
+        assertEquals(1, behind.size());
+    }
+
+    /** At the game's widest and narrowest usual windows: the named thing is on screen, clear of the bars and the caption, from the first frame to the last. */
+    @ParameterizedTest
+    @CsvSource({"640, 360", "427, 240", "320, 240"})
+    void whatACaptionNamesStaysOnScreenForTheWholeShot(int width, int height) throws IOException {
+        int bar = Math.round(height * 0.11F);
+        FilmCallout.Area area = new FilmCallout.Area(6, bar + 6, width - 6, height - bar - 8 - 2 * 14 - 4 - 12);
+        List<String> lost = new ArrayList<>();
+
+        JsonArray shots = tutorial("new_player").getAsJsonObject("preview").getAsJsonArray("shots");
+        for (int i = 0; i < shots.size(); i++) {
+            JsonObject shot = shots.get(i).getAsJsonObject();
+            if (!shot.has("target")) {
+                continue;
+            }
+            CameraPath path = new CameraPath(shot.getAsJsonArray("points").asList().stream().map(TourFilmTest::centre).toList(), centre(shot.get("look_at")));
+            for (double u = 0; u <= 1; u += 0.05) {
+                Vec3 eye = path.at(u);
+                float[] turn = CameraPath.rotation(eye, path.focus(u));
+                Matrix4f lens = new Matrix4f().perspective((float) Math.toRadians(70), width / (float) height, 0.05F, 1000)
+                        .rotateX((float) Math.toRadians(turn[1])).rotateY((float) Math.toRadians(turn[0] + 180));
+                Vec3 middle = target(shot).getCenter();
+                boolean isMiddleIn = FilmCallout.outline(lens, eye, AABB.ofSize(middle, 0.1, 0.1, 0.1), width, height, area).size() >= 3;
+                if (!isMiddleIn) {
+                    lost.add("shot " + i + " at " + Math.round(u * 100) + " %");
+                }
+            }
+        }
+
+        assertEquals(List.of(), lost);
     }
 
     @ParameterizedTest

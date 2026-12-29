@@ -26,6 +26,8 @@ paths:
   everyone (`TutorialUi.hideBody`, cleared on `cinematic_done`), the client cancels the render and
   the name tag (`CinematicBodies`) and drops effect particles (`LivingEntityEffectParticlesMixin`). Screenshots: `make tutorial-screens` (EN and FR into `build/tutorials`);
   on NixOS run it as `nix develop -c make tutorial-screens` (the devShell sets `LD_LIBRARY_PATH` and `__GLX_VENDOR_LIBRARY_NAME=mesa` for `Xvfb`).
+- A shot's `target` (`from`, `to`: two corners in the plot, whole blocks) is the one thing its caption names: `FilmCallout` outlines it and draws a line from it to
+  the caption, projected again each frame. One target per caption, and a caption that names what the shot shows; a shot that sweeps too wide loses it (`TourFilmTest`).
 - Opening film (the top-level `preview` of a tutorial's file, only `new_player` has one): it plays by itself once per player, over the first
   step of their first start (`film_shown` in their progress; not on a resume, a restart, or for a friend who joins later), then only from the
   menu. The session never waits for it: the step is already there behind it. Every way out (jump key, leave, disconnect, respawn, another

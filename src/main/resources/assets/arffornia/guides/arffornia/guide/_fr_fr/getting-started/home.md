@@ -23,8 +23,8 @@ Refais `/sethome` ailleurs pour déplacer ta maison. Si le serveur en permet plu
 
 Écris `/back` : tu arrives à côté de ta tombe. Ce qui t'a tué y est encore, alors mange et prends une arme avant. Mort dans la lave ? Vas-y à pied : `/back` t'y remet.
 
-## Vers la station
+## Vers le point de départ
 
 <ItemImage id="arffornia:station_compass" scale="2" />
 
-Clic droit avec ta Boussole de la station, ou écris `/station`.
+Clic droit avec ta Boussole du départ, ou écris `/station`.

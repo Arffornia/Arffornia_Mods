@@ -153,7 +153,7 @@ class LangFilesTest {
 
     /** Admin commands keep Minecraft's word, for Minecraft's own world spawn. */
     @Test
-    void playersReadStationAndNeverSpawn() {
+    void playersNeverReadSpawn() {
         List<String> problems = new ArrayList<>();
         LANGS.forEach((locale, lang) -> lang.forEach((key, value) -> {
             if (!key.startsWith("commands.") && value.toLowerCase(Locale.ROOT).contains("spawn")) {
@@ -164,7 +164,7 @@ class LangFilesTest {
     }
 
     @Test
-    void theCrateKeyNamesTheCompassThatLeadsToTheStation() {
+    void theCrateKeyNamesTheCompassThatLeadsToTheCrates() {
         LANGS.forEach((locale, lang) -> assertTrue(lang.get("item.arffornia.crate_key.way").contains(lang.get("item.arffornia.station_compass")),
                 locale + ": " + lang.get("item.arffornia.crate_key.way")));
     }

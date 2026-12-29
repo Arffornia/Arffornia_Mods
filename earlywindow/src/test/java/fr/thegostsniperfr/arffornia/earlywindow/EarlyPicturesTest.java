@@ -18,7 +18,7 @@ class EarlyPicturesTest {
             for (int i = 0; i < place.regions().size(); i++) has(name + "_" + i + ".jpg");
             if (place.near() != null) has(name + "_near.png");
         });
-        has(TitleScenery.WORD);
+        assertTrue(EarlyPictures.class.getResource("/arffornia_earlywindow/" + EarlyPictures.BRAND) != null);
     }
 
     private static void has(String file) {

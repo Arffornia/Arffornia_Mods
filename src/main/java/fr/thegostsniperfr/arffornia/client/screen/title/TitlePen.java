@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.screen.title;
 
+import java.util.Arrays;
+
 /**
  * Shapes, pictures and texts in physical pixels, given in design pixels through {@link #k}, {@link #ox} and {@link #oy};
  * colours are ARGB. No Minecraft class here: the early loading window compiles a copy of this file with its own pen.
@@ -7,7 +9,7 @@ package fr.thegostsniperfr.arffornia.client.screen.title;
 abstract class TitlePen {
     enum Align { LEFT, CENTER, RIGHT }
 
-    static final String DISPLAY = "display", ACTION = "action", BODY = "text", STRONG = "text_strong";
+    static final String DISPLAY = "display", BODY = "text", STRONG = "text_strong";
 
     float k, ox, oy;
 
@@ -46,8 +48,41 @@ abstract class TitlePen {
 
     /** A convex polygon, x and y pairs. */
     void poly(int argb, float... xy) {
-        for (int i = 2; i + 3 < xy.length; i += 2) {
-            triangle(x(xy[0]), y(xy[1]), argb, x(xy[i]), y(xy[i + 1]), argb, x(xy[i + 2]), y(xy[i + 3]), argb);
+        int[] colours = new int[xy.length / 2];
+        Arrays.fill(colours, argb);
+        shade(colours, xy);
+    }
+
+    /** A convex polygon with one colour a corner. Its edges fade out over one physical pixel: Minecraft draws without multisampling. */
+    void shade(int[] colours, float... xy) {
+        int n = colours.length;
+        float[] in = new float[2 * n], out = new float[2 * n];
+        float area = 0;
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            area += xy[2 * i] * xy[2 * j + 1] - xy[2 * j] * xy[2 * i + 1];
+        }
+        float side = Math.signum(area);
+        for (int i = 0; i < n; i++) {
+            int before = (i + n - 1) % n, after = (i + 1) % n;
+            float ax = xy[2 * i] - xy[2 * before], ay = xy[2 * i + 1] - xy[2 * before + 1], bx = xy[2 * after] - xy[2 * i], by = xy[2 * after + 1] - xy[2 * i + 1];
+            float a = (float) Math.hypot(ax, ay), b = (float) Math.hypot(bx, by);
+            float nx = side * (ay / a + by / b), ny = -side * (ax / a + bx / b);
+            // Half a pixel off both edges; a sharp corner is held to two pixels.
+            float reach = 0.5f / Math.max(0.25f, 1 + (ax * bx + ay * by) / (a * b));
+            float px = x(xy[2 * i]), py = y(xy[2 * i + 1]);
+            in[2 * i] = px - nx * reach;
+            in[2 * i + 1] = py - ny * reach;
+            out[2 * i] = px + nx * reach;
+            out[2 * i + 1] = py + ny * reach;
+        }
+        for (int i = 1; i + 1 < n; i++) {
+            triangle(in[0], in[1], colours[0], in[2 * i], in[2 * i + 1], colours[i], in[2 * i + 2], in[2 * i + 3], colours[i + 1]);
+        }
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n, from = colours[i] & 0xffffff, to = colours[j] & 0xffffff;
+            triangle(in[2 * i], in[2 * i + 1], colours[i], out[2 * i], out[2 * i + 1], from, out[2 * j], out[2 * j + 1], to);
+            triangle(in[2 * i], in[2 * i + 1], colours[i], out[2 * j], out[2 * j + 1], to, in[2 * j], in[2 * j + 1], colours[j]);
         }
     }
 

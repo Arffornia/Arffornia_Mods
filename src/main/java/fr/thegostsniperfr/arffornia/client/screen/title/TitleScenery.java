@@ -3,9 +3,9 @@ package fr.thegostsniperfr.arffornia.client.screen.title;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePen.Align;
 
 /**
- * What the title screen shares with the loading window before it: the place behind, the veil that keeps texts readable,
- * the brand, the raised blocks and the footer, at the same pixels. No Minecraft class here: the early loading window
- * compiles a copy of this file, so that one opens where the other stood.
+ * What the title screen draws around its menu. The loading window before it shares the place behind and its dust, so that
+ * one opens where the other stood; the brand, the raised blocks and the footer are the title's own. No Minecraft class
+ * here: the early loading window compiles a copy of this file.
  */
 final class TitleScenery {
     /** System property: {@code System.nanoTime()} of the loading window's first picture, the clock of everything that moves by itself. */
@@ -31,13 +31,16 @@ final class TitleScenery {
         c.rect(0, 0, layout.width(), layout.height(), 0xff000000 | NIGHT);
     }
 
-    /** Two depths: the place slides a little ({@code slideX}, {@code slideY} from -1 to 1), the objects close to the viewer slide more. */
-    static void place(TitlePen c, TitleLayout layout, String name, TitleArt.Place p, Pictures pictures, float slideX, float slideY, boolean still, float t, float alpha) {
+    /**
+     * Two depths: the place slides a little ({@code slideX}, {@code slideY} from -1 to 1), the objects close to the viewer slide more. {@code lift} 1 is the loading window's framing, closer and with the
+     * main machine in the middle over its texts; 0 is the title screen's. */
+    static void place(TitlePen c, TitleLayout layout, String name, TitleArt.Place p, Pictures pictures, float slideX, float slideY, float lift, boolean still, float t, float alpha) {
         int back = pictures.id(name + ".jpg");
         if (back == 0 || alpha <= 0) return;
-        float w = layout.width() * layout.k(), h = layout.height() * layout.k(), scale = Math.max(h / p.h(), w / p.w()) * 1.035f, margin = 0.007f * p.w() * scale;
+        float w = layout.width() * layout.k(), h = layout.height() * layout.k(), scale = Math.max(h / p.h(), w / p.w()) * (1.035f + 0.4f * lift), margin = 0.007f * p.w() * scale;
         float unit = p.w() / 2592f, sway = still ? 0 : (float) Math.sin(t / 9);
-        float left = clamp(w * (layout.width() > 2200 ? 0.47f : 0.275f) - p.focus() * p.w() * scale, w - p.w() * scale + margin, -margin), top = (h - p.h() * scale) / 2;
+        float focus = layout.width() > 2200 ? 0.47f : 0.275f, middle = (h - p.h() * scale) / 2;
+        float left = clamp(w * (focus + (0.5f - focus) * lift) - p.focus() * p.w() * scale, w - p.w() * scale + margin, -margin), top = middle * (1 + 0.95f * lift);
         float keepK = c.k, keepX = c.ox, keepY = c.oy;
         c.k = scale;
         c.ox = left - (slideX * 14 + sway * 4) * unit * scale;
@@ -84,14 +87,21 @@ final class TitleScenery {
         return TitlePen.alpha(alpha, v << 16 | Math.round(v * 0.95f) << 8 | v);
     }
 
-    static void veil(TitlePen c, TitleLayout layout, float t) {
+    /** Darkens the place where the title screen's texts stand; {@code strength} 1 is that screen's own. */
+    static void veil(TitlePen c, TitleLayout layout, float strength) {
+        if (strength <= 0) return;
         float w = layout.width(), h = layout.height(), m = layout.menuX() - 440;
-        c.gradient(0, 0, w, 420, night(0.76f), night(0), false);
-        c.glow(0, 180, 860, NIGHT, 0.5f);
-        c.glow(280, 340, 520, NIGHT, 0.74f);
-        c.gradient(m - 260, 0, 420, h, night(0), night(0.36f), true);
-        c.gradient(m + 160, 0, w - m - 160, h, night(0.36f), night(0.42f), true);
-        c.gradient(0, h - 220, w, 220, night(0), night(0.9f), false);
+        c.gradient(0, 0, w, 420, night(0.76f * strength), night(0), false);
+        c.glow(0, 180, 860, NIGHT, 0.5f * strength);
+        c.glow(280, 340, 520, NIGHT, 0.74f * strength);
+        c.gradient(m - 260, 0, 420, h, night(0), night(0.36f * strength), true);
+        c.gradient(m + 160, 0, w - m - 160, h, night(0.36f * strength), night(0.42f * strength), true);
+        c.gradient(0, h - 220, w, 220, night(0), night(0.9f * strength), false);
+    }
+
+    /** Warm specks that rise over the place. */
+    static void dust(TitlePen c, TitleLayout layout, float t) {
+        float w = layout.width(), h = layout.height();
         for (int i = 0; i < 26; i++) {
             float u = (hash(i, 1) + t * (0.008f + 0.01f * hash(i, 2))) % 1, size = hash(i, 4) > 0.7f ? 5 : 3;
             c.rect(hash(i, 3) * w + (float) Math.sin(t * 0.3 + i) * 26, (1 - u) * h, size, size, TitlePen.alpha(0.34f * (float) Math.sin(u * Math.PI), 0xffd6a0));
@@ -125,8 +135,8 @@ final class TitleScenery {
         return TitleLayout.MARGIN - 3 + wordWidth(word) - WORD_HEIGHT * 0.96f / 2;
     }
 
-    static float splashY(SplashLayout splash) {
-        return WORD_TOP + WORD_HEIGHT + splash.drop();
+    static float splashY(float drop) {
+        return WORD_TOP + WORD_HEIGHT + drop;
     }
 
     /** A raised block with one pixel cut at each corner, like the game's buttons. */

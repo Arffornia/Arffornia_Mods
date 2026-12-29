@@ -25,7 +25,8 @@ import org.slf4j.LoggerFactory;
  */
 final class EarlyPictures implements TitleScenery.Pictures, AutoCloseable {
     private static final Logger LOGGER = LoggerFactory.getLogger("ArfforniaEarlyWindow");
-    private static final int[] WORD_SIZE = { 2245, 280 };
+    /** The logo, the wordmark and the empty groove of the progress bar. */
+    static final String BRAND = "brand.png";
 
     private record Pixels(ByteBuffer data, int w, int h) {}
 
@@ -37,7 +38,7 @@ final class EarlyPictures implements TitleScenery.Pictures, AutoCloseable {
     EarlyPictures(String place) {
         art = art();
         name = art == null || art.places().containsKey(place) ? place : EarlyOptions.FIRST_PLACE;
-        List<String> files = new ArrayList<>(List.of(TitleScenery.WORD));
+        List<String> files = new ArrayList<>(List.of(BRAND));
         TitleArt.Place p = place();
         if (p != null) {
             files.add(name + ".jpg");
@@ -72,10 +73,6 @@ final class EarlyPictures implements TitleScenery.Pictures, AutoCloseable {
         return art == null ? null : art.places().get(name);
     }
 
-    int[] word() {
-        return art == null ? WORD_SIZE : art.word();
-    }
-
     @Override
     public int id(String file) {
         return ids.getOrDefault(file, 0);
@@ -103,7 +100,7 @@ final class EarlyPictures implements TitleScenery.Pictures, AutoCloseable {
     private static Pixels decode(String file) {
         ByteBuffer in = null;
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            byte[] encoded = bytes("menu/" + file);
+            byte[] encoded = bytes(file.equals(BRAND) ? file : "menu/" + file);
             in = MemoryUtil.memAlloc(encoded.length).put(encoded).flip();
             var w = stack.mallocInt(1);
             var h = stack.mallocInt(1);

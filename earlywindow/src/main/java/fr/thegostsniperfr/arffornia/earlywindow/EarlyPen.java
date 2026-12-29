@@ -12,9 +12,9 @@ import net.neoforged.fml.earlydisplay.SimpleBufferBuilder;
 final class EarlyPen extends TitlePen implements AutoCloseable {
     // Above the 12 units Minecraft's GlStateManager tracks, so the overlay phase cannot clobber them.
     private static final int UNIT = 20;
+    static final String MEDIUM = "medium";
     private static final Map<String, String> FILES = Map.of(
-            DISPLAY, "chakra_petch_bold.ttf", BODY, "instrument_sans_medium.ttf", STRONG, "instrument_sans_semibold.ttf");
-    private static final int YELLOW = 0xffffff55, YELLOW_SHADOW = 0xff3f3f15;
+            DISPLAY, "chakra_petch_bold.ttf", MEDIUM, "chakra_petch_medium.ttf");
 
     private final SimpleBufferBuilder bb = new SimpleBufferBuilder(1 << 16);
     private final Map<String, EarlyFont> fonts = new HashMap<>();
@@ -106,8 +106,9 @@ final class EarlyPen extends TitlePen implements AutoCloseable {
         return fonts.computeIfAbsent(family + pixels, key -> new EarlyFont(FILES.get(family), pixels, alphabet));
     }
 
-    float width(String text, String family, int pixels) {
-        return font(family, pixels).width(text);
+    /** In design pixels. */
+    float width(String text, String family, float size) {
+        return font(family, raster(size, 0)).width(text) / k;
     }
 
     private int raster(float size, float min) {
@@ -132,26 +133,8 @@ final class EarlyPen extends TitlePen implements AutoCloseable {
             for (int pass = shadow == 0 ? 1 : 0; pass < 2; pass++) {
                 int offset = pass == 0 ? drop : 0, at = left + offset;
                 for (String piece : pieces) {
-                    font.draw(bb, piece, at, baseline + offset, abgr(pass == 0 ? shadow : argb), 0, 0, 0, 1);
+                    font.draw(bb, piece, at, baseline + offset, abgr(pass == 0 ? shadow : argb));
                     at += Math.round(font.width(piece)) + gap;
-                }
-            }
-        });
-    }
-
-    /** The yellow line of the day, tilted around the design point (x, y) as the title screen does it. */
-    void splash(SplashLayout splash, float x, float y, float pulse) {
-        // Twice the size on screen, like the title screen's own picture of it.
-        int pixels = 2 * Math.max(8, Math.round(splash.size() * k)), step = Math.round(pixels * SplashLayout.LINE_HEIGHT), drop = Math.max(1, pixels / 12);
-        EarlyFont font = font(DISPLAY, pixels);
-        float cx = x(x), cy = y(y);
-        textured(font.texture(), ElementShader.RenderType.FONT, GL_SRC_ALPHA, () -> {
-            for (int pass = 0; pass < 2; pass++) {
-                for (int i = 0; i < splash.lines().size(); i++) {
-                    String line = splash.lines().get(i);
-                    float offset = pass == 0 ? drop : 0, left = cx - font.width(line) / 2 + offset;
-                    float baseline = cy + step * (i + 0.5f - splash.lines().size() / 2f) + pixels * 0.35f + offset;
-                    font.draw(bb, line, left, baseline, abgr(pass == 0 ? YELLOW_SHADOW : YELLOW), cx, cy, SplashLayout.ANGLE_DEGREES, pulse / 2);
                 }
             }
         });

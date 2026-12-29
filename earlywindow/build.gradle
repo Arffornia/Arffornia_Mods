@@ -57,7 +57,7 @@ var modSources = rootProject.file('src/main/java/fr/thegostsniperfr/arffornia/cl
 var modAssets = rootProject.file('src/main/resources/assets/arffornia')
 var titleSources = tasks.register('titleSources', Sync) {
     from(modSources) {
-        include 'TitlePen.java', 'TitleScenery.java', 'TitleLayout.java', 'TitleNavigation.java', 'TitleArt.java', 'SplashLayout.java'
+        include 'TitlePen.java', 'TitleScenery.java', 'TitleLayout.java', 'TitleNavigation.java', 'TitleArt.java'
     }
     into layout.buildDirectory.dir('generated/title/fr/thegostsniperfr/arffornia/earlywindow')
     filteringCharset = 'UTF-8'
@@ -67,11 +67,11 @@ sourceSets.main.java.srcDir titleSources.map { layout.buildDirectory.dir('genera
 
 tasks.named('processResources', ProcessResources).configure {
     from(new File(modAssets, 'textures/gui/title/menu')) {
-        include 'menu.json', 'word.png', 'line*', 'beehive*', 'mill*', 'cave*'
+        include 'menu.json', 'line*', 'beehive*', 'mill*', 'cave*'
         into 'arffornia_earlywindow/menu'
     }
     from(new File(modAssets, 'font')) {
-        include 'chakra_petch_bold.ttf', 'instrument_sans_medium.ttf', 'instrument_sans_semibold.ttf', 'instrument_sans_ofl.txt'
+        include 'chakra_petch_bold.ttf', 'chakra_petch_medium.ttf'
         into 'arffornia_earlywindow/font'
     }
     var season = rootProject.property('arffornia_season')

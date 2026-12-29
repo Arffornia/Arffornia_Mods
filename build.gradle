@@ -256,6 +256,8 @@ neoForge {
             // The JVM default heap (25% of RAM) is 1.5 GB under the 6 GB cgroup of local runs, and the accelerator
             // batch ran out of it once Mekanism Generators joined the pack mods.
             jvmArgument '-Xmx3G'
+            // Out of memory, the server hangs until the CI job times out: stop there and fail instead.
+            jvmArgument '-XX:+ExitOnOutOfMemoryError'
         }
 
         // Spec 032 server benchmark (make perf): only PerfBenchmark, whose template is in the arffornia_perf namespace.
@@ -269,6 +271,7 @@ neoForge {
             systemProperty 'arffornia.perf.smelters', providers.gradleProperty('perfSmelters').getOrElse('50')
             systemProperty 'arffornia.perf.measureTicks', providers.gradleProperty('perfMeasureTicks').getOrElse('1200')
             jvmArgument '-Xmx3G'
+            jvmArgument '-XX:+ExitOnOutOfMemoryError'
         }
 
         data {

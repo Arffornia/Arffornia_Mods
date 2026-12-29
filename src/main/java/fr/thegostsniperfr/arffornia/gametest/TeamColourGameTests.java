@@ -130,7 +130,7 @@ public final class TeamColourGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(ClientPackets.vanillaSentTo(watcher, ClientboundBlockEntityDataPacket.class)
                         .anyMatch(packet -> packet.getPos().equals(elevator.getBlockPos()) && wanted.getSerializedName().equals(packet.getTag().getString("colour"))), "the watcher is told"))
                 .thenExecute(() -> {
-                    watcher.server.getPlayerList().remove(watcher);
+                    GameTestPlayers.leave(watcher);
                     SpaceElevatorBuildGameTests.forget(helper, elevator);
                 })
                 .thenSucceed();

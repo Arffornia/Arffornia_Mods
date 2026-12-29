@@ -1222,7 +1222,7 @@ public final class SmelterGameTests {
     /** Scheduled work stops once a test passes, so a joined player leaves on success and, as a fallback, before the timeout. */
     private static void leave(ServerPlayer player) {
         if (player.server.getPlayerList().getPlayer(player.getUUID()) == player) {
-            player.server.getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
         }
     }
 

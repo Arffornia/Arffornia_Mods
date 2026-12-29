@@ -84,7 +84,7 @@ public final class TargetMilestoneGameTests {
             helper.assertTrue(outcome.join() == accepted, why);
             String target = backend().targetKeyOf(player.getUUID());
             helper.assertTrue(Objects.equals(target, expectedTarget), "The website should hold target " + expectedTarget + ", got " + target);
-            player.server.getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
         });
     }
 

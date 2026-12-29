@@ -63,7 +63,7 @@ public final class ProblemReportGameTests {
     }
 
     private static void leave(ServerPlayer player) {
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
     }
 
     @GameTest(template = "platform")

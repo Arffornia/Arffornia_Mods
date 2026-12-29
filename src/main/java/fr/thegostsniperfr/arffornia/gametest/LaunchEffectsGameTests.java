@@ -116,7 +116,7 @@ public final class LaunchEffectsGameTests {
         StageKeys.stagesCompleted(helper.getLevel().getServer(), team, 1, 2);
 
         List<String> toNear = since(near, nearBefore), toFar = since(far, farBefore);
-        List.of(near, far).forEach(player -> player.server.getPlayerList().remove(player));
+        List.of(near, far).forEach(GameTestPlayers::leave);
         elevator.pad().setShow(null);
         SpaceElevatorBuildGameTests.forget(helper, elevator);
         helper.assertTrue(toNear.size() == 1, "one line for who launches, got " + toNear);

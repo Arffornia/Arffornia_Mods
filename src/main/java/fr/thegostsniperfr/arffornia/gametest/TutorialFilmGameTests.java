@@ -153,7 +153,7 @@ public final class TutorialFilmGameTests {
                     Tutorials.skipStep(host);
 
                     helper.assertTrue("deliver".equals(stepOf(host)) && "deliver".equals(stepOf(late)), "the others play on, got " + stepOf(host));
-                    watcher.server.getPlayerList().remove(watcher);
+                    GameTestPlayers.leave(watcher);
                     leaveServer(late);
                     leaveServer(host);
                 })

@@ -165,7 +165,7 @@ public final class SpaceElevatorSafetyGameTests {
 
             after = helper.getLevel().getBlockState(wall);
         } finally {
-            helper.getLevel().getServer().getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
             forget(helper, elevator);
         }
         helper.assertTrue(after.equals(SpaceElevatorPartBlock.of(EAST, Direction.NORTH)), "the leg part stays, got " + after);
@@ -186,7 +186,7 @@ public final class SpaceElevatorSafetyGameTests {
 
             floorGone = helper.getLevel().getBlockState(floor).isAir();
         } finally {
-            helper.getLevel().getServer().getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
             forget(helper, elevator);
         }
         helper.assertTrue(floorGone, "breaking the controller takes the parts down");
@@ -273,7 +273,7 @@ public final class SpaceElevatorSafetyGameTests {
         SpaceElevatorBlockEntity.BuildStatus status = elevator.buildNextPhase(builder(helper, elevator.getLinkedProgressionId()));
 
         if (status != SpaceElevatorBlockEntity.BuildStatus.BUILT) {
-            helper.getLevel().getServer().getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
             forget(helper, elevator);
             helper.fail("the foundation rises, got " + status);
         }
@@ -282,7 +282,7 @@ public final class SpaceElevatorSafetyGameTests {
             try {
                 assertClearOfTheTower(helper, elevator, player, "the player");
             } finally {
-                helper.getLevel().getServer().getPlayerList().remove(player);
+                GameTestPlayers.leave(player);
             }
             helper.succeed();
         });

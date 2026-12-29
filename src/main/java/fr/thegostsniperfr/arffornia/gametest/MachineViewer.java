@@ -68,7 +68,7 @@ final class MachineViewer {
     }
 
     void leave() {
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
     }
 
     /** What the client has now, after everything sent so far; null while it has nothing. */

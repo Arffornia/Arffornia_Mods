@@ -109,7 +109,7 @@ public final class QioCraftingLockGameTests {
     }
 
     private static void leave(ServerPlayer player) {
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
     }
 
     private static int count(Player player, net.minecraft.world.item.Item item) {

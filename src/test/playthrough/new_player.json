@@ -7,7 +7,10 @@
     "page_done": ["tutorial/first_power"]
   },
   "start": {
-    "click": "gui.arffornia.tutorial.welcome.tour"
+    "click": "gui.arffornia.tutorial.welcome.tour",
+    "then": [
+      {"do": "watch_camera", "start_s": 20, "timeout_s": 60}
+    ]
   },
   "steps": [
     {
@@ -82,13 +85,13 @@
     },
     {
       "id": "use_unlock",
-      "about": "Watches the preview from the tutorial menu first: no step starts it.",
+      "about": "Watches the film again from the tutorial menu first and skips it with the jump key.",
       "target_s": 90,
       "budget_s": 180,
       "clues": ["glowing barrel", "Hand Crank", "glowing crafting table", "Watch the preview"],
       "actions": [
         {"do": "menu_button", "text": "gui.arffornia.tutorial.menu.preview"},
-        {"do": "watch_camera", "timeout_s": 45},
+        {"do": "skip_camera", "start_s": 5, "after_s": 4},
         {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.use_unlock.take", "at": "minecraft:barrel"},
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},

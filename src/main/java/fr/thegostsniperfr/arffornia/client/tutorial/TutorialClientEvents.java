@@ -33,11 +33,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -71,6 +74,9 @@ public final class TutorialClientEvents {
     /** The frame around its text. */
     private static final int TOOLTIP_EDGE = 4;
 
+    /** The game turns by the cube of 0.6 times the sensitivity plus 0.2. */
+    private static final double NO_TURN = -0.2 / 0.6;
+
     private static int hintHeld;
     private static boolean skipSent;
 
@@ -95,9 +101,6 @@ public final class TutorialClientEvents {
         TutorialClient.INSTANCE.tick(mc);
         TutorialTrail.tick(mc);
         if (TutorialCamera.active()) {
-            while (mc.options.keyJump.consumeClick()) {
-                TutorialCamera.stop(true);
-            }
             return;
         }
         while (TutorialKeys.MENU.consumeClick()) {
@@ -121,6 +124,31 @@ public final class TutorialClientEvents {
             }
             hintHeld = 0;
             skipSent = false;
+        }
+    }
+
+    /** Before the game and the other mods read the keys of this tick. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onKeys(ClientTickEvent.Pre event) {
+        if (TutorialCamera.active()) {
+            TutorialCamera.keys(Minecraft.getInstance());
+        }
+    }
+
+    /** The crosshair is the film's, so a click would reach a block the player is not looking at. */
+    @SubscribeEvent
+    public static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
+        if (TutorialCamera.active()) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+        }
+    }
+
+    /** The mouse does not turn a head the player cannot see. */
+    @SubscribeEvent
+    public static void onTurn(CalculatePlayerTurnEvent event) {
+        if (TutorialCamera.active()) {
+            event.setMouseSensitivity(NO_TURN);
         }
     }
 

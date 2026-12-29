@@ -16,7 +16,7 @@ class TutorialProgressTest {
     void beginStartsAtTheFirstStepAndCountsAnAttempt() {
         TutorialProgress started = TutorialProgress.NOT_STARTED.begin(3, "arrival", 100);
 
-        assertEquals(new TutorialProgress(TutorialStatus.IN_PROGRESS, "arrival", 3, 100, 0, 1, false), started);
+        assertEquals(new TutorialProgress(TutorialStatus.IN_PROGRESS, "arrival", 3, 100, 0, 1, false, false), started);
     }
 
     @Test

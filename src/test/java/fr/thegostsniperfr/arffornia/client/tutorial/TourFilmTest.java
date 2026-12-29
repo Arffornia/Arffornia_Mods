@@ -27,12 +27,15 @@ import java.util.TreeSet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The player's view is theirs, and the film they may ask for shows what it talks about. */
+/** The player's view is theirs during the steps, and the opening film shows what it talks about. */
 class TourFilmTest {
     private static final Path TUTORIALS = Path.of("src/main/resources/data/arffornia/arffornia_tutorial");
     private static final Path PLOT = Path.of("src/generated/resources/data/arffornia/structure/tutorial/factory_v1.nbt");
     /** How close to its subject a view line may meet a block: the subject itself. */
     private static final double SUBJECT_RADIUS = 3;
+
+    /** The usual reading speed of subtitles for adults. */
+    private static final int CHARACTERS_PER_SECOND = 15;
 
     private static JsonObject tutorial(String id) throws IOException {
         return JsonParser.parseString(Files.readString(TUTORIALS.resolve(id + ".json"))).getAsJsonObject();
@@ -111,5 +114,22 @@ class TourFilmTest {
         long onTheTower = shots.asList().stream().filter(shot -> centre(shot.getAsJsonObject().get("look_at")).z < -10).count();
 
         assertTrue(onTheTower >= 2, "shots looking at the tower: " + onTheTower);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en_us", "fr_fr"})
+    void everyShotHasACaptionThatReadsInItsTime(String language) throws IOException {
+        JsonObject texts = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/arffornia/lang/" + language + ".json"))).getAsJsonObject();
+        List<String> tooLong = new ArrayList<>();
+
+        for (JsonElement element : tutorial("new_player").getAsJsonObject("preview").getAsJsonArray("shots")) {
+            JsonObject shot = element.getAsJsonObject();
+            String caption = texts.get(shot.get("caption").getAsString()).getAsString();
+            if (caption.length() > shot.get("seconds").getAsFloat() * CHARACTERS_PER_SECOND) {
+                tooLong.add(caption);
+            }
+        }
+
+        assertEquals(List.of(), tooLong);
     }
 }

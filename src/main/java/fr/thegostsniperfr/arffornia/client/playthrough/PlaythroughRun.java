@@ -108,6 +108,9 @@ public final class PlaythroughRun {
 
     private static PlaythroughRun instance;
 
+    /** Into a shot, when its screenshots are taken. */
+    private static final long[] SHOT_TIMES_MS = {1200, 3200};
+
     private enum Phase { TITLE, LOADING, PLAYING }
 
     private final Path out;
@@ -1159,28 +1162,31 @@ public final class PlaythroughRun {
                 .map(highlight -> BuiltInRegistries.BLOCK.getKey(level.getBlockState(BlockPos.containing(highlight.box().getCenter())).getBlock()).toString()).toList();
     }
 
-    /** Through the whole cinematic: one screenshot per shot, once its caption is up, then wait for the end. */
+    /** Through the whole cinematic: two screenshots per shot, once its caption is up and before the cut, then wait for the end. */
     private void watchShots(long timeoutMs) {
         long deadline = System.currentTimeMillis() + timeoutMs;
         int seen = -1;
         long changedAt = System.currentTimeMillis();
-        boolean taken = true;
+        int taken = SHOT_TIMES_MS.length;
         while (TutorialCamera.active() || TutorialCamera.returning()) {
             int index = TutorialCamera.shotIndex();
             if (index != seen) {
                 seen = index;
                 changedAt = System.currentTimeMillis();
-                taken = false;
+                taken = 0;
             }
-            if (!taken && System.currentTimeMillis() - changedAt > 1800) {
-                shot("camera-shot-" + (index + 1));
+            if (TutorialCamera.active() && taken < SHOT_TIMES_MS.length && System.currentTimeMillis() - changedAt > SHOT_TIMES_MS[taken]) {
+                shot("camera-shot-" + (index + 1) + (char) ('a' + taken));
                 note("shot " + (index + 1) + ": the player stands at " + playerWhere());
-                taken = true;
+                taken++;
             }
             if (System.currentTimeMillis() > deadline) {
                 throw new Hands.Blocked("the camera did not end within " + timeoutMs + " ms");
             }
             Hands.sleep(50);
+        }
+        if (seen != TutorialCamera.shotCount() - 1) {
+            throw new Hands.Blocked("the camera ended on shot " + (seen + 1) + " of " + TutorialCamera.shotCount());
         }
     }
 

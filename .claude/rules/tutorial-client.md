@@ -16,8 +16,7 @@ paths:
   (Esc shows a tip naming the menu key and `/tutorial`), `TutorialHud` (tracker next to the target line with a recipe's
   needs and 3x3 grid, the chip until a tutorial starts or the player closes it, queue), `TipToast`, `TutorialMenuScreen`
   (Start: the welcome choices again, tutorials, rules, tips log, settings), `TutorialCardScreen`, `TutorialCamera` (`camera_path`; `camera_tour`: up to 8 captioned shots, 40 s in all, cut through
-  black, the tour's `preview`, a top-level key of its file that only the menu plays. No step moves the player's
-  camera or view (owner, 2026-12-23; `TourFilmTest`)), `TutorialHighlights` (block outline and
+  black: the opening film, see below), `TutorialHighlights` (block outline and
   beam, slot and `TutorialWidgetHost` widget outlines). A `TutorialWidgetHost` answers `tutorialGuidance(id)`: the boxes to outline and the words to show now, the widget itself only while it answers a click (the Space Elevator outlines the missing items until Launch works). The widget `machine` outlines a machine's own slots in turn (`MachineGuide`: fuel, ingredients, result). Texts expand `%key:<mapping>%`, `%item:<id>%`, `%cap:<key>%` (a key no mapping holds) and `%mouse:left|right%` (`KeyText`): keys show as caps and mouse buttons as icons, never as letters or words (only a mouse button bound with Ctrl, Shift or Alt shows as a cap with its name). What the player picks in F8 or on their path stays on the goal line until done, dropped or replaced (`client/help/Followed`).
   Join a friend (item 9): `tutorial/TutorialFriends` (team request, answer, one teleport) through
   `compat/ftbteams/FTBTeamsJoin` (FTB Teams' own invite and join; the friend's party or a new one), client `FriendScreen`.
@@ -27,6 +26,13 @@ paths:
   player and those tracking them (`TutorialUi.hideBody`, cleared on `cinematic_done`), the client cancels the render and
   the name tag (`CinematicBodies`) and drops effect particles (`LivingEntityEffectParticlesMixin`). Screenshots: `make tutorial-screens` (EN and FR into `build/tutorials`);
   on NixOS run it as `nix develop -c make tutorial-screens` (the devShell sets `LD_LIBRARY_PATH` and `__GLX_VENDOR_LIBRARY_NAME=mesa` for `Xvfb`).
+- Opening film (the top-level `preview` of a tutorial's file, only `new_player` has one): it plays by itself once per player, over the first
+  step of their first start (`film_shown` in their progress; not on a resume, a restart, or for a friend who joins later), then only from the
+  menu. The session never waits for it: the step is already there behind it. Every way out (jump key, leave, disconnect, respawn, another
+  world) goes through `TutorialCamera.stop`, which gives back the view, the HUD and the keys. The view leaves the player only after the
+  game's loading screen closed, since that screen waits for the ground under the player to be drawn. No step moves the player's camera or
+  view, nor turns their head toward a target (owner, 2026-12-23; he meant the steps only and wants the film: 2026-12-29). `TourFilmTest`,
+  `TutorialFilmGameTests`.
 - Tutorial playthrough (`client/playthrough/`): `nix develop -c make playthrough TUT=new_player|first_steps|first_line|first_line_home` plays a tutorial
   as a player would under Xvfb: real key and mouse events through `xdotool` (current bindings, modifiers included),
   container clicks through the client game mode, walking along a path of visible blocks, text found where it is drawn
@@ -54,7 +60,7 @@ paths:
   `page_wheel_after_key` (`key`: X key name or code) fails when the page changes size on a wheel turn after that key.
   `page_done` marks the tour's goal as done by the team. A `text` is a lang key, plain text or `{"en", "fr"}`;
   `PLAYTHROUGH_LANG=fr_fr` plays in French, without the clue check (clues are in English). Actions for the rewind and
-  the preview: `pause_button` and `menu_button` (`text`, optional `confirm`, `expect_step`), `skip_camera`.
+  the film: `watch_camera` (to its last shot, two screenshots a shot), `pause_button` and `menu_button` (`text`, optional `confirm`, `expect_step`), `skip_camera`.
 - Beginner help: `client/keys/BeginnerKeys` lists the keys a newcomer needs; `BeginnerKeysScreen` opens on join while one is
   unset and gives the pack's setting back. `HelpScreen` (key `key.arffornia.help`, F8) answers "What now?" with three
   `help/NextSteps` computed on the server, and plain questions with `client/help/HelpSearch` over `HelpIndex` (topics

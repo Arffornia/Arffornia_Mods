@@ -163,7 +163,7 @@
   "hud.arffornia.target.in_flight": "Fusée en vol",
   "gui.arffornia.rocket.back_in": "Retour dans %s",
   "hud.arffornia.target.choose": "Choisis ton objectif",
-  "hud.arffornia.target.tour": "Finis la visite : elle montre comment gagner un objectif",
+  "hud.arffornia.target.tour": "Finis la visite : ton premier objectif",
   "hud.arffornia.target.unknown": "Objectif inconnu",
   "hud.arffornia.target.error": "Indisponible",
   "chat.arffornia.sync_failed": "Attention : impossible de synchroniser tes données de progression. La boutique et la progression peuvent être indisponibles.",

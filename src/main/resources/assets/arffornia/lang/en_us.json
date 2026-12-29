@@ -163,7 +163,7 @@
   "hud.arffornia.target.in_flight": "Rocket in flight",
   "gui.arffornia.rocket.back_in": "Back in %s",
   "hud.arffornia.target.choose": "Pick your next goal",
-  "hud.arffornia.target.tour": "Finish the tour: it shows how to win a goal",
+  "hud.arffornia.target.tour": "Finish the tour: your first goal",
   "hud.arffornia.target.unknown": "Unknown goal",
   "hud.arffornia.target.error": "Unavailable",
   "chat.arffornia.sync_failed": "Warning: could not synchronize your progression data. Shop and progression features may be unavailable.",

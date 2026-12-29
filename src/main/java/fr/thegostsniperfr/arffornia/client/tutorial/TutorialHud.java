@@ -45,8 +45,7 @@ public final class TutorialHud {
     public static final int TARGET_H = 15;
     public static final int GAP = 3;
     private static final int COMPACT_H = 24;
-    /** The strip of a folded tracker, with the key that unfolds it. */
-    private static final int FOLDED_H = COMPACT_H + 16;
+    private static final int UNFOLD_H = 16;
     /** The strip in a corner too narrow for two lines of objective. */
     private static final int CORNER_STRIP_H = 34;
     /** Room kept around the tracker beside an open screen. */
@@ -212,7 +211,7 @@ public final class TutorialHud {
         TutorialClient client = TutorialClient.INSTANCE;
         ClientboundTutorialStepPacket step = client.step();
         if (step != null && step.visible()) {
-            return compact() ? FOLDED_H : trackerHeight(content(client));
+            return compact() ? foldedHead(client, step) + UNFOLD_H : trackerHeight(content(client));
         }
         return client.queuePosition() > 0 ? 44 : 20;
     }
@@ -294,7 +293,7 @@ public final class TutorialHud {
     }
 
     private static List<FormattedText> noteLines(GoalReminder shown) {
-        return shown.notes().stream().flatMap(note -> ArfKit.wrap(KeyText.expand(note), ArfKit.Font.BODY, BrandPaint.SIZE, WIDTH - 12, 5).stream()).toList();
+        return shown.notes().stream().flatMap(note -> ArfKit.wrap(KeyText.expand(note), ArfKit.Font.BODY, BrandPaint.SIZE, WIDTH - 12, 9).stream()).toList();
     }
 
     private static final int WANT_ICON = 20;
@@ -732,13 +731,24 @@ public final class TutorialHud {
         }
     }
 
+    private static float compactLineWidth(float counterWidth) {
+        return WIDTH - 3 - TILE - 5 - counterWidth - 4 - PAD;
+    }
+
+    /** The folded tracker above its key: as many lines as the objective takes. */
+    private static int foldedHead(TutorialClient client, ClientboundTutorialStepPacket step) {
+        Component counter = Component.translatable("gui.arffornia.tutorial.tracker.counter", step.step(), step.total());
+        float lineW = compactLineWidth(ArfKit.width(counter, ArfKit.Font.UI, BrandPaint.SIZE));
+        return Math.max(COMPACT_H, 4 + 10 * ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW, 9).size());
+    }
+
     private static void compactTracker(GuiGraphics g, TutorialClient client, ClientboundTutorialStepPacket step, float holdProgress) {
         Component counter = Component.translatable("gui.arffornia.tutorial.tracker.counter", step.step(), step.total());
         float counterW = ArfKit.width(counter, ArfKit.Font.UI, BrandPaint.SIZE);
         boolean isCornerStrip = pinned != null && WIDTH < WIDE;
         boolean isFolded = pinned == null;
-        int h = isCornerStrip ? CORNER_STRIP_H : isFolded ? FOLDED_H : COMPACT_H;
-        int lineH = isFolded ? COMPACT_H : h;
+        int lineH = isCornerStrip ? CORNER_STRIP_H : isFolded ? foldedHead(client, step) : COMPACT_H;
+        int h = lineH + (isFolded ? UNFOLD_H : 0);
         int[] at = place(g, WIDTH, h);
         int x = at[0];
         int y = at[1];
@@ -746,18 +756,18 @@ public final class TutorialHud {
         hudPanel(g, x, y, WIDTH, h, BrandPaint.EDGE);
         pointer(g, x, y, h, client.pointedMs());
         BrandPaint.tile(g, x + 3, y + 3, TILE, true, client.icon());
-        float lineW = WIDTH - 3 - TILE - 5 - counterW - 4 - PAD;
+        float lineW = compactLineWidth(counterW);
         if (ArfKit.width(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE) > lineW) {
-            ArfKit.lines(g, ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW, isCornerStrip ? 3 : 2), BrandPaint.SIZE, 10, x + 3 + TILE + 5, y + 2, BrandPaint.TEXT);
+            ArfKit.lines(g, ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW, isFolded ? 9 : isCornerStrip ? 3 : 2), BrandPaint.SIZE, 10, x + 3 + TILE + 5, y + 2, BrandPaint.TEXT);
         } else {
             ArfKit.centredText(g, ArfKit.fit(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW), ArfKit.Font.DISPLAY, BrandPaint.SIZE,
                     x + 3 + TILE + 5, y, lineH, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         }
         ArfKit.centredText(g, counter, ArfKit.Font.UI, BrandPaint.SIZE, x + WIDTH - PAD, y, lineH, BrandPaint.ACCENT, TutorialPaint.Align.RIGHT);
         if (isFolded) {
-            int keyW = BrandPaint.kbd(g, TutorialKeys.HINT.getTranslatedKeyMessage(), x + 3, y + COMPACT_H, BrandPaint.ACCENT);
+            int keyW = BrandPaint.kbd(g, TutorialKeys.HINT.getTranslatedKeyMessage(), x + 3, y + lineH, BrandPaint.ACCENT);
             Component unfold = Component.translatable("gui.arffornia.tutorial.tracker.unfold");
-            ArfKit.centredText(g, ArfKit.fit(unfold, ArfKit.Font.BODY, BrandPaint.SIZE, WIDTH - 3 - keyW - 5 - PAD), ArfKit.Font.BODY, BrandPaint.SIZE, x + 3 + keyW + 5, y + COMPACT_H, 13,
+            ArfKit.centredText(g, ArfKit.fit(unfold, ArfKit.Font.BODY, BrandPaint.SIZE, WIDTH - 3 - keyW - 5 - PAD), ArfKit.Font.BODY, BrandPaint.SIZE, x + 3 + keyW + 5, y + lineH, 13,
                     BrandPaint.MUTED, TutorialPaint.Align.LEFT);
         }
         if (holdProgress > 0) {

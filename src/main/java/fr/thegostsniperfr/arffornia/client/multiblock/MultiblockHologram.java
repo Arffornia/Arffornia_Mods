@@ -147,6 +147,8 @@ public final class MultiblockHologram {
     /** What to draw over the world in this frame's HUD. */
     @Nullable
     private static Overlay overlay;
+    /** Whether this frame drew an overlay: the HUD asks after {@link #overlay} is taken. */
+    private static boolean isSignShown;
     private static Map<BlockPlacement, PartChoice> cachedChoices = Map.of();
     /** A trigger a tutorial step points at (spec 023 {@code hologram}): its ghosts show without the Wrench. */
     @Nullable
@@ -176,7 +178,7 @@ public final class MultiblockHologram {
 
     /** Whether a building plan is on screen, which says itself what to do. */
     public static boolean isGuiding() {
-        return overlay != null;
+        return isSignShown;
     }
 
     /** Whether the plate of a machine close by tells the blocks left one by one, in sight or just out of it. */
@@ -289,6 +291,7 @@ public final class MultiblockHologram {
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Pre event) {
         Overlay shown = overlay;
+        isSignShown = shown != null;
         overlay = null;
         Minecraft minecraft = Minecraft.getInstance();
         if (shown == null || minecraft.options.hideGui || minecraft.screen != null && !(minecraft.screen instanceof ChatScreen) || TutorialCamera.active()) {

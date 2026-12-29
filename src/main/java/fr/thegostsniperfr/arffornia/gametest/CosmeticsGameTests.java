@@ -20,7 +20,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.leaveServer;
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.playerOn;
 
 /** What the website says a player wears reaches the clients of who sees them, and nothing else does. */
@@ -71,7 +70,13 @@ public final class CosmeticsGameTests {
 
     /** A test player has no client to say that it got its first chunks, without which it is sent neither the others nor who stands there. */
     private static void receiveChunks(ServerPlayer viewer) {
+        ClientPackets.dropChunks(viewer);
         viewer.connection.chunkSender.onChunkBatchReceivedByClient(64);
+    }
+
+    private static void leave(ServerPlayer player) {
+        TutorialContentGameTests.leaveServer(player);
+        ClientPackets.dropChunks(player);
     }
 
     /** The game looks at who sees a player when they change section. */
@@ -98,8 +103,8 @@ public final class CosmeticsGameTests {
                 .thenExecute(() -> websiteSays(wearer, HAT))
                 .thenWaitUntil(() -> assertTold(helper, viewer, wearer, HAT, "the pet left at home is told too"))
                 .thenExecute(() -> {
-                    leaveServer(wearer);
-                    leaveServer(viewer);
+                    leave(wearer);
+                    leave(viewer);
                 })
                 .thenSucceed();
     }
@@ -117,8 +122,8 @@ public final class CosmeticsGameTests {
                 .thenExecute(() -> changeSection(wearer))
                 .thenWaitUntil(() -> assertTold(helper, late[0], wearer, HAT, "the newcomer is told"))
                 .thenExecute(() -> {
-                    leaveServer(wearer);
-                    leaveServer(late[0]);
+                    leave(wearer);
+                    leave(late[0]);
                 })
                 .thenSucceed();
     }
@@ -137,7 +142,7 @@ public final class CosmeticsGameTests {
                 .thenIdle(10)
                 .thenExecute(() -> {
                     assertTold(helper, wearer, wearer, HAT, "still dressed");
-                    leaveServer(wearer);
+                    leave(wearer);
                 })
                 .thenSucceed();
     }
@@ -149,7 +154,7 @@ public final class CosmeticsGameTests {
 
         helper.startSequence()
                 .thenWaitUntil(() -> assertTold(helper, wearer, wearer, HAT, "dressed without a call"))
-                .thenExecute(() -> leaveServer(wearer))
+                .thenExecute(() -> leave(wearer))
                 .thenSucceed();
     }
 
@@ -165,7 +170,7 @@ public final class CosmeticsGameTests {
         helper.assertTrue(Cosmetics.shown(wearer).equals(Outfit.NONE), "the answering thread changes nothing itself");
         helper.startSequence()
                 .thenWaitUntil(() -> assertTold(helper, wearer, wearer, HAT, "dressed by the server thread"))
-                .thenExecute(() -> leaveServer(wearer))
+                .thenExecute(() -> leave(wearer))
                 .thenSucceed();
     }
 
@@ -182,7 +187,7 @@ public final class CosmeticsGameTests {
                     assertTold(helper, wearer, wearer, BOTH, "tried on");
                     Cosmetics.endTryOn(wearer);
                     assertTold(helper, wearer, wearer, HAT, "given back");
-                    leaveServer(wearer);
+                    leave(wearer);
                 })
                 .thenSucceed();
     }
@@ -193,7 +198,7 @@ public final class CosmeticsGameTests {
         CompletableFuture<Optional<Outfit>> tooLate = new CompletableFuture<>();
         WEBSITE.put(gone.getUUID(), tooLate);
         Cosmetics.refresh(gone);
-        leaveServer(gone);
+        leave(gone);
         tooLate.complete(Optional.of(HAT));
 
         helper.startSequence()
@@ -211,7 +216,7 @@ public final class CosmeticsGameTests {
                 .thenWaitUntil(() -> assertTold(helper, wearer, wearer, HAT, "dressed"))
                 .thenExecute(() -> {
                     Cosmetics.tryOn(wearer, BOTH);
-                    leaveServer(wearer);
+                    leave(wearer);
                     helper.assertTrue(Cosmetics.shown(wearer).equals(HAT), "their own outfit, was " + Cosmetics.shown(wearer));
                 })
                 .thenSucceed();
@@ -230,7 +235,7 @@ public final class CosmeticsGameTests {
                     Cosmetics.endTryOn(wearer);
                 })
                 .thenWaitUntil(() -> assertTold(helper, wearer, wearer, HAT, "back to the website's"))
-                .thenExecute(() -> leaveServer(wearer))
+                .thenExecute(() -> leave(wearer))
                 .thenSucceed();
     }
 
@@ -243,8 +248,8 @@ public final class CosmeticsGameTests {
                 .thenIdle(45)
                 .thenExecute(() -> {
                     helper.assertTrue(lastTold(viewer, wearer).isEmpty() && lastTold(wearer, wearer).isEmpty(), "no packet");
-                    leaveServer(wearer);
-                    leaveServer(viewer);
+                    leave(wearer);
+                    leave(viewer);
                 })
                 .thenSucceed();
     }

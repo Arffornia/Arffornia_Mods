@@ -12,8 +12,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -23,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
 
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +47,10 @@ public final class PlotAllocator implements TutorialSpaces {
     static final int OFFER_TICKS = 30 * 20;
     static final int LAYERS_PER_TICK = 2;
     static final int ISOLATION_TICKS = 10;
+    private static final int WAY_HOME_TICKS = 40;
+    private static final int WAY_HOME_RADIUS = 3;
+    private static final TicketType<ChunkPos> WAY_HOME =
+            TicketType.create("arffornia_way_home", Comparator.comparingLong(ChunkPos::toLong), 3 * WAY_HOME_TICKS);
     public static final ResourceLocation WARM_TUTORIAL = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "new_player");
     private static final int CLEAR_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 
@@ -425,8 +432,31 @@ public final class PlotAllocator implements TutorialSpaces {
         }
         serveQueue();
         warm();
+        if (ticks % WAY_HOME_TICKS == 0) {
+            plots.forEach(this::loadWayHome);
+        }
         if (ticks % ISOLATION_TICKS == 0 && server.getLevel(TutorialDimension.LEVEL) != null) {
             isolate();
+        }
+    }
+
+    /**
+     * Loads the place each member goes back to while they play the last step. It was unloaded during the tour, and the
+     * teleport home would load it within one tick: that froze the beta server for 2.9 s.
+     */
+    private void loadWayHome(Plot plot) {
+        TutorialSession session = plot.session;
+        if (session == null || session.ended() || session.stepIndex() < session.def().steps().size() - 1) {
+            return;
+        }
+        for (ServerPlayer member : session.online(server)) {
+            member.getData(ModAttachments.TUTORIALS).savedInventory().ifPresent(saved -> {
+                ServerLevel home = server.getLevel(saved.dimension());
+                if (home != null && !TutorialDimension.is(home)) {
+                    ChunkPos chunk = new ChunkPos(BlockPos.containing(saved.x(), saved.y(), saved.z()));
+                    home.getChunkSource().addRegionTicket(WAY_HOME, chunk, WAY_HOME_RADIUS, chunk);
+                }
+            });
         }
     }
 

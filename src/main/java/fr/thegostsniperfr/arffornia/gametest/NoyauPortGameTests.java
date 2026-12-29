@@ -396,7 +396,7 @@ public final class NoyauPortGameTests {
         });
         helper.runAfterDelay(4, () -> {
             int inFile = coresInPlayerFile(server, player);
-            server.getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
             int written = helper.getLevel().getChunkSource().chunkMap.read(new ChunkPos(elevator.getBlockPos())).join()
                     .map(chunk -> coresIn(chunk, elevator.getBlockPos())).orElse(0);
             helper.assertTrue(inFile == 2 && written == 4, "the player's file keeps 2 cores and the Elevator's chunk has 4, got " + inFile + " and " + written);

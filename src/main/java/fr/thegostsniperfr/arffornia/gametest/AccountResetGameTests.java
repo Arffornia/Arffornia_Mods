@@ -151,7 +151,7 @@ public final class AccountResetGameTests {
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 7, "the inventory is kept");
             helper.assertTrue(hasAdvancement(player), "vanilla advancements are kept");
             helper.assertTrue(backend().resetScopesOf(player.getUUID()).equals(List.of(ResetScope.ALL)), "the website resets progression and paths");
-            player.server.getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
         });
     }
 
@@ -169,7 +169,7 @@ public final class AccountResetGameTests {
             helper.assertTrue(confirmed == 1, "the confirmation runs the reset");
             helper.assertTrue(backend().resetScopesOf(player.getUUID()).equals(List.of(ResetScope.ALL)), "the website was asked for everything");
             helper.assertTrue(player.getData(ModAttachments.TUTORIALS).welcomeChoice().isEmpty(), "the tutorials are reset");
-            player.server.getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
         });
     }
 
@@ -190,7 +190,7 @@ public final class AccountResetGameTests {
             helper.assertTrue(backend().isCompleted(played.progressionId(), played.milestoneKey()), "the team progression is kept");
             helper.assertTrue(ProgressionEventOutbox.get(player.server).pendingKeys(played.progressionId()).contains(played.milestoneKey() + "_pending"),
                     "pending progression events are kept");
-            player.server.getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
         });
     }
 
@@ -211,7 +211,7 @@ public final class AccountResetGameTests {
             helper.assertTrue(untouched, "the wrong confirmation reset nothing");
             helper.assertTrue(pathsConfirmed == 1, "the paths request still waits for its own confirmation");
             helper.assertTrue(backend().resetScopesOf(player.getUUID()).equals(List.of(ResetScope.PATHS)), "only the paths were reset");
-            player.server.getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
         });
     }
 
@@ -227,7 +227,7 @@ public final class AccountResetGameTests {
 
         helper.assertTrue(asked == 0 && confirmed == 0, "both runs are refused, got " + asked + " and " + confirmed);
         helper.assertTrue(backend().resetScopesOf(player.getUUID()).isEmpty(), "the website was not asked");
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
         helper.succeed();
     }
 
@@ -243,7 +243,7 @@ public final class AccountResetGameTests {
             helper.assertTrue(outcome.isDone() && !outcome.join(), "the website did not reset the paths");
             helper.assertTrue(backend().resetScopesOf(player.getUUID()).isEmpty(), "no reset was recorded");
             backend().setUnreachable(player.getUUID(), false);
-            player.server.getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
         });
     }
 
@@ -262,7 +262,7 @@ public final class AccountResetGameTests {
                             + Tutorials.sessionOf(player.getUUID()).map(s -> s.def().id().toString()).orElse("-"));
                     helper.assertTrue(player.getData(ModAttachments.TUTORIALS).tutorials().isEmpty(), "no tutorial progress");
                     helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 7, "the plot gave the inventory back");
-                    player.server.getPlayerList().remove(player);
+                    GameTestPlayers.leave(player);
                 })
                 .thenSucceed();
     }
@@ -280,7 +280,7 @@ public final class AccountResetGameTests {
             helper.assertTrue(ProgressionEventOutbox.get(player.server).pendingKeys(played.progressionId()).contains(played.milestoneKey() + "_pending"),
                     "the pending event is still waiting for the website");
             backend().setUnreachable(player.getUUID(), false).setUnreachable(played.progressionId(), false);
-            player.server.getPlayerList().remove(player);
+            GameTestPlayers.leave(player);
         });
     }
 
@@ -293,7 +293,7 @@ public final class AccountResetGameTests {
 
         helper.assertTrue(result == 0, "a confirmation needs a request first");
         helper.assertTrue(backend().isCompleted(played.progressionId(), played.milestoneKey()), "nothing was reset");
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
         helper.succeed();
     }
 
@@ -310,7 +310,7 @@ public final class AccountResetGameTests {
         helper.assertTrue(asked == 0 && confirmed == 0, "both runs are refused, got " + asked + " and " + confirmed);
         helper.assertTrue("tour".equals(player.getData(ModAttachments.TUTORIALS).welcomeChoice()), "the tutorials are untouched");
         helper.assertTrue(backend().isCompleted(played.progressionId(), played.milestoneKey()), "the progression is untouched");
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
         helper.succeed();
     }
 
@@ -325,7 +325,7 @@ public final class AccountResetGameTests {
 
         helper.assertTrue(asOp == 1, "the command exists for an op");
         helper.assertTrue(asPlayer < 0, "a player who is not op 3 does not see it");
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
         helper.succeed();
     }
 
@@ -340,8 +340,8 @@ public final class AccountResetGameTests {
 
         helper.assertTrue(confirmed == 0, "the confirmation must name the requested player");
         helper.assertTrue(backend().isCompleted(second.progressionId(), second.milestoneKey()), "the other player is untouched");
-        first.player().server.getPlayerList().remove(first.player());
-        second.player().server.getPlayerList().remove(second.player());
+        GameTestPlayers.leave(first.player());
+        GameTestPlayers.leave(second.player());
         helper.succeed();
     }
 }

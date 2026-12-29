@@ -40,7 +40,7 @@ public final class GameModeShortcutGameTests {
             helper.assertTrue(run(operator, "gm" + id), "gm" + id + " runs");
             helper.assertTrue(player.gameMode.getGameModeForPlayer() == GameType.byId(id), "gm" + id + " sets its mode");
         }
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
         helper.succeed();
     }
 
@@ -54,8 +54,8 @@ public final class GameModeShortcutGameTests {
 
         helper.assertTrue(other.gameMode.getGameModeForPlayer() == GameType.CREATIVE, "the named player changes");
         helper.assertTrue(operator.gameMode.getGameModeForPlayer() == GameType.SURVIVAL, "the operator does not");
-        operator.server.getPlayerList().remove(operator);
-        other.server.getPlayerList().remove(other);
+        GameTestPlayers.leave(operator);
+        GameTestPlayers.leave(other);
         helper.succeed();
     }
 
@@ -69,7 +69,7 @@ public final class GameModeShortcutGameTests {
         player.server.getCommands().performPrefixedCommand(operator, "gm0 @s");
 
         helper.assertTrue(results.get() == 2, "two commands give two results, got " + results.get());
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
         helper.succeed();
     }
 
@@ -84,7 +84,7 @@ public final class GameModeShortcutGameTests {
         helper.assertTrue(!gm1.canUse(source) && gm1.canUse(source.withPermission(2)), "only an operator is offered gm1");
 
         helper.assertTrue(player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL, "the mode does not change");
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
         helper.succeed();
     }
 
@@ -104,8 +104,8 @@ public final class GameModeShortcutGameTests {
         helper.assertTrue(moved.gameMode.getGameModeForPlayer() == GameType.CREATIVE, "the player the command runs as changes");
         helper.assertTrue(allowed.gameMode.getGameModeForPlayer() == GameType.SURVIVAL, "who typed it does not");
         helper.assertTrue(!dispatcher.getRoot().getChild("gm1").canUse(moved.createCommandSourceStack().withPermission(4)), "gm1 asks what gamemode asks");
-        allowed.server.getPlayerList().remove(allowed);
-        moved.server.getPlayerList().remove(moved);
+        GameTestPlayers.leave(allowed);
+        GameTestPlayers.leave(moved);
         helper.succeed();
     }
 }

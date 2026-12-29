@@ -70,7 +70,7 @@ public final class StageKeyGameTests {
     }
 
     static void leave(ServerPlayer player) {
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
     }
 
     private static long progressionAtStage1(MinecraftServer server) {

@@ -99,7 +99,7 @@ public final class TutorialContentGameTests {
 
     static void leaveServer(ServerPlayer player) {
         Tutorials.leave(player, fr.thegostsniperfr.arffornia.tutorial.TutorialHooks.LeaveReason.LEAVE);
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
     }
 
     static TutorialStatus status(ServerPlayer player, ResourceLocation id) {

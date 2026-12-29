@@ -65,7 +65,7 @@ public final class FarLaunchGameTests {
 
     private static List<ClientboundFarLaunchPacket> told(ServerPlayer player) {
         List<ClientboundFarLaunchPacket> packets = ClientPackets.sentTo(player, ClientboundFarLaunchPacket.class).toList();
-        player.server.getPlayerList().remove(player);
+        GameTestPlayers.leave(player);
         return packets;
     }
 

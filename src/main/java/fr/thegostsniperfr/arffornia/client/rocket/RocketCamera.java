@@ -69,6 +69,9 @@ final class RocketCamera {
     private static RocketView watched;
     private static long joinedAt;
     private static long awaitsLaunchUntil;
+    /** A press meant to leave the view just as it ended by itself must not open it again. */
+    private static final long ENDED_MS = 1000;
+    private static long endedAt = -ENDED_MS;
     /** The view opened by itself, on the player's own launch. */
     private static boolean isOwnLaunch;
     private static Vec3 joinedFrom = Vec3.ZERO;
@@ -208,7 +211,7 @@ final class RocketCamera {
         Minecraft mc = Minecraft.getInstance();
         boolean pressed = false;
         while (KEY.consumeClick()) {
-            pressed = true;
+            pressed = eye != null || Util.getMillis() - endedAt > ENDED_MS;
         }
         boolean hasLaunched = Util.getMillis() < awaitsLaunchUntil && mc.screen == null && offered(mc);
         if (pressed || hasLaunched) {
@@ -220,6 +223,7 @@ final class RocketCamera {
         } else if (hasLaunched) {
             join();
         } else if (eye != null && (!RocketClient.sites().contains(watched) || !scripted() && !watched.launching() || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0 || isTourDoneWatching())) {
+            endedAt = Util.getMillis();
             leave();
         }
     }

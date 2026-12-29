@@ -81,7 +81,7 @@
         {"do": "click_widget", "id": "launch"}
       ],
       "after": [
-        {"do": "expect_launch_view", "watch_s": 8, "leave": true}
+        {"do": "expect_launch_view", "watch_s": 5, "leave": true}
       ]
     },
     {
@@ -197,7 +197,7 @@
         {"do": "wait", "s": 5},
         {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.leave"},
         {"do": "expect_text", "text": "tutorial.arffornia.first_steps.title"},
-        {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.leave"},
+        {"do": "menu_button", "row": "tutorial.arffornia.first_steps.title", "text": "gui.arffornia.tutorial.menu.leave"},
         {"do": "menu_button", "row": "tutorial.arffornia.new_player.title", "text": "gui.arffornia.tutorial.menu.resume"},
         {"do": "wait", "s": 5},
         {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.leave"},

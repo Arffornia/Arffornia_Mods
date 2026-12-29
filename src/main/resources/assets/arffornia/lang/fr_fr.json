@@ -1355,6 +1355,8 @@
   "gui.arffornia.part.kinetic_input_port": "Entrée cinétique",
   "gui.arffornia.part.machine_casing": "Carcasse",
   "gui.arffornia.guide.close": "Fermer",
+  "gui.arffornia.lesson.next": "Étape suivante",
+  "gui.arffornia.lesson.again": "Revoir depuis le début",
   "gui.arffornia.guide.turn": "Glisse pour tourner",
   "gui.arffornia.guide.behind": "De l'autre côté : tourne la machine pour voir ce bloc.",
   "gui.arffornia.guide.held_of": "%s/%s",

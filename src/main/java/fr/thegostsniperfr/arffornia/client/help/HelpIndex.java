@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.help;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.guide.Lessons;
 import fr.thegostsniperfr.arffornia.client.help.HelpSearch.Entry;
 import fr.thegostsniperfr.arffornia.client.help.HelpSearch.Kind;
 import fr.thegostsniperfr.arffornia.help.NextStep.Show;
@@ -96,8 +97,10 @@ public final class HelpIndex {
 
     /** Everything but the goals, which the server names. */
     static List<HelpSearch.Indexed> build() {
+        String language = Minecraft.getInstance().options.languageCode;
         List<Entry> entries = new ArrayList<>(topics());
-        entries.addAll(pages(Minecraft.getInstance().options.languageCode));
+        entries.addAll(Lessons.entries(language));
+        entries.addAll(pages(language));
         entries.addAll(recipes());
         return HelpSearch.index(entries);
     }

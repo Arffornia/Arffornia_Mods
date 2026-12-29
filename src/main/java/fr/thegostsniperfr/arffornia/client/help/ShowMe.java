@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.help;
 
+import fr.thegostsniperfr.arffornia.client.guide.LessonScreen;
 import fr.thegostsniperfr.arffornia.client.guide.MachineSheetScreen;
 import fr.thegostsniperfr.arffornia.client.jei.JeiLookup;
 import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
@@ -28,7 +29,7 @@ final class ShowMe {
         switch (show) {
             case RECIPE -> recipe(arg);
             case GUIDE -> {
-                if (!MachineSheetScreen.open(arg.replaceFirst("^multiblocks/", "").replaceFirst("\\.md$", ""), null)) {
+                if (!LessonScreen.open(arg) && !MachineSheetScreen.open(arg.replaceFirst("^multiblocks/", "").replaceFirst("\\.md$", ""), null)) {
                     TutorialGuide.open(arg);
                 }
             }

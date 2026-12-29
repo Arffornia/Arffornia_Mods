@@ -47,6 +47,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialMenuScreen;
+import fr.thegostsniperfr.arffornia.client.guide.LessonScreen;
 import fr.thegostsniperfr.arffornia.client.guide.MachineSheetScreen;
 import fr.thegostsniperfr.arffornia.client.guide.PinnedList;
 import fr.thegostsniperfr.arffornia.client.guide.SeenChests;
@@ -123,6 +124,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -178,10 +180,14 @@ public final class GuiLintRun {
     private static final List<String> ON_DEMAND = Stream.of("tunnel_kiln", "settling_tank", "particle_injector", "alloy_furnace", "spectrometer", "calorimeter", "quantum_trap", "void_analyser")
             .flatMap(machine -> Stream.of("of_" + machine, "connect_of_" + machine)).map(SHEET::concat).filter(screen -> !ONLY.isEmpty() && !SCREENS.contains(screen)).toList();
 
+    /** The lessons are about other mods, so they are shot only when the run has them ({@code make lesson-screens}). */
+    private static final String LESSON = "lesson_";
+    private static final List<String> LESSONS = ModList.get().isLoaded("mekanism") ? List.of("lesson_connect_chests_1", "lesson_connect_chests_2", "lesson_connect_chests_3", "lesson_connect_chests_4") : List.of();
+
     private record Stop(Config config, String screen) {
     }
 
-    private static final List<Stop> STOPS = Stream.concat(CONFIGS.stream().flatMap(config -> Stream.concat(SCREENS.stream(), ON_DEMAND.stream()).map(screen -> new Stop(config, screen))),
+    private static final List<Stop> STOPS = Stream.concat(CONFIGS.stream().flatMap(config -> Stream.of(SCREENS, ON_DEMAND, LESSONS).flatMap(List::stream).map(screen -> new Stop(config, screen))),
                     SCREENS.stream().filter(screen -> screen.startsWith(SHEET)).map(screen -> new Stop(new Config("720p-s2", 1280, 720, 2), screen)))
             .filter(stop -> ONLY.stream().anyMatch(stop.screen()::startsWith) && SIZES.stream().anyMatch(stop.config().name()::startsWith)).toList();
     /**
@@ -453,6 +459,13 @@ public final class GuiLintRun {
         mc.getSingleplayerServer().execute(() -> mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst().setGameMode(mode));
         if (name.startsWith(SHEET)) {
             sheet(mc, inventory, name.substring(SHEET.length()));
+            return;
+        }
+        if (name.startsWith(LESSON)) {
+            int last = name.lastIndexOf('_');
+            if (!LessonScreen.openForTests("lessons/" + name.substring(LESSON.length(), last), Integer.parseInt(name.substring(last + 1)) - 1)) {
+                throw new IllegalStateException("No lesson for " + name);
+            }
             return;
         }
         switch (name) {

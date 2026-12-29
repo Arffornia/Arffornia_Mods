@@ -2,7 +2,9 @@ package fr.thegostsniperfr.arffornia.client.help;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import fr.thegostsniperfr.arffornia.client.guide.Lessons;
 import fr.thegostsniperfr.arffornia.client.help.HelpSearch.Entry;
+import fr.thegostsniperfr.arffornia.lesson.Lesson;
 import fr.thegostsniperfr.arffornia.client.help.HelpSearch.Kind;
 import fr.thegostsniperfr.arffornia.help.NextStep.Show;
 import org.junit.jupiter.api.Test;
@@ -28,12 +30,21 @@ class HelpSearchTest {
         return JsonParser.parseString(Files.readString(ASSETS.resolve("lang/" + code + ".json"))).getAsJsonObject();
     }
 
+    private static List<Path> lessons() throws IOException {
+        try (Stream<Path> files = Files.list(ASSETS.resolve("lessons"))) {
+            return files.toList();
+        }
+    }
+
     private static List<HelpSearch.Indexed> shipped(String code) throws IOException {
         JsonObject lang = lang(code);
         List<Entry> entries = new ArrayList<>();
         for (HelpIndex.Topic topic : HelpIndex.TOPICS) {
             entries.add(new Entry(Kind.TOPIC, lang.get("gui.arffornia.howto." + topic.id()).getAsString(),
                     lang.get("gui.arffornia.howto." + topic.id() + ".words").getAsString(), "", topic.show(), topic.arg()));
+        }
+        for (Path file : lessons()) {
+            entries.add(Lessons.entry("lessons/" + file.getFileName().toString().replace(".json", ""), Lesson.parse(JsonParser.parseString(Files.readString(file))), code));
         }
         Path root = code.equals("en_us") ? GUIDE : GUIDE.resolve("_" + code);
         try (Stream<Path> pages = Files.walk(root)) {
@@ -81,20 +92,16 @@ class HelpSearchTest {
             "fr_fr | stockage | gui.arffornia.howto.network",
             "fr_fr | ranger mes coffres | gui.arffornia.howto.network",
             "fr_fr | doubler | gui.arffornia.howto.doubling",
-            "fr_fr | tuyau | gui.arffornia.howto.pipes",
-            "fr_fr | vider un coffre | gui.arffornia.howto.pipes",
             "fr_fr | absent | gui.arffornia.howto.running",
             "fr_fr | mon usine s'arrête quand je pars | gui.arffornia.howto.running",
             "fr_fr | essence | gui.arffornia.howto.essence",
             "fr_fr | la main verte | gui.arffornia.howto.essence",
             "fr_fr | trier un coffre | gui.arffornia.howto.tidy",
             "en_us | double | gui.arffornia.howto.doubling",
-            "en_us | pipe | gui.arffornia.howto.pipes",
             "en_us | away | gui.arffornia.howto.running",
             "en_us | essence | gui.arffornia.howto.essence",
             "en_us | zoom | gui.arffornia.howto.tidy",
             "en_us | how do I make an item | gui.arffornia.howto.recipe",
-            "en_us | chest | gui.arffornia.howto.network",
             "en_us | teleport to my base | gui.arffornia.howto.home",
             "en_us | ore | gui.arffornia.howto.ores",
             "en_us | where is osmium | gui.arffornia.howto.ores",
@@ -115,6 +122,23 @@ class HelpSearchTest {
         List<Entry> found = HelpSearch.find(question, shipped(language), 5);
 
         assertEquals(page, found.getFirst().arg());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"fr_fr | tuyau", "fr_fr | relier deux coffres", "fr_fr | vider un coffre", "fr_fr | configurateur", "en_us | pipe", "en_us | chest", "en_us | connect two chests"})
+    void aQuestionAboutPipesOpensTheirLessonFirst(String language, String question) throws IOException {
+        List<Entry> found = HelpSearch.find(question, shipped(language), 5);
+
+        assertEquals("lessons/connect_chests", found.getFirst().arg());
+    }
+
+    /** The longer page also tells of machines and liquids, and stands in for the lesson in a pack that cannot show it. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"fr_fr | tuyau | getting-started/pipes.md", "en_us | pipe | getting-started/pipes.md", "en_us | chest | getting-started/first-network.md"})
+    void aLessonDoesNotHideTheOtherPages(String language, String question, String page) throws IOException {
+        List<Entry> found = HelpSearch.find(question, shipped(language), 5);
+
+        assertTrue(found.stream().anyMatch(entry -> entry.arg().equals(page)));
     }
 
     @Test

@@ -1355,6 +1355,8 @@
   "gui.arffornia.part.kinetic_input_port": "Kinetic input",
   "gui.arffornia.part.machine_casing": "Casing",
   "gui.arffornia.guide.close": "Close",
+  "gui.arffornia.lesson.next": "Next step",
+  "gui.arffornia.lesson.again": "Watch again from the start",
   "gui.arffornia.guide.turn": "Drag to turn",
   "gui.arffornia.guide.behind": "On the far side: turn the machine to see this block.",
   "gui.arffornia.guide.held_of": "%s/%s",

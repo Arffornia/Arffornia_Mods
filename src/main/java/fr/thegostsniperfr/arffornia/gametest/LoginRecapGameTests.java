@@ -17,6 +17,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.leaveServer;
 import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.playerOn;
@@ -125,8 +126,8 @@ public final class LoginRecapGameTests {
         seesNothing(helper, player, 10);
     }
 
-    /** The timeout counts real seconds and a test server may run its ticks faster, hence the wait on the clock. */
-    @GameTest(template = "platform", timeoutTicks = 4000)
+    /** The timeout counts real seconds and this server runs its ticks as fast as it can: each one is held to 20 ms. */
+    @GameTest(template = "platform", timeoutTicks = 400)
     public static void anAnswerAfterTheTimeoutShowsNothing(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         CompletableFuture<Recap> late = website().answerLater(player.getUUID());
@@ -135,7 +136,10 @@ public final class LoginRecapGameTests {
         comesBack(player);
 
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(System.nanoTime() - askedAt > LONGER_THAN_THE_TIMEOUT_NS, "the website is still silent"))
+                .thenWaitUntil(() -> {
+                    LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(20));
+                    helper.assertTrue(System.nanoTime() - askedAt > LONGER_THAN_THE_TIMEOUT_NS, "the website is still silent");
+                })
                 .thenExecute(() -> late.complete(SOMETHING))
                 .thenIdle(10)
                 .thenExecute(() -> {

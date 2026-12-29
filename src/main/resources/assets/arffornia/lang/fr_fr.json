@@ -686,6 +686,8 @@
   "toast.arffornia.quest.level": "Nouveau titre",
   "toast.arffornia.quest.gain": "+%s points, +%s Arffs",
   "toast.arffornia.recap.title": "Pendant ton absence",
+  "toast.arffornia.recap.graph": "Voir quoi apporter",
+  "toast.arffornia.recap.post": "Va voir quoi apporter au poste de lancement.",
   "name.arffornia.titled": "%1$s · %2$s",
   "arffornia.text.pick": "%2$s",
   "gui.arffornia.paths.unavailable_short": "Le site ne répond pas.",

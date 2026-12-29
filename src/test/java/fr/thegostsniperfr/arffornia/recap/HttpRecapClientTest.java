@@ -95,9 +95,17 @@ class HttpRecapClientTest {
     }
 
     @Test
+    void keepsTheThanksOfALargeTeam() {
+        String thanks = "Your team completed “Water power”. Thanks to " + "Sixteen_Letters_, ".repeat(24);
+        body = answer("{\"type\": \"team_milestones\", \"text\": \"" + thanks + "\"}");
+
+        assertEquals(List.of(thanks.strip()), recap().facts());
+    }
+
+    @Test
     void leavesOutWhatItDoesNotKnowAndKeepsTheRest() {
         body = answer("{\"type\": \"weather\", \"text\": \"It rained.\"}", "\"text\"", "{\"type\": \"contract\", \"text\": 12}", "{\"text\": \"no type\"}",
-                "{\"type\": \"other_stages\", \"text\": \"" + "x".repeat(400) + "\"}", "{\"type\": \"next_step\", \"text\": \"Go.\", \"colour\": \"red\"}");
+                "{\"type\": \"other_stages\", \"text\": \"" + "x".repeat(700) + "\"}", "{\"type\": \"next_step\", \"text\": \"Go.\", \"colour\": \"red\"}");
 
         assertEquals(new Recap(List.of(), "Go."), recap());
     }

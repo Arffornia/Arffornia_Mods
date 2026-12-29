@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-/** A courtesy, asked at every login: a website where it is off or down says so at debug level only. */
+/** A courtesy, asked at every login: no answer is logged at debug level only, next to what {@link ApiHttp} says itself of a missing token. */
 public final class HttpRecapClient implements RecapClient {
     private final ApiHttp http;
     private final Logger logger;

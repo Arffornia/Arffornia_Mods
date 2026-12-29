@@ -686,6 +686,8 @@
   "toast.arffornia.quest.level": "New title",
   "toast.arffornia.quest.gain": "+%s points, +%s Arffs",
   "toast.arffornia.recap.title": "While you were away",
+  "toast.arffornia.recap.graph": "See what to bring",
+  "toast.arffornia.recap.post": "See what to bring at the launch post.",
   "name.arffornia.titled": "%1$s · %2$s",
   "arffornia.text.pick": "%1$s",
   "gui.arffornia.paths.unavailable_short": "The website is silent.",

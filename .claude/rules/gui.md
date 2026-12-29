@@ -4,6 +4,8 @@ paths:
   - "src/main/java/fr/thegostsniperfr/arffornia/client/screen/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/client/tutorial/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/client/achievement/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/client/recap/**"
+  - "src/main/java/fr/thegostsniperfr/arffornia/recap/**"
   - "src/main/java/fr/thegostsniperfr/arffornia/client/**/*Screen.java"
   - "tools/gui-lint/**"
   - "tools/tokens/**"

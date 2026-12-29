@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.recap;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.WebsiteText;
+import fr.thegostsniperfr.arffornia.client.Keybindings;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementToasts;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.FitScale;
@@ -11,10 +12,13 @@ import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketClient;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
+import fr.thegostsniperfr.arffornia.client.web.WebProgression;
 import fr.thegostsniperfr.arffornia.network.ClientboundRecapPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -39,6 +43,7 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * The card of what happened while the player was away. It steps aside for a menu, a tutorial, a launch or a stage title,
@@ -46,7 +51,9 @@ import java.util.List;
  */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class RecapToast implements Toast {
-    private static final long DISPLAY_MS = 20_000;
+    private static final long DISPLAY_MS = 20_000, MS_PER_LONG_LINE = 1500;
+    /** Lines read within {@link #DISPLAY_MS}. */
+    private static final int SHORT_LINES = 6;
     /** The recap is news of the return: after this long it is no longer worth an interruption, and its next step may be done. */
     private static final long PATIENCE_MS = 10 * 60_000;
     /** What greets a player on arrival opens first. */
@@ -67,6 +74,7 @@ public final class RecapToast implements Toast {
     private static RecapToast current;
 
     private final ClientboundRecapPacket recap;
+    private final BooleanSupplier hasGraph;
     private final long arrivedAt = Util.getMillis();
     private State state = State.WAITING;
     private long notBefore;
@@ -75,8 +83,9 @@ public final class RecapToast implements Toast {
     @Nullable
     private ToastClearance.Area area;
 
-    private RecapToast(ClientboundRecapPacket recap) {
+    private RecapToast(ClientboundRecapPacket recap, BooleanSupplier hasGraph) {
         this.recap = recap;
+        this.hasGraph = hasGraph;
     }
 
     @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
@@ -86,13 +95,13 @@ public final class RecapToast implements Toast {
 
         @SubscribeEvent
         static void onSetup(FMLClientSetupEvent event) {
-            ClientboundRecapPacket.showWith(recap -> current = new RecapToast(recap));
+            ClientboundRecapPacket.showWith(recap -> current = new RecapToast(recap, WebProgression::isAvailable));
         }
     }
 
     /** Puts the card up at once, for screenshots. */
-    public static void showForTests(ClientboundRecapPacket recap) {
-        RecapToast toast = new RecapToast(recap);
+    public static void showForTests(ClientboundRecapPacket recap, boolean hasGraph) {
+        RecapToast toast = new RecapToast(recap, () -> hasGraph);
         toast.state = State.UP;
         current = toast;
         Minecraft.getInstance().getToasts().addToast(toast);
@@ -115,7 +124,8 @@ public final class RecapToast implements Toast {
     }
 
     private static boolean hasRoom(Minecraft mc) {
-        return (mc.screen == null || mc.screen instanceof ChatScreen) && TutorialHud.trackerArea() == null && !TutorialCamera.active()
+        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+        return (mc.screen == null || mc.screen instanceof ChatScreen) && (step == null || !step.visible()) && !TutorialCamera.active()
                 && !StageTitle.isUp() && !RocketClient.isLaunching() && !RocketClient.followsLaunch();
     }
 
@@ -124,9 +134,9 @@ public final class RecapToast implements Toast {
         current = null;
     }
 
-    /** Closes the card on screen; false when there is none. */
+    /** Closes the card on screen; false when there is none, or when it still queues behind other toasts. */
     public static boolean dismiss() {
-        if (current == null || current.state != State.UP) {
+        if (current == null || current.state != State.UP || current.area == null) {
             return false;
         }
         current.close();
@@ -190,8 +200,13 @@ public final class RecapToast implements Toast {
         return Math.min(MOST_SLOTS, Mth.positiveCeilDiv(height(), SLOT_HEIGHT));
     }
 
-    private static int heightOf(List<List<FormattedText>> paragraphs) {
-        return TOP + paragraphs.stream().mapToInt(lines -> lines.size() * LINE + GAP).sum() + KEY_H + PAD;
+    /** Without the graph's page, words say where the next goal is instead of its key. */
+    private boolean hasGraphKey() {
+        return !recap.next().isEmpty() && hasGraph.getAsBoolean();
+    }
+
+    private int heightOf(List<List<FormattedText>> paragraphs) {
+        return TOP + paragraphs.stream().mapToInt(lines -> lines.size() * LINE + GAP).sum() + (hasGraphKey() ? KEY_H + GAP : 0) + KEY_H + PAD;
     }
 
     /** The facts then the next step, wrapped. Without room the least useful facts give way, never the next step. */
@@ -199,7 +214,7 @@ public final class RecapToast implements Toast {
         List<List<FormattedText>> paragraphs = new ArrayList<>(recap.facts().stream().map(fact -> wrap(fact, ArfKit.Font.BODY, width)).toList());
         boolean hasNext = !recap.next().isEmpty();
         if (hasNext) {
-            paragraphs.add(wrap(recap.next(), ArfKit.Font.STRONG, width));
+            paragraphs.add(wrap(hasGraphKey() ? recap.next() : recap.next() + " " + Component.translatable("toast.arffornia.recap.post").getString(), ArfKit.Font.STRONG, width));
         }
         while (paragraphs.size() > 1 && heightOf(paragraphs) > highest) {
             paragraphs.remove(paragraphs.size() - (hasNext ? 2 : 1));
@@ -219,16 +234,19 @@ public final class RecapToast implements Toast {
     @Override
     public Visibility render(GuiGraphics g, ToastComponent toasts, long timeSinceLastVisible) {
         long now = Util.getMillis();
+        // The game keeps the toasts it queued when the player leaves the world.
+        boolean isForgotten = state != State.CLOSED && current != this;
         if (state == State.UP && !hasRoom(toasts.getMinecraft())) {
             state = State.WAITING;
             notBefore = now + SLIDE_OUT_MS;
         }
-        if (state == State.WAITING) {
+        if (state == State.WAITING || isForgotten) {
             area = null;
             return Visibility.HIDE;
         }
         Page page = page();
         int w = Mth.ceil(page.width() * page.fit()), h = Mth.ceil(page.height() * page.fit());
+        int lines = page.paragraphs().stream().mapToInt(List::size).sum();
         boolean isPlaced = ToastClearance.place(g, w, h);
         if (isPlaced) {
             shownMs += Math.min(LONGEST_FRAME_MS, now - lastFrameMs);
@@ -247,7 +265,7 @@ public final class RecapToast implements Toast {
             area = null;
         }
         lastFrameMs = now;
-        if (state == State.UP && shownMs >= DISPLAY_MS * toasts.getNotificationDisplayTimeMultiplier()) {
+        if (state == State.UP && shownMs >= (DISPLAY_MS + MS_PER_LONG_LINE * Math.max(0, lines - SHORT_LINES)) * toasts.getNotificationDisplayTimeMultiplier()) {
             close();
         }
         return state == State.UP ? Visibility.SHOW : Visibility.HIDE;
@@ -270,12 +288,20 @@ public final class RecapToast implements Toast {
             ArfKit.lines(g, paragraphs.get(i), BrandPaint.SIZE, LINE, PAD, y, isNext ? BrandPaint.GOLD : BrandPaint.TEXT);
             y += paragraphs.get(i).size() * LINE + GAP;
         }
+        if (hasGraphKey()) {
+            keyRow(g, Keybindings.OPEN_GRAPH_KEY.getTranslatedKeyMessage(), Component.translatable("toast.arffornia.recap.graph"), y);
+            y += KEY_H + GAP;
+        }
         Component close = Component.translatable("gui.arffornia.guide.close");
         if (Minecraft.getInstance().screen != null) {
             BrandPaint.kbd(g, close, PAD, y, BrandPaint.TEXT);
             return;
         }
-        int cap = BrandPaint.kbd(g, TutorialKeys.HINT.getTranslatedKeyMessage(), PAD, y, BrandPaint.TEXT);
-        ArfKit.centredText(g, close, ArfKit.Font.BODY, BrandPaint.SIZE, PAD + cap + 5, y, KEY_H, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+        keyRow(g, TutorialKeys.HINT.getTranslatedKeyMessage(), close, y);
+    }
+
+    private static void keyRow(GuiGraphics g, Component key, Component does, int y) {
+        int cap = BrandPaint.kbd(g, key, PAD, y, BrandPaint.TEXT);
+        ArfKit.centredText(g, does, ArfKit.Font.BODY, BrandPaint.SIZE, PAD + cap + 5, y, KEY_H, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
     }
 }

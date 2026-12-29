@@ -15,8 +15,8 @@ import java.util.function.Consumer;
  * "While you were away", in the player's language: the most useful facts first, then the next step, empty when there is none.
  */
 public record ClientboundRecapPacket(List<String> facts, String next) implements CustomPacketPayload {
-    /** Far above what the website writes; a longer text would not fit a card. */
-    public static final int LONGEST_TEXT = 300;
+    /** The website names every teammate who helped, without a limit of its own: enough for about thirty. */
+    public static final int LONGEST_TEXT = 600;
     public static final Type<ClientboundRecapPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "recap"));
 
     public static final StreamCodec<ByteBuf, ClientboundRecapPacket> STREAM_CODEC = StreamCodec.composite(

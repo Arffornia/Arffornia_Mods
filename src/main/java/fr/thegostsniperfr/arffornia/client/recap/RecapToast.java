@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.client.achievement.AchievementToasts;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.FitScale;
 import fr.thegostsniperfr.arffornia.client.gui.StageTitle;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
@@ -55,7 +56,7 @@ public final class RecapToast implements Toast {
     private static final long LONGEST_FRAME_MS = 100;
     /** All the slots of the game's toast column: a taller card would never be shown. */
     private static final int MOST_SLOTS = 5;
-    private static final int WIDEST = 188, PAD = 7, TILE = 14, LINE = 11, GAP = 4, KEY_H = 13;
+    private static final int PAD = 7, TILE = 14, LINE = 11, MOST_LINES = 12, GAP = 4, KEY_H = 13;
     private static final int TOP = PAD + TILE + 5;
 
     private enum State { WAITING, UP, CLOSED }
@@ -148,14 +149,38 @@ public final class RecapToast implements Toast {
         }
     }
 
+    /** The card at the scale it is drawn at, {@code fit} times the window's. */
+    private record Page(float fit, int width, int height, List<List<FormattedText>> paragraphs) {
+        boolean hasIcon() {
+            return width == TutorialHud.WIDE;
+        }
+    }
+
+    /** At most 30 % of the window wide, like the rest of the HUD: one scale smaller rather than narrow, where long facts would be left out. */
+    private Page page() {
+        var window = Minecraft.getInstance().getWindow();
+        int current = Math.max(1, (int) window.getGuiScale()), room = (int) (window.getWidth() * 0.3F);
+        int wide = Math.min(current, room / TutorialHud.WIDE);
+        boolean isWide = wide >= Math.min(2, current) && wide >= current - 1;
+        int width = isWide ? TutorialHud.WIDE : TutorialHud.NARROW;
+        float fit = (isWide ? wide : Math.clamp(room / TutorialHud.NARROW, 1, current)) / (float) current;
+        FitScale.enter(fit);
+        try {
+            List<List<FormattedText>> paragraphs = paragraphs(width - 2 * PAD, MOST_SLOTS * SLOT_HEIGHT / fit);
+            return new Page(fit, width, heightOf(paragraphs), paragraphs);
+        } finally {
+            FitScale.exit();
+        }
+    }
+
     @Override
     public int width() {
-        return Math.min(WIDEST, TutorialHud.stackWidth(Minecraft.getInstance().getWindow().getGuiScaledWidth()));
+        return Mth.ceil(page().width() * page().fit());
     }
 
     @Override
     public int height() {
-        return heightOf(paragraphs());
+        return Mth.ceil(page().height() * page().fit());
     }
 
     @Override
@@ -167,22 +192,26 @@ public final class RecapToast implements Toast {
         return TOP + paragraphs.stream().mapToInt(lines -> lines.size() * LINE + GAP).sum() + KEY_H + PAD;
     }
 
-    /** The facts then the next step, wrapped. In a narrow window the least useful facts give way, never the next step. */
-    private List<List<FormattedText>> paragraphs() {
-        List<List<FormattedText>> paragraphs = new ArrayList<>(recap.facts().stream().map(fact -> wrap(fact, ArfKit.Font.BODY)).toList());
+    /** The facts then the next step, wrapped. Without room the least useful facts give way, never the next step. */
+    private List<List<FormattedText>> paragraphs(int width, float highest) {
+        List<List<FormattedText>> paragraphs = new ArrayList<>(recap.facts().stream().map(fact -> wrap(fact, ArfKit.Font.BODY, width)).toList());
         boolean hasNext = !recap.next().isEmpty();
         if (hasNext) {
-            paragraphs.add(wrap(recap.next(), ArfKit.Font.STRONG));
+            paragraphs.add(wrap(recap.next(), ArfKit.Font.STRONG, width));
         }
-        while (paragraphs.size() > 1 && heightOf(paragraphs) > MOST_SLOTS * SLOT_HEIGHT) {
-            paragraphs.remove(paragraphs.size() - (hasNext && paragraphs.size() > 1 ? 2 : 1));
+        while (paragraphs.size() > 1 && heightOf(paragraphs) > highest) {
+            paragraphs.remove(paragraphs.size() - (hasNext ? 2 : 1));
         }
         return paragraphs;
     }
 
-    /** Team names are written by players: no formatting codes. */
-    private List<FormattedText> wrap(String text, ArfKit.Font font) {
-        return ArfKit.wrap(WebsiteText.of(StringUtil.filterText(text)), font, BrandPaint.SIZE, width() - 2 * PAD, 12);
+    /** Team names are written by players: no formatting codes. A French quote or colon never starts or ends a line alone. */
+    static String readable(String text) {
+        return StringUtil.filterText(text).replace("« ", "«\u00A0").replace(" »", "\u00A0»").replace(" :", "\u00A0:");
+    }
+
+    private static List<FormattedText> wrap(String text, ArfKit.Font font, int width) {
+        return ArfKit.wrap(WebsiteText.of(readable(text)), font, BrandPaint.SIZE, width, MOST_LINES);
     }
 
     @Override
@@ -196,14 +225,22 @@ public final class RecapToast implements Toast {
             area = null;
             return Visibility.HIDE;
         }
-        List<List<FormattedText>> paragraphs = paragraphs();
-        int w = width(), h = heightOf(paragraphs);
+        Page page = page();
+        int w = Mth.ceil(page.width() * page.fit()), h = Mth.ceil(page.height() * page.fit());
         boolean isPlaced = ToastClearance.place(g, w, h);
         if (isPlaced) {
             shownMs += Math.min(LONGEST_FRAME_MS, now - lastFrameMs);
             Vector3f corner = g.pose().last().pose().transformPosition(new Vector3f());
             area = new ToastClearance.Area(corner.x(), corner.y(), w, h);
-            draw(g, paragraphs, w, h);
+            g.pose().pushPose();
+            g.pose().scale(page.fit(), page.fit(), 1);
+            FitScale.enter(page.fit());
+            try {
+                draw(g, page);
+            } finally {
+                FitScale.exit();
+                g.pose().popPose();
+            }
         } else {
             area = null;
         }
@@ -214,12 +251,16 @@ public final class RecapToast implements Toast {
         return state == State.UP ? Visibility.SHOW : Visibility.HIDE;
     }
 
-    private void draw(GuiGraphics g, List<List<FormattedText>> paragraphs, int w, int h) {
+    private void draw(GuiGraphics g, Page page) {
+        int w = page.width(), h = page.height();
+        List<List<FormattedText>> paragraphs = page.paragraphs();
         BrandPaint.cutBox(g, 0, 0, w, h, 5, BrandPaint.HUD_GLASS);
         BrandPaint.cutEdge(g, 0, 0, w, h, 5, BrandPaint.EDGE);
         GuiLint.box(g, "panel", 0, 0, w, h, BrandPaint.EDGE, 0, "", false);
-        BrandPaint.tile(g, PAD, PAD, TILE, true, new ItemStack(Items.CLOCK));
-        ArfKit.centredText(g, Component.translatable("toast.arffornia.recap.title"), ArfKit.Font.DISPLAY, ArfKit.BODY, PAD + TILE + 6, PAD, TILE, BrandPaint.TEXT,
+        if (page.hasIcon()) {
+            BrandPaint.tile(g, PAD, PAD, TILE, true, new ItemStack(Items.CLOCK));
+        }
+        ArfKit.centredText(g, Component.translatable("toast.arffornia.recap.title"), ArfKit.Font.DISPLAY, ArfKit.BODY, page.hasIcon() ? PAD + TILE + 6 : PAD, PAD, TILE, BrandPaint.TEXT,
                 TutorialPaint.Align.LEFT);
         int y = TOP;
         for (int i = 0; i < paragraphs.size(); i++) {

@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.help;
 
 import fr.thegostsniperfr.arffornia.help.NextStep.Show;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -21,6 +22,16 @@ public record Followed(Component title, @Nullable Component how, Show show, Stri
 
     public static void follow(@Nullable Followed picked) {
         current = picked;
+    }
+
+    /** What is picked, without the amounts of the moment: they go wrong with the next item gathered. */
+    static Followed picked(Component title, @Nullable Component how, Show show, String arg) {
+        return title.getContents() instanceof TranslatableContents counted && counted.getKey().equals("gui.arffornia.next.get_item") && counted.getArgs()[1] instanceof Component item
+                ? new Followed(item, null, show, arg) : new Followed(title, how, show, arg);
+    }
+
+    boolean isSameAs(Component otherTitle, Show otherShow, String otherArg) {
+        return title.getString().equals(otherTitle.getString()) || show == otherShow && show == Show.RECIPE && arg.equals(otherArg);
     }
 
     public static void questDone(Component quest) {

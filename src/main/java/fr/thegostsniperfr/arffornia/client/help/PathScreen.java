@@ -72,6 +72,7 @@ public final class PathScreen extends FitScreen {
 
     public void update(ClientboundPathsPacket packet) {
         data = packet;
+        hasPicked = false;
         completeFollowed();
         sent = false;
         changing = false;

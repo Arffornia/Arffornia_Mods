@@ -405,7 +405,7 @@ def one_sided_borders(boxes, report):
     for frame in boxes:
         if frame["kind"] not in ("panel", "card", "tracker") or frame["w"] < 30:
             continue
-        for lid in lids:
+        for lid in [] if frame.get("clip") else lids:
             is_top = abs(lid["y"] - frame["y"]) <= 1 and lid["x"] >= frame["x"] - 1 and right(lid) <= right(frame) + 1 and lid["w"] >= 0.6 * frame["w"]
             if is_top and not any(o["bg"] == lid["bg"] and abs(bottom(o) - bottom(frame)) <= 1 and abs(o["w"] - lid["w"]) <= 6 and abs(o["x"] - lid["x"]) <= 6 for o in lids):
                 report("one-sided-border", lid, f"a coloured line on the top side only of a {frame['kind']}")

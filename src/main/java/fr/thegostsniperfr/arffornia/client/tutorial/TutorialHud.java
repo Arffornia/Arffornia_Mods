@@ -191,16 +191,16 @@ public final class TutorialHud {
     }
 
     private static boolean fitsHeight(int w, int s, boolean l, int current, int windowHeight) {
-        return (stackHeight(w, s, l, current) + targetHeight() + GAP + 4) * s + HOTBAR_CLEARANCE * current <= windowHeight;
+        return (stackHeight(w, s, l, current, false) + targetHeight() + GAP + 4) * s + HOTBAR_CLEARANCE * current <= windowHeight;
     }
 
-    private static int stackHeight(int w, int s, boolean l, int current) {
+    private static int stackHeight(int w, int s, boolean l, int current, boolean isBesidePanel) {
         lean = l;
         WIDTH = w;
         PAD = w >= WIDE ? 8 : 6;
         FitScale.enter(s / (float) current);
         try {
-            return stackHeight();
+            return stackHeight(isBesidePanel);
         } finally {
             FitScale.exit();
         }
@@ -212,11 +212,11 @@ public final class TutorialHud {
     }
 
     /** The height of what {@link #draw} shows now, at the current {@link #WIDTH}. */
-    private static int stackHeight() {
+    private static int stackHeight(boolean isBesidePanel) {
         TutorialClient client = TutorialClient.INSTANCE;
         ClientboundTutorialStepPacket step = client.step();
         if (step != null && step.visible()) {
-            return pinned != null ? WIDTH < WIDE ? CORNER_STRIP_H : COMPACT_H : compact() ? foldedHead(client, step) + UNFOLD_H : trackerHeight(content(client));
+            return compact() ? isBesidePanel ? WIDTH < WIDE ? CORNER_STRIP_H : COMPACT_H : foldedHead(client, step) + UNFOLD_H : trackerHeight(content(client));
         }
         return client.queuePosition() > 0 ? 44 : 20;
     }
@@ -401,7 +401,7 @@ public final class TutorialHud {
                     if (w < NARROW) {
                         continue;
                     }
-                    int h = stackHeight(w, s, l, current);
+                    int h = stackHeight(w, s, l, current, true);
                     if ((h + 2 * SCREEN_EDGE) * s <= window.getHeight()) {
                         column = onRight ? new Rect2i(right, 0, g.guiWidth() - right, g.guiHeight()) : new Rect2i(0, 0, left, g.guiHeight());
                         columnAt = Util.getMillis();
@@ -417,10 +417,10 @@ public final class TutorialHud {
         for (boolean l : new boolean[] {false, true}) {
             for (int s = current; corner != null && s >= smallest; s--) {
                 int w = columnWidth(corner.getWidth() * current, s);
-                if (w >= NARROW && (stackHeight(w, s, l, current) + 2 * SCREEN_EDGE) * s <= corner.getHeight() * current) {
+                if (w >= NARROW && (stackHeight(w, s, l, current, true) + 2 * SCREEN_EDGE) * s <= corner.getHeight() * current) {
                     column = isCornerRight ? new Rect2i(right, 0, g.guiWidth() - right, g.guiHeight()) : new Rect2i(0, 0, left, g.guiHeight());
                     columnAt = Util.getMillis();
-                    int h = stackHeight(w, s, l, current);
+                    int h = stackHeight(w, s, l, current, true);
                     enter(g, w, s, l, current);
                     pinned = new int[] {isCornerRight ? vw - w - SCREEN_EDGE : SCREEN_EDGE, vh - h - SCREEN_EDGE};
                     drawPinned(g, compact());

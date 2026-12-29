@@ -218,8 +218,10 @@ public final class HelpScreen extends FitScreen {
         click();
         // The item a goal waits for is on the goal line already, with a count that stays right.
         boolean isOnGoalLine = show == NextStep.Show.RECIPE && TutorialHud.isGoalWaitingFor(arg);
-        if (Followed.isToBeDone(show, arg) && !isOnGoalLine) {
-            Followed.follow(new Followed(name, how, show, arg));
+        if (isOnGoalLine) {
+            Followed.follow(null);
+        } else if (Followed.isToBeDone(show, arg)) {
+            Followed.follow(Followed.picked(name, how, show, arg));
         }
         ShowMe.open(show, arg);
     }
@@ -231,7 +233,7 @@ public final class HelpScreen extends FitScreen {
     /** What the player picked earlier comes first; the ideas of the moment follow, without a second line for it. */
     private List<Row> rows() {
         Followed followed = Followed.current();
-        Stream<Row> ideas = steps.stream().filter(step -> followed == null || !step.title().getString().equals(followed.title().getString()))
+        Stream<Row> ideas = steps.stream().filter(step -> followed == null || !followed.isSameAs(step.title(), step.show(), step.arg()))
                 .map(step -> new Row(step.icon(), step.title(), step.why(), step.show(), step.arg(), false));
         Stream<Row> picked = followed == null ? Stream.empty() : Stream.of(new Row(new ItemStack(Items.WRITABLE_BOOK), followed.title(),
                 followed.how() == null ? Component.translatable("gui.arffornia.next.followed.why") : KeyText.expand(followed.how()), followed.show(), followed.arg(), true));

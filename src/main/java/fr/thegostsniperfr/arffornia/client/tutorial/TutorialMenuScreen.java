@@ -174,9 +174,30 @@ public class TutorialMenuScreen extends FitScreen {
         return top() + listOffset();
     }
 
+    /** The rows' height is known only once they are drawn: out of sight first, so that no frame shows them, or takes a click, where they do not stay. */
+    private void measure(GuiGraphics g) {
+        ArfKit.scissor(g, 0, 0, 0, 0);
+        contentHeight = list(g, -1, -1, 0);
+        g.disableScissor();
+        isMeasured = true;
+    }
+
+    /** Draws the open tab's content from {@code y} down. @return its height */
+    private int list(GuiGraphics g, int mouseX, int mouseY, int y) {
+        return switch (tab) {
+            case "rules" -> rules(g, mouseX, mouseY, y);
+            case "tips" -> tips(g, y);
+            case "settings" -> settings(g, mouseX, mouseY, y);
+            default -> tutorials(g, mouseX, mouseY, y);
+        };
+    }
+
     @Override
     protected void fitRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.fitRender(g, mouseX, mouseY, partialTick);
+        if (data != null && !isMeasured) {
+            measure(g);
+        }
         buttons.clear();
         disabledTooltip = null;
         int left = left();
@@ -237,15 +258,9 @@ public class TutorialMenuScreen extends FitScreen {
         int listBottom = height - 8 - 12;
         int firstListButton = buttons.size();
         ArfKit.scissor(g, left, listTop, right, listBottom);
-        int contentH = switch (tab) {
-            case "rules" -> rules(g, mouseX, mouseY, listTop - (int) scroll);
-            case "tips" -> tips(g, listTop - (int) scroll);
-            case "settings" -> settings(g, mouseX, mouseY, listTop - (int) scroll);
-            default -> tutorials(g, mouseX, mouseY, listTop - (int) scroll);
-        };
+        int contentH = list(g, mouseX, mouseY, listTop - (int) scroll);
         g.disableScissor();
         contentHeight = contentH;
-        isMeasured = data != null;
         listBottom = bottom() - 12;
         final int visibleBottom = listBottom;
         List<Button> listButtons = new ArrayList<>(buttons.subList(firstListButton, buttons.size()));

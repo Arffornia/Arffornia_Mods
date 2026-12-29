@@ -194,7 +194,7 @@
         {"do": "wait", "s": 1},
         {"do": "escape"},
         {"do": "menu_button", "row": "tutorial.arffornia.new_player.title", "text": "gui.arffornia.tutorial.menu.replay"},
-        {"do": "skip_camera", "start_s": 60, "after_s": 4},
+        {"do": "wait", "s": 5},
         {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.leave"},
         {"do": "expect_text", "text": "gui.arffornia.tutorial.after_tour"}
       ]

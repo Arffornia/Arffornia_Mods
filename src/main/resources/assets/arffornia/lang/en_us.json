@@ -1465,7 +1465,7 @@
   "jei.arffornia.structure.guide.item": "To carry the guide: craft a book with a copper ingot",
   "key.arffornia.rocket_camera": "Rocket launch: follow or leave the camera",
   "gui.arffornia.rocket.camera.join": "Watch",
-  "gui.arffornia.rocket.camera.leave": "Leave this view",
+  "gui.arffornia.rocket.camera.leave": "Leave view",
   "command.arffornia.rocket.none": "No finished Space Elevator within 200 blocks",
   "command.arffornia.rocket.launched": "Launch started",
   "command.arffornia.rocket.jumped": "Moment changed",

@@ -1736,5 +1736,18 @@
   "subtitles.arffornia.machine.assembler_idle": "Assembler leaks a little steam",
   "subtitles.arffornia.machine.assembler_working": "Assembler moves and stamps",
   "subtitles.arffornia.machine.assembler_start": "Assembler gets up steam",
-  "subtitles.arffornia.machine.assembler_stop": "Assembler runs down"
+  "subtitles.arffornia.machine.assembler_stop": "Assembler runs down",
+  "arffornia.configuration.cosmetics": "Cosmetics",
+  "arffornia.configuration.cosmeticsEnabled": "Show cosmetics",
+  "arffornia.configuration.cosmeticsEnabled.tooltip": "The server asks the website what each player wears and shows it to the players around.",
+  "arffornia.configuration.cosmeticsRefreshSeconds": "Seconds between two checks",
+  "arffornia.configuration.cosmeticsRefreshSeconds.tooltip": "How long a change made on the website takes to show in game.",
+  "arffornia.configuration.othersLook": "Hats and pets",
+  "arffornia.configuration.othersCosmetics": "Other players' hats and pets",
+  "arffornia.configuration.othersCosmetics.tooltip": "Off: you only see your own.",
+  "commands.arffornia.cosmetic.unknown": "No model for this cosmetic: %s",
+  "commands.arffornia.cosmetic.off": "Cosmetics are off on this server (cosmeticsEnabled in arffornia-common.toml).",
+  "commands.arffornia.cosmetic.worn": "Put on %s player(s) until they leave",
+  "commands.arffornia.cosmetic.bare": "Hat and pet taken off %s player(s) until they leave",
+  "commands.arffornia.cosmetic.ended": "%s player(s) back to what they wear on the website"
 }

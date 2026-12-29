@@ -110,7 +110,7 @@ public final class SceneBuilder {
     }
 
     public static List<String> names() {
-        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "port_faces", "hand_machines", "machine_smelter", "machine_assembler", "machine_brick", "perf", "rocket", "rocket_details", "rocket_levels", "rocket_teams", "rocket_night", "rocket_fps", "rocket_live", "rocket_sound", "rocket_play", "rocket_view", LaunchLandScene.SCENE, "rocket_film", "rocket_far", "rocket_bench", "rocket_bench_quick", "smelter_screen", "fire", "first_open", "gifts", "guide_labels", ChoiceScene.SCENE, "all");
+        return List.of("smelter", "alloy_furnace", "alloy_craft", "heliostat", "settling_tank", "tunnel_kiln", "tour", "accelerator", "accelerator_fx", "accelerator_rings", "elevator", "hand_blocks", "ports", "port_faces", "hand_machines", "machine_smelter", "machine_assembler", "machine_brick", "perf", "rocket", "rocket_details", "rocket_levels", "rocket_teams", "rocket_night", "rocket_fps", "rocket_live", "rocket_sound", "rocket_play", "rocket_view", LaunchLandScene.SCENE, "rocket_film", "rocket_far", "rocket_bench", "rocket_bench_quick", "smelter_screen", "fire", "first_open", "gifts", "guide_labels", ChoiceScene.SCENE, CosmeticsScene.SCENE, CosmeticsScene.FPS_SCENE, "all");
     }
 
     /** Where the client pins the Space Elevator's placement preview for this shot, if it shows one. */
@@ -236,6 +236,12 @@ public final class SceneBuilder {
         }
         if (scene.equals(ChoiceScene.SCENE)) {
             shots.addAll(ChoiceScene.build(origin));
+        }
+        if (scene.equals(CosmeticsScene.SCENE)) {
+            shots.addAll(CosmeticsScene.build(level, player, origin));
+        }
+        if (scene.equals(CosmeticsScene.FPS_SCENE)) {
+            shots.addAll(CosmeticsScene.crowd(level, origin));
         }
         if (scene.equals("gifts")) {
             shots.addAll(GiftScene.build(player, origin));

@@ -61,6 +61,7 @@ public final class PixelText {
 
     public static List<FormattedText> wrap(Component text, int width, int maxLines) {
         List<FormattedText> lines = font().getSplitter().splitLines(text, width, Style.EMPTY);
+        GuiLint.wrapped(text.getString(), lines);
         if (lines.size() > maxLines) {
             GuiLint.truncated(text.getString(), "body");
             return lines.subList(0, maxLines);

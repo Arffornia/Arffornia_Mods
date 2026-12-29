@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.FitScale;
@@ -149,6 +150,7 @@ public final class TutorialPaint {
     public static List<FormattedText> wrap(Component text, String family, float size, float maxWidth, int maxLines) {
         float scale = emScale(size);
         List<FormattedText> lines = new ArrayList<>(font().getSplitter().splitLines(styled(text, family, size), (int) (maxWidth / scale), Style.EMPTY));
+        GuiLint.wrapped(text.getString(), lines);
         return lines.size() > maxLines ? lines.subList(0, maxLines) : lines;
     }
 

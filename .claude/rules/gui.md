@@ -23,6 +23,7 @@ paths:
 - Small text is never thin (owner, 2026-12-29): under `ArfKit.TITLE`, `ArfKit.family` swaps the medium weights (`UI`, `BODY`) for their heavier
   sisters, and draws a counter ("1 / 5") in the square bold face at any size. Keep asking for the role's font; measure and draw through the kit so both agree. The lint's
   `thin-text` rule (P0) and `TextWeightTest` hold it.
+- A word is never split over two lines: the column is as wide as its longest word in both languages. The lint reports one as `truncated`, "word cut short".
 - Slots (owner, 2026-12-24): two slots side by side share one border line, as thin between them as around them, like the vanilla inventory. Draw them only with `ArfKit.slot`/`slots` (19 px frames at the 18 px pitch) or `ArfPlate.gridCell`, never with a hand-made frame; container screens extend `KitContainerScreen`, whose hover light fills the slot. `ArfKitSlotTest` and the lint's `slot-border` rule (P0) hold it.
 - Big machine screens (Smelter, launch console) share `MachineFrame`: header band, cards, 3D well, inventory drawer.
 - A button of ours in the pause menu takes its place from `client/gui/PauseMenuButtons` (small windows have no room beside the vanilla column); `pause` and `pause_tutorial` in the GUI lint catch an overlap.

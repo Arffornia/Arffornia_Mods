@@ -20,6 +20,8 @@ public record SmelterLayout(boolean compact, int labelRow, int width, int height
     /** The height of a compact card's label row, when the body has room for one. */
     public static final int COMPACT_LABEL_ROW = 9;
     private static final int COMPACT_CARD = 26;
+    /** Wide enough for the longest word of its sentences, "combustible". */
+    private static final int COMPACT_RIGHT = 70;
     private static final int DRAWER_W = 178;
     /** The drawer tucks under the body by this much, so their frames join without a gap. */
     private static final int DRAWER_TUCK = 8;
@@ -55,7 +57,7 @@ public record SmelterLayout(boolean compact, int labelRow, int width, int height
         }
         int clearAbove = screenH - (COMPACT_MIN_BODY + COMPACT_DRAWER_H - DRAWER_TUCK) >= SIDEBAR_H ? SIDEBAR_H : 0;
         int besideW = screenW - SIDEBAR_W;
-        boolean beside = clearAbove == 0 && besideW - 8 - 2 * 62 - 24 >= 150;
+        boolean beside = clearAbove == 0 && besideW - 8 - 62 - COMPACT_RIGHT - 24 >= 150;
         return compact(beside ? besideW : screenW, screenH - clearAbove, hasTank);
     }
 
@@ -76,8 +78,8 @@ public record SmelterLayout(boolean compact, int labelRow, int width, int height
     static SmelterLayout compact(int screenW, int screenH, boolean hasTank) {
         int pad = 6;
         int col = 62;
-        int viewW = Math.max(120, Math.min(236, screenW - 8 - 2 * col - 4 * pad));
-        int width = 2 * col + viewW + 4 * pad;
+        int viewW = Math.max(120, Math.min(236, screenW - 8 - col - COMPACT_RIGHT - 4 * pad));
+        int width = col + COMPACT_RIGHT + viewW + 4 * pad;
         // the body grows with the screen up to the roomy height; three 26 px cards and their gaps are the least it holds
         int body = Math.max(COMPACT_MIN_BODY, Math.min(ROOMY_BODY, screenH - (COMPACT_DRAWER_H - DRAWER_TUCK)));
         int top = 24;
@@ -91,10 +93,10 @@ public record SmelterLayout(boolean compact, int labelRow, int width, int height
         Rect view = new Rect(2 * pad + col, top, viewW, content - stripH - 4);
         Rect strip = new Rect(view.x(), view.bottom() + 4, viewW, stripH);
         int rightX = view.right() + pad;
-        Rect output = new Rect(rightX, top, col, card);
-        Rect tar = hasTank ? new Rect(rightX, output.bottom() + 4, col, 22 + label) : null;
+        Rect output = new Rect(rightX, top, COMPACT_RIGHT, card);
+        Rect tar = hasTank ? new Rect(rightX, output.bottom() + 4, COMPACT_RIGHT, 22 + label) : null;
         int smeltTop = (tar != null ? tar.bottom() : output.bottom()) + 4;
-        Rect smelt = new Rect(rightX, smeltTop, col, top + content - smeltTop);
+        Rect smelt = new Rect(rightX, smeltTop, COMPACT_RIGHT, top + content - smeltTop);
         return withDrawer(true, label, COMPACT_DRAWER_H, width, body, 20, new Rect(8, 4, 0, 12), ore, hearth, redstone, view, strip, output,
                 tar, smelt);
     }

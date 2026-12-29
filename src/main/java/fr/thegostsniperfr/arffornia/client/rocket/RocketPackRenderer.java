@@ -75,7 +75,7 @@ final class RocketPackRenderer {
     }
 
     /** Same motion as rocket_puffs.vsh, without its noise. */
-    static int smoke(RocketSmoke smoke, double seconds, float loop, float vent, Matrix4f view, int first, int end, float[] lights, float[] glow) {
+    static int smoke(RocketSmoke smoke, double seconds, float loop, float vent, Matrix4f view, int first, int end, float[] lights, float[] glow, float from, float whole) {
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
         int drawn = 0;
         float[] p = smoke.puffs;
@@ -92,6 +92,9 @@ final class RocketPackRenderer {
             float size = Mth.lerp(Mth.sqrt(u), p[i + 8], p[i + 9]) * (0.7F + 0.6F * seed) * (1 - Mth.square(Math.max(0, u - 0.45F) / 0.55F));
             float x = p[i] + p[i + 4] * reach, z = p[i + 2] + p[i + 6] * reach;
             float y = Math.max(p[i + 14] + size * 0.4F, p[i + 1] + p[i + 5] * reach - 0.5F * weight * age * age / (1 + age * Math.abs(weight) * 0.06F));
+            if (y < Mth.lerp(seed, from, whole)) {
+                continue;
+            }
             if (p[i + 15] > 0 && y < p[i + 14] + 2.5F) {
                 float along = Mth.sqrt(p[i + 4] * p[i + 4] + p[i + 6] * p[i + 6]) + 0.01F;
                 x += p[i + 4] / along * p[i + 15] * age;

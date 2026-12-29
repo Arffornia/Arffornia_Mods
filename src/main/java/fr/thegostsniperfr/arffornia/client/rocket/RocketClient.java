@@ -10,6 +10,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
+import fr.thegostsniperfr.arffornia.network.ClientboundFarLaunchPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
@@ -78,6 +79,7 @@ public final class RocketClient {
         static void onSetup(FMLClientSetupEvent event) {
             ClientboundSiteNoticePacket.showWith(SiteToast::show);
             ClientboundTeamNewsPacket.showWith(SiteToast::show);
+            ClientboundFarLaunchPacket.showWith(FarLaunches::add);
         }
     }
 
@@ -131,6 +133,7 @@ public final class RocketClient {
     @SubscribeEvent
     static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
         sites.clear();
+        FarLaunches.clear();
         local = null;
         smoothTick = 0;
     }
@@ -176,6 +179,7 @@ public final class RocketClient {
                 sites.remove(elevator);
             }
         }
+        FarLaunches.moments(tick, clock(), isNewTick);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -197,7 +201,7 @@ public final class RocketClient {
         if (local == null) {
             moments(smoothTick, elapsed);
         }
-        RocketQuality.watch(elapsed, nearest(true) != null);
+        RocketQuality.watch(elapsed, nearest(true) != null || !FarLaunches.shown().isEmpty());
         RocketCamera.frame();
     }
 
@@ -210,7 +214,18 @@ public final class RocketClient {
     static void onRenderLevel(RenderLevelStageEvent event) {
         boolean solid = event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES;
         Minecraft mc = Minecraft.getInstance();
-        if (!solid && event.getStage() != glowStage() || mc.level == null || hidden || sites().isEmpty()) {
+        if (!solid && event.getStage() != glowStage() || mc.level == null || hidden) {
+            return;
+        }
+        if (local == null && !FarLaunches.shown().isEmpty()) {
+            if (solid) {
+                FarLaunches.drawSolid(event, clock());
+            } else {
+                FarLaunches.drawGlow(event, clock());
+            }
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+        }
+        if (sites().isEmpty()) {
             return;
         }
         Matrix4f projection = event.getProjectionMatrix();

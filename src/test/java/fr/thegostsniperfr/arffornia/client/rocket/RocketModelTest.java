@@ -85,6 +85,24 @@ class RocketModelTest {
         return Stream.concat(model.fixed.stream(), model.moving.stream()).filter(quad -> model.isShown(quad.part())).toList();
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3})
+    void fromAfarOnlyTheShipTheBoostersAndWhatTheyCarryAreDrawn(int level) throws IOException {
+        RocketModel model = read(level);
+        RocketMotion.Timing timing = RocketMotion.Grade.STAGE.at(level);
+        RocketPose pose = new RocketPose();
+        RocketMotion.pose(pose, timing, timing.liftoff + 3, new float[RocketSite.STANDS.size()], 0);
+
+        model.pose(pose, ElevatorPhases.LAST, 0);
+        Vector3f nose = model.world(model.part(RocketBone.SHIP)).transformPosition(new Vector3f());
+        model.pose(pose, ElevatorPhases.LAST, 0, true);
+
+        assertEquals(nose, model.world(model.part(RocketBone.SHIP)).transformPosition(new Vector3f()), "the ship is where the site's own view has it");
+        double lowest = model.moving.stream().filter(quad -> model.isShown(quad.part())).mapToDouble(quad -> model.world(quad.part()).transformPosition(new Vector3f()).y).min().orElseThrow();
+        assertTrue(lowest > 21 + 3 * 9 / 2.0, "nothing is left on the ground, lowest at " + lowest);
+        assertTrue(model.fixed.stream().noneMatch(quad -> model.isShown(quad.part())), "nor of what never moves");
+    }
+
     /** The rocket and the pennant on the tower wear the team's colour and its ink at every size; a lamp never does. */
     @ParameterizedTest
     @ValueSource(ints = {0, 1, 2, 3})

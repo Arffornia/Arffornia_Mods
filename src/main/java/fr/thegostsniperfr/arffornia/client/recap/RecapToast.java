@@ -63,7 +63,7 @@ public final class RecapToast implements Toast {
     private static final long LONGEST_FRAME_MS = 100;
     /** All the slots of the game's toast column: a card that asks for more would never be shown. */
     private static final int MOST_SLOTS = 5;
-    /** Of the window's height: the card ends above the goal line and the hotbar. */
+    /** Of the window's height: the card ends above the hotbar. */
     private static final float TALLEST = 0.7F;
     private static final int PAD = 7, TILE = 14, LINE = 11, MOST_LINES = 12, GAP = 4, KEY_H = 13;
     private static final int TOP = PAD + TILE + 5;
@@ -178,11 +178,18 @@ public final class RecapToast implements Toast {
         float fit = (isWide ? wide : Math.clamp(room / TutorialHud.NARROW, 1, current)) / (float) current;
         FitScale.enter(fit);
         try {
-            List<List<FormattedText>> paragraphs = paragraphs(width - 2 * PAD, window.getGuiScaledHeight() * TALLEST / fit);
+            List<List<FormattedText>> paragraphs = paragraphs(width - 2 * PAD, tallest(window.getGuiScaledWidth(), window.getGuiScaledHeight(), TutorialHud.targetLineArea()) / fit);
             return new Page(fit, width, heightOf(paragraphs), paragraphs);
         } finally {
             FitScale.exit();
         }
+    }
+
+    /** In GUI px. The goal line hides under a card, so the card gives way when the line stands below it. */
+    static float tallest(int windowWidth, int windowHeight, @Nullable ToastClearance.Area goal) {
+        float highest = windowHeight * TALLEST;
+        boolean isBelow = goal != null && goal.y() + goal.h() / 2 > windowHeight / 2F && goal.x() + goal.w() > windowWidth * 0.7F;
+        return isBelow ? Math.min(highest, goal.y() - GAP) : highest;
     }
 
     @Override

@@ -2,6 +2,8 @@ package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
+import java.util.TreeSet;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -32,5 +34,17 @@ class TutorialTrailTest {
     @Test
     void theGuideLeadsStraightToTheTarget_whenTheStepNamesNoPlace() {
         assertNull(TutorialTrail.standFirst(null, new BlockPos(18, 5, 14), false));
+    }
+
+    /** The bigger orbs of the game's texture have a red heart, which orange would turn into a dark hole. */
+    @Test
+    void theOrbsPulseThroughTheThreeSmallestOnly() {
+        Set<Integer> frames = new TreeSet<>();
+
+        for (double pulse = 0; pulse < 7; pulse += 0.1) {
+            frames.add(TutorialTrail.orbFrame(pulse));
+        }
+
+        assertEquals(Set.of(0, 1, 2), frames);
     }
 }

@@ -51,6 +51,11 @@ public final class Conditions {
             return false;
         }
 
+        /** A share of everything the tutorial step put in its container was taken out. */
+        default boolean hasTakenStock() {
+            return false;
+        }
+
         /** The milestone is the team's target now. */
         default boolean hasTarget(String milestoneKey) {
             return false;
@@ -83,6 +88,7 @@ public final class Conditions {
             Map.entry("has_ingredients", Set.of("item")),
             Map.entry("has_delivery", Set.of("milestone")),
             Map.entry("has_target", Set.of("milestone")),
+            Map.entry("stock_taken", Set.of()),
             Map.entry("tutorial_status", Set.of("id", "status")),
             Map.entry("team_has", Set.of()));
 
@@ -124,6 +130,7 @@ public final class Conditions {
             case "has_item" -> context.itemCount(condition.get("item").getAsString()) >= (condition.has("count") ? condition.get("count").getAsInt() : 1);
             case "has_ingredients" -> context.hasIngredients(condition.get("item").getAsString());
             case "has_delivery" -> context.hasDelivery(condition.get("milestone").getAsString());
+            case "stock_taken" -> context.hasTakenStock();
             case "has_target" -> context.hasTarget(condition.get("milestone").getAsString());
             case "tutorial_status" -> context.tutorialStatus(condition.get("id").getAsString()).equals(condition.get("status").getAsString());
             case "team_has" -> condition.has("milestone")

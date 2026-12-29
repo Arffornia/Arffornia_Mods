@@ -81,6 +81,7 @@ public final class TutorialFormat {
             Map.entry("camera_path", new Action(Args.of(Set.of("points"), Set.of("seconds", "look_at")), true, true)),
             Map.entry("camera_tour", new Action(Args.of(Set.of("shots"), NONE), true, true)),
             Map.entry("give", new Action(Args.of(Set.of("item"), Set.of("count")), false, true)),
+            Map.entry("stock", new Action(Args.of(Set.of("pos", "item"), Set.of("count")), false, true)),
             Map.entry("clear", new Action(Args.of(NONE, Set.of("item")), false, true)),
             Map.entry("set_block", new Action(Args.of(Set.of("pos", "block"), NONE), false, true)),
             Map.entry("power_on", new Action(Args.of(Set.of("group"), NONE), true, true)),
@@ -93,7 +94,7 @@ public final class TutorialFormat {
      * Actions replayed for the steps before the one a resumed tutorial or a rebuilt plot starts at: the factory's state and what the
      * steps handed out, never what only tells the player something (messages, titles, sounds, the camera).
      */
-    public static final Set<String> REPLAYED_ON_REBUILD = Set.of("set_block", "power_on", "give", "clear");
+    public static final Set<String> REPLAYED_ON_REBUILD = Set.of("set_block", "power_on", "give", "stock", "clear");
 
     /** What the test bot can do to pass a step (spec 023 {@code solution}). */
     public static final Map<String, Args> SOLUTIONS = Map.ofEntries(

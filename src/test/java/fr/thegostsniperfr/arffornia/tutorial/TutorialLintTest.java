@@ -299,7 +299,7 @@ class TutorialLintTest {
                     String text = stepText(step, "objective", code, langs.get(code)) + " " + stepText(step, "hint", code, langs.get(code));
                     for (JsonElement action : step.has("on_enter") ? step.getAsJsonArray("on_enter") : new com.google.gson.JsonArray()) {
                         JsonObject a = action.getAsJsonObject();
-                        if ("give".equals(a.get("type").getAsString()) && !text.contains("%item:" + a.get("item").getAsString() + "%")) {
+                        if (Set.of("give", "stock").contains(a.get("type").getAsString()) && !text.contains("%item:" + a.get("item").getAsString() + "%")) {
                             unnamed.add(file.getFileName() + " " + step.get("id").getAsString() + " " + code + ": " + a.get("item").getAsString());
                         }
                     }

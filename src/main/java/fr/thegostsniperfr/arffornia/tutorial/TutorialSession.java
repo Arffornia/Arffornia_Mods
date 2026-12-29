@@ -128,6 +128,13 @@ public final class TutorialSession {
     /** The block highlight each member sees ({@link TutorialRoute}); empty for a step that points at no block. */
     final java.util.Map<java.util.UUID, com.google.gson.JsonObject> routeShown = new java.util.HashMap<>();
 
+    /** What the current step left for its members to take. */
+    final PlotStock stock = new PlotStock();
+
+    /** Whose own act completes a step right now: a rocket that leaves for it is theirs to watch. */
+    @Nullable
+    ServerPlayer launcher;
+
     /** A rebuilt plot starts again with nothing targeted or delivered. */
     void resetSandbox() {
         sandboxTarget = null;

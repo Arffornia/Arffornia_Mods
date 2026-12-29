@@ -139,7 +139,7 @@ class ShippedTutorialsTest {
         JsonObject step = file("new_player").getAsJsonArray("steps").asList().stream().map(JsonElement::getAsJsonObject)
                 .filter(s -> s.get("id").getAsString().equals("use_smelter")).findFirst().orElseThrow();
         Map<String, Integer> given = new java.util.HashMap<>();
-        step.getAsJsonArray("on_enter").asList().stream().map(JsonElement::getAsJsonObject).filter(a -> a.get("type").getAsString().equals("give"))
+        step.getAsJsonArray("on_enter").asList().stream().map(JsonElement::getAsJsonObject).filter(a -> a.get("type").getAsString().equals("stock"))
                 .forEach(a -> given.put(a.get("item").getAsString(), a.has("count") ? a.get("count").getAsInt() : 1));
 
         recipe.getAsJsonArray("ingredients").forEach(needed -> {

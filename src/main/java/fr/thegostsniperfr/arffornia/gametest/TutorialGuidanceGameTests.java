@@ -17,6 +17,8 @@ import fr.thegostsniperfr.arffornia.progression.PlacedElevators;
 import fr.thegostsniperfr.arffornia.progression.ProgressionSnapshot;
 import fr.thegostsniperfr.arffornia.progression.Progressions;
 import fr.thegostsniperfr.arffornia.progression.web.TargetMilestones;
+import fr.thegostsniperfr.arffornia.rocket.ClearShot;
+import fr.thegostsniperfr.arffornia.rocket.LevelLand;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
@@ -38,6 +40,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
@@ -83,7 +87,7 @@ public final class TutorialGuidanceGameTests {
     }
 
     /** The blocks outlined on the player's client, from the packets it got: a step end clears them, a move replaces them. */
-    private static List<BlockPos> outlined(ServerPlayer player) {
+    static List<BlockPos> outlined(ServerPlayer player) {
         List<BlockPos> shown = new ArrayList<>();
         ClientPackets.sentTo(player, ClientboundTutorialActionPacket.class)
                 .forEach(action -> {
@@ -443,6 +447,62 @@ public final class TutorialGuidanceGameTests {
                     ElevatorGoals.open(player, (SpaceElevatorBlockEntity) player.serverLevel().getBlockEntity(session(player).origin().offset(PAD)));
 
                     helper.assertTrue(player.containerMenu == player.inventoryMenu, "no screen, got " + player.containerMenu);
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_guidance_party")
+    public static void onlyWhoLaunchesTheRocketOfTheTourHasTheirViewTakenToIt(GameTestHelper helper) {
+        ServerPlayer leader = playerOn(helper);
+        ServerPlayer friend = playerOn(helper);
+        Tutorials.begin(leader, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(leader), "in the plot"))
+                .thenExecute(() -> {
+                    Tutorials.join(friend, session(leader));
+                    Tutorials.goTo(leader, "craft_elevator");
+                    place(leader, PAD, ModBlocks.SPACE_ELEVATOR.get());
+                    Tutorials.goTo(leader, "launch");
+                    BlockPos post = session(leader).origin().offset(PAD);
+                    leader.moveTo(post.getX() + 1.5, post.getY(), post.getZ() + 1.5);
+                    helper.assertTrue(launchesToWatch(leader) == 0, "nothing to watch before the launch");
+
+                    leader.gameMode.useItemOn(leader, leader.serverLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                            new BlockHitResult(post.getCenter(), Direction.UP, post, false));
+
+                    helper.assertTrue("liftoff".equals(session(leader).step().id()), "launched, on " + session(leader).step().id());
+                    helper.assertTrue(launchesToWatch(leader) == 1, "their view goes to the rocket, got " + launchesToWatch(leader));
+                    helper.assertTrue(launchesToWatch(friend) == 0, "the friend keeps theirs");
+                    leaveServer(friend);
+                    leaveServer(leader);
+                })
+                .thenSucceed();
+    }
+
+    private static long launchesToWatch(ServerPlayer player) {
+        return ClientPackets.sentTo(player, ClientboundTutorialActionPacket.class).filter(packet -> ClientboundTutorialActionPacket.WATCH_LAUNCH.equals(packet.action())).count();
+    }
+
+    /** The film's own place there is under the island the tower stands on. */
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_guidance")
+    public static void theLaunchViewFindsAFreePlaceAroundTheRocketOfTheTour(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in the plot"))
+                .thenExecute(() -> {
+                    ServerLevel level = player.serverLevel();
+                    LevelLand land = new LevelLand(level, (x, z) -> true);
+                    Vec3 rocket = session(player).plot().tower().orElseThrow().getCenter().add(0, 20, 0);
+                    Vec3 inTheFactory = session(player).origin().offset(16, 3, 16).getCenter();
+                    helper.assertTrue(!ClearShot.isOpen(land, inTheFactory), "the place asked for is in the ground");
+
+                    Vec3 eye = new ClearShot().from(land, inTheFactory, rocket);
+
+                    helper.assertTrue(eye != null && ClearShot.isOpen(land, eye) && ClearShot.isClear(land, eye, rocket), "a free place that sees the rocket, got " + eye);
                     leaveServer(player);
                 })
                 .thenSucceed();

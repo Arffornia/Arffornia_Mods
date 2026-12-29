@@ -383,13 +383,9 @@
       "hint": "tutorial.arffornia.new_player.build_smelter.hint",
       "on_enter": [
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [25, 5, 12],
           "item": "arffornia:item_output_port"
-        },
-        {
-          "type": "toast",
-          "text": "tutorial.arffornia.new_player.build_smelter.given",
-          "icon": "arffornia:item_output_port"
         },
         {
           "type": "hologram",
@@ -403,12 +399,24 @@
         {
           "type": "highlight",
           "target": {
+            "block": [25, 5, 12]
+          },
+          "text": "tutorial.arffornia.new_player.build_smelter.take"
+        },
+        {
+          "type": "highlight",
+          "target": {
             "block": [
               28,
               5,
               7
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "stock_taken"
+            }
+          ]
         },
         {
           "type": "hud",
@@ -448,7 +456,8 @@
       "hint": "tutorial.arffornia.new_player.form_smelter.hint",
       "on_enter": [
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [25, 5, 12],
           "item": "arffornia:wrench"
         },
         {
@@ -463,12 +472,24 @@
         {
           "type": "highlight",
           "target": {
+            "block": [25, 5, 12]
+          },
+          "text": "tutorial.arffornia.new_player.form_smelter.take"
+        },
+        {
+          "type": "highlight",
+          "target": {
             "block": [
               27,
               6,
               8
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "stock_taken"
+            }
+          ]
         },
         {
           "type": "hud",
@@ -507,18 +528,28 @@
       "hint": "tutorial.arffornia.new_player.use_smelter.hint",
       "on_enter": [
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [25, 5, 12],
           "item": "arffornia:blister_steel_ingot",
           "count": 2
         },
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [25, 5, 12],
           "item": "minecraft:clay_ball"
         },
         {
-          "type": "give",
+          "type": "stock",
+          "pos": [25, 5, 12],
           "item": "minecraft:coal",
           "count": 2
+        },
+        {
+          "type": "highlight",
+          "target": {
+            "block": [25, 5, 12]
+          },
+          "text": "tutorial.arffornia.new_player.use_smelter.take"
         },
         {
           "type": "highlight",
@@ -528,7 +559,12 @@
               6,
               8
             ]
-          }
+          },
+          "when": [
+            {
+              "type": "stock_taken"
+            }
+          ]
         },
         {
           "type": "highlight",
@@ -691,12 +727,12 @@
       ],
       "complete_when": {
         "trigger": "wait",
-        "seconds": 8
+        "seconds": 11
       },
       "solution": [
         {
           "type": "wait",
-          "seconds": 8
+          "seconds": 11
         }
       ]
     }

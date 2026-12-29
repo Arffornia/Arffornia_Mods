@@ -75,6 +75,11 @@ public final class NextSteps {
         return List.copyOf(steps.subList(0, SHOWN));
     }
 
+    /** The one thing to do first back from the tour: a quest of the player's path, or else what the team's goal needs. */
+    public static NextStep afterTour(ServerPlayer player) {
+        return PathMeeting.known(player).isPresent() ? path(player).orElseGet(() -> teamGoal(player).getFirst()) : teamGoal(player).getFirst();
+    }
+
     /** The title of every goal of the season, by key, in the player's language. */
     public static Map<String, String> goalTitles(ServerPlayer player) {
         ProgressionModel model = ProgressionModels.current(player.server);

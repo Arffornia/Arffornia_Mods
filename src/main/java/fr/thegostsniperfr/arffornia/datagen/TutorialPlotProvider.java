@@ -56,6 +56,9 @@ public final class TutorialPlotProvider implements DataProvider {
     public static final BlockPos SMELTER_CONTROLLER = new BlockPos(27, DECK + 2, 8);
     public static final BlockPos SMELTER_OUTPUT = new BlockPos(28, DECK + 1, 7);
 
+    /** Where the Smelter steps leave what they hand out, under its sign, on the way from the workshop to the Smelter. */
+    public static final BlockPos STOCK = new BlockPos(25, DECK + 1, 12);
+
     /** The finished Space Elevator's controller, on its islet north of the deck: framed by the gantry from the arrival. */
     public static final BlockPos TOWER = new BlockPos(17, 1, -12);
 
@@ -328,6 +331,7 @@ public final class TutorialPlotProvider implements DataProvider {
                 }
             }
         }
+        markers.put(STOCK, "stock");
         markers.put(new BlockPos(24, DECK + 1, 10), "power:smelter");
         markers.put(new BlockPos(30, DECK + 1, 10), "power:smelter");
         markers.put(new BlockPos(27, DECK + 4, 7), "power:smelter");

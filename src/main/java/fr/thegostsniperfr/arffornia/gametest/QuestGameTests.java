@@ -6,6 +6,9 @@ import fr.thegostsniperfr.arffornia.help.NextStep;
 import fr.thegostsniperfr.arffornia.help.NextSteps;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks;
+import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import fr.thegostsniperfr.arffornia.paths.InMemoryPathsClient;
 import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.paths.PathState;
@@ -530,5 +533,26 @@ public final class QuestGameTests {
         helper.assertTrue(reports(player).contains(PIPES) && unsent(player).isEmpty(), "the next quest is sent, got " + reports(player));
         leaveServer(player);
         helper.succeed();
+    }
+
+    /** They had played the first steps before: only their path is left to say what to do. */
+    @GameTest(template = "platform", timeoutTicks = 900, batch = BATCH)
+    public static void whoReplaysTheTourToItsEndIsToldTheNextQuestOfTheirPath(GameTestHelper helper) {
+        ServerPlayer player = onWorkshopPath(helper);
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+        Tutorials.leave(player, TutorialHooks.LeaveReason.SKIP_TUTORIAL);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(player), "in the plot"))
+                .thenExecute(() -> Tutorials.goTo(player, "liftoff"))
+                .thenWaitUntil(() -> helper.assertTrue(PathMeetingGameTests.toldNext(player).isPresent(), "told what is next"))
+                .thenExecute(() -> {
+                    helper.assertTrue(!TutorialDimension.isIn(player), "home");
+                    helper.assertTrue(PathMeetingGameTests.shown(player).isEmpty(), "their path is not asked again");
+                    helper.assertTrue(PathMeetingGameTests.toldNext(player).get().show() == NextStep.Show.PATHS && PathMeetingGameTests.toldNext(player).get().arg().startsWith("arffornia:workshop/"), "a quest of their path, got " + PathMeetingGameTests.toldNext(player).get());
+                    leaveServer(player);
+                })
+                .thenSucceed();
     }
 }

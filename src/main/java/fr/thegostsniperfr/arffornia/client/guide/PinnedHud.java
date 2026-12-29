@@ -37,8 +37,6 @@ public final class PinnedHud {
     private static final float MAX_SHARE = 0.3F;
     private static final int SMALLEST_SCALE = 2;
     private static final int GAP = 3;
-    /** Vanilla's bottom HUD: hotbar, XP bar, hearts, food, armor and air. */
-    private static final int HOTBAR_CLEARANCE = 60;
     private static final float TITLE = 11;
     private static final int HEAD = 29;
     private static final int FOOT = 5;
@@ -65,7 +63,7 @@ public final class PinnedHud {
         HudCorner corner = ClientConfig.TARGET_HUD_CORNER.get();
         boolean isAtBottom = corner == HudCorner.BOTTOM_LEFT || corner == HudCorner.BOTTOM_RIGHT;
         float taken = taken(g, isAtBottom);
-        int room = (int) (g.guiHeight() - taken - (isAtBottom ? GAP : HOTBAR_CLEARANCE));
+        int room = (int) (g.guiHeight() - taken - (isAtBottom ? GAP : TutorialHud.HOTBAR_CLEARANCE));
         int scale = Math.max(1, (int) minecraft.getWindow().getGuiScale());
         if (laid == null || !laid.isFor(content, minecraft.getWindow().getWidth(), scale, room)) {
             laid = Laid.of(content, minecraft.getWindow().getWidth(), scale, room);
@@ -88,7 +86,7 @@ public final class PinnedHud {
 
     /** How much of the window's height the goal, the tutorial's chip and, at the bottom, vanilla's HUD take from the corner's edge. */
     private static float taken(GuiGraphics g, boolean isAtBottom) {
-        float taken = isAtBottom ? Math.max(HOTBAR_CLEARANCE, ClientConfig.TARGET_HUD_OFFSET_Y.get()) : ClientConfig.TARGET_HUD_OFFSET_Y.get();
+        float taken = isAtBottom ? Math.max(TutorialHud.HOTBAR_CLEARANCE, ClientConfig.TARGET_HUD_OFFSET_Y.get()) : ClientConfig.TARGET_HUD_OFFSET_Y.get();
         for (ToastClearance.Area area : new ToastClearance.Area[]{TutorialHud.targetLineArea(), TutorialHud.trackerArea()}) {
             if (area != null) {
                 taken = Math.max(taken, GAP + (isAtBottom ? g.guiHeight() - area.y() : area.y() + area.h()));

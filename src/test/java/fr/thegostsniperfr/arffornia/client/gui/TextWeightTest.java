@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class TextWeightTest {
     @ParameterizedTest
-    @CsvSource({"ui, display", "body, label", "text, text_strong"})
+    @CsvSource({"ui, display", "body, label"})
     void aThinFaceGivesWayToItsHeavierSisterAtSmallSizes(String thin, String heavy) {
         assertEquals(heavy, ArfKit.family("Fer", thin, ArfKit.CAPTION));
         assertEquals(heavy, ArfKit.family("Fer", thin, ArfKit.BODY));
@@ -27,6 +27,11 @@ class TextWeightTest {
     void aCounterIsInTheSquareBoldFaceWhateverTheScreenAsks(String counter) {
         assertEquals("display", ArfKit.family(counter, "text_strong", ArfKit.CAPTION));
         assertEquals("display", ArfKit.family(counter, "body", ArfKit.DISPLAY));
+    }
+
+    @Test
+    void aTypedLineKeepsItsFaceWhenItHappensToBeACounter() {
+        assertEquals(ArfKit.family("1/", "body", ArfKit.BODY), ArfKit.family("1/5", "body", ArfKit.BODY));
     }
 
     @Test

@@ -75,22 +75,21 @@ public final class ArfKit {
 
     /**
      * The family {@code text} is drawn in when a screen asks for {@code family} at {@code size}: a medium weight is a hair thin
-     * beside Minecraft's own letters, so under {@link #TITLE} its heavier sister takes over, and a counter ("1 / 5") is always
-     * in the square bold face. Every text of the kit is measured and drawn through here.
+     * beside Minecraft's own letters, so under {@link #TITLE} its heavier sister takes over, and a counter ("1 / 5") is
+     * in the square bold face. The guide's {@link Font#TEXT} stays as it is: beside names in {@link Font#TEXT_STRONG}, its weight tells the two apart.
+     * The reading faces keep their own for it: what a player types is measured piece by piece. Every text of the kit is measured and drawn through here.
      */
     public static String family(String text, String family, float size) {
-        if (isCounter(text)) {
-            return Font.DISPLAY.family;
+        if (size < TITLE) {
+            switch (family) {
+                case "ui":
+                    return Font.DISPLAY.family;
+                case "body":
+                    return Font.LABEL.family;
+                default:
+            }
         }
-        if (size >= TITLE) {
-            return family;
-        }
-        return switch (family) {
-            case "ui" -> Font.DISPLAY.family;
-            case "body" -> Font.LABEL.family;
-            case "text" -> Font.TEXT_STRONG.family;
-            default -> family;
-        };
+        return isCounter(text) ? Font.DISPLAY.family : family;
     }
 
     /** Two numbers around a slash and nothing else, thousands spaces included. */

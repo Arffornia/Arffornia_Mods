@@ -65,8 +65,8 @@ public final class TutorialUi implements TutorialHooks {
     public static final Set<String> MENU_TABS = Set.of("", "tutorials", "rules", "tips", "settings");
     /** About how long one tour holds a room, reset included, for the queue estimate. */
     private static final int TOUR_SECONDS = 250;
-    /** The camera waits up to 2.5 s for the world to mesh before its first frame. */
-    private static final float CINEMATIC_WARMUP_SECONDS = 3f;
+    /** The client waits for the game's loading screen, then up to 2.5 s for the world to mesh; its report ends the hiding sooner. */
+    private static final float CINEMATIC_WARMUP_SECONDS = 10f;
 
     /** Players already told about the queue since they joined it: the rules page opens once. */
     private static final Set<UUID> QUEUE_NOTICED = new HashSet<>();
@@ -223,13 +223,14 @@ public final class TutorialUi implements TutorialHooks {
     /**
      * While a player watches a cinematic their body stands where the camera ends: the players who can see it stop
      * drawing it, its name and its effect particles for that long, or until {@link #cinematicEnded}. No potion effect is
-     * used, so nothing shows a swirl or reaches the server's effect rules.
+     * used, so nothing shows a swirl or reaches the server's effect rules. Everyone is told: a friend who just joined or
+     * left the plot is not tracked by the others in that tick.
      */
     static void hideBody(ServerPlayer player, float seconds) {
         JsonObject args = new JsonObject();
         args.addProperty("player", player.getUUID().toString());
         args.addProperty("seconds", seconds);
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+        PacketDistributor.sendToAllPlayers(
                 new ClientboundTutorialActionPacket(ClientboundTutorialActionPacket.CINEMATIC_BODY, args.toString(), Optional.empty()));
     }
 

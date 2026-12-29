@@ -22,8 +22,8 @@ paths:
   `compat/ftbteams/FTBTeamsJoin` (FTB Teams' own invite and join; the friend's party or a new one), client `FriendScreen`.
   `power_on` and `scene` are drawn by whoever registers `TutorialClient.registerAction`. Keys default to Ctrl+U and
   Ctrl+H (`TutorialKeyDefaults`, checked against `src/test/resources/keys/pack-keys.txt`). During a cinematic the player's body, name tag and
-  effect particles are hidden for every viewer, without a potion effect: the server sends `cinematic_body` to the
-  player and those tracking them (`TutorialUi.hideBody`, cleared on `cinematic_done`), the client cancels the render and
+  effect particles are hidden for every viewer, without a potion effect: the server sends `cinematic_body` to
+  everyone (`TutorialUi.hideBody`, cleared on `cinematic_done`), the client cancels the render and
   the name tag (`CinematicBodies`) and drops effect particles (`LivingEntityEffectParticlesMixin`). Screenshots: `make tutorial-screens` (EN and FR into `build/tutorials`);
   on NixOS run it as `nix develop -c make tutorial-screens` (the devShell sets `LD_LIBRARY_PATH` and `__GLX_VENDOR_LIBRARY_NAME=mesa` for `Xvfb`).
 - Opening film (the top-level `preview` of a tutorial's file, only `new_player` has one): it plays by itself once per player, over the first

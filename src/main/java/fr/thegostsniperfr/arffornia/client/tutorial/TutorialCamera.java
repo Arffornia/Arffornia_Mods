@@ -123,6 +123,12 @@ public final class TutorialCamera {
         warmupStartedAt = Util.getNanos();
         mc.options.setCameraType(CameraType.FIRST_PERSON);
         mc.setCameraEntity(eye);
+        if (mc.player != null) {
+            // The game reads the keys into the body only while the view is the player's: a walk begun before would go on.
+            mc.player.xxa = 0;
+            mc.player.zza = 0;
+            mc.player.setJumping(false);
+        }
         return true;
     }
 
@@ -144,7 +150,7 @@ public final class TutorialCamera {
         if (skipReady && pressed) {
             stop(true);
         }
-        skipReady |= !mc.options.keyJump.isDown();
+        skipReady |= attached && !mc.options.keyJump.isDown();
     }
 
     /** Back to the player's own view; {@code done} (skipped or finished) tells the server. */

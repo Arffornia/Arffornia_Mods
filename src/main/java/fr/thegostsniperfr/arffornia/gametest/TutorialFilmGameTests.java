@@ -6,9 +6,12 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
+import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialHooks.LeaveReason;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialProgress;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialSession;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialStatus;
 import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
 import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
 import net.minecraft.gametest.framework.GameTest;
@@ -43,7 +46,12 @@ public final class TutorialFilmGameTests {
 
     /** What the player's client was last told about their own body: hidden for a film, or shown. */
     private static boolean bodyHidden(ServerPlayer player) {
-        List<JsonObject> told = ClientPackets.sentTo(player, ClientboundTutorialActionPacket.class)
+        return bodyHidden(player, player);
+    }
+
+    /** The same for what a viewer's client was told about someone's body. */
+    private static boolean bodyHidden(ServerPlayer viewer, ServerPlayer player) {
+        List<JsonObject> told = ClientPackets.sentTo(viewer, ClientboundTutorialActionPacket.class)
                 .filter(packet -> packet.action().equals(ClientboundTutorialActionPacket.CINEMATIC_BODY))
                 .map(packet -> JsonParser.parseString(packet.args()).getAsJsonObject())
                 .filter(args -> args.get("player").getAsString().equals(player.getUUID().toString())).toList();
@@ -83,7 +91,7 @@ public final class TutorialFilmGameTests {
     }
 
     @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_film_leave")
-    public static void leavingDuringTheFilmShowsTheBodyAndHidesTheTrackerAndAResumePlaysNoFilm(GameTestHelper helper) {
+    public static void leavingDuringTheFilmShowsTheBodyAndHidesTheTracker(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
 
@@ -98,11 +106,21 @@ public final class TutorialFilmGameTests {
                     helper.assertTrue(trackerHidden(player), "the client is told to drop the film and the tracker");
                     helper.assertTrue(!TutorialDimension.isIn(player), "home");
                 })
-                .thenIdle(5)
-                .thenExecute(() -> Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test"))
+                .thenExecute(() -> leaveServer(player))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_film_resume")
+    public static void aResumedTourPlaysNoFilmEvenForAPlayerWhoNeverSawIt(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        player.setData(ModAttachments.TUTORIALS, player.getData(ModAttachments.TUTORIALS).with(TutorialUi.NEW_PLAYER.toString(),
+                new TutorialProgress(TutorialStatus.PAUSED, "craft_elevator", 1, 1, 0, 1, false, false)));
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "resumed in a plot"))
                 .thenExecute(() -> {
-                    helper.assertTrue(films(player) == 1, "a resume plays no film, got " + films(player));
+                    helper.assertTrue(films(player) == 0, "no film on a resume, got " + films(player));
                     leaveServer(player);
                 })
                 .thenSucceed();
@@ -121,6 +139,7 @@ public final class TutorialFilmGameTests {
                     TutorialSession session = Tutorials.sessionOf(host.getUUID()).orElseThrow();
                     helper.assertTrue(Tutorials.join(watcher, session), "a friend joins on the first step");
                     helper.assertTrue(films(watcher) == 1, "and gets the film, got " + films(watcher));
+                    helper.assertTrue(bodyHidden(host, watcher), "the host does not see the watcher's body");
 
                     Tutorials.skipStep(host);
 
@@ -130,6 +149,7 @@ public final class TutorialFilmGameTests {
                     helper.assertTrue(films(late) == 0 && !bodyHidden(late), "no film in the middle of the tour, got " + films(late));
 
                     Tutorials.leave(watcher, LeaveReason.DISCONNECT);
+                    helper.assertTrue(!bodyHidden(host, watcher), "the host sees them again if they come back");
                     Tutorials.skipStep(host);
 
                     helper.assertTrue("deliver".equals(stepOf(host)) && "deliver".equals(stepOf(late)), "the others play on, got " + stepOf(host));

@@ -1,0 +1,238 @@
+package fr.thegostsniperfr.arffornia.client.recap;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.api.WebsiteText;
+import fr.thegostsniperfr.arffornia.client.achievement.AchievementToasts;
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
+import fr.thegostsniperfr.arffornia.client.gui.StageTitle;
+import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
+import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
+import fr.thegostsniperfr.arffornia.client.rocket.RocketClient;
+import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
+import fr.thegostsniperfr.arffornia.network.ClientboundRecapPacket;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.toasts.Toast;
+import net.minecraft.client.gui.components.toasts.ToastComponent;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.Mth;
+import net.minecraft.util.StringUtil;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The card of what happened while the player was away. It steps aside for a menu, a tutorial, a launch or a stage title,
+ * and comes back with the time it had left. It leaves the toast column meanwhile, so that other cards are not kept waiting.
+ */
+@EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
+public final class RecapToast implements Toast {
+    private static final long DISPLAY_MS = 20_000;
+    /** The recap is news of the return: after this long it is no longer worth an interruption, and its next step may be done. */
+    private static final long PATIENCE_MS = 10 * 60_000;
+    /** What greets a player on arrival opens first. */
+    private static final int ARRIVAL_TICKS = 100;
+    /** The game slides a closed card out for 600 ms, during which it must not be added again. */
+    private static final long SLIDE_OUT_MS = 1000;
+    private static final long LONGEST_FRAME_MS = 100;
+    /** All the slots of the game's toast column: a taller card would never be shown. */
+    private static final int MOST_SLOTS = 5;
+    private static final int WIDEST = 188, PAD = 7, TILE = 14, LINE = 11, GAP = 4, KEY_H = 13;
+    private static final int TOP = PAD + TILE + 5;
+
+    private enum State { WAITING, UP, CLOSED }
+
+    @Nullable
+    private static RecapToast current;
+
+    private final ClientboundRecapPacket recap;
+    private final long arrivedAt = Util.getMillis();
+    private State state = State.WAITING;
+    private long notBefore;
+    private long shownMs;
+    private long lastFrameMs;
+    @Nullable
+    private ToastClearance.Area area;
+
+    private RecapToast(ClientboundRecapPacket recap) {
+        this.recap = recap;
+    }
+
+    @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    static final class Setup {
+        private Setup() {
+        }
+
+        @SubscribeEvent
+        static void onSetup(FMLClientSetupEvent event) {
+            ClientboundRecapPacket.showWith(recap -> current = new RecapToast(recap));
+        }
+    }
+
+    /** Puts the card up at once, for screenshots. */
+    public static void showForTests(ClientboundRecapPacket recap) {
+        RecapToast toast = new RecapToast(recap);
+        toast.state = State.UP;
+        current = toast;
+        Minecraft.getInstance().getToasts().addToast(toast);
+    }
+
+    @SubscribeEvent
+    static void onTick(ClientTickEvent.Post event) {
+        RecapToast toast = current;
+        if (toast == null || toast.state != State.WAITING) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        long now = Util.getMillis();
+        if (now - toast.arrivedAt > PATIENCE_MS) {
+            current = null;
+        } else if (now >= toast.notBefore && mc.player != null && mc.player.tickCount > ARRIVAL_TICKS && hasRoom(mc) && !AchievementToasts.isBusy()) {
+            toast.state = State.UP;
+            mc.getToasts().addToast(toast);
+        }
+    }
+
+    private static boolean hasRoom(Minecraft mc) {
+        return (mc.screen == null || mc.screen instanceof ChatScreen) && TutorialHud.trackerArea() == null && !TutorialCamera.active()
+                && !StageTitle.isUp() && !RocketClient.isLaunching() && !RocketClient.followsLaunch();
+    }
+
+    @SubscribeEvent
+    static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
+        current = null;
+    }
+
+    /** Closes the card on screen; false when there is none. */
+    public static boolean dismiss() {
+        if (current == null || current.state != State.UP) {
+            return false;
+        }
+        current.close();
+        return true;
+    }
+
+    /** The chat is the one screen the card stays beside, and it frees the mouse. */
+    @SubscribeEvent
+    static void onClick(ScreenEvent.MouseButtonPressed.Pre event) {
+        ToastClearance.Area card = current == null || current.state != State.UP ? null : current.area;
+        if (event.getButton() == 0 && card != null && event.getScreen() instanceof ChatScreen
+                && card.overlaps(new ToastClearance.Area((float) event.getMouseX(), (float) event.getMouseY(), 0, 0))) {
+            dismiss();
+            event.setCanceled(true);
+        }
+    }
+
+    private void close() {
+        state = State.CLOSED;
+        if (current == this) {
+            current = null;
+        }
+    }
+
+    @Override
+    public int width() {
+        return Math.min(WIDEST, TutorialHud.stackWidth(Minecraft.getInstance().getWindow().getGuiScaledWidth()));
+    }
+
+    @Override
+    public int height() {
+        return heightOf(paragraphs());
+    }
+
+    @Override
+    public int slotCount() {
+        return Math.min(MOST_SLOTS, Mth.positiveCeilDiv(height(), SLOT_HEIGHT));
+    }
+
+    private static int heightOf(List<List<FormattedText>> paragraphs) {
+        return TOP + paragraphs.stream().mapToInt(lines -> lines.size() * LINE + GAP).sum() + KEY_H + PAD;
+    }
+
+    /** The facts then the next step, wrapped. In a narrow window the least useful facts give way, never the next step. */
+    private List<List<FormattedText>> paragraphs() {
+        List<List<FormattedText>> paragraphs = new ArrayList<>(recap.facts().stream().map(fact -> wrap(fact, ArfKit.Font.BODY)).toList());
+        boolean hasNext = !recap.next().isEmpty();
+        if (hasNext) {
+            paragraphs.add(wrap(recap.next(), ArfKit.Font.STRONG));
+        }
+        while (paragraphs.size() > 1 && heightOf(paragraphs) > MOST_SLOTS * SLOT_HEIGHT) {
+            paragraphs.remove(paragraphs.size() - (hasNext && paragraphs.size() > 1 ? 2 : 1));
+        }
+        return paragraphs;
+    }
+
+    /** Team names are written by players: no formatting codes. */
+    private List<FormattedText> wrap(String text, ArfKit.Font font) {
+        return ArfKit.wrap(WebsiteText.of(StringUtil.filterText(text)), font, BrandPaint.SIZE, width() - 2 * PAD, 12);
+    }
+
+    @Override
+    public Visibility render(GuiGraphics g, ToastComponent toasts, long timeSinceLastVisible) {
+        long now = Util.getMillis();
+        if (state == State.UP && !hasRoom(toasts.getMinecraft())) {
+            state = State.WAITING;
+            notBefore = now + SLIDE_OUT_MS;
+        }
+        if (state == State.WAITING) {
+            area = null;
+            return Visibility.HIDE;
+        }
+        List<List<FormattedText>> paragraphs = paragraphs();
+        int w = width(), h = heightOf(paragraphs);
+        boolean isPlaced = ToastClearance.place(g, w, h);
+        if (isPlaced) {
+            shownMs += Math.min(LONGEST_FRAME_MS, now - lastFrameMs);
+            Vector3f corner = g.pose().last().pose().transformPosition(new Vector3f());
+            area = new ToastClearance.Area(corner.x(), corner.y(), w, h);
+            draw(g, paragraphs, w, h);
+        } else {
+            area = null;
+        }
+        lastFrameMs = now;
+        if (state == State.UP && shownMs >= DISPLAY_MS * toasts.getNotificationDisplayTimeMultiplier()) {
+            close();
+        }
+        return state == State.UP ? Visibility.SHOW : Visibility.HIDE;
+    }
+
+    private void draw(GuiGraphics g, List<List<FormattedText>> paragraphs, int w, int h) {
+        BrandPaint.cutBox(g, 0, 0, w, h, 5, BrandPaint.HUD_GLASS);
+        BrandPaint.cutEdge(g, 0, 0, w, h, 5, BrandPaint.EDGE);
+        GuiLint.box(g, "panel", 0, 0, w, h, BrandPaint.EDGE, 0, "", false);
+        BrandPaint.tile(g, PAD, PAD, TILE, true, new ItemStack(Items.CLOCK));
+        ArfKit.centredText(g, Component.translatable("toast.arffornia.recap.title"), ArfKit.Font.DISPLAY, ArfKit.BODY, PAD + TILE + 6, PAD, TILE, BrandPaint.TEXT,
+                TutorialPaint.Align.LEFT);
+        int y = TOP;
+        for (int i = 0; i < paragraphs.size(); i++) {
+            boolean isNext = i == paragraphs.size() - 1 && !recap.next().isEmpty();
+            ArfKit.lines(g, paragraphs.get(i), BrandPaint.SIZE, LINE, PAD, y, isNext ? BrandPaint.GOLD : BrandPaint.TEXT);
+            y += paragraphs.get(i).size() * LINE + GAP;
+        }
+        Component close = Component.translatable("gui.arffornia.guide.close");
+        if (Minecraft.getInstance().screen != null) {
+            BrandPaint.kbd(g, close, PAD, y, BrandPaint.TEXT);
+            return;
+        }
+        int cap = BrandPaint.kbd(g, TutorialKeys.HINT.getTranslatedKeyMessage(), PAD, y, BrandPaint.TEXT);
+        ArfKit.centredText(g, close, ArfKit.Font.BODY, BrandPaint.SIZE, PAD + cap + 5, y, KEY_H, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+    }
+}

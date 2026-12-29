@@ -3,9 +3,11 @@ package fr.thegostsniperfr.arffornia.client.gui.lint;
 import fr.thegostsniperfr.arffornia.client.Keybindings;
 import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
+import fr.thegostsniperfr.arffornia.client.recap.RecapToast;
 import fr.thegostsniperfr.arffornia.client.rocket.SiteToast;
 import fr.thegostsniperfr.arffornia.network.ClientboundSiteNoticePacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundStageOpenedPacket;
+import fr.thegostsniperfr.arffornia.network.ClientboundRecapPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTeamNewsPacket;
 import net.minecraft.core.Direction;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockDefinitions;
@@ -76,6 +78,7 @@ import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import io.netty.buffer.Unpooled;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.client.help.PathScreen;
 import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
@@ -150,7 +153,7 @@ public final class GuiLintRun {
             new Config("4k-auto", 3840, 2160, 0), new Config("480p-s2", 854, 480, 2));
     private static final List<String> SCREENS = List.of("space_elevator", "space_elevator_build", "space_elevator_first_goal", "space_elevator_noyau", "space_elevator_noyau_goal", "space_elevator_module_left", "space_elevator_module_early", "space_elevator_module_early_next", "space_elevator_module_now", "space_elevator_module_now_next", "space_elevator_next", "space_elevator_change", "space_elevator_long", "space_elevator_tour", "space_elevator_step", "space_elevator_step_ready", "space_elevator_ready", "space_elevator_away", "space_elevator_loading", "space_elevator_colours", "machine", "smelter", "smelter_no_fuel", "smelter_empty", "smelter_turned", "assembler", "assembler_no_fluid", "assembler_locked", "assembler_extra_items", "assembler_recipes", "assembler_recipes_many", "settling_tank", "pylon", "crate_preview",
             "crafting_locked",
-            "team_news", "goal_line_gift", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_pointed", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_module", "goal_line_tour", "goal_line_deliver", "toast", "toast_basics", "toast_night", "site_toast", "launch_strip", "launch_strip_followed", "launch_strip_next", "launch_strip_next_landed", "stage_title", "stage_title_busy", "stage_title_countdown", "glyph_probe_display", "glyph_probe_ui",
+            "team_news", "recap", "recap_long", "recap_chat", "goal_line_gift", "achievements", "tutorial_menu", "tutorial_menu_playing", "tutorial_menu_member", "welcome", "tutorial_card", "tutorial_card_resume", "tutorial_card_teleport", "help", "help_search", "paths", "paths_quests", "paths_chosen", "paths_change", "quest_toasts", "problem_report", "problem_report_limit", "problem_report_sent", "pause", "pause_tutorial", "beginner_keys", "beginner_keys_missing", "progression_unavailable", "progression_offline", "hud", "hud_pointed", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_module", "goal_line_tour", "goal_line_deliver", "toast", "toast_basics", "toast_night", "site_toast", "launch_strip", "launch_strip_followed", "launch_strip_next", "launch_strip_next_landed", "stage_title", "stage_title_busy", "stage_title_countdown", "glyph_probe_display", "glyph_probe_ui",
             "structure_smelter", "structure_settling_tank", "structure_alloy_furnace", "structure_spectrometer", "hologram_lone", "hologram_wrench", "hologram_half_built", "hologram_buried", "machine_sheet_firebox_assembler", "machine_sheet_connect_of_spectrometer",
             "glyph_probe_label", "glyph_probe_body", "glyph_probe_strong",
             "machine_sheet_smelter", "machine_sheet_assembler", "machine_sheet_layer", "machine_sheet_apart", "machine_sheet_full", "machine_sheet_card", "machine_sheet_card_assembler",
@@ -397,6 +400,13 @@ public final class GuiLintRun {
         return WebsiteText.of(Minecraft.getInstance().options.languageCode.startsWith("fr") ? fr : en);
     }
 
+    private static ClientboundRecapPacket demoRecap() {
+        return new ClientboundRecapPacket(List.of(
+                say("Your team completed “Water power” and “First automation”. Thanks to Player_Two.", "Ton équipe a terminé « Énergie hydraulique » et « Première automatisation ». Merci à Joueur_Deux.").getString(),
+                say("Les Boulons reached stage 2.", "Les Boulons a atteint l’étape 2.").getString()),
+                say("Next for your team: “First electricity”.", "Prochain objectif de ton équipe : « Première électricité ».").getString());
+    }
+
     private static void gift() {
         SiteToast.show(new ClientboundTeamNewsPacket(new ItemStack(Items.BLAZE_POWDER), Component.translatable("toast.arffornia.gift.title"),
                 List.of(Component.translatable("toast.arffornia.gift.received_by", "Joueur_Deux", new ItemStack(Items.BLAZE_POWDER).getDisplayName()),
@@ -408,7 +418,7 @@ public final class GuiLintRun {
         mc.setScreen(null);
         Keybindings.OPEN_GRAPH_KEY.setToDefault();
         mc.getToasts().clear();
-        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith(PIN) && !name.startsWith("goal_line") && !name.startsWith("toast") && !name.equals("quest_toasts") && !name.equals("site_toast") && !name.equals("team_news") && !name.startsWith("launch_strip") && !UNDER_TOASTS.contains(name) && !name.startsWith("stage_title");
+        mc.options.hideGui = !name.startsWith("hud") && !name.startsWith("hologram") && !name.startsWith(PIN) && !name.startsWith("goal_line") && !name.startsWith("toast") && !name.equals("quest_toasts") && !name.equals("site_toast") && !name.equals("team_news") && !name.startsWith("recap") && !name.startsWith("launch_strip") && !UNDER_TOASTS.contains(name) && !name.startsWith("stage_title");
         mc.gui.getChat().clearMessages(false);
         TutorialClient.INSTANCE.showForTests(null, 0, 0, 0);
         if (realProgression != null) {
@@ -487,6 +497,17 @@ public final class GuiLintRun {
             case "site_toast" -> SiteToast.show(new ClientboundSiteNoticePacket(ElevatorPhases.LAST, 2, true));
             case "team_news" -> SiteToast.show(new ClientboundTeamNewsPacket(new ItemStack(ModItems.CRATE_KEY.get()), Component.translatable("toast.arffornia.stage_key.title", 2),
                     List.of(Component.translatable("toast.arffornia.stage_key"))));
+            case "recap" -> RecapToast.showForTests(demoRecap());
+            case "recap_long" -> RecapToast.showForTests(new ClientboundRecapPacket(List.of(
+                    say("Your team completed “Automated steel production”, “First electricity” and 4 more goals. Thanks to Player_Two and Player_Three.",
+                            "Ton équipe a terminé « Production d’acier automatisée », « Première électricité » et 4 autres objectifs. Merci à Joueur_Deux et Joueur_Trois.").getString(),
+                    say("Contract of the week “Bread for the orbital crew”: 12 of 25 shares. One share earns the whole reward.",
+                            "Contrat de la semaine « Du pain pour l’équipage orbital » : 12 parts sur 25. Une seule part donne toute la récompense.").getString()),
+                    say("Next for your team: “Automated steel production”.", "Prochain objectif de ton équipe : « Production d’acier automatisée ».").getString()));
+            case "recap_chat" -> {
+                mc.setScreen(new ChatScreen(""));
+                RecapToast.showForTests(demoRecap());
+            }
             case "goal_line_gift" -> {
                 SyncedProgressionState.setGoal(ClientboundUpdateTargetNamePacket.module());
                 gift();

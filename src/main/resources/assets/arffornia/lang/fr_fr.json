@@ -685,6 +685,7 @@
   "toast.arffornia.quest.done": "Quête finie",
   "toast.arffornia.quest.level": "Nouveau titre",
   "toast.arffornia.quest.gain": "+%s points, +%s Arffs",
+  "toast.arffornia.recap.title": "Pendant ton absence",
   "name.arffornia.titled": "%1$s · %2$s",
   "arffornia.text.pick": "%2$s",
   "gui.arffornia.paths.unavailable_short": "Le site ne répond pas.",

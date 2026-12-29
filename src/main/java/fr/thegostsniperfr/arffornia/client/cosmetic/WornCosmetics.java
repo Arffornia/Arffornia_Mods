@@ -16,6 +16,10 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import software.bernie.geckolib.animatable.client.GeoRenderProvider;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -51,17 +55,48 @@ public final class WornCosmetics {
     }
 
     /**
-     * The hat is drawn in place of a helmet, which still protects. A block, a skull or goggles on the head were put there
-     * to be seen: they stay, and the hat gives way. From afar the helmet is back, as no hat is drawn.
+     * The hat is drawn in place of a plain helmet, which still protects. A block, a skull or goggles on the head, and a
+     * helmet with a model of its own (GeckoLib, MekaSuit), are there to be seen: they stay, and the hat gives way. From afar the helmet is back, as no hat is drawn.
      */
     static Optional<ResourceLocation> hat(Player player) {
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
-        return head.isEmpty() || head.getItem() instanceof ArmorItem armour && armour.getEquipmentSlot() == EquipmentSlot.HEAD
+        return head.isEmpty() || isPlainHelmet(head)
                 ? drawn(player).hat().filter(key -> CosmeticClient.isNear(player.position(), FARTHEST_HAT)) : Optional.empty();
+    }
+
+    private static boolean isPlainHelmet(ItemStack head) {
+        return head.getItem() instanceof ArmorItem armour && armour.getEquipmentSlot() == EquipmentSlot.HEAD
+                && IClientItemExtensions.of(head) == IClientItemExtensions.DEFAULT && GeoRenderProvider.of(head) == GeoRenderProvider.DEFAULT;
     }
 
     public static boolean hidesHelmet(LivingEntity entity) {
         return entity instanceof Player player && hat(player).isPresent();
+    }
+
+    /** The server tells the outfit again each time a player comes in sight, so nothing is kept of those out of sight: the cosmetics may be off by then. */
+    @SubscribeEvent
+    public static void onOutOfSight(EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide() && event.getEntity() instanceof Player player && !isSelf(player.getUUID())) {
+            OUTFITS.remove(player.getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onWorldLeft(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            OUTFITS.keySet().removeIf(id -> !isSelf(id));
+        }
+    }
+
+    private static boolean isSelf(UUID id) {
+        Player self = Minecraft.getInstance().player;
+        return self != null && id.equals(self.getUUID());
+    }
+
+    /** A proxy moves a player to another server without a logout on this side. */
+    @SubscribeEvent
+    public static void onJoin(ClientPlayerNetworkEvent.LoggingIn event) {
+        OUTFITS.clear();
     }
 
     @SubscribeEvent

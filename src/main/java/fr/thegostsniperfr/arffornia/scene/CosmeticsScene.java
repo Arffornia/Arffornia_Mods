@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.scene;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.datafixers.util.Pair;
 import fr.thegostsniperfr.arffornia.config.CosmeticsConfig;
 import fr.thegostsniperfr.arffornia.cosmetic.Cosmetics;
 import fr.thegostsniperfr.arffornia.cosmetic.Outfit;
@@ -11,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,12 +23,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -74,7 +78,8 @@ public final class CosmeticsScene {
     static List<Shot> build(ServerLevel level, ServerPlayer viewer, BlockPos origin) {
         CosmeticsConfig.ENABLED.set(true);
         Vec3 one = Vec3.atBottomCenterOf(origin), two = one.add(1.8, 0, 0.6);
-        ServerPlayer first = actor(level, "Mila", one, 0), second = actor(level, "Basile", one.add(60, 0, 0), 0);
+        // from behind, so the pet stops there and not between the player and the camera
+        ServerPlayer first = actor(level, "Mila", one.add(-5, 0, -7), 0), second = actor(level, "Basile", one.add(60, 0, 0), 0);
         Cosmetics.tryOn(first, BOTH);
         Cosmetics.tryOn(second, BOTH);
         Cosmetics.tryOn(viewer, BOTH);
@@ -84,8 +89,13 @@ public final class CosmeticsScene {
         shots.add(shot("cosmetics_side", one.add(3.2, 1.7, -0.4), one.add(0, 1.1, -0.6), actor -> { }, first, one));
         shots.add(shot("cosmetics_back", one.add(1.6, 2.2, -4), one.add(0, 0.9, 0), actor -> { }, first, one));
         shots.add(shot("cosmetics_hat_close", one.add(0.9, 2.2, 1.3), one.add(0, 1.75, 0), actor -> { }, first, one));
-        shots.add(shot("cosmetics_pet_close", one.add(-2.6, 1, -0.2), one.add(-0.8, 0.35, -1.4), actor -> { }, first, one));
+        shots.add(shot("cosmetics_pet_close", one.add(-3, 1.1, 0.6), one.add(-0.8, 0.4, -1.1), actor -> { }, first, one));
         shots.add(shot("cosmetics_sneaking", one.add(2.2, 1.6, 2.2), head, actor -> actor.setPose(Pose.CROUCHING), first, one));
+        shots.add(shot("cosmetics_helmet_no_hat", one.add(1.2, 1.9, 2.6), head, actor -> {
+            Cosmetics.tryOn(actor, Outfit.NONE);
+            wear(actor, EquipmentSlot.HEAD, Items.DIAMOND_HELMET);
+            wear(actor, EquipmentSlot.CHEST, Items.DIAMOND_CHESTPLATE);
+        }, first, one));
         shots.add(shot("cosmetics_helmet", one.add(1.2, 1.9, 2.6), head, actor -> {
             wear(actor, EquipmentSlot.HEAD, Items.DIAMOND_HELMET);
             wear(actor, EquipmentSlot.CHEST, Items.DIAMOND_CHESTPLATE);
@@ -105,14 +115,23 @@ public final class CosmeticsScene {
             actor.startSleeping(bed);
         }, first, one));
         shots.add(shot("cosmetics_invisible", one.add(0.6, 1.9, 3), head, actor -> {
-            level.setBlock(bed, Blocks.AIR.defaultBlockState(), 2);
-            level.setBlock(bed.north(), Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(bed, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            level.setBlock(bed.north(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             actor.setInvisible(true);
         }, first, one));
-        shots.add(shot("cosmetics_two_players", one.add(1.1, 1.9, 4.2), one.add(0.9, 1, 0), actor -> stand(second, two, -20), first, one));
-        shots.add(shot(OTHERS_HIDDEN, one.add(1.1, 1.9, 4.2), one.add(0.9, 1, 0), actor -> wear(second, EquipmentSlot.HEAD, Items.IRON_HELMET), first, one));
+        shots.add(shot("cosmetics_two_players", one.add(1.1, 1.9, 4.2), one.add(0.9, 1, 0), actor -> {
+            stand(second, two, -20);
+            showEquipment(second);
+        }, first, one));
+        shots.add(shot(OTHERS_HIDDEN, one.add(1.1, 1.9, 4.2), one.add(0.9, 1, 0), actor -> {
+            wear(second, EquipmentSlot.HEAD, Items.IRON_HELMET);
+            showEquipment(second);
+        }, first, one));
         Vec3 own = one.add(0, 0, 40);
-        shots.add(shot(SELF + "_third_person", own.add(0, 1.62, 0), own.add(0, 1.4, 8), actor -> { }, first, one));
+        shots.add(shot(SELF + "_third_person", own.add(0, 1.62, 0), own.add(0, 1.4, 8), actor -> {
+            viewer.getAbilities().flying = false;
+            viewer.onUpdateAbilities();
+        }, first, one));
         shots.add(shot("cosmetics_first_person", own.add(0, 1.62, 0), own.add(0, 1, 8), actor -> { }, first, one));
         return shots;
     }
@@ -143,8 +162,16 @@ public final class CosmeticsScene {
     private static Shot shot(String name, Vec3 eye, Vec3 target, Consumer<ServerPlayer> pose, ServerPlayer actor, Vec3 feet) {
         return new Shot(name, eye, target, Optional.empty(), server -> true, server -> {
             stand(actor, feet, 0);
+            Cosmetics.tryOn(actor, BOTH);
             pose.accept(actor);
+            showEquipment(actor);
         }, false);
+    }
+
+    /** No connection ticks these players, so the server never sends what they put on. */
+    private static void showEquipment(ServerPlayer actor) {
+        actor.serverLevel().getChunkSource().broadcast(actor, new ClientboundSetEquipmentPacket(actor.getId(),
+                Arrays.stream(EquipmentSlot.values()).filter(actor::canUseSlot).map(slot -> Pair.of(slot, actor.getItemBySlot(slot).copy())).toList()));
     }
 
     private static void wear(ServerPlayer actor, EquipmentSlot slot, Item item) {

@@ -15,6 +15,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -36,8 +37,11 @@ public final class Cosmetics {
 
     private static final Map<UUID, Integer> DUE = new HashMap<>();
     private static final Set<UUID> ASKING = new HashSet<>();
-    /** Players dressed by an admin: the website does not change them until they leave or the admin ends it. */
-    private static final Set<UUID> TRYING_ON = new HashSet<>();
+    /** Questions left without an answer in a row, to ask less and less while the website is down. */
+    private static final Map<UUID, Integer> UNANSWERED = new HashMap<>();
+    private static final int LONGEST_WAIT = 10;
+    /** Players dressed by an admin, with what they wore before: the website does not change them until they leave or the admin ends it. */
+    private static final Map<UUID, Outfit> TRYING_ON = new HashMap<>();
     private static OutfitSource source;
     private static boolean wasEnabled;
 
@@ -71,15 +75,24 @@ public final class Cosmetics {
         UUID id = player.getUUID();
         MinecraftServer server = player.server;
         DUE.put(id, server.getTickCount() + CosmeticsConfig.REFRESH_SECONDS.get() * 20);
-        if (!isEnabled() || TRYING_ON.contains(id) || !ASKING.add(id)) {
+        if (!isEnabled() || TRYING_ON.containsKey(id) || !ASKING.add(id)) {
             return;
         }
         source().outfitOf(id).whenCompleteAsync((answer, error) -> {
             ASKING.remove(id);
             // Not the entity that asked: a respawn meanwhile replaced it.
             ServerPlayer online = server.getPlayerList().getPlayer(id);
-            if (online != null && error == null && !TRYING_ON.contains(id)) {
-                answer.ifPresent(outfit -> dress(online, outfit));
+            if (online == null) {
+                return;
+            }
+            if (error != null || answer.isEmpty()) {
+                int misses = Math.min(LONGEST_WAIT, UNANSWERED.merge(id, 1, Integer::sum));
+                DUE.put(id, server.getTickCount() + misses * CosmeticsConfig.REFRESH_SECONDS.get() * 20);
+                return;
+            }
+            UNANSWERED.remove(id);
+            if (!TRYING_ON.containsKey(id)) {
+                dress(online, answer.get());
             }
         }, server);
     }
@@ -92,14 +105,16 @@ public final class Cosmetics {
     }
 
     public static void tryOn(ServerPlayer player, Outfit outfit) {
-        TRYING_ON.add(player.getUUID());
+        TRYING_ON.putIfAbsent(player.getUUID(), player.getData(ModAttachments.OUTFIT));
         dress(player, outfit);
     }
 
     /** Back to what the website says. */
     public static void endTryOn(ServerPlayer player) {
-        TRYING_ON.remove(player.getUUID());
-        dress(player, Outfit.NONE);
+        Outfit before = TRYING_ON.remove(player.getUUID());
+        if (before != null) {
+            dress(player, before);
+        }
         refresh(player);
     }
 
@@ -115,6 +130,7 @@ public final class Cosmetics {
     public static void onServerStarted(ServerStartedEvent event) {
         DUE.clear();
         ASKING.clear();
+        UNANSWERED.clear();
         TRYING_ON.clear();
         wasEnabled = isEnabled();
     }
@@ -131,9 +147,11 @@ public final class Cosmetics {
     public static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID id = event.getEntity().getUUID();
         DUE.remove(id);
-        if (TRYING_ON.remove(id)) {
+        UNANSWERED.remove(id);
+        Outfit before = TRYING_ON.remove(id);
+        if (before != null) {
             // What an admin put on is not saved with the player.
-            event.getEntity().setData(ModAttachments.OUTFIT, Outfit.NONE);
+            event.getEntity().setData(ModAttachments.OUTFIT, before);
         }
     }
 
@@ -158,6 +176,7 @@ public final class Cosmetics {
         if (isEnabled()) {
             server.getPlayerList().getPlayers().stream()
                     .filter(player -> DUE.computeIfAbsent(player.getUUID(), id -> server.getTickCount()) <= server.getTickCount())
+                    .sorted(Comparator.comparingInt(player -> DUE.get(player.getUUID())))
                     .limit(ASKED_AT_ONCE).toList().forEach(Cosmetics::refresh);
         }
     }

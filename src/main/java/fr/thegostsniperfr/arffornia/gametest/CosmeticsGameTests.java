@@ -142,6 +142,60 @@ public final class CosmeticsGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "platform", batch = ON, timeoutTicks = 400)
+    public static void theServerAsksByItself(GameTestHelper helper) {
+        ServerPlayer wearer = playerOn(helper);
+        WEBSITE.put(wearer.getUUID(), CompletableFuture.completedFuture(Optional.of(HAT)));
+
+        helper.startSequence()
+                .thenWaitUntil(() -> assertTold(helper, wearer, wearer, HAT, "dressed without a call"))
+                .thenExecute(() -> leaveServer(wearer))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", batch = ON, timeoutTicks = 100)
+    public static void anAnswerFromAnotherThreadIsAppliedLaterOnTheServerThread(GameTestHelper helper) {
+        ServerPlayer wearer = playerOn(helper), gone = playerOn(helper);
+        CompletableFuture<Optional<Outfit>> answer = new CompletableFuture<>(), tooLate = new CompletableFuture<>();
+        WEBSITE.put(wearer.getUUID(), answer);
+        WEBSITE.put(gone.getUUID(), tooLate);
+        Cosmetics.refresh(wearer);
+        Cosmetics.refresh(gone);
+        leaveServer(gone);
+
+        CompletableFuture.runAsync(() -> {
+            answer.complete(Optional.of(HAT));
+            tooLate.complete(Optional.of(HAT));
+        }).join();
+
+        helper.assertTrue(Cosmetics.shown(wearer).equals(Outfit.NONE), "the answering thread changes nothing itself");
+        helper.startSequence()
+                .thenWaitUntil(() -> assertTold(helper, wearer, wearer, HAT, "dressed by the server thread"))
+                .thenExecute(() -> {
+                    helper.assertTrue(Cosmetics.shown(gone).equals(Outfit.NONE), "who left is not dressed");
+                    leaveServer(wearer);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", batch = ON, timeoutTicks = 100)
+    public static void endingATryOnGivesBackTheOutfitWhileTheWebsiteIsSilent(GameTestHelper helper) {
+        ServerPlayer wearer = playerOn(helper);
+        websiteSays(wearer, HAT);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> assertTold(helper, wearer, wearer, HAT, "dressed"))
+                .thenExecute(() -> {
+                    WEBSITE.put(wearer.getUUID(), new CompletableFuture<>());
+                    Cosmetics.tryOn(wearer, BOTH);
+                    assertTold(helper, wearer, wearer, BOTH, "tried on");
+                    Cosmetics.endTryOn(wearer);
+                    assertTold(helper, wearer, wearer, HAT, "given back");
+                    leaveServer(wearer);
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = "platform", batch = ON, timeoutTicks = 100)
     public static void whatAnAdminPutsOnStaysUntilTheyEndIt(GameTestHelper helper) {
         ServerPlayer wearer = playerOn(helper);

@@ -66,7 +66,7 @@ public final class Pets {
                 continue;
             }
             Pet pet = PETS.compute(owner.getUUID(), (id, last) -> last != null && last.key.equals(key) ? last : Pet.of(key));
-            if (canFollow(owner)) {
+            if (canFollow(owner) && !isHighUp(level, owner)) {
                 pet.steps.tick(owner.position(), owner.getYRot(), (x, y, z) -> floor(level, x, y, z));
             } else {
                 pet.steps.putAway();
@@ -76,6 +76,11 @@ public final class Pets {
 
     private static boolean canFollow(Player owner) {
         return owner.isAlive() && !owner.isPassenger() && !owner.isFallFlying() && !owner.getAbilities().flying && !owner.isInWater() && !owner.isInLava();
+    }
+
+    /** The server does not say that another player flies, only where they are. */
+    private static boolean isHighUp(ClientLevel level, Player owner) {
+        return !owner.onGround() && level.noCollision(owner, owner.getBoundingBox().expandTowards(0, -DROP, 0));
     }
 
     private static double floor(ClientLevel level, double x, double y, double z) {

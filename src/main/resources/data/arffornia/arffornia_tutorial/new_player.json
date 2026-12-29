@@ -32,12 +32,8 @@
         "target": {"from": [2, 4, 2], "to": [32, 11, 28]}
       },
       {
-        "points": [[36, 33, 14], [31, 35, 18], [25, 36, 20]],
-        "look_at": [
-          17,
-          30,
-          -21
-        ],
+        "points": [[44, 30, 36], [36, 33, 41], [27, 35, 44]],
+        "look_at": [17, 28, -21],
         "seconds": 6,
         "caption": "tutorial.arffornia.new_player.preview.tower",
         "target": {"from": [8, 1, -33], "to": [27, 64, -16]}

@@ -162,7 +162,7 @@ class GoalReminderTest {
     @Test
     void aGoalToChooseGivesTheKeyThatSaysWhatToDo() {
         assertEquals(List.of(Component.translatable("hud.arffornia.target.what_now", Component.keybind("key.arffornia.help"))),
-                GoalReminder.of(CHOOSE, false, false, true, null, QUAY).notes());
+                GoalReminder.of(CHOOSE, false, false, true, null, QUAY).orHelp(CHOOSE.kind(), false).notes());
     }
 
     @Test

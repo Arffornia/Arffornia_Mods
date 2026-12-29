@@ -174,6 +174,11 @@ public final class MultiblockHologram {
         pinned = trigger;
     }
 
+    /** Whether a building plan is on screen, which says itself what to do. */
+    public static boolean isGuiding() {
+        return overlay != null;
+    }
+
     /** Whether the plate of a machine close by tells the blocks left one by one, in sight or just out of it. */
     public static boolean isListingParts() {
         ClientLevel level = Minecraft.getInstance().level;

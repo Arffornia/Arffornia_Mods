@@ -324,7 +324,7 @@ public final class TutorialParser {
         return List.copyOf(actions);
     }
 
-    /** A preview: 1 to 8 shots of 1 to 12 s, 40 s at most in all, each a glide through 2 or more points with a caption. */
+    /** A preview: 1 to 8 shots of 1 to 12 s, 40 s at most in all, each a glide through 2 or more points with a caption and the one thing it names. */
     private static void cameraTour(JsonElement element, String path) throws TutorialFormatException {
         JsonArray shots = array(element, path);
         if (shots.isEmpty() || shots.size() > MAX_TOUR_SHOTS) {
@@ -335,7 +335,7 @@ public final class TutorialParser {
             String at = path + "[" + i + "]";
             JsonObject shot = object(shots.get(i), at);
             for (String key : shot.keySet()) {
-                if (!Set.of("points", "look_at", "seconds", "caption").contains(key)) {
+                if (!Set.of("points", "look_at", "seconds", "caption", "target").contains(key)) {
                     throw new TutorialFormatException(at + "." + key + ": a shot has no argument '" + key + "'");
                 }
             }
@@ -356,6 +356,14 @@ public final class TutorialParser {
             total += seconds;
             if (shot.has("caption")) {
                 text(shot.get("caption"), at + ".caption");
+            }
+            if (shot.has("target")) {
+                JsonObject target = object(shot.get("target"), at + ".target");
+                if (!shot.has("caption") || !target.keySet().equals(Set.of("from", "to"))) {
+                    throw new TutorialFormatException(at + ".target: 'from' and 'to', two corners of the thing the shot's caption names");
+                }
+                position(target.get("from"), at + ".target.from");
+                position(target.get("to"), at + ".target.to");
             }
         }
         if (total > MAX_TOUR_SECONDS) {

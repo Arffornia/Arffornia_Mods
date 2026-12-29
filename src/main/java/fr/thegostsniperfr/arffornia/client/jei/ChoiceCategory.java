@@ -164,7 +164,7 @@ final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
         List<FormattedText> wrapped = wrapAll(text, width);
         while (wrapped.size() > lines && said.contains(" ")) {
             said = said.substring(0, said.lastIndexOf(' '));
-            wrapped = wrapAll(Component.literal(said + "…"), width);
+            wrapped = wrapAll(Component.translatable("gui.arffornia.ellipsis", said), width);
         }
         return wrapped.subList(0, Math.min(lines, wrapped.size()));
     }

@@ -13,8 +13,11 @@ record TitleLayout(float k, float width, float height, boolean small, int texel,
     /** Plate sizes in plate pixels: every tile and its visible thickness. */
     static final int PLATE_W = 74, PLATE_H = 64, DEPTH = 4;
     static final float MARGIN = 96;
-    /** The left column's scale against the design, held at its upper left corner. */
-    static final float COLUMN_SCALE = 0.92f, COLUMN_TOP = 62;
+    /**
+     * The left column's scale against the design; what it needs beside the menu for the longest yellow line; and the middle
+     * of its brand and texts under the small line that opens it. The last two in the column's own lengths.
+     */
+    private static final float COLUMN_SCALE = 0.92f, COLUMN_WIDTH = 900, COLUMN_MIDDLE = 156, COLUMN_GAP = 16;
     private static final int SMALL_WINDOW = 600;
     private static final Object[][] RINGED = {
             { "single", 0, -72 }, { "mile", 62, -36 }, { "mods", 62, 36 }, { "options", 0, 72 }, { "quit", -62, 36 }, { "news", -62, -36 } };
@@ -43,6 +46,20 @@ record TitleLayout(float k, float width, float height, boolean small, int texel,
     /** The least physical pixels an em of a text whose size in a small window would be unreadable; no floor in others. */
     float atLeast(float physicalPixels) {
         return small ? physicalPixels : 0;
+    }
+
+    /** The left corner of the leftmost tiles. */
+    float menuLeft() {
+        return tiles().stream().map(t -> t.x() - t.w() / 2).min(Float::compare).orElseThrow();
+    }
+
+    float columnScale() {
+        return Math.min(COLUMN_SCALE, (menuLeft() - MARGIN - COLUMN_GAP) / COLUMN_WIDTH);
+    }
+
+    /** The height of the small line over the wordmark. Like the launcher's home, the column is centred on the height of the main button. */
+    float columnTop() {
+        return menuY - COLUMN_MIDDLE * columnScale();
     }
 
     List<Tile> tiles() {

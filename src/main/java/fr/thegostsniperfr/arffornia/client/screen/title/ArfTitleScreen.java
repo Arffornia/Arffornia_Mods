@@ -38,8 +38,8 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Arffornia's title screen (spec 007): seven block plates with a small stage each, over one of four places that take turns,
  * the wordmark, the server's MOTD of the day as vanilla's splash and keyboard navigation. The places and stages are
- * pictures baked by Arffornia_Assets {@code concepts/game-menu-2}; the layout is {@link TitleLayout}'s. The orange plate is
- * the one Enter presses. With vanilla's panorama speed at 0 (accessibility options) nothing moves.
+ * pictures baked by Arffornia_Assets {@code concepts/game-menu-2}; the layout is {@link TitleLayout}'s. The plate with the
+ * orange line is the chosen one; Enter presses Play when none is. With vanilla's panorama speed at 0 (accessibility options) nothing moves.
  */
 public class ArfTitleScreen extends Screen {
     static final String TEST_CLOCK = "arffornia.screens.testClock";
@@ -64,7 +64,8 @@ public class ArfTitleScreen extends Screen {
     private TitleLayout layout;
     private Bar bar;
     private String current = "play";
-    private boolean byKeyboard;
+    /** What marks {@link #current} on the screen: the mouse over it, or the keyboard. Without either Play is only what Enter presses. */
+    private boolean pointed, byKeyboard;
     private boolean cursorHidden;
     /** The first frame drawn, and whether it was behind the fading loading window. */
     private long shownAt;
@@ -73,7 +74,6 @@ public class ArfTitleScreen extends Screen {
     private ClientConfig.TitlePlace place = ClientConfig.TITLE_PLACE.get();
     @Nullable private ClientConfig.TitlePlace leaving;
     private double lastMouseX = Double.NaN, lastMouseY = Double.NaN;
-    private float splashLeft;
 
     public ArfTitleScreen() {
         super(Component.translatable("gui.arffornia.title.narration"));
@@ -107,6 +107,7 @@ public class ArfTitleScreen extends Screen {
             @Nullable ArfforniaApiDtos.ProgressionState progression) {
         if (shownPlace != null) place = shownPlace;
         if (selected != null) current = selected;
+        pointed = selected != null && !keyboard;
         byKeyboard = keyboard;
         status.pretend(state, progression);
     }
@@ -116,6 +117,8 @@ public class ArfTitleScreen extends Screen {
         if (status == null) status = new TitleStatus(minecraft, motdStore, newsStore);
         layout = TitleLayout.of(minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight());
         bar = null;
+        // Other tiles, or none, are under the resting mouse after a resize or another screen.
+        if (!byKeyboard) point(Double.isNaN(lastMouseX) ? Optional.empty() : tileUnderMouse());
         // The loading window stays a second longer: long enough to have the place ready when it fades.
         TitleTextures.prepare(file(place));
         if (minecraft.getOverlay() != null && System.getProperty(TitleScenery.MENU_READY) == null) {
@@ -165,7 +168,7 @@ public class ArfTitleScreen extends Screen {
             lastMouseY = mouseY;
             if (!cursorHidden) {
                 byKeyboard = false;
-                current = at(mouseX, mouseY).orElse("play");
+                point(at(mouseX, mouseY));
             }
         }
     }
@@ -176,7 +179,7 @@ public class ArfTitleScreen extends Screen {
             Optional<String> hit = at(mouseX, mouseY);
             if (hit.isPresent()) {
                 byKeyboard = false;
-                current = hit.get();
+                point(hit);
                 activate(current);
                 return true;
             }
@@ -211,8 +214,24 @@ public class ArfTitleScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    private Optional<String> tileUnderMouse() {
+        var window = minecraft.getWindow();
+        double toPixels = (double) window.getWidth() / window.getScreenWidth();
+        return layout.tileAt(minecraft.mouseHandler.xpos() * toPixels / layout.k(), minecraft.mouseHandler.ypos() * toPixels / layout.k()).map(Tile::id);
+    }
+
+    private void point(Optional<String> under) {
+        pointed = under.isPresent();
+        current = under.orElse("play");
+    }
+
+    private boolean chosen(String id) {
+        return (pointed || byKeyboard) && id.equals(current);
+    }
+
     private void takeKeyboard() {
         byKeyboard = true;
+        pointed = false;
         if (!cursorHidden) {
             cursorHidden = true;
             GLFW.glfwSetInputMode(minecraft.getWindow().getWindow(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_HIDDEN);
@@ -316,7 +335,7 @@ public class ArfTitleScreen extends Screen {
         TitleScenery.veil(c, layout, 1);
         TitleScenery.dust(c, layout, t);
         drawMenu(c, now, t, opened);
-        TitleScenery.column(c, () -> {
+        TitleScenery.column(c, layout, () -> {
             drawBrand(c, splash, t, opened);
             drawInfo(c);
         });
@@ -336,7 +355,7 @@ public class ArfTitleScreen extends Screen {
         List<String> ids = new ArrayList<>(TitleNavigation.SWITCH);
         layout.tiles().forEach(tile -> ids.add(tile.id()));
         for (String id : ids) {
-            float goal = id.equals(current) ? 1 : 0;
+            float goal = chosen(id) ? 1 : 0;
             hover.merge(id, goal, (was, to) -> instant() ? to : was + (to - was) * (1 - (float) Math.exp(-dt * 16)));
         }
         float[] goal = { 0, 0 };
@@ -385,7 +404,7 @@ public class ArfTitleScreen extends Screen {
             if (arrival(tiles.indexOf(tile), opened) > 0) new TitlePlate(c, tile.x(), tile.y(), TitleLayout.PLATE_W, TitleLayout.PLATE_H, u, TitlePlate.Look.STONE).shadow();
         }
         List<Tile> order = new ArrayList<>(tiles);
-        order.sort(Comparator.<Tile, Boolean>comparing(tile -> tile.id().equals(current)).thenComparing(Tile::y));
+        order.sort(Comparator.<Tile, Boolean>comparing(tile -> chosen(tile.id())).thenComparing(Tile::y));
         for (Tile tile : order) {
             float arrival = arrival(tiles.indexOf(tile), opened);
             if (arrival > 0) drawTile(c, tile, now, t, arrival);
@@ -397,12 +416,12 @@ public class ArfTitleScreen extends Screen {
     }
 
     private void drawTile(TitleCanvas c, Tile tile, long now, float t, float arrival) {
-        boolean on = tile.id().equals(current), play = tile.play(), off = play && status.serverState() == TitleStatus.Server.OFFLINE;
+        boolean on = chosen(tile.id()), play = tile.play(), off = play && status.serverState() == TitleStatus.Server.OFFLINE;
         float u = layout.unit(), v = u / 4, hovered = hover.getOrDefault(tile.id(), 0f), pressed = on ? 1 - TitleScenery.clamp((now - pressedAt) / 160f, 0, 1) : 0;
         // Plates move by whole plate pixels.
         int rise = Math.round(2 * hovered * (1 - pressed) - 3 * pressed - (1 - overshoot(arrival)) * 12);
         float y = tile.y() - rise * u, top = y - tile.h() / 2;
-        TitlePlate.Look look = off ? on ? TitlePlate.Look.OFF_CHOSEN : TitlePlate.Look.OFF : on ? TitlePlate.Look.CHOSEN : play ? TitlePlate.Look.PLAY : TitlePlate.Look.STONE;
+        TitlePlate.Look look = off ? on ? TitlePlate.Look.OFF_CHOSEN : TitlePlate.Look.OFF : on ? TitlePlate.Look.CHOSEN : TitlePlate.Look.STONE;
         TitlePlate plate = new TitlePlate(c, tile.x(), y, TitleLayout.PLATE_W, TitleLayout.PLATE_H, u, look);
         if (on && byKeyboard) plate.ring(TitleLayout.DEPTH + rise, INK);
         plate.base(TitleLayout.DEPTH + rise);
@@ -533,28 +552,28 @@ public class ArfTitleScreen extends Screen {
         if (text.isEmpty()) return null;
         int measured = 48;
         SplashLayout splash = SplashLayout.of(text, s -> TitleCanvas.physicalWidth(s, TitleCanvas.DISPLAY, measured) / measured);
-        splashPicture.prepare(g, splash.lines(), Math.max(8, Math.round(splash.size() * TitleLayout.COLUMN_SCALE * layout.k())));
+        splashPicture.prepare(g, splash.lines(), Math.max(8, Math.round(splash.size() * layout.columnScale() * layout.k())));
         return splash;
     }
 
     private void drawBrand(TitleCanvas c, @Nullable SplashLayout splash, float t, float opened) {
         int[] word = TitleTextures.art().word();
-        TitleScenery.brand(c, layout, tr("gui.arffornia.brand.eyebrow", TitleBrand.SEASON), word, TitleTextures::id);
-        splashLeft = 0;
+        String eyebrow = tr("gui.arffornia.brand.eyebrow", TitleBrand.SEASON);
+        TitleScenery.brand(c, layout, eyebrow, word, TitleTextures::id);
         if (splash == null) return;
-        float cx = TitleScenery.splashX(word), cy = TitleScenery.splashY(splash.drop());
-        splashLeft = cx - splash.halfWidth();
+        float[] centre = splash.centre(layout, word,
+                c.trackedWidth(eyebrow, TitleCanvas.DISPLAY, TitleScenery.EYEBROW, layout.atLeast(TitleScenery.EYEBROW_LEAST), TitleScenery.EYEBROW_TRACKING));
         float alpha = instant() ? 1 : TitleScenery.clamp((opened - 0.9f) / 0.3f, 0, 1), pulse = still() ? 1 : SplashLayout.pulse(t);
-        splashPicture.draw(c, c.x(cx), c.y(cy), pulse, alpha);
+        splashPicture.draw(c, c.x(centre[0]), c.y(centre[1]), pulse, alpha);
     }
 
     private void drawInfo(TitleCanvas c) {
-        float x = TitleLayout.MARGIN, y = 292, size = 25, min = layout.atLeast(12);
+        float x = TitleLayout.MARGIN, y = layout.columnTop() + 230, size = 25, min = layout.atLeast(12);
         c.rect(x, y - 40, 64, 4, ORANGE);
         c.text(label(current), TitleCanvas.DISPLAY, 42, 0, x, y, INK, Align.LEFT, 0, TEXT_SHADOW);
-        // In a tiny window the lines, held at a readable size, would run into the yellow line.
+        // In a tiny window the lines, held at a readable size, would run into each other.
         if (layout.k() < 0.4f) return;
-        float room = (splashLeft == 0 ? 700 : splashLeft) - x - 12, lineY = y + 48;
+        float room = Math.min(700, (layout.menuLeft() - x) / layout.columnScale() - 24), lineY = y + 48;
         for (String paragraph : help(current)) {
             for (String line : TextWrap.wrap(paragraph, s -> c.width(s, TitleCanvas.BODY, size, min), room, 2)) {
                 c.text(line, TitleCanvas.BODY, size, min, x, lineY, INK, Align.LEFT, 0, TEXT_SHADOW);
@@ -592,7 +611,7 @@ public class ArfTitleScreen extends Screen {
         for (String id : TitleNavigation.SWITCH) {
             float x = bar.left(id), w = bar.width(id), cx = x + bar.h() / 2;
             if (w == 0) continue;
-            boolean on = id.equals(current);
+            boolean on = chosen(id);
             if (on) {
                 TitleScenery.block(c, x, bar.y(), w, bar.h(), LIT);
                 if (byKeyboard) frame(c, x - 5, bar.y() - 5, w + 10, bar.h() + 10);

@@ -5,9 +5,9 @@ package fr.thegostsniperfr.arffornia.client.screen.title;
  * stage stands between {@link #base} and {@link #lip}. Lengths are plate pixels, {@code u} design pixels each.
  */
 record TitlePlate(TitlePen pen, float cx, float cy, float w, float h, float u, Look look) {
-    /** What a tile looks like: a thin orange line marks Play and the chosen tile, lighter stone the chosen one. */
+    /** What a tile looks like: a thin orange line and lighter stone mark the chosen one. */
     enum Look {
-        STONE(false, false, false), CHOSEN(true, true, false), PLAY(true, false, false), OFF(false, false, true), OFF_CHOSEN(false, true, true);
+        STONE(false, false, false), CHOSEN(true, true, false), OFF(false, false, true), OFF_CHOSEN(true, true, true);
 
         private final boolean orange, light, grey;
 

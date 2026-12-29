@@ -18,7 +18,9 @@ final class TitleScenery {
     /** Outline, face, light edge, dark edge of the small raised blocks. */
     static final int[] KEY = { 0xff100a12, 0xff33273a, 0xff75637d, 0xff1f1722 }, LIT = { 0xff2a1002, 0xffff8a26, 0xffffd79a, 0xffb84f04 };
     static final String WORD = "word.png";
-    private static final float WORD_TOP = TitleLayout.COLUMN_TOP + 45, WORD_HEIGHT = 92;
+    /** The brand: the wordmark under the small line over it, and that line's size, letter spacing and start after its chevrons. */
+    static final float WORD_DOWN = 45, EYEBROW = 22, EYEBROW_LEAST = 11, EYEBROW_TRACKING = 0.12f, EYEBROW_RIGHT = 58;
+    private static final float WORD_HEIGHT = 92;
 
     /** The texture of a file of {@code textures/gui/title/menu/}, 0 when it is not there. */
     interface Pictures {
@@ -91,9 +93,10 @@ final class TitleScenery {
     static void veil(TitlePen c, TitleLayout layout, float strength) {
         if (strength <= 0) return;
         float w = layout.width(), h = layout.height(), m = layout.menuX() - 440;
-        c.gradient(0, 0, w, 420, night(0.76f * strength), night(0), false);
-        c.glow(0, 180, 860, NIGHT, 0.5f * strength);
-        c.glow(280, 340, 520, NIGHT, 0.74f * strength);
+        float middle = layout.menuY();
+        c.gradient(0, 0, 1000, h, night(0.5f * strength), night(0), true);
+        c.glow(240, middle, 760, NIGHT, 0.56f * strength);
+        c.glow(420, middle, 520, NIGHT, 0.44f * strength);
         c.gradient(m - 260, 0, 420, h, night(0), night(0.36f * strength), true);
         c.gradient(m + 160, 0, w - m - 160, h, night(0.36f * strength), night(0.42f * strength), true);
         c.gradient(0, h - 220, w, 220, night(0), night(0.9f * strength), false);
@@ -113,30 +116,23 @@ final class TitleScenery {
     }
 
     /** Runs {@code draw} at the left column's scale. */
-    static void column(TitlePen c, Runnable draw) {
-        c.scaled(TitleLayout.MARGIN, TitleLayout.COLUMN_TOP, TitleLayout.COLUMN_SCALE, draw);
+    static void column(TitlePen c, TitleLayout layout, Runnable draw) {
+        c.scaled(TitleLayout.MARGIN, layout.columnTop(), layout.columnScale(), draw);
     }
 
     /** The chevrons, the line over the wordmark and the wordmark. In the {@link #column}. */
     static void brand(TitlePen c, TitleLayout layout, String eyebrow, int[] word, Pictures pictures) {
-        float x = TitleLayout.MARGIN, y = TitleLayout.COLUMN_TOP;
-        for (int i = 0; i < 3; i++) c.poly(ORANGE, x + i * 14 + 8, y - 8, x + i * 14 + 17, y - 8, x + i * 14 + 8, y + 8, x + i * 14 - 1, y + 8);
-        c.text(eyebrow, TitlePen.DISPLAY, 22, layout.atLeast(11), x + 58, y, AMBER, Align.LEFT, 0.12f, 0);
-        c.glow(x + 625, y + 210, 340, NIGHT, 0.86f);
-        c.image(pictures.id(WORD), x - 3, WORD_TOP, wordWidth(word), WORD_HEIGHT, 1);
+        float x = TitleLayout.MARGIN, y = layout.columnTop();
+        // In a tiny window this line, held at a readable size, would run into the tiles.
+        boolean fits = layout.k() >= 0.3f;
+        for (int i = 0; fits && i < 3; i++) c.poly(ORANGE, x + i * 14 + 8, y - 8, x + i * 14 + 17, y - 8, x + i * 14 + 8, y + 8, x + i * 14 - 1, y + 8);
+        if (fits) c.text(eyebrow, TitlePen.DISPLAY, EYEBROW, layout.atLeast(EYEBROW_LEAST), x + EYEBROW_RIGHT, y, AMBER, Align.LEFT, EYEBROW_TRACKING, 0);
+        c.glow(x + wordWidth(word), y - 20, 300, NIGHT, 0.7f);
+        c.image(pictures.id(WORD), x - 3, y + WORD_DOWN, wordWidth(word), WORD_HEIGHT, 1);
     }
 
-    private static float wordWidth(int[] word) {
+    static float wordWidth(int[] word) {
         return WORD_HEIGHT * word[0] / word[1];
-    }
-
-    /** The centre of the yellow line: under the last A, its raised end just below the letters. */
-    static float splashX(int[] word) {
-        return TitleLayout.MARGIN - 3 + wordWidth(word) - WORD_HEIGHT * 0.96f / 2;
-    }
-
-    static float splashY(float drop) {
-        return WORD_TOP + WORD_HEIGHT + drop;
     }
 
     /** A raised block with one pixel cut at each corner, like the game's buttons. */

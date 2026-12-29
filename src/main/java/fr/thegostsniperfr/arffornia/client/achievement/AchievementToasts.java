@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.achievement;
 
+import fr.thegostsniperfr.arffornia.client.help.Followed;
 import fr.thegostsniperfr.arffornia.network.ClientboundAchievementToastPacket;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -17,6 +18,9 @@ public final class AchievementToasts {
     }
 
     public static void offer(ClientboundAchievementToastPacket packet) {
+        if (packet.kind() == ClientboundAchievementToastPacket.Kind.QUEST) {
+            Followed.questDone(packet.title());
+        }
         QUEUE.addLast(packet);
         tick();
     }

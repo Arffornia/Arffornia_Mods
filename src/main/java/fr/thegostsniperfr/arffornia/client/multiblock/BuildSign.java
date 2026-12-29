@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.multiblock;
 
+import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfPlate;
@@ -34,7 +35,7 @@ final class BuildSign {
     }
 
     enum Tone {
-        PLAIN(ArfPlate.EDGE, ArfPlate.SOFT), WRONG(ArfPlate.EDGE_WRONG, ArfPlate.SOFT_WRONG), DONE(ArfPlate.EDGE_DONE, ArfPlate.SOFT_DONE);
+        PLAIN(ArfPlate.EDGE, ArfPlate.SOFT), WRONG(ArfPlate.EDGE_WRONG, ArfPlate.SOFT_WRONG), DONE(BrandPaint.ORANGE, ArfPlate.SOFT_DONE);
 
         final int edge;
         final int soft;

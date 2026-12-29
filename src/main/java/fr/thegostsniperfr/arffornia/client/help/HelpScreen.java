@@ -17,6 +17,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.StringUtil;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -35,6 +38,7 @@ public final class HelpScreen extends FitScreen {
     private static final int MAX_QUESTION = 60;
     private static final int ANSWER = 24;
     private static final int ANSWERS = 5;
+    private static final int SHOWN = 3;
     private static final int PAD = 12;
     private static final int HEAD = 78;
     private static final int ROW = 40;
@@ -99,17 +103,26 @@ public final class HelpScreen extends FitScreen {
         return new ToastClearance.Area(left(), top(), W, H);
     }
 
-    private static Component showMe() {
-        return Component.translatable("gui.arffornia.next.show_me");
+    private static Component label(Row row) {
+        return Component.translatable(row.isFollowed() ? "gui.arffornia.next.read_again" : "gui.arffornia.next.show_me");
+    }
+
+    private static Component drop() {
+        return Component.translatable("gui.arffornia.next.drop");
     }
 
     private int rowY(int i) {
         return top() + HEAD + i * (ROW + GAP);
     }
 
-    private int[] button(int i) {
-        int w = BrandPaint.buttonWidth(showMe());
+    private int[] button(int i, Row row) {
+        int w = BrandPaint.buttonWidth(label(row));
         return new int[] {left() + W - PAD - 8 - w, rowY(i) + (ROW - BUTTON_H) / 2, w, BUTTON_H};
+    }
+
+    private int[] dropButton(int i, Row row) {
+        int w = BrandPaint.buttonWidth(drop());
+        return new int[] {button(i, row)[0] - 4 - w, rowY(i) + (ROW - BUTTON_H) / 2, w, BUTTON_H};
     }
 
     private static boolean inside(double x, double y, int[] box) {
@@ -129,11 +142,12 @@ public final class HelpScreen extends FitScreen {
         }
         ArfKit.text(g, title, ArfKit.Font.DISPLAY, 14, x + PAD, y + 40, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         Component lead = steps.isEmpty() ? Component.translatable("gui.arffornia.next.loading")
-                : Component.translatable("gui.arffornia.next.lead", KeyText.key(TutorialKeys.HELP.getName()));
+                : Component.translatable("gui.arffornia.next.lead", KeyText.key(TutorialKeys.HELP.getName()), KeyText.key(TutorialKeys.MENU.getName()));
         ArfKit.text(g, ArfKit.fit(lead, ArfKit.Font.BODY, BrandPaint.SIZE, W - 2 * PAD), ArfKit.Font.BODY, BrandPaint.SIZE, x + PAD, y + 59,
                 BrandPaint.MUTED, TutorialPaint.Align.LEFT);
-        for (int i = 0; i < steps.size(); i++) {
-            row(g, steps.get(i), i, mouseX, mouseY);
+        List<Row> rows = rows();
+        for (int i = 0; i < rows.size(); i++) {
+            row(g, rows.get(i), i, mouseX, mouseY);
         }
     }
 
@@ -188,31 +202,64 @@ public final class HelpScreen extends FitScreen {
             return true;
         }
         if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && !answers.isEmpty()) {
-            open(answers.getFirst().show(), answers.getFirst().arg());
+            open(answers.getFirst());
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    private void open(NextStep.Show show, String arg) {
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+    private void open(HelpSearch.Entry answer) {
+        open(Component.translatable("gui.arffornia.howto.as_typed", answer.title()), HelpIndex.how(answer), answer.show(), answer.arg());
+    }
+
+    /** Opens it and, when it leaves something to do, keeps it on the goal line for when its page is closed. */
+    private void open(Component name, @Nullable Component how, NextStep.Show show, String arg) {
+        click();
+        // The item a goal waits for is on the goal line already, with a count that stays right.
+        boolean isOnGoalLine = show == NextStep.Show.RECIPE && steps.stream().anyMatch(step -> step.show() == show && step.arg().equals(arg));
+        if (Followed.isToBeDone(show, arg) && !isOnGoalLine) {
+            Followed.follow(new Followed(name, how, show, arg));
+        }
         ShowMe.open(show, arg);
     }
 
-    private void row(GuiGraphics g, NextStep step, int i, int mouseX, int mouseY) {
+    private void click() {
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+    }
+
+    /** What the player picked earlier comes first; the ideas of the moment follow, without a second line for it. */
+    private List<Row> rows() {
+        Followed followed = Followed.current();
+        Stream<Row> ideas = steps.stream().filter(step -> followed == null || !step.title().getString().equals(followed.title().getString()))
+                .map(step -> new Row(step.icon(), step.title(), step.why(), step.show(), step.arg(), false));
+        Stream<Row> picked = followed == null ? Stream.empty() : Stream.of(new Row(new ItemStack(Items.WRITABLE_BOOK), followed.title(),
+                followed.how() == null ? Component.translatable("gui.arffornia.next.followed.why") : KeyText.expand(followed.how()), followed.show(), followed.arg(), true));
+        return Stream.concat(picked, ideas).limit(SHOWN).toList();
+    }
+
+    private record Row(ItemStack icon, Component title, Component why, NextStep.Show show, String arg, boolean isFollowed) {
+    }
+
+    private void row(GuiGraphics g, Row step, int i, int mouseX, int mouseY) {
         int x = left() + PAD;
         int y = rowY(i);
-        int[] b = button(i);
+        int[] b = button(i, step);
+        int[] d = dropButton(i, step);
         BrandPaint.row(g, x, y, W - 2 * PAD, ROW, i == 0, false);
         BrandPaint.tile(g, x + 8, y + (ROW - 24) / 2f, 24, i == 0, step.icon());
         int textX = x + 40;
-        int textW = b[0] - 8 - textX;
+        int textW = (step.isFollowed() ? d[0] : b[0]) - 8 - textX;
         List<FormattedText> name = ArfKit.wrap(KeyText.expand(step.title()), ArfKit.Font.DISPLAY, 10, textW, 2);
-        List<FormattedText> why = ArfKit.wrap(step.why(), ArfKit.Font.BODY, BrandPaint.SIZE, textW, 3 - name.size());
+        boolean isTooLong = TutorialPaint.wrap(KeyText.expand(step.why()), "body", BrandPaint.SIZE, textW, 9).size() > 3 - name.size();
+        List<FormattedText> why = ArfKit.wrap(step.isFollowed() && isTooLong ? Component.translatable("gui.arffornia.next.followed.why") : KeyText.expand(step.why()), ArfKit.Font.BODY, BrandPaint.SIZE,
+                textW, 3 - name.size());
         float textY = y + (ROW - 2 - name.size() * 10 - why.size() * 10) / 2f;
         TutorialPaint.lines(g, name, 10, 10, textX, textY, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         TutorialPaint.lines(g, why, BrandPaint.SIZE, 10, textX, textY + 2 + name.size() * 10, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
-        BrandPaint.button(g, b[0], b[1], b[2], b[3], showMe(), i == 0, inside(mouseX, mouseY, b), true);
+        BrandPaint.button(g, b[0], b[1], b[2], b[3], label(step), i == 0, inside(mouseX, mouseY, b), true);
+        if (step.isFollowed()) {
+            BrandPaint.button(g, d[0], d[1], d[2], d[3], drop(), false, inside(mouseX, mouseY, d), true);
+        }
     }
 
     @Override
@@ -220,15 +267,22 @@ public final class HelpScreen extends FitScreen {
         if (!question.isBlank()) {
             for (int i = 0; button == 0 && i < answers.size(); i++) {
                 if (inside(mouseX, mouseY, answerBox(i))) {
-                    open(answers.get(i).show(), answers.get(i).arg());
+                    open(answers.get(i));
                     return true;
                 }
             }
             return super.fitClicked(mouseX, mouseY, button);
         }
-        for (int i = 0; button == 0 && i < steps.size(); i++) {
+        List<Row> rows = rows();
+        for (int i = 0; button == 0 && i < rows.size(); i++) {
+            Row row = rows.get(i);
+            if (row.isFollowed() && inside(mouseX, mouseY, dropButton(i, row))) {
+                click();
+                Followed.follow(null);
+                return true;
+            }
             if (inside(mouseX, mouseY, new int[] {left() + PAD, rowY(i), W - 2 * PAD, ROW})) {
-                open(steps.get(i).show(), steps.get(i).arg());
+                open(row.title(), row.isFollowed() ? Followed.current().how() : row.why(), row.show(), row.arg());
                 return true;
             }
         }

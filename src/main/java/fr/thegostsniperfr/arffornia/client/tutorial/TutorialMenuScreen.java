@@ -65,6 +65,8 @@ public class TutorialMenuScreen extends FitScreen {
     private Component disabledTooltip;
     private int contentHeight = Integer.MAX_VALUE / 2;
     private int anchoredTop = -1;
+    /** Whether {@link #contentHeight} is that of the rows, and not of the line shown while they load. */
+    private boolean isMeasured;
 
     public TutorialMenuScreen(@Nullable ClientboundTutorialMenuPacket data, String tab) {
         super(Component.translatable("gui.arffornia.tutorial.menu.title"));
@@ -115,7 +117,7 @@ public class TutorialMenuScreen extends FitScreen {
         TutorialClient.report("screen_opened", "tutorial_menu");
     }
 
-    void update(ClientboundTutorialMenuPacket packet) {
+    public void update(ClientboundTutorialMenuPacket packet) {
         data = packet;
         if (!packet.tab().isEmpty() && TABS.contains(packet.tab())) {
             tab = packet.tab();
@@ -141,7 +143,7 @@ public class TutorialMenuScreen extends FitScreen {
      */
     private int top() {
         int centred = Math.max(8, (height - panelH()) / 2);
-        if (anchoredTop < 0 && data != null && contentHeight < Integer.MAX_VALUE / 4) {
+        if (anchoredTop < 0 && isMeasured) {
             anchoredTop = centred;
         }
         return anchoredTop >= 0 ? anchoredTop : centred;
@@ -243,6 +245,7 @@ public class TutorialMenuScreen extends FitScreen {
         };
         g.disableScissor();
         contentHeight = contentH;
+        isMeasured = data != null;
         listBottom = bottom() - 12;
         final int visibleBottom = listBottom;
         List<Button> listButtons = new ArrayList<>(buttons.subList(firstListButton, buttons.size()));
@@ -331,7 +334,7 @@ public class TutorialMenuScreen extends FitScreen {
         int textX = x + 8 + 24 + 7;
         int textW = x + w - PAD - buttonsW - 8 - textX;
         String status = current ? "playing" : row.status();
-        int statusColour = done && !current ? BrandPaint.TEAL : "paused".equals(status) || current ? BrandPaint.ACCENT : BrandPaint.MUTED;
+        int statusColour = done && !current ? BrandPaint.TEXT : "paused".equals(status) || current ? BrandPaint.ACCENT : BrandPaint.MUTED;
         Component meta = Component.translatable(row.world() ? "gui.arffornia.tutorial.menu.meta_world" : "gui.arffornia.tutorial.menu.meta",
                 minutes(row.minutes()), Component.translatable("gui.arffornia.tutorial.status." + status)
                         .withStyle(st -> st.withColor(statusColour & 0xFFFFFF)));
@@ -382,7 +385,7 @@ public class TutorialMenuScreen extends FitScreen {
         float titleW = ArfKit.text(g, ArfKit.fit(row.title(), ArfKit.Font.DISPLAY, titleSize, textW - tagW), ArfKit.Font.DISPLAY, titleSize, textX, y + titleTop,
                 BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         if (showNew) {
-            BrandPaint.badge(g, tag, (int) Math.ceil(textX + titleW + 4), y + titleTop - 1, BrandPaint.TEAL, BrandPaint.TEAL);
+            BrandPaint.badge(g, tag, (int) Math.ceil(textX + titleW + 4), y + titleTop - 1, BrandPaint.GOLD, BrandPaint.ORANGE);
         }
         float ty = y + metaTop + ArfKit.lines(g, metaLines, BrandPaint.SIZE, 11, textX, y + metaTop, BrandPaint.MUTED);
         if (hasSteps) {
@@ -391,7 +394,7 @@ public class TutorialMenuScreen extends FitScreen {
             int barW = (int) Math.min(wide() ? 140 : 70, textW - stepsW - 6);
             float k = Math.max(0, row.step() - 1) / (float) row.steps();
             if (barW >= 24) {
-                BrandPaint.bar(g, textX, ty + 4, barW, 3, k, false);
+                BrandPaint.bar(g, textX, ty + 4, barW, 3, k);
                 ArfKit.text(g, steps, ArfKit.Font.DISPLAY, BrandPaint.SIZE, textX + barW + 5, ty + 1, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
             } else {
                 ArfKit.text(g, steps, ArfKit.Font.DISPLAY, BrandPaint.SIZE, textX, ty + 1, BrandPaint.MUTED, TutorialPaint.Align.LEFT);
@@ -566,7 +569,7 @@ public class TutorialMenuScreen extends FitScreen {
         y += 12;
         boolean compact = ClientConfig.TUTORIAL_COMPACT.get();
         y = toggle(g, mouseX, mouseY, x, y, w, Component.translatable("gui.arffornia.tutorial.settings.compact"),
-                Component.translatable("gui.arffornia.tutorial.settings.compact.line", KeyText.bracket(TutorialKeys.HINT.getTranslatedKeyMessage())), compact,
+                Component.translatable("gui.arffornia.tutorial.settings.compact.line", KeyText.cap(TutorialKeys.HINT.getTranslatedKeyMessage())), compact,
                 () -> ClientConfig.TUTORIAL_COMPACT.set(!compact));
         y += 6;
         ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.settings.keys"), ArfKit.Font.UI, BrandPaint.SIZE, x, y, BrandPaint.ACCENT,

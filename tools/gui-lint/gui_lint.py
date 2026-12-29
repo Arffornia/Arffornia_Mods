@@ -35,6 +35,7 @@ clickable targets. Checks, with the rule they implement:
   P0  toast-cover   GUI-02  a toast (ours: tips, notices, achievements) or the tutorial tracker over a widget, button or slot of the open screen:
                             the container and kit screens are shot under a tip and an achievement toast; each must be
                             drawn clear or recorded as waiting, and both drawn where there is room (1080p, scale 1-2)
+  P0  one-sided-border    a coloured line on one side only of a panel or card: a border goes all round
   P0  slot-border   GUI-05  two slots side by side whose borders add up: they share one line, like the vanilla inventory's, or
                             stand apart. Counts the kit's slots and any slot-sized fill drawn by hand
       target-size   GUI-14  a clickable box under 24x24 px at GUI scale 2 (12x12 GUI px)
@@ -52,7 +53,7 @@ from collections import defaultdict
 from PIL import Image
 
 P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing", "scroll-clip", "text-centre", "glyph-raster",
-      "glyph-ink", "toast-cover", "slot-border"]
+      "glyph-ink", "toast-cover", "slot-border", "one-sided-border"]
 HUD_KINDS = {"panel", "card", "chip", "keycap", "badge"}
 VANILLA_HUD_HALF = 121
 VANILLA_HUD_H = 59
@@ -390,6 +391,28 @@ def slot_borders(layout, boxes, report):
                     report("slot-border", b, f"{gap:.2f} px from the slot before it: two borders side by side (share one line, -1, or leave 1 or more)")
 
 
+def one_sided_borders(boxes, report):
+    """A coloured rule down one side of a panel or a card: a border goes all round, thin, or is not there."""
+    def hue(b):
+        r, g, blue, a = argb(b["bg"])
+        return (r, g, blue) if a >= 0x80 and max(r, g, blue) - min(r, g, blue) >= 90 else None
+
+    rules = [b for b in boxes if b["kind"] == "fill" and b["w"] <= 4 and b["h"] >= 8 and hue(b)]
+    for frame in boxes:
+        if frame["kind"] not in ("panel", "card", "tracker") or frame["w"] < 30:
+            continue
+        for rule in rules:
+            if not frame["y"] - 1 <= rule["y"] or bottom(rule) > bottom(frame) + 1 or rule["h"] < 0.6 * frame["h"]:
+                continue
+            is_left, is_right = abs(rule["x"] - frame["x"]) <= 1, abs(right(rule) - right(frame)) <= 1
+            if not is_left and not is_right:
+                continue
+            far = [o for o in rules if o["bg"] == rule["bg"] and abs(o["h"] - rule["h"]) <= 6 and abs(o["y"] - rule["y"]) <= 6
+                   and (abs(right(o) - right(frame)) <= 1 if is_left else abs(o["x"] - frame["x"]) <= 1)]
+            if not far:
+                report("one-sided-border", rule, f"a coloured line on the {'left' if is_left else 'right'} side only of a {frame['kind']}")
+
+
 def check(layout, image):
     screen_w, screen_h, scale = layout["guiWidth"], layout["guiHeight"], layout["guiScale"]
     boxes = [clipped(b) for b in layout["boxes"] if visible(b)]
@@ -491,7 +514,7 @@ def check(layout, image):
             elif b["kind"] in ("texture", "item") and b["order"] > a["order"] and intersection(a, b) > 4 and not is_backdrop(b, screen_w, screen_h):
                 report("text-overlap", a, f"covered by a later {b['kind']} {b.get('text', '')[:40]!r}")
 
-    if layout.get("screen") in ("hud", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_module", "goal_line_tour", "goal_line_deliver", "toast", "toast_basics", "recap", "recap_long", "recap_post", "recap_deliver", "pin_blocks"):
+    if layout.get("screen") in ("hud", "hud_recipe", "goal_line_choose", "goal_line_lesson", "goal_line_module", "goal_line_tour", "goal_line_deliver", "goal_line_followed", "hud_folded", "toast", "toast_basics", "recap", "recap_long", "recap_post", "recap_deliver", "pin_blocks"):
         zone = {"x": 0.35 * screen_w, "y": 0.35 * screen_h, "w": 0.3 * screen_w, "h": 0.3 * screen_h}
         vanilla = {"x": screen_w / 2 - VANILLA_HUD_HALF, "y": screen_h - VANILLA_HUD_H, "w": 2 * VANILLA_HUD_HALF, "h": VANILLA_HUD_H}
         for b in boxes:

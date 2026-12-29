@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
+import fr.thegostsniperfr.arffornia.client.help.Followed;
 import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
 import fr.thegostsniperfr.arffornia.client.web.WebProgression;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
@@ -66,7 +67,20 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
         return goal.kind() == Kind.MODULE && !isStepShown && (site == null ? !holdsKit || goal.hasSite() : site.buildStep() == null);
     }
 
+    /** What the player picked in the help takes the line: its page is closed, and nothing else on screen says it. */
+    static GoalReminder following(Followed picked, Component goal) {
+        Component again = text("read_again", Component.keybind(TutorialKeys.HELP.getName()));
+        return new GoalReminder(text("followed"), picked.title(), false, null, picked.how() == null ? List.of(again, text("then", goal)) : List.of(picked.how(), again, text("then", goal)));
+    }
+
+    /** A line that names a goal without saying what to do about it gives the key that does. */
     static GoalReminder of(ClientboundUpdateTargetNamePacket goal, boolean isStepShown, boolean holdsKit, boolean hasGraph, @Nullable Site site, Component whereToDeliver) {
+        GoalReminder line = next(goal, isStepShown, holdsKit, hasGraph, site, whereToDeliver);
+        return isStepShown || goal.kind() == Kind.TOUR || line.next() != null || !line.notes().isEmpty() ? line
+                : new GoalReminder(line.lead(), line.title(), line.opensGraph(), null, List.of(text("what_now", Component.keybind(TutorialKeys.HELP.getName()))));
+    }
+
+    private static GoalReminder next(ClientboundUpdateTargetNamePacket goal, boolean isStepShown, boolean holdsKit, boolean hasGraph, @Nullable Site site, Component whereToDeliver) {
         if (goal.kind() == Kind.LESSON) {
             return new GoalReminder(text("lesson"), goal.targetName(), false, null, List.of(text("lesson.why"),
                     text("lesson.open", Component.keybind(TutorialKeys.MENU.getName())), text("lesson.later", Component.keybind(TutorialKeys.HINT.getName()))));

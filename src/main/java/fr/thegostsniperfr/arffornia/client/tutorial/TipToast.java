@@ -38,7 +38,6 @@ public final class TipToast implements Toast {
     private static final int PAD = 5;
     private static final int TEXT_X = PAD + TILE + 5;
     private static final int LINE = 10;
-    private static final int TIP_EDGE = 0xFF2E6D6A;
     private static final int KEY_H = 13;
     private static final long DRAWN_MS = 250;
 
@@ -72,7 +71,7 @@ public final class TipToast implements Toast {
     private TipToast(ItemStack icon, Component text, boolean notice, String known) {
         this.icon = icon;
         this.notice = notice;
-        this.text = text;
+        this.text = KeyText.expand(text);
         this.known = known;
         LIVE.add(this);
     }
@@ -208,7 +207,7 @@ public final class TipToast implements Toast {
         }
         List<FormattedText> lines = lines();
         BrandPaint.cutBox(g, 0, 0, w, h, 5, 0xE0291F2D);
-        BrandPaint.cutEdge(g, 0, 0, w, h, 5, notice ? BrandPaint.EDGE : TIP_EDGE);
+        BrandPaint.cutEdge(g, 0, 0, w, h, 5, notice ? BrandPaint.ROW_EDGE : BrandPaint.LINE);
         GuiLint.box(g, "panel", 0, 0, w, h, BrandPaint.EDGE, 0, "", false);
         BrandPaint.tile(g, PAD, PAD, TILE, false, icon);
         if (icon.isEmpty()) {
@@ -221,7 +220,7 @@ public final class TipToast implements Toast {
         }
         long shown = (long) ((notice ? DISPLAY_MS : TIP_DISPLAY_MS) * toasts.getNotificationDisplayTimeMultiplier());
         float left = Math.clamp(1 - shownMs / (float) shown, 0, 1);
-        g.fill(0, h - 2, (int) ((w - 5) * left), h, notice ? BrandPaint.MUTED : BrandPaint.TEAL);
+        g.fill(0, h - 2, (int) ((w - 5) * left), h, notice ? BrandPaint.MUTED : BrandPaint.ORANGE);
         if (!played && !expired && shownMs > 0) {
             played = true;
             toasts.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, notice ? 0.9F : 1.4F, 0.8F));

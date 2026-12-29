@@ -13,6 +13,7 @@ import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeys;
 import fr.thegostsniperfr.arffornia.client.keys.BeginnerKeysScreen;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
 import fr.thegostsniperfr.arffornia.client.web.WebProgression;
+import fr.thegostsniperfr.arffornia.client.help.Followed;
 import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.client.help.PathScreen;
 import fr.thegostsniperfr.arffornia.network.ClientboundNextStepsPacket;
@@ -455,6 +456,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
     }
 
     public void reset() {
+        Followed.follow(null);
         keysChecked = false;
         place = null;
         askedGoal = null;

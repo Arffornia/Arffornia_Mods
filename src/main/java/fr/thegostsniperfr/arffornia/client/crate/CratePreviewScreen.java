@@ -159,10 +159,7 @@ public class CratePreviewScreen extends FitScreen {
         for (ClientboundCratePreviewPacket.Day day : calendar.week()) {
             boolean done = day.day() <= calendar.dayStreak();
             boolean today = day.day() == calendar.today();
-            ArfKit.card(graphics, x, y, DAY_W, DAY_H, today, done ? ArfTokens.SECOND : 0);
-            if (today) {
-                graphics.fill(x, y, x + DAY_W, y + 2, ArfTokens.ACCENT);
-            }
+            ArfKit.card(graphics, x, y, DAY_W, DAY_H, false, today ? ArfTokens.ACCENT : 0);
             ArfKit.text(graphics, Component.translatable("gui.arffornia.crate.day_short", day.day()), ArfKit.Font.LABEL, ArfKit.CAPTION, x + DAY_W / 2f,
                     y + 4, ArfTokens.TEXT, TutorialPaint.Align.CENTER);
             for (int i = 0; i < Math.min(2, day.contents().size()); i++) {
@@ -172,7 +169,7 @@ public class CratePreviewScreen extends FitScreen {
                 graphics.renderItemDecorations(font, icon, iconX, y + 16);
             }
             if (done) {
-                ArfKit.check(graphics, x + DAY_W / 2f, y + DAY_H - 6.5f, 7, ArfTokens.SECOND_TEXT);
+                ArfKit.check(graphics, x + DAY_W / 2f, y + DAY_H - 6.5f, 7, ArfTokens.TEXT_MUTED);
             }
             if (mouseX >= x && mouseX < x + DAY_W && mouseY >= y && mouseY < y + DAY_H) {
                 tooltip = dayTooltip(day, done, today);

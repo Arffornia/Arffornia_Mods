@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
+import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
@@ -216,12 +217,9 @@ public final class ArfKit {
         GuiLint.box(g, "panel", x, y, w, h, ArfTokens.BORDER, 0, "", false);
     }
 
-    /** A raised card inside a panel; {@code accent} is the colour of its left rule, 0 for none. */
+    /** A raised card inside a panel; {@code accent} is the colour of its edge, 0 for the plain one. */
     public static void card(GuiGraphics g, int x, int y, int w, int h, boolean hovered, int accent) {
-        framed(g, x, y, w, h, 0, CUT, 0, CUT, hovered ? CONTROL_BORDER : ArfTokens.BORDER, ArfTokens.SURFACE_RAISED);
-        if (accent != 0) {
-            g.fill(x, y, x + 2, y + h, accent);
-        }
+        framed(g, x, y, w, h, 0, CUT, 0, CUT, accent != 0 ? accent : hovered ? CONTROL_BORDER : ArfTokens.BORDER, ArfTokens.SURFACE_RAISED);
         GuiLint.box(g, "card", x, y, w, h, ArfTokens.BORDER, ArfTokens.SURFACE, "", false);
     }
 
@@ -373,6 +371,7 @@ public final class ArfKit {
             float fw = Math.max(h, (w - 2) * k);
             chamfer(g, x + 1, y + 1, fw, h - 2, cut - 1, cut - 1, cut - 1, cut - 1, ArfTokens.ACCENT);
             chamfer(g, x + 1, y + 1, fw, (h - 2) / 2f, cut - 1, cut - 1, 0, 0, 0x50FFCF7A);
+            BrandPaint.stripes(g, x + cut, y + 1, fw - 2 * (cut - 1) - 1, h - 2);
         }
         GuiLint.box(g, "progress", x, y, w, h, ArfTokens.PLUM_700, ArfTokens.SURFACE, "", false);
     }

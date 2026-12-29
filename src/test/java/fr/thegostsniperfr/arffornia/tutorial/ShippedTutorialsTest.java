@@ -50,7 +50,7 @@ class ShippedTutorialsTest {
             matcher.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(name));
         }
         matcher.appendTail(out);
-        return out.toString().replaceAll("%key:[^%]+%", "[G]").length();
+        return out.toString().replaceAll("%(key|cap|mouse):[^%]+%", "[G]").length();
     }
 
     private static void keys(JsonElement element, String field, List<String[]> out) {

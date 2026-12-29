@@ -123,5 +123,25 @@ class SlotBorders(unittest.TestCase):
         self.assertEqual(set(slot_border_checks("fill", 18, 18)), {"slot-border"})
 
 
+def one_sided_checks(*rules):
+    """What a 100x20 card at (10, 10) fails with these lines (x, width) down its height."""
+    boxes = [{"order": 0, "kind": "card", "x": 10, "y": 10, "w": 100, "h": 20, "bg": 0}]
+    boxes += [{"order": i + 1, "kind": "fill", "x": x, "y": 12, "w": w, "h": 17, "bg": 0xFFFF7300} for i, (x, w) in enumerate(rules)]
+    found = []
+    gui_lint.one_sided_borders(boxes, lambda check, box, detail: found.append(check))
+    return found
+
+
+class OneSidedBorders(unittest.TestCase):
+    def test_a_coloured_line_on_the_left_only_is_reported(self):
+        self.assertEqual(one_sided_checks((10, 2)), ["one-sided-border"])
+
+    def test_an_edge_all_round_passes(self):
+        self.assertEqual(one_sided_checks((10, 1), (109, 1)), [])
+
+    def test_a_line_inside_the_card_is_no_border(self):
+        self.assertEqual(one_sided_checks((50, 2)), [])
+
+
 if __name__ == "__main__":
     unittest.main()

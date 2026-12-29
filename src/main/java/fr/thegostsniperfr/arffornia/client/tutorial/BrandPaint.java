@@ -35,7 +35,6 @@ public final class BrandPaint {
     public static final int ORANGE = 0xFFFF7300;
     public static final int GOLD = 0xFFFFCF7A;
     public static final int DEEP = 0xFFB74512;
-    public static final int TEAL = 0xFF2FD1C1;
     public static final int PLUM_850 = 0xFF261D31;
     public static final int ON_ORANGE = 0xFF1A0900;
     /** Panel fills: 86 % over a screen's dimmed world, 78 % for the HUD over the live world. */
@@ -43,17 +42,20 @@ public final class BrandPaint {
     public static final int GLASS = 0xC71F1722;
     /** Over gameplay the held item and the sky move behind the text, so the HUD's glass is nearly solid. */
     public static final int HUD_GLASS = 0xEB1F1722;
-    /** The panel edge: the mockup's 18 % light line, flattened over the panel colour. */
-    public static final int EDGE = 0xFF443944;
+    /** The one accent of the look: a thin orange line all round, never on one side, quieter where less matters. */
+    public static final int LINE = 0xFFB8683A;
+    public static final int EDGE = 0xFF8A5336;
+    static final int KEY = 0xFF2A1F2E;
     public static final int ROW = 0xD1291F2D;
     public static final int ROW_ON = 0xEB352939;
-    public static final int ROW_EDGE = 0xFF372D3A;
-    public static final int ROW_ON_EDGE = 0xFF96593A;
+    public static final int ROW_EDGE = 0xFF5E4038;
+    public static final int ROW_ON_EDGE = 0xFFE07A2C;
     /** Edges of clickable things keep 3:1 against their surface (WCAG 1.4.11), brighter than the mockup's line. */
     public static final int CONTROL_EDGE = ArfKit.CONTROL_BORDER;
 
     public static final float SIZE = 9;
     private static final int CUT = 5;
+    private static final float STRIPE = 3;
 
     private BrandPaint() {
     }
@@ -186,11 +188,11 @@ public final class BrandPaint {
         return w;
     }
 
-    /** The teal "your inventory stays safe" line with its diamond. Returns its width. */
+    /** The "your inventory stays safe" line with its check mark. Returns its width. */
     public static float safe(GuiGraphics g, Component text, float x, float top) {
         float cy = top + SIZE / 2f;
-        ArfKit.polygon(g, TEAL, x + 2.5f, cy - 2.5f, x + 5, cy, x + 2.5f, cy + 2.5f, x, cy);
-        return 9 + ArfKit.text(g, text, ArfKit.Font.LABEL, SIZE, x + 9, top, TEAL, TutorialPaint.Align.LEFT);
+        ArfKit.check(g, x + 3, cy, 6, GOLD);
+        return 9 + ArfKit.text(g, text, ArfKit.Font.LABEL, SIZE, x + 9, top, TEXT, TutorialPaint.Align.LEFT);
     }
 
     public static float safeWidth(Component text) {
@@ -301,17 +303,26 @@ public final class BrandPaint {
         return (int) Math.ceil(ArfKit.width(text, ArfKit.Font.DISPLAY, SIZE) + 11);
     }
 
-    /** A 3 px progress bar: a dark well and its gold-to-orange (or teal) fill. */
-    public static void bar(GuiGraphics g, float x, float y, float w, float h, float fraction, boolean teal) {
+    /** A 3 px progress bar: a dark well and its gold-to-orange fill under the stripes of the launcher. */
+    public static void bar(GuiGraphics g, float x, float y, float w, float h, float fraction) {
         g.fill((int) x, (int) y, (int) (x + w), (int) (y + h), WELL);
         float fw = w * TutorialPaint.clamp01(fraction);
         if (fw > 0) {
-            if (teal) {
-                hGradient(g, x, y, fw, h, TEAL, TEAL);
-            } else {
-                hGradient(g, x, y, fw, h, GOLD, ORANGE);
-            }
+            hGradient(g, x, y, fw, h, GOLD, ORANGE);
+            stripes(g, x, y, fw, h);
         }
+    }
+
+    /** The slanted shade the launcher lays over a filled bar. */
+    public static void stripes(GuiGraphics g, float x, float y, float w, float h) {
+        if (w < 1) {
+            return;
+        }
+        ArfKit.scissor(g, (int) x, (int) y, (int) Math.ceil(x + w), (int) Math.ceil(y + h));
+        for (float sx = x - h; sx < x + w; sx += 2 * STRIPE) {
+            ArfKit.polygon(g, 0x523C1400, sx, y + h, sx + STRIPE, y + h, sx + STRIPE + h, y, sx + h, y);
+        }
+        g.disableScissor();
     }
 
     /** The tracker's step segments: done and current in the gold-to-orange fill, the rest dim. */
@@ -325,6 +336,7 @@ public final class BrandPaint {
             float sx = x + i * (seg + gap);
             if (i + 1 <= current) {
                 hGradient(g, sx, y, seg, 3, GOLD, ORANGE);
+                stripes(g, sx, y, seg, 3);
             } else {
                 ArfKit.chamfer(g, sx, y, seg, 3, 0, 0, 0, 0, 0xFF4A3A50);
             }

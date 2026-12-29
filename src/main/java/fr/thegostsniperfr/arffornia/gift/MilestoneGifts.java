@@ -144,7 +144,7 @@ public final class MilestoneGifts {
         if (!leftovers.isEmpty()) {
             LootStash.add(player, leftovers);
             player.sendSystemMessage(ServerLang.translatable("chat.arffornia.rewards.stashed", InventoryRoom.slotsFor(leftovers),
-                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
+                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.YELLOW));
         }
         onlineMembers(player.server, grant.progressionId()).stream().filter(member -> member != player)
                 .forEach(member -> tell(member, ServerLang.translatable("toast.arffornia.gift.received_by", player.getDisplayName(), items), gift));

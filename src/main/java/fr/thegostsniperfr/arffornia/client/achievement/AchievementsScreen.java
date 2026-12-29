@@ -323,7 +323,7 @@ public class AchievementsScreen extends FitScreen {
         lines.add(tier.scoreLine(entry.points()).withStyle(style -> style.withColor(tier.colour())));
         if (entry.share() >= 0) {
             lines.add(Component.translatable("gui.arffornia.achievements.rarity", String.format(Locale.ROOT, entry.share() < 0.1f ? "%.1f" : "%.0f", entry.share() * 100))
-                    .withStyle(ChatFormatting.DARK_AQUA));
+                    .withStyle(ChatFormatting.GOLD));
         } else {
             lines.add(Component.translatable("gui.arffornia.achievements.rarity_later").withStyle(ChatFormatting.DARK_GRAY));
         }

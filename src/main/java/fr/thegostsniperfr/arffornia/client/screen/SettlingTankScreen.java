@@ -84,6 +84,6 @@ public class SettlingTankScreen extends KitContainerScreen<SettlingTankMenu> {
         float statusWidth = ArfKit.width(text, ArfKit.Font.LABEL, ArfKit.CAPTION);
         ArfKit.label(graphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, (int) (imageWidth - 2 * inventoryLabelX - statusWidth - 8));
         ArfKit.text(graphics, text, ArfKit.Font.LABEL, ArfKit.CAPTION, imageWidth - 8, inventoryLabelY,
-                status == MachineStatus.RUNNING ? ArfTokens.SECOND_TEXT : ArfTokens.ACCENT_TEXT, TutorialPaint.Align.RIGHT);
+                status == MachineStatus.RUNNING ? ArfTokens.TEXT : ArfTokens.ACCENT_TEXT, TutorialPaint.Align.RIGHT);
     }
 }

@@ -934,7 +934,7 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         }
         boolean blocked = state.mood() == SmelterState.Mood.BLOCKED;
         int dot = switch (state.mood()) {
-            case RUNNING -> ArfTokens.SECOND_TEXT;
+            case RUNNING -> ArfTokens.TEXT;
             case BLOCKED -> ArfTokens.STATE_DANGER;
             case WAITING -> ArfTokens.PLUM_300;
         };

@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.help.Followed;
+import fr.thegostsniperfr.arffornia.help.NextStep;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
 import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Test;
@@ -155,5 +157,22 @@ class GoalReminderTest {
 
         assertEquals(CHOOSE.targetName(), shown.title());
         assertEquals(List.of(), shown.notes());
+    }
+
+    @Test
+    void aGoalToChooseGivesTheKeyThatSaysWhatToDo() {
+        assertEquals(List.of(Component.translatable("hud.arffornia.target.what_now", Component.keybind("key.arffornia.help"))),
+                GoalReminder.of(CHOOSE, false, false, true, null, QUAY).notes());
+    }
+
+    @Test
+    void whatThePlayerPickedStaysWithItsHowToTheKeyToReadItAgainAndTheGoal() {
+        Component how = Component.literal("Open the map, press C and drag over the squares");
+
+        GoalReminder shown = GoalReminder.following(new Followed(Component.literal("Land of your own"), how, NextStep.Show.PATHS, "own_land"), CHOOSE.targetName());
+
+        assertEquals("Land of your own", shown.title().getString());
+        assertEquals(List.of(how, Component.translatable("hud.arffornia.target.read_again", Component.keybind("key.arffornia.help")),
+                Component.translatable("hud.arffornia.target.then", CHOOSE.targetName())), shown.notes());
     }
 }

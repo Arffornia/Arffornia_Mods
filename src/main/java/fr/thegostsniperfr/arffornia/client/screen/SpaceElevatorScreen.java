@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.screen;
 
+import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.api.WebsiteText;
 import fr.thegostsniperfr.arffornia.api.dto.ArfforniaApiDtos;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
@@ -663,9 +664,9 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         }
         if (buildTab) {
             if (cards == null) {
-                return new Status(say("status.built"), ArfTokens.SECOND_TEXT, 1);
+                return new Status(say("status.built"), ArfTokens.TEXT, 1);
             }
-            return share >= 1 ? new Status(say(isBuilding() ? "status.build_ready" : "status.module_ready"), ArfTokens.SECOND_TEXT, 1)
+            return share >= 1 ? new Status(say(isBuilding() ? "status.build_ready" : "status.module_ready"), ArfTokens.TEXT, 1)
                     : new Status(say("status.added", percent(share)), ArfKit.GOLD, share);
         }
         LaunchState state = this.menu.launchState();
@@ -676,7 +677,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             case MISSING -> new Status(say("status.loaded", percent(share)), ArfKit.GOLD, share);
             case LOADING -> new Status(say("launch.loading", LaunchStrip.clock(state.secondsLeft())), ArfKit.GOLD, 1 - state.secondsLeft() * 20F / RocketPad.LOADING_TICKS);
             case READY -> isBuilding() ? new Status(say("status.ready_small", this.menu.blockEntity.phase(), ElevatorPhases.LAST), ArfKit.GOLD, (float) this.menu.blockEntity.phase() / ElevatorPhases.LAST)
-                    : new Status(say("status.ready"), ArfTokens.SECOND_TEXT, 1);
+                    : new Status(say("status.ready"), ArfTokens.TEXT, 1);
         };
     }
 
@@ -804,7 +805,8 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         if (inset > 0) {
             g.fill(x + 1, y + 1, x + w - 1, y + h - 1, ArfKit.WELL);
         }
-        g.fill(x + inset, y + inset, x + inset + filled, y + h - inset, share >= 1 ? ArfTokens.SECOND : ArfTokens.ACCENT);
+        g.fill(x + inset, y + inset, x + inset + filled, y + h - inset, ArfTokens.ACCENT);
+        BrandPaint.stripes(g, x + inset, y + inset, filled, h - 2 * inset);
         GuiLint.box(g, "progress", x, y, w, h, ArfTokens.PLUM_700, ArfTokens.SURFACE, "", false);
     }
 
@@ -900,12 +902,12 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         }
         if (shownRows.isDense()) {
             PixelText.text(g, card.name(), textX, y + 4, ArfTokens.TEXT, TutorialPaint.Align.LEFT);
-            PixelText.text(g, count, x + w, y + 4, card.isDone() ? ArfTokens.SECOND_TEXT : ArfKit.GOLD, TutorialPaint.Align.RIGHT);
+            PixelText.text(g, count, x + w, y + 4, card.isDone() ? ArfTokens.TEXT_MUTED : ArfKit.GOLD, TutorialPaint.Align.RIGHT);
             return;
         }
         List<FormattedText> name = PixelText.wrap(card.name(), nameWidth(card, w), 2);
         PixelText.lines(g, name, textX, y + (name.size() == 1 ? 5 : 0), ArfTokens.TEXT);
-        PixelText.text(g, count, x + w, y + 5, card.isDone() ? ArfTokens.SECOND_TEXT : ArfKit.GOLD, TutorialPaint.Align.RIGHT);
+        PixelText.text(g, count, x + w, y + 5, card.isDone() ? ArfTokens.TEXT_MUTED : ArfKit.GOLD, TutorialPaint.Align.RIGHT);
         bar(g, textX, y + 18, w - 20, 2, card.share());
     }
 
@@ -939,7 +941,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
             ArfforniaApiDtos.MilestoneDetails details = this.menu.details();
             PixelText.text(g, goalTabLabel(), x, y, ArfTokens.TEXT_MUTED, TutorialPaint.Align.LEFT);
             if (details != null && details.stageNumber() != null) {
-                PixelText.text(g, say("stage", details.stageNumber()), x + w, y, ArfTokens.SECOND_TEXT, TutorialPaint.Align.RIGHT);
+                PixelText.text(g, say("stage", details.stageNumber()), x + w, y, ArfTokens.TEXT, TutorialPaint.Align.RIGHT);
             }
             PixelText.lines(g, goalNameLines(), x, y + 12, ArfTokens.ACCENT_TEXT);
             y = changeBounds().y() + (changeButton.visible ? changeBounds().h() + 7 : 5);
@@ -1014,7 +1016,7 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
                 boolean isBuilt = step <= built, isNext = step == built + 1;
                 int colour = isNext ? ArfTokens.ACCENT_TEXT : isBuilt ? ArfTokens.TEXT : ArfTokens.TEXT_MUTED;
                 if (isBuilt) {
-                    ArfKit.check(g, x + 3, y + 4, 7, ArfTokens.SECOND_TEXT);
+                    ArfKit.check(g, x + 3, y + 4, 7, ArfTokens.TEXT_MUTED);
                 } else {
                     PixelText.text(g, say("stage_number", step), x, y, colour, TutorialPaint.Align.LEFT);
                 }

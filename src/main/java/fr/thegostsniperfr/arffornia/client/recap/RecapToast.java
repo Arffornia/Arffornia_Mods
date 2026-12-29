@@ -54,8 +54,10 @@ public final class RecapToast implements Toast {
     /** The game slides a closed card out for 600 ms, during which it must not be added again. */
     private static final long SLIDE_OUT_MS = 1000;
     private static final long LONGEST_FRAME_MS = 100;
-    /** All the slots of the game's toast column: a taller card would never be shown. */
+    /** All the slots of the game's toast column: a card that asks for more would never be shown. */
     private static final int MOST_SLOTS = 5;
+    /** Of the window's height: the card ends above the goal line and the hotbar. */
+    private static final float TALLEST = 0.7F;
     private static final int PAD = 7, TILE = 14, LINE = 11, MOST_LINES = 12, GAP = 4, KEY_H = 13;
     private static final int TOP = PAD + TILE + 5;
 
@@ -166,7 +168,7 @@ public final class RecapToast implements Toast {
         float fit = (isWide ? wide : Math.clamp(room / TutorialHud.NARROW, 1, current)) / (float) current;
         FitScale.enter(fit);
         try {
-            List<List<FormattedText>> paragraphs = paragraphs(width - 2 * PAD, MOST_SLOTS * SLOT_HEIGHT / fit);
+            List<List<FormattedText>> paragraphs = paragraphs(width - 2 * PAD, window.getGuiScaledHeight() * TALLEST / fit);
             return new Page(fit, width, heightOf(paragraphs), paragraphs);
         } finally {
             FitScale.exit();

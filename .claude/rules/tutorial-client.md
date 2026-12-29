@@ -56,16 +56,23 @@ paths:
   alone is outlined), `outlines` (`widget:<id>` or `item:<id>` on the open screen) and `recipe` (the tracker shows one).
   In the world it also fails when nothing on screen leads to the outlined block, except to a landmark without a trail.
   `wait_screen` with `recipe` wants the recipe beside that screen; `expect_no_screen` wants the world in view and
-  `expect_toast` (`text`) a message on screen.
+  `expect_toast` (`text`) a message on screen, `expect_text` any text up to its first argument. `expect_launch_view`
+  (`watch_s`, optional `leave`) wants the view on the rocket without a key, and the key that leaves it on screen.
   `start.then` lists actions done after the welcome card; `place` with `against` (a side) sneaks and clicks that neighbour; `wait_item` uses the held item
   on a target until the player has `item`. `point_at` rests the pointer on an item, `take_all` can name one `item`.
   `page_wheel_after_key` (`key`: X key name or code) fails when the page changes size on a wheel turn after that key.
   `page_done` marks the tour's goal as done by the team. A `text` is a lang key, plain text or `{"en", "fr"}`;
   `PLAYTHROUGH_LANG=fr_fr` plays in French, without the clue check (clues are in English). Actions for the rewind and
-  the film: `watch_camera` (to its last shot, two screenshots a shot), `pause_button` and `menu_button` (`text`, optional `confirm`, `expect_step`), `skip_camera`.
+  the film: `watch_camera` (to its last shot, two screenshots a shot), `pause_button` and `menu_button` (`text`, optional `row`, `confirm`, `expect_step`), `skip_camera`.
+- Guided view of a launch (`client/rocket/RocketCamera`): Launch closes the console and opens it for the player who pressed;
+  others get the key on screen. The key, damage or death gives the view back. `RocketFilm` places the camera for open land, and
+  `rocket/ClearShot` turns each place around the rocket until it is free and sees it (`GuidedViewLandTest`,
+  `make scene SCENE=rocket_land`): never move the camera without it.
 - Beginner help: `client/keys/BeginnerKeys` lists the keys a newcomer needs; `BeginnerKeysScreen` opens on join while one is
   unset and gives the pack's setting back. `HelpScreen` (key `key.arffornia.help`, F8) answers "What now?" with three
   `help/NextSteps` computed on the server, and plain questions with `client/help/HelpSearch` over `HelpIndex` (topics
   `gui.arffornia.howto.<id>` with their `.words`, guide pages, goal titles, recipes), offline. A new topic is one line in
   `HelpIndex.TOPICS`, its two texts and a line in `HelpSearchTest`. `paths/PathMeeting` shows the four paths after the
-  tour (`PathScreen`); the website keeps the choice and gives the kit as a pending reward (`PathsClient`).
+  tour (`PathScreen`) to a player without one. Any other player home from the tour, replayed or left, with no tutorial
+  running, gets one next action (`NextSteps.afterTour`, `ClientboundAfterTourPacket`): a message with the help key, and
+  the quest on the goal line. The website keeps the choice and gives the kit as a pending reward (`PathsClient`).

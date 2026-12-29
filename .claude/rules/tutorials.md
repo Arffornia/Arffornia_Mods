@@ -32,9 +32,14 @@ paths:
   something the player cannot use yet: give it a `when` (`TutorialLintTest`, `TutorialGuidanceGameTests`). In a plot `place_block`
   has a `pos` and the block is refused elsewhere, tour blocks cannot be broken, and the tour's goal cannot be cleared once targeted
   (`TutorialSandbox.target`), so what later steps point at is always there. A resume replays the done steps like a rebuild.
+  What a step of the tour hands out goes in the Workshop barrel (`stock`: `pos`, `item`, `count`; `PlotStock`), never in the
+  inventory: one share for each member there, one more for a friend who joins, emptied when the next step starts. The
+  barrel is the step's first stop, with a text that names the item and its use, and the next stop waits for
+  `stock_taken` (one share of everything is out). The template's `stock` marker places the barrel and its sign.
+  `launch_tower` takes the view of the player whose act launched the rocket (`WATCH_LAUNCH`), nobody else's.
   Previous step and Restart (menu and pause screen, `Tutorials.previousStep`/`restart`): in a plot the plot is pasted
   again in one tick (`TutorialSpaces.rebuild`, tour items taken back, members at the spawn, 3 s cool-down), then the
-  steps before the target replay their solutions and their `set_block`/`power_on`/`give`/`clear` actions
+  steps before the target replay their solutions and their `set_block`/`power_on`/`give`/`stock`/`clear` actions
   (`TutorialFormat.REPLAYED_ON_REBUILD`) with triggers ignored, and the target starts with its `on_enter`. A machine the replay left holding items is marked `replayed` (`PlotMarkers.markReplayedMachines`): it fires no trigger (`machine_output`, `recipe_locked`, `machine_unpowered`) until something other than its own crafting changes its inputs (its unpowered timer and lock refusal then start over), so an echo of an earlier step never completes the target; a step completing on a machine trigger must therefore have the player load that machine's inputs. Only the party leader (`TutorialSession.leader`: the owner, else the first online member) rebuilds a plot; others get `NOT_LEADER` and a notice, and their menu and pause screen grey out Previous step and Restart with that notice as tooltip (`leader` in the menu and step packets, `TutorialUi.otherLeader`; a join or leave fires `TutorialHooks.membersChanged`, which re-sends every member's step packet). In the real
   world nothing is undone or given: the target is the nearest earlier step whose `skip_if` does not hold (a step whose
   goal the world still shows is passed over; `NOTHING_BEFORE` otherwise), and Restart lets `skip_if` cascade from the

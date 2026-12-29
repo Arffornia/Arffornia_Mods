@@ -2,15 +2,20 @@ package fr.thegostsniperfr.arffornia.client.rocket;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
+import fr.thegostsniperfr.arffornia.rocket.ClearShot;
+import fr.thegostsniperfr.arffornia.rocket.LevelLand;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -44,6 +49,8 @@ final class RocketCamera {
     /** The server may first have to hand the goal in to the website. */
     private static final long LAUNCH_ANSWER_MS = 10_000;
     private static final int BOSS_BAR_HEIGHT = 5;
+    /** In the tour the next step waits: the view it opened ends once the rocket is out of sight, not with the flight. */
+    private static final double TOUR_WATCHES = 2;
     /**
      * The game hides its hearts and food by itself, as the camera is not the player. The experience bar, and what AppleSkin
      * and Farmer's Delight draw over the hearts and the food, look at the player and would float alone.
@@ -54,6 +61,7 @@ final class RocketCamera {
             ResourceLocation.fromNamespaceAndPath("farmersdelight", "nourishment"), ResourceLocation.fromNamespaceAndPath("farmersdelight", "comfort"));
 
     private static final RocketFilm film = new RocketFilm();
+    private static ClearShot shot = new ClearShot();
     @Nullable
     private static Entity eye;
     /** The flight watched; another rocket leaving nearby does not pull the view away. */
@@ -61,7 +69,14 @@ final class RocketCamera {
     private static RocketView watched;
     private static long joinedAt;
     private static long awaitsLaunchUntil;
+    /** A press meant to leave the view just as it ended by itself must not open it again. */
+    private static final long ENDED_MS = 1000;
+    private static long endedAt = -ENDED_MS;
+    /** The view opened by itself, on the player's own launch. */
+    private static boolean isOwnLaunch;
     private static Vec3 joinedFrom = Vec3.ZERO;
+    /** The view glides from the player's eyes to its first place, unless the ground is on the way. */
+    private static boolean isGliding;
     private static float joinedYaw;
     private static float joinedPitch;
     private static float fov;
@@ -114,6 +129,8 @@ final class RocketCamera {
         joinedYaw = mc.gameRenderer.getMainCamera().getYRot();
         joinedPitch = mc.gameRenderer.getMainCamera().getXRot();
         joinedAt = lastFrame = System.nanoTime();
+        isGliding = !scripted();
+        shot = new ClearShot();
         clearedTop = 0;
         eye = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, mc.level);
         eye.setPos(joinedFrom);
@@ -143,17 +160,38 @@ final class RocketCamera {
         }
         film.at(watched.timing, watched.seconds, watched.pose, RocketClient.clock());
         Vec3 to = watched.toWorld(film.x, film.y, film.z);
-        double dx = film.lookX - film.x, dy = film.lookY - film.y, dz = film.lookZ - film.z;
-        float yaw = (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG) + watched.yaw, pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
+        Vec3 look = watched.toWorld(film.lookX, film.lookY, film.lookZ);
+        ClearShot.Land land = land();
+        if (!scripted()) {
+            to = shot.from(land, to, look);
+            if (to == null) {
+                // Better the player's own eyes than a picture of dirt.
+                leave();
+                return;
+            }
+        }
+        double dx = look.x - to.x, dy = look.y - to.y, dz = look.z - to.z;
+        float yaw = (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG), pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
         long now = System.nanoTime();
         clearedTop += (LaunchStrip.covers() - clearedTop) * Math.min(1, (now - lastFrame) / 1e9F * 2);
         lastFrame = now;
         pitch -= tiltBelow(clearedTop, film.fov);
-        float u = scripted() ? 1 : Math.min(1, (System.nanoTime() - joinedAt) / 1e9F / JOIN_SECONDS);
+        float u = Math.min(1, (System.nanoTime() - joinedAt) / 1e9F / JOIN_SECONDS);
         u = u * u * (3 - 2 * u);
-        place(new Vec3(Mth.lerp(u, joinedFrom.x, to.x), Mth.lerp(u, joinedFrom.y, to.y), Mth.lerp(u, joinedFrom.z, to.z)),
+        Vec3 onTheWay = joinedFrom.lerp(to, u);
+        isGliding = isGliding && u < 1 && ClearShot.isOpen(land, onTheWay) && ClearShot.isClear(land, onTheWay, to);
+        if (!isGliding) {
+            u = 1;
+            onTheWay = to;
+        }
+        place(onTheWay,
                 Mth.rotLerp(u, joinedYaw, yaw), Mth.lerp(u, joinedPitch, pitch));
         fov = (float) film.fov;
+    }
+
+    private static ClearShot.Land land() {
+        ClientLevel level = Minecraft.getInstance().level;
+        return new LevelLand(level, (x, z) -> level.getChunkSource().getChunk(x, z, ChunkStatus.FULL, false) != null);
     }
 
     /** How many degrees up the view turns for its subject to be in the middle of what is free under the strip. */
@@ -173,19 +211,25 @@ final class RocketCamera {
         Minecraft mc = Minecraft.getInstance();
         boolean pressed = false;
         while (KEY.consumeClick()) {
-            pressed = true;
+            pressed = eye != null || Util.getMillis() - endedAt > ENDED_MS;
         }
         boolean hasLaunched = Util.getMillis() < awaitsLaunchUntil && mc.screen == null && offered(mc);
         if (pressed || hasLaunched) {
             awaitsLaunchUntil = 0;
+            isOwnLaunch = hasLaunched && !pressed;
         }
         if (pressed) {
             toggle();
         } else if (hasLaunched) {
             join();
-        } else if (eye != null && (!RocketClient.sites().contains(watched) || !scripted() && !watched.launching() || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0)) {
+        } else if (eye != null && (!RocketClient.sites().contains(watched) || !scripted() && !watched.launching() || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0 || isTourDoneWatching())) {
+            endedAt = Util.getMillis();
             leave();
         }
+    }
+
+    private static boolean isTourDoneWatching() {
+        return isOwnLaunch && TutorialClient.INSTANCE.isInPlot() && watched.seconds > watched.timing.separation + TOUR_WATCHES;
     }
 
     static void toggle() {

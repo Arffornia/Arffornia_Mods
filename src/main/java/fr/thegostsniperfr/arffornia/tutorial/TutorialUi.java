@@ -9,6 +9,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundTutorialMenuPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
 import fr.thegostsniperfr.arffornia.help.NextSteps;
+import fr.thegostsniperfr.arffornia.network.ClientboundAfterTourPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundNextStepsPacket;
 import fr.thegostsniperfr.arffornia.paths.PathMeeting;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
@@ -80,6 +81,11 @@ public final class TutorialUi implements TutorialHooks {
 
     public static void sendTo(ServerPlayer player, CustomPacketPayload packet) {
         send(player, packet);
+    }
+
+    /** The player launched the plot's rocket: their view goes to it, a teammate's stays where it is. */
+    static void watchLaunch(ServerPlayer player) {
+        send(player, new ClientboundTutorialActionPacket(ClientboundTutorialActionPacket.WATCH_LAUNCH, "{}", Optional.empty()));
     }
 
     /** A short notice card, for an answer that needs no choice. */
@@ -574,10 +580,17 @@ public final class TutorialUi implements TutorialHooks {
         }
     }
 
-    /** Home from the tour, played or left: the four paths for who has none, over the first steps in the world. */
+    /** Home from the tour, played, replayed or left: the four paths for who has none, over the first steps in the world; for the others, their next action. */
     private static void afterTour(ServerPlayer player) {
         startFirstSteps(player, "tour");
-        PathMeeting.openIfNone(player);
+        PathMeeting.openIfNone(player, TutorialUi::sayNext);
+    }
+
+    /** Nothing while a tutorial runs: its step is on screen already. */
+    private static void sayNext(ServerPlayer player) {
+        if (Tutorials.sessionOf(player.getUUID()).isEmpty()) {
+            send(player, new ClientboundAfterTourPacket(NextSteps.afterTour(player)));
+        }
     }
 
     /** After the lesson, or after the first steps when they were still running then: one world tutorial at a time. */

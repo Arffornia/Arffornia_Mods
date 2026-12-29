@@ -39,12 +39,14 @@ final class PlotLandmark {
         }
     }
 
-    /** Plays the tower's launch for the players around it. */
-    static void launch(ServerLevel level, BlockPos controller) {
-        if (level.getBlockEntity(controller) instanceof SpaceElevatorBlockEntity elevator) {
-            elevator.pad().launch(RocketShow.Size.ORDINARY, level.getGameTime());
-            elevator.flightChanged();
+    /** Plays the tower's launch for the players around it; false while its rocket is still out. */
+    static boolean launch(ServerLevel level, BlockPos controller) {
+        if (!(level.getBlockEntity(controller) instanceof SpaceElevatorBlockEntity elevator)) {
+            return false;
         }
+        boolean leaves = elevator.pad().launch(RocketShow.Size.ORDINARY, level.getGameTime()) >= 0;
+        elevator.flightChanged();
+        return leaves;
     }
 
     private static void islet(ServerLevel level, BlockPos controller) {

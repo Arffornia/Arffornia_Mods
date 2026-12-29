@@ -166,7 +166,7 @@ public final class TutorialParser {
         CompleteWhen completeWhen = completeWhen(object(required(json, "complete_when", path), path + ".complete_when"), path + ".complete_when", space);
         List<TutorialAction> onComplete = actions(json, "on_complete", path, space);
         if (TutorialFormat.TRIGGERS.get(completeWhen.trigger()).source() == TutorialFormat.Source.CLIENT
-                && onComplete.stream().anyMatch(a -> "give".equals(a.type()))) {
+                && onComplete.stream().anyMatch(a -> "give".equals(a.type()) || "stock".equals(a.type()))) {
             throw new TutorialFormatException(path + ".on_complete: a step completed by a client report cannot give items");
         }
         List<TutorialAction> solution = solution(array(required(json, "solution", path), path + ".solution"), path + ".solution");

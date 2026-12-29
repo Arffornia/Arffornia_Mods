@@ -161,12 +161,10 @@ public class SpaceElevatorScreen extends KitContainerScreen<SpaceElevatorMenu> i
         this.launchButton = button(L.primary(), "launch", ArfKit.Variant.PRIMARY, () -> {
             PacketDistributor.sendToServer(new ServerboundLaunchElevatorPacket(this.menu.blockEntity.getBlockPos()));
             this.isLaunchSent = true;
-            if (!TutorialSandbox.isSandboxId(this.menu.blockEntity.getLinkedProgressionId())) {
-                if (!isBuilding()) {
-                    RocketClient.watchNextLaunch();
-                }
-                onClose();
+            if (!isBuilding()) {
+                RocketClient.watchNextLaunch();
             }
+            onClose();
         });
         this.buildButton = button(L.primary(), "build", ArfKit.Variant.PRIMARY,
                 () -> PacketDistributor.sendToServer(new ServerboundBuildElevatorPacket(this.menu.blockEntity.getBlockPos())));

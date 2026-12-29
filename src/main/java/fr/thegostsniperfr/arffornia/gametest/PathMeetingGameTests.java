@@ -1,6 +1,8 @@
 package fr.thegostsniperfr.arffornia.gametest;
 
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.help.NextStep;
+import fr.thegostsniperfr.arffornia.network.ClientboundAfterTourPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket.Status;
 import fr.thegostsniperfr.arffornia.network.ServerboundTutorialRequestPacket.Request;
@@ -81,6 +83,10 @@ public final class PathMeetingGameTests {
                 .thenSucceed();
     }
 
+    static Optional<NextStep> toldNext(ServerPlayer player) {
+        return ClientPackets.sentTo(player, ClientboundAfterTourPacket.class).map(ClientboundAfterTourPacket::next).findFirst();
+    }
+
     @GameTest(template = "platform", timeoutTicks = 200)
     public static void leavingTheTourOpensNothingToWhoHasAPath(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
@@ -98,16 +104,20 @@ public final class PathMeetingGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "platform", timeoutTicks = 100)
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "path_after_tour")
     public static void aSilentWebsiteIsSaidWhenAskedAndNeverInterruptsAfterTheTour(GameTestHelper helper) {
         ServerPlayer player = playerOn(helper);
         ((InMemoryPathsClient) PathMeeting.client()).goDownFor(player.getUUID());
-        PathMeeting.openIfNone(player);
+        Tutorials.begin(player, TutorialUi.FIRST_STEPS, "test");
+        Tutorials.leave(player, TutorialHooks.LeaveReason.SKIP_TUTORIAL);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
 
         helper.startSequence()
                 .thenIdle(5)
+                .thenExecute(() -> Tutorials.leave(player, TutorialHooks.LeaveReason.SKIP_TUTORIAL))
+                .thenWaitUntil(() -> helper.assertTrue(toldNext(player).isPresent(), "told what is next all the same"))
                 .thenExecute(() -> {
-                    helper.assertTrue(shown(player).isEmpty(), "nothing opens by itself");
+                    helper.assertTrue(shown(player).isEmpty(), "no page opens by itself");
                     TutorialUi.request(player, Request.PATHS, "");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(shown(player).map(ClientboundPathsPacket::status).equals(Optional.of(Status.UNAVAILABLE)), "said on screen"))

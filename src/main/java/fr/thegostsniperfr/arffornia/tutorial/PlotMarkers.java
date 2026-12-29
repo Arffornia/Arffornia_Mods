@@ -7,9 +7,14 @@ import fr.thegostsniperfr.arffornia.recipe.RecipeResults;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -21,6 +26,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CopperBulbBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
@@ -42,6 +49,7 @@ import java.util.function.Consumer;
  *   <li>{@code ingredients:<item>}: a barrel holding the ingredients of the crafting-table recipe of that item, read
  *       from the recipes at paste time, so a new recipe needs no new template (spec 023 D9);</li>
  *   <li>{@code deliver:<milestone>}: a barrel holding what that sandbox milestone asks for;</li>
+ *   <li>{@code stock}: an empty barrel under a sign, where the steps leave what they hand out ({@link PlotStock});</li>
  *   <li>{@code tower:<dx>,<dy>,<dz>}: a finished Space Elevator that far from the marker, outside the plot
  *       ({@link PlotLandmark});</li>
  * </ul>
@@ -76,6 +84,7 @@ public final class PlotMarkers {
                     Arffornia.LOGGER.error("Plot marker {}: no sandbox milestone {}", pos, value);
                     return List.of();
                 }));
+                case "stock" -> workshop(level, pos);
                 case "tower" -> PlotLandmark.build(level, pos.offset(offset(value)));
                 default -> Arffornia.LOGGER.warn("Plot marker {} has unknown metadata '{}'", pos, metadata);
             }
@@ -164,6 +173,22 @@ public final class PlotMarkers {
         }
         Arffornia.LOGGER.error("Plot marker: no crafting-table recipe makes {}", item);
         return List.of();
+    }
+
+    private static void workshop(ServerLevel level, BlockPos pos) {
+        Component name = Component.translatable("tutorial.arffornia.workshop");
+        barrel(level, pos, List.of());
+        if (level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel) {
+            barrel.applyComponents(DataComponentMap.builder().set(DataComponents.CUSTOM_NAME, name).build(), DataComponentPatch.EMPTY);
+        }
+        level.setBlock(pos.above(), Blocks.OAK_SIGN.defaultBlockState(), Block.UPDATE_CLIENTS);
+        if (level.getBlockEntity(pos.above()) instanceof SignBlockEntity sign) {
+            // Waxed, or a click would open the sign's editor.
+            sign.setWaxed(true);
+            SignText text = new SignText().setMessage(1, name).setMessage(2, Component.translatable("tutorial.arffornia.workshop.sign")).setColor(DyeColor.ORANGE).setHasGlowingText(true);
+            sign.setText(text, true);
+            sign.setText(text, false);
+        }
     }
 
     private static void barrel(ServerLevel level, BlockPos pos, List<ItemStack> contents) {

@@ -2,11 +2,10 @@ package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
-import fr.thegostsniperfr.arffornia.client.accelerator.AcceleratorRenderTypes;
-import fr.thegostsniperfr.arffornia.client.accelerator.BeamBrush;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -22,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -30,7 +30,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * The guidance trail of a block highlight: glowing motes drifting along the walk from the player to the target, so a
+ * The guidance trail of a block highlight: orange orbs, the game's own experience orbs, drifting along the walk from the player to the target, so a
  * player who cannot see the beam still knows which way to go. One target at a time, in the step's order: once the
  * player has been near a target, the trail moves on to the next. It fades out within {@link #NEAR} blocks of a
  * target on the player's screen or while they look at it, and comes back when they turn away. When the step names a
@@ -44,6 +44,9 @@ public final class TutorialTrail {
     private static final double SPACING = 1.6;
     private static final double SPEED = 2.6;
     private static final double MAX_LENGTH = 22;
+    /** The side of an orb's picture in blocks, as the game draws its own, and how fast it pulses. */
+    private static final float ORB_SIZE = 0.3f;
+    private static final double PULSE = 4;
     private static final double VIEW_DEGREES = 32;
     /** The part of the screen, from its centre, where a target counts as seen: no edge pointer leads to it. */
     private static final double SEEN_PART = 0.85;
@@ -255,34 +258,40 @@ public final class TutorialTrail {
         PoseStack pose = event.getPoseStack();
         Matrix4f matrix = pose.last().pose();
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        BeamBrush glow = new BeamBrush(buffers.getBuffer(AcceleratorRenderTypes.GLOW), matrix, 0, 0, 0);
+        Vector3f right = event.getCamera().getLeftVector().negate(new Vector3f()).mul(ORB_SIZE / 2), up = event.getCamera().getUpVector().mul(ORB_SIZE / 2, new Vector3f());
+        VertexConsumer orbs = buffers.getBuffer(TrailRenderTypes.ORB);
         double seconds = Util.getMillis() / 1000.0;
-        List<TrailPath.Mote> motes = TrailPath.motes(TrailPath.length(path), seconds, SPACING, SPEED, MAX_LENGTH);
-        List<float[]> cores = new ArrayList<>();
-        for (TrailPath.Mote mote : motes) {
+        for (TrailPath.Mote mote : TrailPath.motes(TrailPath.length(path), seconds, SPACING, SPEED, MAX_LENGTH)) {
             float alpha = mote.alpha() * shown;
             if (alpha <= 0.01f) {
                 continue;
             }
             TrailPath.Point p = TrailPath.at(path, mote.s());
             float bob = (float) (0.06 * Math.sin(seconds * 3 + mote.s()));
-            float x = (float) (p.x() - camera.x);
-            float y = (float) (p.y() + 0.45 + bob - camera.y);
-            float z = (float) (p.z() - camera.z);
-            glow.square(x, y, z, 0.15f, 1f, 0.5f, 0.12f, 0.45f * alpha);
-            glow.square(x, (float) (p.y() + 0.04 - camera.y), z, 0.1f, 1f, 0.45f, 0.1f, 0.2f * alpha);
-            cores.add(new float[] {x, y, z, alpha});
+            Vector3f at = new Vector3f((float) (p.x() - camera.x), (float) (p.y() + 0.45 + bob - camera.y), (float) (p.z() - camera.z));
+            orb(orbs, matrix, at, right, up, seconds * PULSE + mote.s() * 0.7, alpha);
             lastDrawn++;
-            if (degreesOff(look, new Vec3(x, y, z)) < VIEW_DEGREES) {
+            if (degreesOff(look, new Vec3(at)) < VIEW_DEGREES) {
                 lastVisible++;
             }
         }
-        buffers.endBatch(AcceleratorRenderTypes.GLOW);
-        BeamBrush core = new BeamBrush(buffers.getBuffer(TrailRenderTypes.CORE), matrix, 0, 0, 0);
-        for (float[] c : cores) {
-            core.square(c[0], c[1], c[2], 0.07f, 1f, 0.86f, 0.62f, 0.95f * c[3]);
+        buffers.endBatch(TrailRenderTypes.ORB);
+    }
+
+    /** One orb facing the camera; {@code pulse} swells it and warms its colour, as the game does with green and yellow. */
+    private static void orb(VertexConsumer out, Matrix4f matrix, Vector3f at, Vector3f right, Vector3f up, double pulse, float alpha) {
+        int frame = orbFrame(pulse);
+        float u = frame % 4 / 4f, v = frame / 4 / 4f, green = 0.5f + 0.12f * (float) Math.sin(pulse);
+        for (int corner = 0; corner < 4; corner++) {
+            int x = corner == 0 || corner == 3 ? -1 : 1, y = corner < 2 ? -1 : 1;
+            out.addVertex(matrix, at.x + x * right.x + y * up.x, at.y + x * right.y + y * up.y, at.z + x * right.z + y * up.z)
+                    .setUv(u + (x + 1) / 8f, v + (1 - y) / 8f).setColor(1f, green, 0.08f, alpha);
         }
-        buffers.endBatch(TrailRenderTypes.CORE);
+    }
+
+    /** The texture's small orbs only: from the fourth frame on they are big and have a red heart. */
+    static int orbFrame(double pulse) {
+        return Math.clamp(Math.round(1 + Math.sin(pulse)), 0, 2);
     }
 
     private static double degreesOff(Vec3 look, Vec3 to) {

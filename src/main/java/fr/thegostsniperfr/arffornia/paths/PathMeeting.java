@@ -24,6 +24,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * The meeting: four ways to play, shown to a player who has none, who leaves it with a path, its kit and a first goal.
@@ -110,11 +111,13 @@ public final class PathMeeting {
         meet(player, (online, meeting) -> show(online, meeting, meeting == null ? Status.UNAVAILABLE : Status.OPEN));
     }
 
-    /** After the tour: only a player without a path meets them, and a silent website never interrupts anyone. */
-    public static void openIfNone(ServerPlayer player) {
+    /** After the tour: only a player without a path meets them. {@code otherwise} is for who has one, or when the website is silent. */
+    public static void openIfNone(ServerPlayer player, Consumer<ServerPlayer> otherwise) {
         meet(player, (online, meeting) -> {
             if (meeting != null && meeting.state().active().isEmpty()) {
                 show(online, meeting, Status.OPEN);
+            } else {
+                otherwise.accept(online);
             }
         });
     }

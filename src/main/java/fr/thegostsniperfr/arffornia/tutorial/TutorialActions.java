@@ -34,7 +34,7 @@ final class TutorialActions {
     static final String SUBTITLE_FONT = "body/o8";
 
     /** Actions that change the plot itself: run once for the party, not once per member. */
-    private static final Set<String> ONCE = Set.of("set_block", "launch_tower");
+    private static final Set<String> ONCE = Set.of("set_block", "launch_tower", "stock");
 
     private TutorialActions() {
     }
@@ -58,7 +58,7 @@ final class TutorialActions {
                     players.forEach(player -> Tutorials.hooks().forEach(h -> h.clientAction(player, session, action)));
                 } else if (ONCE.contains(action.type())) {
                     if (session != null && session.plot() != null) {
-                        runOnce(action, session.plot());
+                        runOnce(action, session, session.plot(), players.size());
                     }
                 } else {
                     players.forEach(player -> runFor(action, session, player));
@@ -69,9 +69,17 @@ final class TutorialActions {
         }
     }
 
-    private static void runOnce(TutorialAction action, TutorialSpaces.Plot plot) {
+    private static void runOnce(TutorialAction action, TutorialSession session, TutorialSpaces.Plot plot, int members) {
         if ("launch_tower".equals(action.type())) {
-            plot.tower().ifPresent(tower -> PlotLandmark.launch(plot.level(), tower));
+            boolean leaves = plot.tower().map(tower -> PlotLandmark.launch(plot.level(), tower)).orElse(false);
+            if (leaves && session.launcher != null) {
+                TutorialUi.watchLaunch(session.launcher);
+            }
+            return;
+        }
+        if ("stock".equals(action.type())) {
+            session.stock.put(plot.level(), at(plot.origin(), action.args().getAsJsonArray("pos")), BuiltInRegistries.ITEM.get(ResourceLocation.parse(action.string("item"))),
+                    action.integer("count", 1), members);
             return;
         }
         if ("set_block".equals(action.type())) {

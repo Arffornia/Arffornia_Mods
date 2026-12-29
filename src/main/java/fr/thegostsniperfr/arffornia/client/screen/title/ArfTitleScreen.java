@@ -373,7 +373,7 @@ public class ArfTitleScreen extends Screen {
 
     private void drawPlace(TitleCanvas c, ClientConfig.TitlePlace which, float t, float alpha) {
         String name = file(which);
-        TitleScenery.place(c, layout, name, TitleTextures.art().places().get(name), TitleTextures::id, slide[0], slide[1], still(), t, alpha);
+        TitleScenery.place(c, layout, name, TitleTextures.art().places().get(name), TitleTextures::id, slide[0], slide[1], 0, still(), t, alpha);
     }
 
     // ---------------------------------------------------------------- tiles
@@ -542,7 +542,7 @@ public class ArfTitleScreen extends Screen {
         TitleScenery.brand(c, layout, tr("gui.arffornia.brand.eyebrow", TitleBrand.SEASON), word, TitleTextures::id);
         splashLeft = 0;
         if (splash == null) return;
-        float cx = TitleScenery.splashX(word), cy = TitleScenery.splashY(splash);
+        float cx = TitleScenery.splashX(word), cy = TitleScenery.splashY(splash.drop());
         splashLeft = cx - splash.halfWidth();
         float alpha = instant() ? 1 : TitleScenery.clamp((opened - 0.9f) / 0.3f, 0, 1), pulse = still() ? 1 : SplashLayout.pulse(t);
         splashPicture.draw(c, c.x(cx), c.y(cy), pulse, alpha);

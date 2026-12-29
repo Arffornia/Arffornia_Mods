@@ -31,13 +31,16 @@ final class TitleScenery {
         c.rect(0, 0, layout.width(), layout.height(), 0xff000000 | NIGHT);
     }
 
-    /** Two depths: the place slides a little ({@code slideX}, {@code slideY} from -1 to 1), the objects close to the viewer slide more. */
-    static void place(TitlePen c, TitleLayout layout, String name, TitleArt.Place p, Pictures pictures, float slideX, float slideY, boolean still, float t, float alpha) {
+    /**
+     * Two depths: the place slides a little ({@code slideX}, {@code slideY} from -1 to 1), the objects close to the viewer slide more. {@code lift} 1 is the loading window's framing, closer and with the
+     * main machine in the middle over its texts; 0 is the title screen's. */
+    static void place(TitlePen c, TitleLayout layout, String name, TitleArt.Place p, Pictures pictures, float slideX, float slideY, float lift, boolean still, float t, float alpha) {
         int back = pictures.id(name + ".jpg");
         if (back == 0 || alpha <= 0) return;
-        float w = layout.width() * layout.k(), h = layout.height() * layout.k(), scale = Math.max(h / p.h(), w / p.w()) * 1.035f, margin = 0.007f * p.w() * scale;
+        float w = layout.width() * layout.k(), h = layout.height() * layout.k(), scale = Math.max(h / p.h(), w / p.w()) * (1.035f + 0.4f * lift), margin = 0.007f * p.w() * scale;
         float unit = p.w() / 2592f, sway = still ? 0 : (float) Math.sin(t / 9);
-        float left = clamp(w * (layout.width() > 2200 ? 0.47f : 0.275f) - p.focus() * p.w() * scale, w - p.w() * scale + margin, -margin), top = (h - p.h() * scale) / 2;
+        float focus = layout.width() > 2200 ? 0.47f : 0.275f, middle = (h - p.h() * scale) / 2;
+        float left = clamp(w * (focus + (0.5f - focus) * lift) - p.focus() * p.w() * scale, w - p.w() * scale + margin, -margin), top = middle * (1 + 0.95f * lift);
         float keepK = c.k, keepX = c.ox, keepY = c.oy;
         c.k = scale;
         c.ox = left - (slideX * 14 + sway * 4) * unit * scale;
@@ -132,8 +135,8 @@ final class TitleScenery {
         return TitleLayout.MARGIN - 3 + wordWidth(word) - WORD_HEIGHT * 0.96f / 2;
     }
 
-    static float splashY(SplashLayout splash) {
-        return WORD_TOP + WORD_HEIGHT + splash.drop();
+    static float splashY(float drop) {
+        return WORD_TOP + WORD_HEIGHT + drop;
     }
 
     /** A raised block with one pixel cut at each corner, like the game's buttons. */

@@ -16,9 +16,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The title screen's place, at the same pixels, under the loading screen's own logo, line of the day, progress bar and
+ * The title screen's place, closer, under the loading screen's own logo, line of the day, progress bar and
  * texts, whose places are given in an 854x480 window. When the title screen is ready behind this window, these leave and
- * only the place stays.
+ * the place glides to where that screen draws it.
  */
 final class EarlyScene implements AutoCloseable {
     static final String FIRST_FRAME_MARKER = "[arffornia-earlywindow] FIRST_FRAME";
@@ -32,7 +32,7 @@ final class EarlyScene implements AutoCloseable {
     /** From the top of a line of Chakra Petch to the middle of its capitals, in em. */
     private static final float MIDDLE = 0.992f - 0.35f;
     private static final int PEACH = 0xffb36b, EMBER = 0xe0703c, STATUS = 0xa89fa6;
-    private static final float READY_SHOWN = 0.5f, LEAVING = 0.35f;
+    private static final float READY_SHOWN = 0.35f, LEAVING = 0.3f, GLIDE = 0.55f;
 
     private record Shot(Path file, CompletableFuture<Path> done) {}
 
@@ -80,12 +80,15 @@ final class EarlyScene implements AutoCloseable {
         }
         float now = clock.seconds(), t = still ? TitleScenery.STILL_AT : now;
 
+        long ready = Long.getLong(TitleScenery.MENU_READY, 0);
+        // All of it ends within the second NeoForge's overlay waits before it fades: the menu then opens on the same picture.
+        float waiting = ready == 0 ? 0 : (System.nanoTime() - ready) / 1e9f, there = 1 - TitleScenery.clamp((waiting - READY_SHOWN) / LEAVING, 0, 1);
+        float glide = TitleScenery.clamp((waiting - READY_SHOWN) / GLIDE, 0, 1);
+
         TitleScenery.night(pen, layout);
         if (pictures.place() != null) {
-            TitleScenery.place(pen, layout, pictures.name(), pictures.place(), pictures, 0, 0, still, t, 1);
+            TitleScenery.place(pen, layout, pictures.name(), pictures.place(), pictures, 0, 0, still ? 0 : 1 - glide * glide * (3 - 2 * glide), still, t, 1);
         }
-        long ready = Long.getLong(TitleScenery.MENU_READY, 0);
-        float waiting = ready == 0 ? 0 : (System.nanoTime() - ready) / 1e9f, there = 1 - TitleScenery.clamp((waiting - READY_SHOWN) / LEAVING, 0, 1);
         TitleScenery.veil(pen, layout, 1 - there);
         veil(there);
         TitleScenery.dust(pen, layout, t);
@@ -115,9 +118,9 @@ final class EarlyScene implements AutoCloseable {
     /** Dark enough under the texts for every place, and clear over its machines. */
     private void veil(float strength) {
         float w = layout.width(), h = layout.height();
-        pen.rect(0, 0, w, h, TitleScenery.night(0.25f * strength));
-        pen.gradient(0, h * 0.38f, w, h * 0.26f, TitleScenery.night(0), TitleScenery.night(0.8f * strength), false);
-        pen.gradient(0, h * 0.64f, w, h * 0.36f, TitleScenery.night(0.8f * strength), TitleScenery.night(0.92f * strength), false);
+        pen.rect(0, 0, w, h, TitleScenery.night(0.12f * strength));
+        pen.gradient(0, h * 0.46f, w, h * 0.2f, TitleScenery.night(0), TitleScenery.night(0.84f * strength), false);
+        pen.gradient(0, h * 0.66f, w, h * 0.34f, TitleScenery.night(0.84f * strength), TitleScenery.night(0.92f * strength), false);
     }
 
     private void loading(LoadingProgress.Snapshot snap, float now, boolean ready, float alpha) {

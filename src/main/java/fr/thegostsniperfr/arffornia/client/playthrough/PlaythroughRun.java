@@ -216,7 +216,7 @@ public final class PlaythroughRun {
         if (run == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) {
             return;
         }
-        if (TutorialCamera.active()) {
+        if (TutorialCamera.rolling()) {
             if (run.camera == null || run.camera.finished()) {
                 StepLog step = run.current;
                 run.camera = new CameraMetrics((step == null ? "setup" : step.id) + " #" + (run.cameras.size() + 1));
@@ -921,7 +921,7 @@ public final class PlaythroughRun {
             case "watch_camera" -> {
                 action("watch the camera");
                 long timeout = (long) (action.get("timeout_s").getAsDouble() * 1000);
-                if (!hands.waitFor(TutorialCamera::active, action.has("start_s") ? (long) (action.get("start_s").getAsDouble() * 1000) : 3000)) {
+                if (!hands.waitFor(TutorialCamera::rolling, action.has("start_s") ? (long) (action.get("start_s").getAsDouble() * 1000) : 3000)) {
                     throw new Hands.Blocked("the camera never started");
                 }
                 shot("camera-start");

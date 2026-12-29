@@ -71,6 +71,11 @@ public final class TutorialCamera {
         return shotIndex;
     }
 
+    /** The film is on screen: {@link #active} also covers the wait for its world, behind the loading screen or black. */
+    public static boolean rolling() {
+        return eye != null && startedAt != 0;
+    }
+
     public static int shotCount() {
         return shots.size();
     }

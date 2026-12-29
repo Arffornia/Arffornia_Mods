@@ -73,6 +73,43 @@ public final class ArfKit {
         }
     }
 
+    /**
+     * The family {@code text} is drawn in when a screen asks for {@code family} at {@code size}: a medium weight is a hair thin
+     * beside Minecraft's own letters, so under {@link #TITLE} its heavier sister takes over, and a counter ("1 / 5") is
+     * in the square bold face. The guide's {@link Font#TEXT} stays as it is: beside names in {@link Font#TEXT_STRONG}, its weight tells the two apart.
+     * The reading faces keep their own for it: what a player types is measured piece by piece. Every text of the kit is measured and drawn through here.
+     */
+    public static String family(String text, String family, float size) {
+        if (size < TITLE) {
+            switch (family) {
+                case "ui":
+                    return Font.DISPLAY.family;
+                case "body":
+                    return Font.LABEL.family;
+                default:
+            }
+        }
+        return isCounter(text) ? Font.DISPLAY.family : family;
+    }
+
+    /** Two numbers around a slash and nothing else, thousands spaces included. */
+    static boolean isCounter(String text) {
+        int slash = text.indexOf('/');
+        return slash > 0 && slash == text.lastIndexOf('/') && isNumber(text, 0, slash) && isNumber(text, slash + 1, text.length());
+    }
+
+    private static boolean isNumber(String text, int from, int to) {
+        boolean hasDigit = false;
+        for (int i = from; i < to; i++) {
+            char c = text.charAt(i);
+            if (!Character.isDigit(c) && !Character.isSpaceChar(c)) {
+                return false;
+            }
+            hasDigit |= Character.isDigit(c);
+        }
+        return hasDigit;
+    }
+
     private ArfKit() {
     }
 

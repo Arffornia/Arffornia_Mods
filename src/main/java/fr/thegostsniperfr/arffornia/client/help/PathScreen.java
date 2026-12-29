@@ -338,8 +338,8 @@ public final class PathScreen extends FitScreen {
                 TutorialPaint.Align.RIGHT);
         if (counted) {
             Component count = Component.translatable("gui.arffornia.paths.progress", quest.progress(), quest.target());
-            ArfKit.text(g, count, ArfKit.Font.BODY, BrandPaint.SIZE, right, y + 29, BrandPaint.TEXT, TutorialPaint.Align.RIGHT);
-            float barW = GAIN_W - ArfKit.width(count, ArfKit.Font.BODY, BrandPaint.SIZE) - 6;
+            ArfKit.text(g, count, ArfKit.Font.UI, BrandPaint.SIZE, right, y + 29, BrandPaint.TEXT, TutorialPaint.Align.RIGHT);
+            float barW = GAIN_W - ArfKit.width(count, ArfKit.Font.UI, BrandPaint.SIZE) - 6;
             BrandPaint.bar(g, right - GAIN_W, y + 32, barW, 4, quest.progress() / (float) quest.target());
         }
     }

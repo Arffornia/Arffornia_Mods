@@ -13,8 +13,8 @@ import java.util.List;
  * "stack smashing detected" whenever a utility process exits, and the component updater starts one to unzip
  * every download: a ~100 MB core dump every ~35 s while the game runs. The progression page needs no component.
  *
- * <p>On Linux Chromium also asks the desktop's password store (KWallet, GNOME Keyring) for a key at every start, and the
- * desktop then asks the player to let "Chromium" in. The page keeps no password: it does without that store.
+ * <p>On Linux Chromium also calls the desktop's password store (KWallet, GNOME Keyring) at every start, which can make
+ * the desktop ask the player to let "Chromium" in. The page keeps no password: it does without that store.
  */
 @Mixin(value = BrowserBoot.class, remap = false)
 abstract class WebGuiBrowserBootMixin {

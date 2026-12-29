@@ -109,7 +109,7 @@ public final class PortSight {
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         pose.pushPose();
         pose.translate(-camera.x, -camera.y, -camera.z);
-        seen.open().forEach(side -> LevelRenderer.renderLineBox(pose, buffers.getBuffer(RenderType.lines()), face(seen.pos(), side), 0.37F, 0.88F, 0.82F, 1.0F));
+        seen.open().forEach(side -> PlanLines.accent(pose, buffers.getBuffer(RenderType.lines()), face(seen.pos(), side)));
         buffers.endBatch(RenderType.lines());
         pose.popPose();
     }

@@ -138,6 +138,28 @@ public final class BeamBrush {
         quads += DOT_SIDES;
     }
 
+    /** A flat square facing the camera, upright like the game's own particles: {@code half} is half its side. */
+    public void square(float x, float y, float z, float half, float r, float g, float b, float alpha) {
+        float fx = x - camX;
+        float fy = y - camY;
+        float fz = z - camZ;
+        float rl = (float) Math.sqrt(fz * fz + fx * fx);
+        float length = (float) Math.sqrt(rl * rl + fy * fy);
+        if (alpha <= 0.003F || rl < 1.0E-6F) {
+            return;
+        }
+        float rx = fz / rl * half;
+        float rz = -fx / rl * half;
+        float ux = -fx * fy / (rl * length) * half;
+        float uy = rl / length * half;
+        float uz = -fz * fy / (rl * length) * half;
+        vertex(x - rx - ux, y - uy, z - rz - uz, r, g, b, alpha);
+        vertex(x + rx - ux, y - uy, z + rz - uz, r, g, b, alpha);
+        vertex(x + rx + ux, y + uy, z + rz + uz, r, g, b, alpha);
+        vertex(x - rx + ux, y + uy, z - rz + uz, r, g, b, alpha);
+        quads++;
+    }
+
     /** A flat disc facing the camera, {@code alpha} across and softened over its outer tenth. */
     public void disc(float x, float y, float z, float radius, float r, float g, float b, float alpha) {
         if (alpha <= 0.003F || radius <= 0) {

@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.multiblock;
 
+import fr.thegostsniperfr.arffornia.client.tutorial.KeyText;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.thegostsniperfr.arffornia.Arffornia;
@@ -146,6 +147,8 @@ public final class MultiblockHologram {
     /** What to draw over the world in this frame's HUD. */
     @Nullable
     private static Overlay overlay;
+    /** Whether this frame drew an overlay: the HUD asks after {@link #overlay} is taken. */
+    private static boolean isSignShown;
     private static Map<BlockPlacement, PartChoice> cachedChoices = Map.of();
     /** A trigger a tutorial step points at (spec 023 {@code hologram}): its ghosts show without the Wrench. */
     @Nullable
@@ -171,6 +174,11 @@ public final class MultiblockHologram {
 
     public static void pin(@Nullable BlockPos trigger) {
         pinned = trigger;
+    }
+
+    /** Whether a building plan is on screen, which says itself what to do. */
+    public static boolean isGuiding() {
+        return isSignShown;
     }
 
     /** Whether the plate of a machine close by tells the blocks left one by one, in sight or just out of it. */
@@ -283,6 +291,7 @@ public final class MultiblockHologram {
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Pre event) {
         Overlay shown = overlay;
+        isSignShown = shown != null;
         overlay = null;
         Minecraft minecraft = Minecraft.getInstance();
         if (shown == null || minecraft.options.hideGui || minecraft.screen != null && !(minecraft.screen instanceof ChatScreen) || TutorialCamera.active()) {
@@ -598,7 +607,7 @@ public final class MultiblockHologram {
         buffers.endBatch(Sheets.translucentCullBlockSheet());
     }
 
-    /** Red: another block stands there. White: the place the key hint is about. Teal: the Wrench goes there. */
+    /** Red: another block stands there. White: the place the key hint is about. Orange: the Wrench goes there. */
     private static void outlines(PoseStack poseStack, MultiBufferSource.BufferSource buffers, BuildProgress progress,
                                  Optional<BlockPlacement> toFill, BlockPos trigger) {
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
@@ -606,7 +615,7 @@ public final class MultiblockHologram {
             LevelRenderer.renderLineBox(poseStack, lines, new AABB(placement.pos()).inflate(0.002), 1.0F, 0.2F, 0.2F, 1.0F);
         }
         if (isReady) {
-            LevelRenderer.renderLineBox(poseStack, lines, new AABB(trigger).inflate(0.01), 0.37F, 0.88F, 0.82F, 1.0F);
+            PlanLines.accent(poseStack, lines, new AABB(trigger).inflate(0.01));
         }
         toFill.ifPresent(place -> LevelRenderer.renderLineBox(poseStack, lines, new AABB(place.pos()).deflate(0.06), 1.0F, 1.0F, 1.0F, 1.0F));
         buffers.endBatch(RenderType.lines());
@@ -632,7 +641,7 @@ public final class MultiblockHologram {
         if (isReady) {
             Component title = Component.translatable("gui.arffornia.plan.ready");
             return new BuildSign.Content(BuildSign.Tone.DONE, new ItemStack(ModItems.WRENCH.get()), definition, title,
-                    Component.translatable("gui.arffornia.plan.ready.wrench"), title, title, -1, List.of(), List.of());
+                    KeyText.expand(Component.translatable("gui.arffornia.plan.ready.wrench")), title, title, -1, List.of(), List.of());
         }
         if (progress.isComplete()) {
             return null;

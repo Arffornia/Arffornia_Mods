@@ -85,7 +85,7 @@ public class FriendScreen extends Screen {
                 hovered = i;
             }
             g.fill(l + 10, y, l + W - 10, y + ROW_H, hover ? 0xFF4A2414 : TutorialPaint.CARD);
-            g.fill(l + 10, y, l + 12, y + ROW_H, hover ? TutorialPaint.HOT : TutorialPaint.RIM);
+            g.renderOutline(l + 10, y, W - 20, ROW_H, hover ? TutorialPaint.HOT : BrandPaint.ROW_EDGE);
             PlayerFaceRenderer.draw(g, info.getSkin(), l + 18, y + 4, 16);
             TutorialPaint.text(g, Component.translatable("gui.arffornia.tutorial.friend.name", info.getProfile().getName()), "ui", 9, l + 42, y + 8,
                     TutorialPaint.INK, TutorialPaint.Align.LEFT);

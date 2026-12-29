@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.toasts.AdvancementToast;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.gui.PauseMenuButtons;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
+import fr.thegostsniperfr.arffornia.client.help.Followed;
 import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
@@ -110,7 +111,7 @@ public final class TutorialClientEvents {
         }
         if (TutorialKeys.HINT.isDown() && mc.screen == null) {
             hintHeld++;
-            if (hintHeld >= TutorialKeys.HOLD_TO_SKIP_TICKS && !skipSent && (tracking() || isLessonDue())) {
+            if (hintHeld >= TutorialKeys.HOLD_TO_SKIP_TICKS && !skipSent && (tracking() || isLessonDue() && Followed.current() == null)) {
                 skipSent = true;
                 TutorialClient.request(tracking() ? Request.SKIP_STEP : Request.LESSON_LATER, "");
             }

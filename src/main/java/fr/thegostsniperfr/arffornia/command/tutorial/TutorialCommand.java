@@ -156,7 +156,7 @@ public final class TutorialCommand {
     }
 
     private static MutableComponent button(String key, String command) {
-        return ServerLang.translatable(key).withStyle(style -> style.withColor(ChatFormatting.AQUA).withUnderlined(true)
+        return ServerLang.translatable(key).withStyle(style -> style.withColor(ChatFormatting.GOLD).withUnderlined(true)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command)));
     }
 
@@ -183,10 +183,10 @@ public final class TutorialCommand {
         Optional<TutorialDef> def = TutorialRegistry.get(id);
         Component name = def.map(d -> (Component) title(d, player)).orElse(ServerLang.translatable("chat.arffornia.tutorial.unknown_name", id.toString()));
         MutableComponent message = switch (begin.outcome()) {
-            case STARTED -> ServerLang.translatable("chat.arffornia.tutorial.started", name).withStyle(ChatFormatting.GREEN);
+            case STARTED -> ServerLang.translatable(def.filter(d -> d.space().isInstanced()).isPresent() ? "chat.arffornia.tutorial.started" : "chat.arffornia.tutorial.started_here", name).withStyle(ChatFormatting.GREEN);
             case RESUMED -> ServerLang.translatable("chat.arffornia.tutorial.resumed", name).withStyle(ChatFormatting.GREEN);
             case QUEUED -> "0".equals(begin.detail()) || "1".equals(begin.detail())
-                    ? ServerLang.translatable("chat.arffornia.tutorial.preparing").withStyle(ChatFormatting.AQUA)
+                    ? ServerLang.translatable("chat.arffornia.tutorial.preparing").withStyle(ChatFormatting.GOLD)
                     : ServerLang.translatable("chat.arffornia.tutorial.queued", begin.detail()).withStyle(ChatFormatting.YELLOW);
             case ALREADY_IN -> ServerLang.translatable("chat.arffornia.tutorial.already_in", name).withStyle(ChatFormatting.YELLOW);
             case UNKNOWN, TIPS -> ServerLang.translatable("chat.arffornia.tutorial.unknown", id.toString()).withStyle(ChatFormatting.RED);

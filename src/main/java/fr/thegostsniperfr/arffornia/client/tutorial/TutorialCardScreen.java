@@ -227,7 +227,7 @@ public class TutorialCardScreen extends Screen {
                 Component remaining = Component.translatable("gui.arffornia.tutorial.card.waits", (int) Math.ceil(Math.max(0, seconds - t)));
                 ArfKit.centredText(g, remaining, ArfKit.Font.DISPLAY, BrandPaint.SIZE, l + cardW() - pad, y, 12, BrandPaint.MUTED,
                         TutorialPaint.Align.RIGHT);
-                BrandPaint.bar(g, l + pad, y + 15, cardW() - 2 * pad, 3, 1 - Math.min(1, t / seconds), false);
+                BrandPaint.bar(g, l + pad, y + 15, cardW() - 2 * pad, 3, 1 - Math.min(1, t / seconds));
             }
         }
         hovered = -1;

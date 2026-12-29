@@ -118,7 +118,7 @@ public final class GateCountdowns {
                 starts.add(() -> TutorialCommand.begin(player, visit.tutorial, "gate"));
             } else if (elapsed % 20 == 0) {
                 player.displayClientMessage(ServerLang.translatable("gui.arffornia.tutorial.gate.countdown", (COUNTDOWN_TICKS - elapsed) / 20)
-                        .withStyle(ChatFormatting.AQUA), true);
+                        .withStyle(ChatFormatting.GOLD), true);
             }
         }
         starts.forEach(Runnable::run);

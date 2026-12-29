@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.gui;
 
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
+import fr.thegostsniperfr.arffornia.client.tutorial.KeyText;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -16,12 +17,12 @@ import org.lwjgl.glfw.GLFW;
 public final class ArfPlate {
     public static final int EDGE = 0xFF6D5C73;
     public static final int EDGE_WRONG = 0xFFFF8D88;
-    public static final int EDGE_DONE = 0xFF5FE0D2;
+    public static final int EDGE_DONE = 0xFFE9DDE5;
     public static final int TITLE = 0xFFFFF6EA;
     public static final int TEXT = 0xFFF2EAEF;
     public static final int SOFT = 0xFFD3C6D1;
     public static final int SOFT_WRONG = 0xFFFFB5B1;
-    public static final int SOFT_DONE = 0xFFA9F0E7;
+    public static final int SOFT_DONE = 0xFFFFD9A8;
     public static final int LACKING = ArfKit.GOLD;
     public static final int GAUGE = 0xFFFF8A24;
     public static final int GAUGE_WELL = 0xFF0D080E;
@@ -135,6 +136,7 @@ public final class ArfPlate {
         float filled = ArfKit.pixel(w * TutorialPaint.clamp01(fraction));
         if (filled > 0) {
             ArfKit.chamfer(g, x, y, filled, h, 0, 0, 0, 0, GAUGE);
+            BrandPaint.stripes(g, x, y, filled, h);
         }
         GuiLint.box(g, "progress", x, y, w, h, GAUGE_WELL, 0, "", false);
     }
@@ -155,11 +157,11 @@ public final class ArfPlate {
 
     // ------------------------------------------------------------------ key hints
 
-    /** The two clicks of a building player are called by what the hand does; a rebound key keeps its own name. */
+    /** The two clicks of a building player are drawn as a mouse; a rebound key keeps its own name. */
     public static Component keyName(KeyMapping mapping) {
         int button = mapping.getKey().getValue();
         if (mapping.getKey().getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE && button <= GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-            return Component.translatable(button == GLFW.GLFW_MOUSE_BUTTON_RIGHT ? "gui.arffornia.key.right_click" : "gui.arffornia.key.left_click");
+            return KeyText.mouse(button == GLFW.GLFW_MOUSE_BUTTON_LEFT);
         }
         return mapping.getTranslatedKeyMessage();
     }

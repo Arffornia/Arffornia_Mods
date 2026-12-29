@@ -28,6 +28,16 @@ class GoalLineTest {
     }
 
     @Test
+    void finishingTheTourIsNotAskedDuringItsOwnSteps() {
+        assertTrue(GoalLine.hidden(Kind.TOUR, true, "item_crafted"));
+    }
+
+    @Test
+    void finishingTheTourIsAskedOutsideOfIt() {
+        assertFalse(GoalLine.hidden(Kind.TOUR, false, ""));
+    }
+
+    @Test
     void theLessonToTakeIsNotAskedDuringAStep() {
         assertTrue(GoalLine.hidden(Kind.LESSON, true, "item_crafted"));
     }

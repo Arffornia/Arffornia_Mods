@@ -57,7 +57,7 @@ public final class CrateEvents {
         int missing = LootStash.deliver(player);
         if (missing > 0) {
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.free_slots", missing,
-                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.RED));
+                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.RED));
         }
     }
 }

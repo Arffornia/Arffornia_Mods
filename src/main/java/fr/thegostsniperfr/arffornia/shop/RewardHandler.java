@@ -195,7 +195,7 @@ public class RewardHandler {
         } else if (keysToOpen) {
             subtitle = Component.translatable("title.arffornia.rewards.open_at_station").withStyle(ChatFormatting.YELLOW);
         } else if (outcome.othersWaiting()) {
-            subtitle = Component.translatable("title.arffornia.rewards.claim_hint", Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA))
+            subtitle = Component.translatable("title.arffornia.rewards.claim_hint", Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.GOLD))
                     .withStyle(ChatFormatting.YELLOW);
         }
         player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 80, 20));
@@ -209,7 +209,7 @@ public class RewardHandler {
     static Component claimCommand() {
         String command = Arffornia.CLAIM_REWARD_COMMAND.getString();
         return Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(style -> style
-                .withColor(ChatFormatting.AQUA)
+                .withColor(ChatFormatting.GOLD)
                 .withUnderlined(true)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.arffornia.rewards.click_to_claim"))));

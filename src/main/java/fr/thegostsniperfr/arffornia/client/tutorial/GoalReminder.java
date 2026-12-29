@@ -4,6 +4,8 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.Want;
+import fr.thegostsniperfr.arffornia.client.help.Followed;
+import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
 import fr.thegostsniperfr.arffornia.client.rocket.LaunchStrip;
 import fr.thegostsniperfr.arffornia.client.web.WebProgression;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
@@ -11,6 +13,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket.Ki
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -66,6 +69,18 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
         return goal.kind() == Kind.MODULE && !isStepShown && (site == null ? !holdsKit || goal.hasSite() : site.buildStep() == null);
     }
 
+    /** What the player picked in the help takes the line: its page is closed, and nothing else on screen says it. */
+    static GoalReminder following(Followed picked, Component goal) {
+        Component again = text("read_again", Component.keybind(TutorialKeys.HELP.getName()));
+        return new GoalReminder(text("followed"), picked.title(), false, null, picked.how() == null ? List.of(again, text("then", goal)) : List.of(picked.how(), again, text("then", goal)));
+    }
+
+    /** A line that names a goal without saying what to do about it gives the key that does. */
+    GoalReminder orHelp(Kind goal, boolean isStepShown) {
+        return isStepShown || goal == Kind.TOUR || next != null || !notes.isEmpty() ? this
+                : new GoalReminder(lead, title, opensGraph, null, List.of(text("what_now", Component.keybind(TutorialKeys.HELP.getName()))));
+    }
+
     static GoalReminder of(ClientboundUpdateTargetNamePacket goal, boolean isStepShown, boolean holdsKit, boolean hasGraph, @Nullable Site site, Component whereToDeliver) {
         if (goal.kind() == Kind.LESSON) {
             return new GoalReminder(text("lesson"), goal.targetName(), false, null, List.of(text("lesson.why"),
@@ -112,9 +127,15 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
         }
         Minecraft mc = Minecraft.getInstance();
         if (seen == null || seen.tick != mc.gui.getGuiTicks() || seen.goal != goal || seen.isStepShown != isStepShown) {
-            seen = new Seen(mc.gui.getGuiTicks(), goal, isStepShown, of(goal, isStepShown, holdsKit(mc), WebProgression.isAvailable(), site(mc), SyncedProgressionState.whereToDeliver()));
+            GoalReminder line = of(goal, isStepShown, holdsKit(mc), WebProgression.isAvailable(), site(mc), SyncedProgressionState.whereToDeliver());
+            // The key hint of a building plan would climb to the crosshair over a taller goal line in a small window.
+            seen = new Seen(mc.gui.getGuiTicks(), goal, isStepShown, MultiblockHologram.isGuiding() ? line : line.orHelp(goal.kind(), isStepShown));
         }
         return seen.shown;
+    }
+
+    static boolean isWaitingFor(String item) {
+        return seen != null && seen.shown.next != null && BuiltInRegistries.ITEM.getKey(seen.shown.next.item()).toString().equals(item);
     }
 
     static boolean asksForModuleNow(ClientboundUpdateTargetNamePacket goal, boolean isStepShown) {

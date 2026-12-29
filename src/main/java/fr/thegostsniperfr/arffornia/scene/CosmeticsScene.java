@@ -90,17 +90,17 @@ public final class CosmeticsScene {
         shots.add(shot("cosmetics_back", one.add(1.6, 2.2, -4), one.add(0, 0.9, 0), actor -> { }, first, one));
         shots.add(shot("cosmetics_hat_close", one.add(0.9, 2.2, 1.3), one.add(0, 1.75, 0), actor -> { }, first, one));
         shots.add(shot("cosmetics_pet_close", one.add(-3, 1.1, 0.6), one.add(-0.8, 0.4, -1.1), actor -> { }, first, one));
-        shots.add(shot("cosmetics_sneaking", one.add(2.2, 1.6, 2.2), head, actor -> actor.setPose(Pose.CROUCHING), first, one));
-        shots.add(shot("cosmetics_helmet_no_hat", one.add(1.2, 1.9, 2.6), head, actor -> {
+        shots.add(shot("cosmetics_sneaking", one.add(3, 1.6, 0.8), one.add(0, 1, -0.5), actor -> actor.setPose(Pose.CROUCHING), first, one));
+        shots.add(shot("cosmetics_helmet_no_hat", one.add(-1.2, 1.9, 2.8), head, actor -> {
             Cosmetics.tryOn(actor, Outfit.NONE);
             wear(actor, EquipmentSlot.HEAD, Items.DIAMOND_HELMET);
             wear(actor, EquipmentSlot.CHEST, Items.DIAMOND_CHESTPLATE);
         }, first, one));
-        shots.add(shot("cosmetics_helmet", one.add(1.2, 1.9, 2.6), head, actor -> {
+        shots.add(shot("cosmetics_helmet", one.add(-1.2, 1.9, 2.8), head, actor -> {
             wear(actor, EquipmentSlot.HEAD, Items.DIAMOND_HELMET);
             wear(actor, EquipmentSlot.CHEST, Items.DIAMOND_CHESTPLATE);
         }, first, one));
-        shots.add(shot("cosmetics_pumpkin", one.add(1.2, 1.9, 2.6), head, actor -> wear(actor, EquipmentSlot.HEAD, Items.CARVED_PUMPKIN), first, one));
+        shots.add(shot("cosmetics_pumpkin", one.add(-1.2, 1.9, 2.8), head, actor -> wear(actor, EquipmentSlot.HEAD, Items.CARVED_PUMPKIN), first, one));
         shots.add(shot("cosmetics_swimming", one.add(3, 1.6, 1.6), one.add(0, 0.4, 0), actor -> actor.setPose(Pose.SWIMMING), first, one));
         shots.add(shot("cosmetics_gliding", one.add(3, 2.6, 2.4), one.add(0, 1.4, 0), actor -> {
             wear(actor, EquipmentSlot.CHEST, Items.ELYTRA);
@@ -117,6 +117,7 @@ public final class CosmeticsScene {
         shots.add(shot("cosmetics_invisible", one.add(0.6, 1.9, 3), head, actor -> {
             level.setBlock(bed, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             level.setBlock(bed.north(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            wear(actor, EquipmentSlot.CHEST, Items.DIAMOND_CHESTPLATE);
             actor.setInvisible(true);
         }, first, one));
         shots.add(shot("cosmetics_two_players", one.add(1.1, 1.9, 4.2), one.add(0.9, 1, 0), actor -> {

@@ -1,13 +1,17 @@
 package fr.thegostsniperfr.arffornia.client.cosmetic;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialCamera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -34,6 +38,8 @@ public final class Pets {
     private static final double FARTHEST = 32;
     /** What a pet climbs in one step, and how deep it looks for the floor. */
     private static final double CLIMB = 1.1, DROP = 4;
+    private static final RenderType SHADOW = RenderType.entityShadow(ResourceLocation.withDefaultNamespace("textures/misc/shadow.png"));
+    private static final float SHADOW_RADIUS = 0.4F;
     private static final Map<UUID, Pet> PETS = new HashMap<>();
     private static ClientLevel world;
 
@@ -104,11 +110,24 @@ public final class Pets {
             float size = pet.steps.size(partialTick);
             PoseStack pose = new PoseStack();
             pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
+            if (Minecraft.getInstance().options.entityShadows().get()) {
+                drawShadow(pose.last(), buffers.getBuffer(SHADOW), size * SHADOW_RADIUS);
+                buffers.endBatch(SHADOW);
+            }
             pose.mulPose(Axis.YP.rotationDegrees(180 - pet.steps.yaw(partialTick)));
             pose.scale(size, size, size);
             CosmeticModel model = CosmeticModel.of(pet.key);
             model.draw(pose, pet.motion, buffers, LevelRenderer.getLightColor(world, BlockPos.containing(at.x, at.y + 0.5, at.z)), partialTick);
             buffers.endBatch(model.renderType(pet.motion));
+        }
+    }
+
+    /** The game's own shadow is for entities only. */
+    private static void drawShadow(PoseStack.Pose pose, VertexConsumer buffer, float radius) {
+        for (int[] corner : new int[][] {{0, 0}, {0, 1}, {1, 1}, {1, 0}}) {
+            buffer.addVertex(pose, (corner[0] * 2 - 1) * radius, 0.02F, (corner[1] * 2 - 1) * radius)
+                    .setColor(1, 1, 1, 0.5F).setUv(corner[0], corner[1]).setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
         }
     }
 

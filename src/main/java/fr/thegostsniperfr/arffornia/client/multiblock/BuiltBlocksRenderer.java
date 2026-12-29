@@ -1,6 +1,8 @@
 package fr.thegostsniperfr.arffornia.client.multiblock;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import fr.thegostsniperfr.arffornia.client.gui.LiveLevel;
 import fr.thegostsniperfr.arffornia.machine.alloy.MoltenChannelBlock;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
@@ -9,6 +11,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -37,12 +40,14 @@ import java.util.WeakHashMap;
 
 /**
  * Draws a formed structure whose shape varies as the blocks it was built from, since no single model fits every size.
- * Each part shows whether the machine works or burns ({@link MultiblockMachineBlockEntity#lookOf}). Each part's block is drawn without the
+ * Each part shows whether the machine works or burns ({@link MultiblockMachineBlockEntity#lookOf}), and passes from one look to the other
+ * softly ({@link LiveLevel}). Each part's block is drawn without the
  * sides its neighbours cover, joined like it was before the structure formed; a showpiece gets a baked model instead (spec 022).
  * The blocks change with the game's ticks only, so they are worked out at most once a tick, and less often from afar.
  */
 public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> implements BlockEntityRenderer<T> {
     private static final int REFRESH_TICKS = 20;
+    private static final int MILLIS_PER_TICK = 50;
 
     private record Piece(BlockPos pos, BlockState state, ModelData data, Set<Direction> covered) {
     }
@@ -50,7 +55,11 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
     private record Built(long at, List<Piece> pieces) {
     }
 
+    private record Levels(LiveLevel work, LiveLevel fire) {
+    }
+
     private final Map<T, Built> built = new WeakHashMap<>();
+    private final Map<T, Levels> levels = new WeakHashMap<>();
     private final MachineRecordings<T> recordings = new MachineRecordings<>();
 
     @Override
@@ -82,9 +91,28 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
     }
 
     private void blocks(T machine, Level level, PoseStack poseStack, MultiBufferSource buffers) {
+        float work = work(machine, level);
+        float fire = levels(machine).fire().update(machine.burning(), level.getGameTime() * MILLIS_PER_TICK);
         for (Piece piece : pieces(machine, level)) {
-            draw(poseStack, buffers, level, machine.getBlockPos(), piece, machine.lookOf(piece.state()));
+            BlockState cold = MultiblockMachineBlockEntity.lookOf(piece.state(), false);
+            BlockState hot = MultiblockMachineBlockEntity.lookOf(piece.state(), true);
+            float lit = cold == hot ? 0 : machine.litLevel(piece.state(), work, fire);
+            if (lit < 1) {
+                draw(poseStack, buffers, level, machine.getBlockPos(), piece, cold, 1);
+            }
+            if (lit > 0) {
+                draw(poseStack, buffers, level, machine.getBlockPos(), piece, hot, lit);
+            }
         }
+    }
+
+    private Levels levels(T machine) {
+        return levels.computeIfAbsent(machine, key -> new Levels(new LiveLevel(), new LiveLevel()));
+    }
+
+    /** How much of the machine's work shows, from 0 stopped to 1 at work. */
+    protected float work(T machine, Level level) {
+        return levels(machine).work().update(machine.working(), level.getGameTime() * MILLIS_PER_TICK);
     }
 
     private List<Piece> pieces(T machine, Level level) {
@@ -128,7 +156,11 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
         }).toList();
     }
 
-    private static void draw(PoseStack poseStack, MultiBufferSource buffers, Level level, BlockPos origin, Piece piece, BlockState state) {
+    /**
+     * Under {@code alpha} 1 the block is laid see-through over its other look, whose faces are the same ones: in the sheet that has
+     * its own buffer and is drawn after the solid blocks, or another machine's renderer would push it out before what it lies on.
+     */
+    private static void draw(PoseStack poseStack, MultiBufferSource buffers, Level level, BlockPos origin, Piece piece, BlockState state, float alpha) {
         BlockPos pos = piece.pos();
         boolean isMolten = state.getBlock() instanceof MoltenChannelBlock && state.getValue(MoltenChannelBlock.MOLTEN);
         int light = isMolten ? LightTexture.FULL_BRIGHT : LevelRenderer.getLightColor(level, pos);
@@ -138,7 +170,10 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
         if (state.getRenderShape() == RenderShape.MODEL) {
             BakedModel model = new Uncovered(dispatcher.getBlockModel(state), piece.covered());
             for (RenderType layer : model.getRenderTypes(state, RandomSource.create(state.getSeed(pos)), piece.data())) {
-                dispatcher.getModelRenderer().renderModel(poseStack.last(), buffers.getBuffer(RenderTypeHelper.getEntityRenderType(layer, false)),
+                VertexConsumer buffer = alpha < 1
+                        ? new GhostVertexConsumer(buffers.getBuffer(Sheets.translucentCullBlockSheet()), alpha)
+                        : buffers.getBuffer(RenderTypeHelper.getEntityRenderType(layer, false));
+                dispatcher.getModelRenderer().renderModel(poseStack.last(), buffer,
                         state, model, 1, 1, 1, light, OverlayTexture.NO_OVERLAY, piece.data(), layer);
             }
         } else {

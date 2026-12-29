@@ -1,0 +1,42 @@
+# Moves the `beta` pre-release, which the private beta on staging installs, to one tested build.
+# Merges to main only move `edge`. A rollback is the same run with the commit of an earlier promotion.
+#   gh workflow run promote-beta.yml -f commit=<40 characters>
+# Builds nothing: tools/release/promote-beta.sh copies the jars that were tested.
+name: Promote the beta
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit of the current edge, or of an earlier promotion to roll back
+        required: true
+        type: string
+      dry_run:
+        description: Only check, publish nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: promote-beta
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Promote
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: |
+          set -euo pipefail
+          bash tools/release/promote-beta.sh "$COMMIT" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -4,6 +4,9 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfButton;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.KitContainerScreen;
+import fr.thegostsniperfr.arffornia.client.gui.LiveLevel;
+import fr.thegostsniperfr.arffornia.client.screen.smelter.MachineMotion;
+import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.fluid.ModFluids;
 import fr.thegostsniperfr.arffornia.machine.MachineData;
@@ -14,11 +17,13 @@ import fr.thegostsniperfr.arffornia.recipe.MachineNeeds;
 import fr.thegostsniperfr.arffornia.recipe.MachineRecipe;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +64,9 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
     private static final int[] FLAME_HALF_WIDTHS = {1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 5, 4};
 
     private final MachineHints hints;
+    private final LiveLevel fire = new LiveLevel();
+    /** Rows of the flame that burn; a fire that goes out fades from its last size. */
+    private int flameRows;
     private final RecipePicker picker = new RecipePicker();
     private RecipeLockButton lockButton;
     private ArfButton backButton;
@@ -295,8 +303,14 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
         ArfKit.progress(graphics, leftPos + barX(), topPos + MachineMenu.SLOTS_Y + 4, barWidth(), BAR_HEIGHT,
                 menu.data().get(MachineData.PROGRESS) / (float) MachineData.PROGRESS_SCALE);
         if (menu.hasFuel()) {
-            int lit = (int) Math.ceil(FLAME_SIZE * Math.min(1F, menu.data().get(MachineData.BURN) / (float) MachineData.PROGRESS_SCALE));
-            drawFlame(graphics, leftPos + FLAME_X, topPos + FLAME_Y, lit);
+            int burn = menu.data().get(MachineData.BURN);
+            if (burn > 0) {
+                flameRows = (int) Math.ceil(FLAME_SIZE * Math.min(1F, burn / (float) MachineData.PROGRESS_SCALE));
+            }
+            long now = Util.getMillis();
+            fire.update(burn > 0, now);
+            boolean isStill = MachineMotion.level() == ClientConfig.MachineMotion.STATIC;
+            drawFlame(graphics, leftPos + FLAME_X, topPos + FLAME_Y, flameRows, isStill ? burn > 0 ? 1 : 0 : fire.level(), isStill ? 0 : now % 100_000 / 1000F);
         }
         if (menu.hasTank()) {
             FluidGauge.render(graphics, leftPos + TANK_X, topPos + GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, fluid(),
@@ -317,16 +331,23 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
         return !menu.hasFuel() || MachineData.energy(menu.data()) > 0;
     }
 
-    /** A pixel flame, unlit rows in a dim ember tone and the burning part from the bottom up. */
-    private static void drawFlame(GuiGraphics graphics, int x, int y, int lit) {
+    /**
+     * A pixel flame, unlit rows in a dim ember tone and the burning part from the bottom up, {@code level} of the way from
+     * ember to fire. Its tongue sways with {@code seconds}, its foot stays on the coal.
+     */
+    private static void drawFlame(GuiGraphics graphics, int x, int y, int lit, float level, float seconds) {
         for (int row = 0; row < FLAME_SIZE; row++) {
             int half = FLAME_HALF_WIDTHS[row];
             int left = x + FLAME_SIZE / 2 - half;
-            boolean burning = row >= FLAME_SIZE - lit;
-            int outer = burning ? ArfTokens.BRAND_ORANGE_STRONG : ArfTokens.PLUM_700;
+            boolean burning = level > 0 && row >= FLAME_SIZE - lit;
+            if (burning && row < FLAME_SIZE - 5) {
+                left += Math.round(0.8F * level * (float) Math.sin(seconds * 8 + row * 0.7F));
+            }
+            int outer = burning ? FastColor.ARGB32.lerp(level, ArfTokens.PLUM_700, ArfTokens.BRAND_ORANGE_STRONG) : ArfTokens.PLUM_700;
             graphics.fill(left, y + row, left + 2 * half, y + row + 1, outer);
             if (burning && half > 2 && row > 3) {
-                graphics.fill(left + 2, y + row, left + 2 * half - 2, y + row + 1, row > 9 ? ArfTokens.PLUM_50 : ArfTokens.TIER_5);
+                graphics.fill(left + 2, y + row, left + 2 * half - 2, y + row + 1,
+                        FastColor.ARGB32.lerp(level, ArfTokens.PLUM_700, row > 9 ? ArfTokens.PLUM_50 : ArfTokens.TIER_5));
             }
         }
     }

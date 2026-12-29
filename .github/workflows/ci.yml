@@ -19,6 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Test the beta promotion script
+        run: bash tools/release/promote-beta.test.sh
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

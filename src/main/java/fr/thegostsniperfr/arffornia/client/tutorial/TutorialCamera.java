@@ -13,6 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,11 +34,17 @@ public final class TutorialCamera {
     private static final int EDGE = 14;
     private static final float SKIP_SIZE = 11;
     private static final int PROGRESS_WIDTH = 80;
+    private static final float CAPTION_SIZE = 11;
+    private static final int CAPTION_LINE = 14;
+    private static final int CAPTION_PAD = 8;
+    /** How long the line takes to go from the caption to what it names, and the outline to come up. */
+    private static final long CALLOUT_NANOS = 500_000_000L;
+    static final int CALLOUT_EDGE = 6;
     /** The game draws a text of a lower alpha as opaque. */
     private static final float MIN_TEXT_ALPHA = 0.05f;
 
-    /** One glide: its spline, how long it lasts, and the line shown under it. */
-    public record Shot(List<Vec3> points, @Nullable Vec3 lookAt, float seconds, Component caption) {
+    /** One glide: its spline, how long it lasts, the line shown under it, and the thing in the world that line names ({@link FilmCallout}). */
+    public record Shot(List<Vec3> points, @Nullable Vec3 lookAt, float seconds, Component caption, @Nullable AABB target) {
         long nanos() {
             return (long) (seconds * 1_000_000_000L);
         }
@@ -81,7 +88,7 @@ public final class TutorialCamera {
     }
 
     static void start(List<Vec3> pathPoints, @Nullable Vec3 lookAt, float seconds) {
-        play(List.of(new Shot(pathPoints, lookAt, Mth.clamp(seconds, 1f, 10f), Component.empty())));
+        play(List.of(new Shot(pathPoints, lookAt, Mth.clamp(seconds, 1f, 10f), Component.empty(), null)));
     }
 
     static void play(List<Shot> tour) {
@@ -312,23 +319,43 @@ public final class TutorialCamera {
         Component caption = startedAt == 0 ? Component.empty() : shots.get(shotIndex).caption();
         float shown = 1 - black / 0.6f;
         if (!caption.getString().isEmpty() && shown > MIN_TEXT_ALPHA) {
-            caption(g, caption, g.guiHeight() - bar - 8, shown);
+            int captionBottom = g.guiHeight() - bar - 8;
+            int captionTop = captionTop(g, caption, captionBottom);
+            AABB target = shots.get(shotIndex).target();
+            if (target != null) {
+                float drawn = TutorialPaint.easeOut(Mth.clamp((sinceCut() - CUT_NANOS) / (float) CALLOUT_NANOS, 0, 1));
+                FilmCallout.draw(g, target, new FilmCallout.Area(CALLOUT_EDGE, bar + CALLOUT_EDGE, g.guiWidth() - CALLOUT_EDGE, captionTop - 2 * CALLOUT_EDGE),
+                        g.guiWidth() / 2f, captionTop, drawn, Math.min(1, shown));
+            }
+            caption(g, caption, captionBottom, shown);
         }
+    }
+
+    private static long sinceCut() {
+        long at = Util.getNanos() - startedAt;
+        for (int i = 0; i < shotIndex; i++) {
+            at -= shots.get(i).nanos();
+        }
+        return at;
+    }
+
+    private static List<FormattedText> captionLines(GuiGraphics g, Component caption) {
+        return TutorialPaint.wrap(caption, "ui", CAPTION_SIZE, g.guiWidth() - 2 * (EDGE + CAPTION_PAD), 3);
+    }
+
+    private static int captionTop(GuiGraphics g, Component caption, int bottom) {
+        return bottom - captionLines(g, caption).size() * CAPTION_LINE - 4;
     }
 
     /** On a dark plate, centred above the bottom bar (CIN-04, CIN-05); a small window breaks it into lines. */
     private static void caption(GuiGraphics g, Component caption, int bottom, float alpha) {
-        float size = 11;
-        int lineHeight = 14;
-        int padX = 8;
-        float room = g.guiWidth() - 2 * (EDGE + padX);
-        List<FormattedText> lines = TutorialPaint.wrap(caption, "ui", size, room, 3);
-        float w = Math.min(room, TutorialPaint.width(caption, "ui", size));
+        List<FormattedText> lines = captionLines(g, caption);
+        float w = Math.min(g.guiWidth() - 2 * (EDGE + CAPTION_PAD), TutorialPaint.width(caption, "ui", CAPTION_SIZE));
         float cx = g.guiWidth() / 2f;
-        int top = bottom - lines.size() * lineHeight - 4;
+        int top = captionTop(g, caption, bottom);
         int plate = ((int) (alpha * 0xC8) << 24) | 0x0E0A12;
-        g.fill((int) (cx - w / 2 - padX), top, (int) Math.ceil(cx + w / 2 + padX), bottom, plate);
+        g.fill((int) (cx - w / 2 - CAPTION_PAD), top, (int) Math.ceil(cx + w / 2 + CAPTION_PAD), bottom, plate);
         int ink = ((int) (alpha * 255) << 24) | (TutorialPaint.INK & 0xFFFFFF);
-        TutorialPaint.lines(g, lines, size, lineHeight, cx, top + 2 + (lineHeight - size) / 2, ink, TutorialPaint.Align.CENTER);
+        TutorialPaint.lines(g, lines, CAPTION_SIZE, CAPTION_LINE, cx, top + 2 + (CAPTION_LINE - CAPTION_SIZE) / 2, ink, TutorialPaint.Align.CENTER);
     }
 }

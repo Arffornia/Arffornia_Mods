@@ -316,7 +316,8 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
                     }
                     Vec3 lookAt = shot.has("look_at") ? Vec3.atCenterOf(at(shot.getAsJsonArray("look_at"), origin)) : null;
                     Component caption = shot.has("caption") ? TutorialTexts.text(shot.get("caption")) : Component.empty();
-                    shots.add(new TutorialCamera.Shot(points, lookAt, shot.get("seconds").getAsFloat(), caption));
+                    shots.add(new TutorialCamera.Shot(points, lookAt, shot.get("seconds").getAsFloat(), caption,
+                            shot.has("target") ? box(shot.getAsJsonObject("target"), origin) : null));
                 }
                 TutorialCamera.play(shots);
             }
@@ -350,6 +351,11 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
             BlockPos to = at(area.get(1).getAsJsonArray(), origin);
             highlights.add(new Highlight(Kind.BLOCK, AABB.encapsulatingFullBlocks(from, to), -1, "", null, trail, stand));
         }
+    }
+
+    /** The whole blocks from one corner to the other. */
+    private static AABB box(JsonObject target, Optional<BlockPos> origin) {
+        return AABB.encapsulatingFullBlocks(at(target.getAsJsonArray("from"), origin), at(target.getAsJsonArray("to"), origin));
     }
 
     private static BlockPos at(JsonArray pos, Optional<BlockPos> origin) {

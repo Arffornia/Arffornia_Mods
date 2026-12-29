@@ -5,16 +5,16 @@ import java.util.List;
 import java.util.function.ToDoubleFunction;
 
 /**
- * The yellow line under the title's last letter, tilted clockwise: how it is cut into lines and at which size. A long
+ * The yellow line over the title's last letter, tilted clockwise like the launcher's: how it is cut into lines and at which size. A long
  * message of the day wraps, then shrinks, so that it touches neither the title nor the menu. Design pixels.
  */
 record SplashLayout(List<String> lines, float size, float textWidth) {
-    static final float ANGLE_DEGREES = 21, SIZE = 31, MIN_SIZE = 20, LINE_HEIGHT = 1.13f, PULSE = 0.045f;
+    static final float ANGLE_DEGREES = 16, SIZE = 31, MIN_SIZE = 20, LINE_HEIGHT = 1.13f, PULSE = 0.045f;
     static final float MAX_WIDTH = 290;
     static final int MAX_LINES = 4;
     static final int MAX_WORD = 23;
-    /** Between the title's letters and the line's raised end. */
-    static final float GAP = 5;
+    /** Between the title's letters and the middle of the line's lower edge. */
+    static final float GAP = 8;
     private static final double COS = Math.cos(Math.toRadians(ANGLE_DEGREES)), SIN = Math.sin(Math.toRadians(ANGLE_DEGREES));
 
     /** {@code widthAtSize1}: a line's width divided by its font size. */
@@ -37,14 +37,26 @@ record SplashLayout(List<String> lines, float size, float textWidth) {
         return lines.size() * size * LINE_HEIGHT;
     }
 
-    /** Distance from the bottom of the title's letters to the centre of the tilted text. */
-    float drop() {
-        return GAP + (float) (textWidth / 2 * SIN + textHeight() / 2 * COS);
+    /**
+     * The centre of the tilted text in the {@link TitleScenery#column}. The middle of its lower edge stands over the end of
+     * the last A; where the small line over the title, {@code eyebrow} wide, is held at a readable size in a tiny window and
+     * runs under the text, it stands over that line instead.
+     */
+    float[] centre(TitleLayout layout, int[] word, float eyebrow) {
+        float x = TitleLayout.MARGIN - 3 + TitleScenery.wordWidth(word) - 10, y = layout.columnTop() + TitleScenery.WORD_DOWN - GAP;
+        float beyond = TitleLayout.MARGIN + TitleScenery.EYEBROW_RIGHT + eyebrow + GAP - x;
+        if (beyond > -textWidth / 2 * COS) y = Math.min(y, layout.columnTop() - 1.5f * TitleScenery.EYEBROW - GAP - (float) (beyond * SIN / COS));
+        return new float[] { x + (float) (textHeight() / 2 * SIN), y - (float) (textHeight() / 2 * COS) };
     }
 
     /** Half the width of the box around the tilted text at the top of its pulse. */
     float halfWidth() {
         return (float) (textWidth / 2 * COS + textHeight() / 2 * SIN) * (1 + PULSE);
+    }
+
+    /** Half the height of that box. */
+    float halfHeight() {
+        return (float) (textWidth / 2 * SIN + textHeight() / 2 * COS) * (1 + PULSE);
     }
 
     static float pulse(float seconds) {

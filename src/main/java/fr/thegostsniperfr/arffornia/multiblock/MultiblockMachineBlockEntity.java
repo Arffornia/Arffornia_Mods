@@ -196,7 +196,8 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
 
     @Override
     protected int menuBurn() {
-        return burnTotal > 0 ? MachineData.scaledProgress(burnLeft, burnTotal) : 0;
+        // the last ticks of a long fuel round down to 0, which the screens read as a fire that is out
+        return burnTotal > 0 && burnLeft > 0 ? Math.max(1, MachineData.scaledProgress(burnLeft, burnTotal)) : 0;
     }
 
     /** How many fireboxes power this structure. */
@@ -380,16 +381,28 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
         return burning || working && fireboxes == 0;
     }
 
-    /** How {@code built}, a block this structure was built from, looks now: fire follows the fuel, everything else the work. */
+    /** How lit {@code built}, a block this structure was built from, is, given how much works and burns (0 to 1): fire follows the fuel, everything else the work. */
+    public float litLevel(BlockState built, float work, float fire) {
+        if (built.getBlock() instanceof SmelterControllerBlock) {
+            return Math.max(work, fire);
+        }
+        return built.getBlock() instanceof PortBlock port && port.kind() == PortKind.FIREBOX ? fire : work;
+    }
+
+    /** How {@code built} looks now. */
     public BlockState lookOf(BlockState built) {
+        return lookOf(built, litLevel(built, working ? 1 : 0, burning ? 1 : 0) > 0);
+    }
+
+    public static BlockState lookOf(BlockState built, boolean isLit) {
         if (built.getBlock() instanceof MoltenChannelBlock) {
-            return built.setValue(MoltenChannelBlock.MOLTEN, working);
+            return built.setValue(MoltenChannelBlock.MOLTEN, isLit);
         }
         if (built.getBlock() instanceof SmelterControllerBlock) {
-            return built.setValue(SmelterControllerBlock.LIT, working || burning);
+            return built.setValue(SmelterControllerBlock.LIT, isLit);
         }
-        if (built.getBlock() instanceof PortBlock port) {
-            return built.setValue(PortBlock.WORKING, port.kind() == PortKind.FIREBOX ? burning : working);
+        if (built.getBlock() instanceof PortBlock) {
+            return built.setValue(PortBlock.WORKING, isLit);
         }
         return built;
     }

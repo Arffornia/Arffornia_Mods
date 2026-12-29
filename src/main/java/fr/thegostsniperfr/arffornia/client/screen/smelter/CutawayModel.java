@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoAnimatable;
@@ -89,8 +90,16 @@ final class CutawayModel {
         tint = argb;
     }
 
-    /** Samples {@code animation} at {@code seconds} into the poses of the bones it moves (linear between keys). */
-    void sample(String animation, double seconds) {
+    /**
+     * Samples {@code animation} at {@code seconds} into the poses of the bones it moves (linear between keys), {@code weight}
+     * of the way from the pose they had: a machine that stops eases into its rest.
+     */
+    void sample(String animation, double seconds, float weight) {
+        sample(animation, seconds, weight, null);
+    }
+
+    /** As {@link #sample(String, double, float)} for {@code only} one bone, which then keeps a clock of its own. */
+    void sample(String animation, double seconds, float weight, @Nullable String only) {
         BakedAnimations baked = GeckoLibCache.getBakedAnimations().get(animations);
         Animation anim = baked == null ? null : baked.getAnimation("animation." + name + "_cutaway." + animation);
         if (anim == null) {
@@ -98,24 +107,27 @@ final class CutawayModel {
         }
         double ticks = Math.max(0, Math.min(seconds * 20, anim.length()));
         for (BoneAnimation bone : anim.boneAnimations()) {
+            if (only != null && !only.equals(bone.boneName())) {
+                continue;
+            }
             Pose pose = pose(bone.boneName());
             var position = bone.positionKeyFrames();
             if (!position.xKeyframes().isEmpty()) {
-                pose.x = (float) at(position.xKeyframes(), ticks, 0);
-                pose.y = (float) at(position.yKeyframes(), ticks, 0);
-                pose.z = (float) at(position.zKeyframes(), ticks, 0);
+                pose.x = Mth.lerp(weight, pose.x, (float) at(position.xKeyframes(), ticks, 0));
+                pose.y = Mth.lerp(weight, pose.y, (float) at(position.yKeyframes(), ticks, 0));
+                pose.z = Mth.lerp(weight, pose.z, (float) at(position.zKeyframes(), ticks, 0));
             }
             var rotation = bone.rotationKeyFrames();
             if (!rotation.xKeyframes().isEmpty()) {
-                pose.rx = (float) at(rotation.xKeyframes(), ticks, 0);
-                pose.ry = (float) at(rotation.yKeyframes(), ticks, 0);
-                pose.rz = (float) at(rotation.zKeyframes(), ticks, 0);
+                pose.rx = Mth.lerp(weight, pose.rx, (float) at(rotation.xKeyframes(), ticks, 0));
+                pose.ry = Mth.lerp(weight, pose.ry, (float) at(rotation.yKeyframes(), ticks, 0));
+                pose.rz = Mth.lerp(weight, pose.rz, (float) at(rotation.zKeyframes(), ticks, 0));
             }
             var scale = bone.scaleKeyFrames();
             if (!scale.xKeyframes().isEmpty()) {
-                pose.sx = (float) at(scale.xKeyframes(), ticks, 1);
-                pose.sy = (float) at(scale.yKeyframes(), ticks, 1);
-                pose.sz = (float) at(scale.zKeyframes(), ticks, 1);
+                pose.sx = Mth.lerp(weight, pose.sx, (float) at(scale.xKeyframes(), ticks, 1));
+                pose.sy = Mth.lerp(weight, pose.sy, (float) at(scale.yKeyframes(), ticks, 1));
+                pose.sz = Mth.lerp(weight, pose.sz, (float) at(scale.zKeyframes(), ticks, 1));
             }
         }
     }

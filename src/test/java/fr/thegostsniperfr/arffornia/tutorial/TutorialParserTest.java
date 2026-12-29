@@ -242,4 +242,25 @@ class TutorialParserTest {
 
         assertEquals("steps[1].on_enter[0].shots: the shots last 45.0 s, more than 40 s", message);
     }
+
+    private static JsonObject tourNaming(String target) {
+        JsonObject tour = tour(1, 5);
+        tour.getAsJsonArray("shots").get(0).getAsJsonObject().add("target", JsonParser.parseString(target));
+        return tour;
+    }
+
+    @Test
+    void aShotMayNameOneBoxOfThePlot() throws TutorialFormatException {
+        JsonObject file = TutorialFiles.valid();
+        TutorialFiles.step(file, 1).getAsJsonArray("on_enter").set(0, tourNaming("{\"from\": [1, 5, 1], \"to\": [3, 7, 3]}"));
+
+        assertEquals("camera_tour", TutorialParser.parse(ID, file).steps().get(1).onEnter().get(0).type());
+    }
+
+    @Test
+    void aShotTargetWithoutItsTwoCornersIsRefused() {
+        String message = refusal(file -> TutorialFiles.step(file, 1).getAsJsonArray("on_enter").set(0, tourNaming("{\"from\": [1, 5, 1]}")));
+
+        assertEquals("steps[1].on_enter[0].shots[0].target: 'from' and 'to', two corners of the thing the shot's caption names", message);
+    }
 }

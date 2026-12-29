@@ -151,6 +151,10 @@ paths:
   A variable-size structure has no single model: the Alloy Furnace uses `BuiltBlocksRenderer`, which draws the blocks
   it was built from (channels molten while working, and
   the ports with `PortBlock.WORKING`, a state only this renderer sets: a port placed in the world never moves).
+- On and off (owner, 2026-12-29): whatever moves, glows or burns does so for as long as the machine does, then dies down softly. The server syncs
+  only the on/off (`working`, `burning`, or the menu's `BURN`); the client turns it into a level from 0 to 1 with `client/gui/LiveLevel`, one per
+  thing shown: screens feed it the clock, renderers the world's ticks. GeckoLib models have their own `light`/`fire`/`die` and `start`/`stop` clips. Never tie a
+  loop or a light to a screen's opening animation, and never let the flames' clock depend on the craft. `make scene SCENE=fire` films fires that go out.
 - Hand-placed blocks: walls of the same block join through the model loader `arffornia:connected` (`client/model/ConnectedModel`,
   5 tiles of 4 quarters). Models and textures are exported by Arffornia_Assets `node concepts/hand-blocks/v3/export.mjs` (`v4/export.mjs` for the
   energy and fluid ports and the Smelter and Assembler controllers) and copied in; never edit them by hand, except to drop a box without a

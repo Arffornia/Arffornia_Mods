@@ -20,7 +20,7 @@ record TitlePlate(TitlePen pen, float cx, float cy, float w, float h, float u, L
 
     private static final int OUTLINE = 0xff100a12, LINE = 0xffff8a26, SHADOW = 0x69060307, RECESS_TOP = 0xff241a28, RECESS_MIDDLE = 0xff41303a, RECESS_BOTTOM = 0xff4a3336;
     /** Insets of the line, the stone rim, the groove inside it and the recess. */
-    private static final float LINE_AT = 0.75f, RIM_AT = 1.25f, GROOVE_AT = 4.5f, RECESS_AT = 5.25f;
+    private static final float LINE_AT = 0.75f, RIM_AT = 1.5f, GROOVE_AT = 4.5f, RECESS_AT = 5.25f;
     private static final float LIP = 45;
     private static final int[] LEFT = { 0, 5 }, BOTTOM = { 5, 4 }, RIGHT = { 4, 3 };
 
@@ -53,7 +53,8 @@ record TitlePlate(TitlePen pen, float cx, float cy, float w, float h, float u, L
 
     /** The name plate in front of the stage. {@code sheet} holds its stone at ({@code column}, {@code row}), 0 when it is not loaded. */
     void lip(int sheet, float sheetSize, int column, int row) {
-        pen.gradient(cx - half(LIP - 3) * u, top(LIP - 3), 2 * half(LIP - 3) * u, 3 * u, 0x00080409, 0xb0080409, false);
+        float shade = half(LIP) - RECESS_AT * 1.118f;
+        pen.gradient(cx - shade * u, top(LIP - 3), 2 * shade * u, 3 * u, 0x00080409, 0xb0080409, false);
         pen.poly(OUTLINE, front(0));
         if (look.orange) pen.poly(LINE, front(LINE_AT));
         float rim = rimAt();

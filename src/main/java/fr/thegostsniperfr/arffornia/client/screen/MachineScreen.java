@@ -85,7 +85,7 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
         topPos = ArfKit.clearOfSidebar(leftPos, topPos, imageHeight, height);
         lockButton = addRenderableWidget(new RecipeLockButton(leftPos + LOCK_X, topPos + LOCK_Y, this::pressLock));
         Component back = Component.translatable("gui.arffornia.machine.recipe.back");
-        int width = ArfKit.buttonWidth(back);
+        int width = ArfKit.buttonWidth(back) - ArfKit.PAD;
         backButton = addRenderableWidget(new ArfButton(leftPos + imageWidth - titleLabelX - width, topPos + BACK_Y, width, BACK_H, back,
                 ArfKit.Variant.GHOST, pressed -> showRecipes(false)));
         showLock();

@@ -50,6 +50,27 @@ def checks(*boxes):
     return [v["check"] for v in gui_lint.check(layout, Image.new("RGB", (400, 240), (0, 0, 0)))]
 
 
+def is_thin(text, font, size):
+    return gui_lint.thin_text({"text": text, "font": font, "size": size}) is not None
+
+
+class ThinTextTest(unittest.TestCase):
+    def test_a_medium_weight_at_a_small_size_is_reported(self):
+        self.assertTrue(is_thin("Menu", "arffornia:body/p18", 9))
+
+    def test_a_medium_weight_in_a_title_is_fine(self):
+        self.assertFalse(is_thin("Menu", "arffornia:body/p28", 14))
+
+    def test_a_counter_out_of_the_square_bold_face_is_reported(self):
+        self.assertTrue(is_thin("1 / 5", "arffornia:text_strong/p18", 9))
+
+    def test_a_counter_in_the_square_bold_face_is_fine(self):
+        self.assertFalse(is_thin("1 / 5", "arffornia:display/p18", 9))
+
+    def test_minecrafts_own_font_is_fine(self):
+        self.assertFalse(is_thin("1 / 5", "minecraft:default", 9))
+
+
 class SurfaceTest(unittest.TestCase):
     """A 3D view of 100x80 at (10, 10), registered after its own buttons."""
     VIEW = clickable(5, "surface", 10, 10, 100, 80)

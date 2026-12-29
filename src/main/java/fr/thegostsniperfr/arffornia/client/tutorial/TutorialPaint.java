@@ -78,7 +78,7 @@ public final class TutorialPaint {
     }
 
     private static FormattedText styled(Component text, String family, float size) {
-        ResourceLocation id = fontFor(family, size);
+        ResourceLocation id = fontFor(ArfKit.family(text.getString(), family, size), size);
         return Component.empty().append(text).withStyle(s -> s.withFont(id));
     }
 

@@ -13,6 +13,8 @@ clickable targets. Checks, with the rule they implement:
   P0  fit           GUI-01  a panel or clickable box past the screen (the 960p-s4 run is the 320x240 canvas)
   P0  contrast      GUI-06  text under 4.5:1 against the pixels behind it (3:1 for large text), kit borders under 3:1
   P0  text-size     GUI-08  text under 18 physical px (9 at GUI scale 1, the player's choice of small text)
+  P0  thin-text     GUI-08  text under 12 GUI px in a medium weight, or a counter ("1 / 5") not in the square bold face:
+                            ArfKit.family picks both, so this is text drawn around the kit
   P0  pixel-scale   GUI-12  pixel art (textures, items, the bitmap font) drawn at a non-integer texel size
   P0  truncated     GUI-02  a label cut with an ellipsis, or wrapped text past its line limit (the kit records both)
   P0  text-overlap  GUI-02  text over other text, a progress bar or a clickable box it is not part of; or under a later texture
@@ -47,12 +49,13 @@ import argparse
 import math
 import json
 import pathlib
+import re
 import sys
 from collections import defaultdict
 
 from PIL import Image
 
-P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing", "scroll-clip", "text-centre", "glyph-raster",
+P0 = ["overflow", "overlap", "fit", "contrast", "text-size", "thin-text", "pixel-scale", "truncated", "text-overlap", "hud-zone", "missing", "scroll-clip", "text-centre", "glyph-raster",
       "glyph-ink", "toast-cover", "slot-border", "one-sided-border"]
 HUD_KINDS = {"panel", "card", "chip", "keycap", "badge"}
 VANILLA_HUD_HALF = 121
@@ -60,6 +63,9 @@ VANILLA_HUD_H = 59
 ADVISORY = ["target-size", "near-miss"]
 CONTAINERS = {"panel", "tracker", "card", "button", "tab", "badge", "keycap", "field", "widget", "well", "chip", "slot"}
 KIT_BORDERED = {"button", "tab", "field", "chip"}
+THIN_FAMILIES = {"ui", "body", "text"}
+SMALL_TEXT = 12
+COUNTER = re.compile(r"[\d\s]*\d[\d\s]*/[\d\s]*\d[\d\s]*")
 TOLERANCE = 1.0
 
 
@@ -421,6 +427,19 @@ def one_sided_borders(boxes, report):
                 report("one-sided-border", rule, f"a coloured line on the {'left' if is_left else 'right'} side only of a {frame['kind']}")
 
 
+def thin_text(t):
+    """What is thin about a text run in one of our fonts ("arffornia:ui/p18"), or None."""
+    namespace, _, path = t.get("font", "").partition(":")
+    if namespace != "arffornia":
+        return None
+    family = path.split("/")[0]
+    if COUNTER.fullmatch(t.get("text", "")) and family != "display":
+        return f"counter in {family}, not display"
+    if family in THIN_FAMILIES and t["size"] < SMALL_TEXT - 0.5:
+        return f"{family} at {t['size']:.1f} GUI px"
+    return None
+
+
 def check(layout, image):
     screen_w, screen_h, scale = layout["guiWidth"], layout["guiHeight"], layout["guiScale"]
     boxes = [clipped(b) for b in layout["boxes"] if visible(b)]
@@ -472,6 +491,9 @@ def check(layout, image):
         need_px = 9 * min(scale, 2)
         if t["size"] * scale < need_px - 1e-3:
             report("text-size", t, f"em {t['size'] * scale:.1f} physical px at GUI scale {scale:g} (< {need_px:g})")
+        thin = thin_text(t)
+        if thin:
+            report("thin-text", t, thin)
         fg = argb(t["fg"])
         bg = sample_background(image, t, scale, fg)
         if bg is None:

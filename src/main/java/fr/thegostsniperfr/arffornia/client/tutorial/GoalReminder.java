@@ -13,6 +13,7 @@ import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket.Ki
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
 import fr.thegostsniperfr.arffornia.progression.SyncedProgressionState;
 import fr.thegostsniperfr.arffornia.rocket.RocketPad;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -131,6 +132,10 @@ record GoalReminder(@Nullable Component lead, Component title, boolean opensGrap
             seen = new Seen(mc.gui.getGuiTicks(), goal, isStepShown, MultiblockHologram.isGuiding() ? line : line.orHelp(goal.kind(), isStepShown));
         }
         return seen.shown;
+    }
+
+    static boolean isWaitingFor(String item) {
+        return seen != null && seen.shown.next != null && BuiltInRegistries.ITEM.getKey(seen.shown.next.item()).toString().equals(item);
     }
 
     static boolean asksForModuleNow(ClientboundUpdateTargetNamePacket goal, boolean isStepShown) {

@@ -397,10 +397,18 @@ def one_sided_borders(boxes, report):
         r, g, blue, a = argb(b["bg"])
         return (r, g, blue) if a >= 0x80 and max(r, g, blue) - min(r, g, blue) >= 90 else None
 
+    def is_flat(b):
+        return b["kind"] == "fill" and b["h"] <= 4 and b["w"] >= 30 and hue(b)
+
+    lids = [b for b in boxes if is_flat(b)]
     rules = [b for b in boxes if b["kind"] == "fill" and b["w"] <= 4 and b["h"] >= 8 and hue(b)]
     for frame in boxes:
         if frame["kind"] not in ("panel", "card", "tracker") or frame["w"] < 30:
             continue
+        for lid in lids:
+            is_top = abs(lid["y"] - frame["y"]) <= 1 and lid["x"] >= frame["x"] - 1 and right(lid) <= right(frame) + 1 and lid["w"] >= 0.6 * frame["w"]
+            if is_top and not any(o["bg"] == lid["bg"] and abs(bottom(o) - bottom(frame)) <= 1 and abs(o["w"] - lid["w"]) <= 6 and abs(o["x"] - lid["x"]) <= 6 for o in lids):
+                report("one-sided-border", lid, f"a coloured line on the top side only of a {frame['kind']}")
         for rule in rules:
             if not frame["y"] - 1 <= rule["y"] or bottom(rule) > bottom(frame) + 1 or rule["h"] < 0.6 * frame["h"]:
                 continue

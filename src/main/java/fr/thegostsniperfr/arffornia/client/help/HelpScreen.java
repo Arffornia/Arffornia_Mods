@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.client.help;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.FitScreen;
 import fr.thegostsniperfr.arffornia.client.gui.ToastClearance;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import fr.thegostsniperfr.arffornia.client.tutorial.KeyText;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
@@ -216,7 +217,7 @@ public final class HelpScreen extends FitScreen {
     private void open(Component name, @Nullable Component how, NextStep.Show show, String arg) {
         click();
         // The item a goal waits for is on the goal line already, with a count that stays right.
-        boolean isOnGoalLine = show == NextStep.Show.RECIPE && steps.stream().anyMatch(step -> step.show() == show && step.arg().equals(arg));
+        boolean isOnGoalLine = show == NextStep.Show.RECIPE && TutorialHud.isGoalWaitingFor(arg);
         if (Followed.isToBeDone(show, arg) && !isOnGoalLine) {
             Followed.follow(new Followed(name, how, show, arg));
         }

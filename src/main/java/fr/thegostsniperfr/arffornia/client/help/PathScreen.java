@@ -30,16 +30,16 @@ import java.util.Optional;
  * selects one, reads it, then confirms, so nothing is chosen by a single click. On one: its title, points and next quests.
  */
 public final class PathScreen extends FitScreen {
-    private static final int CARD_W = 107;
+    private static final int CARD_W = 97;
     private static final int GAP = 4;
     private static final int PAD = 8;
     private static final int W = 4 * CARD_W + 3 * GAP + 2 * PAD;
-    private static final int H = 256;
-    private static final int CARDS_Y = 54;
-    private static final int CARD_H = 166;
+    private static final int H = 230;
+    private static final int CARDS_Y = 50;
+    private static final int CARD_H = 146;
     private static final int BUTTON_H = 20;
-    private static final int INNER = 5;
-    private static final int LINES = 4;
+    private static final int INNER = 3;
+    private static final int LINES = 3;
     private static final int KIT_ROWS = 2;
     private static final int QUESTS_Y = 62;
     private static final int QUEST_H = 43;
@@ -51,6 +51,7 @@ public final class PathScreen extends FitScreen {
     private String selected = "";
     private boolean changing;
     private boolean sent;
+    private boolean hasPicked;
 
     public PathScreen(ClientboundPathsPacket data) {
         super(Component.translatable("gui.arffornia.paths.title"));
@@ -58,8 +59,13 @@ public final class PathScreen extends FitScreen {
         completeFollowed();
     }
 
-    /** A quest picked in the help comes without its text, which only this screen gets. */
+    /** A quest picked in the help comes without its text, which only this screen gets; one of the path just left is over. */
     private void completeFollowed() {
+        boolean isNewPath = data.status() == Status.CHOSEN || data.status() == Status.RETURNED;
+        if (isNewPath && Followed.current() != null && Followed.current().show() == Show.PATHS
+                && data.standing().stream().flatMap(mine -> mine.quests().stream()).noneMatch(PathScreen::isFollowed)) {
+            Followed.follow(null);
+        }
         data.standing().stream().flatMap(mine -> mine.quests().stream()).filter(quest -> isFollowed(quest) && Followed.current().how() == null).findFirst()
                 .ifPresent(quest -> Followed.follow(followed(quest)));
     }
@@ -200,7 +206,7 @@ public final class PathScreen extends FitScreen {
     private ItemStack drawChoice(GuiGraphics g, int mouseX, int mouseY) {
         int x = left() + PAD;
         ArfKit.text(g, changing ? Component.translatable("gui.arffornia.paths.change") : title, ArfKit.Font.DISPLAY, 14, x, top() + 8, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
-        TutorialPaint.lines(g, ArfKit.wrap(lead(), ArfKit.Font.BODY, BrandPaint.SIZE, W - 2 * PAD, 2), BrandPaint.SIZE, 11, x, top() + 27, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        TutorialPaint.lines(g, ArfKit.wrap(lead(), ArfKit.Font.BODY, BrandPaint.SIZE, W - 2 * PAD, 2), BrandPaint.SIZE, 11, x, top() + 26, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         ItemStack tooltip = ItemStack.EMPTY;
         for (int i = 0; i < data.offers().size(); i++) {
             ClientboundPathsPacket.Offer offer = data.offers().get(i);
@@ -218,14 +224,14 @@ public final class PathScreen extends FitScreen {
         BrandPaint.row(g, box[0], box[1], box[2], box[3], on, canSelect() && inside(mouseX, mouseY, box));
         int x = box[0] + INNER;
         int inner = box[2] - 2 * INNER;
-        int y = box[1] + 6;
+        int y = box[1] + 3;
         BrandPaint.tile(g, x, y + 2, 20, on, path.icon());
         ArfKit.centredText(g, ArfKit.fit(path.title(), ArfKit.Font.DISPLAY, 12, inner - 24), ArfKit.Font.DISPLAY, 12, x + 24, y, 24, BrandPaint.TEXT,
                 TutorialPaint.Align.LEFT);
-        y += 28;
+        y += 26;
         List<FormattedText> line = ArfKit.wrap(path.line(), ArfKit.Font.BODY, BrandPaint.SIZE, inner, LINES);
-        TutorialPaint.lines(g, line, BrandPaint.SIZE, 11, x, y, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
-        y += LINES * 11 + 4;
+        TutorialPaint.lines(g, line, BrandPaint.SIZE, 10, x, y, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+        y += LINES * 10 + 2;
         if (path.key().equals(data.active())) {
             ArfKit.text(g, Component.translatable("gui.arffornia.paths.current"), ArfKit.Font.LABEL, BrandPaint.SIZE, x, y, BrandPaint.ACCENT, TutorialPaint.Align.LEFT);
             return ItemStack.EMPTY;
@@ -248,7 +254,7 @@ public final class PathScreen extends FitScreen {
                 over = stack;
             }
         }
-        y += KIT_ROWS * ArfKit.SLOT + 6;
+        y += KIT_ROWS * ArfKit.SLOT + 5;
         if (offer.titles().size() > 1) {
             ArfKit.text(g, Component.translatable("gui.arffornia.paths.titles"), ArfKit.Font.LABEL, BrandPaint.SIZE, x, y, BrandPaint.GOLD, TutorialPaint.Align.LEFT);
             Component titles = Component.translatable("gui.arffornia.paths.titles.then", offer.titles().get(0), offer.titles().get(1));
@@ -369,6 +375,7 @@ public final class PathScreen extends FitScreen {
         for (int i = 0; i < quests.size(); i++) {
             if (inside(mouseX, mouseY, quest(i))) {
                 click();
+                hasPicked = true;
                 Followed.follow(isFollowed(quests.get(i)) ? null : followed(quests.get(i)));
                 return true;
             }
@@ -383,7 +390,7 @@ public final class PathScreen extends FitScreen {
     /** A new path leaves its first quest on screen, however the player closes this: it is what to do next. */
     @Override
     public void onClose() {
-        if (chosen() && Followed.current() == null) {
+        if (chosen() && !hasPicked && Followed.current() == null) {
             standing().stream().flatMap(mine -> mine.quests().stream()).findFirst().ifPresent(quest -> Followed.follow(followed(quest)));
         }
         super.onClose();

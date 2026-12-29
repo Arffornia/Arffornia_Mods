@@ -206,12 +206,17 @@ public final class TutorialHud {
         }
     }
 
+    /** Whether the goal line names {@code item} as the next thing to bring. */
+    public static boolean isGoalWaitingFor(String item) {
+        return GoalReminder.isWaitingFor(item);
+    }
+
     /** The height of what {@link #draw} shows now, at the current {@link #WIDTH}. */
     private static int stackHeight() {
         TutorialClient client = TutorialClient.INSTANCE;
         ClientboundTutorialStepPacket step = client.step();
         if (step != null && step.visible()) {
-            return compact() ? foldedHead(client, step) + UNFOLD_H : trackerHeight(content(client));
+            return pinned != null ? WIDTH < WIDE ? CORNER_STRIP_H : COMPACT_H : compact() ? foldedHead(client, step) + UNFOLD_H : trackerHeight(content(client));
         }
         return client.queuePosition() > 0 ? 44 : 20;
     }

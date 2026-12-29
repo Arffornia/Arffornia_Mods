@@ -13,6 +13,7 @@ import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.settings.KeyModifier;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -130,7 +131,8 @@ public final class KeyText {
                     return cap(Component.translatable("gui.arffornia.tutorial.key_unset", Component.translatable(mapping)));
                 }
                 boolean isLeft = key.getKey().equals(InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_LEFT));
-                return isLeft || key.getKey().equals(InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_RIGHT)) ? mouse(isLeft) : cap(key.getTranslatedKeyMessage());
+                boolean isPlain = key.getKeyModifier() == KeyModifier.NONE;
+                return isPlain && (isLeft || key.getKey().equals(InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_RIGHT))) ? mouse(isLeft) : cap(key.getTranslatedKeyMessage());
             }
         }
         return cap(Language.getInstance().has(mapping) ? Component.translatable(mapping) : Component.literal(humanize(mapping)));

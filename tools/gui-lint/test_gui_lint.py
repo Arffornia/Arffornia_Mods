@@ -132,6 +132,15 @@ def one_sided_checks(*rules):
     return found
 
 
+def lid_checks(*lids):
+    """What a 100x20 card at (10, 10) fails with these lines (y, height) along its width."""
+    boxes = [{"order": 0, "kind": "card", "x": 10, "y": 10, "w": 100, "h": 20, "bg": 0}]
+    boxes += [{"order": i + 1, "kind": "fill", "x": 12, "y": y, "w": 96, "h": h, "bg": 0xFFFF7300} for i, (y, h) in enumerate(lids)]
+    found = []
+    gui_lint.one_sided_borders(boxes, lambda check, box, detail: found.append(check))
+    return found
+
+
 class OneSidedBorders(unittest.TestCase):
     def test_a_coloured_line_on_the_left_only_is_reported(self):
         self.assertEqual(one_sided_checks((10, 2)), ["one-sided-border"])
@@ -141,6 +150,12 @@ class OneSidedBorders(unittest.TestCase):
 
     def test_a_line_inside_the_card_is_no_border(self):
         self.assertEqual(one_sided_checks((50, 2)), [])
+
+    def test_a_coloured_line_on_the_top_only_is_reported(self):
+        self.assertEqual(lid_checks((10, 2)), ["one-sided-border"])
+
+    def test_a_line_on_the_top_and_the_bottom_passes(self):
+        self.assertEqual(lid_checks((10, 1), (29, 1)), [])
 
 
 if __name__ == "__main__":

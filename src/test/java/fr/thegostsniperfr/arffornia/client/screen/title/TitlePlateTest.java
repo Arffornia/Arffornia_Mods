@@ -42,7 +42,7 @@ class TitlePlateTest {
     void staysInsideItsHexagonWhileItArrivesWithoutThickness(float depth) {
         Recorder pen = new Recorder();
 
-        new TitlePlate(pen, 0, 0, W, H, 1, TitlePlate.Look.PLAY).base(depth);
+        new TitlePlate(pen, 0, 0, W, H, 1, TitlePlate.Look.CHOSEN).base(depth);
 
         assertEquals(0, strays(pen, 0));
     }

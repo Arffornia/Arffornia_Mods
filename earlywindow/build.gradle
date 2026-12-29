@@ -132,6 +132,24 @@ tasks.register('motionTest', JavaExec) {
     outputs.upToDateWhen { false }
 }
 
+// The first picture of each place without its texts: the launcher's window before this one shows it (src/renderer/splash/media
+// in Arffornia_Launcher, which writes the same texts over it), so that the player sees one loading screen.
+var launcherPictures = tasks.register('launcherPictures') {
+    group = 'build'
+    description = 'Writes the launcher splash pictures into build/launcher/ (needs a display)'
+}
+[['line', 'beehive', 'mill', 'cave'], ['', '-still']].combinations { place, still ->
+    var picture = tasks.register("launcherPicture_${place}${still}", JavaExec) {
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'fr.thegostsniperfr.arffornia.earlywindow.LauncherPicture'
+        workingDir = layout.buildDirectory.dir('visual-test').get().asFile
+        doFirst { workingDir.mkdirs() }
+        args layout.buildDirectory.file("launcher/${place}${still}.png").get().asFile.absolutePath, place, still ? '0' : '1'
+        outputs.upToDateWhen { false }
+    }
+    launcherPictures.configure { dependsOn picture }
+}
+
 // The window handed over as Minecraft takes it, then resized (see EarlyWindowHandOver)
 tasks.register('handOverTest', JavaExec) {
     group = 'verification'

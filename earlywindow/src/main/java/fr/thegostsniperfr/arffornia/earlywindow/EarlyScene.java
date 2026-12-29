@@ -26,6 +26,8 @@ final class EarlyScene implements AutoCloseable {
     private static final AtomicReference<Shot> SHOT = new AtomicReference<>();
     /** Test hook: told the start and end (nanoTime) of every paint. */
     static volatile java.util.function.BiConsumer<Long, Long> paintProbe;
+    /** Test hook: only the place, without the brand, the bar and the texts. */
+    static volatile boolean bare;
     private static final String NAME = "ARFFORNIA";
     private static final float WIDTH = 854, HEIGHT = 480, BRAND_X = 240, BRAND_Y = 320, BRAND_W = 374, BRAND_H = 104;
     private static final float BAR_X = 252, BAR_Y = 416, BAR_W = 350, BAR_H = 4, MOTD_MAX_WIDTH = 760;
@@ -92,7 +94,7 @@ final class EarlyScene implements AutoCloseable {
         TitleScenery.veil(pen, layout, 1 - there);
         veil(there);
         TitleScenery.dust(pen, layout, t);
-        loading(progress.update(bars(), now), now, waiting > 0, there);
+        if (!bare) loading(progress.update(bars(), now), now, waiting > 0, there);
         pen.end();
         glActiveTexture(unit);
         announceFirstFrame();

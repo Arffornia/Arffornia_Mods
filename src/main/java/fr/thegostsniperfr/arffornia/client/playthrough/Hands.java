@@ -6,7 +6,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialWidgetHost;
 import fr.thegostsniperfr.arffornia.client.web.PlaythroughWeb;
-import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlock;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -22,7 +21,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -499,7 +498,7 @@ final class Hands {
     /** Turns the view like the mouse does (relative pointer motion), closing the loop on the player's real rotation. */
     void lookAt(Vec3 point) {
         for (int i = 0; i < 60; i++) {
-            if (turnToward(point, 0.6f, 30)) {
+            if (turnToward(point, Sight.TURN_TOLERANCE, 30)) {
                 return;
             }
         }
@@ -551,35 +550,30 @@ final class Hands {
         return client(() -> mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? hit : null);
     }
 
-    /** Aims at a face of {@code pos} the player can see from where they stand; the crosshair must land on it. */
-    BlockHitResult aimAt(BlockPos pos, Block sameBlock) {
-        Vec3 eye = eye();
-        List<Direction> faces = new ArrayList<>(List.of(Direction.values()));
-        faces.sort(Comparator.comparingDouble(f -> Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(f.getNormal()).scale(0.5)).distanceTo(eye)));
-        for (Direction face : faces) {
-            Vec3 aim = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.45));
-            if (aim.distanceTo(eye) > 4.4) {
-                continue;
+    /** Aims at {@code pos} from where the player stands; the crosshair must land on it. */
+    private void aimAt(BlockPos pos) {
+        for (int attempt = 0; attempt < 3; attempt++) {
+            Vec3 aim = client(() -> aimPoint(mc.player.getEyePosition(), pos, null));
+            if (aim == null) {
+                break;
             }
             lookAt(aim);
             BlockHitResult hit = crosshair();
-            if (hit != null && (hit.getBlockPos().equals(pos) || sameBlock != null && hit.getBlockPos().distManhattan(pos) <= 1
-                    && client(() -> mc.level.getBlockState(hit.getBlockPos()).is(sameBlock)))) {
-                return hit;
+            if (hit != null && hit.getBlockPos().equals(pos)) {
+                return;
             }
         }
-        double distance = Vec3.atCenterOf(pos).distanceTo(eye);
-        throw new Blocked("block " + pos.toShortString() + " not reachable or not visible from where the player stands (" + String.format(Locale.ROOT, "%.1f", distance) + " blocks)");
+        Vec3 eye = eye();
+        throw new Blocked("block " + pos.toShortString() + " not reachable or not visible from where the player stands, eyes at "
+                + String.format(Locale.ROOT, "(%.2f, %.2f, %.2f), %.1f blocks away", eye.x, eye.y, eye.z, Vec3.atCenterOf(pos).distanceTo(eye)));
     }
 
     void use(BlockPos pos) {
         closeScreens();
-        Block block = client(() -> mc.level.getBlockState(pos).getBlock());
-        for (int attempt = 0; attempt < 3 && !sees(eye(), pos, null); attempt++) {
-            goWhereVisible(pos, null);
+        for (int attempt = 0; attempt < 3 && !client(() -> seesNow(mc.player.getEyePosition(), pos, null)); attempt++) {
+            goWhereVisible(pos);
         }
-        // Every part of a formed machine is the same block, but only the port itself takes a bucket.
-        aimAt(pos, block instanceof MultiblockPartBlock ? null : block);
+        aimAt(pos);
         run.shot("aim");
         press("key.use");
         sleep(HUMAN_PAUSE_MS);
@@ -647,8 +641,8 @@ final class Hands {
                 continue;
             }
             Direction face = side.getOpposite();
-            Vec3 aim = Vec3.atCenterOf(against).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
-            if (aim.distanceTo(eye()) > 4.4) {
+            Vec3 aim = client(() -> aimPoint(mc.player.getEyePosition(), against, face));
+            if (aim == null) {
                 continue;
             }
             lookAt(aim);
@@ -695,37 +689,28 @@ final class Hands {
         return false;
     }
 
-    private boolean sees(Vec3 eye, BlockPos pos, Direction onlyFace) {
-        return client(() -> seesNow(eye, pos, onlyFace));
+    /** Client thread. */
+    private boolean seesNow(Vec3 eye, BlockPos pos, @Nullable Direction onlyFace) {
+        return aimPoint(eye, pos, onlyFace) != null;
     }
 
-    /** Client thread: a face of {@code pos} (or that face only) is in reach and the first thing a ray from {@code eye} hits. */
-    private boolean seesNow(Vec3 eye, BlockPos pos, Direction onlyFace) {
-        for (Direction face : Direction.values()) {
-            if (onlyFace != null && face != onlyFace) {
-                continue;
-            }
-            Vec3 aim = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.49));
-            if (aim.distanceTo(eye) > 4.3) {
-                continue;
-            }
-            BlockHitResult hit = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, aim.add(aim.subtract(eye).normalize().scale(0.05)),
-                    net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
-            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos) && (onlyFace == null || hit.getDirection() == face)) {
-                return true;
-            }
-        }
-        return false;
+    /** Client thread. */
+    @Nullable
+    private Vec3 aimPoint(Vec3 eye, BlockPos pos, @Nullable Direction onlyFace) {
+        return Sight.aimPoint((from, to) -> mc.level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player)),
+                eye, pos, onlyFace);
     }
 
-    private void goWhereVisible(BlockPos pos, Direction face) {
-        walkPath(findPath(cell -> seesFromAnywhereIn(cell, pos, face), "a spot from where " + pos.toShortString() + " is in reach and in view"));
+    /** Never the cell the player is in: the block is out of view from where they stand in it. */
+    private void goWhereVisible(BlockPos pos) {
+        walkPath(findPath(cell -> !cell.equals(mc.player.blockPosition()) && seesFromAnywhereIn(cell, pos),
+                "a spot from where " + pos.toShortString() + " is in reach and in view"));
     }
 
-    /** Client thread. A walk ends up to a quarter block off the centre, so a view that only the centre has is no use. */
-    private boolean seesFromAnywhereIn(BlockPos cell, BlockPos pos, Direction face) {
+    /** Client thread. A walk ends up to 0.3 blocks off the centre, so a view that only the centre has is no use. */
+    private boolean seesFromAnywhereIn(BlockPos cell, BlockPos pos) {
         Vec3 eye = Vec3.atBottomCenterOf(cell).add(0, 1.62, 0);
-        return seesNow(eye, pos, face) && Direction.Plane.HORIZONTAL.stream().allMatch(side -> seesNow(eye.relative(side, 0.25), pos, face));
+        return seesNow(eye, pos, null) && Direction.Plane.HORIZONTAL.stream().allMatch(side -> seesNow(eye.relative(side, 0.3), pos, null));
     }
 
     private boolean free(BlockPos pos) {

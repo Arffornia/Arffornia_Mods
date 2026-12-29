@@ -48,6 +48,9 @@ paths:
   Fluid ports (`fluid_input`, `fluid_output`) reach `MultiblockMachineBlockEntity.fluidView`. A master refuses a
   definition past its code caps in `MultiblockMasterBlock.checkShape` (spec 022 caps rule). The Settling Tank
   (`machine/settling/`, `SettlingTankGameTests`, 12x11x12 `platform_tank`) sizes its tank from the interior volume.
+- What clients see of a formed machine: the layout (parts, original block, size) goes with `getUpdateTag` only, when the chunk is sent or the block changes.
+  What changes while it works goes in `writeState`/`readState`, sent alone by `sendState()` once per tick at most. A new field of a machine goes there, never
+  through `sendBlockUpdated`, which sends every part again. `MachineSyncGameTests` plays the client from the real packets (joins late, leaves, comes back).
 - Spec 028 (`FirstMaterialsGameTests`): a template or a linked unit may list `substitutes` (`Substitute`: other blocks
   accepted where the pattern has `block`, optionally only on one `layer` and at most `max` times; synced to the
   hologram). Every Alloy Furnace kiln takes `arffornia:firebox` (`PortKind.FIREBOX`) at the energy port. The tier-0

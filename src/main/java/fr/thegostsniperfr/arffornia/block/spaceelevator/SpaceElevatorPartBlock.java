@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.block.ModBlocks;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -34,7 +35,11 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.event.EventHooks;
 
+import java.util.Collections;
+import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 /**
@@ -63,6 +68,7 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
     /** Which eighths of the block the model fills, bit x + 2y + 4z in world axes. */
     public static final IntegerProperty SOLID = IntegerProperty.create("solid", 0, 255);
     private static final VoxelShape[] SHAPES = shapes();
+    private static final Map<ServerLevel, Map<BlockPos, BlockPos>> PORT_CONTROLLERS = Collections.synchronizedMap(new WeakHashMap<>());
 
     public SpaceElevatorPartBlock() {
         super(Properties.of()
@@ -229,5 +235,24 @@ public class SpaceElevatorPartBlock extends Block implements SimpleWaterloggedBl
      */
     public static Optional<SpaceElevatorBlockEntity> controllerOf(Level level, BlockPos pos) {
         return ElevatorSite.elevatorsNear(level, pos, ElevatorLayout.REACH).stream().filter(elevator -> elevator.covers(pos)).findFirst();
+    }
+
+    /**
+     * {@link #controllerOf} for a quay port, which a hopper may ask for every tick: the controller found last time answers
+     * first. It is only a place to look, checked on every call, so one that is gone, unloaded or no longer covers the
+     * port is looked for again.
+     */
+    public static Optional<SpaceElevatorBlockEntity> controllerOfPort(ServerLevel level, BlockPos port) {
+        Map<BlockPos, BlockPos> known = PORT_CONTROLLERS.computeIfAbsent(level, key -> new ConcurrentHashMap<>());
+        BlockPos last = known.get(port);
+        if (last != null) {
+            if (level.isLoaded(last) && level.getBlockEntity(last) instanceof SpaceElevatorBlockEntity elevator && elevator.covers(port)) {
+                return Optional.of(elevator);
+            }
+            known.remove(port);
+        }
+        Optional<SpaceElevatorBlockEntity> found = controllerOf(level, port);
+        found.ifPresent(elevator -> known.put(port.immutable(), elevator.getBlockPos()));
+        return found;
     }
 }

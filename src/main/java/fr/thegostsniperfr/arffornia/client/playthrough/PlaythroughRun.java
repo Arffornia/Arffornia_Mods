@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import fr.thegostsniperfr.arffornia.client.rocket.RocketClient;
 import fr.thegostsniperfr.arffornia.client.tutorial.TipToast;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHighlights;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialHud;
@@ -985,7 +986,11 @@ public final class PlaythroughRun {
                 }
                 hands.frames(20);
                 shot("menu");
-                hands.clickText(text(action.get("text")), 5000);
+                if (action.has("row")) {
+                    hands.clickTextBeside(text(action.get("row")), text(action.get("text")));
+                } else {
+                    hands.clickText(text(action.get("text")), 5000);
+                }
                 expectStep(hands, action);
             }
             case "key" -> hands.press(action.get("key").getAsString());
@@ -1024,6 +1029,34 @@ public final class PlaythroughRun {
                 }
                 hands.frames(20);
                 shot("toast");
+            }
+            case "expect_text" -> {
+                // Up to the first argument of the text, which the solution does not know.
+                String told = text(action.get("text")).split("%s")[0].trim();
+                if (!hands.waitFor(() -> ScreenText.lastFrame().stream().anyMatch(drawn -> drawn.text().contains(told)), 20000)) {
+                    throw new Hands.Blocked("no text on screen says \"" + told + "\"");
+                }
+                hands.frames(20);
+                shot("told");
+            }
+            case "expect_launch_view" -> {
+                if (!hands.waitFor(RocketClient::followsLaunch, 5000)) {
+                    throw new Hands.Blocked("the view did not go to the rocket by itself (screen: " + screenName() + ")");
+                }
+                for (int second = 1; second <= action.get("watch_s").getAsInt(); second++) {
+                    Hands.sleep(1000);
+                    shot("launch-view-" + second);
+                }
+                String leave = I18n.get("gui.arffornia.rocket.camera.leave");
+                if (!hands.waitFor(() -> ScreenText.lastFrame().stream().anyMatch(drawn -> drawn.text().contains(leave)), 1000)) {
+                    throw new Hands.Blocked("nothing on screen says how to leave the view");
+                }
+                if (action.has("leave") && action.get("leave").getAsBoolean()) {
+                    hands.press("key.arffornia.rocket_camera");
+                    if (!hands.waitFor(() -> !RocketClient.followsLaunch(), 1000)) {
+                        throw new Hands.Blocked("the view did not end with its key");
+                    }
+                }
             }
             case "expect_no_screen" -> {
                 if (!hands.client(() -> Minecraft.getInstance().screen == null)) {

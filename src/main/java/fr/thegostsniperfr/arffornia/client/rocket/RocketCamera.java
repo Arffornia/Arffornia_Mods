@@ -2,6 +2,7 @@ package fr.thegostsniperfr.arffornia.client.rocket;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.client.tutorial.TutorialClient;
 import fr.thegostsniperfr.arffornia.rocket.ClearShot;
 import fr.thegostsniperfr.arffornia.rocket.LevelLand;
 import net.minecraft.Util;
@@ -48,6 +49,8 @@ final class RocketCamera {
     /** The server may first have to hand the goal in to the website. */
     private static final long LAUNCH_ANSWER_MS = 10_000;
     private static final int BOSS_BAR_HEIGHT = 5;
+    /** In the tour the next step waits: the view it opened ends once the rocket is out of sight, not with the flight. */
+    private static final double TOUR_WATCHES = 2;
     /**
      * The game hides its hearts and food by itself, as the camera is not the player. The experience bar, and what AppleSkin
      * and Farmer's Delight draw over the hearts and the food, look at the player and would float alone.
@@ -66,6 +69,8 @@ final class RocketCamera {
     private static RocketView watched;
     private static long joinedAt;
     private static long awaitsLaunchUntil;
+    /** The view opened by itself, on the player's own launch. */
+    private static boolean isOwnLaunch;
     private static Vec3 joinedFrom = Vec3.ZERO;
     /** The view glides from the player's eyes to its first place, unless the ground is on the way. */
     private static boolean isGliding;
@@ -208,14 +213,19 @@ final class RocketCamera {
         boolean hasLaunched = Util.getMillis() < awaitsLaunchUntil && mc.screen == null && offered(mc);
         if (pressed || hasLaunched) {
             awaitsLaunchUntil = 0;
+            isOwnLaunch = hasLaunched && !pressed;
         }
         if (pressed) {
             toggle();
         } else if (hasLaunched) {
             join();
-        } else if (eye != null && (!RocketClient.sites().contains(watched) || !scripted() && !watched.launching() || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0)) {
+        } else if (eye != null && (!RocketClient.sites().contains(watched) || !scripted() && !watched.launching() || mc.player == null || mc.player.isDeadOrDying() || mc.player.hurtTime > 0 || isTourDoneWatching())) {
             leave();
         }
+    }
+
+    private static boolean isTourDoneWatching() {
+        return isOwnLaunch && TutorialClient.INSTANCE.isInPlot() && watched.seconds > watched.timing.separation + TOUR_WATCHES;
     }
 
     static void toggle() {

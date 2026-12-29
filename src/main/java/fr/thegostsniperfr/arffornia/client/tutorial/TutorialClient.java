@@ -16,6 +16,9 @@ import fr.thegostsniperfr.arffornia.client.web.WebProgression;
 import fr.thegostsniperfr.arffornia.client.help.Followed;
 import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.client.help.PathScreen;
+import fr.thegostsniperfr.arffornia.client.rocket.RocketClient;
+import fr.thegostsniperfr.arffornia.help.NextStep;
+import fr.thegostsniperfr.arffornia.network.ClientboundAfterTourPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundNextStepsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundPathsPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialActionPacket;
@@ -273,6 +276,7 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
                     Arffornia.LOGGER.warn("Tutorial cinematic body notice with unreadable arguments");
                 }
             }
+            case ClientboundTutorialActionPacket.WATCH_LAUNCH -> RocketClient.watchNextLaunch();
             case "toast" -> Minecraft.getInstance().getToasts().addToast(new TipToast(item(args, "icon"), KeyText.expand(TutorialTexts.text(args.get("text"))),
                     args.has("known") ? args.get("known").getAsString() : ""));
             case "hud" -> {
@@ -422,6 +426,15 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         }
     }
 
+    @Override
+    public void afterTour(ClientboundAfterTourPacket packet) {
+        NextStep next = packet.next();
+        if (Followed.isToBeDone(next.show(), next.arg())) {
+            Followed.follow(Followed.picked(next.title(), next.show() == NextStep.Show.PATHS ? null : next.why(), next.show(), next.arg()));
+        }
+        Minecraft.getInstance().getToasts().addToast(new TipToast(next.icon(), Component.translatable("gui.arffornia.tutorial.after_tour", next.title()), ""));
+    }
+
     /** A card opens now over the world or over a tutorial card it may replace; otherwise when the player closes their screen. */
     private void offer(Screen card) {
         Minecraft mc = Minecraft.getInstance();
@@ -459,6 +472,11 @@ public final class TutorialClient implements TutorialClientHooks.Sink {
         } else if (!pendingCards.isEmpty()) {
             mc.setScreen(pendingCards.removeFirst());
         }
+    }
+
+    /** The player is in a tutorial's plot, where a step waits for them. */
+    public boolean isInPlot() {
+        return step != null && step.visible() && step.inPlot();
     }
 
     void closeChip() {

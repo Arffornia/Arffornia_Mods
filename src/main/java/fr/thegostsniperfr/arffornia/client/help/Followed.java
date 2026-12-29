@@ -25,7 +25,7 @@ public record Followed(Component title, @Nullable Component how, Show show, Stri
     }
 
     /** What is picked, without the amounts of the moment: they go wrong with the next item gathered. */
-    static Followed picked(Component title, @Nullable Component how, Show show, String arg) {
+    public static Followed picked(Component title, @Nullable Component how, Show show, String arg) {
         return title.getContents() instanceof TranslatableContents counted && counted.getKey().equals("gui.arffornia.next.get_item") && counted.getArgs()[1] instanceof Component item
                 ? new Followed(item, null, show, arg) : new Followed(title, how, show, arg);
     }
@@ -41,7 +41,7 @@ public record Followed(Component title, @Nullable Component how, Show show, Stri
     }
 
     /** Whether closing what {@code show} opens leaves the player something to do: a menu, a list or the goals page do not. */
-    static boolean isToBeDone(Show show, String arg) {
+    public static boolean isToBeDone(Show show, String arg) {
         return switch (show) {
             case GUIDE, RECIPE -> true;
             case PATHS -> !arg.isEmpty();

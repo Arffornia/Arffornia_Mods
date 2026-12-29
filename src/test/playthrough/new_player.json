@@ -78,9 +78,10 @@
         {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.put_in", "outlines": "item:create:andesite_alloy"},
         {"do": "deposit", "items": ["create:andesite_alloy"]},
         {"do": "expect_guide", "hint": "gui.arffornia.space_elevator.guide.launch", "outlines": "widget:launch"},
-        {"do": "click_widget", "id": "launch"},
-        {"do": "wait", "s": 2},
-        {"do": "escape"}
+        {"do": "click_widget", "id": "launch"}
+      ],
+      "after": [
+        {"do": "expect_launch_view", "watch_s": 8, "leave": true}
       ]
     },
     {
@@ -113,6 +114,12 @@
       "clues": ["Item Output Port", "ghost", "Smelter"],
       "actions": [
         {"do": "escape"},
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.build_smelter.take", "at": "minecraft:barrel"},
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "ContainerScreen"},
+        {"do": "take_all"},
+        {"do": "escape"},
         {"do": "place_ghosts"}
       ]
     },
@@ -122,6 +129,12 @@
       "budget_s": 40,
       "clues": ["Wrench", "Smelter Controller", "key:key.use"],
       "actions": [
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.form_smelter.take", "at": "minecraft:barrel"},
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "ContainerScreen"},
+        {"do": "take_all"},
+        {"do": "escape"},
         {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.form_smelter.hint", "at": "arffornia:smelter_controller"},
         {"do": "select", "item": "arffornia:wrench"},
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
@@ -135,6 +148,12 @@
       "budget_s": 80,
       "clues": ["Open the Smelter", "This slot is the fire", "The ingredients go here"],
       "actions": [
+        {"do": "expect_guide", "hint": "tutorial.arffornia.new_player.use_smelter.take", "at": "minecraft:barrel"},
+        {"do": "walk_to", "target": "highlight:0", "within": 2.5},
+        {"do": "use", "target": "highlight:0"},
+        {"do": "wait_screen", "screen": "ContainerScreen"},
+        {"do": "take_all"},
+        {"do": "escape"},
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},
         {"do": "wait_screen", "screen": "SmelterScreen"},
@@ -154,18 +173,30 @@
       "clues": ["launch post"],
       "actions": [
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
-        {"do": "use", "target": "highlight:0"},
-        {"do": "wait", "s": 1},
-        {"do": "expect_no_screen"}
+        {"do": "use", "target": "highlight:0"}
       ]
     },
     {
       "id": "liftoff",
-      "target_s": 8,
-      "budget_s": 20,
+      "about": "The rocket the player launched takes their view. Home, they choose a path; then they start the tour again and leave it, and the screen says what to do next.",
+      "target_s": 11,
+      "budget_s": 25,
       "actions": [
-        {"do": "wait", "s": 3},
-        {"do": "wait", "s": 6}
+        {"do": "wait", "s": 1},
+        {"do": "expect_no_screen"},
+        {"do": "expect_launch_view", "watch_s": 6},
+        {"do": "wait", "s": 5}
+      ],
+      "after": [
+        {"do": "wait_screen", "screen": "PathScreen", "timeout_s": 30},
+        {"do": "click_text", "text": "gui.arffornia.paths.grower"},
+        {"do": "click_text", "text": {"en": "Choose Grower", "fr": "Choisir Terroir"}},
+        {"do": "wait", "s": 1},
+        {"do": "escape"},
+        {"do": "menu_button", "row": "tutorial.arffornia.new_player.title", "text": "gui.arffornia.tutorial.menu.replay"},
+        {"do": "skip_camera", "start_s": 60, "after_s": 4},
+        {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.leave"},
+        {"do": "expect_text", "text": "gui.arffornia.tutorial.after_tour"}
       ]
     }
   ]

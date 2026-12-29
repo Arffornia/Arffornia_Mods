@@ -1,0 +1,122 @@
+package fr.thegostsniperfr.arffornia.gametest;
+
+import fr.thegostsniperfr.arffornia.Arffornia;
+import fr.thegostsniperfr.arffornia.block.ModBlocks;
+import fr.thegostsniperfr.arffornia.datagen.TutorialPlotProvider;
+import fr.thegostsniperfr.arffornia.item.ModItems;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialDimension;
+import fr.thegostsniperfr.arffornia.tutorial.TutorialUi;
+import fr.thegostsniperfr.arffornia.tutorial.Tutorials;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+
+import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.leaveServer;
+import static fr.thegostsniperfr.arffornia.gametest.TutorialContentGameTests.playerOn;
+
+/** The Workshop barrel of the tour: what a step hands out waits there, one share for each member, and never twice. */
+@GameTestHolder(Arffornia.MODID)
+@PrefixGameTestTemplate(false)
+public final class TutorialStockGameTests {
+    private TutorialStockGameTests() {
+    }
+
+    private static BlockPos barrelOf(ServerPlayer player) {
+        return Tutorials.sessionOf(player.getUUID()).orElseThrow().origin().offset(TutorialPlotProvider.STOCK);
+    }
+
+    private static Container barrel(ServerPlayer player) {
+        return (Container) player.serverLevel().getBlockEntity(barrelOf(player));
+    }
+
+    private static void assertHolds(GameTestHelper helper, ServerPlayer player, Item item, int count) {
+        int held = barrel(player).countItem(item);
+        helper.assertTrue(held == count, count + " " + item + " in the barrel, got " + held);
+    }
+
+    private static boolean isSentToBarrel(ServerPlayer player) {
+        return TutorialGuidanceGameTests.outlined(player).equals(List.of(barrelOf(player)));
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_stock")
+    public static void aStepLeavesItsItemInTheBarrelAndNothingInAFullInventory(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(player), "in the plot"))
+                .thenExecute(() -> {
+                    for (int slot = 0; slot < 36; slot++) {
+                        player.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+                    }
+                    Tutorials.goTo(player, "build_smelter");
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    assertHolds(helper, player, ModBlocks.ITEM_OUTPUT_PORT.get().asItem(), 1);
+                    helper.assertTrue(player.getInventory().countItem(ModBlocks.ITEM_OUTPUT_PORT.get().asItem()) == 0, "not slipped into the inventory");
+                    helper.assertTrue(isSentToBarrel(player), "the barrel is outlined first");
+                    barrel(player).clearContent();
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    helper.assertTrue(!isSentToBarrel(player), "then the Smelter");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_stock")
+    public static void eachMemberOfAPartyHasAShareAndAFriendWhoJoinsAddsTheirs(GameTestHelper helper) {
+        ServerPlayer leader = playerOn(helper);
+        ServerPlayer friend = playerOn(helper);
+        Tutorials.begin(leader, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(leader), "in the plot"))
+                .thenExecute(() -> {
+                    Tutorials.goTo(leader, "use_smelter");
+                    assertHolds(helper, leader, Items.COAL, 2);
+                    helper.assertTrue(Tutorials.join(friend, Tutorials.sessionOf(leader.getUUID()).orElseThrow()), "the friend joins");
+                    assertHolds(helper, leader, Items.COAL, 4);
+                    Tutorials.goTo(leader, "form_smelter");
+                    assertHolds(helper, leader, ModItems.WRENCH.get(), 2);
+                    assertHolds(helper, leader, Items.COAL, 0);
+                    leaveServer(friend);
+                    leaveServer(leader);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 900, batch = "tutorial_stock")
+    public static void aStepDoneAgainHasItsShareOnceInTheBarrelAndNoneInThePockets(GameTestHelper helper) {
+        ServerPlayer player = playerOn(helper);
+        Tutorials.begin(player, TutorialUi.NEW_PLAYER, "test");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(TutorialDimension.isIn(player), "in the plot"))
+                .thenIdle(70)
+                .thenExecute(() -> {
+                    Tutorials.goTo(player, "use_smelter");
+                    player.getInventory().add(barrel(player).removeItemNoUpdate(0));
+
+                    Tutorials.Rewind rewind = Tutorials.previousStep(player);
+
+                    helper.assertTrue(rewind == Tutorials.Rewind.DONE, "went back, got " + rewind);
+                    assertHolds(helper, player, ModItems.WRENCH.get(), 1);
+                    assertHolds(helper, player, ModBlocks.ITEM_OUTPUT_PORT.get().asItem(), 0);
+                    helper.assertTrue(player.getInventory().countItem(ModItems.WRENCH.get()) == 0, "no second wrench in the pockets");
+                    leaveServer(player);
+                })
+                .thenSucceed();
+    }
+}

@@ -24,6 +24,9 @@ public record ClientboundTutorialActionPacket(String action, String args, Option
     /** Not a file action: {@code player} (a UUID) is in a cinematic for {@code seconds}, so viewers hide their body; 0 shows it again. */
     public static final String CINEMATIC_BODY = "arffornia:cinematic_body";
 
+    /** Not a file action: this player launched the plot's rocket, so their view follows it. */
+    public static final String WATCH_LAUNCH = "arffornia:watch_launch";
+
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundTutorialActionPacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, ClientboundTutorialActionPacket::action,
             ByteBufCodecs.stringUtf8(65536), ClientboundTutorialActionPacket::args,

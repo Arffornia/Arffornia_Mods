@@ -458,6 +458,7 @@ public final class Tutorials {
             for (int done = 0; done < target; done++) {
                 TutorialStep step = session.def().steps().get(done);
                 session.moveTo(done, ticks, System.currentTimeMillis());
+                emptyStock(session);
                 TutorialActions.run(step.onEnter(), session, members, TutorialFormat.REPLAYED_ON_REBUILD);
                 TutorialBot.replay(player, session, step);
                 TutorialActions.run(step.onComplete(), session, members, TutorialFormat.REPLAYED_ON_REBUILD);
@@ -485,6 +486,13 @@ public final class Tutorials {
 
     // ------------------------------------------------------------------ steps
 
+    /** What the step before left in the workshop barrel is not this step's. A friend who joins adds to it instead. */
+    private static void emptyStock(TutorialSession session) {
+        if (session.plot() != null) {
+            session.stock.empty(session.plot().level());
+        }
+    }
+
     private static void enterStep(TutorialSession session, int index, MinecraftServer server) {
         session.moveTo(index, ticks, System.currentTimeMillis());
         TutorialStep step = session.step();
@@ -492,6 +500,7 @@ public final class Tutorials {
         if (step.checkpoint()) {
             members.forEach(member -> setProgress(member, session.def(), progress(member, session.def().id()).atStep(step.id())));
         }
+        emptyStock(session);
         TutorialActions.run(step.onEnter(), session, members);
         TutorialRoute.show(session, members, server);
         members.forEach(member -> HOOKS.forEach(h -> h.stepEntered(session, member, step)));
@@ -585,7 +594,12 @@ public final class Tutorials {
             CompleteWhen when = session.step().completeWhen();
             if (when.matches(event, TAGS) && when.isAt(event, session.origin())
                     && Conditions.all(when.conditions(), session.def().key(), context(player))) {
-                completeStep(session, false, player.server);
+                session.launcher = session == skipping ? null : player;
+                try {
+                    completeStep(session, false, player.server);
+                } finally {
+                    session.launcher = null;
+                }
             }
         }
         if (!fromClient && spaces.allowsTips(player)) {
@@ -757,6 +771,11 @@ public final class Tutorials {
             @Override
             public boolean hasDelivery(String milestoneKey) {
                 return HeldItems.coversDelivery(player, milestoneKey);
+            }
+
+            @Override
+            public boolean hasTakenStock() {
+                return sessionOf(player.getUUID()).filter(session -> session.plot() != null).map(session -> session.stock.isTaken(session.plot().level())).orElse(false);
             }
 
             @Override

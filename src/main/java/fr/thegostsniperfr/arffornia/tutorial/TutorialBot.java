@@ -215,6 +215,9 @@ public final class TutorialBot {
                 BlockPos pos = pos(session, action);
                 if (action.args().has("item")) {
                     int slot = player.getInventory().findSlotMatchingItem(stack(action));
+                    if (slot < 0 && session.stock.take(level, player, held -> held.is(stack(action).getItem()))) {
+                        slot = player.getInventory().findSlotMatchingItem(stack(action));
+                    }
                     if (slot < 0) {
                         throw new IllegalStateException("the player has no " + action.string("item"));
                     }

@@ -178,7 +178,7 @@
     },
     {
       "id": "liftoff",
-      "about": "The rocket the player launched takes their view. Home, they choose a path; then they start the tour again and leave it, and the screen says what to do next.",
+      "about": "The rocket the player launched takes their view. Home, they choose a path; then they start the tour again and leave it: the first steps are back on screen. Those left too, the tour ends on a message with the next action.",
       "target_s": 11,
       "budget_s": 25,
       "actions": [
@@ -194,6 +194,11 @@
         {"do": "wait", "s": 1},
         {"do": "escape"},
         {"do": "menu_button", "row": "tutorial.arffornia.new_player.title", "text": "gui.arffornia.tutorial.menu.replay"},
+        {"do": "wait", "s": 5},
+        {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.leave"},
+        {"do": "expect_text", "text": "tutorial.arffornia.first_steps.title"},
+        {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.leave"},
+        {"do": "menu_button", "row": "tutorial.arffornia.new_player.title", "text": "gui.arffornia.tutorial.menu.resume"},
         {"do": "wait", "s": 5},
         {"do": "pause_button", "text": "gui.arffornia.tutorial.pause.leave"},
         {"do": "expect_text", "text": "gui.arffornia.tutorial.after_tour"}

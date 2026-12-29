@@ -39,6 +39,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -1032,7 +1033,7 @@ public final class PlaythroughRun {
             }
             case "expect_text" -> {
                 // Up to the first argument of the text, which the solution does not know.
-                String told = text(action.get("text")).split("%s")[0].trim();
+                String told = Language.getInstance().getOrDefault(action.get("text").getAsString()).split("%s")[0].trim();
                 if (!hands.waitFor(() -> ScreenText.lastFrame().stream().anyMatch(drawn -> drawn.text().contains(told)), 20000)) {
                     throw new Hands.Blocked("no text on screen says \"" + told + "\"");
                 }

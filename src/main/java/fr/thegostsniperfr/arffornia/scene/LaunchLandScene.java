@@ -44,13 +44,13 @@ final class LaunchLandScene {
         PlotMarkers.apply(level, plot, template, (spawn, yaw) -> {
         }, groups -> {
         });
-        sites.put("tour", plot.offset(TOUR_TOWER));
         sites.put("hillside", site(level, player, origin, (x, z) -> Math.clamp(z - 10, 0, 45)));
         sites.put("wall", site(level, player, origin.offset(APART, 0, 0), (x, z) -> z == 20 || z == 21 ? 30 : 0));
         sites.put("pit", site(level, player, origin.offset(0, 0, APART), (x, z) -> 24));
         BlockPos flat = site(level, player, origin.offset(APART, 0, APART), (x, z) -> 0);
         sites.put("underground", flat);
         sites.put("afar", flat);
+        sites.put("tour", plot.offset(TOUR_TOWER));
         BlockPos room = flat.offset(26, -ROOM_DEPTH, 12);
         BlockPos.betweenClosed(room.offset(-2, 0, -2), room.offset(2, 2, 2)).forEach(at -> level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
 
@@ -61,7 +61,7 @@ final class LaunchLandScene {
                 case "tour" -> Vec3.atLowerCornerOf(plot).add(17.5, 6.6, 24.5);
                 case "underground" -> Vec3.atBottomCenterOf(room).add(0, 1.6, 0);
                 case "afar" -> foot.add(30, 1.6, 115);
-                default -> foot.add(3, 1.6, 6);
+                default -> foot.add(3, 1.6, 3);
             };
             for (double moment : MOMENTS) {
                 shots.add(new Shot("rocket_land_" + name + "_guided_" + Math.round(moment * 10), eye, foot.add(0, 25, -POST_AHEAD), Optional.empty(), server -> true, server -> {

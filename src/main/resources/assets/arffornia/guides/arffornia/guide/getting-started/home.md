@@ -23,8 +23,8 @@ Type `/sethome` somewhere else to move your home. If the server lets you have se
 
 Type `/back`: you land beside your grave. Whatever killed you is still there, so eat and take a weapon first. Killed by lava? Walk instead: `/back` puts you in it again.
 
-## To the station
+## To the starting point
 
 <ItemImage id="arffornia:station_compass" scale="2" />
 
-Right-click with your Station Compass, or type `/station`.
+Right-click with your Start Compass, or type `/station`.

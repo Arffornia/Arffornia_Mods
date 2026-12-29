@@ -186,7 +186,7 @@ public class MultiblockPartBlockEntity extends BlockEntity {
     @Nullable
     MultiblockMachineBlockEntity owner() {
         return level != null && level.getBlockEntity(master) instanceof MultiblockMachineBlockEntity machine
-                && machine.parts().contains(worldPosition) ? machine : null;
+                && machine.hasPart(worldPosition) ? machine : null;
     }
 
     @Override

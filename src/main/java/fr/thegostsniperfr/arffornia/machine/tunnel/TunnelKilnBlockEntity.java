@@ -24,7 +24,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
@@ -157,8 +156,7 @@ public class TunnelKilnBlockEntity extends MultiblockMachineBlockEntity {
         }
         if (syncPending) {
             syncPending = false;
-            syncedAt = level.getGameTime();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            sendState();
         }
     }
 
@@ -209,9 +207,12 @@ public class TunnelKilnBlockEntity extends MultiblockMachineBlockEntity {
         }
         Optional<MachineRecipe> found = find(level, input);
         if (found.isEmpty()) {
-            return status == MachineStatus.LOCKED ? MachineStatus.LOCKED : MachineStatus.IDLE;
+            return MachineStatus.IDLE;
         }
         MachineRecipe recipe = found.get();
+        if (!isUnlocked(level, recipe)) {
+            return MachineStatus.LOCKED;
+        }
         if (lots.size() >= segments() || (!lots.isEmpty() && sinceAdmission < spacing(recipe.time(), segments()))) {
             return MachineStatus.RUNNING;
         }
@@ -224,6 +225,11 @@ public class TunnelKilnBlockEntity extends MultiblockMachineBlockEntity {
         return MachineStatus.RUNNING;
     }
 
+    private boolean isUnlocked(ServerLevel level, MachineRecipe recipe) {
+        return Stages.isUnlocked(level.getServer(), linkedProgressionId(), recipe.stage());
+    }
+
+    /** The recipe for {@code input}, an unlocked one first. */
     private Optional<MachineRecipe> find(ServerLevel level, ItemStack input) {
         MachineRecipe locked = null;
         for (RecipeHolder<MachineRecipe> holder : level.getRecipeManager().getAllRecipesFor(ModRecipes.MACHINE_TYPE.get())) {
@@ -232,16 +238,13 @@ public class TunnelKilnBlockEntity extends MultiblockMachineBlockEntity {
                     || !recipe.ingredients().getFirst().ingredient().test(input) || input.getCount() < recipe.ingredients().getFirst().count()) {
                 continue;
             }
-            if (!Stages.isUnlocked(level.getServer(), linkedProgressionId(), recipe.stage())) {
+            if (!isUnlocked(level, recipe)) {
                 locked = recipe;
                 continue;
             }
             return Optional.of(recipe);
         }
-        if (locked != null) {
-            status = MachineStatus.LOCKED;
-        }
-        return Optional.empty();
+        return Optional.ofNullable(locked);
     }
 
     private boolean resultsFit(List<ItemStack> results, boolean simulate) {
@@ -306,24 +309,66 @@ public class TunnelKilnBlockEntity extends MultiblockMachineBlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        lots.clear();
-        for (Tag entry : tag.getList("lots", Tag.TAG_COMPOUND)) {
-            Lot.load((CompoundTag) entry, registries).ifPresent(lots::addLast);
+        if (tag.contains("lots")) {
+            lots.clear();
+            for (Tag entry : tag.getList("lots", Tag.TAG_COMPOUND)) {
+                Lot.load((CompoundTag) entry, registries).ifPresent(lots::addLast);
+            }
         }
         sinceAdmission = tag.getInt("sinceAdmission");
-        if (tag.contains("status")) {
-            status = MachineStatus.byOrdinal(tag.getInt("status"));
-            syncedAt = tag.getLong("syncedAt");
-        }
         chunks = List.of();
     }
 
+    /** A full tunnel carries up to {@link #MAX_SEGMENTS} lots, mostly of one item: each kind goes once, then a few bytes per lot. */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        tag.put("lots", saveLots(registries));
+    protected void writeState(CompoundTag tag, HolderLookup.Provider registries) {
+        super.writeState(tag, registries);
+        List<Lot> kinds = new ArrayList<>();
+        byte[] kindOf = new byte[lots.size()];
+        int[] ages = new int[lots.size()];
+        int index = 0;
+        for (Lot lot : lots) {
+            int kind = 0;
+            while (kind < kinds.size() && !(kinds.get(kind).time == lot.time && ItemStack.matches(kinds.get(kind).input, lot.input))) {
+                kind++;
+            }
+            if (kind == kinds.size()) {
+                kinds.add(lot);
+            }
+            kindOf[index] = (byte) kind;
+            ages[index++] = lot.age;
+        }
+        ListTag kindList = new ListTag();
+        for (Lot kind : kinds) {
+            CompoundTag entry = new CompoundTag();
+            entry.put("input", kind.input.save(registries));
+            entry.putInt("time", kind.time);
+            kindList.add(entry);
+        }
+        tag.put("lotKinds", kindList);
+        tag.putByteArray("lotKind", kindOf);
+        tag.putIntArray("lotAge", ages);
         tag.putInt("status", status.ordinal());
-        tag.putLong("syncedAt", syncedAt);
-        return tag;
+        // the ages are those of now, also in a chunk sent between two changes
+        tag.putLong("syncedAt", level != null ? level.getGameTime() : syncedAt);
+    }
+
+    @Override
+    protected void readState(CompoundTag tag, HolderLookup.Provider registries) {
+        super.readState(tag, registries);
+        if (!tag.contains("status")) {
+            return;
+        }
+        ListTag kinds = tag.getList("lotKinds", Tag.TAG_COMPOUND);
+        byte[] kindOf = tag.getByteArray("lotKind");
+        int[] ages = tag.getIntArray("lotAge");
+        lots.clear();
+        for (int i = 0; i < Math.min(kindOf.length, ages.length); i++) {
+            CompoundTag lot = kinds.getCompound(kindOf[i]).copy();
+            lot.putInt("age", ages[i]);
+            Lot.load(lot, registries).ifPresent(lots::addLast);
+        }
+        status = MachineStatus.byOrdinal(tag.getInt("status"));
+        syncedAt = tag.getLong("syncedAt");
     }
 }

@@ -96,14 +96,6 @@
     }
   },
   "waivers": {
-    "network:be_data:arffornia:tunnel_kiln": {
-      "limit": 16000,
-      "issue": "Arffornia_Mods#245"
-    },
-    "network:clientbound bytes/s, whole factory": {
-      "limit": 17000,
-      "issue": "Arffornia_Mods#245"
-    },
     "client:perf_smelters_fps cost over perf_sky_fps": {
       "limit": 7.0,
       "issue": "Arffornia_Mods#246"

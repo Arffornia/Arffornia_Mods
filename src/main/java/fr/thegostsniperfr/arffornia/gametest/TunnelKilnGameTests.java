@@ -107,7 +107,7 @@ public final class TunnelKilnGameTests {
         return player;
     }
 
-    private static TunnelKilnBlockEntity formed(GameTestHelper helper, int segments) {
+    static TunnelKilnBlockEntity formed(GameTestHelper helper, int segments) {
         build(helper, segments);
         Multiblocks.Result result = Multiblocks.tryForm(helper.getLevel(), helper.absolutePos(ENTRY), player(helper.getLevel(), GameTestIds.next())).orElseThrow();
         helper.assertTrue(result == Multiblocks.Result.FORMED, "A " + segments + "-segment tunnel should form, got " + result);
@@ -125,7 +125,7 @@ public final class TunnelKilnGameTests {
     }
 
     /** Raw iron fired into an iron ingot in {@link #TIME} ticks; one shared id, so no suite's recipe collides with it. */
-    private static void registerRecipe(ServerLevel level) {
+    static void registerRecipe(ServerLevel level) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "test/tunnel_iron");
         MachineRecipe recipe = new MachineRecipe(MachineTypes.TUNNEL_KILN.id(), Optional.empty(),
                 List.of(SizedIngredient.of(Items.RAW_IRON, 1)), List.of(new ItemStack(Items.IRON_INGOT)), 240, TIME);
@@ -136,7 +136,7 @@ public final class TunnelKilnGameTests {
         manager.replaceRecipes(recipes);
     }
 
-    private static void feed(TunnelKilnBlockEntity kiln, int rawIron) {
+    static void feed(TunnelKilnBlockEntity kiln, int rawIron) {
         IItemHandler input = kiln.itemView(SideMode.INPUT);
         input.insertItem(0, new ItemStack(Items.RAW_IRON, rawIron), false);
         IEnergyStorage energy = kiln.energyView(SideMode.INPUT);

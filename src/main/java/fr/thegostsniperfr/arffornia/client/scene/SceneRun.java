@@ -20,6 +20,7 @@ import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
 import fr.thegostsniperfr.arffornia.scene.ChoiceScene;
+import fr.thegostsniperfr.arffornia.scene.FarLaunchScene;
 import fr.thegostsniperfr.arffornia.scene.GuideLabelsScene;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
@@ -323,7 +324,7 @@ public final class SceneRun {
 
     /** Zone previews and the demo get real terrain from a fixed seed; a zone's placement is so tested where a server would place it. */
     private static void createWorld(Minecraft mc, String scene) {
-        boolean isDemo = scene.equals(RocketDemo.SCENE), terrain = isDemo || scene.startsWith(ZONE_PREFIX);
+        boolean isDemo = scene.equals(RocketDemo.SCENE) || scene.equals(FarLaunchScene.NAME), terrain = isDemo || scene.startsWith(ZONE_PREFIX);
         long seed = isDemo ? RocketDemo.SEED : terrain ? Long.getLong("arffornia.scene.seed", ZONE_SEED) : 0L;
         LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, !isDemo,
                 new GameRules(), WorldDataConfiguration.DEFAULT);

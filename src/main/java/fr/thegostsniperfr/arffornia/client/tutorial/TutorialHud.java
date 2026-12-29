@@ -50,7 +50,8 @@ public final class TutorialHud {
     private static final int SCREEN_EDGE = 4;
     /** Vanilla's bottom HUD block: hotbar with offhand slot and attack indicator, XP bar, hearts, food, armor, air. */
     private static final int HOTBAR_HALF = 121;
-    private static final int HOTBAR_CLEARANCE = 60;
+    /** Its height, up to the action bar line, whose box starts 74 above the bottom edge. */
+    public static final int HOTBAR_CLEARANCE = 76;
     private static final int TILE = 18;
     private static final long NUDGE_MS = 30_000;
     static final long POINT_ROUND_MS = 1000;

@@ -62,6 +62,11 @@ public final class HelpIndex {
             new Topic("turning", Show.GUIDE, "getting-started/turning.md"),
             new Topic("cables", Show.GUIDE, "getting-started/cables.md"),
             new Topic("network", Show.GUIDE, "getting-started/first-network.md"),
+            new Topic("doubling", Show.GUIDE, "getting-started/ore-doubling.md"),
+            new Topic("pipes", Show.GUIDE, "getting-started/pipes.md"),
+            new Topic("running", Show.GUIDE, "getting-started/keep-running.md"),
+            new Topic("essence", Show.GUIDE, "getting-started/green-thumb.md"),
+            new Topic("tidy", Show.GUIDE, PACK_BASICS),
             new Topic("food", Show.RECIPE, "minecraft:bread"));
 
     private HelpIndex() {

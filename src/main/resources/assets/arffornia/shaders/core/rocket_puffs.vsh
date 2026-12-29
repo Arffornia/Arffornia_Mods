@@ -22,6 +22,7 @@ uniform vec4 Lights[6];
 uniform float FlameReach;
 uniform float FlameSoftness;
 uniform vec3 SiteLight;
+uniform vec2 SmokeRise;
 
 out vec3 tint;
 out vec2 face;
@@ -139,6 +140,7 @@ void main() {
         haze = 0.0;
     }
     solid = soft ? 1.0 - 0.38 * smoothstep(0.55, 1.0, u) : 1.0;
+    solid *= smoothstep(SmokeRise.x, SmokeRise.y, p.y);
     seed = floor(r * 100.0) + floor(Normal.x * 3.0) + floor(Normal.y * 5.0);
     face = abs(Normal.x) > 0.5 ? Position.yz + 0.5 : abs(Normal.y) > 0.5 ? Position.xz + 0.5 : Position.xy + 0.5;
 }

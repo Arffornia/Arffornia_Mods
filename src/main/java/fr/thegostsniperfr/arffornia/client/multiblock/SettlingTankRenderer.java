@@ -25,13 +25,10 @@ public class SettlingTankRenderer extends BuiltBlocksRenderer<SettlingTankBlockE
     private static final float INSET = 0.002F;
 
     @Override
-    public void render(SettlingTankBlockEntity tank, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
-                       int packedLight, int packedOverlay) {
-        super.render(tank, partialTick, poseStack, buffers, packedLight, packedOverlay);
-        Level level = tank.getLevel();
+    protected void contents(SettlingTankBlockEntity tank, Level level, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         FluidStack fluid = tank.tank().getFluid();
         int capacity = tank.tank().getCapacity();
-        if (level == null || tank.parts().isEmpty() || fluid.isEmpty() || capacity <= 0) {
+        if (fluid.isEmpty() || capacity <= 0) {
             return;
         }
         IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(fluid.getFluid());

@@ -137,6 +137,11 @@ public final class SettlingTankGameTests {
         return (SettlingTankBlockEntity) helper.getBlockEntity(tank.controller());
     }
 
+    /** 9x9x9, 386 blocks; {@code platform_tank} has the room. */
+    static SettlingTankBlockEntity largest(GameTestHelper helper) {
+        return formed(helper, new Tank(9, 9, 9));
+    }
+
     static SettlingTankBlockEntity formed(GameTestHelper helper, Tank tank) {
         return formed(helper, tank, Map.of());
     }

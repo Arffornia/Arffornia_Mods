@@ -114,7 +114,7 @@ final class RocketSounds {
         }
 
         private boolean isLeftBehind() {
-            return !RocketClient.sites().contains(playing.site());
+            return !RocketClient.sites().contains(playing.site()) && !FarLaunches.shown().contains(playing.site());
         }
 
         @Override

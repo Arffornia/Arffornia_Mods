@@ -155,7 +155,15 @@ final class RocketMesh implements AutoCloseable {
 
     /** Puts every part in its place for the next draw; see {@link RocketModel#pose}. */
     void pose(RocketPose pose, int phase, float sunk) {
-        model.pose(pose, phase, sunk);
+        pose(pose, phase, sunk, false);
+    }
+
+    void pose(RocketView site) {
+        pose(site.pose, site.phase, site.sunk(), site.isFar);
+    }
+
+    private void pose(RocketPose pose, int phase, float sunk, boolean onlyWhatFlies) {
+        model.pose(pose, phase, sunk, onlyWhatFlies);
         for (int i = 0; i < model.parts(); i++) {
             Matrix4f m = model.world(i);
             int at = i * 12;

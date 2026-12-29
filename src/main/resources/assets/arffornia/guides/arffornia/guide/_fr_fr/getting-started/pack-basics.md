@@ -26,6 +26,11 @@ Mets la souris sur un objet, dans ton inventaire ou dans la liste de droite :
 - Un **clic droit** sur la carte pose un repère : ta maison, une mine, un village. Tu le vois de loin dans le monde.
 - `C`, carte ouverte, montre les terrains. Glisse avec le bouton gauche pour réclamer des cases pour ton équipe, avec le droit pour les rendre.
 
+## Voir loin, ranger vite
+
+- Garde `Z` enfoncé pour zoomer. Sur un clavier AZERTY, c'est la touche marquée `W`, et la carte s'ouvre avec la touche virgule. Tourne la molette pour voir de plus près ou de plus loin.
+- Appuie sur la **molette** au-dessus d'une case, sans la tourner : le coffre se range, ou ton inventaire si la case est à toi.
+
 ## Après une mort
 
 Ce que tu portais reste dans une tombe, là où tu es mort, et la carte marque l'endroit. Casse la tombe, ou

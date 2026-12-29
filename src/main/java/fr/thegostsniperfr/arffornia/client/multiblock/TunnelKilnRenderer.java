@@ -18,13 +18,7 @@ import net.minecraft.world.level.Level;
  */
 public class TunnelKilnRenderer extends BuiltBlocksRenderer<TunnelKilnBlockEntity> {
     @Override
-    public void render(TunnelKilnBlockEntity kiln, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
-                       int packedLight, int packedOverlay) {
-        super.render(kiln, partialTick, poseStack, buffers, packedLight, packedOverlay);
-        Level level = kiln.getLevel();
-        if (level == null || kiln.parts().isEmpty()) {
-            return;
-        }
+    protected void contents(TunnelKilnBlockEntity kiln, Level level, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         Direction along = kiln.along();
         float elapsed = kiln.moving() ? level.getGameTime() - kiln.syncedAt() + partialTick : 0;
         int segments = kiln.segments();

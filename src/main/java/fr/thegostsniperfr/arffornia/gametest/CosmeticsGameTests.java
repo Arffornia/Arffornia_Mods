@@ -69,6 +69,16 @@ public final class CosmeticsGameTests {
                 .map(ClientboundOutfitPacket::outfit).reduce((earlier, later) -> later);
     }
 
+    /** A test player has no client to say that it got its first chunks, without which it is sent neither the others nor who stands there. */
+    private static void receiveChunks(ServerPlayer viewer) {
+        viewer.connection.chunkSender.onChunkBatchReceivedByClient(64);
+    }
+
+    /** The game looks at who sees a player when they change section. */
+    private static void changeSection(ServerPlayer player) {
+        player.teleportTo(player.serverLevel(), player.getX(), player.getY() + 17, player.getZ(), 0, 0);
+    }
+
     private static void assertTold(GameTestHelper helper, ServerPlayer viewer, ServerPlayer wearer, Outfit outfit, String what) {
         helper.assertTrue(lastTold(viewer, wearer).equals(Optional.of(outfit)), what + ", was " + lastTold(viewer, wearer));
     }
@@ -79,6 +89,8 @@ public final class CosmeticsGameTests {
         websiteSays(wearer, BOTH);
 
         helper.startSequence()
+                .thenExecuteFor(20, () -> receiveChunks(viewer))
+                .thenExecute(() -> changeSection(wearer))
                 .thenWaitUntil(() -> {
                     assertTold(helper, wearer, wearer, BOTH, "the wearer is told");
                     assertTold(helper, viewer, wearer, BOTH, "the other player is told");
@@ -101,6 +113,8 @@ public final class CosmeticsGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> assertTold(helper, wearer, wearer, HAT, "dressed"))
                 .thenExecute(() -> late[0] = playerOn(helper))
+                .thenExecuteFor(20, () -> receiveChunks(late[0]))
+                .thenExecute(() -> changeSection(wearer))
                 .thenWaitUntil(() -> assertTold(helper, late[0], wearer, HAT, "the newcomer is told"))
                 .thenExecute(() -> {
                     leaveServer(wearer);

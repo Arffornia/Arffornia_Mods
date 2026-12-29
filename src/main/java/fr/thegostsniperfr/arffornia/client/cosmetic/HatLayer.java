@@ -13,7 +13,6 @@ import java.util.WeakHashMap;
 
 /** The hat on the head part, so it takes every pose of the head: sneaking, swimming, gliding, asleep. Never drawn in first person, as the body is not. */
 final class HatLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
-    static final double FARTHEST = 48;
     /** The neck, which is the origin of the head part, in the hat models' own height. */
     private static final float NECK = 24 / 16F;
 
@@ -29,7 +28,7 @@ final class HatLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abstr
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount,
                        float partialTick, float age, float headYaw, float headPitch) {
-        WornCosmetics.hat(player).filter(key -> CosmeticClient.isNear(player.position(), FARTHEST)).ifPresent(key -> {
+        WornCosmetics.hat(player).ifPresent(key -> {
             Worn hat = worn.compute(player, (wearer, last) -> last != null && last.key.equals(key) ? last : new Worn(key, new CosmeticMotion(key, () -> 0)));
             pose.pushPose();
             getParentModel().head.translateAndRotate(pose);

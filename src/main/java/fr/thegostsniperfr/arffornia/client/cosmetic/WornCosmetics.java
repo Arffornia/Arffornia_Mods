@@ -25,6 +25,7 @@ import java.util.UUID;
 /** What the server said each player wears, and whether it is drawn now. */
 @EventBusSubscriber(modid = Arffornia.MODID, value = Dist.CLIENT)
 public final class WornCosmetics {
+    private static final double FARTHEST_HAT = 48;
     private static final Map<UUID, Outfit> OUTFITS = new HashMap<>();
 
     private WornCosmetics() {
@@ -51,11 +52,12 @@ public final class WornCosmetics {
 
     /**
      * The hat is drawn in place of a helmet, which still protects. A block, a skull or goggles on the head were put there
-     * to be seen: they stay, and the hat gives way.
+     * to be seen: they stay, and the hat gives way. From afar the helmet is back, as no hat is drawn.
      */
     static Optional<ResourceLocation> hat(Player player) {
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
-        return head.isEmpty() || head.getItem() instanceof ArmorItem armour && armour.getEquipmentSlot() == EquipmentSlot.HEAD ? drawn(player).hat() : Optional.empty();
+        return head.isEmpty() || head.getItem() instanceof ArmorItem armour && armour.getEquipmentSlot() == EquipmentSlot.HEAD
+                ? drawn(player).hat().filter(key -> CosmeticClient.isNear(player.position(), FARTHEST_HAT)) : Optional.empty();
     }
 
     public static boolean hidesHelmet(LivingEntity entity) {

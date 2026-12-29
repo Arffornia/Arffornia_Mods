@@ -22,6 +22,7 @@ final class CosmeticMotion implements GeoAnimatable {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final RawAnimation idle, walk;
     private final DoubleSupplier speed;
+    private double clock, seenAt = RenderUtil.getCurrentTick();
 
     /** @param speed in blocks per second */
     CosmeticMotion(ResourceLocation key, DoubleSupplier speed) {
@@ -33,8 +34,18 @@ final class CosmeticMotion implements GeoAnimatable {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "motion", BLEND_TICKS, state -> state.setAndContinue(isWalking() ? walk : idle))
-                .setAnimationSpeedHandler(motion -> motion.isWalking() ? Math.min(FASTEST_WALK, motion.speed.getAsDouble() / WALK_SPEED) : 1));
+        controllers.add(new AnimationController<>(this, "motion", BLEND_TICKS, state -> state.setAndContinue(isWalking() ? walk : idle)));
+    }
+
+    /**
+     * The time of its animations, in ticks: it runs faster while the wearer does. GeckoLib's own animation speed multiplies
+     * the whole time since the start, so every change of speed would make the legs jump.
+     */
+    double clock() {
+        double now = RenderUtil.getCurrentTick();
+        clock += (now - seenAt) * (isWalking() ? Math.min(FASTEST_WALK, speed.getAsDouble() / WALK_SPEED) : 1);
+        seenAt = now;
+        return clock;
     }
 
     private boolean isWalking() {
@@ -48,6 +59,6 @@ final class CosmeticMotion implements GeoAnimatable {
 
     @Override
     public double getTick(Object object) {
-        return RenderUtil.getCurrentTick();
+        return clock;
     }
 }

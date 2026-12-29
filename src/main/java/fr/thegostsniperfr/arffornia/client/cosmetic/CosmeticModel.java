@@ -5,7 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.model.DefaultedGeoModel;
 import software.bernie.geckolib.renderer.GeoObjectRenderer;
 
@@ -17,10 +19,16 @@ final class CosmeticModel extends GeoObjectRenderer<CosmeticMotion> {
     private static final Map<ResourceLocation, CosmeticModel> MODELS = new HashMap<>();
 
     private CosmeticModel(ResourceLocation key) {
-        super(new DefaultedGeoModel<>(key) {
+        super(new DefaultedGeoModel<CosmeticMotion>(key) {
             @Override
             protected String subtype() {
                 return "cosmetic";
+            }
+
+            @Override
+            public void handleAnimations(CosmeticMotion motion, long id, AnimationState<CosmeticMotion> state, float partialTick) {
+                state.setData(DataTickets.TICK, motion.clock());
+                super.handleAnimations(motion, id, state, partialTick);
             }
         });
     }

@@ -36,7 +36,8 @@ class OutfitTest {
     @Test
     void readsTheHatAndThePetFromTheWebsite() {
         assertEquals(Optional.of(BOTH), parse("""
-                {"owned": [], "equipped": {"hat": "arffornia:hat/hard_hat", "pet": "arffornia:pet/robot_fox", "title": "arffornia:title/tinkerer"}}"""));
+                {"owned":[{"key":"arffornia:hat\\/hard_hat","source":"shop","granted_at":"2026-12-29T16:19:30+00:00"}],
+                 "equipped":{"hat":"arffornia:hat\\/hard_hat","pet":"arffornia:pet\\/robot_fox","title":"arffornia:title\\/scout"}}"""));
     }
 
     @Test

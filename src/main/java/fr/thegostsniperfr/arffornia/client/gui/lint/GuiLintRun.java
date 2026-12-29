@@ -420,8 +420,7 @@ public final class GuiLintRun {
     }
 
     private static Followed claimQuest() {
-        return new Followed(say("Land of your own", "Un terrain à toi"), say("Open the map, press C and drag over the squares of your base, then stand in it. Only your team can build there.",
-                "Ouvre la carte, appuie sur C et glisse sur les cases de ta base, puis va dedans. Seule ton équipe peut y construire."), NextStep.Show.PATHS, "claim");
+        return new Followed(say("Land of your own", "Un terrain à toi"), Component.translatable("gui.arffornia.paths.quest.claim"), NextStep.Show.PATHS, "claim");
     }
 
     private static void prepare(Minecraft mc, String name) {

@@ -225,8 +225,13 @@ public final class Quests {
         long switchIn = Math.max(0, paths.nextSwitchAt() - System.currentTimeMillis()) / 1000;
         return new ClientboundPathsPacket.Standing(PathTitles.of(player).orElse(Component.empty()), standing.level(), standing.xp(), standing.nextLevelXp(),
                 (int) Math.min(Integer.MAX_VALUE, switchIn), next(player).stream().map(quest -> new ClientboundPathsPacket.Quest(icon(player.server, quest),
-                PathTitles.text(quest.name()), PathTitles.text(quest.description()), (int) progress(player, quest), (int) Math.min(Integer.MAX_VALUE, quest.target()),
+                PathTitles.text(quest.name()), description(quest), (int) progress(player, quest), (int) Math.min(Integer.MAX_VALUE, quest.target()),
                 new ClientboundPathsPacket.Gain(quest.xp(), quest.arffs()))).toList());
+    }
+
+    /** The website cannot know the player's keys, and claiming land is nothing but keys: that quest is told by the mod. */
+    static Component description(QuestDef quest) {
+        return "claim_entered".equals(quest.trigger()) ? Component.translatable("gui.arffornia.paths.quest.claim") : PathTitles.text(quest.description());
     }
 
     /** The item that says what the quest is about. */

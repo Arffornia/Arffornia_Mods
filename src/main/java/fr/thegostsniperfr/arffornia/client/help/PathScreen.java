@@ -55,10 +55,18 @@ public final class PathScreen extends FitScreen {
     public PathScreen(ClientboundPathsPacket data) {
         super(Component.translatable("gui.arffornia.paths.title"));
         this.data = data;
+        completeFollowed();
+    }
+
+    /** A quest picked in the help comes without its text, which only this screen gets. */
+    private void completeFollowed() {
+        data.standing().stream().flatMap(mine -> mine.quests().stream()).filter(quest -> isFollowed(quest) && Followed.current().how() == null).findFirst()
+                .ifPresent(quest -> Followed.follow(followed(quest)));
     }
 
     public void update(ClientboundPathsPacket packet) {
         data = packet;
+        completeFollowed();
         sent = false;
         changing = false;
         selected = "";
@@ -310,7 +318,7 @@ public final class PathScreen extends FitScreen {
         BrandPaint.tile(g, x + 6, y + (QUEST_H - 21) / 2f, 21, first, quest.icon());
         int textX = x + 34;
         int textW = w - 34 - GAIN_W - 12;
-        List<FormattedText> description = ArfKit.wrap(quest.description(), ArfKit.Font.BODY, BrandPaint.SIZE, textW, QUEST_LINES);
+        List<FormattedText> description = ArfKit.wrap(KeyText.expand(quest.description()), ArfKit.Font.BODY, BrandPaint.SIZE, textW, QUEST_LINES);
         int lineH = description.size() == QUEST_LINES ? 9 : 10;
         float textY = y + (QUEST_H - 12 - description.size() * lineH) / 2f;
         ArfKit.text(g, ArfKit.fit(quest.name(), ArfKit.Font.STRONG, 10, textW), ArfKit.Font.STRONG, 10, textX, textY, BrandPaint.TEXT, TutorialPaint.Align.LEFT);

@@ -126,8 +126,8 @@ public final class TutorialPaint {
     }
 
     private static void cap(GuiGraphics g, float x, float top, float w, float size) {
-        ArfKit.chamfer(g, x, top - 0.5f, w, size + 1, 1.5f, 1.5f, 1.5f, 1.5f, BrandPaint.LINE);
-        ArfKit.chamfer(g, x + 0.5f, top, w - 1, size - 0.5f, 1, 1, 1, 1, BrandPaint.KEY);
+        ArfKit.chamfer(g, x, top - 1, w, size + 2, 1.5f, 1.5f, 1.5f, 1.5f, BrandPaint.LINE);
+        ArfKit.chamfer(g, x + 0.5f, top - 0.5f, w - 1, size + 0.5f, 1, 1, 1, 1, BrandPaint.KEY);
     }
 
     private static void mouse(GuiGraphics g, float cx, float top, float size, boolean isLeft) {

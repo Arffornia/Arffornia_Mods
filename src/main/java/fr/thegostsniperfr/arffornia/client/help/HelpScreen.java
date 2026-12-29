@@ -282,7 +282,7 @@ public final class HelpScreen extends FitScreen {
                 return true;
             }
             if (inside(mouseX, mouseY, new int[] {left() + PAD, rowY(i), W - 2 * PAD, ROW})) {
-                open(row.title(), row.isFollowed() ? Followed.current().how() : row.why(), row.show(), row.arg());
+                open(row.title(), row.isFollowed() ? Followed.current().how() : row.show() == NextStep.Show.PATHS ? null : row.why(), row.show(), row.arg());
                 return true;
             }
         }

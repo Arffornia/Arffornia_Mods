@@ -10,9 +10,11 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -101,6 +103,9 @@ public final class CosmeticsScene {
             wear(actor, EquipmentSlot.CHEST, Items.DIAMOND_CHESTPLATE);
         }, first, one));
         shots.add(shot("cosmetics_pumpkin", one.add(-1.2, 1.9, 2.8), head, actor -> wear(actor, EquipmentSlot.HEAD, Items.CARVED_PUMPKIN), first, one));
+        // Mekanism draws it with a model of its own
+        shots.add(shot("cosmetics_modelled_helmet", one.add(-1.2, 1.9, 2.8), head,
+                actor -> wear(actor, EquipmentSlot.HEAD, BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekanism:scuba_mask"))), first, one));
         shots.add(shot("cosmetics_swimming", one.add(3, 1.6, 1.6), one.add(0, 0.4, 0), actor -> actor.setPose(Pose.SWIMMING), first, one));
         shots.add(shot("cosmetics_gliding", one.add(3, 2.6, 2.4), one.add(0, 1.4, 0), actor -> {
             wear(actor, EquipmentSlot.CHEST, Items.ELYTRA);
@@ -134,6 +139,12 @@ public final class CosmeticsScene {
             viewer.onUpdateAbilities();
         }, first, one));
         shots.add(shot("cosmetics_first_person", own.add(0, 1.62, 0), own.add(0, 1, 8), actor -> { }, first, one));
+        shots.add(shot("cosmetics_switched_off", one.add(1.1, 1.9, 4.2), one.add(0.9, 1, 0), actor -> {
+            stand(second, one.add(300, 0, 0), 0);
+            CosmeticsConfig.ENABLED.set(false);
+        }, first, one));
+        // the client saw this one dressed, and no packet undressed them: they were out of sight
+        shots.add(shot("cosmetics_back_after_switch_off", one.add(1.1, 1.9, 4.2), one.add(0.9, 1, 0), actor -> stand(second, two, -20), first, one));
         return shots;
     }
 

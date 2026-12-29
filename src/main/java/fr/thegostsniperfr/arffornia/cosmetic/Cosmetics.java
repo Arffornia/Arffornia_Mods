@@ -15,9 +15,9 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -35,11 +35,8 @@ public final class Cosmetics {
     /** Questions sent per check, so that a full server does not ask for everyone in the same tick. */
     private static final int ASKED_AT_ONCE = 2;
 
-    private static final Map<UUID, Integer> DUE = new HashMap<>();
+    private static final AskingRota ROTA = new AskingRota();
     private static final Set<UUID> ASKING = new HashSet<>();
-    /** Questions left without an answer in a row, to ask less and less while the website is down. */
-    private static final Map<UUID, Integer> UNANSWERED = new HashMap<>();
-    private static final int LONGEST_WAIT = 10;
     /** Players dressed by an admin, with what they wore before: the website does not change them until they leave or the admin ends it. */
     private static final Map<UUID, Outfit> TRYING_ON = new HashMap<>();
     private static OutfitSource source;
@@ -74,7 +71,8 @@ public final class Cosmetics {
     public static void refresh(ServerPlayer player) {
         UUID id = player.getUUID();
         MinecraftServer server = player.server;
-        DUE.put(id, server.getTickCount() + CosmeticsConfig.REFRESH_SECONDS.get() * 20);
+        int interval = CosmeticsConfig.REFRESH_SECONDS.get() * 20;
+        ROTA.asked(id, server.getTickCount(), interval);
         if (!isEnabled() || TRYING_ON.containsKey(id) || !ASKING.add(id)) {
             return;
         }
@@ -86,11 +84,10 @@ public final class Cosmetics {
                 return;
             }
             if (error != null || answer.isEmpty()) {
-                int misses = Math.min(LONGEST_WAIT, UNANSWERED.merge(id, 1, Integer::sum));
-                DUE.put(id, server.getTickCount() + misses * CosmeticsConfig.REFRESH_SECONDS.get() * 20);
+                ROTA.unanswered(id, server.getTickCount(), interval);
                 return;
             }
-            UNANSWERED.remove(id);
+            ROTA.answered(id);
             if (!TRYING_ON.containsKey(id)) {
                 dress(online, answer.get());
             }
@@ -128,9 +125,8 @@ public final class Cosmetics {
 
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
-        DUE.clear();
+        ROTA.clear();
         ASKING.clear();
-        UNANSWERED.clear();
         TRYING_ON.clear();
         wasEnabled = isEnabled();
     }
@@ -146,8 +142,7 @@ public final class Cosmetics {
     @SubscribeEvent
     public static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID id = event.getEntity().getUUID();
-        DUE.remove(id);
-        UNANSWERED.remove(id);
+        ROTA.forget(id);
         Outfit before = TRYING_ON.remove(id);
         if (before != null) {
             // What an admin put on is not saved with the player.
@@ -155,7 +150,7 @@ public final class Cosmetics {
         }
     }
 
-    /** Told even when nothing is worn: this client may remember an outfit taken off while the player was out of sight. */
+    /** Clients forget who leaves their sight, so they are told again each time. */
     @SubscribeEvent
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (isEnabled() && event.getTarget() instanceof ServerPlayer seen && event.getEntity() instanceof ServerPlayer viewer) {
@@ -174,10 +169,8 @@ public final class Cosmetics {
             server.getPlayerList().getPlayers().forEach(Cosmetics::broadcast);
         }
         if (isEnabled()) {
-            server.getPlayerList().getPlayers().stream()
-                    .filter(player -> DUE.computeIfAbsent(player.getUUID(), id -> server.getTickCount()) <= server.getTickCount())
-                    .sorted(Comparator.comparingInt(player -> DUE.get(player.getUUID())))
-                    .limit(ASKED_AT_ONCE).toList().forEach(Cosmetics::refresh);
+            List<UUID> online = server.getPlayerList().getPlayers().stream().map(ServerPlayer::getUUID).toList();
+            ROTA.next(online, server.getTickCount(), ASKED_AT_ONCE).forEach(id -> refresh(server.getPlayerList().getPlayer(id)));
         }
     }
 }

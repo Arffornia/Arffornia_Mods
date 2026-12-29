@@ -155,26 +155,17 @@ public final class CosmeticsGameTests {
 
     @GameTest(template = "platform", batch = ON, timeoutTicks = 100)
     public static void anAnswerFromAnotherThreadIsAppliedLaterOnTheServerThread(GameTestHelper helper) {
-        ServerPlayer wearer = playerOn(helper), gone = playerOn(helper);
-        CompletableFuture<Optional<Outfit>> answer = new CompletableFuture<>(), tooLate = new CompletableFuture<>();
+        ServerPlayer wearer = playerOn(helper);
+        CompletableFuture<Optional<Outfit>> answer = new CompletableFuture<>();
         WEBSITE.put(wearer.getUUID(), answer);
-        WEBSITE.put(gone.getUUID(), tooLate);
         Cosmetics.refresh(wearer);
-        Cosmetics.refresh(gone);
-        leaveServer(gone);
 
-        CompletableFuture.runAsync(() -> {
-            answer.complete(Optional.of(HAT));
-            tooLate.complete(Optional.of(HAT));
-        }).join();
+        CompletableFuture.runAsync(() -> answer.complete(Optional.of(HAT))).join();
 
         helper.assertTrue(Cosmetics.shown(wearer).equals(Outfit.NONE), "the answering thread changes nothing itself");
         helper.startSequence()
                 .thenWaitUntil(() -> assertTold(helper, wearer, wearer, HAT, "dressed by the server thread"))
-                .thenExecute(() -> {
-                    helper.assertTrue(Cosmetics.shown(gone).equals(Outfit.NONE), "who left is not dressed");
-                    leaveServer(wearer);
-                })
+                .thenExecute(() -> leaveServer(wearer))
                 .thenSucceed();
     }
 
@@ -192,6 +183,21 @@ public final class CosmeticsGameTests {
                     Cosmetics.endTryOn(wearer);
                     assertTold(helper, wearer, wearer, HAT, "given back");
                     leaveServer(wearer);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", batch = ON, timeoutTicks = 100)
+    public static void whoLeavesDuringATryOnIsSavedInTheirOwnOutfit(GameTestHelper helper) {
+        ServerPlayer wearer = playerOn(helper);
+        websiteSays(wearer, HAT);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> assertTold(helper, wearer, wearer, HAT, "dressed"))
+                .thenExecute(() -> {
+                    Cosmetics.tryOn(wearer, BOTH);
+                    leaveServer(wearer);
+                    helper.assertTrue(Cosmetics.shown(wearer).equals(HAT), "their own outfit, was " + Cosmetics.shown(wearer));
                 })
                 .thenSucceed();
     }

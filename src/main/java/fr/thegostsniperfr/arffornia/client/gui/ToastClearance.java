@@ -134,9 +134,9 @@ public final class ToastClearance {
         return !covers(placed, age, hud) ? hud.x() : (float) Math.max(0, placed.stream().filter(hud::overlaps).mapToDouble(Area::x).min().orElseThrow() - GAP - hud.w());
     }
 
-    /** Whether a toast was still sliding in or out in the last frame drawn. */
+    /** Whether a toast is sliding in or out; false once the last toast is gone, when no frame places any. */
     public static boolean sliding() {
-        return sliding;
+        return sliding && Util.getMillis() - frameAt < KEPT_MS;
     }
 
     /** Records a toast that waits this frame, drawing nothing; returns false so the caller skips its draw. */

@@ -3,9 +3,9 @@ package fr.thegostsniperfr.arffornia.client.screen.title;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePen.Align;
 
 /**
- * What the title screen shares with the loading window before it: the place behind, the veil that keeps texts readable,
- * the brand, the raised blocks and the footer, at the same pixels. No Minecraft class here: the early loading window
- * compiles a copy of this file, so that one opens where the other stood.
+ * What the title screen draws around its menu. The loading window before it shares the place behind and its dust, so that
+ * one opens where the other stood; the brand, the raised blocks and the footer are the title's own. No Minecraft class
+ * here: the early loading window compiles a copy of this file.
  */
 final class TitleScenery {
     /** System property: {@code System.nanoTime()} of the loading window's first picture, the clock of everything that moves by itself. */

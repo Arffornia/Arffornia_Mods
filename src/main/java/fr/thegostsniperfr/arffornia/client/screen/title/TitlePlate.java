@@ -36,9 +36,11 @@ record TitlePlate(TitlePen pen, float cx, float cy, float w, float h, float u, L
 
     void base(float depth) {
         pen.poly(OUTLINE, body(0, depth));
-        side(LEFT, depth, tone(0x2b2030, 0x3a2c40, 0x2c2731));
-        side(RIGHT, depth, tone(0x211825, 0x2c2131, 0x211d25));
-        side(BOTTOM, depth, tone(0x261c2b, 0x33273a, 0x27222b));
+        if (depth > 0) {
+            side(LEFT, depth, tone(0x2b2030, 0x3a2c40, 0x2c2731));
+            side(RIGHT, depth, tone(0x211825, 0x2c2131, 0x211d25));
+            side(BOTTOM, depth, tone(0x261c2b, 0x33273a, 0x27222b));
+        }
         pen.poly(OUTLINE, hexagon(0, 0));
         if (look.orange) pen.poly(LINE, hexagon(LINE_AT, 0));
         float rim = rimAt();
@@ -102,8 +104,9 @@ record TitlePlate(TitlePen pen, float cx, float cy, float w, float h, float u, L
         return place(down, -mw, 0, -tw, -hh, tw, -hh, mw, 0, tw, hh, -tw, hh);
     }
 
-    /** The outline of the plate and its thickness. */
+    /** The outline of the plate and its thickness, none while the plate rises into place from below. */
     private float[] body(float inset, float depth) {
+        if (depth <= 0) return hexagon(inset, 0);
         float hh = h / 2 - inset, mw = w / 2 - inset * 1.118f, tw = mw - hh / 2;
         return place(0, -mw, 0, -tw, -hh, tw, -hh, mw, 0, mw, depth, tw, hh + depth, -tw, hh + depth, -mw, depth);
     }

@@ -47,10 +47,10 @@ public final class PlotAllocator implements TutorialSpaces {
     static final int OFFER_TICKS = 30 * 20;
     static final int LAYERS_PER_TICK = 2;
     static final int ISOLATION_TICKS = 10;
-    private static final int WAY_HOME_TICKS = 40;
+    private static final int WAY_HOME_TICKS = 10;
     private static final int WAY_HOME_RADIUS = 3;
     private static final TicketType<ChunkPos> WAY_HOME =
-            TicketType.create("arffornia_way_home", Comparator.comparingLong(ChunkPos::toLong), 3 * WAY_HOME_TICKS);
+            TicketType.create("arffornia_way_home", Comparator.comparingLong(ChunkPos::toLong), 10 * WAY_HOME_TICKS);
     public static final ResourceLocation WARM_TUTORIAL = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "new_player");
     private static final int CLEAR_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 

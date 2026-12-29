@@ -687,6 +687,8 @@ public final class TutorialPlotGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(inPlot(player), "in a plot"))
                 .thenWaitUntil(() -> helper.assertTrue(home.getChunkSource().getChunkNow(far.x, far.z) == null, "home unloads during the tour"))
+                .thenIdle(100)
+                .thenExecute(() -> helper.assertTrue(home.getChunkSource().getChunkNow(far.x, far.z) == null, "home stays unloaded before the last step"))
                 .thenExecute(() -> TriggerBus.fire(player, TriggerEvent.of("place_block", Map.of("block", "arffornia:machine_casing"))))
                 .thenWaitUntil(() -> helper.assertTrue(home.getChunkSource().getChunkNow(far.x, far.z) != null, "home is loaded before the way back"))
                 .thenExecute(() -> {

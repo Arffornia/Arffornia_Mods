@@ -5,13 +5,16 @@ import fr.thegostsniperfr.arffornia.recipe.RecipeResults;
 import fr.thegostsniperfr.arffornia.recipe.choice.RecipeChoice;
 import fr.thegostsniperfr.arffornia.recipe.choice.RecipeChoices;
 import fr.thegostsniperfr.arffornia.recipe.choice.RecipePart;
+import fr.thegostsniperfr.arffornia.recipe.choice.RecipeReader;
 import fr.thegostsniperfr.arffornia.recipe.choice.RecipeWay;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -74,6 +77,14 @@ public final class RecipeChoiceGameTests {
     @GameTest(template = PLATFORM)
     public static void aRecipeThatGivesASecondThingIsNotCompared(GameTestHelper helper) {
         helper.assertTrue(all(helper).stream().noneMatch(choice -> choice.item() == Items.CHARCOAL), "charcoal is compared");
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void aTagNoModFillsHasNoPriceAndIsNotABarrier(GameTestHelper helper) {
+        Ingredient nothing = Ingredient.of(ItemTags.create(ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "gametest_no_mod_fills_it")));
+
+        helper.assertTrue(RecipeReader.items(nothing, 1, false).isEmpty(), "read as " + RecipeReader.items(nothing, 1, false));
         helper.succeed();
     }
 

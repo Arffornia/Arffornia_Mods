@@ -11,6 +11,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -94,7 +95,8 @@ public final class RecipeReader {
 
     /** Empty when nothing loaded will do, as for a tag no mod fills. A tag is named after its vanilla item when it has one. */
     public static Optional<RecipePart> items(Ingredient ingredient, long amount, boolean isKept) {
-        List<String> ids = Arrays.stream(ingredient.getItems()).map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem())).distinct()
+        // NeoForge fills an empty tag with a barrier
+        List<String> ids = Arrays.stream(ingredient.getItems()).filter(stack -> !stack.is(Items.BARRIER)).map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem())).distinct()
                 .sorted(Comparator.comparing(id -> !id.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE))).map(ResourceLocation::toString).toList();
         return ids.isEmpty() ? Optional.empty() : Optional.of(new RecipePart(false, ids, amount, isKept));
     }

@@ -20,12 +20,13 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /** Two ways of making the same number of an item, one above the other, and what the second one saves. */
 final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
@@ -42,6 +43,8 @@ final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
     private static final int ARROW_X = OUTPUT_X - 28;
     private static final int VERDICT_Y = ROW_Y + 2 * ROW + 4;
     private static final int LINE = 11;
+    private static final int LINES = (HEIGHT - VERDICT_Y - 2) / LINE;
+    private static final int PADLOCK = 11;
     private static final IDrawable SLOT_FRAME = new StructureCategory.SlotFrame();
 
     private final IDrawable icon;
@@ -125,30 +128,47 @@ final class ChoiceCategory implements IRecipeCategory<RecipeChoice> {
         ArfKit.text(g, ArfKit.fit(title, ArfKit.Font.DISPLAY, ArfKit.TITLE, WIDTH - 2 * PAD), ArfKit.Font.DISPLAY, ArfKit.TITLE, PAD, 3, ArfTokens.TEXT,
                 TutorialPaint.Align.LEFT);
         int second = choice.saving().isSameCost() ? ArfTokens.TEXT : ArfKit.GOLD;
-        row(g, 0, pages.get().title(choice, choice.usual()), ArfTokens.TEXT_MUTED);
-        row(g, 1, pages.get().title(choice, choice.other()), second);
+        row(g, 0, choice, choice.usual(), ArfTokens.TEXT_MUTED);
+        row(g, 1, choice, choice.other(), second);
 
         g.fill(PAD, VERDICT_Y - 3, WIDTH - PAD, VERDICT_Y - 2, ArfTokens.BORDER);
+        List<List<FormattedText>> needs = ChoicePages.need(choice).stream().map(need -> wrap(need, WIDTH - 2 * PAD, 2)).toList();
+        List<ChoicePages.Lock> locks = locks(choice);
+        List<List<FormattedText>> requirements = locks.stream().map(lock -> wrap(lock.requirement(), WIDTH - 2 * PAD - PADLOCK, 2)).toList();
+        int room = LINES - Stream.concat(needs.stream(), requirements.stream()).mapToInt(List::size).sum();
+
         float y = VERDICT_Y;
         List<Component> verdict = ChoicePages.verdict(choice.saving());
         for (int i = 0; i < verdict.size(); i++) {
-            y += ArfKit.lines(g, ArfKit.wrap(verdict.get(i), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH - 2 * PAD, 3), ArfKit.CAPTION, LINE, PAD, y,
-                    i == 0 ? second : ArfTokens.TEXT);
+            List<FormattedText> said = wrap(verdict.get(i), WIDTH - 2 * PAD, Math.max(1, room - (verdict.size() - 1 - i)));
+            room -= said.size();
+            y += ArfKit.lines(g, said, ArfKit.CAPTION, LINE, PAD, y, i == 0 ? second : ArfTokens.TEXT);
         }
-        Optional<ChoicePages.Lock> lock = pages.get().lock(choice.other());
-        Optional<Component> need = ChoicePages.need(choice);
-        if (need.isPresent()) {
-            y += ArfKit.lines(g, ArfKit.wrap(need.get(), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH - 2 * PAD, 2), ArfKit.CAPTION, LINE, PAD, y, ArfTokens.TEXT);
+        for (List<FormattedText> need : needs) {
+            y += ArfKit.lines(g, need, ArfKit.CAPTION, LINE, PAD, y, ArfTokens.TEXT);
         }
-        if (lock.isPresent()) {
-            Padlock.draw(g, PAD, Math.round(y) + 1, !lock.get().isOpen());
-            ArfKit.lines(g, ArfKit.wrap(lock.get().requirement(), ArfKit.Font.BODY, ArfKit.CAPTION, WIDTH - 2 * PAD - 11, 2), ArfKit.CAPTION, LINE, PAD + 11, y,
-                    lock.get().isOpen() ? ArfTokens.TEXT_MUTED : ArfTokens.TEXT);
+        for (int i = 0; i < locks.size(); i++) {
+            boolean isOpen = locks.get(i).isOpen();
+            Padlock.draw(g, PAD, Math.round(y) + 1, !isOpen);
+            y += ArfKit.lines(g, requirements.get(i), ArfKit.CAPTION, LINE, PAD + PADLOCK, y, isOpen ? ArfTokens.TEXT_MUTED : ArfTokens.TEXT);
         }
     }
 
-    private void row(GuiGraphics g, int row, Component name, int color) {
-        ArfKit.text(g, ArfKit.fit(name, ArfKit.Font.LABEL, ArfKit.CAPTION, WIDTH - 2 * PAD), ArfKit.Font.LABEL, ArfKit.CAPTION, PAD, ROW_Y + row * ROW,
+    /** The goal of the other way, and the one of the usual way while it is still closed. */
+    private List<ChoicePages.Lock> locks(RecipeChoice choice) {
+        return Stream.concat(pages.get().lock(choice.usual()).filter(lock -> !lock.isOpen()).stream(), pages.get().lock(choice.other()).stream()).distinct().toList();
+    }
+
+    private static List<FormattedText> wrap(Component text, int width, int lines) {
+        return ArfKit.wrap(text, ArfKit.Font.BODY, ArfKit.CAPTION, width, lines);
+    }
+
+    /** A closed padlock at the end of the line says which of the two ways is locked. */
+    private void row(GuiGraphics g, int row, RecipeChoice choice, RecipeWay way, int color) {
+        if (pages.get().lock(way).filter(lock -> !lock.isOpen()).isPresent()) {
+            Padlock.draw(g, WIDTH - PAD - PADLOCK + 2, ROW_Y + row * ROW, true);
+        }
+        ArfKit.text(g, ArfKit.fit(pages.get().title(choice, way), ArfKit.Font.LABEL, ArfKit.CAPTION, WIDTH - 2 * PAD - PADLOCK), ArfKit.Font.LABEL, ArfKit.CAPTION, PAD, ROW_Y + row * ROW,
                 color, TutorialPaint.Align.LEFT);
         arrow.draw(g, ARROW_X, slotY(row));
     }

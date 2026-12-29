@@ -27,13 +27,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /** The choices of the loaded recipes as JEI shows them, worked out once per recipe reload, and their words. */
 final class ChoicePages {
     static final ChoicePages NONE = new ChoicePages(List.of(), Map.of());
-    /** Create's stations that turn nothing: everything else of Create is driven by a shaft. */
-    private static final Set<String> WITHOUT_ROTATION = Set.of("item_application", "sandpaper_polishing", "emptying", "filling");
 
     /** What a locked way waits for, in the player's language. */
     record Lock(Component requirement, boolean isOpen) {
@@ -112,7 +109,7 @@ final class ChoicePages {
         return machine.isEmpty() ? Component.translatable("jei.arffornia.choice.other_machine") : machine.getHoverName();
     }
 
-    /** What the other way asks for besides its parts and that the usual one does not: its power. */
+    /** What the other way asks for besides its parts and that the usual one does not: its power. Ours run on electricity, coal or rotation, so nothing is said of them. */
     static Optional<Component> need(RecipeChoice choice) {
         return power(choice.other()).filter(power -> !power.equals(power(choice.usual()).orElse(null)));
     }
@@ -120,8 +117,8 @@ final class ChoicePages {
     private static Optional<Component> power(RecipeWay way) {
         ResourceLocation type = way.runBy();
         return switch (type.getNamespace()) {
-            case "create" -> WITHOUT_ROTATION.contains(type.getPath()) ? Optional.empty() : Optional.of(Component.translatable("jei.arffornia.choice.rotation"));
-            case Arffornia.MODID, "ae2", "mekanism" -> Optional.of(Component.translatable("jei.arffornia.choice.electricity"));
+            case "create" -> Optional.of(Component.translatable("jei.arffornia.choice.rotation"));
+            case "ae2", "mekanism" -> Optional.of(Component.translatable("jei.arffornia.choice.electricity"));
             default -> Optional.empty();
         };
     }

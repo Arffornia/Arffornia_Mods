@@ -1135,7 +1135,7 @@
   "jei.arffornia.machine.energy": "%s FE",
   "jei.arffornia.choice": "Comparer les recettes",
   "jei.arffornia.choice.ways": "%s recettes",
-  "jei.arffornia.choice.way": "Recette %s/%s : %s",
+  "jei.arffornia.choice.way": "%s/%s : %s",
   "jei.arffornia.choice.to_make": "Pour en faire %s : %s",
   "jei.arffornia.choice.open": "Onglet « %s » : les voir côte à côte",
   "jei.arffornia.choice.part": "%s × %s",

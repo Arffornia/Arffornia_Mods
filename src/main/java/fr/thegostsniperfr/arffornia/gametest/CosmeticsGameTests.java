@@ -188,6 +188,21 @@ public final class CosmeticsGameTests {
     }
 
     @GameTest(template = "platform", batch = ON, timeoutTicks = 100)
+    public static void anAnswerThatComesAfterThePlayerLeftDressesNobody(GameTestHelper helper) {
+        ServerPlayer gone = playerOn(helper);
+        CompletableFuture<Optional<Outfit>> tooLate = new CompletableFuture<>();
+        WEBSITE.put(gone.getUUID(), tooLate);
+        Cosmetics.refresh(gone);
+        leaveServer(gone);
+        tooLate.complete(Optional.of(HAT));
+
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> helper.assertTrue(Cosmetics.shown(gone).equals(Outfit.NONE), "who left is not dressed"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "platform", batch = ON, timeoutTicks = 100)
     public static void whoLeavesDuringATryOnIsSavedInTheirOwnOutfit(GameTestHelper helper) {
         ServerPlayer wearer = playerOn(helper);
         websiteSays(wearer, HAT);

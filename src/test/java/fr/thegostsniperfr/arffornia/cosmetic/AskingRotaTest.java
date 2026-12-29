@@ -48,7 +48,8 @@ class AskingRotaTest {
             rota.unanswered(MILA, 0, INTERVAL);
         }
 
-        assertEquals(List.of(MILA), rota.next(List.of(MILA), AskingRota.LONGEST_WAIT * INTERVAL, 2));
+        assertEquals(List.of(), rota.next(List.of(MILA), 10 * INTERVAL - 1, 2));
+        assertEquals(List.of(MILA), rota.next(List.of(MILA), 10 * INTERVAL, 2));
     }
 
     @Test
@@ -59,5 +60,24 @@ class AskingRotaTest {
         rota.unanswered(MILA, 0, INTERVAL);
 
         assertEquals(List.of(MILA), rota.next(List.of(MILA), INTERVAL, 2));
+    }
+
+    @Test
+    void aNewcomerLeftOutKeepsTheirPlace() {
+        rota.asked(BASILE, 0, INTERVAL);
+        rota.next(List.of(MILA), 50, 0);
+
+        assertEquals(List.of(MILA), rota.next(List.of(BASILE, MILA), INTERVAL, 1));
+    }
+
+    @Test
+    void whoLeftComesBackAsANewcomer() {
+        rota.unanswered(MILA, 0, INTERVAL);
+        rota.unanswered(MILA, 0, INTERVAL);
+        rota.forget(MILA);
+
+        assertEquals(List.of(MILA), rota.next(List.of(MILA), 1, 2));
+        rota.unanswered(MILA, 1, INTERVAL);
+        assertEquals(List.of(MILA), rota.next(List.of(MILA), 1 + INTERVAL, 2));
     }
 }

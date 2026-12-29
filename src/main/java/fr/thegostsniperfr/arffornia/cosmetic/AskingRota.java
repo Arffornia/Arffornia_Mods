@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /** Whom to ask the website about next: who has waited longest first, and less and less often who gets no answer. Times are server ticks. */
 final class AskingRota {
-    static final int LONGEST_WAIT = 10;
+    private static final int LONGEST_WAIT = 10;
 
     private final Map<UUID, Integer> due = new HashMap<>();
     private final Map<UUID, Integer> unanswered = new HashMap<>();

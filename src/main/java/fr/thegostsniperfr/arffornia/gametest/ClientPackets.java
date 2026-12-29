@@ -4,7 +4,6 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.stream.Stream;
@@ -27,11 +26,5 @@ final class ClientPackets {
     static <T extends Packet<?>> Stream<T> vanillaSentTo(ServerPlayer player, Class<T> type) {
         player.connection.getConnection().flushChannel();
         return ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().stream().filter(type::isInstance).map(type::cast);
-    }
-
-    /** Every test player stays in memory until the last test, with all it was sent: whole chunks would fill the heap. */
-    static void dropChunks(ServerPlayer player) {
-        player.connection.getConnection().flushChannel();
-        ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages().removeIf(ClientboundLevelChunkWithLightPacket.class::isInstance);
     }
 }

@@ -128,6 +128,10 @@ public final class GuiLint {
     private static void add(String kind, float[] r, int fg, int bg, String text, float size, boolean interactive, String boxAlign, float texel,
                             String font, float baseline, float cap) {
         float[] clip = CLIPS.peek();
+        // Drawn only to be measured: nobody sees it.
+        if (clip != null && (clip[2] <= 0 || clip[3] <= 0)) {
+            return;
+        }
         BOXES.add(new Box(BOXES.size(), kind, r[0], r[1], r[2], r[3], fg, bg, text, size, interactive, boxAlign, texel,
                 clip == null ? null : clip.clone(), font, baseline, cap, (float) FitScale.pixelScale()));
     }

@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The text the last frame drew and where, in GUI pixels: what a player reads on screen. Fed by
+ * The text the last frame drew and where, in GUI pixels: what a player reads on screen, so not what a scissor cuts away. Fed by
  * {@code GuiGraphicsTextMixin} only while a playthrough runs; the playthrough finds what to click by its visible text.
  */
 public final class ScreenText {
@@ -50,7 +50,10 @@ public final class ScreenText {
         var matrix = graphics.pose().last().pose();
         Vector4f a = matrix.transform(new Vector4f(x, y, 0, 1));
         Vector4f b = matrix.transform(new Vector4f(x + width, y + font.lineHeight, 0, 1));
-        building.add(new Drawn(text, Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)));
+        Drawn drawn = new Drawn(text, Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y));
+        if (graphics.containsPointInScissor(Math.round(drawn.centerX()), Math.round(drawn.centerY()))) {
+            building.add(drawn);
+        }
     }
 
     /** Render thread, at the start of a frame. */

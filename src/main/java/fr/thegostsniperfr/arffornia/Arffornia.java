@@ -1,5 +1,7 @@
 package fr.thegostsniperfr.arffornia;
 
+import fr.thegostsniperfr.arffornia.command.cosmetic.CosmeticCommand;
+import fr.thegostsniperfr.arffornia.cosmetic.Cosmetics;
 import fr.thegostsniperfr.arffornia.particle.ModParticles;
 import fr.thegostsniperfr.arffornia.sound.ModSounds;
 import net.minecraft.ChatFormatting;
@@ -156,6 +158,7 @@ public class Arffornia {
         // (the zone preview and the GameTests run on it).
         event.getDispatcher().register(Commands.literal("arffornia").then(ZoneCommand.register()).then(TetherCommand.register())
                 .then(AccountResetCommand.register())
+                .then(CosmeticCommand.register())
                 .then(fr.thegostsniperfr.arffornia.rocket.RocketCommand.register()));
         GameModeShortcuts.register(event.getDispatcher());
         if (this.rewardHandler != null) {
@@ -204,6 +207,7 @@ public class Arffornia {
     private void syncRegisteredPlayer(ServerPlayer player) {
         this.rewardHandler.onPlayerJoined(player);
         Quests.onJoin(player);
+        Cosmetics.refresh(player);
         CompletableFuture<Boolean> teamSynced = ModList.get().isLoaded("ftbteams")
                 ? FTBTeamsEventHandler.syncCurrentTeam(player.server, player.getUUID())
                 : CompletableFuture.completedFuture(true);

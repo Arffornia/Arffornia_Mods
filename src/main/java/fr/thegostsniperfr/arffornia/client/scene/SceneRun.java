@@ -19,12 +19,15 @@ import fr.thegostsniperfr.arffornia.screen.ElevatorGoal;
 import fr.thegostsniperfr.arffornia.screen.SpaceElevatorMenu;
 import fr.thegostsniperfr.arffornia.machine.MachineBlockEntity;
 import fr.thegostsniperfr.arffornia.client.multiblock.MultiblockHologram;
+import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.scene.ChoiceScene;
+import fr.thegostsniperfr.arffornia.scene.CosmeticsScene;
 import fr.thegostsniperfr.arffornia.scene.FarLaunchScene;
 import fr.thegostsniperfr.arffornia.scene.GuideLabelsScene;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder;
 import fr.thegostsniperfr.arffornia.scene.SceneBuilder.Shot;
 import net.minecraft.Util;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -338,6 +341,8 @@ public final class SceneRun {
         Shot shot = shots.get(next);
         ticks = 0;
         mc.options.hideGui = !shot.gui();
+        mc.options.setCameraType(shot.name().startsWith(CosmeticsScene.SELF) ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
+        ClientConfig.OTHERS_COSMETICS.set(!shot.name().equals(CosmeticsScene.OTHERS_HIDDEN));
         RocketSceneHooks.prepare(shot.name());
         if (shot.name().startsWith("smelter_screen_")) {
             Matcher scale = Pattern.compile("_gs(\\d)").matcher(shot.name());

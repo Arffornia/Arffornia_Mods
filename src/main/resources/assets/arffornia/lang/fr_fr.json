@@ -1723,5 +1723,18 @@
   "subtitles.arffornia.machine.assembler_idle": "Assembleuse : fuit un peu",
   "subtitles.arffornia.machine.assembler_working": "Assembleuse : avance et frappe",
   "subtitles.arffornia.machine.assembler_start": "Assembleuse : monte en pression",
-  "subtitles.arffornia.machine.assembler_stop": "Assembleuse : s'arrête"
+  "subtitles.arffornia.machine.assembler_stop": "Assembleuse : s'arrête",
+  "arffornia.configuration.cosmetics": "Cosmétiques",
+  "arffornia.configuration.cosmeticsEnabled": "Afficher les cosmétiques",
+  "arffornia.configuration.cosmeticsEnabled.tooltip": "Le serveur demande au site ce que porte chaque joueur et le montre à ceux qui sont autour.",
+  "arffornia.configuration.cosmeticsRefreshSeconds": "Secondes entre deux vérifications",
+  "arffornia.configuration.cosmeticsRefreshSeconds.tooltip": "Le temps qu'un changement fait sur le site met à se voir en jeu.",
+  "arffornia.configuration.othersLook": "Chapeaux et compagnons",
+  "arffornia.configuration.othersCosmetics": "Chapeaux et compagnons des autres",
+  "arffornia.configuration.othersCosmetics.tooltip": "Désactivé : tu ne vois que les tiens.",
+  "commands.arffornia.cosmetic.unknown": "Pas de modèle pour ce cosmétique : %s",
+  "commands.arffornia.cosmetic.off": "Les cosmétiques sont désactivés sur ce serveur (cosmeticsEnabled dans arffornia-common.toml).",
+  "commands.arffornia.cosmetic.worn": "Mis à %s joueur(s) jusqu'à leur départ",
+  "commands.arffornia.cosmetic.bare": "Chapeau et compagnon retirés à %s joueur(s) jusqu'à leur départ",
+  "commands.arffornia.cosmetic.ended": "%s joueur(s) de retour à leur tenue du site"
 }

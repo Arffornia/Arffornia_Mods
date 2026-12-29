@@ -76,6 +76,11 @@ public final class ModAttachments {
             () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.paths.PathState.EMPTY)
                     .serialize(fr.thegostsniperfr.arffornia.paths.PathState.CODEC).copyOnDeath().build());
 
+    /** Spec 027: the hat and the pet worn, as the website last said; saved so that they show from the join on. */
+    public static final Supplier<AttachmentType<fr.thegostsniperfr.arffornia.cosmetic.Outfit>> OUTFIT = ATTACHMENT_TYPES.register("outfit",
+            () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.cosmetic.Outfit.NONE)
+                    .serialize(fr.thegostsniperfr.arffornia.cosmetic.Outfit.CODEC).copyOnDeath().build());
+
     /** Spec 023: the player's tutorials, tips and welcome choice. */
     public static final Supplier<AttachmentType<fr.thegostsniperfr.arffornia.tutorial.TutorialState>> TUTORIALS = ATTACHMENT_TYPES.register("tutorials",
             () -> AttachmentType.builder(() -> fr.thegostsniperfr.arffornia.tutorial.TutorialState.EMPTY)

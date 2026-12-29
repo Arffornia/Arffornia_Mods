@@ -196,7 +196,8 @@ public class MultiblockMachineBlockEntity extends MachineBlockEntity implements 
 
     @Override
     protected int menuBurn() {
-        return burnTotal > 0 ? MachineData.scaledProgress(burnLeft, burnTotal) : 0;
+        // the last ticks of a long fuel round down to 0, which the screens read as a fire that is out
+        return burnTotal > 0 && burnLeft > 0 ? Math.max(1, MachineData.scaledProgress(burnLeft, burnTotal)) : 0;
     }
 
     /** How many fireboxes power this structure. */

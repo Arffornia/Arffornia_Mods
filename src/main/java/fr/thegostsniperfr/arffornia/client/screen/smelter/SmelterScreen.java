@@ -1,15 +1,12 @@
 package fr.thegostsniperfr.arffornia.client.screen.smelter;
 
 import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
-import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.gui.ArfIcons;
 import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
@@ -19,6 +16,7 @@ import fr.thegostsniperfr.arffornia.client.gui.MachineFrame;
 import fr.thegostsniperfr.arffornia.client.gui.MachineFrame.Rect;
 import fr.thegostsniperfr.arffornia.client.gui.lint.GuiLint;
 import fr.thegostsniperfr.arffornia.client.mixin.SlotPositionAccessor;
+import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
 import fr.thegostsniperfr.arffornia.client.screen.MachineHints;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialPaint;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
@@ -41,14 +39,12 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -89,8 +85,7 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
     private static final float WORK_LOOP = 6;
     private static final float FLICKER_LOOP = 100 * WORK_LOOP;
     private static final int FLOW_MS = 450;
-    private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(Arffornia.MODID, "smelter_screen_glow");
-    private static final int GLOW_SIZE = 64;
+    private static final int FIRELIGHT = 0xFF8C33;
     /** JEI opens the recipes from the button or the bath strip; the pack ships it, but the mod does not require it. */
     private static final boolean RECIPE_VIEWER = ModList.get().isLoaded("jei");
     private static final int TOP_CLEARANCE = 34;
@@ -111,7 +106,6 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
     public static Float forcedOpenMillis;
 
     private static CutawayModel model;
-    private static boolean glowReady;
 
     private SmelterLayout L = SmelterLayout.roomy(false);
     private boolean arrives;
@@ -158,7 +152,6 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
 
     /** Loads the kiln, its texture and the light ahead of the first open, which would otherwise stall while they load. */
     public static void warmUp() {
-        ensureGlow();
         CutawayModel kiln = model();
         kiln.loadTexture();
         try (ByteBufferBuilder discarded = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE)) {
@@ -642,7 +635,7 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
 
     /** The heat bloom over the fire: the arrival's surge while it lasts, else the steady light of the coal, breathing with the flames. */
     private float glow() {
-        return Math.max(frame.glow(), 0.4F + 0.16F * LiveLevel.flicker(fireClock)) * fireLevel();
+        return Math.max(frame.glow(), frame.travel() * (0.4F + 0.16F * LiveLevel.flicker(fireClock))) * fireLevel();
     }
 
     private void renderKiln(GuiGraphics graphics, float partialTick, int vx, int vy) {
@@ -669,7 +662,7 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         crust.hidden = !state.frozen() || fireLevel > 0.02F;
         // the screen shows the kiln cut open from the first frame: its front wall is drawn only as it melts away
         geo.pose("shell_front").hidden = true;
-        int tint = tint(Math.max(frame.warmth(), 0.08F + 0.08F * LiveLevel.flicker(fireClock)) * fireLevel);
+        int tint = tint(Math.max(frame.warmth(), frame.travel() * (0.08F + 0.08F * LiveLevel.flicker(fireClock))) * fireLevel);
         geo.tint(tint);
 
         graphics.flush();
@@ -785,18 +778,10 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         }
         float glow = glow();
         if (glow > 0.01F) {
-            ensureGlow();
-            float size = drawScale * 3.2F;
-            RenderSystem.enableBlend();
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 330);
-            graphics.setColor(1, 0.55F, 0.2F, Math.min(1, glow));
-            graphics.blit(GLOW, Math.round(fire.x - size / 2), Math.round(fire.y - size / 2), Math.round(size), Math.round(size), 0, 0, GLOW_SIZE,
-                    GLOW_SIZE, GLOW_SIZE, GLOW_SIZE);
-            graphics.setColor(1, 1, 1, 1);
+            TitlePainter.bloom(graphics, fire.x, fire.y, drawScale * 1.6F, FIRELIGHT, Math.min(1, glow));
             graphics.pose().popPose();
-            RenderSystem.defaultBlendFunc();
         }
         if (frame.sparkAge() >= 0) {
             float perPx = drawScale / 16;
@@ -820,23 +805,6 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
     }
 
     /** A soft round light, made once: white with an alpha that falls off with the square of the distance. */
-    private static void ensureGlow() {
-        if (glowReady) {
-            return;
-        }
-        NativeImage image = new NativeImage(GLOW_SIZE, GLOW_SIZE, false);
-        float half = GLOW_SIZE / 2F;
-        for (int y = 0; y < GLOW_SIZE; y++) {
-            for (int x = 0; x < GLOW_SIZE; x++) {
-                float d = Math.min(1, (float) Math.hypot(x + 0.5F - half, y + 0.5F - half) / half);
-                int alpha = Math.round((1 - d) * (1 - d) * 255);
-                image.setPixelRGBA(x, y, alpha << 24 | 0xFFFFFF);
-            }
-        }
-        net.minecraft.client.Minecraft.getInstance().getTextureManager().register(GLOW, new DynamicTexture(image));
-        glowReady = true;
-    }
-
     private void flame(GuiGraphics graphics, int x, int y, float alpha) {
         float lit = fireLevel();
         ArfIcons.FLAME_OUT.draw(graphics, x, y, alpha * (1 - lit));

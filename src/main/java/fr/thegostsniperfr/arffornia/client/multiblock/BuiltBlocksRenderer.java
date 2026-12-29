@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.thegostsniperfr.arffornia.client.gui.LiveLevel;
 import fr.thegostsniperfr.arffornia.machine.alloy.MoltenChannelBlock;
-import net.minecraft.world.inventory.InventoryMenu;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockMachineBlockEntity;
 import fr.thegostsniperfr.arffornia.multiblock.MultiblockPartBlockEntity;
 import net.minecraft.client.Minecraft;
@@ -12,6 +11,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -156,7 +156,10 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
         }).toList();
     }
 
-    /** Under {@code alpha} 1 the block is laid see-through over its other look, whose faces are the same ones. */
+    /**
+     * Under {@code alpha} 1 the block is laid see-through over its other look, whose faces are the same ones: in the sheet that has
+     * its own buffer and is drawn after the solid blocks, or another machine's renderer would push it out before what it lies on.
+     */
     private static void draw(PoseStack poseStack, MultiBufferSource buffers, Level level, BlockPos origin, Piece piece, BlockState state, float alpha) {
         BlockPos pos = piece.pos();
         boolean isMolten = state.getBlock() instanceof MoltenChannelBlock && state.getValue(MoltenChannelBlock.MOLTEN);
@@ -168,7 +171,7 @@ public class BuiltBlocksRenderer<T extends MultiblockMachineBlockEntity> impleme
             BakedModel model = new Uncovered(dispatcher.getBlockModel(state), piece.covered());
             for (RenderType layer : model.getRenderTypes(state, RandomSource.create(state.getSeed(pos)), piece.data())) {
                 VertexConsumer buffer = alpha < 1
-                        ? new GhostVertexConsumer(buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS)), alpha)
+                        ? new GhostVertexConsumer(buffers.getBuffer(Sheets.translucentCullBlockSheet()), alpha)
                         : buffers.getBuffer(RenderTypeHelper.getEntityRenderType(layer, false));
                 dispatcher.getModelRenderer().renderModel(poseStack.last(), buffer,
                         state, model, 1, 1, 1, light, OverlayTexture.NO_OVERLAY, piece.data(), layer);

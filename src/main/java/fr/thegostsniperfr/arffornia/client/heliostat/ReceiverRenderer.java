@@ -61,7 +61,7 @@ public class ReceiverRenderer implements BlockEntityRenderer<ReceiverBlockEntity
         boolean day = Math.cos(sunAngle) > 0;
         Vector3f trackedSun = new Vector3f((float) -Math.sin(sunAngle), (float) Math.cos(sunAngle), 0);
         Map<BlockPos, LiveLevel> heads = raisedHeads.computeIfAbsent(receiver, key -> new HashMap<>());
-        long now = (long) ((level.getGameTime() + partialTick) * MILLIS_PER_TICK);
+        long now = level.getGameTime() * MILLIS_PER_TICK + (long) (partialTick * MILLIS_PER_TICK);
         for (ReceiverBlockEntity.MirrorView mirror : receiver.mirrorViews()) {
             Vec3 pivot = Vec3.atBottomCenterOf(mirror.pos()).add(0, PIVOT_HEIGHT, 0);
             Vector3f normal = new Vector3f(UP);

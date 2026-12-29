@@ -339,7 +339,8 @@ public final class TutorialPlotProvider implements DataProvider {
         markers.put(new BlockPos(24, DECK + 1, 10), "power:smelter");
         markers.put(new BlockPos(30, DECK + 1, 10), "power:smelter");
         markers.put(new BlockPos(27, DECK + 4, 7), "power:smelter");
-        chimney(30, 7, 5);
+        // Behind the machine: beside the gap, it hid the block to place.
+        chimney(30, 5, 5);
     }
 
     /** Two copper silos behind the pad. */

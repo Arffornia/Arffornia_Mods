@@ -103,6 +103,11 @@ public final class RocketClient {
                 .min(Comparator.comparingDouble(site -> site.centre.distanceToSqr(player.position()))).orElse(null);
     }
 
+    /** A rocket this client knows is leaving, in the air or coming back. */
+    public static boolean isLaunching() {
+        return nearestLaunch() != null;
+    }
+
     /** The guided view is on: the tutorial card and the goal line step aside. */
     public static boolean followsLaunch() {
         return RocketCamera.active();

@@ -4,6 +4,7 @@ import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.api.backend.ProgressionBackends;
 import fr.thegostsniperfr.arffornia.api.service.ArfforniaApiService;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.recap.LoginRecap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -33,6 +34,7 @@ public final class PlaytimeTracker {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            LoginRecap.ask(player, player.getData(ModAttachments.PLAYTIME_COUNTED_UNTIL));
             player.setData(ModAttachments.PLAYTIME_COUNTED_UNTIL, System.currentTimeMillis());
             record(player);
         }

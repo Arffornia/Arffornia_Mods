@@ -37,7 +37,7 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<DailyPlaytime>> PLAYTIME = ATTACHMENT_TYPES.register("daily_playtime",
             () -> AttachmentType.builder(() -> DailyPlaytime.NONE).serialize(PLAYTIME_CODEC).copyOnDeath().build());
 
-    /** Epoch millis up to which this session's playtime is counted; reset at each login, so the saved value is never read. */
+    /** Epoch millis up to which this session's playtime is counted; the value saved with the player is the end of their last session, read once at login. */
     public static final Supplier<AttachmentType<Long>> PLAYTIME_COUNTED_UNTIL = ATTACHMENT_TYPES.register("playtime_counted_until",
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build());
 

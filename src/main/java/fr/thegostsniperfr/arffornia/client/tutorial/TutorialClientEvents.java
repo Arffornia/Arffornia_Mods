@@ -1,6 +1,7 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
 import fr.thegostsniperfr.arffornia.client.gui.KitContainerScreen;
+import fr.thegostsniperfr.arffornia.client.recap.RecapToast;
 import fr.thegostsniperfr.arffornia.client.rocket.RocketClient;
 import fr.thegostsniperfr.arffornia.client.screen.smelter.SmelterScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
@@ -114,7 +115,7 @@ public final class TutorialClientEvents {
                 TutorialClient.request(tracking() ? Request.SKIP_STEP : Request.LESSON_LATER, "");
             }
         } else {
-            if (hintHeld > 0 && hintHeld < TutorialKeys.HOLD_TO_SKIP_TICKS && !TipToast.dismissKnown() && tracking()) {
+            if (hintHeld > 0 && hintHeld < TutorialKeys.HOLD_TO_SKIP_TICKS && !TipToast.dismissKnown() && !RecapToast.dismiss() && tracking()) {
                 ClientConfig.TUTORIAL_COMPACT.set(!ClientConfig.TUTORIAL_COMPACT.get());
             }
             hintHeld = 0;

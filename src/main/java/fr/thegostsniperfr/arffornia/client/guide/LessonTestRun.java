@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.client.help.HelpScreen;
 import fr.thegostsniperfr.arffornia.client.tutorial.TutorialKeys;
+import fr.thegostsniperfr.arffornia.client.tutorial.WelcomeScreen;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -65,6 +66,7 @@ public final class LessonTestRun {
     private static long lastFrame;
     private static int frame;
     private static boolean isWorldAsked;
+    private static boolean hasClosedWelcome;
     private static CompletableFuture<Void> reload = CompletableFuture.completedFuture(null);
 
     private LessonTestRun() {
@@ -124,7 +126,14 @@ public final class LessonTestRun {
     }
 
     private static void plan(Minecraft mc) {
-        add("the world settles", () -> mc.setScreen(null), WORLD_MS);
+        add("the world settles and the welcome card is closed", () -> {
+        }, () -> {
+            if (mc.screen instanceof WelcomeScreen) {
+                mc.setScreen(null);
+                hasClosedWelcome = true;
+            }
+            return waited() > WORLD_MS && hasClosedWelcome && mc.screen == null;
+        });
         add("the help key", () -> KeyMapping.click(TutorialKeys.HELP.getKey()), 1500);
         add("the question", () -> {
             HelpScreen help = require(HelpScreen.class);

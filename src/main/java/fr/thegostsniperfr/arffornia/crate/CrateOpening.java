@@ -278,7 +278,7 @@ public final class CrateOpening {
                 ComponentUtils.formatList(running.loot, ComponentUtils.DEFAULT_SEPARATOR, CrateOpening::stackName)).withStyle(ChatFormatting.GREEN));
         if (TutorialDimension.hasPlotInventory(target)) {
             target.sendSystemMessage(Component.translatable("chat.arffornia.rewards.after_tutorial",
-                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
+                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.YELLOW));
         } else if (missing > 0) {
             CrateEvents.giveStashedLoot(target);
         }

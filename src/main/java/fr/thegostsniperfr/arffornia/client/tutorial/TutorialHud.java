@@ -10,6 +10,7 @@ import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.FitScale;
 import fr.thegostsniperfr.arffornia.client.screen.title.TitlePainter;
+import fr.thegostsniperfr.arffornia.client.help.Followed;
 import fr.thegostsniperfr.arffornia.config.ClientConfig;
 import fr.thegostsniperfr.arffornia.network.ClientboundTutorialStepPacket;
 import fr.thegostsniperfr.arffornia.network.ClientboundUpdateTargetNamePacket;
@@ -44,6 +45,7 @@ public final class TutorialHud {
     public static final int TARGET_H = 15;
     public static final int GAP = 3;
     private static final int COMPACT_H = 24;
+    private static final int UNFOLD_H = 16;
     /** The strip in a corner too narrow for two lines of objective. */
     private static final int CORNER_STRIP_H = 34;
     /** Room kept around the tracker beside an open screen. */
@@ -189,27 +191,32 @@ public final class TutorialHud {
     }
 
     private static boolean fitsHeight(int w, int s, boolean l, int current, int windowHeight) {
-        return (stackHeight(w, s, l, current) + targetHeight() + GAP + 4) * s + HOTBAR_CLEARANCE * current <= windowHeight;
+        return (stackHeight(w, s, l, current, false) + targetHeight() + GAP + 4) * s + HOTBAR_CLEARANCE * current <= windowHeight;
     }
 
-    private static int stackHeight(int w, int s, boolean l, int current) {
+    private static int stackHeight(int w, int s, boolean l, int current, boolean isBesidePanel) {
         lean = l;
         WIDTH = w;
         PAD = w >= WIDE ? 8 : 6;
         FitScale.enter(s / (float) current);
         try {
-            return stackHeight();
+            return stackHeight(isBesidePanel);
         } finally {
             FitScale.exit();
         }
     }
 
+    /** Whether the goal line names {@code item} as the next thing to bring. */
+    public static boolean isGoalWaitingFor(String item) {
+        return GoalReminder.isWaitingFor(item);
+    }
+
     /** The height of what {@link #draw} shows now, at the current {@link #WIDTH}. */
-    private static int stackHeight() {
+    private static int stackHeight(boolean isBesidePanel) {
         TutorialClient client = TutorialClient.INSTANCE;
         ClientboundTutorialStepPacket step = client.step();
         if (step != null && step.visible()) {
-            return compact() ? COMPACT_H : trackerHeight(content(client));
+            return compact() ? isBesidePanel ? WIDTH < WIDE ? CORNER_STRIP_H : COMPACT_H : foldedHead(client, step) + UNFOLD_H : trackerHeight(content(client));
         }
         return client.queuePosition() > 0 ? 44 : 20;
     }
@@ -226,8 +233,7 @@ public final class TutorialHud {
 
     /** The target line: "Goal" in the accent, then the goal and what it waits for; without one, what to do to get one. */
     public static void targetLine(GuiGraphics g, ClientboundUpdateTargetNamePacket goal) {
-        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
-        if (step != null && GoalLine.hidden(goal.kind(), step.visible(), step.waitsOn())) {
+        if (isGoalHidden(goal)) {
             return;
         }
         begin(g);
@@ -236,7 +242,20 @@ public final class TutorialHud {
     }
 
     private static GoalReminder reminder(ClientboundUpdateTargetNamePacket goal) {
-        return GoalReminder.now(goal, isStepShown());
+        Followed picked = followed(goal);
+        return picked == null ? GoalReminder.now(goal, isStepShown()) : GoalReminder.following(picked, GoalReminder.now(goal, isStepShown()).title());
+    }
+
+    /** What the player picked in the help, but in a tutorial room, where only the lesson counts. */
+    @Nullable
+    private static Followed followed(ClientboundUpdateTargetNamePacket goal) {
+        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+        return goal.kind() == ClientboundUpdateTargetNamePacket.Kind.TOUR || step != null && step.visible() && step.inPlot() ? null : Followed.current();
+    }
+
+    private static boolean isGoalHidden(ClientboundUpdateTargetNamePacket goal) {
+        ClientboundTutorialStepPacket step = TutorialClient.INSTANCE.step();
+        return step != null && followed(goal) == null && GoalLine.hidden(goal.kind(), step.visible(), step.waitsOn());
     }
 
     private static boolean isStepShown() {
@@ -251,7 +270,8 @@ public final class TutorialHud {
 
     /** The target line's height with what it says under the goal's name, at the current {@link #WIDTH}. */
     private static int targetHeight() {
-        return targetHeight(reminder(SyncedProgressionState.goal()));
+        ClientboundUpdateTargetNamePacket goal = SyncedProgressionState.goal();
+        return isGoalHidden(goal) ? -GAP : targetHeight(reminder(goal));
     }
 
     private static int targetHeight(GoalReminder shown) {
@@ -278,7 +298,7 @@ public final class TutorialHud {
     }
 
     private static List<FormattedText> noteLines(GoalReminder shown) {
-        return shown.notes().stream().flatMap(note -> ArfKit.wrap(note, ArfKit.Font.BODY, BrandPaint.SIZE, WIDTH - 12, 3).stream()).toList();
+        return shown.notes().stream().flatMap(note -> ArfKit.wrap(KeyText.expand(note), ArfKit.Font.BODY, BrandPaint.SIZE, WIDTH - 12, 9).stream()).toList();
     }
 
     private static final int WANT_ICON = 20;
@@ -300,8 +320,7 @@ public final class TutorialHud {
             return;
         }
         BrandPaint.cutBox(g, x, y, WIDTH, h, 3, BrandPaint.HUD_GLASS);
-        BrandPaint.cutEdge(g, x, y, WIDTH, h, 3, BrandPaint.EDGE);
-        g.fill(x, y + 3, x + 2, y + h, BrandPaint.ORANGE);
+        BrandPaint.cutEdge(g, x, y, WIDTH, h, 3, BrandPaint.LINE);
         GuiLint.box(g, "panel", x, y, WIDTH, h, BrandPaint.EDGE, 0, "", false);
         float leadW = 0;
         if (shown.opensGraph()) {
@@ -323,7 +342,7 @@ public final class TutorialHud {
             ArfKit.lines(g, lines, BrandPaint.SIZE, NAME_LINE, x + 6 + WANT_ICON, under + Math.max(0, (NEED_ROW - lines.size() * NAME_LINE) / 2), BrandPaint.TEXT);
         }
         ArfKit.lines(g, noteLines(shown), BrandPaint.SIZE, NAME_LINE, x + 6, under + wantHeight(shown), BrandPaint.MUTED);
-        if (SyncedProgressionState.goal().kind() == ClientboundUpdateTargetNamePacket.Kind.LESSON) {
+        if (followed(SyncedProgressionState.goal()) == null && SyncedProgressionState.goal().kind() == ClientboundUpdateTargetNamePacket.Kind.LESSON) {
             g.fill(x, y + h - 2, x + (int) (WIDTH * TutorialClientEvents.holdProgress()), y + h, BrandPaint.ORANGE);
         }
     }
@@ -382,7 +401,7 @@ public final class TutorialHud {
                     if (w < NARROW) {
                         continue;
                     }
-                    int h = stackHeight(w, s, l, current);
+                    int h = stackHeight(w, s, l, current, true);
                     if ((h + 2 * SCREEN_EDGE) * s <= window.getHeight()) {
                         column = onRight ? new Rect2i(right, 0, g.guiWidth() - right, g.guiHeight()) : new Rect2i(0, 0, left, g.guiHeight());
                         columnAt = Util.getMillis();
@@ -398,10 +417,10 @@ public final class TutorialHud {
         for (boolean l : new boolean[] {false, true}) {
             for (int s = current; corner != null && s >= smallest; s--) {
                 int w = columnWidth(corner.getWidth() * current, s);
-                if (w >= NARROW && (stackHeight(w, s, l, current) + 2 * SCREEN_EDGE) * s <= corner.getHeight() * current) {
+                if (w >= NARROW && (stackHeight(w, s, l, current, true) + 2 * SCREEN_EDGE) * s <= corner.getHeight() * current) {
                     column = isCornerRight ? new Rect2i(right, 0, g.guiWidth() - right, g.guiHeight()) : new Rect2i(0, 0, left, g.guiHeight());
                     columnAt = Util.getMillis();
-                    int h = stackHeight(w, s, l, current);
+                    int h = stackHeight(w, s, l, current, true);
                     enter(g, w, s, l, current);
                     pinned = new int[] {isCornerRight ? vw - w - SCREEN_EDGE : SCREEN_EDGE, vh - h - SCREEN_EDGE};
                     drawPinned(g, compact());
@@ -542,7 +561,7 @@ public final class TutorialHud {
         ArfKit.text(g, Component.translatable("gui.arffornia.tutorial.tracker.header", title, step.step(), step.total()), ArfKit.Font.UI, BrandPaint.SIZE, headX,
                 tileY, BrandPaint.ACCENT, TutorialPaint.Align.LEFT);
         if (progressLabel != null) {
-            BrandPaint.badge(g, progressLabel, x + WIDTH - PAD - pw, tileY - 1, BrandPaint.TEAL, BrandPaint.TEAL);
+            BrandPaint.badge(g, progressLabel, x + WIDTH - PAD - pw, tileY - 1, BrandPaint.GOLD, BrandPaint.ORANGE);
         }
         BrandPaint.segments(g, headX, tileY + 13, headW, step.step(), step.total());
 
@@ -661,7 +680,7 @@ public final class TutorialHud {
             }
             TutorialPaint.item(g, need.icon(), cx + 8, cy + 8, 16);
             Component count = Component.translatable("gui.arffornia.tutorial.need", need.have(), need.need());
-            ArfKit.text(g, count, ArfKit.Font.LABEL, ArfKit.CAPTION, cx + 18, cy + 4, need.done() ? BrandPaint.TEAL : BrandPaint.ACCENT,
+            ArfKit.text(g, count, ArfKit.Font.LABEL, ArfKit.CAPTION, cx + 18, cy + 4, need.done() ? BrandPaint.MUTED : BrandPaint.ACCENT,
                     TutorialPaint.Align.LEFT);
             cx += w;
         }
@@ -717,11 +736,24 @@ public final class TutorialHud {
         }
     }
 
+    private static float compactLineWidth(float counterWidth) {
+        return WIDTH - 3 - TILE - 5 - counterWidth - 4 - PAD;
+    }
+
+    /** The folded tracker above its key: as many lines as the objective takes. */
+    private static int foldedHead(TutorialClient client, ClientboundTutorialStepPacket step) {
+        Component counter = Component.translatable("gui.arffornia.tutorial.tracker.counter", step.step(), step.total());
+        float lineW = compactLineWidth(ArfKit.width(counter, ArfKit.Font.UI, BrandPaint.SIZE));
+        return Math.max(COMPACT_H, 4 + 10 * ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW, 9).size());
+    }
+
     private static void compactTracker(GuiGraphics g, TutorialClient client, ClientboundTutorialStepPacket step, float holdProgress) {
         Component counter = Component.translatable("gui.arffornia.tutorial.tracker.counter", step.step(), step.total());
         float counterW = ArfKit.width(counter, ArfKit.Font.UI, BrandPaint.SIZE);
         boolean isCornerStrip = pinned != null && WIDTH < WIDE;
-        int h = isCornerStrip ? CORNER_STRIP_H : COMPACT_H;
+        boolean isFolded = pinned == null;
+        int lineH = isCornerStrip ? CORNER_STRIP_H : isFolded ? foldedHead(client, step) : COMPACT_H;
+        int h = lineH + (isFolded ? UNFOLD_H : 0);
         int[] at = place(g, WIDTH, h);
         int x = at[0];
         int y = at[1];
@@ -729,14 +761,20 @@ public final class TutorialHud {
         hudPanel(g, x, y, WIDTH, h, BrandPaint.EDGE);
         pointer(g, x, y, h, client.pointedMs());
         BrandPaint.tile(g, x + 3, y + 3, TILE, true, client.icon());
-        float lineW = WIDTH - 3 - TILE - 5 - counterW - 4 - PAD;
-        if (pinned != null && ArfKit.width(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE) > lineW) {
-            ArfKit.lines(g, ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW, isCornerStrip ? 3 : 2), BrandPaint.SIZE, 10, x + 3 + TILE + 5, y + 2, BrandPaint.TEXT);
+        float lineW = compactLineWidth(counterW);
+        if (ArfKit.width(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE) > lineW) {
+            ArfKit.lines(g, ArfKit.wrap(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW, isFolded ? 9 : isCornerStrip ? 3 : 2), BrandPaint.SIZE, 10, x + 3 + TILE + 5, y + 2, BrandPaint.TEXT);
         } else {
             ArfKit.centredText(g, ArfKit.fit(client.objective(), ArfKit.Font.DISPLAY, BrandPaint.SIZE, lineW), ArfKit.Font.DISPLAY, BrandPaint.SIZE,
-                    x + 3 + TILE + 5, y, h, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
+                    x + 3 + TILE + 5, y, lineH, BrandPaint.TEXT, TutorialPaint.Align.LEFT);
         }
-        ArfKit.centredText(g, counter, ArfKit.Font.UI, BrandPaint.SIZE, x + WIDTH - PAD, y, h, BrandPaint.ACCENT, TutorialPaint.Align.RIGHT);
+        ArfKit.centredText(g, counter, ArfKit.Font.UI, BrandPaint.SIZE, x + WIDTH - PAD, y, lineH, BrandPaint.ACCENT, TutorialPaint.Align.RIGHT);
+        if (isFolded) {
+            int keyW = BrandPaint.kbd(g, TutorialKeys.HINT.getTranslatedKeyMessage(), x + 3, y + lineH, BrandPaint.ACCENT);
+            Component unfold = Component.translatable("gui.arffornia.tutorial.tracker.unfold");
+            ArfKit.centredText(g, ArfKit.fit(unfold, ArfKit.Font.BODY, BrandPaint.SIZE, WIDTH - 3 - keyW - 5 - PAD), ArfKit.Font.BODY, BrandPaint.SIZE, x + 3 + keyW + 5, y + lineH, 13,
+                    BrandPaint.MUTED, TutorialPaint.Align.LEFT);
+        }
         if (holdProgress > 0) {
             g.fill(x, y + h - 2, x + (int) (WIDTH * holdProgress), y + h, BrandPaint.ORANGE);
         }
@@ -778,7 +816,7 @@ public final class TutorialHud {
         float spin = (Util.getMillis() % 1200) / 1200f;
         for (int i = 0; i < 3; i++) {
             float k = (spin + i / 3f) % 1f;
-            TitlePainter.disc(g, x + 10 + i * 6, y + h / 2f, 1.6f + 1.2f * Mth.sin(k * Mth.PI), ArfTokens.SECOND, ArfTokens.SECOND);
+            TitlePainter.disc(g, x + 10 + i * 6, y + h / 2f, 1.6f + 1.2f * Mth.sin(k * Mth.PI), BrandPaint.ACCENT, BrandPaint.ACCENT);
         }
         ArfKit.text(g, ArfKit.fit(title, ArfKit.Font.UI, ArfKit.BODY, WIDTH - 40), ArfKit.Font.UI, ArfKit.BODY, x + 32, y + 8, ArfTokens.TEXT,
                 TutorialPaint.Align.LEFT);

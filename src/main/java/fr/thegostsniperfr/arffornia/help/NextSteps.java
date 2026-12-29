@@ -185,7 +185,7 @@ public final class NextSteps {
         }
         return Quests.next(player).stream().findFirst().map(quest -> new NextStep(Quests.icon(player.server, quest),
                 WebsiteText.of(quest.nameIn(player.clientInformation().language())),
-                text("quest.why", known.get().title(), Quests.progress(player, quest), quest.target()), Show.PATHS, ""));
+                text("quest.why", known.get().title(), Quests.progress(player, quest), quest.target()), Show.PATHS, quest.id()));
     }
 
     private static List<NextStep> lastResorts() {

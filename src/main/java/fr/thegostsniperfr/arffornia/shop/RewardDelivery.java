@@ -150,7 +150,7 @@ public final class RewardDelivery {
             LootStash.add(player, leftovers);
             Arffornia.LOGGER.warn("Reward {} for {}: {} did not fit and wait in the stash", reward.id(), player.getName().getString(), leftovers);
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.stashed", InventoryRoom.slotsFor(leftovers),
-                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
+                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.YELLOW));
         }
         grantPermissions(player.getUUID(), prepared).exceptionally(error -> {
             Arffornia.LOGGER.error("Reward {} for {}: a rank or permission was not granted", reward.id(), player.getUUID(), error);

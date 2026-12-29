@@ -244,6 +244,7 @@ public final class LaunchStrip {
             ArfKit.chamfer(g, from, y, length, 3, 0, 0, 0, 0, IDLE_SEGMENT);
             if (done > 0) {
                 BrandPaint.hGradient(g, from, y, length * done, 3, BrandPaint.GOLD, BrandPaint.ORANGE);
+                BrandPaint.stripes(g, from, y, length * done, 3);
             }
         }
     }

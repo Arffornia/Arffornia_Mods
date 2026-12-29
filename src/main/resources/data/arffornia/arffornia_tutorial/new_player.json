@@ -406,6 +406,11 @@
           "item": "arffornia:item_output_port"
         },
         {
+          "type": "toast",
+          "text": "tutorial.arffornia.new_player.build_smelter.given",
+          "icon": "arffornia:item_output_port"
+        },
+        {
           "type": "hologram",
           "multiblock": "arffornia:smelter",
           "pos": [

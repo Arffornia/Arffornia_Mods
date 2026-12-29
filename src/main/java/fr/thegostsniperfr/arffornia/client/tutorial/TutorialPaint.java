@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.tutorial;
 
+import fr.thegostsniperfr.arffornia.client.gui.ArfKit;
 import fr.thegostsniperfr.arffornia.client.gui.ArfTokens;
 import fr.thegostsniperfr.arffornia.client.gui.FitScale;
 import fr.thegostsniperfr.arffornia.client.gui.FontMetrics;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The look of the tutorial screens and HUD, shared with the title screen (spec 007) and the Achievements screen
@@ -32,7 +34,6 @@ public final class TutorialPaint {
     public static final int HOT = ArfTokens.ACCENT;
     public static final int ORANGE = ArfTokens.ACCENT;
     public static final int PEACH = ArfTokens.ACCENT_TEXT;
-    public static final int TEAL = ArfTokens.SECOND;
     public static final int GREEN = ArfTokens.STATE_SUCCESS;
     public static final int RIM = ArfTokens.BORDER;
     public static final int CARD = ArfTokens.SURFACE_RAISED;
@@ -99,6 +100,7 @@ public final class TutorialPaint {
             case CENTER -> x - width / 2;
             case RIGHT -> x - width;
         };
+        keys(g, line, scale, size, snap(left), top);
         var pose = g.pose();
         pose.pushPose();
         pose.translate(snap(left), originY(top + FontMetrics.ORIGIN_DROP * scale, scale), 0);
@@ -106,6 +108,35 @@ public final class TutorialPaint {
         g.drawString(font(), Language.getInstance().getVisualOrder(line), 0, 0, argb, false);
         pose.popPose();
         return width;
+    }
+
+    /** The caps under the keys {@link KeyText} named in {@code line}, and its mice. */
+    private static void keys(GuiGraphics g, FormattedText line, float scale, float size, float left, float top) {
+        float[] x = {left};
+        line.visit((style, part) -> {
+            float w = font().getSplitter().stringWidth(FormattedText.of(part, style)) * scale;
+            if (KeyText.CAP.equals(style.getInsertion())) {
+                cap(g, x[0], top, w, size);
+            } else if (KeyText.MOUSE_LEFT.equals(style.getInsertion()) || KeyText.MOUSE_RIGHT.equals(style.getInsertion())) {
+                mouse(g, x[0] + w / 2, top, size, KeyText.MOUSE_LEFT.equals(style.getInsertion()));
+            }
+            x[0] += w;
+            return Optional.empty();
+        }, Style.EMPTY);
+    }
+
+    private static void cap(GuiGraphics g, float x, float top, float w, float size) {
+        ArfKit.chamfer(g, x, top - 1, w, size + 2, 1.5f, 1.5f, 1.5f, 1.5f, BrandPaint.LINE);
+        ArfKit.chamfer(g, x + 0.5f, top - 0.5f, w - 1, size + 0.5f, 1, 1, 1, 1, BrandPaint.KEY);
+    }
+
+    private static void mouse(GuiGraphics g, float cx, float top, float size, boolean isLeft) {
+        float w = size * 0.72f, h = size, x = snap(cx - w / 2), button = h * 0.45f, line = 0.5f;
+        ArfKit.chamfer(g, x, top, w, h, 2, 2, 2, 2, INK);
+        ArfKit.chamfer(g, x + line, top + line, w - 2 * line, h - 2 * line, 1.5f, 1.5f, 1.5f, 1.5f, BrandPaint.KEY);
+        ArfKit.chamfer(g, isLeft ? x + line : x + w / 2, top + line, w / 2 - line, button - line, isLeft ? 1.5f : 0, isLeft ? 0 : 1.5f, 0, 0, ORANGE);
+        ArfKit.chamfer(g, x + w / 2 - line / 2, top, line, button, 0, 0, 0, 0, INK);
+        ArfKit.chamfer(g, x, top + button, w, line, 0, 0, 0, 0, INK);
     }
 
     /** {@code v} on the physical pixel grid: glyphs are sampled without filtering, so a fractional origin smears them. */
@@ -128,6 +159,7 @@ public final class TutorialPaint {
         for (FormattedText line : lines) {
             float width = font().getSplitter().stringWidth(line) * scale;
             float left = align == Align.CENTER ? x - width / 2 : align == Align.RIGHT ? x - width : x;
+            keys(g, line, scale, size, snap(left), y);
             var pose = g.pose();
             pose.pushPose();
             pose.translate(snap(left), originY(y + FontMetrics.ORIGIN_DROP * scale, scale), 0);
@@ -140,11 +172,10 @@ public final class TutorialPaint {
         return y - top;
     }
 
-    /** The Achievements screen's panel: rim, plum gradient, orange top bar. */
+    /** The Achievements screen's panel: a plum gradient in a thin orange edge. */
     public static void panel(GuiGraphics g, int left, int top, int right, int bottom) {
-        g.fill(left - 1, top - 1, right + 1, bottom + 1, RIM);
+        g.fill(left - 1, top - 1, right + 1, bottom + 1, BrandPaint.EDGE);
         g.fillGradient(left, top, right, bottom, PANEL_TOP, PANEL_BOTTOM);
-        g.fill(left, top, right, top + 2, HOT);
     }
 
     /** A key cap such as {@code [Ctrl + U]}: dark plate, light rim, the key in the label family. Returns its width. */

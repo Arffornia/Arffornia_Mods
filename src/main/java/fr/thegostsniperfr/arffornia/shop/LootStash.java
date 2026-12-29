@@ -69,7 +69,7 @@ public final class LootStash {
         int missing = InventoryRoom.slotsMissing(player.getInventory(), waiting(player));
         if (missing > 0) {
             player.sendSystemMessage(ServerLang.translatable("chat.arffornia.rewards.stashed", missing,
-                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
+                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.YELLOW));
         }
     }
 

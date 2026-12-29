@@ -269,8 +269,8 @@ public final class TutorialTrail {
             float x = (float) (p.x() - camera.x);
             float y = (float) (p.y() + 0.45 + bob - camera.y);
             float z = (float) (p.z() - camera.z);
-            glow.dot(x, y, z, 0.34f, 1f, 0.5f, 0.12f, 0.55f * alpha);
-            glow.dot(x, (float) (p.y() + 0.04 - camera.y), z, 0.22f, 1f, 0.45f, 0.1f, 0.25f * alpha);
+            glow.square(x, y, z, 0.15f, 1f, 0.5f, 0.12f, 0.45f * alpha);
+            glow.square(x, (float) (p.y() + 0.04 - camera.y), z, 0.1f, 1f, 0.45f, 0.1f, 0.2f * alpha);
             cores.add(new float[] {x, y, z, alpha});
             lastDrawn++;
             if (degreesOff(look, new Vec3(x, y, z)) < VIEW_DEGREES) {
@@ -280,7 +280,7 @@ public final class TutorialTrail {
         buffers.endBatch(AcceleratorRenderTypes.GLOW);
         BeamBrush core = new BeamBrush(buffers.getBuffer(TrailRenderTypes.CORE), matrix, 0, 0, 0);
         for (float[] c : cores) {
-            core.disc(c[0], c[1], c[2], 0.075f, 1f, 0.86f, 0.62f, 0.95f * c[3]);
+            core.square(c[0], c[1], c[2], 0.07f, 1f, 0.86f, 0.62f, 0.95f * c[3]);
         }
         buffers.endBatch(TrailRenderTypes.CORE);
     }

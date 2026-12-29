@@ -1,5 +1,6 @@
 package fr.thegostsniperfr.arffornia.client.screen.smelter;
 
+import fr.thegostsniperfr.arffornia.client.tutorial.BrandPaint;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -492,6 +493,7 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
             float fw = Math.max(2, (bar.w() - 2) * k);
             ArfKit.chamfer(graphics, bar.x() + 1, bar.y() + 1, fw, bar.h() - 2, cut - 1, cut - 1, cut - 1, cut - 1, fill);
             graphics.fill(bar.x() + 1, bar.y() + 1, Math.round(bar.x() + 1 + fw), bar.y() + 2, fill == ArfKit.TAR ? ArfKit.TAR_HI : ArfKit.GOLD);
+            BrandPaint.stripes(graphics, bar.x() + 1, bar.y() + 1, fw, bar.h() - 2);
         }
         GuiLint.box(graphics, "progress", bar.x(), bar.y(), bar.w(), bar.h(), edge, ArfTokens.SURFACE, "", false);
     }
@@ -934,7 +936,7 @@ public class SmelterScreen extends KitContainerScreen<MachineMenu> {
         }
         boolean blocked = state.mood() == SmelterState.Mood.BLOCKED;
         int dot = switch (state.mood()) {
-            case RUNNING -> ArfTokens.SECOND_TEXT;
+            case RUNNING -> ArfTokens.TEXT;
             case BLOCKED -> ArfTokens.STATE_DANGER;
             case WAITING -> ArfTokens.PLUM_300;
         };

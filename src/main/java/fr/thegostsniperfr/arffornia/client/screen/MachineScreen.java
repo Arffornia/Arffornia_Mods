@@ -345,6 +345,6 @@ public class MachineScreen extends KitContainerScreen<MachineMenu> {
                 imageWidth - 2 * titleLabelX - (isPicking ? backButton.getWidth() + ArfKit.PAD : 0));
         ArfKit.label(graphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, (int) (imageWidth - 2 * inventoryLabelX - statusWidth - 8));
         ArfKit.text(graphics, text, ArfKit.Font.LABEL, ArfKit.CAPTION, imageWidth - STATUS_RIGHT, inventoryLabelY,
-                status == MachineStatus.RUNNING ? ArfTokens.SECOND_TEXT : ArfTokens.ACCENT_TEXT, TutorialPaint.Align.RIGHT);
+                status == MachineStatus.RUNNING ? ArfTokens.TEXT : ArfTokens.ACCENT_TEXT, TutorialPaint.Align.RIGHT);
     }
 }

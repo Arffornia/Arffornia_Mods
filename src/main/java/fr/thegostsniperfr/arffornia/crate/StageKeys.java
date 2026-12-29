@@ -95,14 +95,14 @@ public final class StageKeys {
         if (TutorialDimension.hasPlotInventory(player)) {
             LootStash.add(player, keys);
             player.sendSystemMessage(Component.translatable("chat.arffornia.stage_key.after_tutorial",
-                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
+                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.YELLOW));
             return;
         }
         List<ItemStack> leftovers = InventoryRoom.give(player.getInventory(), keys);
         if (!leftovers.isEmpty()) {
             LootStash.add(player, leftovers);
             player.sendSystemMessage(Component.translatable("chat.arffornia.rewards.stashed", InventoryRoom.slotsFor(leftovers),
-                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
+                    Arffornia.CLAIM_REWARD_COMMAND.copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.YELLOW));
         }
         Arffornia.LOGGER.info("Gave {} Stage Crate key(s) to {} for stage(s) {}", stages.size(), player.getName().getString(), stages);
     }

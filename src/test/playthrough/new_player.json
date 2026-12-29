@@ -130,7 +130,7 @@
       "id": "use_smelter",
       "target_s": 40,
       "budget_s": 80,
-      "clues": ["Open the Smelter", "This slot is the fire", "These slots take the ingredients"],
+      "clues": ["Open the Smelter", "This slot is the fire", "The ingredients go here"],
       "actions": [
         {"do": "walk_to", "target": "highlight:0", "within": 2.5},
         {"do": "use", "target": "highlight:0"},

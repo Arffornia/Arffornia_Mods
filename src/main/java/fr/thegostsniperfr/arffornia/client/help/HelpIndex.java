@@ -8,9 +8,12 @@ import fr.thegostsniperfr.arffornia.recipe.RecipeResults;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -69,7 +72,21 @@ public final class HelpIndex {
             new Topic("tidy", Show.GUIDE, PACK_BASICS),
             new Topic("food", Show.RECIPE, "minecraft:bread"));
 
+    /** Topics whose doing fits in one sentence, the one their tip already says. */
+    private static final Map<String, String> HOW = Map.of(
+            "claim", "tutorial.arffornia.field_guide.claim.text",
+            "map", "tutorial.arffornia.field_guide.map.text",
+            "grave", "tutorial.arffornia.field_guide.grave.text",
+            "home", "gui.arffornia.howto.home.how");
+
     private HelpIndex() {
+    }
+
+    /** What to do about {@code answer}, in a sentence, or null when only its page says it. */
+    @Nullable
+    static Component how(Entry answer) {
+        return answer.kind() != Kind.TOPIC ? null : TOPICS.stream().filter(topic -> HOW.containsKey(topic.id()) && I18n.get("gui.arffornia.howto." + topic.id()).equals(answer.title()))
+                .findFirst().map(topic -> Component.translatable(HOW.get(topic.id()))).orElse(null);
     }
 
     static List<Entry> topics() {

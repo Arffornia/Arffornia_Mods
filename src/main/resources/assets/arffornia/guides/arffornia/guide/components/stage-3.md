@@ -22,6 +22,8 @@ Every input below can be made during stage 3. The flagship, <ItemLink id="arffor
 
 Two Polymer Plates held in a riveted frame of 3 crucible steel ingots with a gunmetal fitting, in the Assembler (<ItemLink id="arffornia:assembler_controller" />). With PneumaticCraft, 2 Compressed Iron Ingots and a steel ingot replace the crucible steel and gunmetal.
 
+**Lock the recipe first.** The Assembler starts as soon as it can make something. If the steel and the gunmetal go in before the plates, it makes a crusher jaw and your steel is gone. In its screen, press the "Auto" button under the outputs and choose the Pressure Frame: it then waits for every part.
+
 ## Logic Module
 
 AE2 silicon and fluix crystal on a Create golden sheet, with a Drive Core.
@@ -54,6 +56,16 @@ The stage 3 flagship: a Control Frame, a Living Core and one <ItemLink id="mekan
 
 - **Goal first.** The chamber is locked until your team delivers the goal "Ore, Tripled". The stage's Noyau module cannot be made without that goal: take it early.
 - **Then oxygen.** The chamber runs on power and oxygen. An <ItemLink id="mekanism:electrolytic_separator" /> splits water into oxygen and hydrogen. No goal locks it. Bring it water and power, and carry the oxygen to the chamber in a <ItemLink id="mekanism:basic_pressurized_tube" />. In its screen, set the hydrogen side to dump: a full hydrogen tank stops the separator.
+- **On the right side.** Oxygen leaves the separator by one side only: the right one when you look at its front. Put the chamber or the tube there.
+- **How long.** One <ItemLink id="mekanismgenerators:heat_generator" /> with lava on four sides runs both machines, but slowly: about 24 minutes for the whole module. Two take about 12.
 - **How much.** One raw osmium gives 2 clumps and takes 200 mB of oxygen. The 32 cores of the module take 16 raw osmium and 3,200 mB. Without a separator, flint in the chamber's extra slot works too, but it takes 20 for each raw osmium.
 
 <RecipeFor id="arffornia:matrix_core" />
+
+## Parts from the other mods
+
+A few goals ask for a part whose recipe does not say everything.
+
+- **Brass** needs a fire. Put a Blaze Burner under the basin of the mixer and give it coal.
+- **Earth Essence** is made in the Imbuement Chamber. The three pedestals must touch the chamber, corners included. Take their items back to make Source Gems again: with full pedestals the chamber refuses lapis.
+- **Starbuncle Shards** come from a wild starbuncle. Throw it a gold nugget and wait a few seconds.

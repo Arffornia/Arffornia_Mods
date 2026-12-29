@@ -221,6 +221,11 @@ public final class GuiLintRun {
         return STOPS.get(index).config();
     }
 
+    /** A toast still sliding in is past the edge of the window: a slow machine was caught in the middle. */
+    private static boolean showsToasts() {
+        return UNDER_TOASTS.contains(screen()) || screen().startsWith("toast");
+    }
+
     private static String screen() {
         return STOPS.get(index).screen();
     }
@@ -302,7 +307,7 @@ public final class GuiLintRun {
                     setData(((SmelterScreen) mc.screen).getMenu(), MachineData.PROGRESS, 500 + (int) Math.min(waited, SMELTING_MS) / 20);
                 }
                 // A slow frame can leave a toast mid-slide when the timer ends: its quads are off the pixel grid.
-                if (waited > (smelting ? SMELTING_MS : SETTLE_MS) && (!UNDER_TOASTS.contains(screen()) || !ToastClearance.sliding() || waited > TOAST_SETTLE_MAX_MS)) {
+                if (waited > (smelting ? SMELTING_MS : SETTLE_MS) && (!showsToasts() || !ToastClearance.sliding() || waited > TOAST_SETTLE_MAX_MS)) {
                     phase = Phase.SHOOT;
                 }
             }

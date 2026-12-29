@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.scene;
 import fr.thegostsniperfr.arffornia.block.entity.SpaceElevatorBlockEntity;
 import fr.thegostsniperfr.arffornia.block.spaceelevator.ElevatorPhases;
 import fr.thegostsniperfr.arffornia.rocket.FarView;
+import fr.thegostsniperfr.arffornia.rocket.LaunchNews;
 import fr.thegostsniperfr.arffornia.rocket.RocketMotion;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow;
 import fr.thegostsniperfr.arffornia.rocket.RocketShow.Size;
@@ -82,6 +83,8 @@ public final class FarLaunchScene {
             server.getPlayerList().getPlayers().getFirst().teleportTo(level, eye.x, eye.y, eye.z, 0, 0);
             elevator.pad().setShow(show);
             elevator.flightChanged();
+            // The game never tells of a held flight, and a picture needs one.
+            LaunchNews.send(level, elevator, show);
         }, gui);
     }
 

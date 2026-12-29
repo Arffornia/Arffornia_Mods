@@ -142,6 +142,25 @@ public final class FarLaunchGameTests {
         helper.succeed();
     }
 
+    /** Far players would keep a held rocket in the sky for good: they hear of it when it flies again. */
+    @GameTest(template = PLATFORM, batch = BATCH)
+    public static void aFlightHeldByAnOperatorIsToldOnlyOnceItGoesOn(GameTestHelper helper) {
+        long team = GameTestIds.next(), now = helper.getLevel().getGameTime();
+        FakePlayer player = SpaceElevatorBuildGameTests.builder(helper, team);
+        SpaceElevatorBlockEntity elevator = readySite(helper, player, team);
+        ServerPlayer far = standing(helper, elevator, 500);
+
+        elevator.pad().setShow(RocketShow.held(RocketShow.Size.GOAL, elevator.level(), 8));
+        elevator.flightChanged();
+        elevator.pad().setShow(RocketShow.at(RocketShow.Size.GOAL, elevator.level(), now));
+        elevator.flightChanged();
+
+        List<ClientboundFarLaunchPacket> toFar = told(far);
+        SpaceElevatorBuildGameTests.forget(helper, elevator);
+        helper.assertTrue(toFar.size() == 1 && !toFar.getFirst().show().holding(), "one packet, once it goes on, got " + toFar);
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM, batch = BATCH)
     public static void aPlayerOnTheirOwnIsNamedInTheNews(GameTestHelper helper) {
         long team = GameTestIds.next();

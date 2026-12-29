@@ -375,7 +375,8 @@ public class SpaceElevatorBlockEntity extends BlockEntity implements Progression
                 server.getBlockTicks().clearArea(new BoundingBox(worldPosition));
                 server.scheduleTick(worldPosition, getBlockState().getBlock(), (int) Math.max(1, show.endTick() - server.getGameTime()));
             }
-            if (show != null && !show.equals(toldShow) && !show.isOver(server.getGameTime())) {
+            // A held flight has no end, so a far client would keep it in the sky for good.
+            if (show != null && !show.holding() && !show.equals(toldShow) && !show.isOver(server.getGameTime())) {
                 LaunchNews.send(server, this, show);
             }
             toldShow = show;

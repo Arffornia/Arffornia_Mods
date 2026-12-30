@@ -389,6 +389,25 @@ public final class RocketIslandGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "platform", batch = OPEN, timeoutTicks = 400)
+    public static void aRewardGivenDuringTheWalkIsWaitingAtHome(GameTestHelper helper) {
+        ServerPlayer player = standing(helper);
+        go(helper, player);
+
+        new RewardDelivery(player.server).deliver(player, new PendingReward(0, "island", List.of(new RewardEntry.Item("minecraft:diamond", 5))));
+
+        int there = player.getInventory().countItem(Items.DIAMOND);
+        RocketIsland.leave(player);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!RocketIsland.isOn(player), "still on the island"))
+                .thenExecute(() -> {
+                    int home = player.getInventory().countItem(Items.DIAMOND);
+                    boolean isStashEmpty = LootStash.waiting(player).isEmpty();
+                    GameTestPlayers.leave(player);
+                    helper.assertTrue(there == 0 && home == 5 && isStashEmpty, "5 diamonds at home, got " + there + " there and " + home + " at home");
+                })
+                .thenSucceed();
+    }
 
 
     @GameTest(template = "platform", batch = CLOSED, timeoutTicks = 400)

@@ -3,6 +3,7 @@ package fr.thegostsniperfr.arffornia.tutorial;
 import fr.thegostsniperfr.arffornia.Arffornia;
 import fr.thegostsniperfr.arffornia.config.TutorialConfig;
 import fr.thegostsniperfr.arffornia.progression.ModAttachments;
+import fr.thegostsniperfr.arffornia.shop.LootStash;
 import fr.thegostsniperfr.arffornia.util.ServerLang;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -194,6 +195,7 @@ public final class RocketIsland implements TutorialHooks {
         if (latest != null && (now >= latest || isWayHomeLoaded(player))) {
             LEAVING.remove(player.getUUID());
             PlotAllocator.sendHome(player);
+            LootStash.deliver(player);
             player.displayClientMessage(ServerLang.translatable("chat.arffornia.island.home").withStyle(ChatFormatting.GREEN), true);
             return;
         }
